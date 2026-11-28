@@ -1,0 +1,264 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, type TextInput } from 'react-native';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { FLOW } from './motion';
+import { progressOf, type FlowStep, type FlowStepKey } from './steps';
+
+/**
+ * REG-819 — stato del percorso unico: UNA lista di passi (da `buildSteps`),
+ * UNA bozza, UN avanzamento. Le schermate dei passi vivono dentro `FlowShell`
+ * e parlano con il percorso solo da qui.
+ */
+
+/** Momento di pausa («Ci siamo quasi, Sara» · «Ultimi due passi.»). */
+export type FlowMoment = { title: string; subtitle?: string };
+
+/** Quello che un passo chiede al guscio: la CTA, la X, cosa c'è sotto. */
+export type FlowChrome = {
+  cta: string;
+  ctaDisabled?: boolean;
+  loading?: boolean;
+  onCta: () => void;
+  /** X in alto a destra (passo rimandabile da solo). */
+  onClose?: () => void;
+  /** Sotto la CTA («Configura in seguito», «Esci»). */
+  below?: React.ReactNode;
+  /** Cambia quando cambia `below` (il guscio non confronta i nodi). */
+  belowKey?: string;
+};
+
+type MomentOptions = FlowMoment & {
+  /** Lavoro da fare mentre il momento è a schermo (es. una chiamata). Se fallisce si torna al passo. */
+  work?: () => Promise<void>;
+  /** Durata minima a schermo. */
+  minMs?: number;
+  /** false = il momento si mostra sopra il passo corrente, senza avanzare (rientro). */
+  advance?: boolean;
+};
+
+export type FlowContextValue<D> = {
+  steps: readonly FlowStep[];
+  index: number;
+  step: FlowStep;
+  isFirst: boolean;
+  isLast: boolean;
+  /** 0–1, `null` = percorso di un passo solo (niente linea). */
+  progress: number | null;
+  /** +1 avanti, −1 indietro: lo leggono le transizioni. */
+  direction: SharedValue<number>;
+  draft: D;
+  update: (patch: Partial<D>) => void;
+  /** Ultima bozza, anche dentro una callback appena dopo `update`. */
+  getDraft: () => D;
+  next: (patch?: Partial<D>) => void;
+  back: () => void;
+  /** Va a un passo qualunque (righe del riepilogo). */
+  goTo: (key: FlowStepKey) => void;
+  has: (key: FlowStepKey) => boolean;
+  canGoBack: boolean;
+  moment: FlowMoment | null;
+  /** Mostra il momento di pausa; l'avanzamento continua dalla stessa linea. */
+  runMoment: (options: MomentOptions) => Promise<void>;
+  /** Tocco sul momento: lo accorcia (non interrompe il lavoro in corso). */
+  skipMoment: () => void;
+  // ── per il guscio ──
+  chrome: FlowChrome | null;
+  /** L'ultimo registrato, letto al tocco (le callback cambiano a ogni render). */
+  getChrome: () => FlowChrome | null;
+  chromeVersion: number;
+  registerChrome: (chrome: FlowChrome) => void;
+  /** Campo invisibile del guscio che tiene aperta la tastiera fra due passi. */
+  keyboardHolder: React.RefObject<TextInput | null>;
+};
+
+const FlowContext = createContext<FlowContextValue<unknown> | null>(null);
+
+const chromeSignature = (c: FlowChrome) =>
+  [c.cta, c.ctaDisabled ? 1 : 0, c.loading ? 1 : 0, c.onClose ? 1 : 0, c.below ? 1 : 0, c.belowKey ?? ''].join('|');
+
+export function FlowProvider<D>({
+  steps,
+  initialDraft,
+  initialIndex = 0,
+  intro,
+  onExit,
+  children,
+}: {
+  steps: readonly FlowStep[];
+  initialDraft: D;
+  /** Rientro: il passo da cui riprendere (`resumeIndex`). */
+  initialIndex?: number;
+  /** Rientro: momento mostrato all'apertura («Bentornata, Sara» · «Ti mancano tre passi.»). */
+  intro?: FlowMoment;
+  /** «Indietro» sul primo passo: esce dal percorso. Assente = niente «indietro» (percorso bloccante). */
+  onExit?: () => void;
+  children: React.ReactNode;
+}) {
+  const last = Math.max(steps.length - 1, 0);
+  const [index, setIndex] = useState(() => Math.min(Math.max(initialIndex, 0), last));
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const direction = useSharedValue(1);
+
+  const [draft, setDraft] = useState<D>(initialDraft);
+  const draftRef = useRef(draft);
+  const update = useCallback((patch: Partial<D>) => {
+    draftRef.current = { ...draftRef.current, ...patch };
+    setDraft(draftRef.current);
+  }, []);
+  const getDraft = useCallback(() => draftRef.current, []);
+
+  // Fra due passi con un campo la tastiera non deve scendere e risalire: il
+  // fuoco passa per un attimo a un campo invisibile del guscio, poi al campo
+  // del passo nuovo (`useFlowFocus`). Se il passo nuovo non ha campi, a
+  // transizione finita il campo invisibile lascia il fuoco e la tastiera scende.
+  const keyboardHolder = useRef<TextInput | null>(null);
+  const holdKeyboard = useCallback(() => {
+    if (!Keyboard.isVisible()) return;
+    keyboardHolder.current?.focus();
+    setTimeout(() => {
+      if (keyboardHolder.current?.isFocused()) keyboardHolder.current.blur();
+    }, FLOW.inDelayMs + FLOW.inMs + 120);
+  }, []);
+
+  const move = useCallback(
+    (to: number, keepKeyboard = true) => {
+      const from = indexRef.current;
+      const target = Math.min(Math.max(to, 0), last);
+      if (target === from) return;
+      if (keepKeyboard) holdKeyboard();
+      direction.value = target > from ? 1 : -1;
+      indexRef.current = target;
+      setIndex(target);
+    },
+    [direction, holdKeyboard, last],
+  );
+
+  const next = useCallback(
+    (patch?: Partial<D>) => {
+      if (patch) update(patch);
+      move(indexRef.current + 1);
+    },
+    [move, update],
+  );
+  const back = useCallback(() => {
+    if (indexRef.current === 0) onExit?.();
+    else move(indexRef.current - 1);
+  }, [move, onExit]);
+  const goTo = useCallback(
+    (key: FlowStepKey) => {
+      const i = steps.findIndex((s) => s.key === key);
+      if (i >= 0) move(i);
+    },
+    [move, steps],
+  );
+  const has = useCallback((key: FlowStepKey) => steps.some((s) => s.key === key), [steps]);
+
+  // ── Momento di pausa ──
+  const [moment, setMoment] = useState<FlowMoment | null>(intro ?? null);
+  const skipRef = useRef<(() => void) | null>(null);
+  const wait = (ms: number) =>
+    new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, ms);
+      skipRef.current = () => {
+        clearTimeout(t);
+        resolve();
+      };
+    });
+  const skipMoment = useCallback(() => skipRef.current?.(), []);
+
+  const runMoment = useCallback(
+    async ({ work, minMs = FLOW.momentMinMs, advance = true, ...content }: MomentOptions) => {
+      const from = indexRef.current;
+      direction.value = 1;
+      // Il momento non ha campi: la tastiera scende subito, insieme al contenuto.
+      Keyboard.dismiss();
+      setMoment(content);
+      // La linea avanza subito: il momento fa parte dello stesso percorso.
+      if (advance) move(from + 1, false);
+      try {
+        await Promise.all([work?.(), wait(minMs)]);
+      } catch (error) {
+        // Si torna al passo di prima, che mostra l'errore.
+        if (advance) move(from, false);
+        setMoment(null);
+        throw error;
+      } finally {
+        skipRef.current = null;
+      }
+      direction.value = 1;
+      setMoment(null);
+    },
+    [direction, move],
+  );
+
+  // Il momento d'apertura (rientro) se ne va da solo.
+  useEffect(() => {
+    if (!intro) return;
+    let alive = true;
+    wait(FLOW.momentIntroMs).then(() => {
+      if (!alive) return;
+      skipRef.current = null;
+      setMoment(null);
+    });
+    return () => {
+      alive = false;
+    };
+    // Solo all'apertura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Guscio ──
+  const chromeRef = useRef<FlowChrome | null>(null);
+  const [chromeVersion, setChromeVersion] = useState(0);
+  const signature = useRef('');
+  const registerChrome = useCallback((chrome: FlowChrome) => {
+    chromeRef.current = chrome;
+    const sig = chromeSignature(chrome);
+    if (sig !== signature.current) {
+      signature.current = sig;
+      setChromeVersion((v) => v + 1);
+    }
+  }, []);
+
+  const getChrome = useCallback(() => chromeRef.current, []);
+
+  const value = useMemo<FlowContextValue<D>>(
+    () => ({
+      steps,
+      index,
+      step: steps[index],
+      isFirst: index === 0,
+      isLast: index === last,
+      progress: progressOf(steps, index),
+      direction,
+      draft,
+      update,
+      getDraft,
+      next,
+      back,
+      goTo,
+      has,
+      canGoBack: index > 0 || Boolean(onExit),
+      moment,
+      runMoment,
+      skipMoment,
+      chrome: chromeRef.current,
+      getChrome,
+      chromeVersion,
+      registerChrome,
+      keyboardHolder,
+    }),
+    // `chromeVersion` porta con sé il contenuto di `chromeRef`.
+    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, has, onExit, moment, runMoment, skipMoment, chromeVersion, registerChrome, getChrome],
+  );
+
+  return <FlowContext.Provider value={value as FlowContextValue<unknown>}>{children}</FlowContext.Provider>;
+}
+
+/** Il percorso in corso. `D` è la bozza dell'ingresso (registrazione, primo accesso, sessione). */
+export function useFlow<D = Record<string, unknown>>() {
+  const ctx = useContext(FlowContext);
+  if (!ctx) throw new Error('useFlow fuori da FlowProvider');
+  return ctx as FlowContextValue<D>;
+}

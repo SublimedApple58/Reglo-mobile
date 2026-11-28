@@ -13,7 +13,8 @@
     "ios:prod": "expo run:ios",
     "web": "expo start --web",
     "postinstall": "patch-package",
-    "test:road": "npx -y tsx --test tests/road/*.test.ts"
+    "test:road": "npx -y tsx --test tests/road/*.test.ts",
+    "test:flow": "npx -y tsx --test tests/flow/*.test.ts"
   },
   "dependencies": {
     "@expo/ui": "0.2.0-beta.9",

@@ -2437,6 +2437,7 @@ Abbinare sempre animazioni con feedback tattile (`expo-haptics`):
    - un solo cambio semplice alla volta (una voce in più o in meno). Per tutto il resto, cioè primo caricamento e pull-to-refresh, niente coreografia;
    - il cambio parte a schermo e non dietro un foglio o un overlay (`useIsFocused`, `useBookingSuccessActive`).
    Le layout animations di Reanimated 4 su Fabric sono sincronizzate col commit: fanno il FLIP senza il fotogramma di scatto di un FLIP a mano.
+   **Percorsi a passi** (REG-819, Tiziano 28/11/2026): unica eccezione allo «solo dissolvenze». Fra un passo e l'altro il guscio resta fermo e il contenuto scorre di 24 pt mentre dissolve (180 ms in uscita, 260 ms in entrata, curva `bezier(0.22, 1, 0.36, 1)`, senza overshoot); la linea avanza in 280 ms. Tempi e animazioni in `src/flow/motion.ts`, da non ricopiare altrove.
 6. **Strati minimi sui componenti ripetuti.** Su iOS ogni voce di `boxShadow` costa uno strato in più e un rendering fuori schermo. Volti, righe e celle hanno una sola ombra esterna. Lucentezze e bordini vanno cotti in un'immagine fissa (`Avatar.tsx`). Le animazioni stanno solo dove c'è davvero una selezione.
 7. **Schermate grandi in sezioni con `memo`**, con props stabili (`useCallback`, dati confrontati prima di `setState`). Niente timer che le ridisegnano e niente ricaricamento se a ogni focus arrivano dati identici.
 8. **Nessun fetch al tocco.** I dati si caricano prima (warm-up all'avvio o al focus, cache di modulo) e al tocco sono già pronti. L'aggiornamento di rete arriva dopo, senza bloccare l'animazione.

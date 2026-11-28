@@ -274,6 +274,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 ### Onboarding allievo (REG-802, sostituisce il Phone Gate)
 - **`app/onboarding`** — stack degli step decisi dal server (`/api/mobile/me` → `onboarding.steps`); l'`AuthGate` (`app/_layout.tsx`) ci porta finché ce ne sono, PRIMA delle tab (e quindi prima del gate del percorso patente).
 - → **Session & Auth**: `SessionContext.onboarding` (`resolveOnboarding`), letto anche dopo il login (`applyAuthPayload` chiama `/me` per gli allievi) e al ritorno in app dopo 30 min; `setOnboarding`. Chi cambia `MePayload`/`AuthPayload` o l'AuthGate deve preservarlo.
+- → **Percorso unico (REG-819)**: `src/flow` (`buildSteps`, `FlowProvider`, `FlowShell`) è il motore su cui passeranno registrazione, Primo accesso e onboarding; cambiare l'ordine o le chiavi dei passi in `steps.ts` cambia tutti e tre. Vedi [features/percorso-unico.md](features/percorso-unico.md).
 - → **First Access**: lo scheletro `FirstAccessStepScreen` è condiviso (prop `progress`, `leading`, `onClose`, `below`); il Primo accesso ha il passo `availability` e manda `availability` a `first-access/complete`.
 - → **PhoneField**: `pickerHref` (il foglio «Prefisso» va registrato nello stack dove sta il campo), soglia +39 a 9 cifre, `formatNational`.
 - → **Settings**: Profilo › Disponibilità = `StudentAvailabilityScreen` (pagina piena); `settingsStore` non ha più i campi delle disponibilità.
