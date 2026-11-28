@@ -13,5 +13,6 @@ export { ClaySurface } from './ClaySurface';
 export { Icon3D } from './Icon3D';
 export { ClayEmpty } from './ClayEmpty';
 export { ClayField } from './ClayField';
+export { ClayScrollHint, useScrollMore } from './ClayScrollHint';
 export { ClaySection } from './ClaySection';
 export { ClayToggle } from './ClayToggle';

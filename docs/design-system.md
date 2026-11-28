@@ -509,6 +509,8 @@ riprovare più tardi.
 | `ClayEmpty` | stato vuoto: icona morale 84 pt, titolo, una riga, azione facoltativa | mai un riquadro grigio |
 | `ClayMapControls` | colonna bianca 56: velocità + «centra» | Road |
 
+| `ClayScrollHint` + `useScrollMore` | «c'è altro sotto»: capsula bianca con la freccia in giù per le pagine che scorrono oltre lo schermo (§0.11) | compare solo se serve |
+
 Fuori da `src/components/clay/`:
 
 | Componente | Cosa |
@@ -524,6 +526,29 @@ Fuori da `src/components/clay/`:
 | `ClayPageHeader` | SOLO app allievo, da sostituire con la testata di §0.5 |
 | Tab bar | NON clay: nativa iOS (Liquid Glass) + JS Android, set icone Reglo (§6.19) |
 
+
+---
+
+### 0.11 «C'è altro sotto» — `ClayScrollHint` (REG-819, Tiziano 28/11/2026)
+
+Componente da riusare in OGNI pagina che scorre e il cui contenuto può andare oltre lo schermo (riepiloghi, liste di scelte, moduli lunghi). File: `src/components/clay/ClayScrollHint.tsx`.
+
+- **Cosa**: una capsula bianca 52×32 (raggio 16, ombra `raiseSm`) con `chevron-down` 18 nero, in basso al centro del riquadro che scorre, 10 pt dal bordo.
+- **Quando compare**: solo se sotto ci sono più di 24 pt di contenuto nascosto (`useScrollMore` misura riquadro, contenuto e posizione). Arrivati in fondo sparisce in dissolvenza (160 ms); se il contenuto ci sta tutto non compare mai.
+- **Tocco**: porta in fondo (`scrollToEnd({ animated: true })`).
+- **Movimento**: dondola di 4 pt in loop, 720 ms per verso, curva `inOut(sin)`. È l'unico movimento in loop ammesso su un comando: discreto, senza molle (resta la regola di §0.8), `ReduceMotion.Never`. Entra in dissolvenza (200 ms).
+- **Uso**:
+
+```tsx
+const more = useScrollMore();
+<View style={{ flex: 1 }}>
+  <ScrollView ref={ref} {...more.scrollProps}>…</ScrollView>
+  <ClayScrollHint visible={more.more} onPress={() => ref.current?.scrollToEnd({ animated: true })} />
+</View>
+```
+
+- **Dove c'è già**: nel guscio del percorso unico (`FlowStep` in `src/flow/FlowShell.tsx`), quindi in tutti i passi lunghi di registrazione e onboarding, riepilogo compreso.
+- **Non usarla** nei form sheet ad altezza adattiva (non scorrono) né sopra una CTA: sta nel riquadro che scorre, la CTA sta sotto.
 
 ---
 
@@ -1277,20 +1302,9 @@ Stili: `flex: 1`, `backgroundColor: colors.background`, `paddingTop: insets.top`
 
 ---
 
-### 6.18 ScrollHintFab
+### 6.18 ScrollHintFab — RIMOSSO (REG-819)
 
-**File:** `ScrollHintFab.tsx`
-**Scopo:** FAB flottante per indicare contenuto scrollabile.
-
-| Prop | Tipo | Default | Note |
-|---|---|---|---|
-| `direction` | `'up' \| 'down'` | — | Direzione freccia |
-| `onPress` | `() => void` | — | Handler tap |
-| `style` | `ViewStyle?` | — | Override posizione |
-
-**Bottone:** circle `38x38`, `borderRadius: 19`, `borderWidth: 1`, `borderColor: colors.border`, `bg: #FFFFFF`. Icona `chevron-down` 19px (ruotata 180deg per `up`).
-**Animazione float:** loop spring `translateY` ±7px con delay e bounce.
-**Pressed:** `scale: 0.96`.
+Sostituito da `ClayScrollHint` (§0.11). Il vecchio FAB a molla non era più usato da nessuna schermata.
 
 ---
 

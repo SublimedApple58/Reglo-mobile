@@ -53,6 +53,8 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 - **`edit(key)`**: dal riepilogo a un passo e ritorno diretto, sia con «Continua» sia con «indietro» (patente e cambio restano in coppia).
 - **`next(patch, { keyboard: 'dismiss' })`** verso un passo senza campi; **`runMoment({ hold: true })`** per il momento finale che resta a schermo fino al cambio di schermata.
 
+- **«C'è altro sotto»**: ogni `FlowStep` mostra `ClayScrollHint` quando il contenuto va oltre lo schermo (design-system §0.11).
+
 ## Ancora da provare
 - **Telefono vero**: la proposta di salvare la password (elenco in [registrazione.md](registrazione.md)).
 - **Android**: guscio, tastiera e calendario della data di nascita non sono ancora stati provati sull'emulatore.

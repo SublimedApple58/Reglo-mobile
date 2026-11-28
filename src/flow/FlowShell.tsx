@@ -30,7 +30,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayButton, ClayIconButton, Icon3D } from '../components/clay';
+import { ClayButton, ClayIconButton, ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
 import { car34Art } from '../road/markerArt';
 import { CLAY } from '../theme/clay';
 import { useFlow, type FlowChrome } from './FlowContext';
@@ -390,6 +390,9 @@ export function FlowStep({
   useFlowChrome({ cta, ctaDisabled, loading, onCta, onClose, below, belowKey });
 
   const scrollRef = useRef<ScrollView>(null);
+  // «C'è altro sotto»: vale per ogni passo lungo (riepilogo, patenti, settimana).
+  const more = useScrollMore();
+  const active = useContext(FlowActive);
   useEffect(() => {
     if (!revealKey && !error) return;
     const t = setTimeout(
@@ -403,28 +406,36 @@ export function FlowStep({
   }, [revealKey, error]);
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      style={s.flex}
-      contentContainerStyle={[s.content, { paddingBottom: 24 }]}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      testID="flow-step"
-    >
-      {hero ? (
-        <Animated.View entering={heroEntering} style={s.hero}>
-          {hero}
-        </Animated.View>
-      ) : null}
-      <Text style={s.title}>{title}</Text>
-      {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
-      <View style={s.body}>{children}</View>
-      {error ? (
-        <Animated.Text entering={errorIn} exiting={errorOut} style={s.error} testID="flow-error">
-          {error}
-        </Animated.Text>
-      ) : null}
-    </ScrollView>
+    <View style={s.flex}>
+      <ScrollView
+        ref={scrollRef}
+        style={s.flex}
+        contentContainerStyle={[s.content, { paddingBottom: 24 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        testID="flow-step"
+        {...more.scrollProps}
+      >
+        {hero ? (
+          <Animated.View entering={heroEntering} style={s.hero}>
+            {hero}
+          </Animated.View>
+        ) : null}
+        <Text style={s.title}>{title}</Text>
+        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+        <View style={s.body}>{children}</View>
+        {error ? (
+          <Animated.Text entering={errorIn} exiting={errorOut} style={s.error} testID="flow-error">
+            {error}
+          </Animated.Text>
+        ) : null}
+      </ScrollView>
+      <ClayScrollHint
+        visible={active && more.more}
+        onPress={() => scrollRef.current?.scrollToEnd({ animated: true })}
+        testID="flow-scroll-hint"
+      />
+    </View>
   );
 }
 
