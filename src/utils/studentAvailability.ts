@@ -8,8 +8,9 @@ import type {
 } from '../types/regloApi';
 
 /**
- * Disponibilità dell'allievo: testi e conti puri, condivisi da onboarding,
- * Profilo › Disponibilità e dettaglio allievo dello staff.
+ * Disponibilità dell'allievo: testi e conti puri, condivisi da registrazione,
+ * onboarding, Profilo › Disponibilità e dettaglio allievo dello staff. I conti
+ * della settimana a riquadri (REG-819) stanno in `studentGrid.ts`.
  *
  * REG-813 — la verità sono gli ORARI in minuti per giorno (`ranges`). Le tre
  * fasce (mattina, pomeriggio, sera) restano come scorciatoia: un giorno «è
@@ -115,37 +116,7 @@ export const dayTextWithHours = (ranges: Ranges, bands: StudentAvailabilityBand[
   return label ? `${label} · ${hoursText(ranges)}` : hoursText(ranges);
 };
 
-/** Barre della settimana disegnata; `cuts` = confini fra fasce attaccate (solo nei giorni a fasce). */
-export function daySegments(ranges: Ranges, bands: StudentAvailabilityBand[]) {
-  const banded = bandsOf(ranges, bands) !== null;
-  return mergeRanges(ranges).map((r) => ({
-    ...r,
-    cuts: banded
-      ? bands.map((b) => b.startMinutes).filter((m) => m > r.startMinutes && m < r.endMinutes)
-      : [],
-  }));
-}
-
-/** Scala della settimana disegnata: quella delle fasce (8–21), allargata se un orario preciso esce. */
-export function weekScale(days: StudentRangesByDay, bands: StudentAvailabilityBand[]) {
-  let from = bands[0]?.startMinutes ?? 8 * 60;
-  let to = bands[bands.length - 1]?.endMinutes ?? 21 * 60;
-  for (const list of Object.values(days)) {
-    for (const r of list ?? []) {
-      from = Math.min(from, Math.floor(r.startMinutes / 60) * 60);
-      to = Math.max(to, Math.ceil(r.endMinutes / 60) * 60);
-    }
-  }
-  return { from, to };
-}
-
 export const activeDays = (days: StudentRangesByDay) => WEEK.filter((d) => (days[d.key]?.length ?? 0) > 0);
-
-/** «4 giorni», oppure l'invito a iniziare. */
-export const countText = (days: StudentRangesByDay) => {
-  const n = activeDays(days).length;
-  return n ? `${n} ${n === 1 ? 'giorno' : 'giorni'}` : 'Tocca un giorno per iniziare';
-};
 
 /** Riassunto in una riga: «Lun sera · Mer 15–17 · +2». */
 export function summaryText(days: StudentRangesByDay, bands: StudentAvailabilityBand[]): string | null {
@@ -234,22 +205,4 @@ export function moveRange(
   }
   const endMinutes = Math.max(snap(value, rules), rules.minMinutes + len);
   return { startMinutes: Math.min(snap(range.startMinutes, rules), endMinutes - len), endMinutes };
-}
-
-/** Da dove parte «Un orario preciso»: gli orari già scelti, altrimenti 15–17. */
-export function preciseSeed(ranges: Ranges, rules: StudentRangeRules): StudentTimeRange[] {
-  const current = mergeRanges(ranges).slice(0, rules.maxPerDay);
-  if (current.length) return current.map((r) => moveRange(r, 'start', r.startMinutes, rules));
-  return [moveRange({ startMinutes: 15 * 60, endMinutes: 17 * 60 }, 'start', 15 * 60, rules)];
-}
-
-/** Il secondo orario proposto: due ore, un'ora dopo il primo; prima, se dopo non c'è posto. */
-export function secondRange(first: StudentTimeRange, rules: StudentRangeRules): StudentTimeRange {
-  const len = Math.max(minLength(rules), 120);
-  const after = first.endMinutes + 60;
-  if (after + minLength(rules) <= rules.maxMinutes) {
-    return { startMinutes: after, endMinutes: Math.min(after + len, rules.maxMinutes) };
-  }
-  const end = Math.max(first.startMinutes - 60, rules.minMinutes + minLength(rules));
-  return { startMinutes: Math.max(end - len, rules.minMinutes), endMinutes: end };
 }

@@ -1,1 +1,1 @@
-export { StudentDaySheet as default } from '../../../src/components/studentAvailability/StudentDaySheet';
+export { StudentPreciseSheet as default } from '../../../src/components/studentAvailability/StudentPreciseSheet';

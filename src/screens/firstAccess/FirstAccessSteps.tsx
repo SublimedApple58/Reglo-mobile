@@ -16,8 +16,9 @@ import {
 } from './FirstAccessContext';
 import { FirstAccessStepScreen, fadeIn, useFocusAfterPush } from './FirstAccessStepScreen';
 import { PhoneField, phoneIsComplete, phoneSubmitValue, usePhoneValue } from '../../components/PhoneField';
-import { useGuidedAvailability } from '../../components/studentAvailability/StudentAvailabilityGuided';
+import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { VITA_ART } from '../../theme/vitaArt';
+import { preciseList } from '../../utils/studentGrid';
 import { DEFAULT_BANDS, activeDays, daysListText, hasAnyRange } from '../../utils/studentAvailability';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
@@ -288,7 +289,7 @@ export function FirstAccessBirthStep() {
 /** 6 · Riepilogo, poi si entra. */
 /**
  * 6 · REG-802 · Quando puoi fare guida? Le fasce per giorno, con la stessa
- * scelta guidata dell'onboarding (`useGuidedAvailability`, un giorno alla volta). Prima del login non si sa se l'allievo è già in fase
+ * settimana a riquadri di registrazione e Profilo (`StudentAvailabilityPicker`, REG-819). Prima del login non si sa se l'allievo è già in fase
  * guide: lo step si può rimandare, e se in fase guide servono le chiede
  * l'onboarding subito dopo l'ingresso. Le fasce sono quelle della V1 (le
  * stesse che il server manda a sessione aperta).
@@ -297,22 +298,16 @@ export function FirstAccessAvailabilityStep() {
   const router = useRouter();
   const { draft, update } = useFirstAccess();
   const days = draft.days ?? {};
-  const guided = useGuidedAvailability({
-    days,
-    bands: DEFAULT_BANDS,
-    onChange: (next) => update({ days: next }),
-    dayHref: '/(auth)/first-access/student-day',
-  });
   return (
     <FirstAccessStepScreen
       step="availability"
       hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
-      subtitle="Non è un impegno: puoi sempre prenotare anche in altri orari. Ci serve per avvisarti quando si libera un posto adatto a te."
-      cta={guided.ctaTitle ?? 'Continua'}
-      revealKey={guided.revealKey}
-      ctaDisabled={guided.overview && !hasAnyRange(days)}
-      onCta={() => (guided.overview ? router.push('/(auth)/first-access/confirm') : guided.advance())}
+      subtitle="Tocca i momenti in cui di solito sei libero."
+      cta="Continua"
+      ctaDisabled={!hasAnyRange(days)}
+      onCta={() => router.push('/(auth)/first-access/confirm')}
+      revealKey={preciseList(days, DEFAULT_BANDS).length || undefined}
       below={
         <ClayButton
           title="Configura in seguito"
@@ -325,7 +320,13 @@ export function FirstAccessAvailabilityStep() {
         />
       }
     >
-      {guided.body}
+      <StudentAvailabilityPicker
+        days={days}
+        bands={DEFAULT_BANDS}
+        onChange={(next) => update({ days: next })}
+        sheetHref="/(auth)/first-access/student-day"
+        testPrefix="first-access-availability"
+      />
     </FirstAccessStepScreen>
   );
 }

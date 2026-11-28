@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { ClayButton, Icon3D } from '../../components/clay';
-import { useGuidedAvailability } from '../../components/studentAvailability/StudentAvailabilityGuided';
+import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
 import { VITA_ART } from '../../theme/vitaArt';
+import { preciseList } from '../../utils/studentGrid';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { FirstAccessStepScreen, fadeIn } from '../firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './OnboardingExit';
@@ -20,8 +21,8 @@ import { errorText, useOnboarding } from './OnboardingContext';
  * - Prima della fase guide è rimandabile: «Configura in seguito» (e la X, se è
  *   l'unico passo) lo rinvia di qualche giorno lato server.
  *
- * La scelta è GUIDATA, un giorno alla volta (giro 3, Tiziano 27/11): vedi
- * `useGuidedAvailability`. Il Profilo tiene l'editor completo.
+ * Dal REG-819 la scelta è la settimana a riquadri (`StudentAvailabilityPicker`),
+ * la stessa di registrazione e Profilo.
  *
  * Le disponibilità già salvate (le righe vecchie arrivano già tradotte in
  * fasce) e le fasce possibili le legge il provider all'apertura dell'onboarding.
@@ -50,14 +51,6 @@ export function OnboardingAvailabilityStep() {
 
   const days = draft.days ?? {};
   const bands = draft.bands ?? DEFAULT_BANDS;
-  const guided = useGuidedAvailability({
-    days,
-    bands,
-    rules: draft.rules ?? DEFAULT_RULES,
-    onChange: (nextDays) => update({ days: nextDays }),
-    dayHref: '/onboarding/student-day',
-    ready: loaded,
-  });
 
   const snooze = async () => {
     if (snoozing) return;
@@ -87,13 +80,16 @@ export function OnboardingAvailabilityStep() {
       onClose={!required && only ? snooze : undefined}
       hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
-      subtitle="Non è un impegno: puoi sempre prenotare anche in altri orari. Ci serve per avvisarti quando si libera un posto adatto a te."
-      cta={guided.ctaTitle ?? 'Continua'}
-      revealKey={guided.revealKey}
-      ctaDisabled={!loaded || snoozing || (guided.overview && !hasAnyRange(days))}
+      subtitle={
+        required
+          ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.'
+          : 'Tocca i momenti in cui di solito sei libero.'
+      }
+      cta="Continua"
+      ctaDisabled={!loaded || snoozing || !hasAnyRange(days)}
+      revealKey={preciseList(days, bands).length || undefined}
       loading={submitting}
       onCta={() => {
-        if (!guided.overview) return guided.advance();
         setError(null);
         next('availability', { days }).catch(() => undefined);
       }}
@@ -114,7 +110,16 @@ export function OnboardingAvailabilityStep() {
       }
     >
       {loaded ? (
-        <Animated.View entering={fadeIn}>{guided.body}</Animated.View>
+        <Animated.View entering={fadeIn}>
+          <StudentAvailabilityPicker
+            days={days}
+            bands={bands}
+            rules={draft.rules ?? DEFAULT_RULES}
+            onChange={(nextDays) => update({ days: nextDays })}
+            sheetHref="/onboarding/student-day"
+            testPrefix="onboarding-availability"
+          />
+        </Animated.View>
       ) : (
         <View style={s.placeholder} />
       )}
@@ -123,6 +128,6 @@ export function OnboardingAvailabilityStep() {
 }
 
 const s = StyleSheet.create({
-  // Stessa altezza della settimana, così il caricamento non fa saltare la CTA.
-  placeholder: { height: 190 },
+  // Più o meno l'altezza dell'editor, così il caricamento non fa saltare la CTA.
+  placeholder: { height: 400 },
 });

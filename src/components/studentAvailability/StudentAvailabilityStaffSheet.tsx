@@ -2,8 +2,7 @@ import React, { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FormSheet } from '../SheetScaffold';
 import { ClayList, ClayListRow } from '../clay';
-import { StudentWeekStrip } from './StudentWeekStrip';
-import { NotAvailable } from './StudentAvailabilityEditor';
+import { StudentWeekCard } from './StudentWeekCard';
 import { studentAvailabilitySheetStore } from '../../stores/studentAvailabilitySheetStore';
 import { CLAY } from '../../theme/clay';
 import { DEFAULT_BANDS, WEEK, dayTextWithHours, payloadRanges } from '../../utils/studentAvailability';
@@ -31,7 +30,7 @@ export function StudentAvailabilityStaffSheet() {
 
   return (
     <FormSheet title={`Disponibilità di ${firstName}`} subtitle={subtitle} testID="student-availability-staff-sheet">
-      <StudentWeekStrip days={days} bands={bands} title={`La settimana di ${firstName}`} />
+      <StudentWeekCard days={days} bands={bands} rules={payload?.rules} title={`La settimana di ${firstName}`} style={s.week} />
       <ClayList style={s.gap}>
         {WEEK.map((d) => {
           const label = dayTextWithHours(days[d.key], bands);
@@ -53,8 +52,17 @@ export function StudentAvailabilityStaffSheet() {
   );
 }
 
+/** «Non disponibile» più tenue degli orari scelti. */
+const NotAvailable = () => (
+  <Text style={s.none} numberOfLines={1}>
+    Non disponibile
+  </Text>
+);
+
 const s = StyleSheet.create({
+  none: { flexShrink: 1, fontSize: 13.5, color: CLAY.ink4 },
   empty: { flex: 1, backgroundColor: '#FFFFFF' },
+  week: { marginTop: 0 },
   gap: { marginTop: 14 },
   foot: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 14, paddingHorizontal: 4 },
 });

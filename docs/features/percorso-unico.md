@@ -55,6 +55,10 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 
 - **«C'è altro sotto»**: ogni `FlowStep` mostra `ClayScrollHint` quando il contenuto va oltre lo schermo (design-system §0.11).
 
+## Settimana a riquadri (28/11/2026)
+
+Il passo `availability` di tutti gli ingressi usa l'editor unico delle disponibilità (`StudentAvailabilityPicker`): griglia giorni × momenti, «Sono libero sempre», orari precisi in lista con «Aggiungi un orario preciso» sempre presente. Nel riepilogo la settimana è `StudentWeekCard`; toccarla fa `edit('availability')` e «Continua» riporta al riepilogo. Lo stesso editor sta in Profilo › Disponibilità. Dettagli, dati e limite per giorno in [onboarding-allievo.md](onboarding-allievo.md) («REG-819 — la settimana a riquadri»). Richiede il backend REG-819 (`maxPerDay` 4) prima dell'app.
+
 ## Ancora da provare
 - **Telefono vero**: la proposta di salvare la password (elenco in [registrazione.md](registrazione.md)).
 - **Android**: guscio, tastiera e calendario della data di nascita non sono ancora stati provati sull'emulatore.

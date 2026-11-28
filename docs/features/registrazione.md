@@ -14,8 +14,8 @@ Rifatta il 27/11/2026 a passi (REG-812) e portata il 28/11/2026 sul **percorso u
 6. **Scegli una password** (`password`) — lucchetto 3D. Il passo resta montato fino alla fine (vedi «Password e portachiavi»).
 7. **La tua data di nascita** (`birth`) — ruota nativa su iOS, calendario su Android; 14–100 anni.
 8. **Che patente fai?** (`license`) e 9. **Cambio manuale o automatico?** (`transmission`) — solo se `asksLicensePath` è vero.
-10. **Quando puoi fare guida?** (`availability`) — scelta guidata (`useGuidedAvailability`), fasce e regole da `SignupSchool.availability`. «Configura in seguito» c'è solo se `availability.required` è falso (non si parte dalle guide).
-11. **Tutto giusto?** (`confirm`) — riepilogo di tutto, settimana disegnata compresa. Ogni riga porta a correggere il suo passo e «Continua» (o «indietro») riporta dritti al riepilogo (`edit` del motore); la riga dell'autoscuola fa ripercorrere tutto, perché cambiare codice può cambiare i passi. «Crea account» chiama `regloApi.studentRegister` con tutto.
+10. **Quando puoi fare guida?** (`availability`) — la settimana a riquadri (`StudentAvailabilityPicker`: «Sono libero sempre», griglia giorni × momenti, orari precisi in lista; vedi `onboarding-allievo.md`), fasce e regole da `SignupSchool.availability`. «Configura in seguito» c'è solo se `availability.required` è falso (non si parte dalle guide); in fase guide «Continua» si accende al primo momento.
+11. **Tutto giusto?** (`confirm`) — riepilogo di tutto, settimana a riquadri compresa (`StudentWeekCard`). Ogni riga porta a correggere il suo passo e «Continua» (o «indietro») riporta dritti al riepilogo (`edit` del motore); la riga dell'autoscuola fa ripercorrere tutto, perché cambiare codice può cambiare i passi. «Crea account» chiama `regloApi.studentRegister` con tutto.
 12. **«Eccoti, Sara»** — il momento finale nello stesso guscio (linea piena), almeno 1,4 s; poi `applyAuthPayload` apre la sessione e l'AuthGate porta alla home (per chi è in attesa: `AllievoAwaitingScreen`).
 
 Finché il codice non è verificato la linea conta il percorso più lungo (11 passi); dopo, quello vero.

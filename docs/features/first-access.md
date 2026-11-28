@@ -50,4 +50,4 @@ Senza codice, chi conosce il numero di un allievo non ancora attivato può attiv
 - Lo scheletro `FirstAccessStepScreen` è condiviso con l'onboarding a sessione aperta: vedi [onboarding-allievo.md](onboarding-allievo.md).
 - Foglio `student-day` registrato nello stack `(auth)/first-access`.
 
-- **REG-802 giro 3**: il passo `availability` usa la scelta guidata un giorno alla volta dell'onboarding (`useGuidedAvailability`, vedi `onboarding-allievo.md`).
+- **REG-819**: il passo `availability` usa la settimana a riquadri (`StudentAvailabilityPicker`, vedi `onboarding-allievo.md`); il foglio `student-day` è ora «Un orario preciso» (`StudentPreciseSheet`).

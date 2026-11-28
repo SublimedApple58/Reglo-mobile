@@ -27,8 +27,8 @@ Con un backend senza il campo (`onboarding` assente) vale la regola del vecchio 
 - **Riepilogo** «Tutto giusto?» (righe che riportano allo step) e «Eccoti».
 
 ## Disponibilità a fasce (componenti condivisi)
-- `src/components/studentAvailability/StudentWeekStrip.tsx` — la settimana a colonne lun→dom su scala fissa 8–21, linee alle 13 e alle 18, fasce attaccate in una barra con un taglio bianco. Premibile (editor) o in sola lettura (staff).
-- `StudentAvailabilityEditor.tsx` — settimana + «Va bene qualsiasi orario» (spento torna alle scelte di prima) + sette righe; il tocco apre `StudentDaySheet` (tre fasce con spunta, «Uguale per tutti i giorni», «Fatto») tramite `studentDayStore`. Il foglio va registrato come `student-day` in ogni stack che lo apre: `onboarding`, `(tabs)/settings`, `(auth)/first-access`.
+- **Dal REG-819 l'editor è uno solo, la settimana a riquadri**: vedi la sezione «REG-819 — la settimana a riquadri» in fondo. `StudentWeekStrip`, `StudentAvailabilityEditor`, `StudentDaySheet`, `StudentDayChoice`, `useGuidedAvailability` e `studentDayStore` non esistono più.
+- Il foglio «Un orario preciso» (`StudentPreciseSheet`) va registrato come rotta `student-day` con `FORM_SHEET` in ogni stack che lo apre: `onboarding`, `(tabs)/settings`, `(auth)` (registrazione), `(auth)/first-access`.
 - `src/utils/studentAvailability.ts` — testi e conti puri (`bandsText`, `hoursText`, `summaryText`, `daysListText`, `mergedRanges`, `DEFAULT_BANDS`…). Le fasce vere arrivano dal server.
 - **Profilo › Disponibilità** (`StudentAvailabilityScreen`, `(tabs)/settings/availability`): pagina piena col titolo grande che collassa (era un foglio alto con cerchietti dei giorni e salvataggio che chiudeva prima della risposta). «Salva» solo con modifiche, spinner, toast. Dati da `useMyStudentAvailability` (query `studentAvailability`), letta dal Profilo: la riga mostra il riassunto e la pagina si apre già piena.
 - **Primo accesso col telefono**: nuovo passo `availability` fra data di nascita e riepilogo (rimandabile: prima del login la fase non si sa), riga nel riepilogo; vedi `first-access.md`.
@@ -47,9 +47,9 @@ Allievi di prova da `../reglo/scripts/seed-reg802.ts` (Sara: mai entrata, in pra
 ## Giro 2 (27/11, richieste di Tiziano)
 
 - **Più calore**: icone 3D Gemini sopra il titolo di «Ciao Sara» (`VITA_ART.tessera`), «La tua email» (`VITA_ART.busta`, tolta la busta monocromatica dalla riga) e «Tutto giusto?» (`VITA_ART.cartellina`); tutti gli eroi dell'onboarding a 64 pt.
-- **Disponibilità guidata, un giorno alla volta** (giro 3: «ogni giorno è diverso»; onboarding E Primo accesso, il Profilo tiene `StudentAvailabilityEditor`): hook `useGuidedAvailability` in `src/components/studentAvailability/StudentAvailabilityGuided.tsx`. Sette domande «Di solito il lunedì sei libero…» con mattina/pomeriggio/sera; la CTA dello step avanza sempre («Avanti» con una scelta, «Il lunedì non posso» senza); in alto la settimana compatta (`StudentWeekStrip` `compact` + `current`) si riempie, cerchia il giorno e si tocca per tornarci; dopo una scelta compare «Uguale per tutti i giorni» (copia e va alla fine; lo scheletro la porta in vista con `revealKey`, `'top'` riporta in cima); dopo la domenica «La tua settimana» = l'editor completo, CTA «Continua». Chi ha già delle fasce parte dalla fine. La prima versione del giro 2 (prima le fasce, poi i giorni) è stata scartata.
-- **Riepilogo grafico**: in «Tutto giusto?» la disponibilità è la settimana disegnata (`StudentWeekStrip` in sola lettura, tutta toccabile → torna allo step), non più una riga di testo.
-- Il Primo accesso col telefono usa la stessa scelta guidata; il suo riepilogo resta a righe.
+- **Disponibilità guidata, un giorno alla volta** (giro 3): SUPERATA dal REG-819, «ancora poco intuitivo impostare gli orari» (Tiziano, 28/11). Ora c'è la settimana a riquadri.
+- **Riepilogo grafico**: in «Tutto giusto?» la disponibilità è la settimana a riquadri in piccolo (`StudentWeekCard`, tutta toccabile → torna allo step), non una riga di testo.
+- Il Primo accesso col telefono usa lo stesso editor; il suo riepilogo resta a righe.
 
 ## REG-812 — step `license` (27/11/2026)
 
@@ -58,10 +58,36 @@ Il server può mandare anche lo step `license` (allievo registrato da solo senza
 ## REG-813 — «Un orario preciso» e header del Profilo (27/11)
 
 - **Orari veri**: lo stato dell'app non sono più le fasce ma gli orari in minuti per giorno (`StudentRangesByDay`, `payload.ranges`). Le tre fasce restano come scorciatoia: un giorno «è a fasce» quando i suoi orari coincidono con fasce intere (`bandsOf`), altrimenti è un orario preciso e si legge dalle ore («15–17»). Con un backend senza `ranges` si ricavano dalle fasce (`payloadRanges`).
-- **`StudentDayChoice`** (`src/components/studentAvailability/`): le scelte di un giorno, uguali nella domanda guidata e nel foglio del giorno. Tre fasce + «Un orario preciso»: toccandola compaiono le rotelle «Dalle» / «Alle» (`TimeWheel`, passi da 30 minuti fra le 6 e le 22) già sull'orario scelto (o 15–17), poi «Aggiungi un altro orario» (massimo due, «Togli» sul secondo). Le due vie si escludono: toccare una fascia torna alle fasce. Una rotella trascina l'altra per tenere l'intervallo lungo almeno una guida (`moveRange`); gli orari che si toccano si fondono al salvataggio (`mergeRanges`).
-- **Regole** dal server (`payload.rules`, `DEFAULT_RULES` finché non arrivano e nel Primo accesso): passate a `useGuidedAvailability`, `StudentAvailabilityEditor` e al foglio tramite `studentDayStore`.
-- **Settimana disegnata** (`StudentWeekStrip`): le barre seguono gli orari veri; la scala resta 8–21 e si allarga solo se un orario esce (`weekScale`).
+- **`StudentDayChoice`**: rimosso col REG-819. Restano le rotelle (`TimeWheel`, passi da 30 minuti fra le 6 e le 22) dentro il foglio «Un orario preciso».
+- **Regole** dal server (`payload.rules`, `DEFAULT_RULES` finché non arrivano e nel Primo accesso): passate a `StudentAvailabilityPicker` e al foglio tramite `studentPreciseStore`.
+- **Settimana disegnata**: dal REG-819 è la griglia (`StudentWeekGrid`); un orario preciso è un blocco più corto nel riquadro del suo momento.
 - **Testi** (`src/utils/studentAvailability.ts`): `dayText` («Pomeriggio» o «15–17»), `dayTextWithHours` per lo staff («Mattina · 8–13» o solo le ore), `summaryText` («Lun 15–17:30 · Mar mattina · +2»).
 - **Salvataggio**: `saveMyAvailability(ranges)`, `completeOnboarding` e `firstAccessComplete` mandano `{ ranges }`. Serve il backend REG-813 in produzione PRIMA dell'OTA.
 - **Header di Profilo › Disponibilità**: la pagina sommava `insets.top` a quello che `ClayNavBar` aggiunge già (spazio doppio sopra il pulsante indietro); tolto. Più aria fra sottotitolo e settimana.
 - Prove (simulatore + backend dev del worktree, allievo `reg802.teoria`): catture in `/tmp/hiro-anteprime/reg-813/finale/`.
+
+## REG-819 — la settimana a riquadri (28/11/2026)
+
+Un solo editor di orari in tutta l'app, approvato da Tiziano su prototipo («proposta B»): registrazione, onboarding, Primo accesso e Profilo › Disponibilità montano lo stesso componente.
+
+**Cosa vede l'allievo**
+- **«Sono libero sempre»** (interruttore, «Tutti i giorni, dalle 8 alle 21»): riempie tutto; spento torna alla scelta di prima. Toccare un riquadro a interruttore acceso lo spegne e toglie solo quel riquadro.
+- **La griglia** 7 giorni × 3 momenti (Mattina 8–13, Pomeriggio 13–18, Sera 18–21): tocco su un riquadro = accende o spegne; tocco sul nome del giorno = tutta la colonna (la svuota se piena); tocco sul momento = tutta la riga.
+- **Il contatore**, testo semplice: «9 momenti scelti · tocca ancora per togliere»; vuoto: «Tocca un riquadro, un giorno o un momento.»
+- **Gli orari precisi**, sotto la griglia: una riga per ognuno («Giovedì · 15:00 – 17:00»; il tocco apre il foglio per cambiarlo, la × lo toglie) e, sempre presente, **«Aggiungi un orario preciso»**. Se ne aggiungono quanti servono, anche più d'uno nello stesso giorno. Nella griglia ognuno è un blocco più corto, in proporzione, con l'orario scritto dentro quando sono ore intere («15–17»). Appena se ne aggiunge uno la pagina scorre fino alla lista (`revealKey`).
+- **Foglio «Un orario preciso»** (`StudentPreciseSheet`, form sheet adattivo, X, niente maniglia): sette lettere per il giorno, rotelle «Dalle» / «Alle», CTA «Aggiungi». Da un orario in lista: «Cambia orario», «Fatto» e «Togli questo orario». Se l'orario non aggiunge niente («risulti già libero») o il giorno ha già troppi orari distinti, la CTA è spenta e una riga dice perché.
+- **Fase guide** (`required`): sottotitolo «Ti serve per prenotare le prime guide: scegli almeno un momento.», niente «Configura in seguito», «Continua» si accende al primo momento.
+- **Riepiloghi e staff**: `StudentWeekCard` (griglia compatta + «14 momenti»), al posto della settimana a barre.
+
+**Micro-interazioni**: riquadro che si stringe sotto il dito (0,94 in 120 ms), nero che entra in dissolvenza e scala 0,86→1 in 220 ms con la curva del percorso (`flowTiming`), niente rimbalzo, `ReduceMotion.Never`. Aptica (`utils/haptics`): selezione a ogni riquadro e alla ×, impatto leggero per riga, colonna e interruttore, avviso quando un tocco non passa.
+
+**File**
+- `src/utils/studentGrid.ts` — conti puri: `toggleCell`, `toggleDay`, `toggleBandRow`, `setPrecise`, `removePrecise`, `preciseList`, `momentsCount`, `cellParts`. Test: `npm run test:availability` (`tests/availability/grid.test.ts`, 14 casi).
+- `src/components/studentAvailability/StudentWeekGrid.tsx` (griglia, anche `compact`), `StudentAvailabilityPicker.tsx` (l'editor), `StudentPreciseSheet.tsx` + `src/stores/studentPreciseStore.ts` (il foglio), `StudentWeekCard.tsx` (riepilogo), `TimeWheel.tsx` (invariata).
+
+**Dati (formato invariato)**: la verità restano gli orari in minuti per giorno (`StudentRangesByDay`), una lista per giorno. La griglia è solo una lettura: un riquadro è pieno se gli orari coprono tutta la fascia, quello che resta fuori sono gli orari precisi. Per questo non c'è stato a parte e quello che torna dal server si ridisegna uguale. Vanno a `student-register` (`availability.ranges`), `first-access/complete`, `me/onboarding` e `PUT me/availability` come prima.
+
+**Limite per giorno**: il server accetta `rules.maxPerDay` orari DISTINTI al giorno. Era 2, il backend REG-819 lo porta a 4 (mattina + due orari precisi + sera). L'app legge il limite dalla risposta: se un tocco lo supererebbe non passa e il contatore dice «Al massimo N orari diversi nello stesso giorno.» **Il backend va rilasciato prima dell'app**: con quello vecchio il limite resta 2.
+
+**Prove (28/11, simulatore + finto server)**: registrazione completa con tre orari distinti il giovedì (10–11, 15–17, sera) arrivati a `student-register`; ritorno dal riepilogo; Profilo › Disponibilità aperto con gli stessi orari, modificato e salvato (`PUT`). Catture in `/tmp/hiro-anteprime/reg-819/disp-b-vero/`. Non provati a schermo: onboarding a sessione aperta e Primo accesso (stesso componente, tipi puliti), foglio dello staff, Android, backend vero.
+

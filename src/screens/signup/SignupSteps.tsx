@@ -7,8 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
 import { CodeBoxes } from '../../components/CodeBoxes';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
-import { useGuidedAvailability } from '../../components/studentAvailability/StudentAvailabilityGuided';
-import { StudentWeekStrip } from '../../components/studentAvailability/StudentWeekStrip';
+import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
+import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
 import { FlowStep, useFlowFocus } from '../../flow';
 import { car34Art } from '../../road/markerArt';
@@ -17,7 +17,8 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { LicenseCategory, StudentRegisterInput, Transmission } from '../../types/regloApi';
 import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
-import { DEFAULT_BANDS, DEFAULT_RULES, activeDays, hasAnyRange } from '../../utils/studentAvailability';
+import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
+import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
 import { CODE_LENGTH, errorText, useSignup, useSignupSchool } from './SignupContext';
@@ -26,7 +27,7 @@ const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 const CAR_ART = car34Art('rosso');
 const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 
-/** Rotta del foglio di un giorno delle disponibilità (stack `(auth)`). */
+/** Rotta del foglio «Un orario preciso» delle disponibilità (stack `(auth)`). */
 const DAY_HREF = '/(auth)/student-day';
 /** Il push dal login deve finire prima che salga la tastiera del primo passo. */
 const AFTER_PUSH_MS = 620;
@@ -499,7 +500,7 @@ export function SignupTransmissionStep() {
 
 /**
  * 10 · Quando puoi fare guida? La scelta guidata, un giorno alla volta
- * (`useGuidedAvailability`). Fasce e regole arrivano con il codice di invito;
+ * (`StudentAvailabilityPicker`, la settimana a riquadri). Fasce e regole arrivano con il codice di invito;
  * se l'allievo parte dalle guide il passo non si rimanda.
  */
 export function SignupAvailabilityStep() {
@@ -507,23 +508,23 @@ export function SignupAvailabilityStep() {
   const { school } = useSignupSchool();
   const required = step.required;
   const days = draft.days ?? {};
-  const guided = useGuidedAvailability({
-    days,
-    bands: school?.availability?.bands ?? DEFAULT_BANDS,
-    rules: school?.availability?.rules ?? DEFAULT_RULES,
-    onChange: (nextDays) => update({ days: nextDays }),
-    dayHref: DAY_HREF,
-  });
+  const bands = school?.availability?.bands ?? DEFAULT_BANDS;
+  const preciseCount = preciseList(days, bands).length;
 
   return (
     <FlowStep
       hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
-      subtitle="Non è un impegno: puoi sempre prenotare anche in altri orari. Ci serve per avvisarti quando si libera un posto adatto a te."
-      cta={guided.ctaTitle ?? 'Continua'}
-      revealKey={guided.revealKey}
-      ctaDisabled={guided.overview && !hasAnyRange(days)}
-      onCta={() => (guided.overview ? next() : guided.advance())}
+      subtitle={
+        required
+          ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.'
+          : 'Tocca i momenti in cui di solito sei libero.'
+      }
+      cta="Continua"
+      ctaDisabled={!hasAnyRange(days)}
+      onCta={() => next()}
+      // Un orario preciso appena aggiunto porta in vista la lista, con «Aggiungi» sotto.
+      revealKey={preciseCount || undefined}
       below={
         required ? undefined : (
           <ClayButton
@@ -536,7 +537,14 @@ export function SignupAvailabilityStep() {
       }
       belowKey={required ? '' : 'later'}
     >
-      {guided.body}
+      <StudentAvailabilityPicker
+        days={days}
+        bands={school?.availability?.bands ?? DEFAULT_BANDS}
+        rules={school?.availability?.rules ?? DEFAULT_RULES}
+        onChange={(nextDays) => update({ days: nextDays })}
+        sheetHref={DAY_HREF}
+        testPrefix="signup-availability"
+      />
     </FlowStep>
   );
 }
@@ -555,7 +563,7 @@ export function SignupConfirmStep() {
   const [error, setError] = useState<string | null>(null);
 
   const days = draft.days ?? {};
-  const hasDays = activeDays(days).length > 0;
+  const hasDays = hasAnyRange(days);
   const withLicense = has('license') && Boolean(draft.licenseCategory && draft.transmission);
 
   const submit = async () => {
@@ -660,9 +668,10 @@ export function SignupConfirmStep() {
         accessibilityLabel="La tua settimana, cambia"
         testID="signup-confirm-week"
       >
-        <StudentWeekStrip
+        <StudentWeekCard
           days={days}
           bands={school?.availability?.bands ?? DEFAULT_BANDS}
+          rules={school?.availability?.rules ?? DEFAULT_RULES}
           title="Quando puoi fare guida"
         />
         <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>

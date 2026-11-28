@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
 import { ClayButton } from '../components/clay';
 import { SkeletonBlock } from '../components/Skeleton';
-import { StudentAvailabilityEditor } from '../components/studentAvailability/StudentAvailabilityEditor';
+import { StudentAvailabilityPicker } from '../components/studentAvailability/StudentAvailabilityPicker';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useSession } from '../context/SessionContext';
 import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailability';
@@ -19,9 +19,10 @@ import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange, payloadRanges, sameDays } fr
 import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 
 /**
- * REG-802 · Profilo › Disponibilità dell'allievo: stesso editor dello step
- * dell'onboarding (settimana, «Va bene qualsiasi orario», sette giorni) in una
- * pagina col titolo grande che collassa allo scroll. «Salva» compare solo con
+ * REG-802 · Profilo › Disponibilità dell'allievo: dal REG-819 lo stesso editor
+ * di registrazione e onboarding (`StudentAvailabilityPicker`: «Sono libero
+ * sempre», la settimana a riquadri, gli orari precisi) in una pagina col
+ * titolo grande che collassa allo scroll. «Salva» compare solo con
  * modifiche e resta finché il server non risponde (spinner, niente chiusura
  * anticipata come la pagina di prima).
  */
@@ -73,22 +74,23 @@ export function StudentAvailabilityScreen() {
       >
         {days ? (
           <Animated.View entering={fadeIn} style={s.body}>
-            <StudentAvailabilityEditor
+            <StudentAvailabilityPicker
               days={days}
               bands={bands}
               rules={rules}
               onChange={setDays}
-              dayHref="/(tabs)/settings/student-day"
+              sheetHref="/(tabs)/settings/student-day"
+              testPrefix="student-availability"
             />
             {!hasAnyRange(days) ? (
-              <Text style={s.note}>Scegli almeno un orario per salvare.</Text>
+              <Text style={s.note}>Scegli almeno un momento per salvare.</Text>
             ) : null}
           </Animated.View>
         ) : (
           <View style={[s.skeleton, s.body]}>
-            <SkeletonBlock height={190} radius={28} />
             <SkeletonBlock height={62} radius={28} />
-            <SkeletonBlock height={320} radius={28} />
+            <SkeletonBlock height={212} radius={18} />
+            <SkeletonBlock height={62} radius={28} />
           </View>
         )}
       </ClayLargeTitleScroll>

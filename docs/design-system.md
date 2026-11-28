@@ -510,6 +510,7 @@ riprovare più tardi.
 | `ClayMapControls` | colonna bianca 56: velocità + «centra» | Road |
 
 | `ClayScrollHint` + `useScrollMore` | «c'è altro sotto»: cerchio bianco con la freccia in giù per le pagine che scorrono oltre lo schermo (§0.11) | compare solo se serve |
+| `StudentWeekGrid` / `StudentAvailabilityPicker` / `StudentWeekCard` (in `components/studentAvailability/`) | la settimana a riquadri delle disponibilità dell'allievo (§0.12) | un solo editor in tutta l'app |
 
 Fuori da `src/components/clay/`:
 
@@ -549,6 +550,18 @@ const more = useScrollMore();
 
 - **Dove c'è già**: nel guscio del percorso unico (`FlowStep` in `src/flow/FlowShell.tsx`), quindi in tutti i passi lunghi di registrazione e onboarding, riepilogo compreso.
 - **Non usarla** nei form sheet ad altezza adattiva (non scorrono) né sopra una CTA: sta nel riquadro che scorre, la CTA sta sotto.
+
+### 0.12 Settimana a riquadri — `StudentWeekGrid` (REG-819, Tiziano 28/11/2026)
+
+Il disegno unico delle disponibilità dell'allievo: una griglia 7 giorni × 3 momenti. File in `src/components/studentAvailability/`.
+
+- **Riquadro**: 52 pt di altezza, raggio 14, fondo `#F3F3F3`; pieno = `CLAY.ink`. In `compact` (riepiloghi, sola lettura): 30 pt, raggio 9, senza orari sotto i momenti.
+- **Intestazioni**: giorni in minuscolo («lun»… 13/600), momenti a sinistra (14/600) con le ore sotto (11,5 `ink4`). Sono comandi: il giorno riempie la colonna, il momento la riga; premuti prendono un fondo `rgba(17,17,17,0.06)`.
+- **Orario preciso**: blocco nero più corto dentro il riquadro, in proporzione all'orario (mai sotto un terzo se è l'unico), raggio 9, con le ore in bianco 9,5/600 quando sono ore intere («15–17»). Più blocchi nello stesso riquadro restano senza scritta: il dettaglio è nella lista sotto.
+- **Movimento**: 0,94 sotto il dito in 120 ms; il nero entra in dissolvenza e scala 0,86→1 in 220 ms, curva `FLOW_EASE`, senza rimbalzo, mai spento.
+- **Aptica**: selezione per un riquadro, impatto leggero per riga, colonna e interruttore, avviso se il tocco non passa.
+- **Niente pillole né badge**: il conteggio è una riga di testo («9 momenti scelti · tocca ancora per togliere»); gli orari precisi sono righe di lista (`ClayListRow`) con una × monocromatica, e l'ultima riga è sempre «Aggiungi un orario preciso» con un + monocromatico.
+- **Composizioni pronte**: `StudentAvailabilityPicker` (interruttore + griglia + conteggio + orari precisi: l'editor, non rifarlo a mano), `StudentWeekCard` (card col titolo, «N momenti» e la griglia compatta), `StudentPreciseSheet` (foglio: sette lettere tonde da 40 pt per il giorno, rotelle «Dalle» / «Alle»).
 
 ---
 

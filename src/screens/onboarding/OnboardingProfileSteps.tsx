@@ -8,7 +8,7 @@ import { useSession } from '../../context/SessionContext';
 import { car34Art } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import { StudentWeekStrip } from '../../components/studentAvailability/StudentWeekStrip';
+import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { phoneSubmitValue } from '../../components/PhoneField';
 import { DEFAULT_BANDS, activeDays } from '../../utils/studentAvailability';
 import { formatPhone } from '../firstAccess/FirstAccessContext';
@@ -195,7 +195,7 @@ export function OnboardingConfirmStep() {
           accessibilityLabel="La tua settimana, cambia"
           testID="onboarding-confirm-week"
         >
-          <StudentWeekStrip days={days} bands={draft.bands ?? DEFAULT_BANDS} title="Quando puoi fare guida" />
+          <StudentWeekCard days={days} bands={draft.bands ?? DEFAULT_BANDS} rules={draft.rules ?? undefined} title="Quando puoi fare guida" />
           <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
         </Pressable>
       ) : null}
