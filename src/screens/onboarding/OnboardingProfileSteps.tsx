@@ -5,6 +5,7 @@ import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
 import { useSession } from '../../context/SessionContext';
+import { car34Art } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import { StudentWeekStrip } from '../../components/studentAvailability/StudentWeekStrip';
@@ -15,7 +16,7 @@ import { FirstAccessStepScreen, fadeIn } from '../firstAccess/FirstAccessStepScr
 import { OnboardingExit } from './OnboardingExit';
 import { useOnboarding } from './OnboardingContext';
 
-const CAR_ART = require('../../../assets/icons3d-ai/auto.png');
+const CAR_ART = car34Art('rosso');
 
 /** Supporto Reglo per cambiare l'email (decisione di Tiziano, REG-802 §10). */
 const SUPPORT_WHATSAPP = '393477756855';
@@ -142,7 +143,7 @@ export function OnboardingConfirmStep() {
     return (
       <View style={s.welcome} testID="onboarding-welcome">
         <Animated.View entering={fadeIn} style={s.welcomeInner}>
-          <Icon3D source={CAR_ART} size={96} />
+          <Icon3D source={CAR_ART} size={96} width={118} />
           <Text style={s.welcomeTitle}>Eccoti, {welcomeName}</Text>
           <Text style={s.welcomeSub}>{school ? `${school} ti aspetta.` : 'Si parte.'}</Text>
         </Animated.View>

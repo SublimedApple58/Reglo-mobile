@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { car34Art } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { LicenseCategory, Transmission } from '../../types/regloApi';
@@ -12,7 +13,7 @@ import { FirstAccessStepScreen, fadeIn, fadeOut } from '../firstAccess/FirstAcce
 import { OnboardingExit } from './OnboardingExit';
 import { useOnboarding } from './OnboardingContext';
 
-const CAR_ART = require('../../../assets/icons3d-ai/auto.png');
+const CAR_ART = car34Art('rosso');
 const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 
 /**

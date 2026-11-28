@@ -20,7 +20,7 @@ import type { AutoscuolaAppointmentWithRelations, RoadMarker } from '../../types
 export const LESSON_ART = {
   salvadanaio: require('../../../assets/vita/salvadanaio-ambra.png') as ImageSourcePropType,
   stella: require('../../../assets/vita/stella.png') as ImageSourcePropType,
-  auto: require('../../../assets/icons3d-ai/auto.png') as ImageSourcePropType,
+  auto: car34Art('rosso'),
 };
 
 type Location = AutoscuolaAppointmentWithRelations['location'];

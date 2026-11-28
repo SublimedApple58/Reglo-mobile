@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Animated from 'react-native-reanimated';
 import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { car34Art } from '../../road/markerArt';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { regloApi } from '../../services/regloApi';
 import { useSession } from '../../context/SessionContext';
@@ -20,7 +21,7 @@ import { VITA_ART } from '../../theme/vitaArt';
 import { DEFAULT_BANDS, activeDays, daysListText, hasAnyRange } from '../../utils/studentAvailability';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
-const CAR_ART = require('../../../assets/icons3d-ai/auto.png');
+const CAR_ART = car34Art('rosso');
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;
@@ -366,7 +367,7 @@ export function FirstAccessConfirmStep() {
     return (
       <View style={s.welcome} testID="first-access-welcome">
         <Animated.View entering={fadeIn} style={s.welcomeInner}>
-          <Icon3D source={CAR_ART} size={96} />
+          <Icon3D source={CAR_ART} size={96} width={118} />
           <Text style={s.welcomeTitle}>Eccoti, {draft.firstName.trim()}</Text>
           <Text style={s.welcomeSub}>
             {draft.start?.companyName ? `${draft.start.companyName} ti aspetta.` : 'Si parte.'}

@@ -6,9 +6,11 @@
 //
 // NB: these are pre-coloured AI 3D icons (design-system §0.4, `assets/icons3d-ai/`)
 // — never apply `tintColor` in RN.
+import { car34Art } from '../road/markerArt';
 import { isMotoLicenseCategory } from './license';
 
-const CAR = require('../../assets/icons3d-ai/auto.png');
+// REG-819: l'auto è quella della copertina Home (`car34Art`), non più `icons3d-ai/auto`.
+const CAR = car34Art('rosso');
 const MOTORCYCLE = require('../../assets/icons3d-ai/moto.png');
 
 /** Card / list / empty-state guide illustration (car vs moto). */

@@ -13,7 +13,7 @@ Car students (category `B`) are **unchanged** (default branch = today's car art)
 
 ## Shared art chooser
 `src/utils/lessonArt.ts` — one place so the per-screen `require()`s never drift:
-- `lessonArtSource(category)` → `assets/icons3d-ai/moto.png` (moto) | `assets/icons3d-ai/auto.png` (car) — cards / lists / empty states.
+- `lessonArtSource(category)` → `assets/icons3d-ai/moto.png` (moto) | `car34Art('rosso')` (car, REG-819) — cards / lists / empty states.
 - `heroArtSource(category)` → same two images (REG-639, 28/10/2026: the Fluent «racing» hero variant is gone).
 - Assets: AI-generated 3D icons in the single Reglo style (design-system §0.9), `@2x`/`@3x`. The old Fluent PNGs (`fluent-car`, `fluent-motorcycle`, `fluent-racing`) were deleted. **Never `tintColor`** (pre-coloured).
 

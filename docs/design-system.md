@@ -342,8 +342,8 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 **Restano mobile di proposito** (scelte di Tiziano 30/10): le 12 segnalazioni
 Road `assets/road/f-*`, `s-*` (il web usa ancora le Fluent con il blu: semmai
 si portano le mobile sul web); salvadanaio vuoto/pieno (il web ha solo il
-maialino rosa vuoto a 176 px); TUTTE le auto (Road 3/4 e dall'alto,
-`icons3d-ai/auto` della home allievo), la stella e il razzo — queste quattro
+maialino rosa vuoto a 176 px); TUTTE le auto (Road 3/4 e dall'alto;
+`icons3d-ai/auto` è stata eliminata con REG-819, resta solo `car34Art`), la stella e il razzo — queste quattro
 sono state portate anche nella web app al posto delle sue. Tutto il resto non
 ha un equivalente sul web.
 
@@ -353,7 +353,7 @@ ha un equivalente sul web.
 |---|---|---|---|
 | «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** e **salvadanaio-pieno** (76 pt), **telefono**, **tessera**, **busta**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
 | Road | `assets/road/` 12 segnalazioni, auto 3/4 e dall'alto per colore (le stesse del web); emblema da `assets/web/` | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
-| Allievo / Allievi | `assets/icons3d-ai/` auto, moto, esame, persone, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
+| Allievo / Allievi | `assets/icons3d-ai/` moto, esame, persone, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
 | Morale | `assets/morale/` espresso, piantina, trofeo, esame (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore, testata del foglio esame |
 | Web (REG-672) | `assets/web/` (tabella sopra) | registri dei set qui sopra | ovunque esista un equivalente nella web app |
 | Teoria (vecchie) | `assets/icons/` `stat-*`, `cta-*`, `chapters/` | `require` diretto | percorso teoria allievo: da rifare con questo metodo quando si tocca la teoria |
