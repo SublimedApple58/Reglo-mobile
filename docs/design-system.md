@@ -509,7 +509,7 @@ riprovare più tardi.
 | `ClayEmpty` | stato vuoto: icona morale 84 pt, titolo, una riga, azione facoltativa | mai un riquadro grigio |
 | `ClayMapControls` | colonna bianca 56: velocità + «centra» | Road |
 
-| `ClayScrollHint` + `useScrollMore` | «c'è altro sotto»: capsula bianca con la freccia in giù per le pagine che scorrono oltre lo schermo (§0.11) | compare solo se serve |
+| `ClayScrollHint` + `useScrollMore` | «c'è altro sotto»: cerchio bianco con la freccia in giù per le pagine che scorrono oltre lo schermo (§0.11) | compare solo se serve |
 
 Fuori da `src/components/clay/`:
 
@@ -533,7 +533,7 @@ Fuori da `src/components/clay/`:
 
 Componente da riusare in OGNI pagina che scorre e il cui contenuto può andare oltre lo schermo (riepiloghi, liste di scelte, moduli lunghi). File: `src/components/clay/ClayScrollHint.tsx`.
 
-- **Cosa**: una capsula bianca 52×32 (raggio 16, ombra `raiseSm`) con `chevron-down` 18 nero, in basso al centro del riquadro che scorre, 10 pt dal bordo.
+- **Cosa**: un cerchio bianco di 38 pt (ombra `raiseSm`, come `ClayIconButton`; tondo, non una capsula) con `chevron-down` 18 nero, in basso al centro del riquadro che scorre, 10 pt dal bordo.
 - **Quando compare**: solo se sotto ci sono più di 24 pt di contenuto nascosto (`useScrollMore` misura riquadro, contenuto e posizione). Arrivati in fondo sparisce in dissolvenza (160 ms); se il contenuto ci sta tutto non compare mai.
 - **Tocco**: porta in fondo (`scrollToEnd({ animated: true })`).
 - **Movimento**: dondola di 4 pt in loop, 720 ms per verso, curva `inOut(sin)`. È l'unico movimento in loop ammesso su un comando: discreto, senza molle (resta la regola di §0.8), `ReduceMotion.Never`. Entra in dissolvenza (200 ms).

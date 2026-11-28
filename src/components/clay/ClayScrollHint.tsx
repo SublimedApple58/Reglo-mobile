@@ -24,7 +24,7 @@ import { ClayPressable } from './ClayPressable';
 
 /**
  * «C'è altro sotto» (REG-819, Tiziano 28/11/2026) — per le pagine che scorrono
- * e il cui contenuto va oltre lo schermo: una piccola capsula bianca con la
+ * e il cui contenuto va oltre lo schermo: un piccolo cerchio bianco con la
  * freccia in giù, che dondola piano in loop e al tocco porta in fondo.
  * Compare SOLO se sotto c'è davvero dell'altro e sparisce in dissolvenza
  * quando ci si arriva.
@@ -36,8 +36,8 @@ import { ClayPressable } from './ClayPressable';
  *     <ClayScrollHint visible={more.more} onPress={() => ref.current?.scrollToEnd({ animated: true })} />
  *   </View>
  *
- * Il genitore dev'essere il riquadro della pagina che scorre: la capsula si
- * mette da sola in basso al centro. Vedi design-system §0.11.
+ * Il genitore dev'essere il riquadro della pagina che scorre: il cerchio si
+ * mette da solo in basso al centro. Vedi design-system §0.11.
  */
 
 /** Quanto contenuto nascosto serve perché valga la pena dirlo. */
@@ -54,7 +54,7 @@ export function useScrollMore(minHidden = MIN_HIDDEN) {
   const m = useRef({ layout: 0, content: 0, offset: 0 });
   const check = useCallback(() => {
     const { layout, content, offset } = m.current;
-    // Finché le misure non ci sono, niente capsula.
+    // Finché le misure non ci sono, niente indicatore.
     const next = layout > 0 && content - layout - offset > minHidden;
     setMore((prev) => (prev === next ? prev : next));
   }, [minHidden]);
@@ -122,7 +122,7 @@ export function ClayScrollHint({
           accessibilityRole="button"
           accessibilityLabel="Vai in fondo"
           testID={testID}
-          style={[s.pill, CLAY_SHADOW.raiseSm]}
+          style={[s.circle, CLAY_SHADOW.raiseSm]}
         >
           <Ionicons name="chevron-down" size={18} color={CLAY.ink} />
         </ClayPressable>
@@ -133,5 +133,6 @@ export function ClayScrollHint({
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 10, alignItems: 'center', zIndex: 3 },
-  pill: { width: 52, height: 32, borderRadius: 16, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
+  // Tondo (Tiziano, 28/11): stesso cerchio bianco di `ClayIconButton`, un filo più piccolo.
+  circle: { width: 38, height: 38, borderRadius: 19, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
 });
