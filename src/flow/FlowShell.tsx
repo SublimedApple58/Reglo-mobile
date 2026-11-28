@@ -178,7 +178,9 @@ export function FlowShell({
   useEffect(() => {
     backOpacity.value = withTiming(canGoBack ? 1 : 0, flowTiming(FLOW.chromeMs));
   }, [backOpacity, canGoBack]);
-  const backStyle = useAnimatedStyle(() => ({ opacity: backOpacity.value }));
+  // Una opacità sola: due stili animati sullo stesso nodo si sovrascrivono
+  // (e «indietro» restava a vista sul primo passo di un percorso bloccante).
+  const backStyle = useAnimatedStyle(() => ({ opacity: backOpacity.value * chromeOpacity.value }));
 
   // La CTA sale CON la tastiera (stessa regola dello scheletro del Primo
   // accesso: `keyboardWillShow`, niente KeyboardAvoidingView).
@@ -210,7 +212,7 @@ export function FlowShell({
   // indietro, altrimenti torna al suo posto.
   const drag = useSharedValue(0);
   const dragOwner = useSharedValue(-1);
-  const busy = Boolean(chrome?.loading);
+  const busy = Boolean(chrome?.loading) || flow.finishing;
   const edgeBack = Gesture.Pan()
     .enabled(index > 0 && !inMoment && !busy)
     .hitSlop({ left: 0, width: 28 })
@@ -268,7 +270,7 @@ export function FlowShell({
 
         {/* Guscio, parte alta. */}
         <View style={s.bar}>
-          <Animated.View style={[backStyle, chromeStyle]} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
+          <Animated.View style={backStyle} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
             <ClayIconButton
               icon="back"
               accessibilityLabel="Indietro"
@@ -393,6 +395,9 @@ export function FlowStep({
   // «C'è altro sotto»: vale per ogni passo lungo (riepilogo, patenti, settimana).
   const more = useScrollMore();
   const active = useContext(FlowActive);
+  // L'errore del salvataggio di fine percorso (`onFinish`) lo mostra il passo che ha salvato.
+  const { finishError } = useFlow();
+  error = error ?? (active ? finishError : null);
   useEffect(() => {
     if (!revealKey && !error) return;
     const t = setTimeout(

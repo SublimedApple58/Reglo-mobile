@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react';
-import { useFlow } from '../../flow';
+import { useFlow, type FlowStepKey } from '../../flow';
 import type { PhoneValue } from '../../components/PhoneField';
 import type { FirstAccessStartResult } from '../../types/regloApi';
 import type { PersonDraft } from '../signup/SignupContext';
@@ -29,7 +29,17 @@ type Ctx = {
   setNotice: (notice: string | null) => void;
   /** Vero finché la schermata sta ancora entrando (push dal login). */
   arriving: () => boolean;
+  /**
+   * Rientro: il passo a cui l'allievo era arrivato (bozza locale). Si usa una
+   * volta, dopo aver riverificato il numero; poi torna `null`.
+   */
+  takeResume: () => FlowStepKey | null;
 };
+
+/** Chiave della bozza locale del Primo accesso (`src/flow/draft`). */
+export const FIRST_ACCESS_DRAFT_KEY = 'first-access';
+/** Sul telefono resta tutto tranne la password. */
+export type StoredFirstAccess = Omit<FirstAccessDraft, 'password'>;
 
 export const FirstAccessContext = createContext<Ctx | null>(null);
 

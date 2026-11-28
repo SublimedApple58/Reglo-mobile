@@ -10,7 +10,7 @@ import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
-import { FlowStep, useFlowFocus } from '../../flow';
+import { FlowStep, clearFlowDraft, useFlowFocus } from '../../flow';
 import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
@@ -21,7 +21,7 @@ import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAv
 import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
-import { CODE_LENGTH, errorText, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
+import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 const CAR_ART = car34Art('rosso');
@@ -122,10 +122,13 @@ export function SignupNameStep({
   title = 'Come ti chiami?',
   subtitle = "Scrivilo come sui documenti: serve all'autoscuola per la tua pratica.",
   focus = true,
+  below,
   testPrefix = 'signup',
 }: Shared & {
   title?: string;
   subtitle?: string;
+  /** Sotto la CTA («Esci» quando è il primo passo di un percorso bloccante). */
+  below?: React.ReactNode;
   /** false = i campi arrivano già scritti (Primo accesso): la tastiera non sale da sola. */
   focus?: boolean;
 }) {
@@ -144,6 +147,8 @@ export function SignupNameStep({
       subtitle={subtitle}
       ctaDisabled={!ok}
       onCta={go}
+      below={below}
+      belowKey={below ? 'below' : ''}
     >
       {/* Affiancati: con l'icona sopra e la tastiera aperta, in colonna il cognome finiva sotto la CTA. */}
       <View style={s.nameRow}>
@@ -442,12 +447,12 @@ const LICENSE_COPY: Record<string, { title: string; subtitle: string }> = {
   A: { title: 'Patente A', subtitle: 'Moto senza limiti' },
 };
 
-const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: string }> = {
+export const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: string }> = {
   manual: { title: 'Manuale', subtitle: 'Con la frizione' },
   automatic: { title: 'Automatico', subtitle: 'Senza frizione' },
 };
 
-const licenseTitle = (category: LicenseCategory) => LICENSE_COPY[category]?.title ?? `Patente ${category}`;
+export const licenseTitle = (category: LicenseCategory) => LICENSE_COPY[category]?.title ?? `Patente ${category}`;
 const artFor = (category: LicenseCategory | null) => (isMotoLicenseCategory(category) ? MOTO_ART : CAR_ART);
 
 /** Spunta della riga scelta: entra ed esce in dissolvenza, il posto resta (niente salti). */
@@ -464,8 +469,8 @@ function Check({ on }: { on: boolean }) {
 }
 
 /** 8 · Che patente fai? Solo se l'autoscuola lascia scegliere (REG-424). */
-export function SignupLicenseStep() {
-  const { draft, update, next } = useSignup();
+export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
+  const { draft, update, next } = useLicenseFlow();
 
   return (
     <FlowStep
@@ -474,6 +479,8 @@ export function SignupLicenseStep() {
       subtitle="Serve alla tua autoscuola per organizzare le guide."
       ctaDisabled={!draft.licenseCategory}
       onCta={() => draft.licenseCategory && next()}
+      below={below}
+      belowKey={below ? 'below' : ''}
     >
       <ClayList>
         {STUDENT_LICENSE_CATEGORIES.map((category) => (
@@ -495,7 +502,7 @@ export function SignupLicenseStep() {
 
 /** 9 · Cambio manuale o automatico? */
 export function SignupTransmissionStep() {
-  const { draft, update, next } = useSignup();
+  const { draft, update, next } = useLicenseFlow();
 
   return (
     <FlowStep
@@ -620,7 +627,9 @@ export function SignupConfirmStep() {
       setLoading(false);
       return;
     }
-    // L'account c'è: il momento caldo, poi la sessione si apre e l'AuthGate
+    // L'account c'è: la bozza sul telefono non serve più.
+    await clearFlowDraft(SIGNUP_DRAFT_KEY);
+    // Il momento caldo, poi la sessione si apre e l'AuthGate
     // porta alla home (il momento resta a schermo fino ad allora).
     await runMoment({
       title: `Eccoti, ${draft.firstName.trim()}`,

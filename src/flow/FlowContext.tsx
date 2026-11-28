@@ -58,6 +58,16 @@ export type FlowContextValue<D> = {
    */
   next: (patch?: Partial<D>, options?: { keyboard?: 'keep' | 'dismiss' }) => void;
   back: () => void;
+  /**
+   * Rientro deciso a percorso già aperto (Primo accesso: prima va riverificato
+   * il numero): va a `index` e, fatto quel passo, salta a `then`.
+   */
+  resumeTo: (index: number, then: number | null) => void;
+  /** Il salvataggio dell'ultimo passo è in corso (`onFinish`). */
+  finishing: boolean;
+  /** Errore dell'ultimo salvataggio: lo mostra il passo che ha salvato. */
+  finishError: string | null;
+  clearFinishError: () => void;
   /** Va a un passo qualunque. */
   goTo: (key: FlowStepKey) => void;
   /**
@@ -93,15 +103,25 @@ export function FlowProvider<D>({
   steps,
   initialDraft,
   initialIndex = 0,
+  initialThen = null,
   intro,
   onExit,
+  onFinish,
   children,
 }: {
   steps: readonly FlowStep[];
   initialDraft: D;
   /** Rientro: il passo da cui riprendere (`resumeIndex`). */
   initialIndex?: number;
-  /** Rientro: momento mostrato all'apertura («Bentornata, Sara» · «Ti mancano tre passi.»). */
+  /** Rientro: fatto il passo `initialIndex` si salta a questo (`resumePlan`). */
+  initialThen?: number | null;
+  /**
+   * «Continua» sull'ULTIMO passo quando il passo non ha una sua CTA (percorsi
+   * senza riepilogo: un passo solo, o patente e cambio): salva e chiude. Se
+   * lancia, il messaggio finisce in `finishError`.
+   */
+  onFinish?: (draft: D) => Promise<void>;
+  /** Rientro: momento mostrato all'apertura («Rieccoti, Sara» · «Ti mancano tre passi.»). */
   intro?: FlowMoment;
   /** «Indietro» sul primo passo: esce dal percorso. Assente = niente «indietro» (percorso bloccante). */
   onExit?: () => void;
@@ -149,6 +169,30 @@ export function FlowProvider<D>({
 
   // Correzione dal riepilogo: il passo da cui si è partiti (il riepilogo).
   const returnTo = useRef<number | null>(null);
+  // Rientro: dopo il passo rifatto si salta qui (solo in avanti).
+  const resumeThen = useRef<number | null>(initialThen);
+
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const finishRef = useRef(onFinish);
+  finishRef.current = onFinish;
+  const finishingRef = useRef(false);
+  const finish = useCallback(async () => {
+    const run = finishRef.current;
+    if (!run || finishingRef.current) return;
+    finishingRef.current = true;
+    setFinishError(null);
+    setFinishing(true);
+    try {
+      await run(draftRef.current);
+    } catch (error) {
+      setFinishError(error instanceof Error && error.message ? error.message : 'Non siamo riusciti a salvare. Riprova.');
+    } finally {
+      finishingRef.current = false;
+      setFinishing(false);
+    }
+  }, []);
+  const clearFinishError = useCallback(() => setFinishError(null), []);
 
   const next = useCallback(
     (patch?: Partial<D>, options?: { keyboard?: 'keep' | 'dismiss' }) => {
@@ -157,6 +201,18 @@ export function FlowProvider<D>({
       if (!keep) Keyboard.dismiss();
       const from = indexRef.current;
       const home = returnTo.current;
+      if (from >= last && home === null) {
+        void finish();
+        return;
+      }
+      const then = resumeThen.current;
+      if (then !== null && home === null) {
+        resumeThen.current = null;
+        if (then > from + 1) {
+          move(then, keep);
+          return;
+        }
+      }
       // Patente e cambio sono una domanda sola: dalla patente si passa dal cambio.
       if (home !== null && pairedWithNext(steps, from) === false) {
         returnTo.current = null;
@@ -166,7 +222,14 @@ export function FlowProvider<D>({
       if (home !== null && from + 1 >= home) returnTo.current = null;
       move(from + 1, keep);
     },
-    [move, steps, update],
+    [finish, last, move, steps, update],
+  );
+  const resumeTo = useCallback(
+    (index: number, then: number | null) => {
+      resumeThen.current = then;
+      move(index, false, 1);
+    },
+    [move],
   );
   const back = useCallback(() => {
     const home = returnTo.current;
@@ -282,6 +345,10 @@ export function FlowProvider<D>({
       next,
       back,
       goTo,
+      resumeTo,
+      finishing,
+      finishError,
+      clearFinishError,
       edit,
       has,
       canGoBack: index > 0 || Boolean(onExit),
@@ -296,7 +363,7 @@ export function FlowProvider<D>({
       keyboardHolder,
     }),
     // `chromeVersion` porta con sé il contenuto di `chromeRef`.
-    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, edit, has, onExit, moment, runMoment, skipMoment, clearMoment, chromeVersion, registerChrome, getChrome],
+    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, resumeTo, finishing, finishError, clearFinishError, edit, has, onExit, moment, runMoment, skipMoment, clearMoment, chromeVersion, registerChrome, getChrome],
   );
 
   return <FlowContext.Provider value={value as FlowContextValue<unknown>}>{children}</FlowContext.Provider>;

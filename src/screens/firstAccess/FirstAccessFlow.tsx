@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { phoneValueFrom } from '../../components/PhoneField';
-import { FlowProvider, FlowShell, buildSteps, type FlowStepKey, type FlowStepModel } from '../../flow';
+import { View } from 'react-native';
+import { phoneSubmitValue } from '../../components/PhoneField';
+import { FlowPersist, FlowProvider, FlowShell, buildSteps, loadFlowDraft, type FlowStepKey, type FlowStepModel } from '../../flow';
+import type { StoredFlow } from '../../flow/draft';
 import type { FirstAccessStartResult } from '../../types/regloApi';
 import {
   SignupAvailabilityStep,
@@ -10,7 +13,13 @@ import {
   SignupNameStep,
   SignupPasswordStep,
 } from '../signup/SignupSteps';
-import { FirstAccessContext, useFirstAccess, type FirstAccessDraft } from './FirstAccessContext';
+import {
+  FIRST_ACCESS_DRAFT_KEY,
+  FirstAccessContext,
+  useFirstAccess,
+  type FirstAccessDraft,
+  type StoredFirstAccess,
+} from './FirstAccessContext';
 import { FirstAccessConfirmStep, FirstAccessPhoneStep } from './FirstAccessSteps';
 
 const PREFIX = 'first-access';
@@ -95,9 +104,33 @@ export function FirstAccessFlow() {
     mountedAt.current = Date.now();
   }, []);
 
-  // Il numero può arrivare dal login (`ACTIVATION_REQUIRED`): si parte con quello.
-  const initialDraft = useMemo<FirstAccessDraft>(
-    () => ({
+  // Bozza salvata sul telefono (uscita a metà): si legge prima di montare il percorso.
+  const [stored, setStored] = useState<StoredFlow<StoredFirstAccess> | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    loadFlowDraft<StoredFirstAccess>(FIRST_ACCESS_DRAFT_KEY).then((value) => alive && setStored(value));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const resumeAt = useRef<FlowStepKey | null>(null);
+  const takeResume = useCallback(() => {
+    const at = resumeAt.current;
+    resumeAt.current = null;
+    return at;
+  }, []);
+
+  const opening = useRef<FirstAccessDraft | null>(null);
+  const value = useMemo(
+    () => ({ start, setStart, notice, setNotice, arriving, takeResume }),
+    [start, notice, arriving, takeResume],
+  );
+  const exit = useCallback(() => router.back(), [router]);
+
+  if (stored === undefined) return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
+  if (!opening.current) {
+    const empty: FirstAccessDraft = {
       phone: phoneValueFrom(params.phone),
       firstName: '',
       lastName: '',
@@ -105,18 +138,22 @@ export function FirstAccessFlow() {
       password: '',
       birthDate: null,
       days: null,
-    }),
-    // Solo all'apertura.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-
-  const value = useMemo(() => ({ start, setStart, notice, setNotice, arriving }), [start, notice, arriving]);
-  const exit = useCallback(() => router.back(), [router]);
+    };
+    // Il numero può arrivare dal login (`ACTIVATION_REQUIRED`): se è un altro, la bozza non vale.
+    const same = stored && (!params.phone || phoneSubmitValue(stored.data.phone) === phoneSubmitValue(empty.phone));
+    // Si riparte comunque dal numero (il permesso va richiesto di nuovo); il salto avviene dopo.
+    if (same) resumeAt.current = stored.at;
+    opening.current = same ? { ...empty, ...stored.data, password: '' } : empty;
+  }
+  const initialDraft = opening.current;
 
   return (
     <FirstAccessContext.Provider value={value}>
       <FlowProvider<FirstAccessDraft> steps={steps} initialDraft={initialDraft} onExit={exit}>
+        <FlowPersist<FirstAccessDraft, StoredFirstAccess>
+          storageKey={FIRST_ACCESS_DRAFT_KEY}
+          pick={({ password: _password, ...draft }) => draft}
+        />
         <FlowShell render={renderStep} keepMounted={KEEP} />
       </FlowProvider>
     </FirstAccessContext.Provider>

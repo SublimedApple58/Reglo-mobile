@@ -1,8 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { FlowProvider, FlowShell, buildSteps, type FlowStepKey, type FlowStepModel } from '../../flow';
+import { View } from 'react-native';
+import {
+  FlowPersist,
+  FlowProvider,
+  FlowShell,
+  buildSteps,
+  loadFlowDraft,
+  remainingLabel,
+  remainingSteps,
+  resumePlan,
+  type FlowStepKey,
+  type FlowStepModel,
+} from '../../flow';
+import type { StoredFlow } from '../../flow/draft';
 import type { SignupSchool } from '../../types/regloApi';
-import { EMPTY_SIGNUP, SignupSchoolContext, useSignupSchool, type SignupDraft } from './SignupContext';
+import {
+  EMPTY_SIGNUP,
+  SIGNUP_DRAFT_KEY,
+  SignupSchoolContext,
+  useSignupSchool,
+  type SignupDraft,
+  type StoredSignup,
+} from './SignupContext';
 import {
   SignupAvailabilityStep,
   SignupBirthStep,
@@ -66,6 +86,21 @@ export function SignupFlow() {
   const router = useRouter();
   const [school, setSchool] = useState<SignupSchool | null>(null);
 
+  // Bozza salvata sul telefono (uscita a metà): si legge prima di montare il
+  // percorso. L'autoscuola del codice torna con lei, perché decide i passi.
+  const [stored, setStored] = useState<StoredFlow<StoredSignup> | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    loadFlowDraft<StoredSignup>(SIGNUP_DRAFT_KEY).then((value) => {
+      if (!alive) return;
+      if (value?.data.school) setSchool(value.data.school);
+      setStored(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Finché il codice non è verificato si mostra il percorso più lungo: la
   // linea può solo accorciarsi (e quindi avanzare), mai tornare indietro.
   const steps = useMemo(
@@ -87,9 +122,45 @@ export function SignupFlow() {
   const schoolValue = useMemo(() => ({ school, setSchool, arriving }), [school, arriving]);
   const exit = useCallback(() => router.back(), [router]);
 
+  // Il rientro si decide una volta, all'apertura (i passi sono già quelli dell'autoscuola ritrovata).
+  const opening = useRef<{ draft: SignupDraft; index: number; then: number | null; intro?: { title: string; subtitle: string } } | null>(null);
+  if (stored === undefined) return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
+  if (!opening.current) {
+    // Senza autoscuola non si sa che passi ci sono: si riparte dal codice, già scritto.
+    const at = stored?.data.school ? stored.at : null;
+    // La password non si salva mai: se era già stata scelta si rifà, poi si salta dov'era.
+    const plan = resumePlan(steps, at, ['password']);
+    const draft: SignupDraft = { ...EMPTY_SIGNUP, ...(stored?.data.draft ?? {}), password: '' };
+    const name = draft.firstName.trim();
+    opening.current = {
+      draft,
+      ...plan,
+      intro:
+        plan.index > steps.findIndex((st) => st.key === 'name') && name
+          ? {
+              title: `Rieccoti, ${name}`,
+              subtitle: remainingLabel(remainingSteps(steps, plan.then ?? plan.index) + (plan.then !== null ? 1 : 0)),
+            }
+          : undefined,
+    };
+  }
+  const open = opening.current;
+
   return (
     <SignupSchoolContext.Provider value={schoolValue}>
-      <FlowProvider<SignupDraft> steps={steps} initialDraft={EMPTY_SIGNUP} onExit={exit}>
+      <FlowProvider<SignupDraft>
+        steps={steps}
+        initialDraft={open.draft}
+        initialIndex={open.index}
+        initialThen={open.then}
+        intro={open.intro}
+        onExit={exit}
+      >
+        <FlowPersist<SignupDraft, StoredSignup>
+          storageKey={SIGNUP_DRAFT_KEY}
+          pick={({ password: _password, ...draft }) => ({ draft, school })}
+          extra={school}
+        />
         <FlowShell render={renderStep} keepMounted={KEEP} bleed={BLEED} />
       </FlowProvider>
     </SignupSchoolContext.Provider>

@@ -5,13 +5,13 @@ import { ClayList, ClayListRow, Icon3D } from '../../components/clay';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
-import { FlowStep, useFlowFocus } from '../../flow';
+import { FlowStep, buildSteps, clearFlowDraft, remainingLabel, remainingSteps, resumePlan, useFlowFocus } from '../../flow';
 import { regloApi } from '../../services/regloApi';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { errorText } from '../signup/SignupContext';
-import { formatBirthDate, formatPhone, useFirstAccess, useFirstAccessFlow } from './FirstAccessContext';
+import { FIRST_ACCESS_DRAFT_KEY, formatBirthDate, formatPhone, useFirstAccess, useFirstAccessFlow } from './FirstAccessContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 /** Il push dal login deve finire prima che salga la tastiera del primo passo. */
@@ -19,8 +19,8 @@ const AFTER_PUSH_MS = 620;
 
 /** 1 · Il numero lasciato all'autoscuola: se c'è un allievo da attivare, si parte. */
 export function FirstAccessPhoneStep() {
-  const { draft, update, next } = useFirstAccessFlow();
-  const { start, setStart, notice, setNotice, arriving } = useFirstAccess();
+  const { draft, update, next, resumeTo, runMoment } = useFirstAccessFlow();
+  const { start, setStart, notice, setNotice, arriving, takeResume } = useFirstAccess();
   const ref = useRef<TextInput>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +41,28 @@ export function FirstAccessPhoneStep() {
       const result = await regloApi.firstAccessStart(phone);
       // I passi dopo dipendono dall'allievo (fase guide, disponibilità già date): si fissano qui.
       setStart(result);
-      update({ firstName: result.firstName, lastName: result.lastName });
       setLoading(false);
+      // Rientro: i dati li aveva già scritti. Si salta al passo dov'era (rifacendo
+      // prima la password, che non si salva), dopo un momento di bentornato.
+      const at = takeResume();
+      const steps = buildSteps({
+        entry: 'first-access',
+        availabilityRequired: result.availability?.required ?? false,
+        availabilityDue: result.availability?.due,
+      });
+      const plan = resumePlan(steps, at, ['password']);
+      if (plan.index > 1) {
+        const name = draft.firstName.trim() || result.firstName;
+        await runMoment({
+          title: name ? `Rieccoti, ${name}` : 'Rieccoti',
+          subtitle: remainingLabel(remainingSteps(steps, plan.then ?? plan.index) + (plan.then !== null ? 1 : 0)),
+          advance: false,
+        });
+        resumeTo(plan.index, plan.then);
+        return;
+      }
+      // Bozza ritrovata ma ferma ai primi passi: i nomi già corretti restano.
+      if (!at) update({ firstName: result.firstName, lastName: result.lastName });
       forward();
     } catch (err) {
       // Sotto il campo ci sta una riga: la frase lunga del server si accorcia.
@@ -124,7 +144,9 @@ export function FirstAccessConfirmStep() {
       setError(message);
       return;
     }
-    // L'account è attivo: il momento caldo, poi la sessione si apre e
+    // L'account è attivo: la bozza sul telefono non serve più.
+    await clearFlowDraft(FIRST_ACCESS_DRAFT_KEY);
+    // Il momento caldo, poi la sessione si apre e
     // l'AuthGate porta alla home (il momento resta a schermo fino ad allora).
     await runMoment({
       title: `Eccoti, ${draft.firstName.trim()}`,

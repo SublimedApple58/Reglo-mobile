@@ -20,6 +20,9 @@ Rifatta il 27/11/2026 a passi (REG-812) e portata il 28/11/2026 sul **percorso u
 
 Finché il codice non è verificato la linea conta il percorso più lungo (11 passi); dopo, quello vero.
 
+## Bozza e rientro (REG-819, task E)
+Finché l'account non è creato sul server non esiste niente. Quello che l'allievo scrive resta sul telefono per 7 giorni (`FlowPersist`, chiave `signup`): tutto **tranne la password**, più l'autoscuola del codice. Riaprendo «Registrati come allievo» il percorso riparte dal passo dov'era dopo «Rieccoti, Marta · Ti mancano N passi.»; se la password era già stata scelta si rifà quella e poi si salta dritti al passo. La bozza si cancella a «Crea account» riuscito. Dettagli in [percorso-unico.md](percorso-unico.md). Provato il 28/11 contro staging fermandosi al passo della patente (nessun account creato).
+
 ## Password e portachiavi (iOS)
 
 iOS propone «Vuoi salvare la password?» quando un campo sicuro con del testo esce dalla schermata. Per non farlo uscire a metà percorso il passo della password è in `keepMounted` del guscio: una volta visto resta montato (invisibile, non toccabile) finché tutta la registrazione non lascia il posto alla home. Accanto al campo c'è un campo nascosto `textContentType="username"` con l'email, così iOS sa quale utente salvare. Campo: `textContentType="newPassword"`, `autoComplete="new-password"`, `passwordRules="minlength: 6;"`.

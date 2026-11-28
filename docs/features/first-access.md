@@ -30,7 +30,7 @@ Una rotta sola, `app/(auth)/first-access`, dentro il guscio fermo del [percorso 
 - `src/screens/firstAccess/FirstAccessContext.tsx` — bozza (`FirstAccessDraft` = parte comune `PersonDraft` + numero), contesto con la risposta di `start` (fuori dalla bozza: da lei dipendono i passi), formattatori (`formatPhone`, `formatBirthDate`, `isValidEmail`).
 - `src/screens/firstAccess/FirstAccessSteps.tsx` — i due passi solo suoi: `FirstAccessPhoneStep` e `FirstAccessConfirmStep`.
 - `src/screens/signup/SignupSteps.tsx` — i passi del CATALOGO condivisi con la registrazione: `SignupNameStep` (titolo e sottotitolo diversi, `focus={false}`), `SignupEmailStep`, `SignupPasswordStep`, `SignupBirthStep`, `SignupAvailabilityStep` (prop `availability`). Prop `testPrefix="first-access"` → `first-access-email`, `first-access-availability-cell-1-morning`… Cambiarli cambia entrambi i percorsi.
-- `src/screens/firstAccess/FirstAccessStepScreen.tsx` — lo scheletro VECCHIO: non lo usa più il Primo accesso, resta per l'onboarding a sessione aperta (`app/onboarding`) e per `fadeIn` / `fadeOut`.
+- `src/screens/firstAccess/FirstAccessStepScreen.tsx` — dal task E solo `fadeIn` / `fadeOut`: lo scheletro a passi è stato tolto.
 - `src/components/PhoneField.tsx` — IL campo telefono: prefisso a sinistra (bandierina + `+39`, Italia preselezionata) che apre il foglio `(auth)/country-picker` (`FORM_SHEET` + `FormSheet` con ricerca, «Più usati» in cima, poi per lettera; store `countryPickerStore`). Incollare `+41…`/`0041…` sceglie il paese. Errore attaccato al campo (bordo rosso + messaggio sotto, 200 ms, riga riservata con `reserveErrorSpace`). `allowEmail` per «Email o telefono»: il prefisso compare alla prima cifra. Valore al server: `phoneSubmitValue` → E.164 (lo zero iniziale cade fuori da IT/SM/VA) o l'email.
 - `src/utils/phoneCountries.ts` — paesi, prefissi, bandierine, `toE164`, `splitInternational`.
 - `assets/web/3d/chiave-3d*.png` — copia da `../reglo/public/images/3d/chiave-3d.png`.
@@ -65,6 +65,9 @@ Tre allievi di prova creati col solo telefono in «Reglo E2E», poi cancellati:
 | Disponibilità già scritte dall'autoscuola | il passo non c'è (linea su sei passi), riepilogo senza settimana → home | account attivo, orari dell'autoscuola intatti |
 
 Più il numero sconosciuto («Nessun account da attivare con questo numero.») e l'uscita con «indietro». Catture in `/tmp/hiro-anteprime/reg-819/d/`. Non provati: ingresso dal login con `ACTIVATION_REQUIRED` (stessa rotta, stesso parametro `phone`), permesso scaduto, Android, popup «salva password» su telefono vero.
+
+## Bozza e rientro (REG-819, task E)
+I dati scritti restano sul telefono per 7 giorni, senza la password (chiave `first-access`). Riaprendo «Primo accesso» il numero è già scritto: va confermato di nuovo (il permesso dura 30 minuti), poi «Rieccoti, Giulia» e il percorso salta al passo dov'era (`takeResume` + `resumeTo`), rifacendo prima la password. Se dal login arriva un numero diverso la bozza non vale. **Non provato a schermo** (serve un allievo da attivare): il meccanismo è lo stesso della registrazione, provato.
 
 ## Storia
 - 09/11/2026: nasce come stack di sette schermate (`(auth)/first-access/*`, `FirstAccessStepScreen`).

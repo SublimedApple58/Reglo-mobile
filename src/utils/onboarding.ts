@@ -30,6 +30,3 @@ export function resolveOnboarding(
  * un'app aggiornata).
  */
 export const ONBOARDING_SCREENS: OnboardingStepKey[] = ['name', 'email', 'phone', 'license', 'availability'];
-
-/** Rotta di uno step dentro `app/onboarding`. */
-export const onboardingHref = (key: OnboardingStepKey) => `/onboarding/${key}` as const;

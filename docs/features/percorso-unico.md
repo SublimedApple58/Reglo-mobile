@@ -2,7 +2,7 @@
 
 Registrazione da solo, «Primo accesso» col telefono e onboarding a sessione aperta non sono più tre flussi: l'app costruisce **un solo percorso a passi** con un motore unico, un solo guscio e una sola linea di avanzamento. Piano e decisioni di Tiziano: `plans/onboarding/001-onboarding-unico.md`.
 
-> Stato (28/11/2026): motore e guscio (task B), **registrazione** (task C) e **Primo accesso** (task D) sono sul motore. Resta sul suo stack l'onboarding a sessione aperta (`app/onboarding`), con la bozza e il rientro del task E. Backend su staging (branch `feat/reg-819-onboarding-unico` di `reglo`), non in produzione.
+> Stato (28/11/2026): **tutti e tre gli ingressi sono sul motore**: registrazione (task C), Primo accesso (task D), onboarding a sessione aperta con bozza e rientro (task E). Il vecchio scheletro `FirstAccessStepScreen` non esiste più. Backend su staging (branch `feat/reg-819-onboarding-unico` di `reglo`), non in produzione.
 
 ## Motore (`src/flow/`)
 
@@ -39,10 +39,10 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 - È l'unica eccezione alla regola «solo dissolvenze» (design-system §15, punto 5).
 
 ## Momento di pausa
-`runMoment({ title, subtitle, work, minMs })`: al posto del contenuto, nello stesso guscio, l'auto della home (`car34Art('rosso')`, 0,92 → 1) con «Ci siamo quasi, Sara» e «Ultimi due passi.» (`remainingLabel(remainingSteps(…))`). La linea avanza subito e **non si azzera**; «indietro» e CTA dissolvono. `work` gira mentre il momento è a schermo (minimo 900 ms): se fallisce si torna al passo, che mostra l'errore. Un tocco lo accorcia. `intro` su `FlowProvider` = momento all'apertura per il rientro («Bentornata, Sara» · «Ti mancano tre passi.») con `initialIndex` da `resumeIndex`.
+`runMoment({ title, subtitle, work, minMs })`: al posto del contenuto, nello stesso guscio, l'auto della home (`car34Art('rosso')`, 0,92 → 1) con «Ci siamo quasi, Sara» e «Ultimi due passi.» (`remainingLabel(remainingSteps(…))`). La linea avanza subito e **non si azzera**; «indietro» e CTA dissolvono. `work` gira mentre il momento è a schermo (minimo 900 ms): se fallisce si torna al passo, che mostra l'errore. Un tocco lo accorcia. `intro` su `FlowProvider` = momento all'apertura per il rientro («Rieccoti, Sara» · «Ti mancano tre passi.»: «Rieccoti» perché non sappiamo se è Bentornata o Bentornato) con `initialIndex` da `resumePlan`.
 
 ## Connessioni
-- → **Registrazione** (`SignupFlow`) e **Primo accesso** (`FirstAccessFlow`) girano su questo motore e condividono i passi del catalogo in `SignupSteps.tsx` (nome, email, password, data di nascita, disponibilità: bozza comune `PersonDraft`, prop `testPrefix`). **Onboarding allievo** usa ancora `FirstAccessStepScreen`.
+- → **Registrazione** (`SignupFlow`) e **Primo accesso** (`FirstAccessFlow`) girano su questo motore e condividono i passi del catalogo in `SignupSteps.tsx` (nome, email, password, data di nascita, disponibilità: bozza comune `PersonDraft`, prop `testPrefix`). **Onboarding allievo** (`SessionFlow`) riusa nome, patente e cambio e ha i suoi passi per email, cellulare, disponibilità e riepilogo.
 - → **Auto 3D** (`car34Art`): il momento di pausa.
 - → **Backend** (`reglo`, REG-819): `student-register` accetta data di nascita, patente, cambio, disponibilità e rinvio; `student-register/check` e `first-access/start` rispondono con `availability: { required, bands, rules }`.
 
@@ -60,6 +60,22 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 - I passi comuni non leggono più `useSignup()` ma `usePersonFlow()` (`PersonDraft`): chi aggiunge un ingresso riusa quelli e scrive solo i passi suoi (qui numero e riepilogo).
 - La risposta di `start` sta in un contesto accanto alla bozza, come l'autoscuola del codice in registrazione: i passi si ricalcolano quando arriva, e finché non arriva si mostra il percorso più lungo (la linea può solo avanzare).
 - Dettagli in [first-access.md](first-access.md).
+
+## Aggiunte del task E — sessione aperta, bozza e rientro (28/11/2026)
+- **`onFinish` su `FlowProvider`**: «Continua» sull'ULTIMO passo, quando il passo non ha una CTA sua, salva e chiude. Serve ai percorsi senza riepilogo (un passo solo; patente e cambio). Mentre gira la CTA ha lo spinner (`finishing`); se lancia, il messaggio va in `finishError` e lo mostra il passo attivo (`FlowStep` lo fa da solo).
+- **Un passo solo** = `progressOf` → `null`: niente linea. Senza `onExit` e al primo passo non c'è «indietro».
+- **Bozza locale** (`src/flow/draft.tsx`): `<FlowPersist storageKey pick />` dentro il provider salva su AsyncStorage il passo corrente e la bozza a ogni cambio (250 ms di ritardo); `loadFlowDraft` / `clearFlowDraft`. Dura 7 giorni, sta solo sul telefono, e `pick` toglie quello che non va salvato: **la password mai**.
+- **`resumePlan(steps, at, redo)`** (pura, in `steps.ts`): dove riaprire. Se un passo prima di quello salvato va rifatto (`redo: ['password']`) si riapre lì e, fatto quello, `next()` salta dritto a `then` (`initialThen`). Il salto vale una volta e solo in avanti.
+
+| Ingresso | Chiave | Cosa salva | Rientro |
+|---|---|---|---|
+| Registrazione | `signup` | bozza senza password + l'autoscuola del codice (decide i passi) | riaprendo «Registrati»: «Rieccoti, Marta · Ti mancano quattro passi.», password da rifare se era già stata scelta, poi salto al passo dov'era |
+| Primo accesso | `first-access` | bozza senza password | si riparte dal numero già scritto (il permesso va richiesto di nuovo); dopo la verifica «Rieccoti» e salto (`resumeTo`). Se dal login arriva un altro numero la bozza non vale |
+| Sessione aperta | `session.<id utente>` | tutta la bozza | all'apertura dell'app, dal passo dov'era |
+
+La bozza si cancella quando l'account è creato, attivato o l'onboarding salvato.
+
+- **Difetto corretto**: nel guscio «indietro» aveva due stili animati con l'opacità sullo stesso nodo e uno copriva l'altro: sul primo passo di un percorso senza uscita la freccia restava a vista. Ora l'opacità è una sola.
 
 ## Settimana a riquadri (28/11/2026)
 

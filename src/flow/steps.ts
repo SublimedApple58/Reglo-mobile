@@ -134,6 +134,25 @@ export function resumeIndex(steps: readonly FlowStep[], done: ReadonlySet<FlowSt
   return i < 0 ? Math.max(steps.length - 1, 0) : i;
 }
 
+/**
+ * Rientro da una bozza salvata: dove riaprire il percorso.
+ *
+ * `at` è il passo a cui l'allievo era arrivato. Se un passo PRIMA di quello
+ * va rifatto (`redo`: la password non si salva mai sul telefono) si riapre lì
+ * e, fatto quello, si salta dritti a `then` invece di ripassare da tutto.
+ * Un passo che non esiste più (i passi li decide il server) = si riparte da capo.
+ */
+export function resumePlan(
+  steps: readonly FlowStep[],
+  at: FlowStepKey | null | undefined,
+  redo: readonly FlowStepKey[] = [],
+): { index: number; then: number | null } {
+  const target = at ? steps.findIndex((s) => s.key === at) : -1;
+  if (target <= 0) return { index: 0, then: null };
+  const first = steps.findIndex((s, i) => i < target && redo.includes(s.key));
+  return first < 0 ? { index: target, then: null } : { index: first, then: target };
+}
+
 /** Passi che restano da `index` in poi, riepilogo escluso (è una conferma, non una domanda). */
 export function remainingSteps(steps: readonly FlowStep[], index: number): number {
   return steps.slice(Math.max(index, 0)).filter((s) => s.key !== 'confirm').length;

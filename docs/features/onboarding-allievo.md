@@ -15,18 +15,38 @@ Un allievo con qualcosa da completare, a sessione aperta, non entra nelle tab: l
 
 Con un backend senza il campo (`onboarding` assente) vale la regola del vecchio Phone Gate (solo il cellulare), così l'app resta corretta in ogni ordine di rilascio. Gli step che una versione dell'app non conosce si saltano (`ONBOARDING_SCREENS`).
 
-## Flusso
-- `SessionContext`: `onboarding` nello stato (`resolveOnboarding` in `src/utils/onboarding.ts`). Dopo il login (`applyAuthPayload`) un allievo legge subito `/me`, così va dritto agli step senza passare dalla home; se `/me` fallisce vale la regola del Phone Gate. Un allievo che torna nell'app dopo 30 min rilegge `/me` (il rinvio di «Configura in seguito» scade lato server dopo 3 giorni). `setOnboarding` per chiudere senza rileggere.
-- `app/_layout.tsx` `AuthGate`: con step → `router.replace('/onboarding')`; senza step e dentro `onboarding` → home. Le intenzioni da notifica aspettano la fine dell'onboarding. Ordine: manutenzione → onboarding → percorso patente (REG-410, nelle tab) → tab.
-- `app/onboarding/_layout.tsx`: `OnboardingProvider` + Stack (fondo bianco). `index` = primo step dovuto (`OnboardingStepFor`), gli altri con push (`name`, `email`, `phone`, `availability`, `confirm`); fogli `country-picker` e `student-day` (`FORM_SHEET`).
-- `OnboardingContext`: step fissati all'apertura, bozza (nome/cognome dal nome dell'account con iniziali maiuscole, cellulare, disponibilità e fasce lette dal server all'apertura), avanzamento, `next()` (push o salvataggio se era l'ultimo), `submit()` → `POST /api/autoscuole/me/onboarding` in un colpo solo, poi `refreshMe()` (nome e cellulare nuovi in sessione). Col riepilogo: «Eccoti, Sara» per 1,4 s, poi home.
-- Scheletro: `FirstAccessStepScreen` (dal REG-819 lo usa SOLO questo onboarding: registrazione e Primo accesso stanno sul percorso unico, `src/flow`; questo ci passa col task E) (`progress` esplicito o assente, `leading: 'none'` sul primo passo bloccante, `onClose` = X dei passi rimandabili, `below` sotto la CTA). CTA che sale con la tastiera, fuoco a schermata ferma (`useFocusAfterPush`).
+## Flusso (dal REG-819: percorso unico)
+- `SessionContext`: `onboarding` nello stato (`resolveOnboarding` in `src/utils/onboarding.ts`). Dopo il login (`applyAuthPayload`) un allievo legge subito `/me`, così va dritto ai passi senza passare dalla home; se `/me` fallisce vale la regola del Phone Gate. Un allievo che torna nell'app dopo 30 min rilegge `/me` (il rinvio di «Configura in seguito» scade lato server dopo 3 giorni). `setOnboarding` per chiudere senza rileggere.
+- `app/_layout.tsx` `AuthGate`: con step → `router.replace('/onboarding')`; senza step e dentro `onboarding` → home. Le intenzioni da notifica aspettano la fine dell'onboarding. Ordine: manutenzione → onboarding → tab.
+- `app/onboarding/_layout.tsx`: una rotta sola (`index` = `SessionFlow`) più i fogli `country-picker` e `student-day` (`FORM_SHEET`). Le rotte per passo (`name`, `email`, `phone`, `license`, `transmission`, `availability`, `confirm`) non esistono più.
+- `src/screens/onboarding/SessionFlow.tsx`: i passi sono `buildSteps({ entry: 'session', serverSteps })`, fissati all'apertura, dentro `FlowProvider` + `FlowShell` (il guscio fermo del [percorso unico](percorso-unico.md)). Bozza (`SessionDraft`): nome e cognome dal nome dell'account con le iniziali maiuscole, cellulare, patente e cambio, orari. Fasce e regole lette da `getMyAvailability` all'apertura.
+- **Più domande** (primo login: nome → email → cellulare → patente/cambio se dovuti → disponibilità): linea di avanzamento, «Tutto giusto?» alla fine con le righe che riportano al passo (`edit`) e la settimana in piccolo, «Conferma ed entra», poi «Eccoti, Sara» (momento del guscio, 1,4 s) e la home.
+- **Un passo solo** (manca il cellulare, oppure la disponibilità per rinvio scaduto o ingresso in fase guide): schermata singola, **senza linea, senza «indietro», senza riepilogo e senza «Eccoti»**; «Continua» salva (`onFinish` del motore) e si va alla home. Patente e cambio da soli sono due schermate senza riepilogo: salva il cambio.
+- **Uscite**: sul primo passo di un percorso bloccante c'è «Esci» sotto la CTA (`OnboardingExit`, chiede conferma). La disponibilità rimandabile ha «Configura in seguito» e, se è l'unico passo, anche la X.
+- **Salvataggio** (`save` in `SessionFlow`), in un colpo alla fine: `setLicensePath` se c'era la patente, `POST me/availability/snooze` se la disponibilità è stata rimandata, `POST /api/autoscuole/me/onboarding` con nome, cellulare e orari; poi `refreshMe()` (se non risponde bastano gli step del salvataggio). Prima del REG-819 il rinvio partiva al tocco: ora parte col resto, così tornando indietro dal riepilogo si può ancora scegliere.
+- **Bozza e rientro**: a ogni passo la bozza si salva sul telefono (`FlowPersist`, chiave `session.<id utente>`, 7 giorni). Se l'allievo chiude l'app a metà, alla riapertura l'`AuthGate` lo riporta qui e il percorso riparte **dal passo dov'era con i dati già scritti**, dopo il momento «Rieccoti, Sara · Ultimo passo.» (`resumePlan`, `intro`). La bozza si cancella a salvataggio riuscito. Se nel frattempo il server chiede passi diversi e quello salvato non c'è più, si riparte dal primo (i dati restano).
 
 ## Schermate
-- **Cellulare** (`OnboardingPhoneStep`): «Il tuo numero di cellulare», `PhoneField` col foglio «Prefisso» dello stack onboarding (`pickerHref`), «Esci». Con +39 servono 9 cifre (anche lato server) e il numero si legge a gruppi («347 123 4567», `formatNational`). Sopra il titolo il telefono 3D `VITA_ART.telefono` (Gemini, 27/11).
-- **Nome** («Ciao Sara») ed **email** («La tua email», riga in sola lettura col lucchetto; «Scrivici su WhatsApp» apre `wa.me/393477756855` col messaggio già scritto, `mailto:support@reglo.it` se WhatsApp non c'è) — `OnboardingProfileSteps.tsx`.
-- **Disponibilità** (`OnboardingAvailabilityStep`): orologio 3D (`VITA_ART.orologio`), «Quando puoi fare guida?», editor. Bloccante: «Esci» se è l'unico passo. Rimandabile: «Configura in seguito» (e la X se è l'unico passo) → `POST me/availability/snooze`.
-- **Riepilogo** «Tutto giusto?» (righe che riportano allo step) e «Eccoti».
+- **Nome** («Ciao Sara»): `SignupNameStep` del catalogo con titolo e sottotitolo suoi (`SessionName`), campi già scritti, tastiera che non sale da sola.
+- **Email** (`SessionEmailStep`): riga in sola lettura col lucchetto; «Scrivici su WhatsApp» apre `wa.me/393477756855` col messaggio già scritto, `mailto:support@reglo.it` se WhatsApp non c'è.
+- **Cellulare** (`SessionPhoneStep`): `PhoneField` col foglio «Prefisso» dello stack onboarding (`pickerHref`). Con +39 servono 9 cifre (anche lato server). L'errore del salvataggio sta attaccato al campo quando è questo passo a salvare.
+- **Patente e cambio**: `SignupLicenseStep` e `SignupTransmissionStep` del catalogo, gli stessi della registrazione.
+- **Disponibilità** (`SessionAvailabilityStep`): settimana a riquadri; segnaposto alto quanto l'editor finché non arrivano le fasce.
+- **Riepilogo** (`SessionConfirmStep`).
+
+File: `src/screens/onboarding/SessionFlow.tsx`, `SessionSteps.tsx`, `SessionContext.tsx`, `OnboardingExit.tsx`. Tolti col REG-819: `OnboardingContext`, `OnboardingStepFor`, `OnboardingProfileSteps`, `OnboardingPhoneStep`, `OnboardingAvailabilityStep`, `OnboardingLicenseSteps` e lo scheletro `FirstAccessStepScreen` (il file resta solo per `fadeIn` / `fadeOut`).
+
+## Prove del task E (28/11/2026, simulatore + backend di staging)
+Quattro allievi di prova in «Reglo E2E», poi cancellati. Catture in `/tmp/hiro-anteprime/reg-819/e/`.
+
+| Caso | A schermo | Nel DB dopo |
+|---|---|---|
+| Primo login (email e password, mai entrato, fase guide) | nome → email → cellulare → disponibilità obbligatoria; **app chiusa lì e riaperta**: «Rieccoti, Sara · Ultimo passo.», stesso passo con i quattro momenti già scelti; poi riepilogo, «Eccoti», home | nome con le maiuscole, cellulare, `profileCompletedAt`, orari |
+| Manca solo il cellulare | schermata singola senza linea né «indietro», «Esci» sotto; «Continua» → home | cellulare scritto |
+| Rinvio scaduto, sceglie | schermata singola con X e «Configura in seguito»; due sere → home | orari scritti |
+| Rinvio scaduto, rimanda ancora | «Configura in seguito» → home | rinvio a +3 giorni, nessun orario |
+
+Non provati a schermo: patente e cambio a sessione aperta (anche da soli), l'errore di salvataggio, Android.
 
 ## Disponibilità a fasce (componenti condivisi)
 - **Dal REG-819 l'editor è uno solo, la settimana a riquadri**: vedi la sezione «REG-819 — la settimana a riquadri» in fondo. `StudentWeekStrip`, `StudentAvailabilityEditor`, `StudentDaySheet`, `StudentDayChoice`, `useGuidedAvailability` e `studentDayStore` non esistono più.
@@ -55,7 +75,7 @@ Allievi di prova da `../reglo/scripts/seed-reg802.ts` (Sara: mai entrata, in pra
 
 ## REG-812 — step `license` (27/11/2026)
 
-Il server può mandare anche lo step `license` (allievo registrato da solo senza patente scelta), sempre **prima** di `availability`. In app sono due schermate (`OnboardingLicenseSteps.tsx`: «Che patente fai?» → `/onboarding/transmission` «Cambio manuale o automatico?»); la bozza ha `licenseCategory` e `transmission` e `submit` chiama `setLicensePath` prima di `completeOnboarding`. Sostituisce il blocco `LicensePathGateScreen` delle tab. Vedi [registrazione.md](registrazione.md).
+Il server può mandare anche lo step `license` (allievo registrato da solo senza patente scelta), sempre **prima** di `availability`. In app sono due schermate («Che patente fai?» → «Cambio manuale o automatico?», dal REG-819 `SignupLicenseStep` e `SignupTransmissionStep` del catalogo); la bozza ha `licenseCategory` e `transmission` e il salvataggio chiama `setLicensePath` prima di `completeOnboarding`. Sostituisce il blocco `LicensePathGateScreen` delle tab. Vedi [registrazione.md](registrazione.md).
 
 ## REG-813 — «Un orario preciso» e header del Profilo (27/11)
 

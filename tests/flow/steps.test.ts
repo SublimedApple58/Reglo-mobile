@@ -12,6 +12,7 @@ import {
   remainingLabel,
   remainingSteps,
   resumeIndex,
+  resumePlan,
   type FlowStepKey,
 } from '../../src/flow/steps';
 
@@ -175,5 +176,27 @@ describe('pairedWithNext', () => {
     assert.equal(pairedWithNext(steps, k.indexOf('license')), true);
     assert.equal(pairedWithNext(steps, k.indexOf('transmission')), false);
     assert.equal(pairedWithNext(steps, k.indexOf('name')), false);
+  });
+});
+
+describe('resumePlan · rientro da una bozza', () => {
+  const signup = buildSteps({ entry: 'signup', asksLicensePath: true, availabilityRequired: false });
+  const at = (key: FlowStepKey) => signup.findIndex((s) => s.key === key);
+
+  it('riapre dal passo dov’era', () => {
+    assert.deepEqual(resumePlan(signup, 'phone'), { index: at('phone'), then: null });
+  });
+
+  it('la password non si salva: si rifà quella e poi si salta dov’era', () => {
+    assert.deepEqual(resumePlan(signup, 'availability', ['password']), { index: at('password'), then: at('availability') });
+    // Fermo proprio alla password, o prima: niente salto.
+    assert.deepEqual(resumePlan(signup, 'password', ['password']), { index: at('password'), then: null });
+    assert.deepEqual(resumePlan(signup, 'email', ['password']), { index: at('email'), then: null });
+  });
+
+  it('senza bozza, o con un passo che non c’è più, si parte da capo', () => {
+    assert.deepEqual(resumePlan(signup, null), { index: 0, then: null });
+    const session = buildSteps({ entry: 'session', serverSteps: [{ key: 'phone', required: true }] });
+    assert.deepEqual(resumePlan(session, 'availability'), { index: 0, then: null });
   });
 });

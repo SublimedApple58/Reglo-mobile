@@ -46,6 +46,11 @@ export const EMPTY_SIGNUP: SignupDraft = {
  */
 export type PersonDraft = Pick<SignupDraft, 'firstName' | 'lastName' | 'email' | 'password' | 'birthDate' | 'days'>;
 
+/** Chiave della bozza locale della registrazione (`src/flow/draft`). */
+export const SIGNUP_DRAFT_KEY = 'signup';
+/** Quello che si salva sul telefono: tutto tranne la password, più l'autoscuola del codice. */
+export type StoredSignup = { draft: Omit<SignupDraft, 'password'>; school: SignupSchool | null };
+
 export const CODE_LENGTH = 6;
 
 /**
@@ -70,6 +75,10 @@ export function useSignupSchool() {
 
 /** Il percorso della registrazione, con la sua bozza. */
 export const useSignup = () => useFlow<SignupDraft>();
+
+/** Patente e cambio: la parte di bozza che leggono i loro due passi (registrazione e sessione aperta). */
+export type LicenseDraft = Pick<SignupDraft, 'licenseCategory' | 'transmission'>;
+export const useLicenseFlow = () => useFlow<LicenseDraft>();
 
 /** Il percorso visto dai passi del catalogo, qualunque sia l'ingresso. */
 export const usePersonFlow = () => useFlow<PersonDraft>();
