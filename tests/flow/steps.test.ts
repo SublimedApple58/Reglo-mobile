@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import {
   buildSteps,
+  pairedWithNext,
   progressOf,
   remainingLabel,
   remainingSteps,
@@ -152,5 +153,15 @@ describe('remainingLabel', () => {
     assert.equal(remainingLabel(3), 'Ultimi tre passi.');
     assert.equal(remainingLabel(5), 'Ti mancano cinque passi.');
     assert.equal(remainingLabel(12), 'Ti mancano 12 passi.');
+  });
+});
+
+describe('pairedWithNext', () => {
+  it('solo la patente fa coppia con il cambio', () => {
+    const steps = buildSteps({ entry: 'signup', asksLicensePath: true, availabilityRequired: false });
+    const k = keys(steps);
+    assert.equal(pairedWithNext(steps, k.indexOf('license')), true);
+    assert.equal(pairedWithNext(steps, k.indexOf('transmission')), false);
+    assert.equal(pairedWithNext(steps, k.indexOf('name')), false);
   });
 });

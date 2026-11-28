@@ -1066,6 +1066,19 @@ export type SignupSchool = {
   locationName: string | null;
   /** false = l'autoscuola assegna lei la patente (REG-424). */
   asksLicensePath: boolean;
+  /**
+   * REG-819 — quello che serve al passo Disponibilità prima del login
+   * (assente sui server vecchi: fasce e regole predefinite, passo rimandabile).
+   */
+  availability?: PreLoginAvailability;
+};
+
+/** REG-819 — disponibilità senza sessione (`student-register/check`, `first-access/start`). */
+export type PreLoginAvailability = {
+  /** true = si parte dalle guide: il passo non si può rimandare. */
+  required: boolean;
+  bands: StudentAvailabilityBand[];
+  rules: StudentRangeRules;
 };
 
 export type StudentRegisterInput = {
@@ -1077,6 +1090,15 @@ export type StudentRegisterInput = {
   schoolCode: string;
   /** REG-500: consenso agli avvisi di servizio su WhatsApp, dato in registrazione. */
   whatsappConsent?: boolean;
+  // REG-819 — percorso unico: tutto in un colpo solo, alla fine.
+  /** YYYY-MM-DD */
+  birthDate?: string;
+  /** Solo se l'autoscuola lascia la scelta all'allievo. */
+  licenseCategory?: LicenseCategory;
+  transmission?: Transmission;
+  availability?: { ranges: StudentRangesByDay };
+  /** «Configura in seguito» sulle disponibilità. */
+  availabilityLater?: boolean;
 };
 
 /** REG-500: avvisi su WhatsApp dal profilo. `enabled: false` = revoca (come STOP). */

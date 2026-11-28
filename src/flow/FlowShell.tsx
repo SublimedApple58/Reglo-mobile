@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -20,10 +20,14 @@ import Animated, {
   FadeIn,
   FadeOut,
   ReduceMotion,
+  cancelAnimation,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayButton, ClayIconButton, Icon3D } from '../components/clay';
@@ -39,7 +43,7 @@ import {
   stageEntering,
   stageExiting,
 } from './motion';
-import type { FlowStep as FlowStepModel } from './steps';
+import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
 
 /**
  * REG-819 — il guscio del percorso unico. Resta FERMO da un passo all'altro:
@@ -62,21 +66,99 @@ const MOMENT_ART = car34Art('rosso');
 /** Barra in alto più la linea di avanzamento. */
 const BAR_H = 58;
 
+/** Swipe indietro dal bordo: quanto del dito segue il contenuto, e dove si decide. */
+const DRAG_FOLLOW = 0.6;
+const DRAG_COMMIT = 90;
+const DRAG_FLICK = 700;
+/** Punti di trascinamento a cui il contenuto è al minimo di opacità. */
+const DRAG_FADE = 150;
+const NO_KEYS: readonly FlowStepKey[] = [];
+
+/** Falso per un passo tenuto montato ma non a schermo (vedi `keepMounted`). */
+const FlowActive = createContext(true);
+
+/** Il contenuto di un passo segue il dito nello swipe indietro (solo il passo da cui è partito il gesto). */
+function Dragged({
+  index,
+  owner,
+  drag,
+  children,
+}: {
+  index: number;
+  owner: SharedValue<number>;
+  drag: SharedValue<number>;
+  children: React.ReactNode;
+}) {
+  const style = useAnimatedStyle(() => {
+    const x = owner.value === index ? drag.value : 0;
+    return { opacity: 1 - Math.min(x / DRAG_FADE, 1) * 0.6, transform: [{ translateX: x }] };
+  });
+  return <Animated.View style={[s.flex, style]}>{children}</Animated.View>;
+}
+
+/**
+ * Un passo che resta montato per tutto il percorso (la password: se il suo
+ * campo sparisse dalla schermata, iOS proporrebbe di salvarla a metà strada).
+ * Entra ed esce con gli stessi tempi degli altri, ma senza smontarsi.
+ */
+function KeptLayer({
+  active,
+  direction,
+  children,
+}: {
+  active: boolean;
+  direction: SharedValue<number>;
+  children: React.ReactNode;
+}) {
+  const shown = useSharedValue(0);
+  const x = useSharedValue(0);
+  useEffect(() => {
+    const dir = direction.value;
+    if (active) {
+      shown.value = withDelay(FLOW.inDelayMs, withTiming(1, flowTiming(FLOW.inMs)));
+      x.value = withSequence(
+        withTiming(FLOW.shift * dir, { duration: 0, reduceMotion: ReduceMotion.Never }),
+        withDelay(FLOW.inDelayMs, withTiming(0, flowTiming(FLOW.inMs))),
+      );
+    } else {
+      shown.value = withTiming(0, flowTiming(FLOW.outMs));
+      x.value = withTiming(-FLOW.shift * dir, flowTiming(FLOW.outMs));
+    }
+  }, [active, direction, shown, x]);
+  const style = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateX: x.value }] }));
+  return (
+    <Animated.View
+      style={[s.layer, style]}
+      pointerEvents={active ? 'auto' : 'none'}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+    >
+      <FlowActive.Provider value={active}>{children}</FlowActive.Provider>
+    </Animated.View>
+  );
+}
+
 const errorIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const errorOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 
 export function FlowShell({
   render,
   momentArt = MOMENT_ART,
+  keepMounted = NO_KEYS,
+  bleed = NO_KEYS,
 }: {
   /** La schermata di un passo (un `<FlowStep>`). */
   render: (step: FlowStepModel) => React.ReactNode;
   momentArt?: ImageSourcePropType;
+  /** Passi che, una volta visti, restano montati (nascosti) fino alla fine del percorso. */
+  keepMounted?: readonly FlowStepKey[];
+  /** Passi a tutta altezza: il contenuto arriva fino in cima, sotto «indietro» e la linea. */
+  bleed?: readonly FlowStepKey[];
 }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const flow = useFlow();
-  const { step, index, progress, direction, moment, canGoBack, back, chrome, getChrome, skipMoment, keyboardHolder } = flow;
+  const { steps, step, index, progress, direction, moment, canGoBack, back, chrome, getChrome, skipMoment, keyboardHolder } = flow;
   const inMoment = moment !== null;
 
   // Linea di avanzamento: una sola per tutto il percorso, non si azzera mai.
@@ -124,13 +206,32 @@ export function FlowShell({
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: index === 0 });
   }, [navigation, index]);
+  // Il contenuto segue il dito; oltre la soglia (o con uno scatto) si torna
+  // indietro, altrimenti torna al suo posto.
+  const drag = useSharedValue(0);
+  const dragOwner = useSharedValue(-1);
+  const busy = Boolean(chrome?.loading);
   const edgeBack = Gesture.Pan()
-    .enabled(index > 0 && !inMoment)
+    .enabled(index > 0 && !inMoment && !busy)
     .hitSlop({ left: 0, width: 28 })
-    .activeOffsetX(16)
+    .activeOffsetX(12)
     .failOffsetY([-18, 18])
+    .onStart(() => {
+      cancelAnimation(drag);
+      drag.value = 0;
+      dragOwner.value = index;
+    })
+    .onUpdate((e) => {
+      drag.value = Math.max(0, e.translationX) * DRAG_FOLLOW;
+    })
     .onEnd((e) => {
-      if (e.translationX > 48) runOnJS(back)();
+      if (e.translationX > DRAG_COMMIT || e.velocityX > DRAG_FLICK) {
+        // Il passo esce da dov'è arrivato col dito; a uscita finita si azzera.
+        drag.value = withDelay(FLOW.outMs + 60, withTiming(0, { duration: 0, reduceMotion: ReduceMotion.Never }));
+        runOnJS(back)();
+      } else {
+        drag.value = withTiming(0, flowTiming(220));
+      }
     });
 
   // Android: il tasto indietro fa un passo indietro.
@@ -150,9 +251,13 @@ export function FlowShell({
   const [bottomH, setBottomH] = useState(0);
   const { height: windowH } = useWindowDimensions();
   const momentH = Math.max(windowH - insets.top - BAR_H - bottomH, 0);
+  // Passi tenuti montati: dal primo arrivo in poi.
+  const visited = useRef(new Set<FlowStepKey>());
+  if (step && keepMounted.includes(step.key)) visited.current.add(step.key);
+  const bleedTop = step && bleed.includes(step.key) ? { top: -(insets.top + BAR_H) } : null;
   const entering = stageEntering(direction);
   const exiting = stageExiting(direction);
-  const loading = Boolean(chrome?.loading);
+  const loading = busy;
 
   return (
     <GestureDetector gesture={edgeBack}>
@@ -194,6 +299,17 @@ export function FlowShell({
 
         {/* Contenuto: l'unica cosa che si muove. */}
         <View style={s.stage}>
+          {keepMounted.map((key) => {
+            const keptIndex = steps.findIndex((st) => st.key === key);
+            if (keptIndex < 0 || !visited.current.has(key)) return null;
+            return (
+              <KeptLayer key={`kept-${key}`} active={!inMoment && step?.key === key} direction={direction}>
+                <Dragged index={keptIndex} owner={dragOwner} drag={drag}>
+                  {render(steps[keptIndex])}
+                </Dragged>
+              </KeptLayer>
+            );
+          })}
           {moment ? (
             <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
               <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
@@ -210,9 +326,11 @@ export function FlowShell({
                 ) : null}
               </Pressable>
             </Animated.View>
-          ) : step ? (
-            <Animated.View key={step.key} entering={entering} exiting={exiting} style={s.layer}>
-              {render(step)}
+          ) : step && !keepMounted.includes(step.key) ? (
+            <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
+              <Dragged index={index} owner={dragOwner} drag={drag}>
+                {render(step)}
+              </Dragged>
             </Animated.View>
           ) : null}
         </View>
@@ -269,12 +387,7 @@ export function FlowStep({
   /** Quando cambia lo scroll porta il fondo in vista; `'top'` riporta in cima. */
   revealKey?: unknown;
 } & Partial<Pick<FlowChrome, 'cta' | 'ctaDisabled' | 'loading' | 'onClose' | 'below' | 'belowKey'>>) {
-  const { next, registerChrome } = useFlow();
-
-  // A ogni render: le callback cambiano, il guscio ridisegna solo se cambia quello che mostra.
-  useLayoutEffect(() => {
-    registerChrome({ cta, ctaDisabled, loading, onCta: onCta ?? (() => next()), onClose, below, belowKey });
-  });
+  useFlowChrome({ cta, ctaDisabled, loading, onCta, onClose, below, belowKey });
 
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
@@ -316,31 +429,51 @@ export function FlowStep({
 }
 
 /**
+ * Quello che un passo chiede al guscio (CTA, X, cosa c'è sotto). Lo usa
+ * `FlowStep`; serve da solo ai passi con una schermata tutta loro.
+ */
+export function useFlowChrome({
+  cta = 'Continua',
+  onCta,
+  ...rest
+}: Partial<FlowChrome>) {
+  const { next, registerChrome } = useFlow();
+  const active = useContext(FlowActive);
+  // A ogni render: le callback cambiano, il guscio ridisegna solo se cambia quello che mostra.
+  useLayoutEffect(() => {
+    if (active) registerChrome({ cta, onCta: onCta ?? (() => next()), ...rest });
+  });
+}
+
+/**
  * Il fuoco di un campo quando il suo passo entra. Se la tastiera è già aperta
  * (passo con campo → passo con campo) il fuoco passa subito e la tastiera non
  * scende; altrimenti arriva a transizione finita, così non sale a metà.
  */
-export function useFlowFocus(ref: RefObject<TextInput | null>) {
+export function useFlowFocus(ref: RefObject<TextInput | null>, delayMs = FLOW.inDelayMs + FLOW.inMs + 40) {
+  const active = useContext(FlowActive);
   useLayoutEffect(() => {
+    if (!active) return;
     if (Keyboard.isVisible()) {
       ref.current?.focus();
       return;
     }
-    const t = setTimeout(() => ref.current?.focus(), FLOW.inDelayMs + FLOW.inMs + 40);
+    const t = setTimeout(() => ref.current?.focus(), delayMs);
     return () => clearTimeout(t);
     // Solo all'entrata del passo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [active]);
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   flex: { flex: 1 },
   holder: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0 },
-  bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Sopra il contenuto: nei passi a tutta altezza l'immagine ci passa sotto.
+  bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 },
   // Senza linea lo spazio resta, così il titolo non salta.
   trackSpace: { height: 2 },
-  track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden' },
+  track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden', zIndex: 2 },
   fill: { height: 2, width: '100%', backgroundColor: CLAY.ink, transformOrigin: 'left' },
   stage: { flex: 1 },
   layer: { ...StyleSheet.absoluteFillObject },

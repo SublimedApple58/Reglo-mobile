@@ -2,7 +2,7 @@
 
 «Registrati come allievo» dalla schermata di benvenuto: l'allievo che scarica l'app da solo, con il codice di 6 caratteri dell'autoscuola (o di un istruttore autonomo, o di un luogo). Chi è stato iscritto dall'autoscuola fa invece il [Primo accesso](first-access.md).
 
-Rifatta il 27/11/2026: prima era un modulo unico a foglio (`SignupScreen`, cinque campi insieme, errori in inglese, codice controllato solo alla fine). Ora è un percorso a passi con lo scheletro del Primo accesso (`FirstAccessStepScreen`), uguale su iOS e Android.
+Rifatta il 27/11/2026 a passi (REG-812) e portata il 28/11/2026 sul **percorso unico** (REG-819, [percorso-unico.md](percorso-unico.md)): una rotta sola (`app/(auth)/signup`), il guscio fermo di `FlowShell`, i passi scelti da `buildSteps` in base all'autoscuola del codice. **L'account nasce solo alla fine**, dal riepilogo, con una scrittura sola; non c'è più un secondo percorso di onboarding dopo.
 
 ## Percorso
 
@@ -11,40 +11,59 @@ Rifatta il 27/11/2026: prima era un modulo unico a foglio (`SignupScreen`, cinqu
 3. **Come ti chiami?** (`name`) — nome e cognome affiancati (in colonna, con l'icona e la tastiera, il cognome finiva sotto la CTA).
 4. **La tua email** (`email`) — «Continua» controlla che sia libera; se esiste già: errore + «È il tuo account? Accedi».
 5. **Il tuo numero di cellulare** (`phone`) — `PhoneField` con prefisso; sotto, il consenso WhatsApp di REG-500.
-6. **Scegli una password** (`password`) — lucchetto 3D (`VITA_ART.lucchetto`).
-7. **Tutto giusto?** (`confirm`) — riepilogo, ogni riga riporta al suo passo. «Crea account» chiama `signUp` (una sola scrittura).
+6. **Scegli una password** (`password`) — lucchetto 3D. Il passo resta montato fino alla fine (vedi «Password e portachiavi»).
+7. **La tua data di nascita** (`birth`) — ruota nativa su iOS, calendario su Android; 14–100 anni.
+8. **Che patente fai?** (`license`) e 9. **Cambio manuale o automatico?** (`transmission`) — solo se `asksLicensePath` è vero.
+10. **Quando puoi fare guida?** (`availability`) — scelta guidata (`useGuidedAvailability`), fasce e regole da `SignupSchool.availability`. «Configura in seguito» c'è solo se `availability.required` è falso (non si parte dalle guide).
+11. **Tutto giusto?** (`confirm`) — riepilogo di tutto, settimana disegnata compresa. Ogni riga porta a correggere il suo passo e «Continua» (o «indietro») riporta dritti al riepilogo (`edit` del motore); la riga dell'autoscuola fa ripercorrere tutto, perché cambiare codice può cambiare i passi. «Crea account» chiama `regloApi.studentRegister` con tutto.
+12. **«Eccoti, Sara»** — il momento finale nello stesso guscio (linea piena), almeno 1,4 s; poi `applyAuthPayload` apre la sessione e l'AuthGate porta alla home (per chi è in attesa: `AllievoAwaitingScreen`).
 
-Creato l'account la sessione si apre e l'AuthGate porta all'[onboarding](onboarding-allievo.md): **patente e cambio** (step `license`, solo se l'autoscuola lascia la scelta all'allievo), poi le **disponibilità**, poi la home (per chi è in attesa: `AllievoAwaitingScreen`).
+Finché il codice non è verificato la linea conta il percorso più lungo (11 passi); dopo, quello vero.
+
+## Password e portachiavi (iOS)
+
+iOS propone «Vuoi salvare la password?» quando un campo sicuro con del testo esce dalla schermata. Per non farlo uscire a metà percorso il passo della password è in `keepMounted` del guscio: una volta visto resta montato (invisibile, non toccabile) finché tutta la registrazione non lascia il posto alla home. Accanto al campo c'è un campo nascosto `textContentType="username"` con l'email, così iOS sa quale utente salvare. Campo: `textContentType="newPassword"`, `autoComplete="new-password"`, `passwordRules="minlength: 6;"`.
+
+Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passando dalla password alla data di nascita, né tornando indietro. Sul simulatore però non è uscita nemmeno alla fine. **Da riprovare su un telefono vero** (con Password di iCloud attive):
+- nessuna proposta fra il passo della password e «Crea account», anche correggendo un passo dal riepilogo;
+- dopo «Eccoti», all'arrivo in home, la proposta esce una volta sola e salva **email + password** (non il numero, non un utente vuoto);
+- la «password sicura» suggerita da iOS rispetta i 6 caratteri e, se accettata, viene letta dal campo (la CTA si accende);
+- su Android: il gestore password propone il salvataggio alla fine e non a metà.
 
 ## Files
 
 | File | Ruolo |
 |------|-------|
-| `app/(auth)/signup/*` | Stack dei passi (`_layout` con `SignupProvider`) |
-| `src/screens/signup/SignupContext.tsx` | Bozza, `SIGNUP_STEPS`, `signupProgress`, `submit` |
-| `src/screens/signup/SignupSteps.tsx` | I sette passi |
+| `app/(auth)/signup.tsx` | La rotta, una sola |
+| `app/(auth)/student-day.tsx` | Foglio di un giorno delle disponibilità (form sheet) |
+| `src/screens/signup/SignupFlow.tsx` | `FlowProvider` + `FlowShell`, passi da `buildSteps`, autoscuola del codice |
+| `src/screens/signup/SignupContext.tsx` | Bozza (`SignupDraft`), `useSignup`, `useSignupSchool` |
+| `src/screens/signup/SignupSteps.tsx` | I passi (ognuno un `FlowStep`) |
+| `src/screens/signup/SignupSchoolScreen.tsx` | «È la tua autoscuola?»: passo a tutta altezza (`bleed`), CTA dal guscio con `useFlowChrome` |
+| `src/flow/*` | Motore e guscio del percorso unico |
 | `src/components/CodeBoxes.tsx` | Codice a caselle (un `TextInput` invisibile sopra) |
-| `src/screens/onboarding/OnboardingLicenseSteps.tsx` | «Che patente fai?» e «Cambio manuale o automatico?» |
 | `src/screens/AllievoAwaitingScreen.tsx` | Home «Ci siamo quasi» (primo ingresso in fase AWAITING) |
 | `src/screens/CompanySelectScreen.tsx` | «Quale autoscuola?» per chi ne ha più di una |
 | `src/services/regloApi.ts` | `checkSignupCode`, `checkSignupEmail`, `studentRegister`, `setLicensePath` |
 
 ## Backend
 
-- `POST /api/mobile/auth/student-register/check` — `{ schoolCode }` → `SignupSchool` (nome, logo, istruttore con foto e colore dal REG-818, luogo, `asksLicensePath`); `{ email }` → `{ emailAvailable }`. Limite di tentativi per IP.
-- `POST /api/mobile/auth/student-register` — crea l'account; messaggi in italiano, uno alla volta.
+- `POST /api/mobile/auth/student-register/check` — `{ schoolCode }` → `SignupSchool` (nome, logo, istruttore con foto e colore dal REG-818, luogo, `asksLicensePath`, e dal REG-819 `availability`: `required`, fasce, regole); `{ email }` → `{ emailAvailable }`. Limite di tentativi per IP.
+- `POST /api/mobile/auth/student-register` — crea l'account; messaggi in italiano, uno alla volta. Dal REG-819 riceve anche `birthDate`, `licenseCategory` + `transmission` (solo se l'autoscuola lascia scegliere), `availability` oppure `availabilityLater`. Con un backend precedente i campi in più vengono ignorati e l'onboarding di `/me` chiede dopo quello che manca (rete di sicurezza).
 - Step `license` in `onboarding` di `/api/mobile/me` (prima di `availability`), salvato da `PATCH /api/autoscuole/me/license-path`.
 
 ## Regole
 
-- Una domanda per schermata, icona 3D eroe a 64 pt, CTA «Continua» che sale con la tastiera, solo dissolvenze.
-- Il fuoco arriva a schermata ferma (`useFocusAfterPush`), mai `autoFocus`.
+- Una domanda per schermata, icona 3D eroe a 64 pt, CTA «Continua» ferma nel guscio che sale con la tastiera; coreografia del percorso unico.
+- Il fuoco arriva a transizione finita (`useFlowFocus`), mai `autoFocus`; fra due passi con un campo la tastiera resta aperta.
+- Swipe indietro dal bordo: il contenuto segue il dito, oltre la soglia torna al passo di prima.
 - Nessun controllo lasciato alla fine: codice ed email si verificano al loro passo.
 - Tolto con REG-812: l'invito via link email in app (`InviteAcceptScreen`, rotta `invite/[token]`, `createInvite`/`getInviteContext`/`acceptInvite`). Gli inviti dello staff si accettano dal web.
 - Rete di sicurezza in `app/(tabs)/_layout.tsx`: se `needsLicensePath` è vero ma `/me` non ha mandato lo step (backend precedente), lo step `license` si apre da lì.
 
 ## Connessioni
 
-- → **Onboarding allievo**: `OnboardingContext` salva patente e cambio dentro `submit`, prima di `completeOnboarding`.
+- → **Percorso unico**: motore, guscio e coreografia sono in `src/flow`.
+- → **Onboarding allievo**: non parte più dopo la registrazione (con backend REG-819); resta per gli altri ingressi e come rete di sicurezza.
 - → **WhatsApp alerts** (REG-500): il consenso è scritto nel passo del cellulare, `whatsappConsent: true`.
 - → **Student phase**: la fase di atterraggio la decide `student-register` (AWAITING / TEORIA / PRATICA).

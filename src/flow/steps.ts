@@ -115,6 +115,11 @@ export function progressOf(steps: readonly FlowStep[], index: number): number | 
   return (i + 1) / steps.length;
 }
 
+/** Il passo `index` fa coppia con quello dopo (patente → cambio): non si separano. */
+export function pairedWithNext(steps: readonly FlowStep[], index: number): boolean {
+  return steps[index]?.key === 'license' && steps[index + 1]?.key === 'transmission';
+}
+
 /**
  * Dove riprendere dopo un'uscita: il primo passo non ancora fatto. Il
  * riepilogo non si considera mai «fatto».

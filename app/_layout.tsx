@@ -115,6 +115,8 @@ const AuthGate = () => {
         'first-access',
         // Foglio «Prefisso» del campo telefono (PhoneField).
         'country-picker',
+        // Foglio di un giorno delle disponibilità (registrazione, REG-819).
+        'student-day',
       ]);
       if (!inAuth || !allowedAuthLeaves.has(leaf ?? '')) {
         router.replace('/(auth)/login');

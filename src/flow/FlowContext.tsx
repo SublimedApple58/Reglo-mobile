@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Keyboard, type TextInput } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { FLOW } from './motion';
-import { progressOf, type FlowStep, type FlowStepKey } from './steps';
+import { pairedWithNext, progressOf, type FlowStep, type FlowStepKey } from './steps';
 
 /**
  * REG-819 — stato del percorso unico: UNA lista di passi (da `buildSteps`),
@@ -34,6 +34,8 @@ type MomentOptions = FlowMoment & {
   minMs?: number;
   /** false = il momento si mostra sopra il passo corrente, senza avanzare (rientro). */
   advance?: boolean;
+  /** true = il momento resta a schermo anche dopo (è l'ultima cosa del percorso: «Eccoti»). */
+  hold?: boolean;
 };
 
 export type FlowContextValue<D> = {
@@ -50,10 +52,19 @@ export type FlowContextValue<D> = {
   update: (patch: Partial<D>) => void;
   /** Ultima bozza, anche dentro una callback appena dopo `update`. */
   getDraft: () => D;
-  next: (patch?: Partial<D>) => void;
+  /**
+   * Va al passo dopo. `keyboard: 'dismiss'` = il passo dopo non ha campi: la
+   * tastiera scende subito, insieme al contenuto.
+   */
+  next: (patch?: Partial<D>, options?: { keyboard?: 'keep' | 'dismiss' }) => void;
   back: () => void;
-  /** Va a un passo qualunque (righe del riepilogo). */
+  /** Va a un passo qualunque. */
   goTo: (key: FlowStepKey) => void;
+  /**
+   * Dal riepilogo: va a correggere un passo. «Continua» e «indietro» da lì
+   * riportano dritti al riepilogo, senza ripassare da tutti gli altri.
+   */
+  edit: (key: FlowStepKey) => void;
   has: (key: FlowStepKey) => boolean;
   canGoBack: boolean;
   moment: FlowMoment | null;
@@ -61,6 +72,8 @@ export type FlowContextValue<D> = {
   runMoment: (options: MomentOptions) => Promise<void>;
   /** Tocco sul momento: lo accorcia (non interrompe il lavoro in corso). */
   skipMoment: () => void;
+  /** Toglie un momento tenuto con `hold` (qualcosa è andato storto dopo). */
+  clearMoment: () => void;
   // ── per il guscio ──
   chrome: FlowChrome | null;
   /** L'ultimo registrato, letto al tocco (le callback cambiano a ogni render). */
@@ -122,29 +135,59 @@ export function FlowProvider<D>({
   }, []);
 
   const move = useCallback(
-    (to: number, keepKeyboard = true) => {
+    (to: number, keepKeyboard = true, dir?: 1 | -1) => {
       const from = indexRef.current;
       const target = Math.min(Math.max(to, 0), last);
       if (target === from) return;
       if (keepKeyboard) holdKeyboard();
-      direction.value = target > from ? 1 : -1;
+      direction.value = dir ?? (target > from ? 1 : -1);
       indexRef.current = target;
       setIndex(target);
     },
     [direction, holdKeyboard, last],
   );
 
+  // Correzione dal riepilogo: il passo da cui si è partiti (il riepilogo).
+  const returnTo = useRef<number | null>(null);
+
   const next = useCallback(
-    (patch?: Partial<D>) => {
+    (patch?: Partial<D>, options?: { keyboard?: 'keep' | 'dismiss' }) => {
       if (patch) update(patch);
-      move(indexRef.current + 1);
+      const keep = options?.keyboard !== 'dismiss';
+      if (!keep) Keyboard.dismiss();
+      const from = indexRef.current;
+      const home = returnTo.current;
+      // Patente e cambio sono una domanda sola: dalla patente si passa dal cambio.
+      if (home !== null && pairedWithNext(steps, from) === false) {
+        returnTo.current = null;
+        move(home, false);
+        return;
+      }
+      if (home !== null && from + 1 >= home) returnTo.current = null;
+      move(from + 1, keep);
     },
-    [move, update],
+    [move, steps, update],
   );
   const back = useCallback(() => {
+    const home = returnTo.current;
+    if (home !== null) {
+      // Si torna da dove si era venuti, col verso dell'«indietro».
+      returnTo.current = null;
+      move(home, false, -1);
+      return;
+    }
     if (indexRef.current === 0) onExit?.();
     else move(indexRef.current - 1);
   }, [move, onExit]);
+  const edit = useCallback(
+    (key: FlowStepKey) => {
+      const i = steps.findIndex((s) => s.key === key);
+      if (i < 0 || i === indexRef.current) return;
+      returnTo.current = indexRef.current;
+      move(i, false, -1);
+    },
+    [move, steps],
+  );
   const goTo = useCallback(
     (key: FlowStepKey) => {
       const i = steps.findIndex((s) => s.key === key);
@@ -166,9 +209,10 @@ export function FlowProvider<D>({
       };
     });
   const skipMoment = useCallback(() => skipRef.current?.(), []);
+  const clearMoment = useCallback(() => setMoment(null), []);
 
   const runMoment = useCallback(
-    async ({ work, minMs = FLOW.momentMinMs, advance = true, ...content }: MomentOptions) => {
+    async ({ work, minMs = FLOW.momentMinMs, advance = true, hold = false, ...content }: MomentOptions) => {
       const from = indexRef.current;
       direction.value = 1;
       // Il momento non ha campi: la tastiera scende subito, insieme al contenuto.
@@ -187,7 +231,7 @@ export function FlowProvider<D>({
         skipRef.current = null;
       }
       direction.value = 1;
-      setMoment(null);
+      if (!hold) setMoment(null);
     },
     [direction, move],
   );
@@ -238,11 +282,13 @@ export function FlowProvider<D>({
       next,
       back,
       goTo,
+      edit,
       has,
       canGoBack: index > 0 || Boolean(onExit),
       moment,
       runMoment,
       skipMoment,
+      clearMoment,
       chrome: chromeRef.current,
       getChrome,
       chromeVersion,
@@ -250,7 +296,7 @@ export function FlowProvider<D>({
       keyboardHolder,
     }),
     // `chromeVersion` porta con sé il contenuto di `chromeRef`.
-    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, has, onExit, moment, runMoment, skipMoment, chromeVersion, registerChrome, getChrome],
+    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, edit, has, onExit, moment, runMoment, skipMoment, clearMoment, chromeVersion, registerChrome, getChrome],
   );
 
   return <FlowContext.Provider value={value as FlowContextValue<unknown>}>{children}</FlowContext.Provider>;

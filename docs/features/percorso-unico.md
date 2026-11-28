@@ -46,7 +46,14 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 - → **Auto 3D** (`car34Art`): il momento di pausa.
 - → **Backend** (`reglo`, REG-819): `student-register` accetta data di nascita, patente, cambio, disponibilità e rinvio; `student-register/check` e `first-access/start` rispondono con `availability: { required, bands, rules }`.
 
-## Da risolvere nel task C
-- **«Vuoi salvare la password?» a metà percorso.** Nel guscio il contenuto di un passo si smonta quando si va avanti: se il passo della password ha un campo `secureTextEntry` con del testo, iOS propone di salvare la password in quel momento (visto sul simulatore il 28/11 con il banco di prova), non a fine registrazione. Con lo stack nativo di prima la schermata restava montata fino alla fine. Il passo della password va tenuto montato (nascosto) fino alla creazione dell'account, oppure il campo va smontato senza contenuto sicuro: da decidere e provare su un dispositivo vero.
-- **Swipe indietro**: il gesto dal bordo torna al passo di prima ma non segue il dito (scatta a gesto finito).
-- **Android**: il guscio non è ancora stato provato sull'emulatore.
+## Aggiunte del task C (28/11/2026)
+- **`keepMounted`** (prop di `FlowShell`): passi che, una volta visti, restano montati e nascosti fino alla fine. Serve alla password (iOS propone di salvarla quando il campo esce dalla schermata). Un passo nascosto non registra la CTA e non prende il fuoco (`FlowActive`).
+- **`bleed`**: passi a tutta altezza, il contenuto arriva sotto «indietro» e la linea («È la tua autoscuola?»). **`useFlowChrome`** per i passi con una schermata tutta loro.
+- **Swipe indietro che segue il dito**: dal bordo sinistro il contenuto si sposta col dito (60%) e si schiarisce; oltre 90 pt o con uno scatto torna al passo di prima, altrimenti rientra. Provato sul simulatore il 28/11 (swipe lungo, swipe corto, a tastiera aperta). Non mostra il passo di prima sotto il dito: quello arriva a gesto finito.
+- **`edit(key)`**: dal riepilogo a un passo e ritorno diretto, sia con «Continua» sia con «indietro» (patente e cambio restano in coppia).
+- **`next(patch, { keyboard: 'dismiss' })`** verso un passo senza campi; **`runMoment({ hold: true })`** per il momento finale che resta a schermo fino al cambio di schermata.
+
+## Ancora da provare
+- **Telefono vero**: la proposta di salvare la password (elenco in [registrazione.md](registrazione.md)).
+- **Android**: guscio, tastiera e calendario della data di nascita non sono ancora stati provati sull'emulatore.
+- **Backend vero**: il giro del 28/11 è stato fatto con un finto server locale; il contratto con `student-register` va provato su staging insieme al backend REG-819.

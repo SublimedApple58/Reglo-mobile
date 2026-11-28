@@ -34,7 +34,11 @@ export const FLOW = {
 
 const never = ReduceMotion.Never;
 
-export const flowTiming = (duration: number) => ({ duration, easing: FLOW_EASE, reduceMotion: never });
+/** Usabile anche dentro un worklet (gesti). */
+export const flowTiming = (duration: number) => {
+  'worklet';
+  return { duration, easing: FLOW_EASE, reduceMotion: ReduceMotion.Never };
+};
 
 /** Entrata del contenuto: da 24 pt nel verso del movimento, in dissolvenza. */
 export const stageEntering = (dir: SharedValue<number>) => () => {

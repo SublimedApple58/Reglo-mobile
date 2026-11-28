@@ -1,20 +1,38 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import Animated from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
+import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
 import { CodeBoxes } from '../../components/CodeBoxes';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
+import { useGuidedAvailability } from '../../components/studentAvailability/StudentAvailabilityGuided';
+import { StudentWeekStrip } from '../../components/studentAvailability/StudentWeekStrip';
+import { useSession } from '../../context/SessionContext';
+import { FlowStep, useFlowFocus } from '../../flow';
+import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import { formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
-import { FirstAccessStepScreen, useFocusAfterPush } from '../firstAccess/FirstAccessStepScreen';
-import { CODE_LENGTH, errorText, signupProgress, useSignup } from './SignupContext';
+import type { LicenseCategory, StudentRegisterInput, Transmission } from '../../types/regloApi';
+import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
+import { DEFAULT_BANDS, DEFAULT_RULES, activeDays, hasAnyRange } from '../../utils/studentAvailability';
+import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
+import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
+import { CODE_LENGTH, errorText, useSignup, useSignupSchool } from './SignupContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
+const CAR_ART = car34Art('rosso');
+const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 
-/** Testo toccabile sotto la CTA (stesso peso di «Esci» dell'onboarding). */
-function BelowLink({ text, action, onPress, testID }: { text?: string; action: string; onPress: () => void; testID?: string }) {
+/** Rotta del foglio di un giorno delle disponibilità (stack `(auth)`). */
+const DAY_HREF = '/(auth)/student-day';
+/** Il push dal login deve finire prima che salga la tastiera del primo passo. */
+const AFTER_PUSH_MS = 620;
+
+/** Testo toccabile sotto la CTA. */
+export function BelowLink({ text, action, onPress, testID }: { text?: string; action: string; onPress: () => void; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
@@ -33,13 +51,13 @@ function BelowLink({ text, action, onPress, testID }: { text?: string; action: s
 
 /** 1 · Il codice di invito: si controlla subito, così si vede a chi ci si iscrive. */
 export function SignupCodeStep() {
-  const router = useRouter();
-  const { draft, update } = useSignup();
+  const { draft, update, next } = useSignup();
+  const { setSchool, arriving } = useSignupSchool();
   const ref = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useFocusAfterPush(ref);
+  useFlowFocus(ref, arriving() ? AFTER_PUSH_MS : undefined);
   const complete = draft.code.length === CODE_LENGTH;
 
   const submit = async () => {
@@ -48,22 +66,20 @@ export function SignupCodeStep() {
     setLoading(true);
     try {
       const school = await regloApi.checkSignupCode(draft.code);
-      update({ school });
-      router.push('/(auth)/signup/school');
+      // I passi dopo dipendono dall'autoscuola: si fissano qui.
+      setSchool(school);
+      next(undefined, { keyboard: 'dismiss' });
     } catch (err) {
       setError(errorText(err, 'Non riusciamo a controllare il codice. Riprova.'));
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('index')}
+    <FlowStep
       hero={<Icon3D source={KEY_ART} size={64} />}
       title="Il tuo codice di invito"
       subtitle="Te lo dà la tua autoscuola o il tuo istruttore. Sono 6 lettere e numeri."
-      cta="Continua"
       ctaDisabled={!complete}
       loading={loading}
       onCta={submit}
@@ -73,7 +89,7 @@ export function SignupCodeStep() {
         ref={ref}
         value={draft.code}
         onChange={(code) => {
-          update({ code, school: null });
+          update({ code });
           if (error) setError(null);
         }}
         length={CODE_LENGTH}
@@ -83,7 +99,7 @@ export function SignupCodeStep() {
         editable={!loading}
         testID="signup-code"
       />
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
@@ -92,63 +108,64 @@ export { SignupSchoolStep } from './SignupSchoolScreen';
 
 /** 3 · Come ti chiami: nome e cognome, due campi. */
 export function SignupNameStep() {
-  const router = useRouter();
-  const { draft, update } = useSignup();
+  const { draft, update, next } = useSignup();
   const firstRef = useRef<TextInput>(null);
   const lastRef = useRef<TextInput>(null);
-  useFocusAfterPush(firstRef);
+  useFlowFocus(firstRef);
   const ok = draft.firstName.trim().length > 0 && draft.lastName.trim().length > 1;
-  const go = () => ok && router.push('/(auth)/signup/email');
+  const go = () => ok && next();
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('name')}
+    <FlowStep
       hero={<Icon3D source={VITA_ART.tessera} size={64} />}
       title="Come ti chiami?"
       subtitle="Scrivilo come sui documenti: serve all'autoscuola per la tua pratica."
-      cta="Continua"
       ctaDisabled={!ok}
       onCta={go}
     >
       {/* Affiancati: con l'icona sopra e la tastiera aperta, in colonna il cognome finiva sotto la CTA. */}
       <View style={s.nameRow}>
-      <ClayField
-        ref={firstRef}
-        style={s.nameField}
-        label="Nome"
-        value={draft.firstName}
-        onChangeText={(firstName) => update({ firstName })}
-        autoCapitalize="words"
-        autoCorrect={false}
-        textContentType="givenName"
-        returnKeyType="next"
-        onSubmitEditing={() => lastRef.current?.focus()}
-        testID="signup-first-name"
-      />
-      <ClayField
-        ref={lastRef}
-        style={s.nameField}
-        label="Cognome"
-        value={draft.lastName}
-        onChangeText={(lastName) => update({ lastName })}
-        autoCapitalize="words"
-        autoCorrect={false}
-        textContentType="familyName"
-        returnKeyType="next"
-        onSubmitEditing={go}
-        testID="signup-last-name"
-      />
+        <ClayField
+          ref={firstRef}
+          style={s.nameField}
+          label="Nome"
+          value={draft.firstName}
+          onChangeText={(firstName) => update({ firstName })}
+          autoCapitalize="words"
+          autoCorrect={false}
+          textContentType="givenName"
+          autoComplete="given-name"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => lastRef.current?.focus()}
+          testID="signup-first-name"
+        />
+        <ClayField
+          ref={lastRef}
+          style={s.nameField}
+          label="Cognome"
+          value={draft.lastName}
+          onChangeText={(lastName) => update({ lastName })}
+          autoCapitalize="words"
+          autoCorrect={false}
+          textContentType="familyName"
+          autoComplete="family-name"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={go}
+          testID="signup-last-name"
+        />
       </View>
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
 /** 4 · Email: si controlla subito che sia libera, non alla fine. */
 export function SignupEmailStep() {
   const router = useRouter();
-  const { draft, update } = useSignup();
+  const { draft, update, next } = useSignup();
   const ref = useRef<TextInput>(null);
-  useFocusAfterPush(ref);
+  useFlowFocus(ref);
   const [touched, setTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,12 +182,12 @@ export function SignupEmailStep() {
       if (!emailAvailable) {
         setTaken(true);
         setError('Esiste già un account con questa email.');
+        setLoading(false);
         return;
       }
-      router.push('/(auth)/signup/phone');
+      next();
     } catch (err) {
       setError(errorText(err, "Non riusciamo a controllare l'email. Riprova."));
-    } finally {
       setLoading(false);
     }
   };
@@ -181,16 +198,15 @@ export function SignupEmailStep() {
   };
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('email')}
+    <FlowStep
       hero={<Icon3D source={VITA_ART.busta} size={64} />}
       title="La tua email"
       subtitle="Ti serve per recuperare la password e per ricevere le comunicazioni dell'autoscuola."
-      cta="Continua"
       ctaDisabled={!valid}
       loading={loading}
       onCta={submit}
       below={taken ? <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID="signup-to-login" /> : undefined}
+      belowKey={taken ? 'login' : ''}
     >
       <ClayField
         ref={ref}
@@ -206,33 +222,33 @@ export function SignupEmailStep() {
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
+        // Solo «email»: l'utente dell'account è il campo nascosto accanto alla password.
         textContentType="emailAddress"
         autoComplete="email"
         returnKeyType="next"
+        submitBehavior="submit"
         onSubmitEditing={submit}
         error={error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null)}
         testID="signup-email"
       />
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
-/** 5 · Cellulare, con il prefisso (stesso campo dell'onboarding) e il consenso WhatsApp di REG-500. */
+/** 5 · Cellulare, con il prefisso e il consenso WhatsApp di REG-500. */
 export function SignupPhoneStep() {
-  const router = useRouter();
-  const { draft, update } = useSignup();
+  const { draft, update, next } = useSignup();
   const ref = useRef<TextInput>(null);
-  useFocusAfterPush(ref);
+  useFlowFocus(ref);
+  const ok = phoneIsComplete(draft.phone);
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('phone')}
+    <FlowStep
       hero={<Icon3D source={VITA_ART.telefono} size={64} />}
       title="Il tuo numero di cellulare"
       subtitle="Lo userai per entrare nell'app e per ricevere gli avvisi sulle guide."
-      cta="Continua"
-      ctaDisabled={!phoneIsComplete(draft.phone)}
-      onCta={() => router.push('/(auth)/signup/password')}
+      ctaDisabled={!ok}
+      onCta={() => ok && next()}
     >
       <PhoneField
         ref={ref}
@@ -244,31 +260,53 @@ export function SignupPhoneStep() {
       <Text style={s.note}>
         Continuando accetti di riceverli su WhatsApp. Puoi smettere quando vuoi dal profilo o rispondendo STOP.
       </Text>
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
-/** 6 · Password. */
+/**
+ * 6 · Password.
+ *
+ * Questo passo resta MONTATO fino alla fine del percorso (`keepMounted` del
+ * guscio). iOS propone «Vuoi salvare la password?» quando un campo sicuro con
+ * del testo esce dalla schermata: se il passo si smontasse andando avanti, la
+ * proposta uscirebbe a metà strada, prima che l'account esista. Così esce una
+ * volta sola, quando tutta la registrazione lascia il posto alla home.
+ *
+ * Il campo nascosto prima della password dice a iOS qual è l'utente da
+ * salvare insieme (l'email scritta due passi prima).
+ */
 export function SignupPasswordStep() {
-  const router = useRouter();
-  const { draft, update } = useSignup();
+  const { draft, update, next } = useSignup();
   const ref = useRef<TextInput>(null);
-  useFocusAfterPush(ref);
+  useFlowFocus(ref);
   const [visible, setVisible] = useState(false);
   const ok = draft.password.length >= 6;
-  const go = () => ok && router.push('/(auth)/signup/confirm');
+  // Il passo dopo (data di nascita) non ha campi: la tastiera scende.
+  const go = () => ok && next(undefined, { keyboard: 'dismiss' });
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('password')}
+    <FlowStep
       hero={<Icon3D source={VITA_ART.lucchetto} size={64} />}
       title="Scegli una password"
       subtitle="Con la tua email o il tuo numero e questa password entrerai nell'app le prossime volte."
-      cta="Continua"
       ctaDisabled={!ok}
       onCta={go}
     >
       <View>
+        <TextInput
+          value={draft.email.trim()}
+          textContentType="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={s.username}
+          pointerEvents="none"
+          accessible={false}
+          importantForAccessibility="no"
+          importantForAutofill="yes"
+          tabIndex={-1}
+        />
         <ClayField
           ref={ref}
           label="Password"
@@ -278,9 +316,11 @@ export function SignupPasswordStep() {
           autoCapitalize="none"
           autoCorrect={false}
           textContentType="newPassword"
-          autoComplete="password-new"
+          autoComplete="new-password"
+          passwordRules="minlength: 6;"
           placeholder="Almeno 6 caratteri"
           returnKeyType="next"
+          submitBehavior="submit"
           onSubmitEditing={go}
           testID="signup-password"
         />
@@ -289,64 +329,366 @@ export function SignupPasswordStep() {
         </Pressable>
       </View>
       <Text style={s.note}>{ok ? 'Perfetto.' : `Ancora ${Math.max(0, 6 - draft.password.length)} caratteri.`}</Text>
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
-/** 7 · «Tutto giusto?»: il riepilogo; qui nasce l'account. Ogni riga riporta al suo passo. */
-export function SignupConfirmStep() {
-  const router = useRouter();
-  const { draft, submit, submitting, submitError } = useSignup();
-  const go = (path: '/(auth)/signup' | '/(auth)/signup/name' | '/(auth)/signup/email' | '/(auth)/signup/phone') =>
-    router.navigate(path);
-  const school = draft.school;
+const yearsAgo = (years: number) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - years);
+  return d;
+};
+
+const toIso = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** 7 · Data di nascita: ruota nativa su iOS, calendario nativo su Android. */
+export function SignupBirthStep() {
+  const { draft, update, next } = useSignup();
+  const [androidOpen, setAndroidOpen] = useState(false);
+  const value = draft.birthDate ? new Date(`${draft.birthDate}T12:00:00`) : yearsAgo(18);
+
+  const onChange = (event: DateTimePickerEvent, date?: Date) => {
+    if (Platform.OS === 'android') setAndroidOpen(false);
+    if (event.type === 'dismissed' || !date) return;
+    update({ birthDate: toIso(date) });
+  };
 
   return (
-    <FirstAccessStepScreen
-      progress={signupProgress('confirm')}
+    <FlowStep
+      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
+      title="La tua data di nascita"
+      subtitle="Serve all'autoscuola per la tua pratica."
+      ctaDisabled={!draft.birthDate}
+      onCta={() => draft.birthDate && next()}
+    >
+      {Platform.OS === 'ios' ? (
+        <View style={s.wheel}>
+          <DateTimePicker
+            value={value}
+            mode="date"
+            display="spinner"
+            locale="it-IT"
+            maximumDate={yearsAgo(14)}
+            minimumDate={yearsAgo(100)}
+            onChange={onChange}
+            themeVariant="light"
+            testID="signup-birth"
+          />
+        </View>
+      ) : (
+        <>
+          <Pressable onPress={() => setAndroidOpen(true)} style={[s.dateField, CLAY_SHADOW.sink]} testID="signup-birth">
+            <Text style={draft.birthDate ? s.dateValue : s.datePlaceholder}>
+              {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Scegli la data'}
+            </Text>
+          </Pressable>
+          {androidOpen ? (
+            <DateTimePicker
+              value={value}
+              mode="date"
+              maximumDate={yearsAgo(14)}
+              minimumDate={yearsAgo(100)}
+              onChange={onChange}
+            />
+          ) : null}
+        </>
+      )}
+      {draft.birthDate && Platform.OS === 'ios' ? (
+        <Animated.Text entering={fadeIn} style={s.birthValue} testID="signup-birth-value">
+          {formatBirthDate(draft.birthDate)}
+        </Animated.Text>
+      ) : null}
+    </FlowStep>
+  );
+}
+
+/**
+ * Come si presenta ogni patente all'allievo: la sigla che conosce («Patente
+ * B») e il mezzo. `AMQ` è una sigla nostra: per lui è la AM della microcar.
+ */
+const LICENSE_COPY: Record<string, { title: string; subtitle: string }> = {
+  B: { title: 'Patente B', subtitle: 'Auto' },
+  AMQ: { title: 'Patente AM', subtitle: 'Microcar' },
+  B1: { title: 'Patente B1', subtitle: 'Quadriciclo pesante' },
+  AM: { title: 'Patente AM', subtitle: 'Ciclomotore' },
+  A1: { title: 'Patente A1', subtitle: 'Moto 125' },
+  A2: { title: 'Patente A2', subtitle: 'Moto di media potenza' },
+  A: { title: 'Patente A', subtitle: 'Moto senza limiti' },
+};
+
+const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: string }> = {
+  manual: { title: 'Manuale', subtitle: 'Con la frizione' },
+  automatic: { title: 'Automatico', subtitle: 'Senza frizione' },
+};
+
+const licenseTitle = (category: LicenseCategory) => LICENSE_COPY[category]?.title ?? `Patente ${category}`;
+const artFor = (category: LicenseCategory | null) => (isMotoLicenseCategory(category) ? MOTO_ART : CAR_ART);
+
+/** Spunta della riga scelta: entra ed esce in dissolvenza, il posto resta (niente salti). */
+function Check({ on }: { on: boolean }) {
+  return (
+    <View style={s.check}>
+      {on ? (
+        <Animated.View entering={fadeIn} exiting={fadeOut}>
+          <Ionicons name="checkmark" size={22} color={CLAY.ink} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/** 8 · Che patente fai? Solo se l'autoscuola lascia scegliere (REG-424). */
+export function SignupLicenseStep() {
+  const { draft, update, next } = useSignup();
+
+  return (
+    <FlowStep
+      hero={<Icon3D source={VITA_ART.volante} size={64} />}
+      title="Che patente fai?"
+      subtitle="Serve alla tua autoscuola per organizzare le guide."
+      ctaDisabled={!draft.licenseCategory}
+      onCta={() => draft.licenseCategory && next()}
+    >
+      <ClayList>
+        {STUDENT_LICENSE_CATEGORIES.map((category) => (
+          <ClayListRow
+            key={category}
+            leading={<Icon3D source={artFor(category)} size={40} width={48} />}
+            title={licenseTitle(category)}
+            subtitle={LICENSE_COPY[category]?.subtitle ?? ''}
+            trailing={<Check on={draft.licenseCategory === category} />}
+            chevron={false}
+            onPress={() => update({ licenseCategory: category })}
+            testID={`license-${category}`}
+          />
+        ))}
+      </ClayList>
+    </FlowStep>
+  );
+}
+
+/** 9 · Cambio manuale o automatico? */
+export function SignupTransmissionStep() {
+  const { draft, update, next } = useSignup();
+
+  return (
+    <FlowStep
+      hero={<Icon3D source={artFor(draft.licenseCategory)} size={64} width={78} />}
+      title="Cambio manuale o automatico?"
+      subtitle="Se non lo sai ancora, scegli manuale: la tua autoscuola può cambiarlo."
+      ctaDisabled={!draft.transmission}
+      onCta={() => draft.transmission && next()}
+    >
+      <ClayList>
+        {TRANSMISSIONS.map((transmission) => (
+          <ClayListRow
+            key={transmission}
+            title={TRANSMISSION_COPY[transmission].title}
+            subtitle={TRANSMISSION_COPY[transmission].subtitle}
+            trailing={<Check on={draft.transmission === transmission} />}
+            chevron={false}
+            onPress={() => update({ transmission })}
+            testID={`transmission-${transmission}`}
+          />
+        ))}
+      </ClayList>
+    </FlowStep>
+  );
+}
+
+/**
+ * 10 · Quando puoi fare guida? La scelta guidata, un giorno alla volta
+ * (`useGuidedAvailability`). Fasce e regole arrivano con il codice di invito;
+ * se l'allievo parte dalle guide il passo non si rimanda.
+ */
+export function SignupAvailabilityStep() {
+  const { draft, update, next, step } = useSignup();
+  const { school } = useSignupSchool();
+  const required = step.required;
+  const days = draft.days ?? {};
+  const guided = useGuidedAvailability({
+    days,
+    bands: school?.availability?.bands ?? DEFAULT_BANDS,
+    rules: school?.availability?.rules ?? DEFAULT_RULES,
+    onChange: (nextDays) => update({ days: nextDays }),
+    dayHref: DAY_HREF,
+  });
+
+  return (
+    <FlowStep
+      hero={<Icon3D source={VITA_ART.orologio} size={64} />}
+      title="Quando puoi fare guida?"
+      subtitle="Non è un impegno: puoi sempre prenotare anche in altri orari. Ci serve per avvisarti quando si libera un posto adatto a te."
+      cta={guided.ctaTitle ?? 'Continua'}
+      revealKey={guided.revealKey}
+      ctaDisabled={guided.overview && !hasAnyRange(days)}
+      onCta={() => (guided.overview ? next() : guided.advance())}
+      below={
+        required ? undefined : (
+          <ClayButton
+            title="Configura in seguito"
+            variant="secondary"
+            onPress={() => next({ days: null })}
+            testID="signup-availability-later"
+          />
+        )
+      }
+      belowKey={required ? '' : 'later'}
+    >
+      {guided.body}
+    </FlowStep>
+  );
+}
+
+/**
+ * 11 · «Tutto giusto?»: il riepilogo di TUTTO, una volta sola, alla fine. Qui
+ * nasce l'account; ogni riga porta a correggere il suo passo e da lì si torna
+ * dritti qui. Poi «Eccoti» e la sessione si apre.
+ */
+export function SignupConfirmStep() {
+  const router = useRouter();
+  const { applyAuthPayload } = useSession();
+  const { draft, edit, goTo, has, runMoment, clearMoment } = useSignup();
+  const { school } = useSignupSchool();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const days = draft.days ?? {};
+  const hasDays = activeDays(days).length > 0;
+  const withLicense = has('license') && Boolean(draft.licenseCategory && draft.transmission);
+
+  const submit = async () => {
+    if (loading || !draft.birthDate) return;
+    setError(null);
+    setLoading(true);
+    const input: StudentRegisterInput = {
+      name: `${draft.firstName.trim()} ${draft.lastName.trim()}`,
+      email: draft.email.trim(),
+      phone: phoneSubmitValue(draft.phone),
+      password: draft.password,
+      confirmPassword: draft.password,
+      schoolCode: draft.code,
+      // REG-500: il consenso è scritto sotto il campo del cellulare.
+      whatsappConsent: true,
+      birthDate: draft.birthDate,
+      ...(withLicense ? { licenseCategory: draft.licenseCategory!, transmission: draft.transmission! } : {}),
+      ...(hasDays ? { availability: { ranges: days } } : { availabilityLater: true }),
+    };
+    let payload;
+    try {
+      payload = await regloApi.studentRegister(input);
+    } catch (err) {
+      setError(errorText(err, 'Non siamo riusciti a creare il tuo account. Riprova.'));
+      setLoading(false);
+      return;
+    }
+    // L'account c'è: il momento caldo, poi la sessione si apre e l'AuthGate
+    // porta alla home (il momento resta a schermo fino ad allora).
+    await runMoment({
+      title: `Eccoti, ${draft.firstName.trim()}`,
+      subtitle: school?.company.name ? `${school.company.name} ti aspetta.` : 'Si parte.',
+      advance: false,
+      hold: true,
+      minMs: 1400,
+    });
+    try {
+      await applyAuthPayload(payload);
+    } catch {
+      // L'account esiste ma la sessione non si è aperta: si entra da «Accedi».
+      clearMoment();
+      router.replace('/(auth)/login');
+    }
+  };
+
+  return (
+    <FlowStep
       hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="Tutto giusto?"
       subtitle="Controlla i tuoi dati. Potrai cambiarli anche dopo, dal profilo."
       cta="Crea account"
-      loading={submitting}
-      onCta={() => submit().catch(() => undefined)}
-      error={submitError}
+      loading={loading}
+      onCta={submit}
+      error={error}
     >
       <ClayList>
         <ClayListRow
           title={school?.company.name ?? draft.code}
           subtitle={school?.instructorName ? `Autoscuola · con ${school.instructorName}` : 'Autoscuola'}
-          onPress={submitting ? undefined : () => go('/(auth)/signup')}
+          // Cambiare codice può cambiare i passi: da lì si ripercorre tutto.
+          onPress={loading ? undefined : () => goTo('code')}
           testID="signup-confirm-school"
         />
         <ClayListRow
           title={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
           subtitle="Nome e cognome"
-          onPress={submitting ? undefined : () => go('/(auth)/signup/name')}
+          onPress={loading ? undefined : () => edit('name')}
+          testID="signup-confirm-name"
         />
         <ClayListRow
           title={draft.email.trim()}
           subtitle="Email"
-          onPress={submitting ? undefined : () => go('/(auth)/signup/email')}
+          onPress={loading ? undefined : () => edit('email')}
+          testID="signup-confirm-email"
         />
         <ClayListRow
           title={formatPhone(phoneSubmitValue(draft.phone))}
           subtitle="Cellulare"
-          onPress={submitting ? undefined : () => go('/(auth)/signup/phone')}
+          onPress={loading ? undefined : () => edit('phone')}
+          testID="signup-confirm-phone"
         />
+        <ClayListRow
+          title={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
+          subtitle="Data di nascita"
+          onPress={loading ? undefined : () => edit('birth')}
+          testID="signup-confirm-birth"
+        />
+        {withLicense ? (
+          <ClayListRow
+            title={`${licenseTitle(draft.licenseCategory!)} · ${TRANSMISSION_COPY[draft.transmission!].title.toLowerCase()}`}
+            subtitle="Patente e cambio"
+            onPress={loading ? undefined : () => edit('license')}
+            testID="signup-confirm-license"
+          />
+        ) : null}
       </ClayList>
-    </FirstAccessStepScreen>
+      {/* La settimana come immagine: si capisce al volo, un tocco riporta al passo. */}
+      <Pressable
+        onPress={loading ? undefined : () => edit('availability')}
+        style={({ pressed }) => pressed && s.pressedSoft}
+        accessibilityRole="button"
+        accessibilityLabel="La tua settimana, cambia"
+        testID="signup-confirm-week"
+      >
+        <StudentWeekStrip
+          days={days}
+          bands={school?.availability?.bands ?? DEFAULT_BANDS}
+          title="Quando puoi fare guida"
+        />
+        <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
+      </Pressable>
+    </FlowStep>
   );
 }
 
 const s = StyleSheet.create({
   below: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
   pressed: { opacity: 0.5 },
+  pressedSoft: { opacity: 0.7 },
   belowText: { fontSize: 15, lineHeight: 20, color: CLAY.ink3 },
   belowAction: { fontWeight: '600', color: CLAY.ink },
   nameRow: { flexDirection: 'row', gap: 12 },
   nameField: { flex: 1 },
   note: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, paddingHorizontal: 2 },
+  // Campo dell'utente per il portachiavi: c'è, ma non si vede e non si tocca.
+  username: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0 },
   reveal: { position: 'absolute', right: 16, top: 38, height: 34, justifyContent: 'center' },
   revealText: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
+  wheel: { alignItems: 'center', marginHorizontal: -8 },
+  birthValue: { fontSize: 15, fontWeight: '500', color: CLAY.ink, textAlign: 'center' },
+  dateField: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
+  dateValue: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
+  datePlaceholder: { fontSize: 16, color: CLAY.ink4 },
+  check: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
 });

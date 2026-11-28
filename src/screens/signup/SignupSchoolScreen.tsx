@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { ResizeMode, Video } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -14,12 +11,14 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { ClayButton, ClayIconButton, Icon3D } from '../../components/clay';
+import { Icon3D } from '../../components/clay';
 import { FadeImage } from '../../components/FadeImage';
 import { initialsOf } from '../../road/format';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import { signupProgress, useSignup } from './SignupContext';
+import { useFlowChrome } from '../../flow';
+import { useSignup, useSignupSchool } from './SignupContext';
+import { BelowLink } from './SignupSteps';
 
 /**
  * REG-818 — «È la tua autoscuola?» / «È il tuo istruttore?».
@@ -28,6 +27,9 @@ import { signupProgress, useSignup } from './SignupContext';
  * perimetro del video sfuma nel bianco della pagina. Nella zona sfumata in basso, la tessera clay bianca che è la protagonista: il logo dell'autoscuola
  * oppure, con il codice di un istruttore autonomo, la sua foto con il logo
  * agganciato. Sotto nome, una riga e la CTA.
+ *
+ * REG-819: è un passo del percorso unico. «Indietro», linea e CTA sono quelli
+ * del guscio (`bleed`: la fascia arriva fino in cima, sotto la barra).
  *
  * Il video parte UNA volta all'arrivo e si ferma sull'ultimo fotogramma
  * (niente loop). Sotto c'è sempre il poster (primo fotogramma, nel bundle):
@@ -61,7 +63,6 @@ const ENTER = {
   chip: { delay: 410, duration: 280, scaleFrom: 0.8 },
   title: { delay: 360, duration: 300, rise: 6 },
   detail: { delay: 430, duration: 300, rise: 6 },
-  bottom: { delay: 500, duration: 320, rise: 14 },
 } as const;
 
 /** Un pezzo dell'entrata: dissolvenza, più scala e salita dove servono. Mai di botto. */
@@ -132,11 +133,9 @@ function Initials({ name, color }: { name: string; color: string | null }) {
 }
 
 export function SignupSchoolStep() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const { draft } = useSignup();
-  const school = draft.school;
+  const { next, back } = useSignup();
+  const { school } = useSignupSchool();
   const [logoFailed, setLogoFailed] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
 
@@ -153,7 +152,20 @@ export function SignupSchoolStep() {
       ? `Sede di ${school.locationName}`
       : 'È la tua autoscuola?';
 
-  const position = signupProgress('school');
+  useFlowChrome({
+    cta: 'Sì, continua',
+    onCta: () => next(),
+    below: (
+      <BelowLink
+        text={instructor ? 'Non è il tuo istruttore?' : 'Non è lei?'}
+        action="Cambia codice"
+        onPress={back}
+        testID="signup-change-code"
+      />
+    ),
+    belowKey: instructor ? 'instructor' : 'school',
+  });
+
   const heroH = Math.round(winH * HERO_RATIO);
 
   const heroIn = useEnter(ENTER.hero);
@@ -161,7 +173,6 @@ export function SignupSchoolStep() {
   const chipIn = useEnter(ENTER.chip);
   const titleIn = useEnter(ENTER.title);
   const detailIn = useEnter(ENTER.detail);
-  const bottomIn = useEnter(ENTER.bottom);
 
   const logo = logoUrl ? (
     <FadeImage source={{ uri: logoUrl }} style={s.logo} resizeMode="contain" onError={() => setLogoFailed(true)} />
@@ -169,19 +180,9 @@ export function SignupSchoolStep() {
 
   return (
     <View style={s.root}>
-      <StatusBar style="dark" />
       <Animated.View style={heroIn}>
         <Hero height={heroH} />
       </Animated.View>
-
-      <View style={[s.bar, { top: insets.top }]}>
-        <ClayIconButton icon="back" accessibilityLabel="Indietro" onPress={() => router.back()} testID="first-access-back" />
-      </View>
-      {position ? (
-        <View style={[s.track, { top: insets.top + 56 }]}>
-          <View style={[s.fill, { width: `${((position.index + 1) / Math.max(position.total, 1)) * 100}%` }]} />
-        </View>
-      ) : null}
 
       <Animated.View style={[s.tileWrap, tileIn]}>
         {instructor ? (
@@ -218,21 +219,6 @@ export function SignupSchoolStep() {
         </Animated.Text>
       </View>
 
-      <Animated.View style={[s.bottom, { paddingBottom: Math.max(insets.bottom, 16) + 8 }, bottomIn]}>
-        <ClayButton title="Sì, continua" onPress={() => router.push('/(auth)/signup/name')} testID="first-access-cta" />
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          style={({ pressed }) => [s.below, pressed && s.pressed]}
-          accessibilityRole="button"
-          testID="signup-change-code"
-        >
-          <Text style={s.belowText}>
-            {instructor ? 'Non è il tuo istruttore? ' : 'Non è lei? '}
-            <Text style={s.belowAction}>Cambia codice</Text>
-          </Text>
-        </Pressable>
-      </Animated.View>
     </View>
   );
 }
@@ -250,10 +236,6 @@ const s = StyleSheet.create({
   fadeRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '20%' },
   // Dimensioni esplicite: con il solo absoluteFill l'immagine del bundle restava a grandezza naturale.
   heroMedia: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
-  bar: { position: 'absolute', left: 0, right: 0, height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center' },
-  // Stessa linea nera degli altri passi: il diorama è chiaro.
-  track: { position: 'absolute', left: 20, right: 20, height: 2, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden' },
-  fill: { height: 2, backgroundColor: CLAY.ink },
   // Nella zona sfumata in fondo alla fascia: metà sopra, metà sotto.
   tileWrap: { alignItems: 'center', marginTop: -TILE / 2 },
   tile: {
@@ -291,9 +273,4 @@ const s = StyleSheet.create({
   texts: { paddingHorizontal: 28, marginTop: 26, alignItems: 'center' },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8, textAlign: 'center' },
   detail: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 10, gap: 14 },
-  below: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
-  pressed: { opacity: 0.5 },
-  belowText: { fontSize: 15, lineHeight: 20, color: CLAY.ink3 },
-  belowAction: { fontWeight: '600', color: CLAY.ink },
 });

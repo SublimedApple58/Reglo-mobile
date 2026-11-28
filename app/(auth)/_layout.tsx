@@ -37,8 +37,10 @@ export default function AuthLayout() {
       <Stack.Screen name="country-picker" options={FORM_SHEET} />
       {/* Android: full navy inline password-reset screen. */}
       <Stack.Screen name="password-reset" options={{ headerShown: false }} />
-      {/* REG-812 — registrazione a passi: stack a schermo intero come il Primo accesso. */}
+      {/* REG-819 — registrazione sul percorso unico: una rotta sola, i passi scorrono dentro il guscio. */}
       <Stack.Screen name="signup" options={{ contentStyle: { backgroundColor: '#FFFFFF' } }} />
+      {/* Foglio di un giorno delle disponibilità (passo «Quando puoi fare guida?» della registrazione). */}
+      <Stack.Screen name="student-day" options={FORM_SHEET} />
     </Stack>
   );
 }

@@ -3,5 +3,5 @@ export { buildSteps, progressOf, remainingLabel, remainingSteps, resumeIndex } f
 export type { FlowInput, FlowStep as FlowStepModel, FlowStepKey, ServerStepKey } from './steps';
 export { FlowProvider, useFlow } from './FlowContext';
 export type { FlowChrome, FlowMoment } from './FlowContext';
-export { FlowShell, FlowStep, useFlowFocus } from './FlowShell';
+export { FlowShell, FlowStep, useFlowChrome, useFlowFocus } from './FlowShell';
 export { FLOW, FLOW_EASE } from './motion';
