@@ -1,6 +1,6 @@
 # REG-819 — Un unico percorso a passi (registrazione, primo accesso, onboarding)
 
-> Stato: **piano approvato da Tiziano il 28/11/2026**, decisioni al §7. In corso la fase 0 (prototipo delle transizioni).
+> Stato (28/11/2026, sera): piano approvato da Tiziano, decisioni al §7. **Fatti e provati: A (backend, su staging), B (motore e guscio), C (registrazione), la settimana a riquadri e D per il Primo accesso** (rotta unica `(auth)/first-access`, provato contro staging in tre casi: fase guide, teoria con rinvio, disponibilità già date). **Restano**: l'onboarding a sessione aperta sul motore con bozza e rientro (task E), poi rilascio (backend prima dell'app). Rispetto al piano, in D il backend ha avuto un'aggiunta: `first-access/start` risponde anche `availability.due`.
 > Branch `feat/reg-819-onboarding-unico`, worktree `reglo-mobile-worktrees/reg-819` (e `reglo-worktrees/reg-819` per il backend).
 
 ## 1. Com'è oggi

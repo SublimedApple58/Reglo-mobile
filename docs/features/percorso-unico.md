@@ -2,7 +2,7 @@
 
 Registrazione da solo, «Primo accesso» col telefono e onboarding a sessione aperta non sono più tre flussi: l'app costruisce **un solo percorso a passi** con un motore unico, un solo guscio e una sola linea di avanzamento. Piano e decisioni di Tiziano: `plans/onboarding/001-onboarding-unico.md`.
 
-> Stato (28/11/2026): **motore e guscio fatti** (task B). I tre ingressi girano ancora sui loro stack (`(auth)/signup`, `(auth)/first-access`, `app/onboarding`): la registrazione passa sul motore col task C, gli altri due col task D. Backend pronto sul branch `feat/reg-819-onboarding-unico` di `reglo` (task A), non ancora su staging.
+> Stato (28/11/2026): motore e guscio (task B), **registrazione** (task C) e **Primo accesso** (task D) sono sul motore. Resta sul suo stack l'onboarding a sessione aperta (`app/onboarding`), con la bozza e il rientro del task E. Backend su staging (branch `feat/reg-819-onboarding-unico` di `reglo`), non in produzione.
 
 ## Motore (`src/flow/`)
 
@@ -16,7 +16,7 @@ Registrazione da solo, «Primo accesso» col telefono e onboarding a sessione ap
 
 ### Chi decide i passi
 - **Registrazione**: codice → autoscuola → nome → email → cellulare → password → data di nascita → patente e cambio (solo se `asksLicensePath`) → disponibilità (obbligatoria solo se si parte dalle guide) → riepilogo.
-- **Primo accesso**: numero → nome → email → password → data di nascita → disponibilità → riepilogo.
+- **Primo accesso**: numero → nome → email → password → data di nascita → disponibilità → riepilogo. La disponibilità è obbligatoria in fase guide (`availabilityRequired`) e **si salta** se l'allievo le ha già (`availabilityDue: false`, da `first-access/start`).
 - **Sessione aperta**: gli step di `onboarding` in `/api/mobile/me`, nell'ordine del catalogo; `license` diventa due schermate; il riepilogo c'è solo con più di una domanda; gli step sconosciuti si saltano.
 - Il riepilogo è uno solo ed è sempre l'ultimo passo. L'account della registrazione nasce lì.
 
@@ -42,7 +42,7 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 `runMoment({ title, subtitle, work, minMs })`: al posto del contenuto, nello stesso guscio, l'auto della home (`car34Art('rosso')`, 0,92 → 1) con «Ci siamo quasi, Sara» e «Ultimi due passi.» (`remainingLabel(remainingSteps(…))`). La linea avanza subito e **non si azzera**; «indietro» e CTA dissolvono. `work` gira mentre il momento è a schermo (minimo 900 ms): se fallisce si torna al passo, che mostra l'errore. Un tocco lo accorcia. `intro` su `FlowProvider` = momento all'apertura per il rientro («Bentornata, Sara» · «Ti mancano tre passi.») con `initialIndex` da `resumeIndex`.
 
 ## Connessioni
-- → **Registrazione**, **Primo accesso**, **Onboarding allievo**: passeranno su questo motore (task C e D); fino ad allora usano `FirstAccessStepScreen`.
+- → **Registrazione** (`SignupFlow`) e **Primo accesso** (`FirstAccessFlow`) girano su questo motore e condividono i passi del catalogo in `SignupSteps.tsx` (nome, email, password, data di nascita, disponibilità: bozza comune `PersonDraft`, prop `testPrefix`). **Onboarding allievo** usa ancora `FirstAccessStepScreen`.
 - → **Auto 3D** (`car34Art`): il momento di pausa.
 - → **Backend** (`reglo`, REG-819): `student-register` accetta data di nascita, patente, cambio, disponibilità e rinvio; `student-register/check` e `first-access/start` rispondono con `availability: { required, bands, rules }`.
 
@@ -54,6 +54,12 @@ Ogni passo è un `<FlowStep hero title subtitle cta onCta error below>`: dichiar
 - **`next(patch, { keyboard: 'dismiss' })`** verso un passo senza campi; **`runMoment({ hold: true })`** per il momento finale che resta a schermo fino al cambio di schermata.
 
 - **«C'è altro sotto»**: ogni `FlowStep` mostra `ClayScrollHint` quando il contenuto va oltre lo schermo (design-system §0.11).
+
+## Aggiunte del task D — Primo accesso (28/11/2026)
+- `buildSteps({ entry: 'first-access', availabilityRequired, availabilityDue })`: il passo disponibilità manca quando `availabilityDue === false`.
+- I passi comuni non leggono più `useSignup()` ma `usePersonFlow()` (`PersonDraft`): chi aggiunge un ingresso riusa quelli e scrive solo i passi suoi (qui numero e riepilogo).
+- La risposta di `start` sta in un contesto accanto alla bozza, come l'autoscuola del codice in registrazione: i passi si ricalcolano quando arriva, e finché non arriva si mostra il percorso più lungo (la linea può solo avanzare).
+- Dettagli in [first-access.md](first-access.md).
 
 ## Settimana a riquadri (28/11/2026)
 

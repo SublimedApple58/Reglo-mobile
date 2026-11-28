@@ -40,6 +40,12 @@ export const EMPTY_SIGNUP: SignupDraft = {
   days: null,
 };
 
+/**
+ * La parte della bozza che i passi del catalogo (nome, email, password, data
+ * di nascita, disponibilità) leggono: uguale in registrazione e Primo accesso.
+ */
+export type PersonDraft = Pick<SignupDraft, 'firstName' | 'lastName' | 'email' | 'password' | 'birthDate' | 'days'>;
+
 export const CODE_LENGTH = 6;
 
 /**
@@ -64,6 +70,9 @@ export function useSignupSchool() {
 
 /** Il percorso della registrazione, con la sua bozza. */
 export const useSignup = () => useFlow<SignupDraft>();
+
+/** Il percorso visto dai passi del catalogo, qualunque sia l'ingresso. */
+export const usePersonFlow = () => useFlow<PersonDraft>();
 
 export const errorText = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback;

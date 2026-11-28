@@ -15,13 +15,13 @@ import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import type { LicenseCategory, StudentRegisterInput, Transmission } from '../../types/regloApi';
+import type { LicenseCategory, PreLoginAvailability, StudentRegisterInput, Transmission } from '../../types/regloApi';
 import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
-import { CODE_LENGTH, errorText, useSignup, useSignupSchool } from './SignupContext';
+import { CODE_LENGTH, errorText, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 const CAR_ART = car34Art('rosso');
@@ -107,20 +107,41 @@ export function SignupCodeStep() {
 /** 2 · «È la tua autoscuola?» / «È il tuo istruttore?»: schermata a sé (REG-818). */
 export { SignupSchoolStep } from './SignupSchoolScreen';
 
+/**
+ * I passi da qui alla disponibilità sono del CATALOGO: li montano uguali la
+ * registrazione e il Primo accesso (`FirstAccessFlow`), che cambia solo i
+ * testi dove serve. Leggono la parte comune della bozza (`PersonDraft`).
+ */
+type Shared = {
+  /** Prefisso dei testID (`signup`, `first-access`). */
+  testPrefix?: string;
+};
+
 /** 3 · Come ti chiami: nome e cognome, due campi. */
-export function SignupNameStep() {
-  const { draft, update, next } = useSignup();
+export function SignupNameStep({
+  title = 'Come ti chiami?',
+  subtitle = "Scrivilo come sui documenti: serve all'autoscuola per la tua pratica.",
+  focus = true,
+  testPrefix = 'signup',
+}: Shared & {
+  title?: string;
+  subtitle?: string;
+  /** false = i campi arrivano già scritti (Primo accesso): la tastiera non sale da sola. */
+  focus?: boolean;
+}) {
+  const { draft, update, next } = usePersonFlow();
   const firstRef = useRef<TextInput>(null);
   const lastRef = useRef<TextInput>(null);
-  useFlowFocus(firstRef);
+  const none = useRef<TextInput>(null);
+  useFlowFocus(focus ? firstRef : none);
   const ok = draft.firstName.trim().length > 0 && draft.lastName.trim().length > 1;
   const go = () => ok && next();
 
   return (
     <FlowStep
       hero={<Icon3D source={VITA_ART.tessera} size={64} />}
-      title="Come ti chiami?"
-      subtitle="Scrivilo come sui documenti: serve all'autoscuola per la tua pratica."
+      title={title}
+      subtitle={subtitle}
       ctaDisabled={!ok}
       onCta={go}
     >
@@ -139,7 +160,7 @@ export function SignupNameStep() {
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => lastRef.current?.focus()}
-          testID="signup-first-name"
+          testID={`${testPrefix}-first-name`}
         />
         <ClayField
           ref={lastRef}
@@ -154,7 +175,7 @@ export function SignupNameStep() {
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={go}
-          testID="signup-last-name"
+          testID={`${testPrefix}-last-name`}
         />
       </View>
     </FlowStep>
@@ -162,9 +183,9 @@ export function SignupNameStep() {
 }
 
 /** 4 · Email: si controlla subito che sia libera, non alla fine. */
-export function SignupEmailStep() {
+export function SignupEmailStep({ testPrefix = 'signup' }: Shared) {
   const router = useRouter();
-  const { draft, update, next } = useSignup();
+  const { draft, update, next } = usePersonFlow();
   const ref = useRef<TextInput>(null);
   useFlowFocus(ref);
   const [touched, setTouched] = useState(false);
@@ -206,7 +227,7 @@ export function SignupEmailStep() {
       ctaDisabled={!valid}
       loading={loading}
       onCta={submit}
-      below={taken ? <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID="signup-to-login" /> : undefined}
+      below={taken ? <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID={`${testPrefix}-to-login`} /> : undefined}
       belowKey={taken ? 'login' : ''}
     >
       <ClayField
@@ -230,7 +251,7 @@ export function SignupEmailStep() {
         submitBehavior="submit"
         onSubmitEditing={submit}
         error={error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null)}
-        testID="signup-email"
+        testID={`${testPrefix}-email`}
       />
     </FlowStep>
   );
@@ -277,8 +298,11 @@ export function SignupPhoneStep() {
  * Il campo nascosto prima della password dice a iOS qual è l'utente da
  * salvare insieme (l'email scritta due passi prima).
  */
-export function SignupPasswordStep() {
-  const { draft, update, next } = useSignup();
+export function SignupPasswordStep({
+  subtitle = "Con la tua email o il tuo numero e questa password entrerai nell'app le prossime volte.",
+  testPrefix = 'signup',
+}: Shared & { subtitle?: string }) {
+  const { draft, update, next } = usePersonFlow();
   const ref = useRef<TextInput>(null);
   useFlowFocus(ref);
   const [visible, setVisible] = useState(false);
@@ -290,7 +314,7 @@ export function SignupPasswordStep() {
     <FlowStep
       hero={<Icon3D source={VITA_ART.lucchetto} size={64} />}
       title="Scegli una password"
-      subtitle="Con la tua email o il tuo numero e questa password entrerai nell'app le prossime volte."
+      subtitle={subtitle}
       ctaDisabled={!ok}
       onCta={go}
     >
@@ -323,7 +347,7 @@ export function SignupPasswordStep() {
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={go}
-          testID="signup-password"
+          testID={`${testPrefix}-password`}
         />
         <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10} style={s.reveal} accessibilityRole="button">
           <Text style={s.revealText}>{visible ? 'Nascondi' : 'Mostra'}</Text>
@@ -344,8 +368,8 @@ const toIso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 /** 7 · Data di nascita: ruota nativa su iOS, calendario nativo su Android. */
-export function SignupBirthStep() {
-  const { draft, update, next } = useSignup();
+export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
+  const { draft, update, next } = usePersonFlow();
   const [androidOpen, setAndroidOpen] = useState(false);
   const value = draft.birthDate ? new Date(`${draft.birthDate}T12:00:00`) : yearsAgo(18);
 
@@ -374,12 +398,12 @@ export function SignupBirthStep() {
             minimumDate={yearsAgo(100)}
             onChange={onChange}
             themeVariant="light"
-            testID="signup-birth"
+            testID={`${testPrefix}-birth`}
           />
         </View>
       ) : (
         <>
-          <Pressable onPress={() => setAndroidOpen(true)} style={[s.dateField, CLAY_SHADOW.sink]} testID="signup-birth">
+          <Pressable onPress={() => setAndroidOpen(true)} style={[s.dateField, CLAY_SHADOW.sink]} testID={`${testPrefix}-birth`}>
             <Text style={draft.birthDate ? s.dateValue : s.datePlaceholder}>
               {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Scegli la data'}
             </Text>
@@ -396,7 +420,7 @@ export function SignupBirthStep() {
         </>
       )}
       {draft.birthDate && Platform.OS === 'ios' ? (
-        <Animated.Text entering={fadeIn} style={s.birthValue} testID="signup-birth-value">
+        <Animated.Text entering={fadeIn} style={s.birthValue} testID={`${testPrefix}-birth-value`}>
           {formatBirthDate(draft.birthDate)}
         </Animated.Text>
       ) : null}
@@ -503,12 +527,17 @@ export function SignupTransmissionStep() {
  * (`StudentAvailabilityPicker`, la settimana a riquadri). Fasce e regole arrivano con il codice di invito;
  * se l'allievo parte dalle guide il passo non si rimanda.
  */
-export function SignupAvailabilityStep() {
-  const { draft, update, next, step } = useSignup();
-  const { school } = useSignupSchool();
+export function SignupAvailabilityStep({
+  availability,
+  testPrefix = 'signup',
+}: Shared & {
+  /** Fasce e regole dell'autoscuola (dal codice di invito o da `first-access/start`). */
+  availability?: PreLoginAvailability | null;
+}) {
+  const { draft, update, next, step } = usePersonFlow();
   const required = step.required;
   const days = draft.days ?? {};
-  const bands = school?.availability?.bands ?? DEFAULT_BANDS;
+  const bands = availability?.bands ?? DEFAULT_BANDS;
   const preciseCount = preciseList(days, bands).length;
 
   return (
@@ -531,7 +560,7 @@ export function SignupAvailabilityStep() {
             title="Configura in seguito"
             variant="secondary"
             onPress={() => next({ days: null })}
-            testID="signup-availability-later"
+            testID={`${testPrefix}-availability-later`}
           />
         )
       }
@@ -539,11 +568,11 @@ export function SignupAvailabilityStep() {
     >
       <StudentAvailabilityPicker
         days={days}
-        bands={school?.availability?.bands ?? DEFAULT_BANDS}
-        rules={school?.availability?.rules ?? DEFAULT_RULES}
+        bands={bands}
+        rules={availability?.rules ?? DEFAULT_RULES}
         onChange={(nextDays) => update({ days: nextDays })}
         sheetHref={DAY_HREF}
-        testPrefix="signup-availability"
+        testPrefix={`${testPrefix}-availability`}
       />
     </FlowStep>
   );

@@ -55,6 +55,18 @@ describe('buildSteps · primo accesso', () => {
   });
 });
 
+describe('buildSteps · primo accesso, passi saltati', () => {
+  it('disponibilità rimandabili fuori dalla fase guide', () => {
+    const steps = buildSteps({ entry: 'first-access', availabilityRequired: false });
+    assert.equal(steps.find((s) => s.key === 'availability')?.required, false);
+  });
+
+  it('niente disponibilità per chi le ha già (le ha scritte l’autoscuola)', () => {
+    const steps = buildSteps({ entry: 'first-access', availabilityRequired: false, availabilityDue: false });
+    assert.deepEqual(keys(steps), ['login-phone', 'name', 'email', 'password', 'birth', 'confirm']);
+  });
+});
+
 describe('buildSteps · sessione aperta', () => {
   it('primo accesso normale: nome, email, cellulare, disponibilità, riepilogo', () => {
     const steps = buildSteps({

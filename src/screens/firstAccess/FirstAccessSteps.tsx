@@ -1,395 +1,150 @@
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import Animated from 'react-native-reanimated';
-import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
-import { car34Art } from '../../road/markerArt';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
-import { regloApi } from '../../services/regloApi';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
+import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
-import {
-  formatBirthDate,
-  formatPhone,
-  isValidEmail,
-  useFirstAccess,
-} from './FirstAccessContext';
-import { FirstAccessStepScreen, fadeIn, useFocusAfterPush } from './FirstAccessStepScreen';
-import { PhoneField, phoneIsComplete, phoneSubmitValue, usePhoneValue } from '../../components/PhoneField';
-import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
+import { FlowStep, useFlowFocus } from '../../flow';
+import { regloApi } from '../../services/regloApi';
+import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import { preciseList } from '../../utils/studentGrid';
-import { DEFAULT_BANDS, activeDays, daysListText, hasAnyRange } from '../../utils/studentAvailability';
+import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
+import { errorText } from '../signup/SignupContext';
+import { formatBirthDate, formatPhone, useFirstAccess, useFirstAccessFlow } from './FirstAccessContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
-const CAR_ART = car34Art('rosso');
+/** Il push dal login deve finire prima che salga la tastiera del primo passo. */
+const AFTER_PUSH_MS = 620;
 
-const errorText = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message ? error.message : fallback;
-
-/** 1 · Numero di telefono: se c'è un allievo da attivare, si parte. */
+/** 1 · Il numero lasciato all'autoscuola: se c'è un allievo da attivare, si parte. */
 export function FirstAccessPhoneStep() {
-  const router = useRouter();
-  const params = useLocalSearchParams<{ phone?: string }>();
-  const { update } = useFirstAccess();
-  const phone = usePhoneValue(params.phone);
-  const phoneRef = useRef<TextInput>(null);
+  const { draft, update, next } = useFirstAccessFlow();
+  const { start, setStart, notice, setNotice, arriving } = useFirstAccess();
+  const ref = useRef<TextInput>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useFocusAfterPush(phoneRef);
+  useFlowFocus(ref, arriving() ? AFTER_PUSH_MS : undefined);
+  const complete = phoneIsComplete(draft.phone);
+  // Il passo dopo ha i campi già scritti: la tastiera scende.
+  const forward = () => next(undefined, { keyboard: 'dismiss' });
 
   const submit = async () => {
-    if (loading) return;
+    if (loading || !complete) return;
+    const phone = phoneSubmitValue(draft.phone);
+    // Tornato indietro senza cambiare numero: il permesso c'è già.
+    if (start && start.phone === phone) return forward();
     setError(null);
+    setNotice(null);
     setLoading(true);
     try {
-      const start = await regloApi.firstAccessStart(phoneSubmitValue(phone.value));
-      update({ start, firstName: start.firstName, lastName: start.lastName });
-      router.push('/(auth)/first-access/name');
+      const result = await regloApi.firstAccessStart(phone);
+      // I passi dopo dipendono dall'allievo (fase guide, disponibilità già date): si fissano qui.
+      setStart(result);
+      update({ firstName: result.firstName, lastName: result.lastName });
+      setLoading(false);
+      forward();
     } catch (err) {
       // Sotto il campo ci sta una riga: la frase lunga del server si accorcia.
       const message = errorText(err, 'Non riusciamo a verificare il numero. Riprova.');
       setError(message.startsWith('Non troviamo un account') ? 'Nessun account da attivare con questo numero.' : message);
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <FirstAccessStepScreen
-      step="index"
+    <FlowStep
       hero={<Icon3D source={KEY_ART} size={64} />}
       title="Primo accesso"
       subtitle="Scrivi il numero di telefono che hai lasciato alla tua autoscuola."
-      cta="Continua"
-      ctaDisabled={!phoneIsComplete(phone.value)}
+      ctaDisabled={!complete}
       loading={loading}
       onCta={submit}
-      revealKey={error}
     >
       <PhoneField
-        ref={phoneRef}
+        ref={ref}
         label="Numero di cellulare"
-        value={phone.value}
-        onChange={(v) => {
-          phone.setValue(v);
+        value={draft.phone}
+        onChange={(phone) => {
+          update({ phone });
           if (error) setError(null);
+          if (notice) setNotice(null);
         }}
-        error={error}
+        error={error ?? notice}
         reserveErrorSpace
         testID="first-access-phone"
       />
-    </FirstAccessStepScreen>
+    </FlowStep>
   );
 }
 
-/** 2 · Ciao! Nome e cognome, già scritti dall'autoscuola: si confermano. */
-export function FirstAccessNameStep() {
-  const router = useRouter();
-  const { draft, update } = useFirstAccess();
-  const lastNameRef = useRef<TextInput>(null);
-  const ok = draft.firstName.trim().length > 0 && draft.lastName.trim().length > 0;
-  const greeting = draft.start?.firstName ? `Ciao ${draft.start.firstName}` : 'Ciao';
-  const school = draft.start?.companyName;
-
-  return (
-    <FirstAccessStepScreen
-      step="name"
-      title={greeting}
-      subtitle={
-        school
-          ? `${school} ti ha iscritto a Reglo. Controlla che nome e cognome siano giusti.`
-          : 'Controlla che nome e cognome siano giusti.'
-      }
-      cta="Continua"
-      ctaDisabled={!ok}
-      onCta={() => router.push('/(auth)/first-access/email')}
-    >
-      <ClayField
-        label="Nome"
-        value={draft.firstName}
-        onChangeText={(firstName) => update({ firstName })}
-        autoCapitalize="words"
-        textContentType="givenName"
-        returnKeyType="next"
-        onSubmitEditing={() => lastNameRef.current?.focus()}
-        testID="first-access-first-name"
-      />
-      <ClayField
-        ref={lastNameRef}
-        label="Cognome"
-        value={draft.lastName}
-        onChangeText={(lastName) => update({ lastName })}
-        autoCapitalize="words"
-        textContentType="familyName"
-        returnKeyType="done"
-        testID="first-access-last-name"
-      />
-    </FirstAccessStepScreen>
-  );
-}
-
-/** 3 · Email, obbligatoria: serve per recuperare la password. */
-export function FirstAccessEmailStep() {
-  const router = useRouter();
-  const { draft, update } = useFirstAccess();
-  const [touched, setTouched] = useState(false);
-  const valid = isValidEmail(draft.email);
-
-  return (
-    <FirstAccessStepScreen
-      step="email"
-      title="La tua email"
-      subtitle="Ti serve per recuperare la password e per ricevere le comunicazioni dell'autoscuola."
-      cta="Continua"
-      ctaDisabled={!valid}
-      onCta={() => router.push('/(auth)/first-access/password')}
-    >
-      <ClayField
-        label="Email"
-        value={draft.email}
-        onChangeText={(email) => update({ email })}
-        onBlur={() => setTouched(true)}
-        placeholder="nome@email.it"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        textContentType="emailAddress"
-        autoComplete="email"
-        autoFocus
-        returnKeyType="next"
-        onSubmitEditing={() => valid && router.push('/(auth)/first-access/password')}
-        error={touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null}
-        testID="first-access-email"
-      />
-    </FirstAccessStepScreen>
-  );
-}
-
-/** 4 · Password sua, obbligatoria. */
-export function FirstAccessPasswordStep() {
-  const router = useRouter();
-  const { draft, update } = useFirstAccess();
-  const [visible, setVisible] = useState(false);
-  const ok = draft.password.length >= 6;
-
-  return (
-    <FirstAccessStepScreen
-      step="password"
-      title="Scegli una password"
-      subtitle="Con il tuo numero e questa password entrerai nell'app le prossime volte."
-      cta="Continua"
-      ctaDisabled={!ok}
-      onCta={() => router.push('/(auth)/first-access/birth')}
-    >
-      <View>
-        <ClayField
-          label="Password"
-          value={draft.password}
-          onChangeText={(password) => update({ password })}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          autoCorrect={false}
-          textContentType="newPassword"
-          autoComplete="password-new"
-          autoFocus
-          placeholder="Almeno 6 caratteri"
-          returnKeyType="next"
-          onSubmitEditing={() => ok && router.push('/(auth)/first-access/birth')}
-          testID="first-access-password"
-        />
-        <Pressable
-          onPress={() => setVisible((v) => !v)}
-          hitSlop={10}
-          style={s.reveal}
-          accessibilityRole="button"
-        >
-          <Text style={s.revealText}>{visible ? 'Nascondi' : 'Mostra'}</Text>
-        </Pressable>
-      </View>
-      <Text style={s.note}>
-        {ok ? 'Perfetto.' : `Ancora ${Math.max(0, 6 - draft.password.length)} caratteri.`}
-      </Text>
-    </FirstAccessStepScreen>
-  );
-}
-
-const yearsAgo = (years: number) => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - years);
-  return d;
-};
-
-const toIso = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-/** 5 · Data di nascita: ruota nativa su iOS, calendario nativo su Android. */
-export function FirstAccessBirthStep() {
-  const router = useRouter();
-  const { draft, update } = useFirstAccess();
-  const [androidOpen, setAndroidOpen] = useState(false);
-  const value = draft.birthDate ? new Date(`${draft.birthDate}T12:00:00`) : yearsAgo(18);
-
-  const onChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') setAndroidOpen(false);
-    if (event.type === 'dismissed' || !date) return;
-    update({ birthDate: toIso(date) });
-  };
-
-  return (
-    <FirstAccessStepScreen
-      step="birth"
-      title="La tua data di nascita"
-      subtitle="La data di nascita serve all'autoscuola per la tua pratica."
-      cta="Continua"
-      ctaDisabled={!draft.birthDate}
-      onCta={() => router.push('/(auth)/first-access/availability')}
-    >
-      {Platform.OS === 'ios' ? (
-        <View style={s.wheel}>
-          <DateTimePicker
-            value={value}
-            mode="date"
-            display="spinner"
-            locale="it-IT"
-            maximumDate={yearsAgo(14)}
-            minimumDate={yearsAgo(100)}
-            onChange={onChange}
-            themeVariant="light"
-            testID="first-access-birth"
-          />
-        </View>
-      ) : (
-        <>
-          <Pressable onPress={() => setAndroidOpen(true)} style={[s.dateField, CLAY_SHADOW.sink]}>
-            <Text style={draft.birthDate ? s.dateValue : s.datePlaceholder}>
-              {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Scegli la data'}
-            </Text>
-          </Pressable>
-          {androidOpen ? (
-            <DateTimePicker
-              value={value}
-              mode="date"
-              maximumDate={yearsAgo(14)}
-              minimumDate={yearsAgo(100)}
-              onChange={onChange}
-            />
-          ) : null}
-        </>
-      )}
-      {draft.birthDate && Platform.OS === 'ios' ? (
-        <Animated.Text entering={fadeIn} style={s.note}>
-          {formatBirthDate(draft.birthDate)}
-        </Animated.Text>
-      ) : null}
-    </FirstAccessStepScreen>
-  );
-}
-
-/** 6 · Riepilogo, poi si entra. */
 /**
- * 6 · REG-802 · Quando puoi fare guida? Le fasce per giorno, con la stessa
- * settimana a riquadri di registrazione e Profilo (`StudentAvailabilityPicker`, REG-819). Prima del login non si sa se l'allievo è già in fase
- * guide: lo step si può rimandare, e se in fase guide servono le chiede
- * l'onboarding subito dopo l'ingresso. Le fasce sono quelle della V1 (le
- * stesse che il server manda a sessione aperta).
+ * 7 · «Tutto giusto?»: il riepilogo, una volta sola, alla fine. Qui l'account
+ * si attiva; ogni riga porta a correggere il suo passo e da lì si torna dritti
+ * qui. Poi «Eccoti» e la sessione si apre: dopo non riparte nessun percorso,
+ * perché «Configura in seguito» ha già scritto il rinvio sul server.
  */
-export function FirstAccessAvailabilityStep() {
-  const router = useRouter();
-  const { draft, update } = useFirstAccess();
-  const days = draft.days ?? {};
-  return (
-    <FirstAccessStepScreen
-      step="availability"
-      hero={<Icon3D source={VITA_ART.orologio} size={64} />}
-      title="Quando puoi fare guida?"
-      subtitle="Tocca i momenti in cui di solito sei libero."
-      cta="Continua"
-      ctaDisabled={!hasAnyRange(days)}
-      onCta={() => router.push('/(auth)/first-access/confirm')}
-      revealKey={preciseList(days, DEFAULT_BANDS).length || undefined}
-      below={
-        <ClayButton
-          title="Configura in seguito"
-          variant="secondary"
-          onPress={() => {
-            update({ days: null });
-            router.push('/(auth)/first-access/confirm');
-          }}
-          testID="first-access-availability-later"
-        />
-      }
-    >
-      <StudentAvailabilityPicker
-        days={days}
-        bands={DEFAULT_BANDS}
-        onChange={(next) => update({ days: next })}
-        sheetHref="/(auth)/first-access/student-day"
-        testPrefix="first-access-availability"
-      />
-    </FirstAccessStepScreen>
-  );
-}
-
 export function FirstAccessConfirmStep() {
   const router = useRouter();
   const { applyAuthPayload } = useSession();
-  const { draft } = useFirstAccess();
+  const { draft, edit, goTo, has, runMoment, clearMoment } = useFirstAccessFlow();
+  const { start, setStart, setNotice } = useFirstAccess();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [welcome, setWelcome] = useState(false);
+
+  const days = draft.days ?? {};
+  const hasDays = hasAnyRange(days);
+  const asksDays = has('availability');
 
   const submit = async () => {
-    if (loading || !draft.start || !draft.birthDate) return;
+    if (loading || !start || !draft.birthDate) return;
     setError(null);
     setLoading(true);
+    let payload;
     try {
-      const payload = await regloApi.firstAccessComplete({
-        activationToken: draft.start.activationToken,
+      payload = await regloApi.firstAccessComplete({
+        activationToken: start.activationToken,
         firstName: draft.firstName.trim(),
         lastName: draft.lastName.trim(),
         email: draft.email.trim(),
         password: draft.password,
         birthDate: draft.birthDate,
-        ...(draft.days && hasAnyRange(draft.days) ? { availability: { ranges: draft.days } } : {}),
+        ...(asksDays ? (hasDays ? { availability: { ranges: days } } : { availabilityLater: true }) : {}),
       });
-      // Il momento caldo: un attimo di benvenuto, poi l'app.
-      setWelcome(true);
-      setTimeout(() => {
-        applyAuthPayload(payload).catch(() => undefined);
-      }, 1400);
     } catch (err) {
-      setError(errorText(err, 'Non siamo riusciti a salvare i tuoi dati. Riprova.'));
+      const message = errorText(err, 'Non siamo riusciti a salvare i tuoi dati. Riprova.');
       setLoading(false);
+      // Il permesso dura 30 minuti: scaduto, si riparte dal numero (i dati scritti restano).
+      if (message.startsWith('Sessione scaduta')) {
+        setStart(null);
+        setNotice('È passato troppo tempo: conferma di nuovo il numero.');
+        goTo('login-phone');
+        return;
+      }
+      setError(message);
+      return;
+    }
+    // L'account è attivo: il momento caldo, poi la sessione si apre e
+    // l'AuthGate porta alla home (il momento resta a schermo fino ad allora).
+    await runMoment({
+      title: `Eccoti, ${draft.firstName.trim()}`,
+      subtitle: start.companyName ? `${start.companyName} ti aspetta.` : 'Si parte.',
+      advance: false,
+      hold: true,
+      minMs: 1400,
+    });
+    try {
+      await applyAuthPayload(payload);
+    } catch {
+      // L'account è attivo ma la sessione non si è aperta: si entra da «Accedi».
+      clearMoment();
+      router.replace('/(auth)/login');
     }
   };
 
-  if (welcome) {
-    return (
-      <View style={s.welcome} testID="first-access-welcome">
-        <Animated.View entering={fadeIn} style={s.welcomeInner}>
-          <Icon3D source={CAR_ART} size={96} width={118} />
-          <Text style={s.welcomeTitle}>Eccoti, {draft.firstName.trim()}</Text>
-          <Text style={s.welcomeSub}>
-            {draft.start?.companyName ? `${draft.start.companyName} ti aspetta.` : 'Si parte.'}
-          </Text>
-        </Animated.View>
-      </View>
-    );
-  }
-
-  const go = (
-    path:
-      | '/(auth)/first-access/name'
-      | '/(auth)/first-access/email'
-      | '/(auth)/first-access/birth'
-      | '/(auth)/first-access/availability',
-  ) => router.navigate(path);
-  const nDays = activeDays(draft.days ?? {}).length;
-
   return (
-    <FirstAccessStepScreen
-      step="confirm"
+    <FlowStep
+      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="Tutto giusto?"
       subtitle="Controlla i tuoi dati. Potrai cambiarli anche dopo, dal profilo."
       cta="Conferma ed entra"
@@ -398,46 +153,57 @@ export function FirstAccessConfirmStep() {
       error={error}
     >
       <ClayList>
+        {start?.companyName ? (
+          <ClayListRow title={start.companyName} subtitle="Autoscuola" chevron={false} testID="first-access-confirm-school" />
+        ) : null}
         <ClayListRow
           title={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
           subtitle="Nome e cognome"
-          onPress={() => go('/(auth)/first-access/name')}
+          onPress={loading ? undefined : () => edit('name')}
+          testID="first-access-confirm-name"
         />
         <ClayListRow
           title={draft.email.trim()}
           subtitle="Email"
-          onPress={() => go('/(auth)/first-access/email')}
+          onPress={loading ? undefined : () => edit('email')}
+          testID="first-access-confirm-email"
         />
         <ClayListRow
-          title={draft.start ? formatPhone(draft.start.phone) : ''}
-          subtitle="Telefono per accedere"
+          title={start ? formatPhone(start.phone) : ''}
+          subtitle="Cellulare per accedere"
           chevron={false}
+          testID="first-access-confirm-phone"
         />
         <ClayListRow
           title={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
           subtitle="Data di nascita"
-          onPress={() => go('/(auth)/first-access/birth')}
-        />
-        <ClayListRow
-          title={daysListText(draft.days ?? {}) ?? 'Da configurare'}
-          subtitle={nDays ? `Disponibilità · ${nDays} ${nDays === 1 ? 'giorno' : 'giorni'}` : 'Disponibilità'}
-          onPress={() => go('/(auth)/first-access/availability')}
+          onPress={loading ? undefined : () => edit('birth')}
+          testID="first-access-confirm-birth"
         />
       </ClayList>
-    </FirstAccessStepScreen>
+      {/* La settimana come immagine: solo se il percorso l'ha chiesta. */}
+      {asksDays ? (
+        <Pressable
+          onPress={loading ? undefined : () => edit('availability')}
+          style={({ pressed }) => pressed && s.pressedSoft}
+          accessibilityRole="button"
+          accessibilityLabel="La tua settimana, cambia"
+          testID="first-access-confirm-week"
+        >
+          <StudentWeekCard
+            days={days}
+            bands={start?.availability?.bands ?? DEFAULT_BANDS}
+            rules={start?.availability?.rules ?? DEFAULT_RULES}
+            title="Quando puoi fare guida"
+          />
+          <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
+        </Pressable>
+      ) : null}
+    </FlowStep>
   );
 }
 
 const s = StyleSheet.create({
-  reveal: { position: 'absolute', right: 16, top: 38, height: 34, justifyContent: 'center' },
-  revealText: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
-  note: { fontSize: 14, color: CLAY.ink3, paddingHorizontal: 2 },
-  wheel: { alignItems: 'center', marginHorizontal: -8 },
-  dateField: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
-  dateValue: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
-  datePlaceholder: { fontSize: 16, color: CLAY.ink4 },
-  welcome: { flex: 1, backgroundColor: CLAY.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  welcomeInner: { alignItems: 'center' },
-  welcomeTitle: { fontSize: 30, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8, marginTop: 22, textAlign: 'center' },
-  welcomeSub: { fontSize: 16, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
+  pressedSoft: { opacity: 0.7 },
+  weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
 });

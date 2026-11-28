@@ -45,6 +45,11 @@ export type FlowInput =
   | {
       entry: 'first-access';
       availabilityRequired: boolean;
+      /**
+       * false = le disponibilità ci sono già (le ha scritte l'autoscuola) o non
+       * servono più: il passo si salta. Assente = da chiedere.
+       */
+      availabilityDue?: boolean;
     }
   | {
       entry: 'session';
@@ -82,7 +87,7 @@ export function buildSteps(input: FlowInput): FlowStep[] {
       must('email'),
       must('password'),
       must('birth'),
-      { key: 'availability', required: input.availabilityRequired },
+      ...(input.availabilityDue === false ? [] : [{ key: 'availability' as const, required: input.availabilityRequired }]),
       must('confirm'),
     ];
   }

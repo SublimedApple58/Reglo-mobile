@@ -3,6 +3,8 @@
 Sostituisce il vecchio **Phone Gate** (`PhoneGateScreen`, tolto). Backend e regole di prodotto: `../reglo/docs/features/student-availability-onboarding.md`. Piano e decisioni di Tiziano: `/tmp/hiro-anteprime/reg-802/piano.md` (§10).
 
 ## Cosa fa
+> Chi arriva qui dopo il REG-819: l'allievo iscritto dall'autoscuola con **email e password** che entra la prima volta, chi non ha il cellulare, chi deve ancora indicare le disponibilità (rinvio scaduto, o entrato in fase guide). Registrazione e Primo accesso col telefono chiudono tutto nel loro percorso e non passano più da qui.
+
 Un allievo con qualcosa da completare, a sessione aperta, non entra nelle tab: l'`AuthGate` lo porta nello stack `app/onboarding` finché `/api/mobile/me` ha degli `onboarding.steps`. Gli step li decide il server:
 
 | Caso | Step |
@@ -18,7 +20,7 @@ Con un backend senza il campo (`onboarding` assente) vale la regola del vecchio 
 - `app/_layout.tsx` `AuthGate`: con step → `router.replace('/onboarding')`; senza step e dentro `onboarding` → home. Le intenzioni da notifica aspettano la fine dell'onboarding. Ordine: manutenzione → onboarding → percorso patente (REG-410, nelle tab) → tab.
 - `app/onboarding/_layout.tsx`: `OnboardingProvider` + Stack (fondo bianco). `index` = primo step dovuto (`OnboardingStepFor`), gli altri con push (`name`, `email`, `phone`, `availability`, `confirm`); fogli `country-picker` e `student-day` (`FORM_SHEET`).
 - `OnboardingContext`: step fissati all'apertura, bozza (nome/cognome dal nome dell'account con iniziali maiuscole, cellulare, disponibilità e fasce lette dal server all'apertura), avanzamento, `next()` (push o salvataggio se era l'ultimo), `submit()` → `POST /api/autoscuole/me/onboarding` in un colpo solo, poi `refreshMe()` (nome e cellulare nuovi in sessione). Col riepilogo: «Eccoti, Sara» per 1,4 s, poi home.
-- Scheletro: `FirstAccessStepScreen` generalizzato (`progress` esplicito o assente, `leading: 'none'` sul primo passo bloccante, `onClose` = X dei passi rimandabili, `below` sotto la CTA). CTA che sale con la tastiera, fuoco a schermata ferma (`useFocusAfterPush`).
+- Scheletro: `FirstAccessStepScreen` (dal REG-819 lo usa SOLO questo onboarding: registrazione e Primo accesso stanno sul percorso unico, `src/flow`; questo ci passa col task E) (`progress` esplicito o assente, `leading: 'none'` sul primo passo bloccante, `onClose` = X dei passi rimandabili, `below` sotto la CTA). CTA che sale con la tastiera, fuoco a schermata ferma (`useFocusAfterPush`).
 
 ## Schermate
 - **Cellulare** (`OnboardingPhoneStep`): «Il tuo numero di cellulare», `PhoneField` col foglio «Prefisso» dello stack onboarding (`pickerHref`), «Esci». Con +39 servono 9 cifre (anche lato server) e il numero si legge a gruppi («347 123 4567», `formatNational`). Sopra il titolo il telefono 3D `VITA_ART.telefono` (Gemini, 27/11).
@@ -28,10 +30,10 @@ Con un backend senza il campo (`onboarding` assente) vale la regola del vecchio 
 
 ## Disponibilità a fasce (componenti condivisi)
 - **Dal REG-819 l'editor è uno solo, la settimana a riquadri**: vedi la sezione «REG-819 — la settimana a riquadri» in fondo. `StudentWeekStrip`, `StudentAvailabilityEditor`, `StudentDaySheet`, `StudentDayChoice`, `useGuidedAvailability` e `studentDayStore` non esistono più.
-- Il foglio «Un orario preciso» (`StudentPreciseSheet`) va registrato come rotta `student-day` con `FORM_SHEET` in ogni stack che lo apre: `onboarding`, `(tabs)/settings`, `(auth)` (registrazione), `(auth)/first-access`.
+- Il foglio «Un orario preciso» (`StudentPreciseSheet`) va registrato come rotta `student-day` con `FORM_SHEET` in ogni stack che lo apre: `onboarding`, `(tabs)/settings`, `(auth)` (registrazione e Primo accesso).
 - `src/utils/studentAvailability.ts` — testi e conti puri (`bandsText`, `hoursText`, `summaryText`, `daysListText`, `mergedRanges`, `DEFAULT_BANDS`…). Le fasce vere arrivano dal server.
 - **Profilo › Disponibilità** (`StudentAvailabilityScreen`, `(tabs)/settings/availability`): pagina piena col titolo grande che collassa (era un foglio alto con cerchietti dei giorni e salvataggio che chiudeva prima della risposta). «Salva» solo con modifiche, spinner, toast. Dati da `useMyStudentAvailability` (query `studentAvailability`), letta dal Profilo: la riga mostra il riassunto e la pagina si apre già piena.
-- **Primo accesso col telefono**: nuovo passo `availability` fra data di nascita e riepilogo (rimandabile: prima del login la fase non si sa), riga nel riepilogo; vedi `first-access.md`.
+- **Primo accesso col telefono**: passo `availability` fra data di nascita e riepilogo. Dal REG-819 la fase si sa già prima del login (`first-access/start`): obbligatorio in fase guide, rimandabile altrimenti (il rinvio lo scrive `complete`), saltato se le disponibilità ci sono già. Quindi **dopo un Primo accesso questo onboarding non parte più**; vedi `first-access.md`.
 - **Staff** (istruttore, titolare): riga «Disponibilità» nella lista «Allievo» del dettaglio allievo e foglio `student-availability` in sola lettura (`StudentAvailabilityStaffSheet`, store `studentAvailabilitySheetStore`), registrato negli stack `home`, `notes`, `road`. Dati caricati con il dettaglio (`GET /api/autoscuole/students/:id/availability`); vedi `dettaglio-allievo.md`.
 
 ## API (`src/services/regloApi.ts`)
@@ -49,7 +51,7 @@ Allievi di prova da `../reglo/scripts/seed-reg802.ts` (Sara: mai entrata, in pra
 - **Più calore**: icone 3D Gemini sopra il titolo di «Ciao Sara» (`VITA_ART.tessera`), «La tua email» (`VITA_ART.busta`, tolta la busta monocromatica dalla riga) e «Tutto giusto?» (`VITA_ART.cartellina`); tutti gli eroi dell'onboarding a 64 pt.
 - **Disponibilità guidata, un giorno alla volta** (giro 3): SUPERATA dal REG-819, «ancora poco intuitivo impostare gli orari» (Tiziano, 28/11). Ora c'è la settimana a riquadri.
 - **Riepilogo grafico**: in «Tutto giusto?» la disponibilità è la settimana a riquadri in piccolo (`StudentWeekCard`, tutta toccabile → torna allo step), non una riga di testo.
-- Il Primo accesso col telefono usa lo stesso editor; il suo riepilogo resta a righe.
+- Il Primo accesso col telefono usa lo stesso editor e, dal REG-819, la stessa settimana in piccolo nel riepilogo.
 
 ## REG-812 — step `license` (27/11/2026)
 
@@ -59,7 +61,7 @@ Il server può mandare anche lo step `license` (allievo registrato da solo senza
 
 - **Orari veri**: lo stato dell'app non sono più le fasce ma gli orari in minuti per giorno (`StudentRangesByDay`, `payload.ranges`). Le tre fasce restano come scorciatoia: un giorno «è a fasce» quando i suoi orari coincidono con fasce intere (`bandsOf`), altrimenti è un orario preciso e si legge dalle ore («15–17»). Con un backend senza `ranges` si ricavano dalle fasce (`payloadRanges`).
 - **`StudentDayChoice`**: rimosso col REG-819. Restano le rotelle (`TimeWheel`, passi da 30 minuti fra le 6 e le 22) dentro il foglio «Un orario preciso».
-- **Regole** dal server (`payload.rules`, `DEFAULT_RULES` finché non arrivano e nel Primo accesso): passate a `StudentAvailabilityPicker` e al foglio tramite `studentPreciseStore`.
+- **Regole** dal server (`payload.rules`, `DEFAULT_RULES` finché non arrivano; registrazione e Primo accesso le ricevono prima del login): passate a `StudentAvailabilityPicker` e al foglio tramite `studentPreciseStore`.
 - **Settimana disegnata**: dal REG-819 è la griglia (`StudentWeekGrid`); un orario preciso è un blocco più corto nel riquadro del suo momento.
 - **Testi** (`src/utils/studentAvailability.ts`): `dayText` («Pomeriggio» o «15–17»), `dayTextWithHours` per lo staff («Mattina · 8–13» o solo le ore), `summaryText` («Lun 15–17:30 · Mar mattina · +2»).
 - **Salvataggio**: `saveMyAvailability(ranges)`, `completeOnboarding` e `firstAccessComplete` mandano `{ ranges }`. Serve il backend REG-813 in produzione PRIMA dell'OTA.
@@ -89,5 +91,5 @@ Un solo editor di orari in tutta l'app, approvato da Tiziano su prototipo («pro
 
 **Limite per giorno**: il server accetta `rules.maxPerDay` orari DISTINTI al giorno. Era 2, il backend REG-819 lo porta a 4 (mattina + due orari precisi + sera). L'app legge il limite dalla risposta: se un tocco lo supererebbe non passa e il contatore dice «Al massimo N orari diversi nello stesso giorno.» **Il backend va rilasciato prima dell'app**: con quello vecchio il limite resta 2.
 
-**Prove (28/11, simulatore + finto server)**: registrazione completa con tre orari distinti il giovedì (10–11, 15–17, sera) arrivati a `student-register`; ritorno dal riepilogo; Profilo › Disponibilità aperto con gli stessi orari, modificato e salvato (`PUT`). Catture in `/tmp/hiro-anteprime/reg-819/disp-b-vero/`. Non provati a schermo: onboarding a sessione aperta e Primo accesso (stesso componente, tipi puliti), foglio dello staff, Android, backend vero.
+**Prove (28/11, simulatore + finto server)**: registrazione completa con tre orari distinti il giovedì (10–11, 15–17, sera) arrivati a `student-register`; ritorno dal riepilogo; Profilo › Disponibilità aperto con gli stessi orari, modificato e salvato (`PUT`). Catture in `/tmp/hiro-anteprime/reg-819/disp-b-vero/`. Poi provati contro staging la registrazione, il Profilo e il Primo accesso (vedi `first-access.md`). Non provati a schermo: onboarding a sessione aperta, foglio dello staff, Android.
 

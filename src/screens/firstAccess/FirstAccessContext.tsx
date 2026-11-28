@@ -1,59 +1,46 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import type { FirstAccessStartResult, StudentRangesByDay } from '../../types/regloApi';
+import React, { createContext, useContext } from 'react';
+import { useFlow } from '../../flow';
+import type { PhoneValue } from '../../components/PhoneField';
+import type { FirstAccessStartResult } from '../../types/regloApi';
+import type { PersonDraft } from '../signup/SignupContext';
 
 /**
- * Stato del «Primo accesso» (allievo creato dall'autoscuola col solo telefono):
- * vive nel layout dello stack `app/(auth)/first-access`, così i passi sono
- * schermate native separate (push e indietro di sistema) ma condividono i dati.
- * Il server riceve tutto in un colpo solo, all'ultimo passo.
+ * REG-819 — «Primo accesso» (allievo iscritto dall'autoscuola col solo
+ * telefono) sul percorso unico (`src/flow`): una rotta sola
+ * (`app/(auth)/first-access`), un passo per schermata dentro il guscio fermo.
+ * Numero → nome → email → password → data di nascita → disponibilità →
+ * «Tutto giusto?». Il server riceve tutto in un colpo solo, lì
+ * (`first-access/complete`), poi «Eccoti» e la home.
  */
-export type FirstAccessDraft = {
-  start: FirstAccessStartResult | null;
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-  /** YYYY-MM-DD */
-  birthDate: string | null;
-  /** REG-802: disponibilità a fasce (null = «Configura in seguito»). */
-  days: StudentRangesByDay | null;
+export type FirstAccessDraft = PersonDraft & {
+  /** Il numero lasciato all'autoscuola. */
+  phone: PhoneValue;
 };
 
-const EMPTY: FirstAccessDraft = {
-  start: null,
-  firstName: '',
-  lastName: '',
-  email: '',
-  password: '',
-  birthDate: null,
-  days: null,
-};
-
+/**
+ * La risposta di `first-access/start` sta fuori dalla bozza: da lei dipendono
+ * i passi (disponibilità obbligatorie, rimandabili o già date).
+ */
 type Ctx = {
-  draft: FirstAccessDraft;
-  update: (patch: Partial<FirstAccessDraft>) => void;
+  start: FirstAccessStartResult | null;
+  setStart: (start: FirstAccessStartResult | null) => void;
+  /** Messaggio da mostrare sul passo del numero (permesso scaduto). */
+  notice: string | null;
+  setNotice: (notice: string | null) => void;
+  /** Vero finché la schermata sta ancora entrando (push dal login). */
+  arriving: () => boolean;
 };
 
-const FirstAccessContext = createContext<Ctx | null>(null);
-
-export function FirstAccessProvider({ children }: { children: React.ReactNode }) {
-  const [draft, setDraft] = useState<FirstAccessDraft>(EMPTY);
-  const value = useMemo<Ctx>(
-    () => ({ draft, update: (patch) => setDraft((prev) => ({ ...prev, ...patch })) }),
-    [draft],
-  );
-  return <FirstAccessContext.Provider value={value}>{children}</FirstAccessContext.Provider>;
-}
+export const FirstAccessContext = createContext<Ctx | null>(null);
 
 export function useFirstAccess() {
   const ctx = useContext(FirstAccessContext);
-  if (!ctx) throw new Error('useFirstAccess fuori da FirstAccessProvider');
+  if (!ctx) throw new Error('useFirstAccess fuori dal Primo accesso');
   return ctx;
 }
 
-/** Ordine dei passi: guida la barra di avanzamento. */
-export const FIRST_ACCESS_STEPS = ['index', 'name', 'email', 'password', 'birth', 'availability', 'confirm'] as const;
-export type FirstAccessStep = (typeof FIRST_ACCESS_STEPS)[number];
+/** Il percorso del Primo accesso, con la sua bozza. */
+export const useFirstAccessFlow = () => useFlow<FirstAccessDraft>();
 
 export const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 

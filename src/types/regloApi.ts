@@ -186,6 +186,11 @@ export type FirstAccessStartResult = {
   /** E.164, es. +393331234567 */
   phone: string;
   companyName: string | null;
+  /**
+   * REG-819 — il passo Disponibilità (assente sui server vecchi: fasce e
+   * regole predefinite, passo rimandabile). `due: false` = non va chiesto.
+   */
+  availability?: PreLoginAvailability & { due?: boolean };
 };
 
 export type FirstAccessCompleteInput = {
@@ -198,6 +203,8 @@ export type FirstAccessCompleteInput = {
   birthDate: string;
   /** REG-802 — disponibilità scelte nello step prima del riepilogo. */
   availability?: { ranges: StudentRangesByDay };
+  /** REG-819 — «Configura in seguito»: il server scrive il rinvio. */
+  availabilityLater?: boolean;
 };
 
 export type MePayload = {

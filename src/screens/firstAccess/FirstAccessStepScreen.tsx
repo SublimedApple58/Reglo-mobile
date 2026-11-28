@@ -14,7 +14,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ClayButton, ClayIconButton } from '../../components/clay';
 import { CLAY } from '../../theme/clay';
-import { FIRST_ACCESS_STEPS, type FirstAccessStep } from './FirstAccessContext';
 
 const BAR_TIMING = {
   duration: 260,
@@ -68,13 +67,13 @@ export function useFocusAfterPush(ref: RefObject<TextInput | null>) {
 }
 
 /**
- * Un passo del «Primo accesso»: barra in alto con «indietro» (testata clay,
+ * Un passo dell'onboarding a sessione aperta (il «Primo accesso» e la
+ * registrazione stanno sul percorso unico, `src/flow`, dal REG-819): barra in alto con «indietro» (testata clay,
  * §0.5) e una linea sottile di avanzamento, titolo grande, contenuto, CTA nera
  * fissa in fondo sopra la tastiera. Ogni passo è una schermata dello stack
  * nativo: il push e lo swipe indietro sono quelli di iOS.
  */
 export function FirstAccessStepScreen({
-  step,
   progress: progressProp,
   leading = 'back',
   onClose,
@@ -91,11 +90,9 @@ export function FirstAccessStepScreen({
   footer,
   revealKey,
 }: {
-  /** Passo del «Primo accesso»: la linea di avanzamento segue `FIRST_ACCESS_STEPS`. */
-  step?: FirstAccessStep;
   /**
-   * Avanzamento esplicito (onboarding, REG-802): `index` da 0. `null` = niente
-   * linea (un flusso di un passo solo). Vince su `step`.
+   * Avanzamento (onboarding, REG-802): `index` da 0. `null` o assente = niente
+   * linea (un flusso di un passo solo).
    */
   progress?: { index: number; total: number } | null;
   /** `none` = primo passo di un flusso bloccante: non c'è niente a cui tornare. */
@@ -120,12 +117,7 @@ export function FirstAccessStepScreen({
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const position =
-    progressProp !== undefined
-      ? progressProp
-      : step
-        ? { index: FIRST_ACCESS_STEPS.indexOf(step), total: FIRST_ACCESS_STEPS.length }
-        : null;
+  const position = progressProp ?? null;
   const index = position?.index ?? 0;
   const total = Math.max(position?.total ?? 1, 1);
   const target = (index + 1) / total;

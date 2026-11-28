@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'expo-router';
 import { FlowProvider, FlowShell, buildSteps, type FlowStepKey, type FlowStepModel } from '../../flow';
 import type { SignupSchool } from '../../types/regloApi';
-import { EMPTY_SIGNUP, SignupSchoolContext, type SignupDraft } from './SignupContext';
+import { EMPTY_SIGNUP, SignupSchoolContext, useSignupSchool, type SignupDraft } from './SignupContext';
 import {
   SignupAvailabilityStep,
   SignupBirthStep,
@@ -21,6 +21,12 @@ import {
 const KEEP: readonly FlowStepKey[] = ['password'];
 /** «È la tua autoscuola?» ha la fascia fino in cima. */
 const BLEED: readonly FlowStepKey[] = ['school'];
+
+/** Fasce e regole arrivano con il codice di invito. */
+function SignupAvailability() {
+  const { school } = useSignupSchool();
+  return <SignupAvailabilityStep availability={school?.availability} />;
+}
 
 const renderStep = (step: FlowStepModel) => {
   switch (step.key) {
@@ -43,7 +49,7 @@ const renderStep = (step: FlowStepModel) => {
     case 'transmission':
       return <SignupTransmissionStep />;
     case 'availability':
-      return <SignupAvailabilityStep />;
+      return <SignupAvailability />;
     case 'confirm':
       return <SignupConfirmStep />;
     default:
