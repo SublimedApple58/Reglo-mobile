@@ -149,6 +149,13 @@ Nel roster `app/(tabs)/home/manage-group-lesson-participants.tsx` dei gruppi **m
 - **Tipi/API**: `GroupLessonParticipant.vehicleId` / `studentLicenseCategory` / `studentTransmission` (additivi); `regloApi.setGroupLessonParticipantMoto(groupLessonId, { appointmentId, vehicleId, swapWithAppointmentId })` → `POST /api/autoscuole/group-lessons/[id]/participant-moto`.
 - **`OptionsPickerSheet`** (condiviso) ha 3 campi opzionali nuovi, inerti per gli altri picker: `OptionItem.subtitleTone` (`success` | `accent`), `OptionItem.trailingInitials`, `OptionsPickerData.footnote`.
 
-## Reglo Road sulle guide di gruppo (REG-801, 29/11/2026, non rilasciato)
+## Reglo Road sulle guide di gruppo (REG-801, approvato il 30/11/2026; OTA da fare DOPO backend e migrazione in prod)
 
 La guida di gruppo di adesso si avvia in Road dall'invito o da «Entra in Road» nel foglio `manage-group-lesson` (quando è `roadStore.eligibleGroup`). Presenze: «Chi c'è?» prima di partire, poi «È qui» / «Ha finito» in guida (stati del posto come qui: `checked_in`, `no_show`, `completed`). Pagellino e nota restano sul posto di ogni allievo. Dettagli in [reglo-road.md](reglo-road.md) › «Road per le guide di gruppo».
+
+## Regola: per l'allievo i compagni sono anonimi
+
+L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi, né foto, né iniziali. Vale ovunque, prima e dopo la guida.
+- **Dal server arriva solo quanti sono**: `getGroupLesson` a un allievo restituisce i posti degli altri mascherati (`studentId: ""`, `studentName: null`); la lista guide porta `groupLessonFilled`; il resoconto Road del suo posto (`GET /road/appointments/:posto`) porta solo la sua parte più `outing` (giro, durata, `present`, i suoi turni), senza nomi, segnalazioni o turni altrui.
+- **In app**: i compagni sono cerchi grigi senza nome (`GroupDots` / `GroupCluster` in `src/components/studentLesson/GroupDots.tsx`); con un volto compaiono solo l'istruttore e l'allievo stesso. Dettagli in [student-tabs.md](student-tabs.md).
+- Chi aggiunge una schermata o un campo per l'allievo in una guida di gruppo NON deve mostrare né chiedere al server l'identità degli altri. Lo staff (istruttore, titolare) vede tutti.
