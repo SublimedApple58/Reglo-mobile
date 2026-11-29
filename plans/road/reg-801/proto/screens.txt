@@ -1,0 +1,15 @@
+01-invito	s01	«Entri in modalità Road?» per la guida di gruppo
+02-strada-o-piazzale	s02	Gruppo moto senza tipo: la domanda «Dove guidate oggi?»
+03-chi-ce	s03	Foglio «Chi c'è?»: presenze prima di partire
+04-dal-vivo-gruppo-auto	s04	Dal vivo, gruppo auto: testata gruppo in alto, «Alla guida» nel pannello
+05-chi-guida-adesso	s05	Cambio turno: «Chi guida adesso?» (un tocco e si chiude)
+06-il-gruppo-ha-finito	s06	Foglio «Il gruppo» (dalla testata): menu nativo con «Ha finito», e «È qui» per chi arriva dopo
+07-segnala-con-allievo	s07	«Segnala» con la scelta dell'allievo: chi guida è già scelto
+08-dal-vivo-dopo-segnalazione	s08	Dopo la segnalazione: il toast dice a chi è andata
+09-piazzale	s09	Dal vivo «Piazzale»: hero 3D, gli allievi con la loro moto, «Termina guida» bianca
+10-piazzale-allievo	s10	Piazzale, tocco su un allievo: la sua moto, gli esercizi, pagellino, nota, «Ha finito»
+11-riepilogo-a-persone	s11	Riepilogo a fine guida: l'uscita in alto, sotto una riga per allievo
+12-resoconto-allievo	s12	Resoconto di un allievo: solo i suoi tratti e le sue segnalazioni
+13-ripasso-per-allievo	s13	Ripasso, un allievo alla volta: «Luca · 1 di 3»
+14-pagellino-per-allievo	s14	Pagellino per allievo: si passa da uno all'altro senza chiudere
+15-riepilogo-piazzale	s15	Riepilogo del piazzale: hero 3D, numeri, una riga per allievo con la sua moto

@@ -1,0 +1,14 @@
+Premium 3D icon in the spirit of Airbnb's 2025 app icons: a real-world
+object, softly simplified, friendly but adult, few clean shapes, readable at
+small size. Material: matte satin soft-touch plastic, slightly puffy edges,
+generous rounded bevels. Light: one large soft key light from the top-left,
+faint warm fill from the right, thin rim light on top edges, soft ambient
+occlusion; gentle highlights only. Camera: three-quarter view from slightly
+above (about 25 degrees elevation, object turned about 30 degrees to the
+left), long lens, object centered and filling about 78% of a square frame.
+Background: plain pure white #FFFFFF, perfectly flat and uniform, no floor,
+no cast shadow, no vignette. Palette: off-white #F4F2EE, warm light greys,
+near-black #1A1A1A details, one accent only where stated (signal red
+#E5484D, amber #F5A524, leaf green #2FA36B). No blue anywhere, no pink, no
+purple. No emoji style, no cartoon faces, not photorealistic, no logos, no
+watermark. Square 1:1.
