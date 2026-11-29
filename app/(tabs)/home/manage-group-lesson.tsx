@@ -12,6 +12,9 @@ import { timePickerStore } from '../../../src/stores/timePickerStore';
 import { regloApi } from '../../../src/services/regloApi';
 import { SkeletonBlock } from '../../../src/components/Skeleton';
 import { FormSheet } from '../../../src/components/SheetScaffold';
+import { useRoadSelector } from '../../../src/road/roadStore';
+import * as Haptics from '../../../src/utils/haptics';
+import { SHEET_HANDOFF_MS, beginRoadGroupEntry } from '../../../src/road/entryFlow';
 import { ClayButton, ClayList, ClayListRow, ClayStat } from '../../../src/components/clay';
 import { formatDay, formatTime } from '../../../src/utils/date';
 import { transmissionLabel, isMotoLicenseCategory } from '../../../src/utils/license';
@@ -59,6 +62,8 @@ export default function ManageGroupLessonScreen() {
   const [, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const groupLessonId = seed?.groupLessonId ?? null;
+  const roadEligibleGroup = useRoadSelector((st) => st.eligibleGroup);
+  const roadPhase = useRoadSelector((st) => st.phase);
 
   const reload = useCallback(async () => {
     if (!groupLessonId) return;
@@ -379,6 +384,16 @@ export default function ManageGroupLessonScreen() {
   };
   const motoType = asMotoLessonType(lesson?.motoLessonType);
 
+  // REG-801: stesso criterio dell'invito (lo decide il server con `/road/state`).
+  const roadGroup = roadPhase === 'idle' && roadEligibleGroup?.groupLessonId === groupLessonId ? roadEligibleGroup : null;
+  const startRoad = roadGroup
+    ? () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
+        router.back();
+        setTimeout(() => void beginRoadGroupEntry(router, roadGroup), SHEET_HANDOFF_MS);
+      }
+    : null;
+
   return (
     // IL form sheet (FORM_SHEET + FormSheet, REG-639 clay): righe di testo in
     // liste clay, posti come numeri, «Sposta» e «Annulla» in fondo.
@@ -391,8 +406,12 @@ export default function ManageGroupLessonScreen() {
       }
       testID="manage-group-lesson-sheet"
       cta={
-        readOnly ? undefined : (
+        readOnly && !startRoad ? undefined : (
           <View style={s.ctaCol}>
+            {/* REG-801: la guida di gruppo di adesso si può avviare in Road anche da qui. */}
+            {startRoad ? <ClayButton title="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" /> : null}
+            {readOnly ? null : (
+            <>
             <ClayButton
               title="Sposta"
               variant="secondary"
@@ -411,6 +430,8 @@ export default function ManageGroupLessonScreen() {
             >
               <Text style={s.cancelText}>Annulla guida di gruppo</Text>
             </Pressable>
+            </>
+            )}
           </View>
         )
       }

@@ -12,7 +12,8 @@ import { isInviteDismissed, resumeRoad } from './roadActions';
 import { isRoadTrackingActive, stopRoadTracking } from './tracking';
 import { roadUploader } from './uploader';
 import { loadQueue, roadQueue } from './queue';
-import { onRoadCheckRequest, ROAD_ROUTE, roadEntryStore, roadInviteOpen, roadSheetBase, roadSheetRoute } from './entryFlow';
+import { onRoadCheckRequest, ROAD_ROUTE, roadEntryStore, roadGroupEntryStore, roadInviteOpen, roadSheetBase, roadSheetRoute } from './entryFlow';
+import { startableSeats } from './group';
 import { ROAD_COVER_MS, ROAD_SWITCH_MS, roadMiniStore, useRoadMinimized } from './miniStore';
 import { roadNightNow } from './night';
 
@@ -59,9 +60,13 @@ export function RoadController() {
       roadStore.setPlanAlertsEnabled(st.planAlertsEnabled !== false);
       if (!st.roadEnabled) {
         roadStore.setEligible(null);
+        roadStore.setEligibleGroup(null);
         return;
       }
       roadStore.setEligible(st.activeSession ? null : st.eligibleLesson);
+      // REG-801: la guida di gruppo di adesso (assente coi server vecchi).
+      const group = st.activeSession ? null : st.eligibleGroupLesson ?? null;
+      roadStore.setEligibleGroup(group);
       // REG-649: il giro della guida dell'invito pronto prima che il foglio si apra.
       if (!st.activeSession && st.planEnabled !== false) prefetchLessonPlan(st.eligibleLesson);
       if (st.activeSession) {
@@ -88,8 +93,17 @@ export function RoadController() {
         return;
       }
       const lesson = st.eligibleLesson;
-      if (!lesson || roadStore.get().phase !== 'idle' || roadInviteOpen.current) return;
+      if (roadStore.get().phase !== 'idle' || roadInviteOpen.current) return;
       if (rootRef.current !== '(tabs)') return;
+      if (!lesson) {
+        // REG-801: nessuna guida singola adesso, ma una guida di gruppo sì.
+        if (!group || !(group.session || startableSeats(group.seats).length)) return;
+        if (!opts.force && (await isInviteDismissed(group.groupLessonId))) return;
+        roadGroupEntryStore.set({ group, surface: group.surface });
+        roadInviteOpen.current = true;
+        router.push(roadSheetRoute(sheetBaseRef.current, 'road-group-invite') as never);
+        return;
+      }
       if (!opts.force && (await isInviteDismissed(lesson.appointmentId))) return;
       roadEntryStore.set({ lesson });
       roadInviteOpen.current = true;

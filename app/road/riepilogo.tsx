@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { exitRoad, refreshRoadSummary } from '../../src/road/roadActions';
 import { openRoadPagellino } from '../../src/road/pagellino';
 import { ExamSaved } from '../../src/components/road/ExamSaved';
+import { GroupSummary } from '../../src/components/road/GroupSummary';
 import { openRoadMarkerSheet } from '../../src/road/markerEdit';
 import { dayLabel, formatHm, formatKm, formatMinutes } from '../../src/road/format';
 import { regloApi } from '../../src/services/regloApi';
@@ -61,6 +62,12 @@ const MAX_MARKERS = 3;
  * esce da Road e riporta all'app normale.
  */
 export default function RiepilogoScreen() {
+  // REG-801: guida di gruppo = riepilogo a persone (un'altra schermata, altri hook).
+  const group = useRoadSelector((s) => s.summary?.mode === 'group');
+  return group ? <GroupSummary /> : <LessonSummary />;
+}
+
+function LessonSummary() {
   const router = useRouter();
   // Ricca 7: di notte il riepilogo è scuro come Road.
   const night = useSheetNight();

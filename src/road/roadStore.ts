@@ -2,12 +2,15 @@ import { useSyncExternalStore } from 'react';
 import type {
   RoadCatalog,
   RoadDetail,
+  RoadGroupLesson,
   RoadHotspotOutcome,
   RoadLesson,
+  RoadParticipant,
   RoadPlanStop,
   RoadPoint,
   RoadSessionWithLesson,
   RoadStoredPlan,
+  RoadTurn,
 } from '../types/regloApi';
 import { bearingDeg, haversineMeters } from './format';
 import { keepOnLine, LINE_FILTER_START, type LineFilter } from './trackFilter';
@@ -66,6 +69,8 @@ export type RoadLocalMarker = {
   /** Secondi tra il punto retrodatato e il tocco (null = nessuna differenza utile). */
   retroSec?: number | null;
   placed?: 'retro' | 'here';
+  /** REG-801: nei gruppi, l'allievo della segnalazione. */
+  studentId?: string | null;
 };
 
 export type RoadSentiment = 'good' | 'bad';
@@ -84,6 +89,10 @@ export type RoadToast = {
   extentM: number | null;
   /** Cambia a ogni spostamento: il toast resta altri 5 s. */
   rev: number;
+  /** REG-801: nei gruppi, a chi è andata («Stop segnato · Luca»). */
+  studentName?: string | null;
+  /** REG-801: in piazzale non c'è posizione: niente «Punto / Zona». */
+  yard?: boolean;
 };
 
 export type RoadPhase = 'idle' | 'active' | 'ending' | 'summary';
@@ -154,6 +163,16 @@ type State = {
   hotspotWatch: HotspotWatch;
   /** REG-681: i ripassi fatti in questa guida («Meglio» / «Ancora no»). */
   checks: RoadLocalCheck[];
+  /** REG-801: la guida di gruppo su cui si può entrare adesso (da `/road/state`). */
+  eligibleGroup: RoadGroupLesson | null;
+  /** REG-801: gli allievi dell'uscita di gruppo in corso (presenze dal server). */
+  participants: RoadParticipant[];
+  /** REG-801: i turni alla guida (gruppi auto). */
+  turns: RoadTurn[];
+  /** REG-801: l'ultimo allievo scelto in «Segnala» (gruppi moto). */
+  markTarget: string | null;
+  /** REG-801: allievi già ripassati dal riepilogo di gruppo (la CTA passa al successivo). */
+  reviewed: string[];
 };
 
 /** REG-654: il ricalcolo da chiedere (lo fa la schermata Road, lo store non va in rete). */
@@ -194,6 +213,11 @@ const INITIAL: State = {
   reroute: INITIAL_REROUTE,
   hotspotWatch: EMPTY_HOTSPOT_WATCH,
   checks: [],
+  eligibleGroup: null,
+  participants: [],
+  turns: [],
+  markTarget: null,
+  reviewed: [],
 };
 
 let state: State = INITIAL;
@@ -236,7 +260,13 @@ export const roadStore = {
   },
 
   setCatalog(catalog: RoadCatalog) {
-    set({ catalog: { base: catalog.base?.length ? catalog.base : FALLBACK_BASE_CATALOG, custom: catalog.custom ?? [] } });
+    set({
+      catalog: {
+        base: catalog.base?.length ? catalog.base : FALLBACK_BASE_CATALOG,
+        custom: catalog.custom ?? [],
+        yard: catalog.yard,
+      },
+    });
   },
 
   setSentimentMode(sentimentMode: RoadSentiment) {
@@ -246,6 +276,30 @@ export const roadStore = {
   setEligible(eligible: RoadLesson | null) {
     if (eligible?.appointmentId === state.eligible?.appointmentId) return;
     set({ eligible });
+  },
+
+  /** REG-801: la guida di gruppo di adesso (stesso oggetto se non cambia niente che si veda). */
+  setEligibleGroup(group: RoadGroupLesson | null) {
+    const cur = state.eligibleGroup;
+    const sig = (g: RoadGroupLesson | null) =>
+      g ? `${g.groupLessonId}|${g.surface}|${g.needsSurface}|${g.session?.id ?? ''}|${g.seats.map((x) => `${x.appointmentId}:${x.status}`).join(',')}` : '';
+    if (sig(cur) === sig(group)) return;
+    set({ eligibleGroup: group });
+  },
+
+  /** REG-801: presenze e turni come li ha il server (dopo ogni azione sul gruppo). */
+  setGroupRoster(sessionId: string, participants: RoadParticipant[] | undefined, turns: RoadTurn[] | undefined) {
+    if (state.session?.id !== sessionId) return;
+    set({ participants: participants ?? state.participants, turns: turns ?? state.turns });
+  },
+
+  setMarkTarget(studentId: string | null) {
+    if (studentId !== state.markTarget) set({ markTarget: studentId });
+  },
+
+  /** REG-801: ripasso con un allievo finito: la CTA del riepilogo passa al prossimo. */
+  markReviewed(studentId: string) {
+    if (!state.reviewed.includes(studentId)) set({ reviewed: [...state.reviewed, studentId] });
   },
 
   setRoadEnabled(enabled: boolean) {
@@ -338,6 +392,10 @@ export const roadStore = {
             reroute: INITIAL_REROUTE,
             hotspotWatch: EMPTY_HOTSPOT_WATCH,
             checks: [],
+            participants: [],
+            turns: [],
+            markTarget: null,
+            reviewed: [],
           }),
     });
   },
@@ -359,6 +417,7 @@ export const roadStore = {
         street: m.street,
         sentiment: m.sentiment ?? null,
         recordedAt: m.recordedAt,
+        studentId: m.studentId ?? null,
       }));
     const knownChecks = new Set(state.checks.map((c) => c.clientId));
     const serverChecks: RoadLocalCheck[] = (detail.hotspotChecks ?? [])
@@ -386,6 +445,8 @@ export const roadStore = {
         (a, b) => new Date(a.recordedAt).getTime() - new Date(b.recordedAt).getTime(),
       ),
       checks: [...serverChecks, ...state.checks],
+      ...(detail.participants ? { participants: detail.participants } : {}),
+      ...(detail.turns ? { turns: detail.turns } : {}),
     });
   },
 
@@ -520,6 +581,10 @@ export const roadStore = {
         placed: marker.placed ?? 'here',
         extentM: marker.extentM ?? null,
         rev: 0,
+        studentName: marker.studentId
+          ? state.participants.find((p) => p.studentId === marker.studentId)?.name ?? null
+          : null,
+        yard: state.session?.surface === 'yard',
       },
     });
   },
@@ -634,7 +699,9 @@ export const roadStore = {
         sentiment: m.sentiment,
         extentM: m.extentM ?? null,
         recordedAt: m.recordedAt,
+        studentId: m.studentId ?? null,
       })),
+      ...(session.mode === 'group' ? { participants: state.participants, turns: state.turns } : {}),
       track: state.track.map((p) => [p.latitude, p.longitude, 0] as [number, number, number]),
       stops: [],
       evaluation: null,
@@ -652,7 +719,7 @@ export const roadStore = {
   },
 
   reset() {
-    state = { ...INITIAL, catalog: state.catalog, evaluationEnabled: state.evaluationEnabled, eligible: null, roadEnabled: state.roadEnabled, roadKnown: state.roadKnown, planAlertsEnabled: state.planAlertsEnabled };
+    state = { ...INITIAL, catalog: state.catalog, evaluationEnabled: state.evaluationEnabled, eligible: null, eligibleGroup: null, roadEnabled: state.roadEnabled, roadKnown: state.roadKnown, planAlertsEnabled: state.planAlertsEnabled };
     listeners.forEach((fn) => fn());
   },
 };
@@ -682,5 +749,7 @@ export function lessonStudentName(lesson: RoadLesson | null | undefined): string
     const n = lesson.exam.studentCount ?? 0;
     return n === 1 ? 'Esame · 1 allievo' : n > 1 ? `Esame · ${n} allievi` : 'Esame di guida';
   }
+  // REG-801: una guida di gruppo non ha UN allievo.
+  if (lesson?.group) return lesson.group.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo';
   return lesson?.student?.name?.trim() || 'Allievo';
 }

@@ -1,0 +1,123 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+
+import { FormSheet } from '../../src/components/SheetScaffold';
+import { Avatar, ClayList } from '../../src/components/clay';
+import { GroupRow } from '../../src/components/road/GroupParts';
+import { CLAY } from '../../src/theme';
+import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
+import * as Haptics from '../../src/utils/haptics';
+import { useRoadSelector, type RoadLocalMarker } from '../../src/road/roadStore';
+import { setRoadGroupParticipant } from '../../src/road/roadActions';
+import { openParticipantMenu } from '../../src/road/groupMenu';
+import { presentLine, rosterLine } from '../../src/road/group';
+import type { RoadParticipant, RoadTurn } from '../../src/types/regloApi';
+
+/**
+ * REG-801 — «Il gruppo» (dalla testata in guida): chi c'è, chi guida, le
+ * segnalazioni di ognuno. «⋯» = menu di sistema (Pagellino, Nota, Ha finito);
+ * chi era assente o arriva dopo si rimette con «È qui».
+ */
+export default function GruppoSheet() {
+  const router = useRouter();
+  const participants = useRoadSelector((s) => s.participants);
+  const turns = useRoadSelector((s) => s.turns);
+  const markers = useRoadSelector((s) => s.markers);
+  const evaluationOn = useRoadSelector((s) => s.evaluationEnabled);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const onHere = useCallback(
+    async (p: RoadParticipant) => {
+      if (busy) return;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      setBusy(p.appointmentId);
+      const ok = await setRoadGroupParticipant(p.appointmentId, 'present');
+      if (ok) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      setBusy(null);
+    },
+    [busy],
+  );
+  const onMore = useCallback(
+    (p: RoadParticipant) => {
+      Haptics.selectionAsync().catch(() => undefined);
+      openParticipantMenu(router, p, { pagellino: evaluationOn });
+    },
+    [router, evaluationOn],
+  );
+
+  return (
+    <FormSheet title="Il gruppo" subtitle={presentLine(participants)} testID="road-group-sheet">
+      <ClayList>
+        {participants.map((p) => (
+          <PersonRow key={p.appointmentId} p={p} turns={turns} markers={markers} now={now} busy={busy === p.appointmentId} onHere={onHere} onMore={onMore} />
+        ))}
+      </ClayList>
+    </FormSheet>
+  );
+}
+
+const PersonRow = React.memo(function PersonRow({
+  p,
+  turns,
+  markers,
+  now,
+  busy,
+  onHere,
+  onMore,
+  ...pos
+}: {
+  p: RoadParticipant;
+  turns: RoadTurn[];
+  markers: RoadLocalMarker[];
+  now: number;
+  busy: boolean;
+  onHere: (p: RoadParticipant) => void;
+  onMore: (p: RoadParticipant) => void;
+  divider?: boolean;
+  first?: boolean;
+  last?: boolean;
+}) {
+  const night = useSheetNight();
+  const ink = night ? SHEET_NIGHT.ink : CLAY.ink;
+  const present = p.attendance === 'present';
+  const trailing = busy ? (
+    <ActivityIndicator size="small" color={ink} />
+  ) : present ? (
+    <Ionicons name="ellipsis-horizontal" size={20} color={ink} />
+  ) : (
+    <Pressable
+      onPress={() => onHere(p)}
+      hitSlop={12}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+      accessibilityRole="button"
+      accessibilityLabel={`${p.name} è qui`}
+      testID={`road-group-here-${p.studentId}`}
+    >
+      <Text style={[s.act, { color: ink }]}>È qui</Text>
+    </Pressable>
+  );
+  return (
+    <GroupRow
+      {...pos}
+      leading={<Avatar userId={p.studentId} name={p.name} size={42} />}
+      title={p.name}
+      subtitle={rosterLine(p, turns, markers, now)}
+      muted={!present}
+      trailing={trailing}
+      onPress={present && !busy ? () => onMore(p) : undefined}
+      accessibilityLabel={`${p.name}, ${rosterLine(p, turns, markers, now)}`}
+      testID={`road-group-person-${p.studentId}`}
+    />
+  );
+});
+
+const s = StyleSheet.create({
+  act: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
+});

@@ -35,6 +35,12 @@ export default function RoadLayout() {
         <Stack.Screen name="pagellino" options={sheet} />
         <Stack.Screen name="note" options={sheet} />
         <Stack.Screen name="riepilogo" options={sheet} />
+        {/* REG-801 Road di gruppo: «Chi guida adesso?», «Il gruppo», foglio
+            dell'allievo in piazzale, resoconto di un allievo dal riepilogo. */}
+        <Stack.Screen name="chi-guida" options={sheet} />
+        <Stack.Screen name="gruppo" options={sheet} />
+        <Stack.Screen name="piazzale-allievo" options={sheet} />
+        <Stack.Screen name="resoconto" options={sheet} />
         {/* REG-715: elenco completo con la mappa e ripasso con l'allievo. */}
         <Stack.Screen name="segnalazioni" options={sheet} />
         {/* Ricca 7: Auto / Giorno / Notte. */}

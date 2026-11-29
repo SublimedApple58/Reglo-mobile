@@ -36,7 +36,10 @@ import { endRoad, recordHotspotCheck, setRoadMarkerExtent, swapRoadMarkerPlace, 
 import { roadFreeStarted } from '../../src/road/freeStartStore';
 import { ROAD_EXIT, ROAD_TEXT_IN } from '../../src/road/motion';
 import { PLAN_ALERT_MS, PLAN_REACHED_MS } from '../../src/road/planAlerts';
-import { openRoadPagellino } from '../../src/road/pagellino';
+import { openGroupPagellino, openRoadPagellino } from '../../src/road/pagellino';
+import { YardLive } from '../../src/components/road/YardLive';
+import { GroupAvatarStack } from '../../src/components/road/GroupParts';
+import { allieviLabel, currentDriverId, firstNameOf, openTurnSeconds, presentOf } from '../../src/road/group';
 import { openRoadNotes, prefetchRoadNotes } from '../../src/road/roadNotes';
 import { markerArt } from '../../src/road/markerArt';
 import { formatHm, formatKm, formatMinutes, formatRange } from '../../src/road/format';
@@ -826,7 +829,16 @@ function samePose(a: CamPose, b: CamPose) {
 
 const altitudeForZoom = (zoom: number) => 900 * Math.pow(2, 16.4 - zoom);
 
+/**
+ * REG-801: in piazzale (gruppo moto in Birilli) niente mappa né GPS: è un'altra
+ * schermata. Tutto il resto è la mappa dal vivo.
+ */
 export default function RoadScreen() {
+  const yard = useRoadSelector((s) => s.session?.surface === 'yard');
+  return yard ? <YardLive /> : <RoadMapScreen />;
+}
+
+function RoadMapScreen() {
   useKeepAwake('reglo-road');
   // REG-697: dal tramonto all'alba mappa e superfici scure (solo grigi e nero).
   const night = useRoadNight();
@@ -850,7 +862,9 @@ export default function RoadScreen() {
   // R4: Road Exam (solo tracciato) = card e pannello d'esame, linea viola.
   const exam = session?.mode === 'exam';
   // REG-753: guida moto (istruttore nell'auto al seguito) = quadrante e moto 3D.
-  const moto = !exam && isMotoRoadLesson(lesson);
+  // REG-801: guida di gruppo = testata del gruppo, segnalazioni per allievo.
+  const group = session?.mode === 'group';
+  const moto = !exam && (isMotoRoadLesson(lesson) || lesson?.group?.kind === 'moto');
   // Ricca 8: le ultime tracce dell'allievo, chieste una volta dopo l'avvio.
   const history = useRoadHistory(session?.id ?? null, lesson?.student?.id ?? null);
   const historyShown = useRoadHistoryShown();
@@ -1129,8 +1143,9 @@ export default function RoadScreen() {
 
   // La nota della guida si carica subito: il foglio «Note» si apre senza attese.
   useEffect(() => {
-    prefetchRoadNotes(lesson);
-  }, [lesson]);
+    // REG-801: nei gruppi la nota è per allievo (si apre dal suo menu).
+    if (!group) prefetchRoadNotes(lesson);
+  }, [lesson, group]);
 
   // Ritorno dal background: marker rimontato (REG-673).
   useEffect(() => {
@@ -1432,7 +1447,10 @@ export default function RoadScreen() {
           if (ending) return;
           const name = lessonStudentName(lesson);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-          Alert.alert('Terminare la guida?', `La guida con ${name} viene segnata come completata e il GPS si spegne.`, [
+          const endMsg = group
+            ? 'La guida di gruppo viene segnata come completata per chi è presente e il GPS si spegne.'
+            : `La guida con ${name} viene segnata come completata e il GPS si spegne.`;
+          Alert.alert('Terminare la guida?', endMsg, [
             { text: 'Annulla', style: 'cancel' },
             {
               text: 'Termina',
@@ -1446,7 +1464,13 @@ export default function RoadScreen() {
           ], roadAlertStyle());
         }}
         onNotes={() => void openRoadNotes(router, lesson)}
-        onPagellino={() => openRoadPagellino(router, lesson, { showStayChip: true })}
+        onPagellino={() => {
+          if (!group) return openRoadPagellino(router, lesson, { showStayChip: true });
+          // REG-801: pagellino per allievo, si parte da chi guida (o dal primo presente).
+          const st = roadStore.get();
+          const first = currentDriverId(st.turns) ?? presentOf(st.participants)[0]?.studentId;
+          if (first) openGroupPagellino(router, first, { showStayChip: true });
+        }}
         insetsBottom={insets.bottom}
         night={night}
       />
@@ -1698,7 +1722,11 @@ function LiveTop({
             {toast.sentiment ? <SentimentBadge sentiment={toast.sentiment} size={18} style={s.toastSg} /> : null}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.toastT1} numberOfLines={1}>Segnato: {toast.label}</Text>
+            {/* REG-801: nei gruppi il toast dice a chi è andata. */}
+            <Text style={s.toastT1} numberOfLines={1}>
+              Segnato: {toast.label}
+              {toast.studentName ? ` · ${firstNameOf(toast.studentName)}` : ''}
+            </Text>
             {toast.retroSec != null ? (
               // REG-696: la segnalazione va dov'era l'auto poco prima; «Qui» la rimette dove si è ora.
               <View style={s.placeRow} accessibilityRole="radiogroup">
@@ -1759,6 +1787,9 @@ function LiveTop({
 
       {/* R4c: il percorso d'esame provato, con «Togli» (quando in alto non c'è altro). */}
       {!toast && !alert && !showPlan && !endAlert && !(freeOpen && freeStarted) ? <ExamTryCard top={below} /> : null}
+
+      {/* REG-801: la testata del gruppo (apre «Il gruppo»), quando in alto non c'è altro. */}
+      {session?.mode === 'group' && !hasNav && !toast && !alert && !showPlan && !endAlert ? <GroupTopCard top={below} night={night} /> : null}
 
       {/* REG-699: «mancano 5 minuti» e «orario finito», 8 s, sotto le card in alto. */}
       {endAlert && !toast && !alert && !(freeOpen && freeStarted) ? (
@@ -2160,27 +2191,81 @@ const HistoryButton = React.memo(function HistoryButton({ on, night, onPress }: 
  * (GPS debole o perso, offline, tracking riacceso): anello vuoto e la frase.
  * Stessa altezza in tutti gli stati (il pannello non cambia misura).
  */
-const LiveStatusRow = React.memo(function LiveStatusRow({ range, minutes, night }: { range: string; minutes: string; night: boolean }) {
+const LiveStatusRow = React.memo(function LiveStatusRow({
+  range,
+  minutes,
+  night,
+  own,
+}: {
+  range: string;
+  minutes: string;
+  night: boolean;
+  /** REG-801: riga propria del gruppo auto («Alla guida · 12 min»); gli avvisi del GPS vincono. */
+  own?: string | null;
+}) {
   const st = useLiveStatus();
   const line = liveStatusLine(st);
   // Corta: con Note, Pagellino e Riduci accanto, «10:34 – 11:04 · 12 min» si troncava.
   // REG-723: l'orario di fine per primo (prima si tagliava «fine 19…»).
-  const text = line ?? `Fine ${range} · ${minutes} min`;
+  const text = line ?? own ?? `Fine ${range} · ${minutes} min`;
   return (
     <View style={s.liveRow} testID="road-live-status" accessibilityLiveRegion="polite">
       <View style={line ? [s.liveRing, night && ns.ring] : s.liveDot} />
       <Animated.Text
-        key={line ?? 'ok'}
+        key={line ?? own ?? 'ok'}
         entering={ROAD_TEXT_IN}
         style={[s.liveTx, night && ns.ink3, line ? (night ? ns.ink : s.liveWarn) : null]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.85}
-        accessibilityLabel={line ?? `Fine alle ${range}, in corso da ${minutes} minuti`}
+        accessibilityLabel={line ?? own ?? `Fine alle ${range}, in corso da ${minutes} minuti`}
       >
         {text}
       </Animated.Text>
     </View>
+  );
+});
+
+// ─── REG-801: testata del gruppo ────────────────────────────────────────────
+
+/**
+ * In alto, al posto delle card di navigazione (una guida di gruppo non ha giro):
+ * «Guida di gruppo» · «3 allievi · Peugeot 208», i volti (assenti attenuati) e
+ * il chevron. Un tocco apre «Il gruppo».
+ */
+const GroupTopCard = React.memo(function GroupTopCard({ top, night }: { top: number; night: boolean }) {
+  const lesson = useRoadSelector((s) => s.session?.lesson ?? null);
+  const participants = useRoadSelector((s) => s.participants);
+  const faces = useMemo(
+    () =>
+      [...participants]
+        .sort((a, b) => Number(a.attendance !== 'present') - Number(b.attendance !== 'present'))
+        .map((p) => ({ studentId: p.studentId, name: p.name, dim: p.attendance !== 'present' })),
+    [participants],
+  );
+  if (!lesson?.group) return null;
+  const car = lesson.vehicle?.name ?? lesson.followVehicle?.name ?? null;
+  const sub = [allieviLabel(participants.length || lesson.group.participantCount), car].filter(Boolean).join(' · ');
+  return (
+    <RoadToastFrame style={[s.stack, { top }]}>
+      <Pressable
+        onPress={() => {
+          Haptics.selectionAsync().catch(() => undefined);
+          router.push('/road/gruppo' as never);
+        }}
+        style={({ pressed }) => [s.groupCard, night && ns.surface, CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.985 }] }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${lessonStudentName(lesson)}, ${sub}. Apri il gruppo`}
+        testID="road-group-top"
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[s.groupT1, night && ns.ink]} numberOfLines={1}>{lessonStudentName(lesson)}</Text>
+          <Text style={[s.groupT2, night && ns.ink3]} numberOfLines={1}>{sub}</Text>
+        </View>
+        <GroupAvatarStack people={faces} />
+        <Ionicons name="chevron-forward" size={16} color={night ? NIGHT.ink3 : CLAY.chevron} />
+      </Pressable>
+    </RoadToastFrame>
   );
 });
 
@@ -2211,10 +2296,21 @@ const LivePanel = React.memo(function LivePanel({
   const distance = useRoadSelector((s) => s.distanceMeters);
   const markersN = useRoadSelector((s) => s.markers.length);
   const evaluationEnabled = useRoadSelector((s) => s.evaluationEnabled);
+  // REG-801: nel gruppo auto il pannello è di chi guida adesso.
+  const participants = useRoadSelector((s) => s.participants);
+  const turns = useRoadSelector((s) => s.turns);
   const nav = useNav();
   const now = useNow(15_000);
   const lesson = session?.lesson;
   if (!session || !lesson) return null;
+  const group = session.mode === 'group' ? lesson.group ?? null : null;
+  const groupCar = !!group && group.kind !== 'moto';
+  const driverId = groupCar ? currentDriverId(turns) : null;
+  const driver = driverId ? participants.find((p) => p.studentId === driverId) ?? null : null;
+  const driverSec = driverId ? openTurnSeconds(turns, driverId, now) : null;
+  const whoName = group ? (groupCar ? driver?.name ?? 'Nessuno alla guida' : lessonName) : lessonName;
+  const whoId = group ? driver?.studentId ?? null : lesson.student?.id ?? null;
+  const ownLine = groupCar ? (driver ? `Alla guida · ${formatMinutes(driverSec ?? 0)} min` : 'Tocca per scegliere chi guida') : null;
   const elapsedSec = Math.max(0, (now - new Date(session.startedAt).getTime()) / 1000);
   const left = nav.left;
   const driveEnd = lessonDriveEnd(lesson);
@@ -2234,29 +2330,41 @@ const LivePanel = React.memo(function LivePanel({
             della home, completa) sopra la mappa; la guida continua sotto. */}
         <Pressable
           onPress={() => {
+            // REG-801: gruppo auto = «Chi guida adesso?»; gruppo moto = «Il gruppo».
+            if (group) {
+              Haptics.selectionAsync().catch(() => undefined);
+              router.push((groupCar ? '/road/chi-guida' : '/road/gruppo') as never);
+              return;
+            }
             const id = lesson.student?.id;
             if (!id) return;
             router.push({ pathname: '/road/allievo' as never, params: { studentId: id, name: lessonName } });
           }}
-          disabled={!lesson.student?.id}
+          disabled={!group && !lesson.student?.id}
           style={({ pressed }) => [s.whoTap, pressed && { opacity: 0.6 }]}
           accessibilityRole="button"
-          accessibilityLabel={`Scheda di ${lessonName}`}
+          accessibilityLabel={group ? (groupCar ? `Chi guida adesso: ${whoName}` : 'Il gruppo') : `Scheda di ${lessonName}`}
           hitSlop={6}
-          testID="road-student"
+          testID={group ? 'road-driver' : 'road-student'}
         >
-          <Avatar userId={lesson.student?.id} name={lessonName} size={42} />
+          {group && !whoId ? (
+            <View style={[s.whoEmpty, night && ns.surface2]} />
+          ) : (
+            <Avatar userId={whoId} name={whoName} size={42} />
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={s.nameRow}>
-              <Text style={[s.name, night && ns.ink, { flexShrink: 1 }]} numberOfLines={1}>{lessonName}</Text>
-              {lesson.student?.id ? (
+              <Text style={[s.name, night && ns.ink, { flexShrink: 1 }]} numberOfLines={1}>{whoName}</Text>
+              {group || lesson.student?.id ? (
                 <Ionicons name="chevron-forward" size={14} color={night ? NIGHT.ink3 : CLAY.chevron} style={s.nameChevron} />
               ) : null}
             </View>
-            <LiveStatusRow range={driveEnd ? formatHm(driveEnd) : formatRange(lesson.startsAt, lesson.endsAt)} minutes={formatMinutes(elapsedSec)} night={night} />
+            <LiveStatusRow range={driveEnd ? formatHm(driveEnd) : formatRange(lesson.startsAt, lesson.endsAt)} minutes={formatMinutes(elapsedSec)} night={night} own={ownLine} />
           </View>
         </Pressable>
-        {/* Giro Road (Tiziano 28/10): le note si prendono anche durante la guida. */}
+        {/* Giro Road (Tiziano 28/10): le note si prendono anche durante la guida.
+            REG-801: nel gruppo la nota è per allievo, dal suo menu in «Il gruppo». */}
+        {group ? null : (
         <Pressable
           onPress={onNotes}
           style={({ pressed }) => [s.iconBtn, night && ns.surface2, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.95 }] }]}
@@ -2267,6 +2375,7 @@ const LivePanel = React.memo(function LivePanel({
         >
           <Ionicons name="create-outline" size={20} color={night ? NIGHT.ink : CLAY.ink} />
         </Pressable>
+        )}
         {evaluationEnabled ? (
           <Pressable
             onPress={onPagellino}
@@ -2522,6 +2631,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
   },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
+  whoEmpty: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F1EEE8' },
+  groupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, backgroundColor: CLAY.surface, paddingVertical: 12, paddingLeft: 18, paddingRight: 14 },
+  groupT1: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  groupT2: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 1 },
   name: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
   whoTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },

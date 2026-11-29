@@ -102,10 +102,65 @@ export const carTopArt = (color?: string | null) => CAR_TOP[carKey(color)];
 /** Auto di 3/4 (invito, card). */
 export const car34Art = (color?: string | null) => CAR_34[carKey(color)];
 
+/**
+ * REG-801 — moto di 3/4 nel colore del veicolo (piazzale: una per allievo).
+ * ASSET PROVVISORI: ricavati dalla moto rossa (`assets/icons3d-ai/moto`) con
+ * `plans/road/reg-801/proto/moto_colori.py`, 7 tinte su 10. Argento, azzurro e
+ * blu ripiegano sulla più vicina finché non arrivano le definitive (stessi
+ * nomi di file: basta sostituirli e aggiungere le tre righe mancanti).
+ */
+const MOTO_34: Record<CarColorKey, ImageSourcePropType> = {
+  bianco: require('../../assets/road/motos34/moto-34-bianco.png'),
+  argento: require('../../assets/road/motos34/moto-34-grigio.png'),
+  grigio: require('../../assets/road/motos34/moto-34-grigio.png'),
+  nero: require('../../assets/road/motos34/moto-34-nero.png'),
+  rosso: require('../../assets/road/motos34/moto-34-rosso.png'),
+  arancio: require('../../assets/road/motos34/moto-34-arancio.png'),
+  giallo: require('../../assets/road/motos34/moto-34-giallo.png'),
+  verde: require('../../assets/road/motos34/moto-34-verde.png'),
+  azzurro: require('../../assets/road/motos34/moto-34-grigio.png'),
+  blu: require('../../assets/road/motos34/moto-34-nero.png'),
+};
+/**
+ * Moto di 3/4 dell'allievo. Senza colore del veicolo (moto a rotazione) la tinta
+ * si sceglie dall'allievo, sempre la stessa: così ognuno ha «la sua».
+ */
+const MOTO_34_ROTATION: CarColorKey[] = ['rosso', 'verde', 'arancio', 'giallo', 'grigio', 'nero', 'bianco'];
+export function moto34Art(color?: string | null, seed?: string | null): ImageSourcePropType {
+  if (color && (CAR_COLOR_KEYS as readonly string[]).includes(color)) return MOTO_34[color as CarColorKey];
+  let h = 0;
+  for (const ch of seed ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return MOTO_34[MOTO_34_ROTATION[h % MOTO_34_ROTATION.length]];
+}
+
 export const CUSTOM_KIND_PREFIX = 'custom:';
 
+/**
+ * REG-801 — esercizi del piazzale (`yard:<chiave>`). Slalom, otto e frenata sono
+ * definitive; equilibrio e partenza sono PROVVISORIE (da rigenerare: sassi
+ * impilati, bandierine verde e rossa incrociate — prompt in
+ * `plans/road/reg-801/icone/`). Stessi nomi di file: basta sostituirli.
+ */
+const YARD_ART: Record<string, ImageSourcePropType> = {
+  'yard:slalom': require('../../assets/road/yard/yard-slalom.png'),
+  'yard:otto': require('../../assets/road/yard/yard-otto.png'),
+  'yard:frenata': require('../../assets/road/yard/yard-frenata.png'),
+  'yard:equilibrio': require('../../assets/road/yard/yard-equilibrio.png'),
+  'yard:partenza': require('../../assets/road/yard/yard-partenza.png'),
+  'yard:altro': require('../../assets/road/f-alt.png'),
+};
+/** Il cono dello slalom: simbolo del piazzale («Dove guidate oggi?»). */
+export const YARD_SYMBOL = YARD_ART['yard:slalom'];
+/**
+ * Hero del piazzale (illustrazione clay con birilli e moto). `null` finché non
+ * è generata: allora lo compone `YardHero` con oggetti già approvati. Quando
+ * arriva: salvarla in `assets/road/yard/piazzale-hero.png` (+@2x/@3x) e mettere
+ * qui il `require`.
+ */
+export const YARD_HERO_ART: ImageSourcePropType | null = null;
+
 export function markerArt(kind: string): ImageSourcePropType {
-  return ART[kind] ?? CUSTOM_ART;
+  return ART[kind] ?? YARD_ART[kind] ?? CUSTOM_ART;
 }
 
 /**

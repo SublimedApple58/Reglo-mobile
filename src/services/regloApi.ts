@@ -125,6 +125,8 @@ import {
   PaymentHistoryEvent,
   RoadState,
   RoadStartResult,
+  RoadGroupStartInput,
+  RoadGroupAttendance,
   RoadFreeOptions,
   RoadFreeStartInput,
   RoadPlan,
@@ -1268,6 +1270,24 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<{ plan: RoadStoredPlan | null }>(`/api/autoscuole/road/sessions/${encodeURIComponent(sessionId)}/plan`, {
         method: 'PUT',
         body: { examRouteId },
+      }),
+    /** REG-801: avvia (o riprende) Road su una guida di gruppo. */
+    startRoadGroup: async (input: RoadGroupStartInput) =>
+      client.request<RoadDetail & { resumed: boolean }>('/api/autoscuole/road/group', { method: 'POST', body: input }),
+    /** REG-801: presenze in guida: «È qui» (present), assente, «Ha finito» (left). */
+    setRoadGroupParticipant: async (
+      sessionId: string,
+      input: { appointmentId: string; state: RoadGroupAttendance; at?: string },
+    ) =>
+      client.request<RoadDetail>(`/api/autoscuole/road/sessions/${encodeURIComponent(sessionId)}/participants`, {
+        method: 'PUT',
+        body: input,
+      }),
+    /** REG-801: «Chi guida adesso?» (null = nessuno alla guida). */
+    setRoadGroupDriver: async (sessionId: string, input: { studentId: string | null; at?: string }) =>
+      client.request<RoadDetail>(`/api/autoscuole/road/sessions/${encodeURIComponent(sessionId)}/driver`, {
+        method: 'PUT',
+        body: input,
       }),
     /** «Annulla» nei primi secondi di una guida avviata da Road. */
     undoFreeRoadSession: async (sessionId: string) =>

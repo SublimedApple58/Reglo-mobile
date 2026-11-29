@@ -28,6 +28,7 @@ import { roadQueue } from '../../../src/road/queue';
 import type { EvaluationItem } from '../../../src/types/regloApi';
 import { isMotoLicenseCategory } from '../../../src/utils/license';
 import { FormSheet } from '../../../src/components/SheetScaffold';
+import { GroupWhoRow } from '../../../src/components/road/GroupParts';
 import { useEvaluationAutosave } from '../../../src/hooks/useEvaluationAutosave';
 import { ClayButton, ClayField, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
 import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
@@ -70,7 +71,24 @@ function previousCaption(prev: { score: number; startsAt: string } | undefined, 
   return votedHere ? `Prima era ${text}` : `Ultimo voto ${text}`;
 }
 
+/**
+ * REG-801: il contenuto si rimonta quando cambia la guida (pagellino per
+ * allievo nei gruppi: un tocco su un altro volto ri-semina lo store). Così voti
+ * e salvataggio automatico di un allievo non passano mai al successivo; quello
+ * che si stava compilando parte da solo allo smontaggio (REG-727).
+ */
 export default function ManageLessonDetailsScreen() {
+  const data = useSyncExternalStore(lessonDetailsStore.subscribe, lessonDetailsStore.get);
+  // Clear on dismiss: il prossimo opener ri-seeda comunque prima del push.
+  useEffect(() => {
+    return () => {
+      lessonDetailsStore.clear();
+    };
+  }, []);
+  return <ManageLessonDetails key={data?.lesson?.id ?? 'none'} />;
+}
+
+function ManageLessonDetails() {
   const router = useRouter();
   const data = useSyncExternalStore(lessonDetailsStore.subscribe, lessonDetailsStore.get);
 
@@ -136,13 +154,6 @@ export default function ManageLessonDetailsScreen() {
       transform: [{ translateY: -8 * p }],
     };
   });
-
-  // Clear on dismiss: il prossimo opener ri-seeda comunque prima del push.
-  useEffect(() => {
-    return () => {
-      lessonDetailsStore.clear();
-    };
-  }, []);
 
   const fromRoad = !!data?.road;
   useEffect(() => {
@@ -361,6 +372,10 @@ export default function ManageLessonDetailsScreen() {
       }
     >
       <View style={s.body}>
+        {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
+        {road?.people && road.people.length > 1 && road.onPickPerson ? (
+          <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
+        ) : null}
         {/* REG-723: da Road niente scritte sopra le voci (né «resti in Road», né
             conteggio, né istruzioni): il foglio parte dalle stelline. */}
 
@@ -581,6 +596,7 @@ export default function ManageLessonDetailsScreen() {
 const SHADOW_ROOM = 28;
 
 const s = StyleSheet.create({
+  who: { marginBottom: 6 },
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   body: { gap: 26 },
   // Lo spazio fra le sezioni lo dà `body` (gap), non il margine di ClaySection.

@@ -1835,6 +1835,70 @@ export type RoadLesson = {
   roadEndsAt?: string;
   /** R4 Road Exam: l'esame intero (in esame `student` è null). */
   exam?: { appointmentIds: Uuid[]; studentCount: number; place: string | null; examiners: string[] } | null;
+  /** REG-801: l'uscita di gruppo (in gruppo `student` è null). */
+  group?: RoadGroupInfo | null;
+};
+
+// ─── REG-801 Road per le guide di gruppo ────────────────────────────────────
+
+/** "road" = mappa e GPS; "yard" = piazzale (moto in Birilli), senza mappa. */
+export type RoadSurface = 'road' | 'yard';
+
+export type RoadGroupInfo = {
+  groupLessonId: Uuid;
+  kind: 'standard' | 'moto';
+  motoLessonType: 'birilli' | 'strada' | null;
+  surface: RoadSurface;
+  capacity: number;
+  participantCount: number;
+};
+
+export type RoadGroupVehicle = { id: Uuid; name: string; plate: string | null; licenseCategory?: string; color?: string | null };
+
+/** Un posto della guida di gruppo (prima di partire). */
+export type RoadGroupSeat = {
+  appointmentId: Uuid;
+  studentId: Uuid;
+  name: string;
+  status: string;
+  vehicle: RoadGroupVehicle | null;
+};
+
+/** La guida di gruppo su cui si può entrare in Road adesso (`/road/state`). */
+export type RoadGroupLesson = RoadGroupInfo & {
+  startsAt: string;
+  endsAt: string;
+  instructor: { id: Uuid; name: string; color: string | null } | null;
+  vehicle: RoadGroupVehicle | null;
+  followVehicle: { id: Uuid; name: string; plate: string | null } | null;
+  carColor: string | null;
+  seats: RoadGroupSeat[];
+  /** Gruppo moto senza tipo: prima di partire si chiede «Strada» o «Piazzale». */
+  needsSurface: boolean;
+  /** Road già avviata (da te o da un collega): si riprende quella. */
+  session: { id: Uuid; startedBy: string | null } | null;
+};
+
+export type RoadGroupAttendance = 'present' | 'absent' | 'left';
+
+export type RoadParticipant = {
+  appointmentId: Uuid;
+  studentId: Uuid;
+  name: string;
+  attendance: RoadGroupAttendance;
+  joinedAt: string | null;
+  leftAt: string | null;
+  vehicle: RoadGroupVehicle | null;
+  evaluation?: RoadEvaluationSummary | null;
+};
+
+/** «Chi guida adesso» (gruppi auto): un turno alla guida. */
+export type RoadTurn = { id: Uuid; studentId: Uuid; startedAt: string; endedAt: string | null };
+
+export type RoadGroupStartInput = {
+  groupLessonId: Uuid;
+  absentAppointmentIds?: Uuid[];
+  surface?: RoadSurface;
 };
 
 export type RoadSessionStatus = 'active' | 'completed' | 'abandoned';
@@ -1860,8 +1924,11 @@ export type RoadSession = {
   plan?: RoadStoredPlan | null;
   /** REG-648: a fine guida, le tappe raggiunte. */
   planReached?: { reached: string[]; total: number } | null;
-  /** R4: "exam" = Road Exam (solo tracciato); assente (server vecchi) = guida. */
-  mode?: 'lesson' | 'exam';
+  /** R4: "exam" = Road Exam (solo tracciato); "group" = guida di gruppo (REG-801); assente = guida. */
+  mode?: 'lesson' | 'exam' | 'group';
+  /** REG-801: dove si svolge l'uscita di gruppo (assente = strada). */
+  surface?: RoadSurface;
+  groupLessonId?: Uuid | null;
   /** R4: esaminatori dell'esame registrato. */
   examiners?: string[];
 };
@@ -1992,6 +2059,8 @@ export type UpdateRoadMarkerInput = {
   note?: string | null;
   /** R7: zona = tratto di 50 | 100 | 200 m; null = torna punto. */
   extentM?: number | null;
+  /** REG-801: nei gruppi, l'allievo a cui va la segnalazione. */
+  studentId?: Uuid;
 };
 
 /** R7 (Tiziano 10/11/2026): la «zona» è un tratto della strada percorsa, lungo così (metri). */
@@ -2014,12 +2083,16 @@ export type RoadMarker = {
   extentM?: number | null;
   /** R7: il tratto [lat, lng][] calcolato dal server a guida finita (null = non ancora / punto). */
   extent?: Array<[number, number]> | null;
+  /** REG-801: nei gruppi, l'allievo della segnalazione. */
+  studentId?: Uuid | null;
   recordedAt: string;
 };
 
 export type RoadCatalog = {
   base: Array<{ key: string; label: string }>;
   custom: Array<{ id: string; label: string }>;
+  /** REG-801: gli esercizi del piazzale (`yard:<key>`); assente coi server vecchi. */
+  yard?: Array<{ key: string; label: string }>;
 };
 
 export type RoadState = {
@@ -2030,6 +2103,8 @@ export type RoadState = {
   catalog: RoadCatalog;
   activeSession: RoadSessionWithLesson | null;
   eligibleLesson: RoadLesson | null;
+  /** REG-801: la guida di gruppo di adesso (assente coi server vecchi). */
+  eligibleGroupLesson?: RoadGroupLesson | null;
 };
 
 export type RoadStartResult = RoadSessionWithLesson & { resumed: boolean };
@@ -2136,6 +2211,12 @@ export type RoadDetail = RoadSessionWithLesson & {
   evaluation?: RoadEvaluationSummary | null;
   /** REG-677: i ripassi sui punti critici fatti in questa guida. */
   hotspotChecks?: RoadHotspotCheck[];
+  /** REG-801: gruppo, una riga per allievo (presenze, moto, pagellino). */
+  participants?: RoadParticipant[];
+  /** REG-801: gruppo auto, i turni alla guida. */
+  turns?: RoadTurn[];
+  /** REG-801: resoconto di un allievo, i suoi tratti separati ([lat, lng, tMs]). */
+  segments?: Array<Array<[number, number, number]>>;
 };
 
 /** REG-665: l'auto è rimasta ferma qui per `minutes` minuti (≥ 5). */
@@ -2244,12 +2325,15 @@ export type AddRoadMarkerInput = {
   kind: string;
   label?: string | null;
   note?: string | null;
-  lat: number;
-  lng: number;
+  /** REG-801: in piazzale la posizione non serve (la mette il server). */
+  lat?: number;
+  lng?: number;
   street?: string | null;
   sentiment?: 'good' | 'bad' | null;
   /** R7: zona = tratto di 50 | 100 | 200 m; assente = punto. */
   extentM?: number | null;
+  /** REG-801: nei gruppi, l'allievo a cui va la segnalazione (obbligatorio). */
+  studentId?: Uuid;
   recordedAt?: string;
 };
 
@@ -2260,4 +2344,14 @@ export type RoadErrorCode =
   | 'NOT_FOUND'
   | 'NOT_ELIGIBLE'
   | 'TOO_EARLY'
-  | 'SESSION_CLOSED';
+  | 'SESSION_CLOSED'
+  // REG-801 gruppi
+  | 'SURFACE_REQUIRED'
+  | 'GROUP_STARTED'
+  | 'STUDENT_REQUIRED'
+  | 'NOT_PRESENT'
+  | 'HAS_MARKERS'
+  | 'LAST_PARTICIPANT'
+  | 'NOT_GROUP'
+  | 'GROUP_MODE'
+  | 'INVALID';

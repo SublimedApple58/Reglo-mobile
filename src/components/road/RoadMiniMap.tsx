@@ -52,6 +52,10 @@ const FLY_MS = 300;
  * Firma dei dati disegnati: cambia solo se cambia davvero qualcosa sulla mappa
  * (punti del percorso, segnalazioni e loro segno, soste).
  */
+/** REG-801: il percorso dell'uscita sotto i tratti dell'allievo. */
+const GHOST_INK = 'rgba(17,17,17,0.22)';
+const GHOST_INK_NIGHT = 'rgba(242,242,242,0.28)';
+
 function dataSignature(track: Array<[number, number, number]>, markers: RoadMarker[], stops?: RoadStop[]) {
   const first = track[0];
   const last = track[track.length - 1];
@@ -94,7 +98,13 @@ export function RoadRouteMap({
   onPressMarker,
   onPressMap,
   insets,
+  segments,
 }: {
+  /**
+   * REG-801: resoconto di un allievo in una guida di gruppo. `track` (tutta
+   * l'uscita) si disegna tenue e questi tratti (i suoi) pieni sopra.
+   */
+  segments?: Array<Array<[number, number, number]>>;
   track: Array<[number, number, number]>;
   markers: RoadMarker[];
   /** REG-665: soste ≥ 5 min (capsula «Sosta X min» se `labeled`). */
@@ -121,7 +131,8 @@ export function RoadRouteMap({
   // Ricca 7: nei fogli di Road di notte la mappa è scura. Cambia la firma:
   // la MapView si rimonta (niente cambia DENTRO la mappa, vedi sopra).
   const night = useSheetNight();
-  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}`;
+  const segSig = segments ? segments.map((g) => `${g.length}:${g[0]?.[2] ?? ''}`).join(',') : '-';
+  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}#${segSig}`;
   const frozen = useMemo(() => {
     const coords = track.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
     const all = [...coords, ...markers.map((m) => ({ latitude: m.lat, longitude: m.lng }))];
@@ -142,7 +153,8 @@ export function RoadRouteMap({
       .map((m) => m.extent ?? markerExtent(track, { lat: m.lat, lng: m.lng, recordedAtMs: Date.parse(m.recordedAt), extentM: m.extentM }))
       .filter((l): l is Array<[number, number]> => !!l && l.length >= 2)
       .map((l) => l.map(([latitude, longitude]) => ({ latitude, longitude })));
-    return { coords, all, markers, stops: stops ?? [], arrows, extents, initialRegion: regionFor(all) };
+    const segs = segments ? segments.map((g) => g.map(([latitude, longitude]) => ({ latitude, longitude }))) : null;
+    return { coords, all, markers, stops: stops ?? [], arrows, extents, segs, initialRegion: regionFor(all) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
@@ -314,7 +326,10 @@ export function RoadRouteMap({
         liteMode={Platform.OS === 'android' && !touchable}
         userInterfaceStyle={night ? 'dark' : 'light'}
       >
-        <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={ink} />
+        <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
+        {(frozen.segs ?? []).map((pts, i) => (
+          <RoadTrack key={`seg-${i}`} coordinates={pts} width={interactive ? 6 : 5} night={night} ink={ink} />
+        ))}
         {frozen.extents.map((pts, i) => (
           <React.Fragment key={`ext-${i}`}>
             <Polyline coordinates={pts} strokeColor="rgba(220,38,38,0.22)" strokeWidth={interactive ? 14 : 11} lineCap="round" lineJoin="round" zIndex={3} />

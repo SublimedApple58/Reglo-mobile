@@ -148,3 +148,7 @@ Nel roster `app/(tabs)/home/manage-group-lesson-participants.tsx` dei gruppi **m
 - **Titolare in modalità titolare** (`readOnly`): nei gruppi moto la card «Partecipanti» di `manage-group-lesson.tsx` diventa tappabile («scegli le moto») e apre il roster con `motoOnly: true` (`groupLessonParticipantsStore`): solo i chip moto — niente presenze, note, rimozioni, aggiunte, inviti.
 - **Tipi/API**: `GroupLessonParticipant.vehicleId` / `studentLicenseCategory` / `studentTransmission` (additivi); `regloApi.setGroupLessonParticipantMoto(groupLessonId, { appointmentId, vehicleId, swapWithAppointmentId })` → `POST /api/autoscuole/group-lessons/[id]/participant-moto`.
 - **`OptionsPickerSheet`** (condiviso) ha 3 campi opzionali nuovi, inerti per gli altri picker: `OptionItem.subtitleTone` (`success` | `accent`), `OptionItem.trailingInitials`, `OptionsPickerData.footnote`.
+
+## Reglo Road sulle guide di gruppo (REG-801, 29/11/2026, non rilasciato)
+
+La guida di gruppo di adesso si avvia in Road dall'invito o da «Entra in Road» nel foglio `manage-group-lesson` (quando è `roadStore.eligibleGroup`). Presenze: «Chi c'è?» prima di partire, poi «È qui» / «Ha finito» in guida (stati del posto come qui: `checked_in`, `no_show`, `completed`). Pagellino e nota restano sul posto di ogni allievo. Dettagli in [reglo-road.md](reglo-road.md) › «Road per le guide di gruppo».

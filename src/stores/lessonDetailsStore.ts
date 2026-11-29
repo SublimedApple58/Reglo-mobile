@@ -26,6 +26,14 @@ export type LessonDetailsData = {
     subtitle: string;
     /** Chip «Resti in Road: il percorso continua» (guida ancora in corso). */
     showStayChip: boolean;
+    /**
+     * REG-801: pagellino per allievo nelle guide di gruppo. In testa la riga dei
+     * volti; un tocco passa all'altro allievo senza chiudere il foglio (quello
+     * che si stava compilando si salva da solo).
+     */
+    people?: Array<{ studentId: string; name: string; sub?: string | null }>;
+    personId?: string;
+    onPickPerson?: (studentId: string) => void;
   };
 };
 

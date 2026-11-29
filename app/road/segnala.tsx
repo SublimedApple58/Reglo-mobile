@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FormSheet } from '../../src/components/SheetScaffold';
 import { useRouter } from 'expo-router';
@@ -11,6 +11,8 @@ import { recordRoadMarker } from '../../src/road/roadActions';
 import { CUSTOM_KIND_PREFIX, markerArt, shortMarkerLabel } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
 import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../../src/theme/night';
+import { GroupWhoRow } from '../../src/components/road/GroupParts';
+import { currentDriverId, defaultMarkTarget, firstNameOf, presentOf } from '../../src/road/group';
 
 type Item = { kind: string; label: string; short: string };
 
@@ -37,6 +39,22 @@ export default function SegnalaSheet() {
   const [note, setNote] = useState('');
   const [openedAt] = useState(() => new Date().toISOString());
 
+  // REG-801: nei gruppi la segnalazione è di UN allievo. In testa i presenti:
+  // chi è alla guida è già scelto (auto), altrimenti l'ultimo scelto (moto).
+  const group = useRoadSelector((s) => s.session?.mode === 'group');
+  const participants = useRoadSelector((s) => s.participants);
+  const turns = useRoadSelector((s) => s.turns);
+  const lastTarget = useRoadSelector((s) => s.markTarget);
+  const present = useMemo(() => presentOf(participants), [participants]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const target = group
+    ? picked && present.some((p) => p.studentId === picked)
+      ? picked
+      : defaultMarkTarget({ participants, turns, last: lastTarget })
+    : null;
+  const driver = group ? currentDriverId(turns) : null;
+  const driverName = driver ? present.find((p) => p.studentId === driver)?.name ?? null : null;
+
   const base: Item[] = catalog.base.map((b) => ({ kind: b.key, label: b.label, short: shortMarkerLabel(b.key, b.label) }));
   const custom: Item[] = catalog.custom.map((c) => ({
     kind: `${CUSTOM_KIND_PREFIX}${c.id}`,
@@ -45,6 +63,11 @@ export default function SegnalaSheet() {
   }));
 
   const commit = (item: Item, withNote?: string | null) => {
+    if (group && !target) {
+      // Nessuno scelto (moto, prima segnalazione): prima l'allievo.
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     void recordRoadMarker({
@@ -53,6 +76,7 @@ export default function SegnalaSheet() {
       note: withNote ?? null,
       sentiment: sentimentMode,
       openedAt: Date.parse(openedAt),
+      ...(target ? { studentId: target } : {}),
     });
     router.back();
   };
@@ -111,6 +135,15 @@ export default function SegnalaSheet() {
       subtitle={[street, formatHm(openedAt)].filter(Boolean).join(' · ')}
       testID="road-segnala-sheet"
     >
+
+      {group ? (
+        <GroupWhoRow
+          people={present}
+          value={target}
+          onChange={setPicked}
+          hint={driverName ? `${firstNameOf(driverName)} è alla guida` : target ? null : 'Di chi è?'}
+        />
+      ) : null}
 
       <ClaySegmented
         options={[

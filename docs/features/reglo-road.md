@@ -669,3 +669,37 @@ L'allievo è in moto, l'istruttore lo segue nell'**auto al seguito** col telefon
 - **Invito** (`home/road-invite`): la moto 3D di `lessonArtSource` al posto dell'auto e una riga «Al seguito in <auto>» (o «Tu nell'auto al seguito» se l'auto al seguito non è prenotata).
 - **Birilli**: Road è pensata per le moto «Strada», ma una guida «Birilli» non blocca e il passaggio a Strada NON è obbligatorio (Tiziano 27/11). `beginRoadEntry` → `ensureMotoStrada` (`src/road/roadActions.ts`): Alert nativo «Questa guida è segnata come Birilli» / «Vuoi passarla a Strada?» con «Passa a Strada e avvia» (`PATCH /appointments/:id { motoLessonType: 'strada' }`, `updateAppointmentDetails`, endpoint già esistente, poi si parte), «Avvia come Birilli» (si parte, tipo invariato), «Annulla». Vale per invito, «Entra in Road» della guida e Road libero sulla guida in corso.
 - Anteprime approvate: `/tmp/hiro-anteprime/reg-753/`.
+
+## Road per le guide di gruppo — app istruttore (REG-801, 29/11/2026)
+
+Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni anteprime 29/11»). Anteprime approvate, prototipo e asset provvisori: `plans/road/reg-801/`. Contratto API: `reglo/docs/features/reglo-road.md` › «Road per le guide di gruppo». **Non ancora rilasciato** (branch `feat/reg-801-road-gruppo`, backend solo sul DB dev).
+
+**Cosa cambia per l'istruttore.** Una sola sessione Road per l'uscita di gruppo; segnalazioni, pagellino, nota e resoconto sono per allievo. Gruppo auto: «chi guida adesso» a turni (l'allievo dopo vede solo i suoi tratti). Gruppo moto su strada: mappa come REG-753. Gruppo moto in Birilli: «Piazzale», senza mappa né GPS.
+
+| Passo | Dove | Note |
+|---|---|---|
+| Invito «Entri in modalità Road?» | `home/road-group-invite` (riesportato in `today/`) | Lo apre `RoadController` quando `/road/state` ha `eligibleGroupLesson` e nessuna guida singola. Solo titolo, card della guida e due CTA: nessuna riga esplicativa. «Non ora» silenzia per `groupLessonId`. |
+| «Dove guidate oggi?» | `home/road-group-surface` | Solo gruppo moto senza tipo (`needsSurface`). La scelta parte con l'avvio (`surface`), il server salva il tipo sulla guida. |
+| «Chi c'è?» | `home/road-group-roster` | Tutti presenti di default, tocco = assente. CTA «Parti con N allievi». Chi è già `no_show` resta assente. |
+| Ingresso dall'agenda | `home/manage-group-lesson` | «Entra in Road» in testa alle CTA quando la guida è `roadStore.eligibleGroup`. |
+| Dal vivo, mappa | `app/road/index.tsx` | `GroupTopCard` in alto (apre «Il gruppo»); `LivePanel` di gruppo: gruppo auto = volto e nome di chi guida, «Alla guida · N min», tocco = «Chi guida adesso?»; gruppo moto = titolo del gruppo, tocco = «Il gruppo». Niente tasto Note (sta nel menu dell'allievo). Toast: «Segnato: Stop · Luca». |
+| «Chi guida adesso?» | `app/road/chi-guida.tsx` | `PUT …/driver` all'ora del tocco, poi chiude. «Nessuno alla guida» = cambio o sosta. |
+| «Il gruppo» | `app/road/gruppo.tsx` | «⋯» = foglio azioni di sistema (`src/road/groupMenu.ts`): Pagellino, Nota, Ha finito. Assente o uscito: «È qui». |
+| «Segnala» | `app/road/segnala.tsx` | In gruppo, in testa i volti dei presenti (`GroupWhoRow`): già scelto chi guida, altrimenti l'ultimo scelto (`defaultMarkTarget`). Senza allievo non segna. |
+| Dal vivo, piazzale | `src/components/road/YardLive.tsx` | `RoadScreen` sceglie fra mappa e piazzale da `session.surface`. Hero, «Piazzale» + «Fine HH:MM», minuti grandi, una card con gli allievi (moto 3D colorata, modello, conteggi). «Termina guida» bianca. Niente `startRoadTracking`. |
+| Foglio dell'allievo in piazzale | `app/road/piazzale-allievo.tsx` | Moto in testata, segno, 6 esercizi a 3 colonne (`yard:<chiave>`, senza posizione), Pagellino, Nota, «Ha finito». |
+| Riepilogo a persone | `src/components/road/GroupSummary.tsx` (da `app/road/riepilogo.tsx`) | Mappa e numeri dell'uscita (piazzale: hero, minuti, segnalazioni), una riga per allievo. Una sola CTA: `nextSummaryStep` («Ripassa con Luca» → il successivo → pagellini vuoti → «Fine»). |
+| Resoconto dell'allievo | `app/road/resoconto.tsx` | Calcolato dal riepilogo già sul telefono (`studentShare`): percorso dell'uscita tenue, i suoi tratti pieni (`RoadRouteMap` prop `segments`). |
+| Ripasso per allievo | `app/road/ripasso.tsx?studentId=` | Chip «Luca · 1 di 3» col volto; solo «Fine» in fondo (`roadStore.markReviewed`). In piazzale l'hero al posto della mappa. |
+| Pagellino per allievo | `manage-lesson-details` (variante `road` con `people`) | Riga dei volti in testa; un tocco ri-semina `lessonDetailsStore` (`openGroupPagellino`) e il contenuto si rimonta per `lesson.id`: quello che si stava compilando si salva da solo. |
+
+**Regole pure** in `src/road/group.ts` (test `tests/road/group.test.ts`, `npm run test:road`): testi (`namesLine`, `startLabel`, `rosterLine`, `driverLine`), bersaglio della segnalazione, `studentShare` (stesse regole del server), stato del pagellino, `nextSummaryStep`.
+
+**Stato** (`roadStore`): `eligibleGroup`, `participants`, `turns` (sempre come li manda il server: niente aggiornamento ottimistico), `markTarget`, `reviewed`; le segnalazioni portano `studentId`.
+
+**Asset provvisori, pronti da sostituire** (stessi nomi di file):
+- `assets/road/yard/yard-{slalom,otto,frenata}` definitive; `yard-equilibrio` e `yard-partenza` da rigenerare (sassi impilati; bandierine verde e rossa incrociate). Prompt in `plans/road/reg-801/icone/`.
+- Hero del piazzale: non ancora generato. `YARD_HERO_ART` in `src/road/markerArt.ts` è `null` e `YardHero` compone una scena con oggetti già approvati; con l'illustrazione basta salvarla in `assets/road/yard/` e mettere il `require`.
+- `assets/road/motos34/moto-34-<colore>`: moto di 3/4 ricolorate dalla rossa (7 tinte su 10; argento, azzurro e blu ripiegano). `moto34Art(colore, seme)`.
+
+**Limiti noti.** Presenze e cambio turno chiedono la rete (Alert se manca); segnalazioni, pagellino e note restano in coda offline come sempre. Il menu dell'allievo è il foglio azioni di sistema (un menu a comparsa richiederebbe un modulo nativo, quindi una build). Giro della prossima guida e avvisi dei punti critici non ci sono nei gruppi.

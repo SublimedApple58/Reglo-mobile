@@ -5,7 +5,10 @@ import NetInfo from '@react-native-community/netinfo';
 import { regloApi } from '../services/regloApi';
 import { RegloApiError } from '../services/apiClient';
 import type {
+  RoadDetail,
   RoadFreeStartInput,
+  RoadGroupAttendance,
+  RoadGroupStartInput,
   RoadHotspotOutcome,
   RoadLesson,
   RoadPlan,
@@ -193,13 +196,16 @@ async function hydrate(sessionId: string) {
   }
 }
 
+/** REG-801: piazzale (gruppo moto in Birilli) = niente mappa e niente GPS. */
+const isYard = (session: { surface?: string } | null | undefined) => session?.surface === 'yard';
+
 async function attachAndTrack(session: RoadSessionWithLesson) {
   if (roadQueue.sessionId !== session.id) fixHistory.clear();
   await roadQueue.attach(session.id, session.lastSeq ?? -1);
   roadStore.startSession(session);
   roadUploader.onSessionClosed(handleRemoteClose);
   roadUploader.start();
-  await startRoadTracking();
+  if (!isYard(session)) await startRoadTracking();
   void loadEvaluationEnabled(session.appointmentId);
 }
 
@@ -259,6 +265,78 @@ export async function enterRoad(appointmentId: string, plan?: RoadPlan | null): 
   }
   if (started.resumed) void hydrate(started.id);
   return true;
+}
+
+/**
+ * REG-801: avvia (o riprende) Road su una guida di gruppo. «Chi c'è?» arriva in
+ * `absentAppointmentIds`; in piazzale non si chiede la posizione né si accende
+ * il GPS. Presenze e turni sono quelli della risposta del server.
+ */
+export async function enterRoadGroup(input: RoadGroupStartInput, surface: 'road' | 'yard'): Promise<boolean> {
+  if (surface !== 'yard' && !(await ensureRoadLocationPermission())) return false;
+  let started;
+  try {
+    started = await regloApi.startRoadGroup(input);
+  } catch (err) {
+    Alert.alert('Road non disponibile', messageOf(err, 'Non è stato possibile avviare Road sulla guida di gruppo. Riprova.'));
+    return false;
+  }
+  if (started.status !== 'active') {
+    Alert.alert('Guida già chiusa', 'Questa guida di gruppo è già stata chiusa in Road.');
+    return false;
+  }
+  try {
+    await attachAndTrack(started);
+  } catch (err) {
+    Alert.alert('GPS non disponibile', messageOf(err, 'Non è stato possibile accendere il GPS.'));
+    roadStore.reset();
+    return false;
+  }
+  roadStore.setGroupRoster(started.id, started.participants, started.turns);
+  if (started.resumed) roadStore.hydrateFromDetail(started);
+  return true;
+}
+
+/** Presenze e turni dal server (un collega può averli cambiati), senza toccare percorso e segnalazioni. */
+async function refreshGroupRoster(sessionId: string) {
+  try {
+    applyGroupDetail(await regloApi.getRoadSession(sessionId));
+  } catch {
+    // restano quelli di prima
+  }
+}
+
+function applyGroupDetail(detail: RoadDetail) {
+  roadStore.setGroupRoster(detail.id, detail.participants, detail.turns);
+}
+
+/**
+ * REG-801: presenze in guida. «È qui» (present), assente, «Ha finito» (left).
+ * Niente aggiornamento ottimistico: la lista cambia con la risposta del server.
+ */
+export async function setRoadGroupParticipant(appointmentId: string, state: RoadGroupAttendance): Promise<boolean> {
+  const { session } = roadStore.get();
+  if (!session) return false;
+  try {
+    applyGroupDetail(await regloApi.setRoadGroupParticipant(session.id, { appointmentId, state, at: new Date().toISOString() }));
+    return true;
+  } catch (err) {
+    Alert.alert('Presenza non aggiornata', messageOf(err, 'Riprova tra poco.'), undefined, roadAlertStyle());
+    return false;
+  }
+}
+
+/** REG-801: «Chi guida adesso?» (null = nessuno alla guida). L'ora è quella del tocco. */
+export async function setRoadGroupDriver(studentId: string | null): Promise<boolean> {
+  const { session } = roadStore.get();
+  if (!session) return false;
+  try {
+    applyGroupDetail(await regloApi.setRoadGroupDriver(session.id, { studentId, at: new Date().toISOString() }));
+    return true;
+  } catch (err) {
+    Alert.alert('Cambio non segnato', messageOf(err, 'Riprova tra poco.'), undefined, roadAlertStyle());
+    return false;
+  }
 }
 
 /**
@@ -419,6 +497,15 @@ export async function undoRoadFree(): Promise<boolean> {
 export async function resumeRoad(session: RoadSessionWithLesson): Promise<void> {
   const current = roadStore.get();
   const sameActive = current.session?.id === session.id && current.phase !== 'idle';
+  // REG-801: in piazzale il GPS non c'è; presenze e turni si rileggono dal server.
+  if (session.mode === 'group' && sameActive) void refreshGroupRoster(session.id);
+  if (isYard(session)) {
+    if (!sameActive) {
+      await attachAndTrack(session).catch(() => undefined);
+      void hydrate(session.id);
+    }
+    return;
+  }
   if (sameActive && (await isRoadTrackingActive())) {
     // il pagellino può essere stato acceso/spento dal titolare nel frattempo
     void loadEvaluationEnabled(session.appointmentId);
@@ -476,9 +563,39 @@ export async function recordRoadMarker(input: {
   note?: string | null;
   sentiment: 'good' | 'bad';
   openedAt?: number;
+  /** REG-801: nei gruppi, l'allievo a cui va (obbligatorio). */
+  studentId?: string;
 }) {
   const { session } = roadStore.get();
   if (!session) return null;
+  if (session.mode === 'group' && !input.studentId) return null;
+  if (input.studentId) roadStore.setMarkTarget(input.studentId);
+  // REG-801: in piazzale non c'è posizione (la mette il server: il luogo della guida).
+  if (isYard(session)) {
+    const clientId = makeClientId();
+    const recordedAt = new Date().toISOString();
+    const note = input.note?.trim() ? input.note.trim().slice(0, 500) : null;
+    await roadQueue.pushMarkerOp({
+      op: 'add',
+      sessionId: session.id,
+      input: { clientId, kind: input.kind, label: input.label, note, sentiment: input.sentiment, studentId: input.studentId, recordedAt },
+    });
+    roadStore.addMarker({
+      clientId,
+      kind: input.kind,
+      label: input.label,
+      note,
+      lat: 0,
+      lng: 0,
+      street: null,
+      sentiment: input.sentiment,
+      recordedAt,
+      studentId: input.studentId ?? null,
+    });
+    if (input.sentiment === 'good') roadStore.setSentimentMode('bad');
+    void roadUploader.flush(true);
+    return clientId;
+  }
   const pos = await currentPosition();
   if (!pos) {
     Alert.alert('Posizione non trovata', 'Aspetta qualche secondo che il GPS trovi la posizione e riprova.', undefined, roadAlertStyle());
@@ -509,6 +626,7 @@ export async function recordRoadMarker(input: {
       street,
       sentiment: input.sentiment,
       recordedAt: place.recordedAt,
+      ...(input.studentId ? { studentId: input.studentId } : {}),
     },
   });
   roadStore.addMarker({
@@ -524,6 +642,7 @@ export async function recordRoadMarker(input: {
     alt,
     retroSec,
     placed: useBack ? 'retro' : 'here',
+    studentId: input.studentId ?? null,
   });
   // REG-696: «Fatto bene» vale per una segnalazione sola, poi si torna a «da migliorare».
   if (input.sentiment === 'good') roadStore.setSentimentMode('bad');
@@ -685,7 +804,7 @@ export async function endRoad(): Promise<boolean> {
   const net = await NetInfo.fetch().catch(() => null);
   const online = net?.isConnected !== false && net?.isInternetReachable !== false;
   if (online) {
-    await roadUploader.refreshStreet(true);
+    if (!isYard(session)) await roadUploader.refreshStreet(true);
     await roadUploader.flush(true);
   }
   await stopRoadTracking();
@@ -705,7 +824,7 @@ export async function endRoad(): Promise<boolean> {
     }
     roadStore.setPhase('active');
     try {
-      await startRoadTracking();
+      if (!isYard(session)) await startRoadTracking();
     } catch {
       // resta spento: si riprova a terminare
     }
@@ -795,7 +914,9 @@ function handleRemoteClose() {
   Alert.alert(
     'Guida chiusa',
     session
-      ? `La guida con ${lessonStudentName(session.lesson)} è stata chiusa e il GPS si è spento.`
+      ? session.mode === 'group'
+        ? 'La guida di gruppo è stata chiusa.'
+        : `La guida con ${lessonStudentName(session.lesson)} è stata chiusa e il GPS si è spento.`
       : 'La guida è stata chiusa e il GPS si è spento.',
   );
 }

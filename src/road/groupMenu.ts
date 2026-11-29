@@ -1,0 +1,63 @@
+import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import type { Router } from 'expo-router';
+import type { RoadParticipant } from '../types/regloApi';
+import { roadStore } from './roadStore';
+import { roadNightNow, roadAlertStyle } from './night';
+import { openGroupPagellino, participantLesson } from './pagellino';
+import { openRoadNotes } from './roadNotes';
+import { setRoadGroupParticipant } from './roadActions';
+import { firstNameOf } from './group';
+
+/**
+ * REG-801 — le azioni sull'allievo in guida («⋯» in «Il gruppo»): Pagellino,
+ * Nota, Ha finito. Menu di sistema (foglio azioni nativo su iOS, Alert su
+ * Android): nessun componente disegnato a mano.
+ */
+
+/** Pagellino dell'allievo (stesso foglio, coi volti del gruppo in testa). */
+export function openParticipantPagellino(router: Router, p: RoadParticipant, live: boolean, onSaved?: () => void) {
+  openGroupPagellino(router, p.studentId, { showStayChip: live, onSaved });
+}
+
+/** Nota sulla guida dell'allievo (sul suo posto: la vede solo lui). */
+export function openParticipantNotes(router: Router, p: RoadParticipant) {
+  const st = roadStore.get();
+  const lesson = st.summary?.lesson ?? st.session?.lesson;
+  if (!lesson) return;
+  void openRoadNotes(router, participantLesson(lesson, p));
+}
+
+/** «Ha finito»: conferma, poi il server chiude il suo resoconto a quell'ora. */
+export function confirmParticipantLeft(p: RoadParticipant, onDone?: (ok: boolean) => void) {
+  const first = firstNameOf(p.name);
+  Alert.alert(
+    `${first} ha finito?`,
+    'Il suo resoconto si chiude adesso. La guida continua per gli altri.',
+    [
+      { text: 'Annulla', style: 'cancel' },
+      { text: 'Ha finito', onPress: () => void setRoadGroupParticipant(p.appointmentId, 'left').then((ok) => onDone?.(ok)) },
+    ],
+    roadAlertStyle(),
+  );
+}
+
+export function openParticipantMenu(router: Router, p: RoadParticipant, opts: { pagellino: boolean }) {
+  const items: Array<{ label: string; run: () => void }> = [
+    ...(opts.pagellino ? [{ label: 'Pagellino', run: () => openParticipantPagellino(router, p, true) }] : []),
+    { label: 'Nota', run: () => openParticipantNotes(router, p) },
+    { label: 'Ha finito', run: () => confirmParticipantLeft(p) },
+  ];
+  if (Platform.OS === 'ios') {
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: p.name,
+        options: [...items.map((i) => i.label), 'Annulla'],
+        cancelButtonIndex: items.length,
+        userInterfaceStyle: roadNightNow() ? 'dark' : 'light',
+      },
+      (i) => items[i]?.run(),
+    );
+    return;
+  }
+  Alert.alert(p.name, undefined, [...items.map((i) => ({ text: i.label, onPress: i.run })), { text: 'Annulla', style: 'cancel' as const }]);
+}

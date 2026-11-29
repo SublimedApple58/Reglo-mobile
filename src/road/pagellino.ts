@@ -2,9 +2,10 @@ import { Alert } from 'react-native';
 import type { Router } from 'expo-router';
 import { lessonDetailsStore } from '../stores/lessonDetailsStore';
 import { regloApi } from '../services/regloApi';
-import type { AutoscuolaAppointmentWithRelations, RoadLesson } from '../types/regloApi';
+import type { AutoscuolaAppointmentWithRelations, RoadLesson, RoadParticipant } from '../types/regloApi';
 import { dayLabel, formatRange } from './format';
-import { lessonStudentName } from './roadStore';
+import { lessonStudentName, roadStore } from './roadStore';
+import { pagellinoShort } from './group';
 import { roadAlertStyle } from './night';
 import { isOfflineError, queueLessonPatch } from './offlineLesson';
 
@@ -19,7 +20,9 @@ export function openRoadPagellino(
   lesson: RoadLesson,
   opts: { showStayChip: boolean; onSaved?: () => void },
   /** Fuori da Road (tab Road) il foglio vive nello stack della tab. */
-  route: '/road/pagellino' | '/(tabs)/drive/pagellino' = '/road/pagellino',
+  route: '/road/pagellino' | '/(tabs)/drive/pagellino' | null = '/road/pagellino',
+  /** REG-801: riga dei volti del gruppo (pagellino per allievo). */
+  group?: { people: Array<{ studentId: string; name: string; sub?: string | null }>; personId: string; onPick: (studentId: string) => void; subtitle: string },
 ) {
   // Il foglio legge id/tipo/stato; tipo/note/esito sono nascosti in Road.
   const appt = {
@@ -40,8 +43,9 @@ export function openRoadPagellino(
     lesson: appt,
     isDetailsEditable: true,
     road: {
-      subtitle: `${lessonStudentName(lesson)} · ${day} ${formatRange(lesson.startsAt, lesson.endsAt)}`,
+      subtitle: group ? group.subtitle : `${lessonStudentName(lesson)} · ${day} ${formatRange(lesson.startsAt, lesson.endsAt)}`,
       showStayChip: opts.showStayChip,
+      ...(group ? { people: group.people, personId: group.personId, onPickPerson: group.onPick } : {}),
     },
     onEvaluationAutosaved: opts.onSaved,
     onSaveDetails: async ({ evaluations }) => {
@@ -61,5 +65,42 @@ export function openRoadPagellino(
       }
     },
   });
-  router.push(route);
+  // `null` = il foglio è già aperto (REG-801: si è solo cambiato allievo).
+  if (route) router.push(route);
+}
+
+/** REG-801: la guida di gruppo vista dal posto di UN allievo (pagellino, note). */
+export function participantLesson(lesson: RoadLesson, p: RoadParticipant): RoadLesson {
+  return {
+    ...lesson,
+    appointmentId: p.appointmentId,
+    student: { id: p.studentId, name: p.name },
+    vehicle: p.vehicle ?? lesson.vehicle,
+    group: null,
+  };
+}
+
+/**
+ * REG-801 — pagellino per allievo: lo stesso foglio, con i volti del gruppo in
+ * testa. Presenze e stato dei pagellini si leggono dallo store al momento
+ * (riepilogo se la guida è finita, altrimenti la guida in corso).
+ */
+export function openGroupPagellino(
+  router: Router,
+  studentId: string,
+  opts: { showStayChip: boolean; onSaved?: () => void },
+  push = true,
+) {
+  const st = roadStore.get();
+  const lesson = st.summary?.lesson ?? st.session?.lesson;
+  const participants = (st.summary?.participants ?? st.participants).filter((p) => p.attendance !== 'absent');
+  const me = participants.find((p) => p.studentId === studentId);
+  if (!lesson || !me) return;
+  // Il pagellino dell'allievo letto dal server serve anche senza rete (REG-714).
+  openRoadPagellino(router, participantLesson(lesson, me), opts, push ? '/road/pagellino' : null, {
+    people: participants.map((p) => ({ studentId: p.studentId, name: p.name, sub: pagellinoShort(p.evaluation) })),
+    personId: studentId,
+    onPick: (id) => openGroupPagellino(router, id, opts, false),
+    subtitle: `${lessonStudentName(lesson)} · ${dayLabel(lesson.startsAt)}`,
+  });
 }

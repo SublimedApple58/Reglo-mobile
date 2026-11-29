@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated from 'react-native-reanimated';
@@ -9,10 +9,12 @@ import * as Haptics from 'expo-haptics';
 import { RoadRouteMap, roadMarkerKey } from '../../src/components/road/RoadMiniMap';
 import { SentimentBadge, sentimentColor } from '../../src/components/road/RoadSentiment';
 import { ExpandableText } from '../../src/components/road/ExpandableText';
-import { ClayButton, ClayIconButton } from '../../src/components/clay';
+import { Avatar, ClayButton, ClayIconButton } from '../../src/components/clay';
+import { YardHero } from '../../src/components/road/GroupParts';
+import { firstNameOf, studentShare } from '../../src/road/group';
 import { CLAY, CLAY_SHADOW } from '../../src/theme';
 import { CTA_HEIGHT } from '../../src/theme/spacing';
-import { useRoadSelector } from '../../src/road/roadStore';
+import { roadStore, useRoadSelector } from '../../src/road/roadStore';
 import { openRoadMarkerSheet } from '../../src/road/markerEdit';
 import { markerArt } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
@@ -39,11 +41,27 @@ export default function RipassoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const summary = useRoadSelector((s) => s.summary);
-  const evaluationOn = useRoadSelector((s) => s.evaluationEnabled);
+  const evaluationOnStore = useRoadSelector((s) => s.evaluationEnabled);
+  // REG-801: nelle guide di gruppo il ripasso è di UN allievo alla volta (le sue
+  // segnalazioni; sulla mappa l'uscita tenue e i suoi tratti pieni). In piazzale
+  // non c'è mappa. In fondo solo «Fine»: il prossimo passo lo dice il riepilogo.
+  const { studentId } = useLocalSearchParams<{ studentId?: string }>();
+  const person = studentId ? summary?.participants?.find((p) => p.studentId === studentId) ?? null : null;
+  const yard = summary?.surface === 'yard';
+  const evaluationOn = evaluationOnStore && !person;
+  const allMarkers = summary?.markers;
+  const markers = useMemo(
+    () => (studentId ? (allMarkers ?? []).filter((m) => m.studentId === studentId) : allMarkers),
+    [allMarkers, studentId],
+  );
+  const segments = useMemo(
+    () => (summary && person && !yard ? studentShare(summary, person).segments : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [summary?.id, summary?.track, summary?.turns, person?.studentId, yard],
+  );
 
   // L'ordine si fissa all'apertura (per clientId): correggere non fa saltare le schede.
-  const [order] = useState(() => (summary ? ripassoOrder(summary.markers) : []));
-  const markers = summary?.markers;
+  const [order] = useState(() => (markers ? ripassoOrder(markers) : []));
   const byKey = useMemo(() => new Map((markers ?? []).map((m) => [roadMarkerKey(m), m])), [markers]);
   const steps = useMemo(() => order.filter((k) => byKey.has(k)), [order, byKey]);
 
@@ -82,24 +100,35 @@ export default function RipassoScreen() {
     ripassoHandoff.requestPagellino();
     router.back();
   };
+  const done = () => {
+    if (person) roadStore.markReviewed(person.studentId);
+    router.back();
+  };
 
   return (
     <View style={s.root} testID="road-ripasso">
-      <RoadRouteMap
-        track={summary.track}
-        markers={summary.markers}
-        stops={summary.stops}
-        interactive
-        selectedId={roadMarkerKey(current)}
-        onPressMarker={onPin}
-        insets={mapInsets}
-        style={StyleSheet.absoluteFill}
-        edgePadding={40}
-      />
+      {yard ? (
+        <YardHero height={246} style={{ marginTop: insets.top + 52 }} />
+      ) : (
+        <RoadRouteMap
+          track={summary.track}
+          segments={segments}
+          markers={markers ?? summary.markers}
+          stops={person ? undefined : summary.stops}
+          interactive
+          selectedId={roadMarkerKey(current)}
+          onPressMarker={onPin}
+          insets={mapInsets}
+          style={StyleSheet.absoluteFill}
+          edgePadding={40}
+        />
+      )}
 
       <View style={[s.bar, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={[s.chip, CLAY_SHADOW.raiseSm]}>
+        <View style={[s.chip, person && s.chipWho, CLAY_SHADOW.raiseSm]}>
+          {person ? <Avatar userId={person.studentId} name={person.name} size={26} /> : null}
           <Text style={s.chipTx} testID="road-ripasso-count">
+            {person ? `${firstNameOf(person.name)} · ` : ''}
             {i + 1} di {steps.length}
           </Text>
         </View>
@@ -118,9 +147,9 @@ export default function RipassoScreen() {
           {last ? (
             <>
               <ClayButton
-                variant="secondary"
+                variant={person ? 'primary' : 'secondary'}
                 title="Fine"
-                onPress={() => router.back()}
+                onPress={done}
                 style={evaluationOn ? s.done : s.flex}
                 testID="road-ripasso-done"
               />
@@ -197,6 +226,7 @@ const s = StyleSheet.create({
   },
   // Come la mappa a tutto schermo del percorso: capsula bianca in rilievo.
   chip: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: CLAY.surface },
+  chipWho: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 7 },
   chipTx: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
   card: {
     position: 'absolute',

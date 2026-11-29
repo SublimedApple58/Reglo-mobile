@@ -34,6 +34,9 @@ export default function TodayLayout() {
       <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
       <Stack.Screen name="road-invite" options={FORM_SHEET} />
       <Stack.Screen name="road-privacy" options={FORM_SHEET} />
+      <Stack.Screen name="road-group-invite" options={FORM_SHEET} />
+      <Stack.Screen name="road-group-surface" options={FORM_SHEET} />
+      <Stack.Screen name="road-group-roster" options={FORM_SHEET} />
       <Stack.Screen name="giro" options={FORM_SHEET} />
     </Stack>
   );
