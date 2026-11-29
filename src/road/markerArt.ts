@@ -136,10 +136,10 @@ export function moto34Art(color?: string | null, seed?: string | null): ImageSou
 export const CUSTOM_KIND_PREFIX = 'custom:';
 
 /**
- * REG-801 — esercizi del piazzale (`yard:<chiave>`). Slalom, otto e frenata sono
- * definitive; equilibrio e partenza sono PROVVISORIE (da rigenerare: sassi
- * impilati, bandierine verde e rossa incrociate — prompt in
- * `plans/road/reg-801/icone/`). Stessi nomi di file: basta sostituirli.
+ * REG-801 — esercizi del piazzale (`yard:<chiave>`): slalom, otto, frenata,
+ * equilibrio (sassi impilati), partenza e arresto (bandierine verde e rossa).
+ * Prompt in `plans/road/reg-801/icone/`; le stesse immagini sul web in
+ * `reglo/public/images/road/yard-*.png`.
  */
 const YARD_ART: Record<string, ImageSourcePropType> = {
   'yard:slalom': require('../../assets/road/yard/yard-slalom.png'),
@@ -152,12 +152,12 @@ const YARD_ART: Record<string, ImageSourcePropType> = {
 /** Il cono dello slalom: simbolo del piazzale («Dove guidate oggi?»). */
 export const YARD_SYMBOL = YARD_ART['yard:slalom'];
 /**
- * Hero del piazzale (illustrazione clay con birilli e moto). `null` finché non
- * è generata: allora lo compone `YardHero` con oggetti già approvati. Quando
- * arriva: salvarla in `assets/road/yard/piazzale-hero.png` (+@2x/@3x) e mettere
- * qui il `require`.
+ * Hero del piazzale: illustrazione clay con birilli e moto (Gemini, 29/11/2026,
+ * prompt in `plans/road/reg-801/icone/prompt-hero.txt`), scontornata: sta bene
+ * su bianco e sul nero della notte. 390×260 pt. Se un giorno manca (`null`),
+ * `YardHero` ripiega su una scena composta con oggetti già approvati.
  */
-export const YARD_HERO_ART: ImageSourcePropType | null = null;
+export const YARD_HERO_ART: ImageSourcePropType | null = require('../../assets/road/yard/piazzale-hero.png');
 
 export function markerArt(kind: string): ImageSourcePropType {
   return ART[kind] ?? YARD_ART[kind] ?? CUSTOM_ART;

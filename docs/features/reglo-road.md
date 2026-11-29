@@ -697,9 +697,9 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 
 **Stato** (`roadStore`): `eligibleGroup`, `participants`, `turns` (sempre come li manda il server: niente aggiornamento ottimistico), `markTarget`, `reviewed`; le segnalazioni portano `studentId`.
 
-**Asset provvisori, pronti da sostituire** (stessi nomi di file):
-- `assets/road/yard/yard-{slalom,otto,frenata}` definitive; `yard-equilibrio` e `yard-partenza` da rigenerare (sassi impilati; bandierine verde e rossa incrociate). Prompt in `plans/road/reg-801/icone/`.
-- Hero del piazzale: non ancora generato. `YARD_HERO_ART` in `src/road/markerArt.ts` è `null` e `YardHero` compone una scena con oggetti già approvati; con l'illustrazione basta salvarla in `assets/road/yard/` e mettere il `require`.
-- `assets/road/motos34/moto-34-<colore>`: moto di 3/4 ricolorate dalla rossa (7 tinte su 10; argento, azzurro e blu ripiegano). `moto34Art(colore, seme)`.
+**Asset** (Gemini, metodo §0.9; prompt e originali in `plans/road/reg-801/icone/`):
+- `assets/road/yard/yard-{slalom,otto,frenata,equilibrio,partenza}`: gli esercizi (equilibrio = sassi impilati, partenza e arresto = bandierine verde e rossa, generate il 29/11 sera). Le stesse sul web in `reglo/public/images/road/yard-*.png`.
+- `assets/road/yard/piazzale-hero` (390×260 pt, scontornato: va su bianco e sul nero della notte) = `YARD_HERO_ART`; `YardHero` lo mostra nel Piazzale, nel riepilogo e nel foglio dell'allievo. La scena composta a mano resta solo come ripiego se l'immagine manca.
+- `assets/road/motos34/moto-34-<colore>`: moto di 3/4 ricolorate dalla rossa (7 tinte su 10; argento, azzurro e blu ripiegano): ANCORA PROVVISORIE. `moto34Art(colore, seme)`.
 
 **Limiti noti.** Presenze e cambio turno chiedono la rete (Alert se manca); segnalazioni, pagellino e note restano in coda offline come sempre. Il menu dell'allievo è il foglio azioni di sistema (un menu a comparsa richiederebbe un modulo nativo, quindi una build). Giro della prossima guida e avvisi dei punti critici non ci sono nei gruppi.
