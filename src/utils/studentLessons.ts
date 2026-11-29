@@ -1,3 +1,4 @@
+import { isMotoLicenseCategory } from './license';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { TONE } from '../components/ledger/LedgerUI';
 import { CLAY } from '../theme/clay';
@@ -99,7 +100,10 @@ const TYPE_LABELS: Record<string, string> = {
 
 /** Tipo della guida in una parola: «Urbano», «Guida di gruppo», «Guida». */
 export const lessonTypeWord = (l: AutoscuolaAppointmentWithRelations) => {
-  if (l.groupLessonId || norm(l.type) === 'group_lesson') return 'Guida di gruppo';
+  // REG-801: il gruppo moto si chiama col suo nome (lo dice la patente del veicolo del posto).
+  if (l.groupLessonId || norm(l.type) === 'group_lesson') {
+    return isMotoLicenseCategory(l.vehicle?.licenseCategory) ? 'Guida di gruppo moto' : 'Guida di gruppo';
+  }
   const first = (l.types?.length ? l.types : l.type ? [l.type] : []).map(norm).find((t) => TYPE_LABELS[t]);
   return first ? TYPE_LABELS[first] : 'Guida';
 };

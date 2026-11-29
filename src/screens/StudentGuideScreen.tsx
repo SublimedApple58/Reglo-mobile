@@ -1,3 +1,5 @@
+import { isMotoLicenseCategory } from '../utils/license';
+import { lessonArtSource } from '../utils/lessonArt';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
@@ -339,7 +341,12 @@ const DoneRow = memo(function DoneRow({
         {road && road.track.length > 1 ? (
           <RouteThumb track={road.track} segments={road.mode === 'group' ? road.segments : undefined} />
         ) : waitingRoad ? null : (
-          <Icon3D source={car34Art(lesson.vehicle?.color)} size={32} width={40} />
+          // REG-801: una guida in moto ha la moto 3D, non l'auto.
+          isMotoLicenseCategory(lesson.vehicle?.licenseCategory) ? (
+            <Icon3D source={lessonArtSource(lesson.vehicle?.licenseCategory)} size={36} width={40} />
+          ) : (
+            <Icon3D source={car34Art(lesson.vehicle?.color)} size={32} width={40} />
+          )
         )}
       </View>
       <View style={[s.doneBody, !first && s.divider]}>
