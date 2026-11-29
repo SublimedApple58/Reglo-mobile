@@ -236,9 +236,24 @@ const THUMB = 48;
 const THUMB_PAD = 9;
 
 /** La traccia della guida dentro la tessera: proiezione piana, punti ridotti, nessuna mappa. */
-const routePath = (track: RoadDetail['track']) => {
+const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments']) => {
   const step = Math.max(1, Math.floor(track.length / 80));
-  const pts = track.filter((_, i) => i % step === 0 || i === track.length - 1);
+  // REG-801: guida di gruppo = i tratti dell'allievo, staccati (ogni tratto riparte con «M»).
+  const breaks = new Set<number>();
+  let n = 0;
+  for (const g of segments ?? []) {
+    breaks.add(n);
+    n += g.length;
+  }
+  const keep = track.map((_, i) => i % step === 0 || i === track.length - 1 || breaks.has(i) || breaks.has(i + 1));
+  const starts: number[] = [];
+  let k2 = 0;
+  keep.forEach((on, i) => {
+    if (!on) return;
+    if (breaks.has(i) && k2 > 0) starts.push(k2);
+    k2 += 1;
+  });
+  const pts = track.filter((_, i) => keep[i]);
   const lat0 = (pts[0][0] * Math.PI) / 180;
   const xy = pts.map(([lat, lng]) => [lng * Math.cos(lat0), -lat] as const);
   const xs = xy.map((p) => p[0]);
@@ -252,12 +267,12 @@ const routePath = (track: RoadDetail['track']) => {
   const ox = THUMB_PAD + (box - w * k) / 2;
   const oy = THUMB_PAD + (box - h * k) / 2;
   const out = xy.map(([x, y]) => [ox + (x - minX) * k, oy + (y - minY) * k] as const);
-  const d = out.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+  const d = out.map(([x, y], i) => `${i && !starts.includes(i) ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
   return { d, start: out[0], end: out[out.length - 1] };
 };
 
-const RouteThumb = memo(function RouteThumb({ track }: { track: RoadDetail['track'] }) {
-  const r = useMemo(() => routePath(track), [track]);
+const RouteThumb = memo(function RouteThumb({ track, segments }: { track: RoadDetail['track']; segments?: RoadDetail['segments'] }) {
+  const r = useMemo(() => routePath(track, segments), [track, segments]);
   return (
     <Animated.View entering={THUMB_IN}>
       <Svg width={THUMB} height={THUMB}>
@@ -307,7 +322,7 @@ const DoneRow = memo(function DoneRow({
   const subtitle = [
     durationWords(lessonMinutes(lesson)),
     firstName(lesson.instructor?.name),
-    road ? `${formatKm(road.distanceMeters)} km` : null,
+    road && road.track.length > 1 ? `${formatKm(road.distanceMeters)} km` : null,
     payment === 'due' && statusLine ? statusLine.label : null,
   ]
     .filter(Boolean)
@@ -321,8 +336,8 @@ const DoneRow = memo(function DoneRow({
       testID={`guide-done-${lesson.id}`}
     >
       <View style={s.thumb}>
-        {road ? (
-          <RouteThumb track={road.track} />
+        {road && road.track.length > 1 ? (
+          <RouteThumb track={road.track} segments={road.mode === 'group' ? road.segments : undefined} />
         ) : waitingRoad ? null : (
           <Icon3D source={car34Art(lesson.vehicle?.color)} size={32} width={40} />
         )}

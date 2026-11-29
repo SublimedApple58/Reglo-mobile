@@ -7,6 +7,7 @@ import { FormSheet } from '../components/SheetScaffold';
 import { ClaySurface, Icon3D } from '../components/clay';
 import { SkeletonBlock } from '../components/Skeleton';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
+import { YardHero } from '../components/road/GroupParts';
 import {
   EvaluationLine,
   EvaluationRows,
@@ -48,7 +49,8 @@ export const roadForAppointmentKey = (companyId: string | null, appointmentId: s
 /** La traccia della guida per l'allievo: `null` se Road non c'era o non è condiviso. */
 export const fetchRoadForAppointment = async (appointmentId: string): Promise<RoadDetail | null> => {
   const d = await regloApi.getRoadForAppointment(appointmentId);
-  return d && d.track?.length ? d : null;
+  // REG-801: in piazzale (gruppo moto in Birilli) non c'è traccia, ma ci sono gli esercizi.
+  return d && (d.track?.length || d.surface === 'yard') ? d : null;
 };
 
 /** Rotta della tab Guide: il seed arriva da `doneLessonStore`. */
@@ -129,11 +131,49 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     router.push(`/(tabs)/${stack}/road-map`);
   };
 
+  // REG-801: guida di gruppo. Il server manda SOLO la parte dell'allievo: i
+  // tratti in cui guidava lui (staccati), le sue segnalazioni, i suoi numeri.
+  const group = road?.mode === 'group';
+  const yard = road?.surface === 'yard';
+
   let body: React.ReactNode;
-  if (roadLoading || road) {
+  if (road && yard) {
+    // ── Piazzale: niente mappa, gli esercizi sono il protagonista ──
+    body = (
+      <>
+        <Animated.View entering={IN}>
+          <YardHero height={176} style={s.yardHero} />
+          <View style={[s.stats, s.yardStats]}>
+            <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" />
+            <Stat value={String(review.length)} label="da ripassare" />
+            <Stat value={String(good.length)} label="fatti bene" />
+          </View>
+        </Animated.View>
+        {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
+        {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
+        {review.length ? (
+          <HomeSection title="Da ripassare">
+            <MarkerRows markers={review} withTime />
+          </HomeSection>
+        ) : null}
+        {good.length ? (
+          <HomeSection title="Fatto bene">
+            <MarkerRows markers={good} />
+          </HomeSection>
+        ) : null}
+        {evaluations.length ? (
+          <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
+            <EvaluationRows items={evaluations} />
+          </HomeSection>
+        ) : null}
+        {payment === 'paid' ? <View style={s.tail}>{paymentRows}</View> : null}
+      </>
+    );
+  } else if (roadLoading || road) {
     // ── Con Road: il percorso è il protagonista ──
     body = (
       <>
+        {group ? <Text style={s.yours}>Il tuo percorso</Text> : null}
         <ClaySurface padded={false} style={s.mapCard}>
           <View style={s.mapClip}>
             {road ? (
@@ -144,7 +184,14 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
                   accessibilityLabel="Apri la mappa del percorso"
                   testID="done-lesson-map"
                 >
-                  <RoadRouteMap track={road.track} markers={road.markers} stops={road.stops} style={s.map} />
+                  <RoadRouteMap
+                    track={road.track}
+                    markers={road.markers}
+                    stops={road.stops}
+                    segments={group ? road.segments : undefined}
+                    ghost={false}
+                    style={s.map}
+                  />
                 </Pressable>
                 <View style={s.stats}>
                   <Stat value={`${formatKm(road.distanceMeters)} km`} label="percorsi" />
@@ -262,6 +309,9 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
+  yours: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 4, marginBottom: 6 },
+  yardHero: { marginTop: -6 },
+  yardStats: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
   mapCard: { marginTop: 6 },
   mapClip: { borderRadius: 28, overflow: 'hidden' },
   map: { height: MAP_H },

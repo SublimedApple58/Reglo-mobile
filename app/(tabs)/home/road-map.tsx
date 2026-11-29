@@ -27,6 +27,9 @@ export default function RoadMapScreen() {
         track={detail.track}
         markers={detail.markers}
         stops={detail.stops}
+        // REG-801: guida di gruppo vista dall'allievo = solo i suoi tratti, staccati.
+        segments={detail.mode === 'group' ? detail.segments : undefined}
+        ghost={false}
         interactive
         labeled
         style={StyleSheet.absoluteFill}

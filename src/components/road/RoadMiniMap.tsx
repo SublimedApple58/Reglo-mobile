@@ -99,7 +99,13 @@ export function RoadRouteMap({
   onPressMap,
   insets,
   segments,
+  ghost = true,
 }: {
+  /**
+   * REG-801: `false` = solo i tratti (app allievo: degli altri non si vede
+   * niente, nemmeno la linea che unisce un suo turno al successivo).
+   */
+  ghost?: boolean;
   /**
    * REG-801: resoconto di un allievo in una guida di gruppo. `track` (tutta
    * l'uscita) si disegna tenue e questi tratti (i suoi) pieni sopra.
@@ -132,7 +138,7 @@ export function RoadRouteMap({
   // la MapView si rimonta (niente cambia DENTRO la mappa, vedi sopra).
   const night = useSheetNight();
   const segSig = segments ? segments.map((g) => `${g.length}:${g[0]?.[2] ?? ''}`).join(',') : '-';
-  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}#${segSig}`;
+  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}#${segSig}#${ghost ? 'g' : 's'}`;
   const frozen = useMemo(() => {
     const coords = track.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
     const all = [...coords, ...markers.map((m) => ({ latitude: m.lat, longitude: m.lng }))];
@@ -145,7 +151,12 @@ export function RoadRouteMap({
       total += Math.hypot((b.latitude - a.latitude) * 111_320, (b.longitude - a.longitude) * 111_320 * Math.cos((a.latitude * Math.PI) / 180));
     }
     // Dove la linea ripassa sopra resta solo il passaggio più nuovo (come dal vivo).
-    const arrows = arrowsAlong(coords, Math.max(20, total / 80), Math.max(30, total / 160)).filter((a) => !arrowCovered(coords, a));
+    const segCoords = segments ? segments.map((g) => g.map(([latitude, longitude]) => ({ latitude, longitude }))) : null;
+    // Senza la linea dell'uscita le frecce stanno solo sui tratti (mai sui salti fra un turno e l'altro).
+    const arrowLines = segCoords && !ghost ? segCoords : [coords];
+    const arrows = arrowLines.flatMap((line) =>
+      arrowsAlong(line, Math.max(20, total / 80), Math.max(30, total / 160)).filter((a) => !arrowCovered(line, a)),
+    );
     // R7: i tratti delle segnalazioni «zona»: quello del server o, nel riepilogo
     // provvisorio, ricavato qui dalla traccia (stessa ancora nel tempo del server).
     const extents = markers
@@ -153,7 +164,7 @@ export function RoadRouteMap({
       .map((m) => m.extent ?? markerExtent(track, { lat: m.lat, lng: m.lng, recordedAtMs: Date.parse(m.recordedAt), extentM: m.extentM }))
       .filter((l): l is Array<[number, number]> => !!l && l.length >= 2)
       .map((l) => l.map(([latitude, longitude]) => ({ latitude, longitude })));
-    const segs = segments ? segments.map((g) => g.map(([latitude, longitude]) => ({ latitude, longitude }))) : null;
+    const segs = segCoords;
     return { coords, all, markers, stops: stops ?? [], arrows, extents, segs, initialRegion: regionFor(all) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
@@ -326,7 +337,9 @@ export function RoadRouteMap({
         liteMode={Platform.OS === 'android' && !touchable}
         userInterfaceStyle={night ? 'dark' : 'light'}
       >
-        <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
+        {frozen.segs && !ghost ? null : (
+          <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
+        )}
         {(frozen.segs ?? []).map((pts, i) => (
           <RoadTrack key={`seg-${i}`} coordinates={pts} width={interactive ? 6 : 5} night={night} ink={ink} />
         ))}
