@@ -1797,14 +1797,14 @@ export const AllievoHomeScreen = () => {
 
   const nextLessonCard = nextLesson ? (
     <NextLessonCard
-      when={`Prossima guida${nextLessonCountdown ? ` · ${nextLessonCountdown.toLowerCase()}` : ''}`}
+      when={`${nextLessonIsGroup ? 'Guida di gruppo' : 'Prossima guida'}${nextLessonCountdown ? ` · ${nextLessonCountdown.toLowerCase()}` : ''}`}
       day={longDay(nextLesson.startsAt)}
       time={`${timeRange(nextLesson)}${nextLesson.location ? ` · ${nextLesson.location.name}` : ''}`}
       who={
         nextLessonIsGroup
-          ? ['Guida di gruppo', nextLesson.instructor?.name ? `con ${nextLesson.instructor.name.trim().split(/\s+/)[0]}` : null]
+          ? [nextLesson.instructor?.name ? `Con ${nextLesson.instructor.name.trim().split(/\s+/)[0]}` : null, nextLesson.vehicle?.name]
               .filter(Boolean)
-              .join(' · ')
+              .join(' · ') || 'Guida di gruppo'
           : mySwapByAppointment.has(nextLesson.id)
             ? 'Sostituzione richiesta'
             : [nextLesson.instructor?.name ?? 'Istruttore da assegnare', nextLesson.vehicle?.name]
@@ -1812,8 +1812,19 @@ export const AllievoHomeScreen = () => {
                 .join(' · ')
       }
       initials={nextLessonIsGroup || mySwapByAppointment.has(nextLesson.id) ? null : instructorInitials(nextLesson.instructor?.name)}
-      carColor={nextLesson.vehicle?.color}
-      group={nextLessonIsGroup ? { count: nextLesson.groupLessonFilled ?? null, initials: initialsOf(user?.name) } : null}
+      // Un veicolo senza colore è bianco ovunque (righe, fogli, web); rossa solo senza veicolo.
+      carColor={nextLesson.vehicle ? nextLesson.vehicle.color ?? 'bianco' : null}
+      group={
+        nextLessonIsGroup
+          ? {
+              count: nextLesson.groupLessonFilled ?? null,
+              initials: initialsOf(user?.name),
+              instructor: nextLesson.instructor?.name
+                ? { id: nextLesson.instructor.userId ?? nextLesson.instructor.id, name: nextLesson.instructor.name }
+                : null,
+            }
+          : null
+      }
       moto={
         nextLessonIsGroup &&
         (nextLesson.groupLessonKind === 'moto' || isMotoLicenseCategory(nextLesson.vehicle?.licenseCategory))
@@ -1894,7 +1905,7 @@ export const AllievoHomeScreen = () => {
         testID="home-next-lesson-compact"
         contentKey={nextLesson.id}
         animate={motionArmed}
-        thumb={<Icon3D source={car34Art(nextLesson.vehicle?.color ?? 'rosso')} size={46} width={58} />}
+        thumb={<Icon3D source={car34Art(nextLesson.vehicle ? nextLesson.vehicle.color ?? 'bianco' : 'rosso')} size={46} width={58} />}
         kicker={examHome.compact.kicker}
         title={examHome.compact.title}
         onPress={() => openAnyLessonDetail(nextLesson)}

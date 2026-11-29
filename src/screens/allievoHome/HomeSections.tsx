@@ -17,7 +17,7 @@ import { PiggyCoin } from '../../components/credits/CreditsHero';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { CLAY_RADIUS } from '../../theme/spacing';
 import { car34Art } from '../../road/markerArt';
-import { GroupDots } from '../../components/studentLesson/GroupDots';
+import { GroupCluster } from '../../components/studentLesson/GroupDots';
 
 const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 import { contentEnter, contentExit } from './homeMotion';
@@ -74,7 +74,7 @@ export const NextLessonCard = memo(function NextLessonCard({
   animate,
 }: {
   /** REG-801 (29/11): guida di gruppo = la pila di cerchi al posto dell'avatar dell'istruttore. */
-  group?: { count: number | null; initials: string } | null;
+  group?: { count: number | null; initials: string; instructor?: { id?: string | null; name: string } | null } | null;
   /** REG-801: gruppo moto = la moto 3D al posto dell'auto. */
   moto?: boolean;
   when: string;
@@ -104,7 +104,12 @@ export const NextLessonCard = memo(function NextLessonCard({
             <Text style={s.day}>{day}</Text>
             <Text style={s.time}>{time}</Text>
           </View>
-          {moto ? (
+          {group ? (
+            // Giro 2: nella guida di gruppo il protagonista a destra sono le persone, non l'auto.
+            <View style={s.topGroup}>
+              <GroupCluster count={group.count} initials={group.initials} instructor={group.instructor} size={74} />
+            </View>
+          ) : moto ? (
             <Icon3D source={MOTO_ART} size={58} width={64} style={s.topCar} />
           ) : (
             <Icon3D source={car34Art(carColor ?? 'rosso')} size={52} width={64} style={s.topCar} />
@@ -112,7 +117,7 @@ export const NextLessonCard = memo(function NextLessonCard({
         </View>
         {who ? (
           <View style={s.who}>
-            {group ? <GroupDots count={group.count} initials={group.initials} size={26} /> : null}
+            {group ? <Icon3D source={moto ? MOTO_ART : car34Art(carColor ?? 'rosso')} size={26} width={32} /> : null}
             {initials ? (
               <View style={s.avSm}>
                 <Text style={s.avSmText}>{initials}</Text>
@@ -603,6 +608,7 @@ const s = StyleSheet.create({
     borderTopWidth: 0.5,
     borderTopColor: 'rgba(17,17,17,0.12)',
   },
+  topGroup: { marginLeft: 10, marginTop: 2 },
   avSm: {
     width: 30,
     height: 30,

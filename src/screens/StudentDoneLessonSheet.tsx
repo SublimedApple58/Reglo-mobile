@@ -143,8 +143,16 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   const turns = outing?.mine.length ? outing : null;
   const dots = group ? (
     <View style={s.dots}>
-      <GroupDots count={outing?.present ?? lesson.groupLessonFilled} initials={initialsOf(user?.name)} size={24} />
-      <Text style={s.dotsTx}>in {Math.max(2, outing?.present ?? lesson.groupLessonFilled ?? 2)}</Text>
+      <GroupDots
+        count={outing?.present ?? lesson.groupLessonFilled}
+        initials={initialsOf(user?.name)}
+        size={30}
+        instructor={
+          lesson.instructor?.name
+            ? { id: lesson.instructor.userId ?? lesson.instructor.id, name: lesson.instructor.name }
+            : null
+        }
+      />
     </View>
   ) : null;
 

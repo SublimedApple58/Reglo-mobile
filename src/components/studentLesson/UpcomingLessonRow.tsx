@@ -6,13 +6,11 @@ import { car34Art } from '../../road/markerArt';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
 import { firstName } from './LessonSheetParts';
-import { GroupDots } from './GroupDots';
-import { isMotoLicenseCategory } from '../../utils/license';
+import { GroupCluster } from './GroupDots';
 import type { AutoscuolaAppointmentWithRelations } from '../../types/regloApi';
 
 const ART = {
   orologio: require('../../../assets/vita/orologio.png'),
-  moto: require('../../../assets/icons3d-ai/moto.png'),
 };
 
 /**
@@ -44,16 +42,20 @@ export const UpcomingLessonRow = memo(function UpcomingLessonRow({
   const group = !!lesson.groupLessonId;
   const instructor = lesson.instructor?.name ?? null;
   const who = group
-    ? // In riga lo spazio è poco: la pila di cerchi dice già «gruppo», il testo resta corto.
-      ['Di gruppo', firstName(instructor)].filter(Boolean).join(' · ')
+    ? ['Guida di gruppo', firstName(instructor)].filter(Boolean).join(' · ')
     : [firstName(instructor) ?? 'Istruttore da assegnare', lesson.vehicle?.name].filter(Boolean).join(' · ');
   const art = swapAsked ? (
     <Icon3D source={ART.orologio} size={34} />
-  ) : group && (lesson.groupLessonKind === 'moto' || isMotoLicenseCategory(lesson.vehicle?.licenseCategory)) ? (
-    // REG-801 (29/11): il gruppo si riconosce dalla pila di cerchi; a destra resta il veicolo.
-    <Icon3D source={ART.moto} size={36} width={40} />
-  ) : group && !lesson.vehicle ? (
-    <Icon3D source={car34Art('rosso')} size={32} width={40} />
+  ) : group ? (
+    // REG-801 giro 2: la guida di gruppo si riconosce dal lato destro, dove le
+    // singole hanno l'auto: l'istruttore davanti, lui e i compagni dietro.
+    // A grappolo come nella card della home: in fila, con il chevron, taglierebbe l'orario.
+    <GroupCluster
+      count={lesson.groupLessonFilled}
+      initials={myInitials}
+      size={46}
+      instructor={instructor ? { id: lesson.instructor?.userId ?? lesson.instructor?.id, name: instructor } : null}
+    />
   ) : lesson.vehicle ? (
     <Icon3D source={car34Art(lesson.vehicle.color)} size={32} width={40} />
   ) : null;
@@ -82,11 +84,10 @@ export const UpcomingLessonRow = memo(function UpcomingLessonRow({
             </Text>
           ) : (
             <View style={s.who}>
-              {group ? <GroupDots count={lesson.groupLessonFilled} initials={myInitials} size={18} /> : null}
               {!group && instructor ? (
                 <Avatar userId={lesson.instructor?.userId ?? lesson.instructor?.id} name={instructor} size={20} />
               ) : null}
-              <Text style={s.sub} numberOfLines={1}>
+              <Text style={[s.sub, group && s.subGroup]} numberOfLines={1}>
                 {who}
               </Text>
             </View>
@@ -118,5 +119,6 @@ const s = StyleSheet.create({
   title: { fontSize: 15.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   sub: { flexShrink: 1, fontSize: 14, color: CLAY.ink3 },
+  subGroup: { color: CLAY.ink2, fontWeight: '500' },
   subWait: { color: CLAY.ink2, marginTop: 3 },
 });

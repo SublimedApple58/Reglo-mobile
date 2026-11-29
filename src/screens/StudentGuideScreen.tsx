@@ -352,7 +352,8 @@ const DoneRow = memo(function DoneRow({
   const turns = road?.mode === 'group' && road.outing?.mine.length ? road.outing : null;
   const subtitle = [
     turns ? `${formatMinutes(road!.durationSec)} min su ${formatMinutes(turns.durationSec)}` : durationWords(lessonMinutes(lesson)),
-    firstName(lesson.instructor?.name),
+    // Nella guida di gruppo l'istruttore è già nella pila, davanti.
+    isGroup ? null : firstName(lesson.instructor?.name),
     // Coi turni la riga ha già la pila e «N min su M»: i km restano nel foglio.
     road && road.track.length > 1 && !turns ? `${formatKm(road.distanceMeters)} km` : null,
     payment === 'due' && statusLine ? statusLine.label : null,
@@ -391,7 +392,16 @@ const DoneRow = memo(function DoneRow({
           {subtitle ? (
             <View style={s.doneSubRow}>
               {isGroup ? (
-                <GroupDots count={road?.outing?.present ?? lesson.groupLessonFilled} initials={myInitials} size={16} />
+                <GroupDots
+                  count={road?.outing?.present ?? lesson.groupLessonFilled}
+                  initials={myInitials}
+                  size={20}
+                  instructor={
+                    lesson.instructor?.name
+                      ? { id: lesson.instructor.userId ?? lesson.instructor.id, name: lesson.instructor.name }
+                      : null
+                  }
+                />
               ) : null}
               <Text style={s.doneSub} numberOfLines={1}>
                 {subtitle}
