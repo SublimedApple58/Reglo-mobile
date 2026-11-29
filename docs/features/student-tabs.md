@@ -62,3 +62,11 @@ Sezione con **copertina elastica** come Scambi (`StretchyCover`, `assets/vita/gu
 Il foglio della guida fatta (`DoneLessonSheetView`) vale anche per il posto di una guida di gruppo: `GET /road/appointments/:posto` risponde con la SOLA parte dell'allievo (`mode: "group"`, `segments` = i tratti in cui guidava lui, le sue segnalazioni, i suoi km e minuti; degli altri niente).
 - **Su strada**: titolo «Il tuo percorso» sopra la card della mappa; `RoadRouteMap` con `segments` e `ghost={false}` disegna solo i suoi tratti, staccati (niente linea fra un turno e l'altro); stessa cosa nella mappa a tutto schermo (`home/road-map`) e nella miniatura della riga in «Fatte» (`RouteThumb` con `segments`).
 - **In piazzale** (`surface: "yard"`): niente mappa. In testa l'hero del piazzale (`YardHero`, provvisorio), poi «N min in piazzale · da ripassare · fatti bene» e gli esercizi a righe. `fetchRoadForAppointment` tiene la risposta anche senza traccia.
+
+### Guida di gruppo più evidente, compagni anonimi (Tiziano 29/11, alternativa A, da approvare)
+L'allievo non sa chi sono i compagni: dal server arriva solo quanti sono. Il segno del gruppo è UNO, uguale ovunque: la pila di cerchi `GroupDots` (`src/components/studentLesson/GroupDots.tsx`), il suo nero con le iniziali e i compagni grigi.
+- **Home, card protagonista**: pila al posto dell'avatar dell'istruttore, «Guida di gruppo · con Chiara»; a destra resta il veicolo 3D (moto per il gruppo moto).
+- **«Prossime guide» e «In programma»** (`UpcomingLessonRow`): pila piccola + «Di gruppo · Chiara»; a destra il veicolo (via le pedine). Il numero viene da `groupLessonFilled`.
+- **«Fatte»**: «Domenica 29 · di gruppo» (o «gruppo moto»), pila + «63 min su 95 · Chiara»; nella miniatura il giro dell'uscita in grigio sotto i suoi tratti.
+- **«Il tuo percorso»**: pila + «in N» accanto al titolo; in mappa il giro dell'uscita grigio e sottile sotto i suoi tratti neri (`RoadRouteMap` `under`); sotto la mappa la striscia dei turni `TurnBar` e «63 min · su 95 alla guida». In piazzale: «I tuoi esercizi» con la pila, niente striscia.
+- Dati: `RoadDetail.outing` (`track` anonima, `present`, `durationSec`, `mine` = frazioni 0–1 dei suoi turni; vuoto senza turni, cioè moto e piazzale: lì niente giro grigio né striscia).

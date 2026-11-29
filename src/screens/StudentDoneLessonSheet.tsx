@@ -8,6 +8,7 @@ import { ClaySurface, Icon3D } from '../components/clay';
 import { SkeletonBlock } from '../components/Skeleton';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { YardHero } from '../components/road/GroupParts';
+import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
 import {
   EvaluationLine,
   EvaluationRows,
@@ -76,7 +77,7 @@ export function StudentDoneLessonSheet() {
  */
 export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; stack: 'home' | 'guide' }) {
   const router = useRouter();
-  const { activeCompanyId } = useSession();
+  const { activeCompanyId, user } = useSession();
   const { lesson, manualMode, roadVisible } = data;
   const status = lessonStatus(lesson);
 
@@ -135,6 +136,17 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   // tratti in cui guidava lui (staccati), le sue segnalazioni, i suoi numeri.
   const group = road?.mode === 'group';
   const yard = road?.surface === 'yard';
+  // Tiziano 29/11: che era di gruppo si deve vedere, senza dire chi c'era. La
+  // pila di cerchi (lui nero, i compagni grigi), il giro dell'uscita in grigio
+  // sotto i suoi tratti e la striscia dei turni con «N min su M».
+  const outing = group ? road?.outing ?? null : null;
+  const turns = outing?.mine.length ? outing : null;
+  const dots = group ? (
+    <View style={s.dots}>
+      <GroupDots count={outing?.present ?? lesson.groupLessonFilled} initials={initialsOf(user?.name)} size={24} />
+      <Text style={s.dotsTx}>in {Math.max(2, outing?.present ?? lesson.groupLessonFilled ?? 2)}</Text>
+    </View>
+  ) : null;
 
   let body: React.ReactNode;
   if (road && yard) {
@@ -143,6 +155,12 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
       <>
         <Animated.View entering={IN}>
           <YardHero height={176} style={s.yardHero} />
+          {dots ? (
+            <View style={[s.yoursRow, s.yardRow]}>
+              <Text style={s.yours}>I tuoi esercizi</Text>
+              {dots}
+            </View>
+          ) : null}
           <View style={[s.stats, s.yardStats]}>
             <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" />
             <Stat value={String(review.length)} label="da ripassare" />
@@ -173,7 +191,12 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     // ── Con Road: il percorso è il protagonista ──
     body = (
       <>
-        {group ? <Text style={s.yours}>Il tuo percorso</Text> : null}
+        {group ? (
+          <View style={s.yoursRow}>
+            <Text style={s.yours}>Il tuo percorso</Text>
+            {dots}
+          </View>
+        ) : null}
         <ClaySurface padded={false} style={s.mapCard}>
           <View style={s.mapClip}>
             {road ? (
@@ -190,12 +213,21 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
                     stops={road.stops}
                     segments={group ? road.segments : undefined}
                     ghost={false}
+                    under={turns ? turns.track : undefined}
                     style={s.map}
                   />
                 </Pressable>
+                {turns ? (
+                  <View style={s.turns}>
+                    <TurnBar mine={turns.mine} />
+                  </View>
+                ) : null}
                 <View style={s.stats}>
                   <Stat value={`${formatKm(road.distanceMeters)} km`} label="percorsi" />
-                  <Stat value={`${formatMinutes(road.durationSec)} min`} label="alla guida" />
+                  <Stat
+                    value={`${formatMinutes(road.durationSec)} min`}
+                    label={turns ? `su ${formatMinutes(turns.durationSec)} alla guida` : 'alla guida'}
+                  />
                   <Stat value={String(review.length)} label="da ripassare" />
                 </View>
               </Animated.View>
@@ -309,7 +341,12 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
-  yours: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 4, marginBottom: 6 },
+  yours: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
+  yoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 6 },
+  yardRow: { marginTop: 10, marginBottom: 0, paddingHorizontal: 4 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  dotsTx: { fontSize: 14, color: CLAY.ink3 },
+  turns: { paddingHorizontal: 20, paddingTop: 16 },
   yardHero: { marginTop: -6 },
   yardStats: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
   mapCard: { marginTop: 6 },

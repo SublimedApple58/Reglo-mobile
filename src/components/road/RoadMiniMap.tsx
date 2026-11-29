@@ -54,6 +54,7 @@ const FLY_MS = 300;
  */
 /** REG-801: il percorso dell'uscita sotto i tratti dell'allievo. */
 const GHOST_INK = 'rgba(17,17,17,0.22)';
+const UNDER_INK = 'rgba(17,17,17,0.30)';
 const GHOST_INK_NIGHT = 'rgba(242,242,242,0.28)';
 
 function dataSignature(track: Array<[number, number, number]>, markers: RoadMarker[], stops?: RoadStop[]) {
@@ -100,7 +101,13 @@ export function RoadRouteMap({
   insets,
   segments,
   ghost = true,
+  under,
 }: {
+  /**
+   * REG-801 (29/11): il giro dell'uscita di gruppo, sottile e grigio SOTTO i
+   * tratti dell'allievo. Non è di nessuno: niente frecce né estremi.
+   */
+  under?: Array<[number, number]>;
   /**
    * REG-801: `false` = solo i tratti (app allievo: degli altri non si vede
    * niente, nemmeno la linea che unisce un suo turno al successivo).
@@ -138,10 +145,11 @@ export function RoadRouteMap({
   // la MapView si rimonta (niente cambia DENTRO la mappa, vedi sopra).
   const night = useSheetNight();
   const segSig = segments ? segments.map((g) => `${g.length}:${g[0]?.[2] ?? ''}`).join(',') : '-';
-  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}#${segSig}#${ghost ? 'g' : 's'}`;
+  const sig = `${dataSignature(track, markers, stops)}#${night ? 'n' : 'd'}#${segSig}#${ghost ? 'g' : 's'}#${under?.length ?? 0}`;
   const frozen = useMemo(() => {
     const coords = track.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
-    const all = [...coords, ...markers.map((m) => ({ latitude: m.lat, longitude: m.lng }))];
+    const underCoords = (under ?? []).map(([latitude, longitude]) => ({ latitude, longitude }));
+    const all = [...coords, ...underCoords, ...markers.map((m) => ({ latitude: m.lat, longitude: m.lng }))];
     // REG-723: i punti candidati per le frecce del verso (~80 lungo il percorso;
     // a schermo se ne tengono solo alcune, distanziate).
     let total = 0;
@@ -165,7 +173,7 @@ export function RoadRouteMap({
       .filter((l): l is Array<[number, number]> => !!l && l.length >= 2)
       .map((l) => l.map(([latitude, longitude]) => ({ latitude, longitude })));
     const segs = segCoords;
-    return { coords, all, markers, stops: stops ?? [], arrows, extents, segs, initialRegion: regionFor(all) };
+    return { coords, all, markers, stops: stops ?? [], arrows, extents, segs, under: underCoords, initialRegion: regionFor(all) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
@@ -337,6 +345,16 @@ export function RoadRouteMap({
         liteMode={Platform.OS === 'android' && !touchable}
         userInterfaceStyle={night ? 'dark' : 'light'}
       >
+        {frozen.under.length > 1 ? (
+          <Polyline
+            coordinates={frozen.under}
+            strokeColor={night ? GHOST_INK_NIGHT : UNDER_INK}
+            strokeWidth={interactive ? 4 : 3.5}
+            lineCap="round"
+            lineJoin="round"
+            zIndex={1}
+          />
+        ) : null}
         {frozen.segs && !ghost ? null : (
           <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
         )}

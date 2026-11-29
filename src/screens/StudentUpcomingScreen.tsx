@@ -9,6 +9,7 @@ import { SkeletonBlock } from '../components/Skeleton';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { UpcomingLessonRow } from '../components/studentLesson/UpcomingLessonRow';
 import { useSession } from '../context/SessionContext';
+import { initialsOf } from '../components/studentLesson/GroupDots';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
@@ -37,6 +38,7 @@ type Item =
 export function StudentUpcomingScreen({ stack }: { stack: 'guide' | 'home' }) {
   const router = useRouter();
   const { user } = useSession();
+  const myInitials = initialsOf(user?.name);
   const studentId = user?.id ?? null;
   const { scrollY, onScroll } = useLargeTitleScroll();
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -125,6 +127,7 @@ export function StudentUpcomingScreen({ stack }: { stack: 'guide' | 'home' }) {
             swapAsked={mySwapByAppointment.has(item.lesson.id)}
             first={item.first}
             chevron
+            myInitials={myInitials}
             onPress={open}
           />
         </Animated.View>

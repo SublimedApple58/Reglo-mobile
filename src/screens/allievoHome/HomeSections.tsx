@@ -17,6 +17,9 @@ import { PiggyCoin } from '../../components/credits/CreditsHero';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { CLAY_RADIUS } from '../../theme/spacing';
 import { car34Art } from '../../road/markerArt';
+import { GroupDots } from '../../components/studentLesson/GroupDots';
+
+const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 import { contentEnter, contentExit } from './homeMotion';
 
 export const HOME_ART = {
@@ -64,10 +67,16 @@ export const NextLessonCard = memo(function NextLessonCard({
   who,
   initials,
   carColor,
+  group,
+  moto,
   onPress,
   contentKey,
   animate,
 }: {
+  /** REG-801 (29/11): guida di gruppo = la pila di cerchi al posto dell'avatar dell'istruttore. */
+  group?: { count: number | null; initials: string } | null;
+  /** REG-801: gruppo moto = la moto 3D al posto dell'auto. */
+  moto?: boolean;
   when: string;
   day: string;
   time: string;
@@ -95,10 +104,15 @@ export const NextLessonCard = memo(function NextLessonCard({
             <Text style={s.day}>{day}</Text>
             <Text style={s.time}>{time}</Text>
           </View>
-          <Icon3D source={car34Art(carColor ?? 'rosso')} size={52} width={64} style={s.topCar} />
+          {moto ? (
+            <Icon3D source={MOTO_ART} size={58} width={64} style={s.topCar} />
+          ) : (
+            <Icon3D source={car34Art(carColor ?? 'rosso')} size={52} width={64} style={s.topCar} />
+          )}
         </View>
         {who ? (
           <View style={s.who}>
+            {group ? <GroupDots count={group.count} initials={group.initials} size={26} /> : null}
             {initials ? (
               <View style={s.avSm}>
                 <Text style={s.avSmText}>{initials}</Text>

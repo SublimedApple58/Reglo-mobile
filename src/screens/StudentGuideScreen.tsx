@@ -15,10 +15,11 @@ import { SkeletonBlock } from '../components/Skeleton';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
+import { GroupDots, initialsOf } from '../components/studentLesson/GroupDots';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { car34Art } from '../road/markerArt';
-import { formatKm } from '../road/format';
+import { formatKm, formatMinutes } from '../road/format';
 import { doneLessonStore } from '../stores/doneLessonStore';
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
 import { isCompanyManualMode } from '../utils/lessonPayments';
@@ -238,7 +239,7 @@ const THUMB = 48;
 const THUMB_PAD = 9;
 
 /** La traccia della guida dentro la tessera: proiezione piana, punti ridotti, nessuna mappa. */
-const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments']) => {
+const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments'], under?: Array<[number, number]>) => {
   const step = Math.max(1, Math.floor(track.length / 80));
   // REG-801: guida di gruppo = i tratti dell'allievo, staccati (ogni tratto riparte con «M»).
   const breaks = new Set<number>();
@@ -258,8 +259,13 @@ const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments']
   const pts = track.filter((_, i) => keep[i]);
   const lat0 = (pts[0][0] * Math.PI) / 180;
   const xy = pts.map(([lat, lng]) => [lng * Math.cos(lat0), -lat] as const);
-  const xs = xy.map((p) => p[0]);
-  const ys = xy.map((p) => p[1]);
+  // Il giro dell'uscita entra nelle misure: i suoi tratti restano al loro posto dentro il giro.
+  const uStep = Math.max(1, Math.floor((under?.length ?? 0) / 80));
+  const uxy = (under ?? [])
+    .filter((_, i, a) => i % uStep === 0 || i === a.length - 1)
+    .map(([lat, lng]) => [lng * Math.cos(lat0), -lat] as const);
+  const xs = [...xy, ...uxy].map((p) => p[0]);
+  const ys = [...xy, ...uxy].map((p) => p[1]);
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
   const w = Math.max(...xs) - minX || 1e-6;
@@ -270,14 +276,30 @@ const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments']
   const oy = THUMB_PAD + (box - h * k) / 2;
   const out = xy.map(([x, y]) => [ox + (x - minX) * k, oy + (y - minY) * k] as const);
   const d = out.map(([x, y], i) => `${i && !starts.includes(i) ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-  return { d, start: out[0], end: out[out.length - 1] };
+  const underD =
+    uxy.length > 1
+      ? uxy.map(([x, y], i) => `${i ? 'L' : 'M'}${(ox + (x - minX) * k).toFixed(1)} ${(oy + (y - minY) * k).toFixed(1)}`).join('')
+      : null;
+  return { d, under: underD, start: out[0], end: out[out.length - 1] };
 };
 
-const RouteThumb = memo(function RouteThumb({ track, segments }: { track: RoadDetail['track']; segments?: RoadDetail['segments'] }) {
-  const r = useMemo(() => routePath(track, segments), [track, segments]);
+const RouteThumb = memo(function RouteThumb({
+  track,
+  segments,
+  under,
+}: {
+  track: RoadDetail['track'];
+  segments?: RoadDetail['segments'];
+  /** REG-801 (29/11): il giro dell'uscita di gruppo, in grigio sotto i tratti dell'allievo. */
+  under?: Array<[number, number]>;
+}) {
+  const r = useMemo(() => routePath(track, segments, under), [track, segments, under]);
   return (
     <Animated.View entering={THUMB_IN}>
       <Svg width={THUMB} height={THUMB}>
+        {r.under ? (
+          <Path d={r.under} stroke="rgba(17,17,17,0.22)" strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        ) : null}
         <Path d={r.d} stroke="#FFFFFF" strokeWidth={5.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Path d={r.d} stroke={CLAY.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Circle cx={r.start[0]} cy={r.start[1]} r={3.4} fill={AMBER} stroke="#FFFFFF" strokeWidth={1.5} />
@@ -295,8 +317,10 @@ const DoneRow = memo(function DoneRow({
   roadVisible,
   companyId,
   manualMode,
+  myInitials,
   onOpen,
 }: {
+  myInitials: string;
   lesson: AutoscuolaAppointmentWithRelations;
   first: boolean;
   fetchRoad: boolean;
@@ -320,11 +344,17 @@ const DoneRow = memo(function DoneRow({
   const value = payment === 'due' ? 'Da pagare' : statusLine ? statusLine.label : payment === 'paid' ? 'Pagata' : null;
   const d = new Date(lesson.startsAt);
   const type = lessonTypeWord(lesson);
-  const title = `${weekdayWord(lesson.startsAt)} ${d.getDate()}${type === 'Guida' ? '' : ` · ${type.toLowerCase()}`}`;
+  // REG-801 (29/11): nella riga «Guida di gruppo moto» non ci sta: «gruppo moto».
+  const isGroup = !!lesson.groupLessonId;
+  const typeShort = type === 'Guida di gruppo moto' ? 'gruppo moto' : type === 'Guida di gruppo' ? 'di gruppo' : type.toLowerCase();
+  const title = `${weekdayWord(lesson.startsAt)} ${d.getDate()}${type === 'Guida' ? '' : ` · ${typeShort}`}`;
+  // REG-801 (29/11): nella guida di gruppo coi turni conta quanto ha guidato lui sul totale.
+  const turns = road?.mode === 'group' && road.outing?.mine.length ? road.outing : null;
   const subtitle = [
-    durationWords(lessonMinutes(lesson)),
+    turns ? `${formatMinutes(road!.durationSec)} min su ${formatMinutes(turns.durationSec)}` : durationWords(lessonMinutes(lesson)),
     firstName(lesson.instructor?.name),
-    road && road.track.length > 1 ? `${formatKm(road.distanceMeters)} km` : null,
+    // Coi turni la riga ha già la pila e «N min su M»: i km restano nel foglio.
+    road && road.track.length > 1 && !turns ? `${formatKm(road.distanceMeters)} km` : null,
     payment === 'due' && statusLine ? statusLine.label : null,
   ]
     .filter(Boolean)
@@ -339,7 +369,11 @@ const DoneRow = memo(function DoneRow({
     >
       <View style={s.thumb}>
         {road && road.track.length > 1 ? (
-          <RouteThumb track={road.track} segments={road.mode === 'group' ? road.segments : undefined} />
+          <RouteThumb
+            track={road.track}
+            segments={road.mode === 'group' ? road.segments : undefined}
+            under={road.mode === 'group' && road.outing?.mine.length ? road.outing.track : undefined}
+          />
         ) : waitingRoad ? null : (
           // REG-801: una guida in moto ha la moto 3D, non l'auto.
           isMotoLicenseCategory(lesson.vehicle?.licenseCategory) ? (
@@ -355,9 +389,14 @@ const DoneRow = memo(function DoneRow({
             {title}
           </Text>
           {subtitle ? (
-            <Text style={s.doneSub} numberOfLines={1}>
-              {subtitle}
-            </Text>
+            <View style={s.doneSubRow}>
+              {isGroup ? (
+                <GroupDots count={road?.outing?.present ?? lesson.groupLessonFilled} initials={myInitials} size={16} />
+              ) : null}
+              <Text style={s.doneSub} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            </View>
           ) : null}
         </View>
         {value ? <Text style={payment === 'due' ? s.due : [s.paid, statusLine ? { color: statusLine.color } : null]}>{value}</Text> : null}
@@ -538,6 +577,7 @@ export function StudentGuideScreen() {
             roadVisible={roadVisible}
             companyId={activeCompanyId}
             manualMode={manualMode}
+            myInitials={initialsOf(user?.name)}
             onOpen={openDone}
           />
         </View>
@@ -787,7 +827,8 @@ const s = StyleSheet.create({
     color: CLAY.ink,
     letterSpacing: -0.2,
   },
-  doneSub: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
+  doneSubRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  doneSub: { flexShrink: 1, fontSize: 14, color: CLAY.ink3 },
   due: { fontSize: 15, color: CLAY.ink, fontWeight: '600' },
   paid: { fontSize: 15, color: CLAY.ink3 },
   foot: { backgroundColor: CLAY.bg },

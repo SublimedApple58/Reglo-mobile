@@ -23,6 +23,8 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { CalendarNavigatorRange } from '../components/CalendarNavigator';
 import { SkeletonBlock } from '../components/Skeleton';
 import { useSession } from '../context/SessionContext';
+import { initialsOf } from '../components/studentLesson/GroupDots';
+import { isMotoLicenseCategory } from '../utils/license';
 import { regloApi } from '../services/regloApi';
 import { subscribePushIntent } from '../services/pushNotifications';
 import { notificationEvents } from '../services/notificationEvents';
@@ -1800,7 +1802,9 @@ export const AllievoHomeScreen = () => {
       time={`${timeRange(nextLesson)}${nextLesson.location ? ` · ${nextLesson.location.name}` : ''}`}
       who={
         nextLessonIsGroup
-          ? 'Guida di gruppo'
+          ? ['Guida di gruppo', nextLesson.instructor?.name ? `con ${nextLesson.instructor.name.trim().split(/\s+/)[0]}` : null]
+              .filter(Boolean)
+              .join(' · ')
           : mySwapByAppointment.has(nextLesson.id)
             ? 'Sostituzione richiesta'
             : [nextLesson.instructor?.name ?? 'Istruttore da assegnare', nextLesson.vehicle?.name]
@@ -1809,6 +1813,11 @@ export const AllievoHomeScreen = () => {
       }
       initials={nextLessonIsGroup || mySwapByAppointment.has(nextLesson.id) ? null : instructorInitials(nextLesson.instructor?.name)}
       carColor={nextLesson.vehicle?.color}
+      group={nextLessonIsGroup ? { count: nextLesson.groupLessonFilled ?? null, initials: initialsOf(user?.name) } : null}
+      moto={
+        nextLessonIsGroup &&
+        (nextLesson.groupLessonKind === 'moto' || isMotoLicenseCategory(nextLesson.vehicle?.licenseCategory))
+      }
       onPress={() => openAnyLessonDetail(nextLesson)}
       contentKey={nextLesson.id}
       animate={motionArmed}
@@ -2042,6 +2051,7 @@ export const AllievoHomeScreen = () => {
                           lesson={l}
                           swapAsked={mySwapByAppointment.has(l.id)}
                           first={i === 0}
+                          myInitials={initialsOf(user?.name)}
                           onPress={openAnyLessonDetail}
                         />
                       </Animated.View>

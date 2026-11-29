@@ -2217,6 +2217,12 @@ export type RoadDetail = RoadSessionWithLesson & {
   turns?: RoadTurn[];
   /** REG-801: resoconto di un allievo, i suoi tratti separati ([lat, lng, tMs]). */
   segments?: Array<Array<[number, number, number]>>;
+  /**
+   * REG-801 (29/11): l'uscita di gruppo vista dall'allievo, senza nomi: il giro
+   * intero ([lat, lng], vuoto in piazzale), quanto è durata, in quanti erano e
+   * i suoi turni come frazioni 0–1 della durata (vuoto senza turni).
+   */
+  outing?: { track: Array<[number, number]>; present: number; durationSec: number; mine: Array<[number, number]> };
 };
 
 /** REG-665: l'auto è rimasta ferma qui per `minutes` minuti (≥ 5). */
