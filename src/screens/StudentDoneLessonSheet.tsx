@@ -27,6 +27,7 @@ import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
+import { car34Art } from '../road/markerArt';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
 import { CLAY } from '../theme/clay';
@@ -178,49 +179,30 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     </View>
   ) : null;
 
-  let body: React.ReactNode;
+  // PROVA (feat/guide-allievo) — UN SOLO foglio, sempre nello stesso ordine:
+  // percorso (se c'è) → esito → da pagare → nota → pagellino → segnalazioni →
+  // istruttore, auto, luogo → pagata. I blocchi che mancano non lasciano buchi.
+  const hasRoad = roadLoading || !!road;
+  let top: React.ReactNode;
   if (road && yard) {
-    // ── Piazzale: niente mappa, gli esercizi sono il protagonista ──
-    body = (
-      <>
-        <Animated.View entering={IN}>
-          <YardHero height={176} style={s.yardHero} />
-          {dots ? (
-            <View style={[s.yoursRow, s.yardRow]}>
-              <Text style={s.yours}>I tuoi esercizi</Text>
-              {dots}
-            </View>
-          ) : null}
-          <View style={[s.stats, s.yardStats]}>
-            <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" />
-            <Stat value={String(review.length)} label="da ripassare" />
-            <Stat value={String(good.length)} label="fatti bene" />
+    top = (
+      <Animated.View entering={IN}>
+        <YardHero height={176} style={s.yardHero} />
+        {dots ? (
+          <View style={[s.yoursRow, s.yardRow]}>
+            <Text style={s.yours}>I tuoi esercizi</Text>
+            {dots}
           </View>
-        </Animated.View>
-        {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
-        {noteSection}
-        {review.length ? (
-          <HomeSection title="Da ripassare">
-            <MarkerRows markers={review} withTime />
-          </HomeSection>
         ) : null}
-        {good.length ? (
-          <HomeSection title="Fatto bene">
-            <MarkerRows markers={good} />
-          </HomeSection>
-        ) : null}
-        {evaluations.length ? (
-          <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
-            <EvaluationRows items={evaluations} />
-          </HomeSection>
-        ) : null}
-        {payment === 'paid' ? <View style={s.tail}>{paymentRows}</View> : null}
-      </>
+        <View style={[s.stats, s.yardStats]}>
+          <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" />
+          <Stat value={String(review.length)} label="da ripassare" />
+          <Stat value={String(good.length)} label="fatti bene" />
+        </View>
+      </Animated.View>
     );
-  } else if (roadLoading || road) {
-    // ── Con Road: il percorso è il protagonista ──
-    body = (
+  } else if (hasRoad) {
+    top = (
       <>
         {group ? (
           <View style={s.yoursRow}>
@@ -274,92 +256,55 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
             )}
           </View>
         </ClaySurface>
-        {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
-        {noteSection}
-        {review.length ? (
-          <HomeSection title="Da ripassare">
-            <MarkerRows markers={review} withTime onPress={openMap} />
-          </HomeSection>
-        ) : null}
-        {good.length ? (
-          <HomeSection title="Fatto bene">
-            <MarkerRows markers={good} />
-          </HomeSection>
-        ) : null}
-        {evaluations.length ? (
-          <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
-            <EvaluationRows items={evaluations} />
-          </HomeSection>
-        ) : null}
-        {payment === 'paid' ? <View style={s.tail}>{paymentRows}</View> : null}
-      </>
-    );
-  } else if (payment === 'due') {
-    // ── Senza Road, da pagare: il pagamento è il protagonista ──
-    body = (
-      <>
-        <LessonHero art={LESSON_ART.salvadanaio} size={112} title="Da pagare" subtitle="Saldala in segreteria." />
-        {statusLine ? <Text style={[s.statusLine, s.center, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        {noteSection}
-        <View style={noteSection ? s.rowsAfter : s.rows}>{detailRows}</View>
-        {evaluations.length ? (
-          <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
-            <EvaluationRows items={evaluations} />
-          </HomeSection>
-        ) : null}
-      </>
-    );
-  } else if (evaluations.length) {
-    // ── Senza Road, con il pagellino: com'è andata ──
-    body = (
-      <>
-        <LessonHero
-          art={LESSON_ART.stella}
-          size={64}
-          title={evaluationHeadline(evaluations)}
-          subtitle={teacher ? `Il pagellino di ${teacher}` : 'Il tuo pagellino'}
-        />
-        <ClaySurface padded={false} style={s.evalCard}>
-          <View style={s.evalClip}>
-            <EvaluationRows items={evaluations} />
-          </View>
-        </ClaySurface>
-        {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        {noteSection}
-        <View style={noteSection ? s.rowsAfter : s.rows}>
-          {detailRows}
-          {paymentRows ? <View style={s.divided}>{paymentRows}</View> : null}
-        </View>
       </>
     );
   } else {
-    // ── Senza Road né pagellino: la guida stessa ──
-    body = (
-      <>
-        <LessonHero
-          art={LESSON_ART.auto}
-          size={104}
-          title={[typeWord, durationWords(minutes)].filter(Boolean).join(' · ')}
-          subtitle={statusLine ? null : 'Guida fatta'}
-        />
-        {statusLine ? <Text style={[s.statusLine, s.center, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        {noteSection}
-        <View style={noteSection ? s.rowsAfter : s.rows}>
-          {detailRows}
-          {paymentRows ? <View style={s.divided}>{paymentRows}</View> : null}
-        </View>
-      </>
+    top = (
+      <LessonHero
+        art={lesson.vehicle ? car34Art(lesson.vehicle.color ?? 'bianco') : LESSON_ART.auto}
+        size={88}
+        title={[typeWord, durationWords(minutes)].filter(Boolean).join(' · ')}
+        subtitle={statusLine ? null : 'Guida fatta'}
+      />
     );
   }
 
-  const roadSubtitle = [typeWord, timeRangeWords(lesson), teacher, lesson.vehicle?.name].filter(Boolean).join(' · ');
+  const body = (
+    <>
+      {top}
+      {statusLine ? (
+        <Text style={[s.statusLine, !hasRoad && s.center, { color: statusLine.color }]}>{statusLine.label}</Text>
+      ) : null}
+      {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
+      {noteSection}
+      {evaluations.length ? (
+        <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
+          <EvaluationRows items={evaluations} />
+        </HomeSection>
+      ) : null}
+      {review.length ? (
+        <HomeSection title="Da ripassare">
+          <MarkerRows markers={review} withTime onPress={yard ? undefined : openMap} />
+        </HomeSection>
+      ) : null}
+      {good.length ? (
+        <HomeSection title="Fatto bene">
+          <MarkerRows markers={good} />
+        </HomeSection>
+      ) : null}
+      <View style={s.rowsAfter}>
+        {detailRows}
+        {payment === 'paid' ? <View style={s.divided}>{paymentRows}</View> : null}
+      </View>
+    </>
+  );
+
 
   return (
     <FormSheet
       testID="done-lesson-sheet"
       title={longDay(lesson.startsAt)}
-      subtitle={roadLoading || road ? roadSubtitle : subtitle}
+      subtitle={subtitle}
     >
       {body}
     </FormSheet>

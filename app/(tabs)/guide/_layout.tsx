@@ -15,6 +15,7 @@ export default function GuideLayout() {
       <Stack.Screen name="index" />
       {/* Guida fatta (D1/D2): form sheet alto quanto il contenuto, senza grabber. */}
       <Stack.Screen name="lesson" options={FORM_SHEET} />
+      <Stack.Screen name="level" options={FORM_SHEET} />
       {/* Guida in arrivo e posto di gruppo: gli stessi fogli della home. */}
       <Stack.Screen name="lesson-detail" options={FORM_SHEET} />
       <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />

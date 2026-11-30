@@ -2,7 +2,7 @@ import { isMotoLicenseCategory } from '../utils/license';
 import { lessonArtSource } from '../utils/lessonArt';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +18,13 @@ import { useSession } from '../context/SessionContext';
 import { GroupDots, initialsOf } from '../components/studentLesson/GroupDots';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
+import { useBookingOptions } from '../hooks/queries/useBookingOptions';
+import { useStudentSwaps } from '../hooks/useStudentSwaps';
+import { useStudentLessonActions } from '../hooks/useStudentLessonActions';
+import { UpcomingLessonRow } from '../components/studentLesson/UpcomingLessonRow';
+import { NextLessonCard } from './allievoHome/HomeSections';
+import { showNotice } from '../feedback/notice';
+import { guideLevelStore } from '../stores/guideLevelStore';
 import { car34Art } from '../road/markerArt';
 import { formatKm, formatMinutes } from '../road/format';
 import { doneLessonStore } from '../stores/doneLessonStore';
@@ -30,6 +37,8 @@ import {
   isExamLesson,
   isPastLesson,
   isUpcomingLesson,
+  longDay,
+  timeRangeWords,
   LESSON_STATUS_LINE,
   lessonMinutes,
   lessonPayment,
@@ -64,7 +73,15 @@ const MONTH_H = 58;
 const AMBER = '#F5A524';
 const AMBER_INK = '#A86200';
 
+/**
+ * PROVA (feat/guide-allievo): 'page' = pagina unica, prossime guide in cima e
+ * sotto le fatte; 'tabs' = due viste con il selettore «In programma | Fatte».
+ */
+const GUIDE_LAYOUT: 'page' | 'tabs' = 'page';
+
 type DoneItem =
+  | { kind: 'head'; key: string; count: number; minutes: number; since: string | null }
+  | { kind: 'more'; key: string; count: number }
   | { kind: 'month'; key: string; title: string; showAll: boolean }
   | {
       kind: 'lesson';
@@ -233,6 +250,73 @@ const ChevronGlyph = () => (
     <Path d="M1.5 1.5l6 6-6 6" stroke={CLAY.ink3} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
+
+/** «Come stai andando» in una riga: la stella, la frase, il chevron. Apre il foglio con tutte le voci. */
+const LevelRow = memo(function LevelRow({ items, onPress }: { items: StudentEvaluationLevel[]; onPress: () => void }) {
+  const good = items.filter((i) => scoreWord(i.score, i.scaleMax) === 'Bene').length;
+  const headline =
+    good === items.length
+      ? items.length === 1
+        ? 'Bene, per ora'
+        : 'Bene in tutte le voci'
+      : `Bene in ${good} ${good === 1 ? 'voce' : 'voci'} su ${items.length}`;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.level, pressed && CLAY_ROW_PRESSED]}
+      accessibilityRole="button"
+      accessibilityLabel={`Come stai andando: ${headline}`}
+      testID="guide-level"
+    >
+      <Icon3D source={STELLA} size={40} />
+      <View style={s.levelText}>
+        <Text style={s.levelOver}>Come stai andando</Text>
+        <Text style={s.levelTitle} numberOfLines={1}>
+          {headline}
+        </Text>
+      </View>
+      <ChevronGlyph />
+    </Pressable>
+  );
+});
+
+const SEG_EASE = Easing.out(Easing.cubic);
+
+/** Selettore a due voci, come il segmentato di iOS: il cursore bianco scivola, niente rimbalzo. */
+const Segmented = memo(function Segmented({
+  value,
+  options,
+  onChange,
+}: {
+  value: number;
+  options: string[];
+  onChange: (index: number) => void;
+}) {
+  const [w, setW] = useState(0);
+  const x = useSharedValue(value);
+  useEffect(() => {
+    x.value = withTiming(value, { duration: 200, easing: SEG_EASE, reduceMotion: ReduceMotion.Never });
+  }, [value, x]);
+  const cell = w ? (w - 6) / options.length : 0;
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * cell }] }));
+  return (
+    <View style={s.segTrack} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+      {cell ? <Animated.View style={[s.segThumb, { width: cell }, thumb]} /> : null}
+      {options.map((label, i) => (
+        <Pressable
+          key={label}
+          style={s.segOption}
+          onPress={() => onChange(i)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: value === i }}
+          testID={`guide-seg-${i}`}
+        >
+          <Text style={[s.segLabel, value === i && s.segLabelOn]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+});
 
 // ── Livello 3: le guide fatte (anteprima F1) ─────────────────────────────────
 
@@ -445,6 +529,9 @@ export function StudentGuideScreen() {
   });
   const [headerH, setHeaderH] = useState(0);
   const [showAllDone, setShowAllDone] = useState(false);
+  /** Solo nella variante a due viste: 0 = in programma, 1 = fatte. */
+  const [tab, setTab] = useState(0);
+  const tabs = GUIDE_LAYOUT === 'page';
 
   const settings = useAutoscuolaSettings().data ?? null;
   const manualMode = isCompanyManualMode(settings);
@@ -514,6 +601,9 @@ export function StudentGuideScreen() {
       );
   }, [roadVisible, done, queryClient, activeCompanyId]);
 
+  const next = upcoming[0] ?? null;
+  const myInitials = initialsOf(user?.name);
+
   const openDone = useCallback(
     (lesson: AutoscuolaAppointmentWithRelations) => {
       doneLessonStore.set({ lesson, manualMode, roadVisible });
@@ -521,12 +611,34 @@ export function StudentGuideScreen() {
     },
     [manualMode, roadVisible, router],
   );
-  const openUpcoming = useCallback(() => router.push('/(tabs)/guide/upcoming'), [router]);
-  const openNotes = useCallback(() => router.push('/(tabs)/guide/notes'), [router]);
+  // Le guide future si aprono da qui con le stesse azioni di «In programma» (sostituto, annullo).
+  const bookingOptions = useBookingOptions(studentId).data ?? null;
+  const swapEnabled = (bookingOptions?.swapEnabled ?? settings?.swapEnabled) === true;
+  const { myOffers } = useStudentSwaps({ enabled: swapEnabled });
+  const mySwapByAppointment = useMemo(() => new Map(myOffers.map((o) => [o.appointmentId, o.id])), [myOffers]);
+  const { openUpcoming: openUpcomingLesson } = useStudentLessonActions({
+    stack: 'guide',
+    studentId,
+    settings,
+    swapEnabled,
+    canCancel: bookingOptions?.studentCancellationEnabled === true,
+    mySwapByAppointment,
+    notice: showNotice,
+  });
+  const openNext = useCallback(
+    (l: AutoscuolaAppointmentWithRelations) => openUpcomingLesson(l, all),
+    [openUpcomingLesson, all],
+  );
+  const openLevel = useCallback(() => {
+    if (!levels?.items.length) return;
+    guideLevelStore.set(levels.items);
+    router.push('/(tabs)/guide/level');
+  }, [levels, router]);
 
   const doneItems = useMemo<DoneItem[]>(() => {
     const shown = showAllDone ? past : past.slice(0, DONE_PREVIEW);
     const items: DoneItem[] = [];
+    if (past.length) items.push({ kind: 'head', key: 'head', count: recap.count, minutes: recap.minutes, since: recap.since });
     let month = '';
     shown.forEach((l, index) => {
       const d = new Date(l.startsAt);
@@ -536,8 +648,8 @@ export function StudentGuideScreen() {
         items.push({
           kind: 'month',
           key: `m-${key}`,
-          title: month ? label.charAt(0).toUpperCase() + label.slice(1) : `Fatte · ${label}`,
-          showAll: !month && !showAllDone && past.length > DONE_PREVIEW,
+          title: label.charAt(0).toUpperCase() + label.slice(1),
+          showAll: false,
         });
         month = key;
         items.push({
@@ -557,28 +669,43 @@ export function StudentGuideScreen() {
         });
       }
     });
+    if (!showAllDone && past.length > DONE_PREVIEW) items.push({ kind: 'more', key: 'more', count: past.length });
     return items;
-  }, [past, showAllDone]);
+  }, [past, showAllDone, recap]);
+  const listData = useMemo(() => (!ready || (tabs && tab === 0) ? [] : doneItems), [ready, tabs, tab, doneItems]);
 
   // La copertina riempie lo spazio sopra il foglio quando le guide sono poche:
   // altezza del contenuto = intestazione misurata + righe stimate + piede.
   const { setPanelHeight } = stretch;
   useEffect(() => {
     if (!headerH) return;
-    const rows = ready ? doneItems.reduce((h, i) => h + (i.kind === 'month' ? MONTH_H : ROW_H), -SHADOW_ROOM) : 0;
+    const rows = listData.reduce((h, i) => h + (i.kind === 'lesson' ? ROW_H : i.kind === 'head' ? HEAD_H : MONTH_H), 0);
     setPanelHeight(headerH + rows + FOOT_H);
-  }, [headerH, doneItems, ready, setPanelHeight]);
+  }, [headerH, listData, setPanelHeight]);
 
   const renderItem = useCallback(
     ({ item, index }: { item: DoneItem; index: number }) =>
-      item.kind === 'month' ? (
-        <View style={[s.monthHead, index === 0 && s.monthHeadFirst]}>
-          <Text style={s.sect}>{item.title}</Text>
-          {item.showAll ? (
-            <Text style={s.secl} onPress={() => setShowAllDone(true)} suppressHighlighting testID="guide-done-all">
-              Tutte
-            </Text>
-          ) : null}
+      item.kind === 'head' ? (
+        <View style={[s.doneHead, tabs && s.doneHeadTabs]}>
+          {tabs ? null : <Text style={s.sectBig}>Fatte</Text>}
+          <Text style={s.recap}>
+            {item.count} {item.count === 1 ? 'guida' : 'guide'}
+            {item.minutes ? ` · ${hoursWords(item.minutes)} al volante` : ''}
+            {item.since ? ` · ${item.since}` : ''}
+          </Text>
+        </View>
+      ) : item.kind === 'more' ? (
+        <Pressable
+          onPress={() => setShowAllDone(true)}
+          style={({ pressed }) => [s.more, pressed && CLAY_ROW_PRESSED]}
+          accessibilityRole="button"
+          testID="guide-done-all"
+        >
+          <Text style={s.moreTx}>Mostra tutte le {item.count} guide</Text>
+        </Pressable>
+      ) : item.kind === 'month' ? (
+        <View style={s.monthHead}>
+          <Text style={s.month}>{item.title}</Text>
         </View>
       ) : (
         <View style={s.rowWrap}>
@@ -594,7 +721,7 @@ export function StudentGuideScreen() {
           />
         </View>
       ),
-    [manualMode, openDone, roadVisible, activeCompanyId],
+    [manualMode, openDone, roadVisible, activeCompanyId, tabs, user?.name],
   );
 
   const header = (
@@ -616,13 +743,64 @@ export function StudentGuideScreen() {
           </Animated.View>
         ) : (
           <Animated.View entering={IN}>
-            {levels?.items.length ? <ProgressCard items={levels.items} onPress={openNotes} /> : null}
-            {recap.count ? (
-              <NumLine count={recap.count} minutes={recap.minutes} since={recap.since} />
-            ) : (
+            {tabs ? (
+              <View style={s.segWrap}>
+                <Segmented value={tab} options={['In programma', 'Fatte']} onChange={setTab} />
+              </View>
+            ) : null}
+            {!tabs || tab === 0 ? (
+              next ? (
+                <View style={s.nextWrap}>
+                  <NextLessonCard
+                    when={`Prossima guida · ${dayWords(next.startsAt)}`}
+                    day={longDay(next.startsAt)}
+                    time={timeRangeWords(next)}
+                    who={
+                      mySwapByAppointment.has(next.id)
+                        ? 'In attesa di un compagno'
+                        : [next.groupLessonId ? 'Guida di gruppo' : null, firstName(next.instructor?.name), next.vehicle?.name]
+                            .filter(Boolean)
+                            .join(' · ') || null
+                    }
+                    initials={next.groupLessonId || mySwapByAppointment.has(next.id) ? null : initialsOf(next.instructor?.name)}
+                    carColor={next.vehicle ? next.vehicle.color ?? 'bianco' : null}
+                    group={
+                      next.groupLessonId
+                        ? {
+                            count: next.groupLessonFilled ?? null,
+                            initials: myInitials,
+                            instructor: next.instructor?.name
+                              ? { id: next.instructor.userId ?? next.instructor.id, name: next.instructor.name }
+                              : null,
+                          }
+                        : null
+                    }
+                    onPress={() => openNext(next)}
+                  />
+                  {upcoming.length > 1 ? (
+                    <View style={s.upRows}>
+                      <Text style={s.upTitle}>{upcoming.length === 2 ? 'Poi' : `Poi altre ${upcoming.length - 1}`}</Text>
+                      {upcoming.slice(1).map((l, i) => (
+                        <UpcomingLessonRow
+                          key={l.id}
+                          lesson={l}
+                          swapAsked={mySwapByAppointment.has(l.id)}
+                          first={i === 0}
+                          myInitials={myInitials}
+                          onPress={openNext}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
+              )
+            ) : null}
+            {(!tabs || tab === 1) && levels?.items.length ? <LevelRow items={levels.items} onPress={openLevel} /> : null}
+            {tabs && tab === 1 && !past.length ? (
               <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text>
-            )}
-            {upcoming.length ? <UpcomingCard next={upcoming[0].startsAt} count={upcoming.length} onPress={openUpcoming} /> : null}
+            ) : null}
           </Animated.View>
         )}
       </View>
@@ -638,7 +816,7 @@ export function StudentGuideScreen() {
 
       <Animated.FlatList
         style={StyleSheet.absoluteFill}
-        data={ready ? doneItems : []}
+        data={listData}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
         ListHeaderComponent={header}
@@ -658,6 +836,7 @@ export function StudentGuideScreen() {
 }
 
 const FOOT_H = 28;
+const HEAD_H = 76;
 /** Spazio sotto il pannello per l'ombra della card, tolto alla prima intestazione del mese. */
 const SHADOW_ROOM = 20;
 
@@ -666,7 +845,7 @@ const s = StyleSheet.create({
   coverImg: { width: '100%', height: '100%' },
   // L'ombra dell'ultima card («In programma») scende ~20 pt sotto: deve stare
   // DENTRO il pannello, perché la cella dopo (sfondo pieno) la coprirebbe.
-  panel: { paddingTop: 26, paddingHorizontal: 20, paddingBottom: 4 + SHADOW_ROOM },
+  panel: { paddingTop: 26, paddingHorizontal: 20, paddingBottom: 4 },
   title: {
     fontSize: 32,
     fontWeight: '600',
@@ -789,16 +968,45 @@ const s = StyleSheet.create({
   },
   upcomingLine: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
 
-  monthHead: {
+  monthHead: { paddingTop: 18, paddingBottom: 2, paddingHorizontal: 22, backgroundColor: CLAY.bg },
+  month: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
+  doneHead: { paddingTop: 34, paddingHorizontal: 22, backgroundColor: CLAY.bg },
+  doneHeadTabs: { paddingTop: 6 },
+  sectBig: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5 },
+  recap: { fontSize: 15, color: CLAY.ink3, marginTop: 3 },
+  more: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 22, backgroundColor: CLAY.bg },
+  moreTx: { fontSize: 15.5, fontWeight: '600', color: CLAY.ink, textDecorationLine: 'underline' },
+  nextWrap: { marginTop: 18 },
+  upRows: { marginTop: 22, paddingHorizontal: 2 },
+  upTitle: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginBottom: 2 },
+  level: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    paddingTop: 28,
-    paddingBottom: 4,
-    paddingHorizontal: 22,
-    backgroundColor: CLAY.bg,
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 64,
+    marginTop: 22,
+    paddingTop: 14,
+    paddingHorizontal: 2,
+    borderTopWidth: 0.5,
+    borderTopColor: 'rgba(17,17,17,0.12)',
   },
-  monthHeadFirst: { paddingTop: 28 - SHADOW_ROOM },
+  levelText: { flex: 1, minWidth: 0 },
+  levelOver: { fontSize: 13.5, color: CLAY.ink3 },
+  levelTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, marginTop: 1 },
+  segWrap: { marginTop: 16 },
+  segTrack: { flexDirection: 'row', height: 38, borderRadius: 12, backgroundColor: '#EFEEEB', padding: 3 },
+  segThumb: {
+    position: 'absolute',
+    left: 3,
+    top: 3,
+    bottom: 3,
+    borderRadius: 9,
+    backgroundColor: CLAY.surface,
+    boxShadow: '0 1px 3px rgba(17,17,17,0.14)',
+  },
+  segOption: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  segLabel: { fontSize: 14.5, fontWeight: '500', color: CLAY.ink2 },
+  segLabelOn: { color: CLAY.ink, fontWeight: '600' },
   sect: {
     fontSize: 17,
     fontWeight: '600',
