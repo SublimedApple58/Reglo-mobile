@@ -25,6 +25,7 @@ import { CLAY, CLAY_SHADOW } from '../theme/clay';
 import { isCompanyManualMode } from '../utils/lessonPayments';
 import { studentEvaluationLevels, type StudentEvaluationLevel } from '../utils/evaluationSheet';
 import {
+  isAwaitingOutcome,
   isDoneLesson,
   isExamLesson,
   isPastLesson,
@@ -481,7 +482,8 @@ export function StudentGuideScreen() {
     () => all.filter((l) => isPastLesson(l)).sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
     [all],
   );
-  const done = useMemo(() => past.filter((l) => isDoneLesson(l)), [past]);
+  // Svolte: anche quelle finite che aspettano l'esito dell'istruttore.
+  const done = useMemo(() => past.filter((l) => isDoneLesson(l) || isAwaitingOutcome(l)), [past]);
 
   const recap = useMemo(() => {
     const minutes = done.reduce((sum, l) => sum + (lessonMinutes(l) ?? 0), 0);

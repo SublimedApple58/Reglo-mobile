@@ -37,6 +37,8 @@ import {
   lessonMinutes,
   lessonPayment,
   lessonStatus,
+  isAwaitingOutcome,
+  AWAITING_OUTCOME_LINE,
   lessonTypeWord,
   longDay,
   paidHow,
@@ -110,7 +112,7 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   );
 
   const payment = lessonPayment(lesson, manualMode);
-  const statusLine = LESSON_STATUS_LINE[status] ?? null;
+  const statusLine = LESSON_STATUS_LINE[status] ?? (isAwaitingOutcome(lesson) ? AWAITING_OUTCOME_LINE : null);
   const minutes = lessonMinutes(lesson);
   const typeWord = lessonTypeWord(lesson);
   const subtitle = [typeWord, timeRangeWords(lesson)].filter(Boolean).join(' · ');
