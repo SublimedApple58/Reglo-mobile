@@ -2,7 +2,7 @@ import { isMotoLicenseCategory } from '../utils/license';
 import { lessonArtSource } from '../utils/lessonArt';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, interpolateColor, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, interpolateColor, runOnJS, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -178,6 +178,9 @@ const VIEW_MOVE = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotio
 /** Le viste della sezione, nell'ordine dei titoli. */
 const VIEWS = ['Fatte', 'In programma'] as const;
 const VIEW_UPCOMING = 1;
+/** Il contenuto sotto i titoli: esce in 70 ms, cambia vista da invisibile, rientra in 130 ms (200 in tutto). */
+const CONTENT_OUT = { duration: 70, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+const CONTENT_IN = { duration: 130, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
 /**
  * Le due viste della sezione sono i suoi titoli grandi (scelta di Tiziano del
@@ -452,12 +455,40 @@ export function StudentGuideScreen() {
   const [showAllDone, setShowAllDone] = useState(false);
   /** 0 = fatte (la vista con cui si apre la sezione), 1 = in programma. */
   const [tab, setTab] = useState(0);
+  /** La vista che il contenuto mostra: segue `tab` a metà dissolvenza, così il cambio avviene a contenuto invisibile. */
+  const [shownTab, setShownTab] = useState(0);
+  const contentFade = useSharedValue(1);
+  const showView = useCallback(
+    (index: number) => {
+      setShownTab(index);
+      // Un fotogramma dopo: la vista nuova è già in pagina quando torna visibile.
+      requestAnimationFrame(() => {
+        contentFade.value = withTiming(1, CONTENT_IN);
+      });
+    },
+    [contentFade],
+  );
+  const selectTab = useCallback(
+    (index: number) => {
+      if (index === tab) return;
+      setTab(index);
+      contentFade.value = withTiming(0, CONTENT_OUT, (finished) => {
+        if (finished) runOnJS(showView)(index);
+      });
+    },
+    [contentFade, showView, tab],
+  );
+  const contentStyle = useAnimatedStyle(() => ({ opacity: contentFade.value }));
   // La Home («Tutte · N») apre la sezione già su «In programma»: `view` + `at` (ogni tocco è una richiesta nuova).
   const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
   useEffect(() => {
-    if (view === 'upcoming') setTab(VIEW_UPCOMING);
+    // Arrivando dalla Home la vista è già quella giusta: niente dissolvenza.
+    if (view === 'upcoming') {
+      setTab(VIEW_UPCOMING);
+      setShownTab(VIEW_UPCOMING);
+    }
   }, [view, at]);
-  const showUpcoming = tab === VIEW_UPCOMING;
+  const showUpcoming = shownTab === VIEW_UPCOMING;
 
   const settings = useAutoscuolaSettings().data ?? null;
   const manualMode = isCompanyManualMode(settings);
@@ -613,13 +644,14 @@ export function StudentGuideScreen() {
 
   const renderItem = useCallback(
     ({ item, index }: { item: DoneItem; index: number }) =>
+      // Il fondo bianco della cella resta fermo (sotto c'è la copertina): sfuma solo il contenuto.
       item.kind === 'head' ? (
         <View style={s.doneHead}>
-          <Text style={s.recap}>
+          <Animated.Text style={[s.recap, contentStyle]}>
             {item.count} {item.count === 1 ? 'guida' : 'guide'}
             {item.minutes ? ` · ${hoursWords(item.minutes)} al volante` : ''}
             {item.since ? ` · ${item.since}` : ''}
-          </Text>
+          </Animated.Text>
         </View>
       ) : item.kind === 'more' ? (
         <Pressable
@@ -628,14 +660,15 @@ export function StudentGuideScreen() {
           accessibilityRole="button"
           testID="guide-done-all"
         >
-          <Text style={s.moreTx}>Mostra tutte le {item.count} guide</Text>
+          <Animated.Text style={[s.moreTx, contentStyle]}>Mostra tutte le {item.count} guide</Animated.Text>
         </Pressable>
       ) : item.kind === 'month' ? (
         <View style={s.monthHead}>
-          <Text style={s.month}>{item.title}</Text>
+          <Animated.Text style={[s.month, contentStyle]}>{item.title}</Animated.Text>
         </View>
       ) : (
         <View style={s.rowWrap}>
+          <Animated.View style={contentStyle}>
           <DoneRow
             lesson={item.lesson}
             first={item.first}
@@ -647,16 +680,17 @@ export function StudentGuideScreen() {
             myInitials={initialsOf(user?.name)}
             onOpen={openDone}
           />
+          </Animated.View>
         </View>
       ),
-    [manualMode, openDone, roadVisible, activeCompanyId, user?.name, notesShared],
+    [manualMode, openDone, roadVisible, activeCompanyId, user?.name, notesShared, contentStyle],
   );
 
   const header = (
     <View onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
       <StretchySpacer style={stretch.spacerStyle} />
       <View style={[stretchyPanel, s.panel]}>
-        <ViewTitles value={tab} onChange={setTab} />
+        <ViewTitles value={tab} onChange={selectTab} />
         {!ready ? (
           <Animated.View exiting={OUT} style={s.skeleton}>
             <SkeletonBlock width="100%" height={notesShared ? 236 : 40} radius={notesShared ? 28 : 12} />
@@ -669,27 +703,29 @@ export function StudentGuideScreen() {
           </Animated.View>
         ) : (
           <Animated.View entering={IN}>
-            {showUpcoming ? (
-              shownUpcoming.length ? (
-                <View style={s.upRows}>
-                  {shownUpcoming.map((l, i) => (
-                    // Una guida annullata si dissolve e le altre risalgono (REG-792).
-                    <Animated.View key={l.id} exiting={rowExit} layout={HOME_MOVE}>
-                      <UpcomingLessonRow
-                        lesson={l}
-                        swapAsked={mySwapByAppointment.has(l.id)}
-                        first={i === 0}
-                        myInitials={myInitials}
-                        onPress={openNext}
-                      />
-                    </Animated.View>
-                  ))}
-                </View>
-              ) : (
-                <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
-              )
-            ) : (
-              <>
+            {/* Le due viste restano montate: cambia solo quale si vede, in dissolvenza. */}
+            <Animated.View style={contentStyle}>
+              <View style={showUpcoming ? null : s.hidden}>
+                {shownUpcoming.length ? (
+                  <View style={s.upRows}>
+                    {shownUpcoming.map((l, i) => (
+                      // Una guida annullata si dissolve e le altre risalgono (REG-792).
+                      <Animated.View key={l.id} exiting={rowExit} layout={HOME_MOVE}>
+                        <UpcomingLessonRow
+                          lesson={l}
+                          swapAsked={mySwapByAppointment.has(l.id)}
+                          first={i === 0}
+                          myInitials={myInitials}
+                          onPress={openNext}
+                        />
+                      </Animated.View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
+                )}
+              </View>
+              <View style={showUpcoming ? s.hidden : null}>
                 {levels?.items.length ? (
                   // L'ombra della card scende sotto: resta dentro il pannello.
                   <View style={s.progressRoom}>
@@ -697,8 +733,8 @@ export function StudentGuideScreen() {
                   </View>
                 ) : null}
                 {!past.length ? <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text> : null}
-              </>
-            )}
+              </View>
+            </Animated.View>
           </Animated.View>
         )}
       </View>
@@ -798,6 +834,7 @@ const s = StyleSheet.create({
   progressRoom: { marginTop: -4, paddingBottom: 18 },
   upRows: { marginTop: 14, paddingHorizontal: 2 },
   rowWrap: { paddingHorizontal: 20, backgroundColor: CLAY.bg },
+  hidden: { display: 'none' },
   doneRow: {
     flexDirection: 'row',
     alignItems: 'center',

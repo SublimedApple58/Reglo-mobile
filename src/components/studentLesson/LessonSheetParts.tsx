@@ -8,8 +8,8 @@
 import React, { memo, useMemo } from 'react';
 import { ImageSourcePropType, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+import { Ionicons } from '@expo/vector-icons';
 import { Avatar, ClayPressable, ClaySurface, Icon3D } from '../clay';
-import { SFSymbol } from '../SFSymbol';
 import { FlatRow } from '../../screens/allievoHome/HomeSections';
 import { car34Art, markerArt } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
@@ -176,7 +176,9 @@ export const InstructorRow = memo(function InstructorRow({
             accessibilityLabel={`Chiama ${name}`}
             style={s.call}
           >
-            <SFSymbol name="phone.fill" size={16} color={CLAY.ink} fallback="phone" />
+            {/* Glifo a font, come gli altri pulsanti tondi (X, indietro): il simbolo nativo
+                in SwiftUI si spostava dentro il cerchio quando il foglio scorreva. */}
+            <Ionicons name="call" size={17} color={CLAY.ink} />
           </ClayPressable>
         ) : undefined
       }
