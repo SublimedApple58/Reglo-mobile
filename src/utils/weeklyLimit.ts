@@ -99,15 +99,20 @@ export function fullWeekLine(weekly: WeeklyLimitWeeks, date: Date, today = new D
 export function fullWeekNews(
   weekly: WeeklyLimitWeeks | null | undefined,
   date: Date,
+  today = new Date(),
 ): { title: string; line: string } {
   const monday = mondayOf(date);
   const sunday = new Date(monday);
   sunday.setDate(sunday.getDate() + 6);
   const range = `tra ${WEEKDAYS[1]} ${dayMonth(monday)} e ${WEEKDAYS[0]} ${dayMonth(sunday)}`;
   const week = weekly?.weeks[weekKeyOf(date)];
-  const line = weekly && week
-    ? `Hai già ${usageWords(weekly, week)} ${range}. Contano anche quelle già fatte.`
-    : `Hai già raggiunto il limite ${range}. Contano anche le guide già fatte.`;
+  // «Contano anche quelle già fatte» solo se la settimana è già cominciata.
+  const started = monday.getTime() <= today.getTime();
+  // Il conteggio si dice solo se è quello che ha fatto scattare il limite
+  // (`full`): con un dato vecchio direbbe un numero sotto il massimo.
+  const line = weekly && week?.full
+    ? `Hai già ${usageWords(weekly, week)} ${range}.${started ? ' Contano anche quelle già fatte.' : ''}`
+    : `Hai già raggiunto il limite ${range}.${started ? ' Contano anche le guide già fatte.' : ''}`;
   return { title: 'Settimana al completo', line };
 }
 
@@ -136,7 +141,7 @@ export function weekMood(done: number, ahead: Date[], now = new Date()): string 
     const sameDay = d.toDateString() === now.toDateString();
     const tomorrow = new Date(now);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    rest = sameDay ? 'una oggi' : d.toDateString() === tomorrow.toDateString() ? 'una domani' : `una ${WEEKDAYS[d.getDay()]}`;
+    rest = sameDay ? `una${NBSP}oggi` : d.toDateString() === tomorrow.toDateString() ? `una${NBSP}domani` : `una${NBSP}${WEEKDAYS[d.getDay()]}`;
   } else {
     rest = `${count(ahead.length)} da fare`;
   }

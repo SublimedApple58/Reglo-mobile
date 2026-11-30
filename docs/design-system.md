@@ -879,14 +879,19 @@ elevation: 3,
 
 ### 5.7 Toast Notice
 
-**Regola (Tiziano 28/10/2026)**: il toast sta solo nelle schermate piene, in
-alto sotto la status bar. **Mai dentro un foglio** (`FormSheet`): lì si
-posizionava a metà del foglio, sopra il contenuto. Nei fogli il risultato si
-vede sulla riga o sull'interruttore (casella che si riempie, riga che esce con
-un collapse), gli errori li dice un `Alert` nativo. Stile: bianco, glifo
-monocromatico nero (rosso solo per l'errore), **nessuna barretta di
-avanzamento**. Pattern di riferimento: feedback della casella in Pagamenti
-(`docs/features/lesson-payments.md`).
+**Regola (Tiziano 30/11/2026, sostituisce quella del 28/10)**: c'è UN solo
+toast, l'**Avviso** (`showNotice` / `showProblem`, `src/feedback/notice.tsx`),
+montato una volta alla radice. Sta sempre in alto sotto la status bar, **anche
+con un foglio aperto**: su iOS vive in una `FullWindowOverlay`, sopra i form
+sheet nativi (il difetto del 28/10, il toast a metà del foglio, veniva dal
+montarlo dentro il foglio). Serve per ciò che si può riprovare e per la rete;
+ciò che chiude il flusso va nel **Foglio di notizia** (`openNews`), gli errori
+di campo sotto il campo, le domande sì/no in un `Alert` nativo. Niente testo
+rosso sopra le CTA. Tabella completa in `docs/features/feedback.md`.
+Stile: bianco, glifo monocromatico nero (rosso solo per l'errore), filo
+sottile e ombra morbida, **nessuna barretta di avanzamento**. Entra in 220 ms
+ed esce in 200, senza rimbalzo. Nei fogli il risultato di un'azione riuscita
+continua a vedersi sulla riga o sull'interruttore (`docs/features/lesson-payments.md`).
 Contenuto che si chiude in altezza dentro un `FormSheet`: chiamare
 `useSheetAnticipate()(px)` all'inizio dell'animazione, così il foglio si
 accorcia nello stesso movimento e non dopo.

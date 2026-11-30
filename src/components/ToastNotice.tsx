@@ -179,11 +179,9 @@ const styles = StyleSheet.create({
     gap: 14,
     maxWidth: 440,
     width: '100%',
-    // Soft, diffuse Airbnb shadow.
-    shadowColor: '#111111',
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
+    // Ombra morbida e diffusa + filo sottile: sopra un foglio bianco il
+    // toast (bianco anche lui) resta staccato dal fondo.
+    boxShadow: '0 0 0 0.5px rgba(17,17,17,0.10), 0 14px 30px -8px rgba(0,0,0,0.22), 0 4px 10px -4px rgba(0,0,0,0.10)',
     elevation: 8,
   },
   text: {

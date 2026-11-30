@@ -502,13 +502,25 @@ export const AllievoHomeScreen = () => {
           // Foglio di notizia spiega; il bottone riapre il calendario.
           if (problemCode(err) === 'WEEKLY_LIMIT_REACHED') {
             const weekOf = new Date(slot.startsAt);
-            bookingFlowStore.clear();
-            openNews(
-              router,
-              { ...fullWeekNews(weeklyLimitRef.current, weekOf), cta: 'Scegli un altro giorno', onCta: () => reopenBookingRef.current() },
-              { home: '/(tabs)/home', sheet: '/(tabs)/home/news' },
-            );
             void invalidateAllData();
+            // Il calendario non sapeva di questa settimana piena (dato vecchio):
+            // lo si rilegge, così il foglio dice il conteggio vero e riaprendo
+            // quei giorni sono spenti. Se la rete non risponde in fretta si va avanti.
+            void Promise.race([
+              loadDateAvailabilityRef.current(),
+              new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+            ]).then((fresh) => {
+              bookingFlowStore.clear();
+              openNews(
+                router,
+                {
+                  ...fullWeekNews(fresh?.weeklyLimit ?? weeklyLimitRef.current, weekOf),
+                  cta: 'Scegli un altro giorno',
+                  onCta: () => reopenBookingRef.current(),
+                },
+                { home: '/(tabs)/home', sheet: '/(tabs)/home/news' },
+              );
+            });
             return;
           }
           bookingFlowStore.set({ loading: false });
@@ -1096,16 +1108,23 @@ export const AllievoHomeScreen = () => {
   const calendarMonthLabel = `${ITALIAN_MONTHS[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
 
   // Prefetch date availability as soon as student data is ready
-  useEffect(() => {
-    if (!selectedStudentId || !maxWeeks) return;
+  const loadDateAvailability = useCallback(async (): Promise<DateAvailabilityMap | null> => {
+    if (!selectedStudentId || !maxWeeks) return null;
     const today = new Date();
     const from = toDateString(today);
     const toDate = addDays(today, maxWeeks * 7);
     const to = toDateString(toDate);
-    regloApi.getDateAvailability({ studentId: selectedStudentId, from, to })
-      .then((data) => setDateAvailability(data))
-      .catch(() => { /* silent — non-critical */ });
+    try {
+      const data = await regloApi.getDateAvailability({ studentId: selectedStudentId, from, to });
+      setDateAvailability(data);
+      return data;
+    } catch {
+      return null; // silent — non-critical
+    }
   }, [selectedStudentId, maxWeeks]);
+  useEffect(() => { void loadDateAvailability(); }, [loadDateAvailability]);
+  const loadDateAvailabilityRef = useRef(loadDateAvailability);
+  loadDateAvailabilityRef.current = loadDateAvailability;
 
   const preferredDateAvailable = dateAvailability.dates[toDateString(preferredDate)] !== false;
 

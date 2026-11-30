@@ -45,16 +45,28 @@ Note: `handleBookingConfirm` and `handleConfirmFreeChoiceSlot` are currently **d
 (defined, never wired) and still use the old `setQueriesData` cache pattern — `onConfirmBooking`
 is the only live path.
 
-## Error surfacing (2026-07-28, caso Robatto)
-- `onSearchSlots` non fallisce mai in silenzio: un 400 gestito dal backend
-  (blocco prenotazioni, cutoff, …) o un errore di rete finisce in
-  `bookingFlowStore.searchError` e viene mostrato in rosso sopra la CTA del
-  foglio `booking-flow.tsx` (si pulisce al cambio giorno / nuova ricerca).
+## Rifiuti ed errori (30/11/2026, `feedback.md`)
+- Niente più testo rosso nei fogli. Ricerca orari fallita, rifiuto del server o
+  rete: **Avviso** sopra il foglio (`showProblem`), che resta aperto.
+- Orario appena preso alla conferma: Avviso, il riepilogo si chiude e negli
+  «Orari» quell'orario non c'è più (`booking-slots` segue lo store).
+- **Limite settimanale** (`WEEKLY_LIMIT_REACHED`): si rilegge `date-availability`,
+  si chiude la pila e si apre il Foglio di notizia «Settimana al completo»; il
+  bottone «Scegli un altro giorno» riapre «Prenota» già sul calendario.
+- **Prima** della conferma: `date-availability` porta `weeklyLimit` (limite e uso
+  per settimana, chiave = lunedì). Nel calendario i giorni delle settimane
+  `full` sono spenti e una riga sopra dice perché e da quando si può; nel foglio
+  «Prenota», se il giorno scelto cade in una settimana piena, la stessa riga e
+  la CTA spenta. Testi in `src/utils/weeklyLimit.ts`.
+- Crediti finiti: foglio `credits-needed` (vedi sotto), invariato.
 - `getBookingOptions` espone `bookingBlocked` (blocco manuale del titolare o
   auto-block per debito, vedi `../reglo/docs/features/auto-booking-block-debt.md`):
   se `true`, `openBookingFlow` mostra il toast "Le tue prenotazioni sono
   temporaneamente sospese. Contatta la segreteria." e non apre il foglio.
   Backward-compatible: campo assente (backend vecchio) = non bloccato.
+- Frase della home sulla settimana (`weekMood`): conta anche le guide già fatte
+  («Questa settimana hai 2 guide: una fatta e una mercoledì.»), così il limite
+  non sembra inventato.
 
 ## Luogo dello slot (REG-705e)
 Con «Disponibilità per luogo» accesa `AvailableSlot` porta `locationId` + `locationName`
