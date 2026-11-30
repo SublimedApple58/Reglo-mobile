@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Image, type ImageLoadEventData, type ImageSourcePropType, type NativeSyntheticEvent } from 'react-native';
+import { Image, Platform, type ImageLoadEventData, type ImageSourcePropType, type NativeSyntheticEvent } from 'react-native';
 
 /** Quante volte al massimo si rimonta la stessa immagine. */
 const MAX_REMOUNTS = 2;
 /** Scarto ammesso fra le proporzioni attese e quelle arrivate. */
-const TOLERANCE = 0.04;
+const TOLERANCE = 0.1;
 
 /**
  * Rete di sicurezza contro le «immagini scambiate» su iOS
@@ -26,20 +26,25 @@ export function useImageGuard(source: ImageSourcePropType, onLoad?: () => void) 
 
   const handleLoad = useCallback(
     (event: NativeSyntheticEvent<ImageLoadEventData>) => {
-      const expected = typeof source === 'number' ? Image.resolveAssetSource(source) : null;
+      // Solo iOS: il riuso delle viste con l'immagine in ritardo è lì.
+      const expected =
+        Platform.OS === 'ios' && typeof source === 'number' && remounts < MAX_REMOUNTS
+          ? Image.resolveAssetSource(source)
+          : null;
       const got = event.nativeEvent?.source;
       if (expected?.width && expected.height && got?.width && got.height) {
         const want = expected.width / expected.height;
         const have = got.width / got.height;
         if (Math.abs(have - want) / want > TOLERANCE) {
           // Immagine di un'altra vista: non è un vero caricamento, si rimonta.
-          setRemounts((n) => (n < MAX_REMOUNTS ? n + 1 : n));
+          // Dopo MAX_REMOUNTS non si controlla più: `onLoad` arriva comunque a chi lo aspetta.
+          setRemounts((n) => n + 1);
           return;
         }
       }
       onLoad?.();
     },
-    [source, onLoad],
+    [source, onLoad, remounts],
   );
 
   return { key: `img-${remounts}`, onLoad: handleLoad };
