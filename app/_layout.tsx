@@ -23,6 +23,7 @@ import {
 import { colors } from '../src/theme';
 import { RoadController } from '../src/road/RoadController';
 import { BookingSuccessHost } from '../src/components/BookingSuccessOverlay';
+import { NoticeHost } from '../src/feedback/notice';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useAutoscuolaSettings } from '../src/hooks/queries/useAutoscuolaSettings';
 import { homeRouteFor, isInstructor } from '../src/utils/roles';
@@ -218,6 +219,7 @@ const AuthGate = () => {
           <Slot />
           <RoadController />
           <BookingSuccessHost />
+          <NoticeHost />
         </>
       ) : null}
       {status === 'loading' || waitSettings ? (

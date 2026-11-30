@@ -1479,6 +1479,18 @@ export type DateAvailabilityMap = {
   dates: Record<string, boolean>;
   instructorsByDate: Record<string, string[]>;
   holidays?: string[];
+  /**
+   * Limite settimanale attivo per l'allievo: il limite e le settimane già
+   * occupate (chiave = lunedì «YYYY-MM-DD»). `full` = settimana al completo,
+   * il calendario ne spegne i giorni. Assente se il limite non c'è o l'allievo
+   * ne è esente.
+   */
+  weeklyLimit?: {
+    unit: 'lessons' | 'minutes';
+    lessons: number;
+    minutes: number;
+    weeks: Record<string, { lessons: number; minutes: number; full: boolean }>;
+  };
 };
 
 export type AutoscuolaHoliday = {

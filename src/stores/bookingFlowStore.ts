@@ -1,4 +1,5 @@
 import type { AvailableSlot, AutoscuolaInstructor } from '../types/regloApi';
+import type { WeeklyLimitWeeks } from '../utils/weeklyLimit';
 
 type CalendarMonth = {
   year: number;
@@ -21,11 +22,6 @@ export type BookingFlowState = {
   slots: AvailableSlot[];
   slotsLoading: boolean;
   loading: boolean;
-  // Server-side rejection of the last search (cutoff, blocco prenotazioni, …):
-  // shown inline in the sheet so the search never fails silently.
-  searchError: string | null;
-  /** REG-790: prenotazione respinta dal server, detta nel foglio di riepilogo. */
-  confirmError?: string | null;
   /**
    * REG-790: ore di preavviso senza penale (`penaltyCutoffHoursPreset`) solo se
    * l'autoscuola addebita la guida (pagamenti automatici o crediti), come fa il
@@ -50,6 +46,8 @@ export type BookingFlowState = {
   bookingMaxDate: Date;
   bookedDatesSet: Set<string>;
   unavailableDatesSet: Set<string>;
+  /** Limite settimanale e settimane piene (`date-availability`): i loro giorni sono spenti. */
+  weeklyLimit?: WeeklyLimitWeeks | null;
 
   // Callbacks
   onSearchSlots: () => void;

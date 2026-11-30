@@ -71,6 +71,10 @@ import {
   type SuccessInfo,
 } from './bookingExceptionParts';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
+import { showProblem } from '../feedback/notice';
+import { replaceWithNews } from '../feedback/news';
+import { problemCode } from '../feedback/problem';
+import { fullWeekNews } from '../utils/weeklyLimit';
 
 type Hint = { startsAt?: string; endsAt?: string; expiresAt?: string };
 type Alternative = { key: string; title: string; subtitle: string; art: ImageSourcePropType; open: () => void };
@@ -118,7 +122,6 @@ export default function SlotOfferSheet() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [accepting, setAccepting] = useState(false);
   const [declining, setDeclining] = useState(false);
-  const [inlineError, setInlineError] = useState<string | null>(null);
   const offersRef = useRef<AutoscuolaWaitlistOfferWithSlot[]>([]);
 
   const optionsQuery = useBookingOptions(studentId);
@@ -251,7 +254,6 @@ export default function SlotOfferSheet() {
   // ── Caricamento dell'offerta ──
   const load = useCallback(async () => {
     if (!studentId || !offerId) return;
-    setInlineError(null);
     try {
       const [offers, accepted] = await Promise.all([
         regloApi.getWaitlistOffers(studentId, 20),
@@ -309,7 +311,6 @@ export default function SlotOfferSheet() {
     if (state.kind !== 'offer' || !studentId || accepting || declining) return;
     const offer = state.offer;
     setAccepting(true);
-    setInlineError(null);
     try {
       const res = await regloApi.respondWaitlistOffer(offer.id, { studentId, response: 'accept' });
       if (!res.accepted) {
@@ -336,6 +337,11 @@ export default function SlotOfferSheet() {
         router.replace({ pathname: '/(tabs)/home/credits-needed', params: credits });
         return;
       }
+      // Limite settimanale: riprovare non serve → Foglio di notizia al posto di questo.
+      if (problemCode(err) === 'WEEKLY_LIMIT_REACHED') {
+        replaceWithNews(router, fullWeekNews(null, new Date(offer.slot.startsAt)), '/(tabs)/home/news');
+        return;
+      }
       const msg = err instanceof Error ? err.message : '';
       if (/già una guida/i.test(msg)) {
         const lessons = await studentLessonsAround(studentId, offer.slot.startsAt).catch(() => []);
@@ -351,7 +357,8 @@ export default function SlotOfferSheet() {
       } else if (/slot non disponibile/i.test(msg)) {
         showTaken(studentId, true);
       } else {
-        setInlineError(msg && msg !== 'Request failed' ? msg : 'Non è andata. Controlla la connessione e riprova.');
+        // Si può riprovare: Avviso sopra il foglio, che resta aperto.
+        showProblem(err);
       }
     } finally {
       setAccepting(false);
@@ -362,7 +369,6 @@ export default function SlotOfferSheet() {
   const decline = useCallback(async () => {
     if (state.kind !== 'offer' || !studentId || accepting || declining) return;
     setDeclining(true);
-    setInlineError(null);
     try {
       await regloApi.respondWaitlistOffer(state.offer.id, { studentId, response: 'decline' });
       notificationEvents.requestRefresh();
@@ -373,7 +379,7 @@ export default function SlotOfferSheet() {
         router.back();
         return;
       }
-      setInlineError(msg && msg !== 'Request failed' ? msg : 'Non è andata. Controlla la connessione e riprova.');
+      showProblem(err);
     } finally {
       setDeclining(false);
     }
@@ -452,7 +458,6 @@ export default function SlotOfferSheet() {
             onExpire={onExpire}
           />
           <KvList items={offerRows} style={s.gap} />
-          {inlineError ? <Text style={s.error}>{inlineError}</Text> : null}
         </View>
       );
       cta = (
@@ -685,7 +690,6 @@ const s = StyleSheet.create({
   kvValue: { flexShrink: 1, fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
   warn: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 18 },
   warnTx: { flex: 1, fontSize: 15, lineHeight: 21, color: CLAY.ink },
-  error: { fontSize: 14, lineHeight: 19, color: CLAY.ink2, marginTop: 12, textAlign: 'center' },
   ctaDim: { opacity: 0.35 },
   textBtn: { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   textBtnTx: { fontSize: 16, fontWeight: '500', color: CLAY.ink3 },

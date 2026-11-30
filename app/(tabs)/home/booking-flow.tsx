@@ -23,6 +23,7 @@ import { useSession } from '../../../src/context/SessionContext';
 import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
 import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
 import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import { fullWeekLine, fullWeekOf } from '../../../src/utils/weeklyLimit';
 
 /**
  * «Prenota una guida» (allievo) — clay (anteprima approvata mob-8a, 10/11/2026):
@@ -116,10 +117,10 @@ export default function BookingFlowScreen() {
 
   const {
     preferredDate, durationMinutes, selectedLessonTypes, selectedInstructorId,
-    loading, searchError,
+    loading,
     availableDurations, availableLessonTypes, canSelectLessonType, canSelectInstructor,
     isLockedToInstructor, assignedInstructorName,
-    calendarOpen, unavailableDatesSet,
+    calendarOpen, unavailableDatesSet, weeklyLimit,
     onSearchSlots, onClose,
   } = data;
 
@@ -128,7 +129,10 @@ export default function BookingFlowScreen() {
 
   // Recompute availability from current preferredDate + unavailableDatesSet
   const dateKey = `${preferredDate.getFullYear()}-${preferredDate.getMonth()}-${preferredDate.getDate()}`;
-  const isDateAvailable = !unavailableDatesSet.has(dateKey);
+  // Settimana già al completo (limite settimanale): lo si dice qui, prima di
+  // cercare orari che il server rifiuterebbe alla conferma.
+  const weekFullLine = weeklyLimit ? fullWeekLine(weeklyLimit, preferredDate) : null;
+  const isDateAvailable = !unavailableDatesSet.has(dateKey) && !weekFullLine;
 
   const handleClose = () => { router.back(); onClose(); };
 
@@ -193,11 +197,10 @@ export default function BookingFlowScreen() {
     router.push(optionsPickerPath());
   };
 
-  const notice = !isDateAvailable
-    ? 'Nessuna disponibilità per il giorno scelto. Prova un altro giorno.'
-    : searchError && !loading
-      ? searchError
-      : null;
+  // Stato del giorno scelto (non un errore): resta scritto nel foglio, accanto
+  // alla CTA spenta. I rifiuti della ricerca li dice l'Avviso.
+  const notice = weekFullLine
+    ?? (!isDateAvailable ? 'Nessuna disponibilità per il giorno scelto. Prova un altro giorno.' : null);
 
   const subtitle = lastMinuteOnly
     ? `Puoi prenotare tu solo le guide entro ${policy!.exceptions.lastMinuteHours} ore`
@@ -338,12 +341,23 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
   lastMinuteUntil: Date | null;
 }) {
   const insets = useSafeAreaInsets();
-  const { calendarMonths, preferredDate, bookingMaxDate, bookedDatesSet, unavailableDatesSet } = data;
+  const { calendarMonths, preferredDate, bookingMaxDate, bookedDatesSet, unavailableDatesSet, weeklyLimit } = data;
   const close = () => bookingFlowStore.set({ calendarOpen: false });
 
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, [visible]);
   // Con l'ultimo minuto la finestra finisce prima del limite di prenotazione.
   const maxDate = lastMinuteUntil && lastMinuteUntil < bookingMaxDate ? lastMinuteUntil : bookingMaxDate;
+  // La prima settimana piena ancora in vista: la riga sopra i giorni dice
+  // perché quei giorni sono spenti e da quando si può scegliere.
+  const fullLine = useMemo(() => {
+    if (!weeklyLimit) return null;
+    const first = Object.keys(weeklyLimit.weeks)
+      .filter((k) => weeklyLimit.weeks[k].full)
+      .sort()
+      .map((k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })
+      .find((monday) => monday.getTime() + 7 * 86_400_000 > today.getTime() && monday <= maxDate);
+    return first ? fullWeekLine(weeklyLimit, first, today) : null;
+  }, [weeklyLimit, today, maxDate]);
 
   return (
     <Modal
@@ -360,6 +374,7 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
           </View>
           <ClayIconButton icon="close" onPress={close} accessibilityLabel="Chiudi" testID="sheet-close" />
         </View>
+        {fullLine ? <Text style={s.calNote} testID="booking-day-week-full">{fullLine}</Text> : null}
         <View style={s.weekRow}>
           {CALENDAR_WEEKDAYS.map((w, i) => (
             <Text key={`wd-${i}`} style={s.weekLabel}>{w}</Text>
@@ -385,14 +400,14 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
                     date.getDate() === preferredDate.getDate();
                   const inRange = date >= today && date <= maxDate;
                   const dk = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-                  const tappable = inRange && !unavailableDatesSet.has(dk);
+                  const tappable = inRange && !unavailableDatesSet.has(dk) && !fullWeekOf(weeklyLimit, date);
                   const hasBooking = bookedDatesSet.has(dk) && !isSel;
                   return (
                     <Pressable
                       key={`c-${mo.month}-${idx}`}
                       style={s.cell}
                       disabled={!tappable}
-                      onPress={() => bookingFlowStore.set({ preferredDate: date, calendarOpen: false, searchError: null })}
+                      onPress={() => bookingFlowStore.set({ preferredDate: date, calendarOpen: false })}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !tappable, selected: isSel }}
                     >
@@ -431,6 +446,7 @@ const s = StyleSheet.create({
   calHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 22, paddingBottom: 14 },
   calTitles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
   calTitle: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, lineHeight: 28 },
+  calNote: { fontSize: 15, lineHeight: 21, fontWeight: '400', color: CLAY.ink2, letterSpacing: -0.15, paddingHorizontal: 22, paddingBottom: 16 },
   calSubtitle: { fontSize: 15, fontWeight: '400', color: CLAY.ink3, marginTop: 3, lineHeight: 20 },
   weekRow: {
     flexDirection: 'row',

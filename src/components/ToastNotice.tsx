@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   cancelAnimation,
   runOnJS,
   useAnimatedStyle,
@@ -66,10 +67,10 @@ export const ToastNotice = ({
   const playExit = useCallback(
     (id: number) => {
       if (id !== idRef.current) return;
-      opacity.value = withTiming(0, { duration: 200 });
+      opacity.value = withTiming(0, { duration: 160, reduceMotion: ReduceMotion.Never });
       translateY.value = withTiming(
         HIDDEN_Y,
-        { duration: 240, easing: Easing.in(Easing.cubic) },
+        { duration: 200, easing: Easing.in(Easing.cubic), reduceMotion: ReduceMotion.Never },
         (finished) => {
           if (finished) runOnJS(finishRemoval)(id);
         },
@@ -95,10 +96,10 @@ export const ToastNotice = ({
     opacity.value = 0;
     bar.value = 1;
     // Clean slide-in, no spring/overshoot (no bounce).
-    translateY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
-    opacity.value = withTiming(1, { duration: 220 });
+    translateY.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
+    opacity.value = withTiming(1, { duration: 180, reduceMotion: ReduceMotion.Never });
     // The drain bar drives auto-dismiss: when it reaches 0, play the exit.
-    bar.value = withTiming(0, { duration: durationMs }, (finished) => {
+    bar.value = withTiming(0, { duration: durationMs, easing: Easing.linear, reduceMotion: ReduceMotion.Never }, (finished) => {
       if (finished && id === liveId.value) runOnJS(playExit)(id);
     });
 
@@ -120,15 +121,15 @@ export const ToastNotice = ({
     .onEnd(() => {
       const id = liveId.value;
       if (translateY.value < DISMISS_THRESHOLD) {
-        opacity.value = withTiming(0, { duration: 180 });
-        translateY.value = withTiming(HIDDEN_Y, { duration: 220 }, (finished) => {
+        opacity.value = withTiming(0, { duration: 180, reduceMotion: ReduceMotion.Never });
+        translateY.value = withTiming(HIDDEN_Y, { duration: 220, reduceMotion: ReduceMotion.Never }, (finished) => {
           if (finished) runOnJS(finishRemoval)(id);
         });
       } else {
         // Settle back (no bounce) and resume the countdown over the remaining time.
-        translateY.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) });
-        opacity.value = withTiming(1, { duration: 160 });
-        bar.value = withTiming(0, { duration: bar.value * durationMs }, (finished) => {
+        translateY.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
+        opacity.value = withTiming(1, { duration: 160, reduceMotion: ReduceMotion.Never });
+        bar.value = withTiming(0, { duration: bar.value * durationMs, easing: Easing.linear, reduceMotion: ReduceMotion.Never }, (finished) => {
           if (finished && id === liveId.value) runOnJS(playExit)(id);
         });
       }
@@ -149,7 +150,7 @@ export const ToastNotice = ({
       style={[styles.wrapper, { top: spacing.sm + insets.top }]}
     >
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.toast, cardStyle]}>
+        <Animated.View style={[styles.toast, cardStyle]} accessibilityRole="alert" testID="toast-notice">
           <Ionicons name={config.icon} size={20} color={config.accent} />
           <Text style={styles.text} numberOfLines={2}>
             {visibleMessage}

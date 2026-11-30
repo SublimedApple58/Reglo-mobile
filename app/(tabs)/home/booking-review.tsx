@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { bookingFlowStore } from '../../../src/stores/bookingFlowStore';
 import { FormSheet } from '../../../src/components/SheetScaffold';
 import { ClayButton } from '../../../src/components/clay';
-import { ReviewError, ReviewNote, ReviewRows, ReviewTime, atWords, whenWords } from '../../../src/components/LessonReview';
+import { ReviewNote, ReviewRows, ReviewTime, atWords, whenWords } from '../../../src/components/LessonReview';
 import { durationWords, longDay } from '../../../src/utils/studentLessons';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -19,8 +19,9 @@ const TYPE_LABELS: Record<string, string> = {
  * REG-790 — riepilogo della guida scelta, PRIMA di prenotarla (flusso Airbnb,
  * Tiziano 25/11/2026). Si apre da «Orari» con l'orario scelto; «Conferma
  * prenotazione» chiama `onConfirmBooking` dello store (niente optimistic
- * update): al successo il quadratino STOP → OK e si chiude tutta la pila, se il
- * server dice di no l'errore resta qui sopra la CTA.
+ * update): al successo il quadratino STOP → OK e si chiude tutta la pila. Se il
+ * server dice di no: l'Avviso sopra il foglio se si può riprovare, il Foglio
+ * di notizia (a pila chiusa) se il flusso finisce lì (design-system §5.7).
  *
  * Istruttore e auto li sceglie il server alla conferma: qui l'istruttore c'è
  * solo se l'allievo l'ha scelto o è assegnato a lui; l'auto non si mostra.
@@ -69,7 +70,6 @@ export default function BookingReviewScreen() {
       <ReviewTime startsAt={slot.startsAt} endsAt={slot.endsAt} meta={meta} />
       <ReviewRows instructorName={instructorName} instructorKnown={!!instructorName} locationName={slot.locationName ?? null} />
       <ReviewNote lines={[cancelLine]} />
-      <ReviewError message={st.confirmError} />
     </FormSheet>
   );
 }

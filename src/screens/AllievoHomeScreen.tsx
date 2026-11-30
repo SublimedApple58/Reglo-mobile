@@ -42,6 +42,7 @@ import {
   AutoscuolaStudent,
   AutoscuolaInstructor,
   AutoscuolaWaitlistOfferWithSlot,
+  DateAvailabilityMap,
   GroupLessonInvite,
 } from '../types/regloApi';
 import { ClayNavBar, NAV_BAR_H } from '../components/ClayLargeTitle';
@@ -102,6 +103,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PiggyCoin } from '../components/credits/CreditsHero';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
+import { fullWeekNews, mondayOf, weekMood, type WeeklyLimitWeeks } from '../utils/weeklyLimit';
+import { showNotice, showProblem } from '../feedback/notice';
+import { openNews } from '../feedback/news';
+import { problemCode } from '../feedback/problem';
 
 /** REG-793: copertina della home, il quartiere con la sede (Gemini, 25/11). */
 const HOME_COVER = require('../../assets/vita/home-quartiere.jpg');
@@ -220,10 +225,7 @@ export const AllievoHomeScreen = () => {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [calendarDrawerOpen, setCalendarDrawerOpen] = useState(false);
   const [bookingCalendarOpen, setBookingCalendarOpen] = useState(false);
-  const [dateAvailability, setDateAvailability] = useState<{
-    dates: Record<string, boolean>;
-    instructorsByDate: Record<string, string[]>;
-  }>({ dates: {}, instructorsByDate: {} });
+  const [dateAvailability, setDateAvailability] = useState<DateAvailabilityMap>({ dates: {}, instructorsByDate: {} });
   const [freeChoiceBooking, setFreeChoiceBooking] = useState(false);
   const dayScrollRef = useRef<ScrollView | null>(null);
   const [showAllAgendaLessons, setShowAllAgendaLessons] = useState(false);
@@ -380,7 +382,7 @@ export const AllievoHomeScreen = () => {
   const bookingCanNext = bookingMonth.getTime() < bookingMaxMonth.getTime();
   const BOOKING_WEEKDAYS = ['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM'] as const;
 
-  const openBookingFlow = () => {
+  const openBookingFlow = (options?: { calendar?: boolean }) => {
     if (studentBookingDisabledByPolicy) {
       setToast({ text: 'Le prenotazioni da app sono gestite dagli istruttori per questa autoscuola.', tone: 'info' });
       return;
@@ -406,8 +408,6 @@ export const AllievoHomeScreen = () => {
       slots: [],
       slotsLoading: false,
       loading: false,
-      searchError: null,
-      confirmError: null,
       // REG-790: regola di annullo nel riepilogo, come la salva il server.
       penaltyCutoffHours:
         (settings?.autoPaymentsEnabled || settings?.lessonCreditFlowEnabled) && settings?.penaltyCutoffHoursPreset
@@ -428,10 +428,11 @@ export const AllievoHomeScreen = () => {
       bookingMaxDate,
       bookedDatesSet,
       unavailableDatesSet,
+      weeklyLimit: dateAvailability.weeklyLimit ?? null,
       onSearchSlots: () => {
         const s = bookingFlowStore.get();
         if (!s || !selectedStudentId) return;
-        bookingFlowStore.set({ loading: true, searchError: null });
+        bookingFlowStore.set({ loading: true });
         regloApi.getAvailableSlots({
           studentId: selectedStudentId,
           date: toDateString(s.preferredDate),
@@ -442,14 +443,10 @@ export const AllievoHomeScreen = () => {
           bookingFlowStore.set({ slots, slotsLoading: false, loading: false, selectedSlot: null });
           router.push('/(tabs)/home/booking-slots');
         }).catch((err) => {
-          // Rifiuto gestito dal server (blocco prenotazioni, cutoff, …) o errore
-          // di rete: mai silenzioso — il messaggio compare nel foglio sopra la CTA.
-          bookingFlowStore.set({
-            slots: [], slotsLoading: false, loading: false,
-            searchError: err instanceof Error && err.message && err.message !== 'Request failed'
-              ? err.message
-              : 'Ricerca non riuscita. Controlla la connessione e riprova.',
-          });
+          // Rifiuto del server (blocco prenotazioni, cutoff, …) o rete: mai
+          // silenzioso — lo dice l'Avviso sopra il foglio, che resta aperto.
+          bookingFlowStore.set({ slots: [], slotsLoading: false, loading: false });
+          showProblem(err, 'Ricerca non riuscita. Riprova tra poco.');
         });
       },
       onConfirmBooking: () => {
@@ -459,10 +456,11 @@ export const AllievoHomeScreen = () => {
         // insert: il foglio resta in caricamento finché il server risponde.
         // Successo → si chiude subito tutta la pila (Prenota → Orari →
         // Riepilogo) e sulla home resta il quadratino STOP → OK.
-        // Rifiuto → l'errore resta nel riepilogo, niente quadratino.
-        bookingFlowStore.set({ loading: true, confirmError: null });
+        // Rifiuto → niente quadratino: ciò che si può riprovare lo dice
+        // l'Avviso sopra il foglio, ciò che chiude il flusso (limite
+        // settimanale, crediti) chiude la pila e apre il Foglio di notizia.
+        bookingFlowStore.set({ loading: true });
         const slot = s.selectedSlot;
-        const fail = (msg: string) => bookingFlowStore.set({ loading: false, confirmError: msg });
         regloApi.createBookingRequest({
           studentId: selectedStudentId,
           preferredDate: toDateString(s.preferredDate),
@@ -480,8 +478,15 @@ export const AllievoHomeScreen = () => {
             }, 'Prenotata');
             return;
           }
+          // Orario appena preso: si torna agli orari, senza quello.
           void invalidateAllData();
-          fail('Questo orario non è più libero. Torna indietro e scegline un altro.');
+          bookingFlowStore.set({
+            loading: false,
+            selectedSlot: null,
+            slots: s.slots.filter((x) => x.startsAt !== slot.startsAt),
+          });
+          router.back();
+          showNotice('Questo orario non è più libero. Scegline un altro.', 'danger');
         }).catch((err) => {
           // REG-784: crediti non bastano → si chiude la pila e si apre il
           // foglio dei crediti (salvadanaio).
@@ -493,16 +498,35 @@ export const AllievoHomeScreen = () => {
             void invalidateAllData();
             return;
           }
-          // Il messaggio del server (es. limite settimanale) detto nel riepilogo.
-          fail(err instanceof Error && err.message && err.message !== 'Request failed'
-            ? err.message
-            : 'Prenotazione non riuscita. Controlla la connessione e riprova.');
+          // Limite settimanale: riprovare non serve. Si chiude la pila e il
+          // Foglio di notizia spiega; il bottone riapre il calendario.
+          if (problemCode(err) === 'WEEKLY_LIMIT_REACHED') {
+            const weekOf = new Date(slot.startsAt);
+            bookingFlowStore.clear();
+            openNews(
+              router,
+              { ...fullWeekNews(weeklyLimitRef.current, weekOf), cta: 'Scegli un altro giorno', onCta: () => reopenBookingRef.current() },
+              { home: '/(tabs)/home', sheet: '/(tabs)/home/news' },
+            );
+            void invalidateAllData();
+            return;
+          }
+          bookingFlowStore.set({ loading: false });
+          showProblem(err, 'Prenotazione non riuscita. Riprova tra poco.');
         });
       },
       onClose: () => { bookingFlowStore.clear(); },
     });
     router.push('/(tabs)/home/booking-flow');
+    // Dopo «Settimana al completo»: si riapre già sul calendario, appena il
+    // foglio è salito (un modale non si presenta mentre un altro sta entrando).
+    if (options?.calendar) setTimeout(() => bookingFlowStore.set({ calendarOpen: true }), 520);
   };
+  // Sempre l'ultima versione (il Foglio di notizia la chiama a distanza di tempo).
+  const reopenBookingRef = useRef<() => void>(() => undefined);
+  reopenBookingRef.current = () => openBookingFlow({ calendar: true });
+  const weeklyLimitRef = useRef<WeeklyLimitWeeks | null>(null);
+  weeklyLimitRef.current = dateAvailability.weeklyLimit ?? null;
 
   const handleBookingDateSelect = async (date: Date, overrideInstructorId?: string | null) => {
     const isStepChange = bookingStep === 1;
@@ -1534,17 +1558,24 @@ export const AllievoHomeScreen = () => {
   }, []);
 
 
-  const lessonsThisWeek = useMemo(() => {
+  // La settimana (lun–dom) contando anche le guide già fatte: le stesse che
+  // conta il limite settimanale (non annullate, esami esclusi).
+  const weekPhrase = useMemo(() => {
     const now = new Date();
-    const monday = new Date(now);
-    monday.setHours(0, 0, 0, 0);
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    const next = addDays(monday, 7).getTime();
-    return [...upcoming, ...upcomingGroupLessons].filter((a) => {
-      const t = new Date(a.startsAt).getTime();
-      return t >= monday.getTime() && t < next;
-    }).length;
-  }, [upcoming, upcomingGroupLessons]);
+    const monday = mondayOf(now).getTime();
+    const next = addDays(new Date(monday), 7).getTime();
+    const starts = appointments
+      .filter((a) => {
+        const status = (a.status ?? '').trim().toLowerCase();
+        const type = (a.type ?? '').trim().toLowerCase();
+        const t = new Date(a.startsAt).getTime();
+        return status !== 'cancelled' && type !== 'esame' && t >= monday && t < next;
+      })
+      .map((a) => new Date(a.startsAt))
+      .sort((a, b) => a.getTime() - b.getTime());
+    const ahead = starts.filter((d) => d.getTime() > now.getTime());
+    return weekMood(starts.length - ahead.length, ahead, now);
+  }, [appointments]);
 
   const featuredOffer = liveOffers[0] ?? null;
   // Il posto liberato è la card grande solo se prima non c'è niente di più
@@ -1559,11 +1590,10 @@ export const AllievoHomeScreen = () => {
     if (featuredOffer) return 'Si è liberato un posto: prendilo prima degli altri.';
     if (policyMode === 'exceptions') return 'Le guide le fissa la tua autoscuola.';
     if (policyMode === 'closed') return 'La tua autoscuola organizza le guide per te.';
-    if (lessonsThisWeek >= 2) return `Questa settimana guidi ${lessonsThisWeek} volte. Bel ritmo!`;
-    if (lessonsThisWeek === 1) return 'Questa settimana hai una guida. Buona strada!';
+    if (weekPhrase) return weekPhrase;
     if (allUpcoming.length) return 'La prossima guida ti aspetta.';
     return 'Prenota la tua prossima guida quando vuoi.';
-  }, [policyHold, creditsHold, featuredOffer, policyMode, lessonsThisWeek, allUpcoming.length, nextExam, examCountdown]);
+  }, [policyHold, creditsHold, featuredOffer, policyMode, weekPhrase, allUpcoming.length, nextExam, examCountdown]);
 
   const instructorInitials = (name: string | null | undefined) => {
     if (!name) return null;
@@ -1877,7 +1907,7 @@ export const AllievoHomeScreen = () => {
               ? `Mancano ${examCountdown.days} giorni all'esame.`
               : 'Scegli giorno e ora.'
         }
-        onBook={openBookingFlow}
+        onBook={() => openBookingFlow()}
       />
     );
   } else {
@@ -1936,7 +1966,7 @@ export const AllievoHomeScreen = () => {
     bookRowLabel = 'Prenota una guida';
   }
   const bookCta = bookCtaLabel ? (
-    <BookCta title={bookCtaLabel} note={creditsLeft ? `Hai ${creditsLeft}` : null} onPress={openBookingFlow} />
+    <BookCta title={bookCtaLabel} note={creditsLeft ? `Hai ${creditsLeft}` : null} onPress={() => openBookingFlow()} />
   ) : null;
   const bookRow = bookRowLabel ? (
     <View style={styles.underRows}>
@@ -1946,7 +1976,7 @@ export const AllievoHomeScreen = () => {
         leading={<Icon3D source={HOME_ART.volante} size={34} />}
         title={bookRowLabel}
         subtitle={creditsLeft ? `Hai ${creditsLeft}` : null}
-        onPress={openBookingFlow}
+        onPress={() => openBookingFlow()}
         testID="home-book"
       />
     </View>

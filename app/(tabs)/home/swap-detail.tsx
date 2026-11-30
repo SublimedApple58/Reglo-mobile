@@ -4,8 +4,9 @@ import { useRouter } from 'expo-router';
 import { FormSheet } from '../../../src/components/SheetScaffold';
 import { ClayButton } from '../../../src/components/clay';
 import { closeAndCelebrate } from '../../../src/components/BookingSuccessOverlay';
-import { ReviewError, ReviewNote, ReviewRows, ReviewTime, atWords, whenWords } from '../../../src/components/LessonReview';
+import { ReviewNote, ReviewRows, ReviewTime, atWords, whenWords } from '../../../src/components/LessonReview';
 import { swapDetailStore } from '../../../src/stores/swapDetailStore';
+import { showNotice } from '../../../src/feedback/notice';
 import { CLAY } from '../../../src/theme/clay';
 import { durationWords, lessonMinutes, longDay } from '../../../src/utils/studentLessons';
 
@@ -31,7 +32,6 @@ export default function SwapDetailScreen() {
   // Il seed vale per tutta la vita del foglio.
   const [data] = useState(() => swapDetailStore.get());
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => () => swapDetailStore.clear(), []);
 
@@ -46,7 +46,6 @@ export default function SwapDetailScreen() {
   const take = async () => {
     if (busy || !onAccept) return;
     setBusy(true);
-    setError(null);
     const res = await onAccept(offer.id);
     if (res.status === 'taken') {
       void closeAndCelebrate(() => router.back(), 'È tua');
@@ -54,7 +53,8 @@ export default function SwapDetailScreen() {
     }
     setBusy(false);
     if (res.status === 'error') {
-      setError(res.message);
+      // Si può riprovare (o scegliere un'altra guida): Avviso sopra il foglio.
+      showNotice(res.message, 'danger');
       return;
     }
     router.back();
@@ -98,7 +98,6 @@ export default function SwapDetailScreen() {
             : [`Si può prendere fino a ${atWords(expires)}: la prende il primo che conferma.`]
         }
       />
-      <ReviewError message={error} />
     </FormSheet>
   );
 }

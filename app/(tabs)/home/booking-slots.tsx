@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -54,7 +54,13 @@ export default function BookingSlotsScreen() {
   const [snapshot] = useState(() => bookingFlowStore.get());
   const [selectedSlot, setSelectedSlot] = useState<BookingFlowState['selectedSlot']>(null);
 
-  const slots = (snapshot?.slots ?? []) as SlotWithInstructor[];
+  // Gli orari seguono lo store: se alla conferma uno risulta appena preso,
+  // il riepilogo si chiude e qui quell'orario non c'è più.
+  const live = useSyncExternalStore(bookingFlowStore.subscribe, bookingFlowStore.get);
+  const slots = (live?.slots ?? snapshot?.slots ?? []) as SlotWithInstructor[];
+  useEffect(() => {
+    setSelectedSlot((cur) => (cur && !slots.some((x) => x.startsAt === cur.startsAt) ? null : cur));
+  }, [slots]);
   // REG-705e: un luogo solo → nel sottotitolo; più luoghi → su ogni orario.
   const locationMode = useMemo(() => slotLocationMode(slots), [slots]);
   const groups = useMemo(
@@ -83,7 +89,7 @@ export default function BookingSlotsScreen() {
 
   const handleContinue = () => {
     if (!selectedSlot) return;
-    bookingFlowStore.set({ selectedSlot, confirmError: null });
+    bookingFlowStore.set({ selectedSlot });
     router.push('/(tabs)/home/booking-review');
   };
 

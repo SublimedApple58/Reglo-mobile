@@ -48,6 +48,10 @@ import {
   type SuccessInfo,
 } from './bookingExceptionParts';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
+import { showNotice, showProblem } from '../feedback/notice';
+import { replaceWithNews } from '../feedback/news';
+import { problemCode } from '../feedback/problem';
+import { fullWeekNews } from '../utils/weeklyLimit';
 
 type Day = { key: string; label: string; slots: AvailableSlot[] };
 type Phase = 'loading' | 'list' | 'empty' | 'error' | 'success';
@@ -91,7 +95,6 @@ export default function LastMinuteSheet() {
   const [days, setDays] = useState<Day[]>([]);
   const [selected, setSelected] = useState<AvailableSlot | null>(null);
   const [booking, setBooking] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
   const invalidateAfterBooking = useInvalidateAfterBooking();
 
@@ -128,7 +131,6 @@ export default function LastMinuteSheet() {
   const load = useCallback(
     async (sid: string, minutes: number) => {
       const id = ++requestId.current;
-      setNotice(null);
       try {
         const dates = dayParam
           ? [new Date(`${dayParam}T12:00:00`)]
@@ -183,7 +185,6 @@ export default function LastMinuteSheet() {
   const book = useCallback(async () => {
     if (!studentId || !selected || booking) return;
     setBooking(true);
-    setNotice(null);
     const slot = selected;
     try {
       const res = await regloApi.createBookingRequest({
@@ -194,7 +195,7 @@ export default function LastMinuteSheet() {
         ...slotLocationParam(slot),
       });
       if (!res.matched) {
-        setNotice('Questo posto non c’è più. Ecco quelli rimasti.');
+        showNotice('Questo posto non c’è più. Ecco quelli rimasti.', 'danger');
         await load(studentId, activeDuration);
         return;
       }
@@ -244,8 +245,12 @@ export default function LastMinuteSheet() {
         router.replace({ pathname: '/(tabs)/home/credits-needed', params: credits });
         return;
       }
-      const msg = err instanceof Error ? err.message : '';
-      setNotice(msg && msg !== 'Request failed' ? msg : 'Non è andata. Controlla la connessione e riprova.');
+      // Limite settimanale: riprovare non serve → Foglio di notizia al posto di questo.
+      if (problemCode(err) === 'WEEKLY_LIMIT_REACHED') {
+        replaceWithNews(router, fullWeekNews(null, new Date(slot.startsAt)), '/(tabs)/home/news');
+        return;
+      }
+      showProblem(err);
     } finally {
       setBooking(false);
     }
@@ -315,7 +320,6 @@ export default function LastMinuteSheet() {
   const header = (
     <Animated.View key={phase === 'loading' || phase === 'list' ? 'list' : phase} entering={SOFT_SWAP_IN}>
       {segmented}
-      {notice ? <Text style={s.notice}>{notice}</Text> : null}
       {phase === 'loading' ? <SlotsSkeleton /> : null}
       {phase === 'empty' ? (
         <View style={s.emptyWrap}>
@@ -470,7 +474,6 @@ const s = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   seg: { marginBottom: 2 },
-  notice: { fontSize: 14, lineHeight: 19, color: CLAY.ink2, marginTop: 14, textAlign: 'center' },
   dayH: { fontSize: 15, fontWeight: '600', color: CLAY.ink, marginTop: 18, marginBottom: 10, marginHorizontal: 4 },
   skDay: { marginTop: 20, marginBottom: 12, marginHorizontal: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, minHeight: 62 },
