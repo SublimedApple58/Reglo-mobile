@@ -27,6 +27,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { StarRating } from '../components/StarRating';
+import { LessonNoteText } from '../components/studentLesson/LessonSheetParts';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
@@ -247,7 +248,11 @@ export const StudentMyNotesScreen = ({
           ) : null}
 
           {/* Note */}
-          {appt.notes?.trim() ? <Text style={st.note}>{appt.notes.trim()}</Text> : null}
+          {appt.notes?.trim() ? (
+            <View style={st.note}>
+              <LessonNoteText note={appt.notes} />
+            </View>
+          ) : null}
 
           {/* Pagellino della singola guida: la chip riassume e apre le voci,
               come nella scheda che vede l'istruttore. */}
@@ -600,7 +605,7 @@ const st = StyleSheet.create({
   },
   groupBadgeText: { fontSize: 12, fontWeight: '700', color: '#0F766E', letterSpacing: 0.2 },
 
-  note: { fontSize: 15, fontWeight: '400', color: colors.textPrimary, lineHeight: 22, marginTop: 14 },
+  note: { marginTop: 10 },
 
   footer: {
     flexDirection: 'row',

@@ -267,10 +267,27 @@ const hm = (iso: string) => {
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-export const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || null;
+/**
+ * La nota scritta dall'istruttore sulla guida. UN solo modo di leggerla in
+ * tutta l'app allievo (foglio della guida fatta, pagina delle note): testo
+ * pieno, nessuna card né etichetta. Selezionabile, per copiarla.
+ */
+export const LessonNoteText = memo(function LessonNoteText({ note }: { note: string }) {
+  return (
+    <Text style={s.note} selectable testID="lesson-note">
+      {note.trim()}
+    </Text>
+  );
+});
+
+/** «La nota di Marco», o dell'istruttore quando il nome non c'è. */
+export const lessonNoteTitle = (teacher: string | null) => (teacher ? `La nota di ${teacher}` : "La nota dell'istruttore");
+
+export const firstName =(name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || null;
 
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  note: { fontSize: 16, lineHeight: 23, color: CLAY.ink, letterSpacing: -0.1, paddingHorizontal: 2, marginTop: 4 },
   hero: { alignItems: 'center', paddingTop: 6, paddingBottom: 4 },
   heroTitle: { fontSize: 28, lineHeight: 33, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.7, marginTop: 10, textAlign: 'center' },
   heroSub: { fontSize: 16, lineHeight: 21, color: CLAY.ink3, marginTop: 4, textAlign: 'center' },

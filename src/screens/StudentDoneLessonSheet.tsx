@@ -17,12 +17,15 @@ import {
   InstructorRow,
   LESSON_ART,
   LessonHero,
+  LessonNoteText,
+  lessonNoteTitle,
   LessonPlaceRow,
   MarkerRows,
   VehicleRow,
 } from '../components/studentLesson/LessonSheetParts';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
+import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
@@ -39,7 +42,7 @@ import {
   paidHow,
   timeRangeWords,
 } from '../utils/studentLessons';
-import type { RoadDetail } from '../types/regloApi';
+import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
 
 const IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
 const MAP_H = 236;
@@ -72,6 +75,9 @@ export function StudentDoneLessonSheet() {
  * - senza Road e da pagare → il salvadanaio grande;
  * - senza Road con il pagellino → la stella con la frase («Bene in 3 voci su 4»);
  * - altrimenti → l'auto 3D con tipo e durata.
+ * La nota dell'istruttore, quando c'è e l'autoscuola condivide le note
+ * (`studentNotesEnabled`), è una sezione di testo subito sotto il protagonista:
+ * uguale in tutti i casi e da entrambi gli ingressi.
  * Il resto (istruttore, auto, luogo, pagamento) a righe. Usata anche dal
  * dettaglio guida aperto dalle note (`lesson-detail` per le guide passate).
  */
@@ -109,6 +115,20 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   const typeWord = lessonTypeWord(lesson);
   const subtitle = [typeWord, timeRangeWords(lesson)].filter(Boolean).join(' · ');
   const teacher = firstName(lesson.instructor?.name);
+
+  // L'interruttore «Mostra note e percorsi nell'app allievi» si legge dalla
+  // cache delle impostazioni (già caricata dalle tab): nessuna chiamata al tocco.
+  const settings = useQuery<AutoscuolaSettings>({
+    queryKey: queryKeys.autoscuolaSettings(activeCompanyId),
+    queryFn: () => regloApi.getAutoscuolaSettings(),
+    enabled: false,
+  }).data;
+  const note = settings?.studentNotesEnabled === true ? lesson.notes?.trim() || null : null;
+  const noteSection = note ? (
+    <HomeSection title={lessonNoteTitle(teacher)}>
+      <LessonNoteText note={note} />
+    </HomeSection>
+  ) : null;
 
   const paymentRows = payment ? (
     payment === 'due' ? (
@@ -177,6 +197,7 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
         </Animated.View>
         {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
         {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
+        {noteSection}
         {review.length ? (
           <HomeSection title="Da ripassare">
             <MarkerRows markers={review} withTime />
@@ -253,6 +274,7 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
         </ClaySurface>
         {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
         {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
+        {noteSection}
         {review.length ? (
           <HomeSection title="Da ripassare">
             <MarkerRows markers={review} withTime onPress={openMap} />
@@ -277,7 +299,8 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
       <>
         <LessonHero art={LESSON_ART.salvadanaio} size={112} title="Da pagare" subtitle="Saldala in segreteria." />
         {statusLine ? <Text style={[s.statusLine, s.center, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        <View style={s.rows}>{detailRows}</View>
+        {noteSection}
+        <View style={noteSection ? s.rowsAfter : s.rows}>{detailRows}</View>
         {evaluations.length ? (
           <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
             <EvaluationRows items={evaluations} />
@@ -301,7 +324,8 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
           </View>
         </ClaySurface>
         {statusLine ? <Text style={[s.statusLine, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        <View style={s.rows}>
+        {noteSection}
+        <View style={noteSection ? s.rowsAfter : s.rows}>
           {detailRows}
           {paymentRows ? <View style={s.divided}>{paymentRows}</View> : null}
         </View>
@@ -318,7 +342,8 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
           subtitle={statusLine ? null : 'Guida fatta'}
         />
         {statusLine ? <Text style={[s.statusLine, s.center, { color: statusLine.color }]}>{statusLine.label}</Text> : null}
-        <View style={s.rows}>
+        {noteSection}
+        <View style={noteSection ? s.rowsAfter : s.rows}>
           {detailRows}
           {paymentRows ? <View style={s.divided}>{paymentRows}</View> : null}
         </View>
@@ -366,6 +391,7 @@ const s = StyleSheet.create({
   statusLine: { fontSize: 15, fontWeight: '500', marginTop: 14 },
   center: { textAlign: 'center', marginTop: 6 },
   rows: { marginTop: 18 },
+  rowsAfter: { marginTop: 22 },
   divided: { borderTopWidth: 0.5, borderTopColor: 'rgba(17,17,17,0.12)' },
   tail: { marginTop: 18 },
   evalCard: { marginTop: 18 },
