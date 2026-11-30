@@ -16,13 +16,13 @@ import { mondayOf, toDateKey } from './schoolDayModel';
 /**
  * Striscia della settimana del giorno della scuola (REG-794, anteprima A):
  * in alto il giorno a parole e, a destra, quante guide o «Oggi» per tornarci;
- * sotto lun–sab, il giorno scelto nel cerchio nero. Si scorre di settimana in
+ * sotto lun–dom, il giorno scelto nel cerchio nero. Si scorre di settimana in
  * settimana col dito; il tocco su un giorno lo apre (nessuna chiamata: i dati
  * della finestra sono già in memoria).
  */
 
 const WEEK_SPAN = 26;
-const DAY_LETTERS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const DAY_LETTERS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 const H_PAD = 20;
 
 const addDays = (d: Date, n: number) => {
@@ -193,7 +193,7 @@ const s = StyleSheet.create({
   count: { fontSize: 15, fontWeight: '500', color: CLAY.ink3 },
   todayLink: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
-  cell: { width: 44, alignItems: 'center' },
+  cell: { width: 40, alignItems: 'center' },
   letter: { fontSize: 12.5, fontWeight: '500', color: CLAY.ink3, marginBottom: 4 },
   num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   numOn: {
