@@ -4,7 +4,8 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, interpolateColor, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -22,7 +23,7 @@ import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useStudentSwaps } from '../hooks/useStudentSwaps';
 import { useStudentLessonActions } from '../hooks/useStudentLessonActions';
 import { UpcomingLessonRow } from '../components/studentLesson/UpcomingLessonRow';
-import { NextLessonCard } from './allievoHome/HomeSections';
+import { HOME_MOVE, rowExit, useHeldUpcoming } from './allievoHome/homeMotion';
 import { showNotice } from '../feedback/notice';
 import { guideLevelStore } from '../stores/guideLevelStore';
 import { car34Art } from '../road/markerArt';
@@ -37,8 +38,6 @@ import {
   isExamLesson,
   isPastLesson,
   isUpcomingLesson,
-  longDay,
-  timeRangeWords,
   LESSON_STATUS_LINE,
   lessonMinutes,
   lessonPayment,
@@ -46,7 +45,6 @@ import {
   lessonTypeWord,
   durationWords,
   monthLong,
-  monthShort,
   scoreWord,
   weekdayWord,
 } from '../utils/studentLessons';
@@ -73,12 +71,6 @@ const MONTH_H = 58;
 const AMBER = '#F5A524';
 const AMBER_INK = '#A86200';
 
-/**
- * PROVA (feat/guide-allievo): 'page' = pagina unica, prossime guide in cima e
- * sotto le fatte; 'tabs' = due viste con il selettore «In programma | Fatte».
- */
-const GUIDE_LAYOUT: 'page' | 'tabs' = 'tabs';
-
 type DoneItem =
   | { kind: 'head'; key: string; count: number; minutes: number; since: string | null }
   | { kind: 'more'; key: string; count: number }
@@ -97,23 +89,6 @@ const hoursWords = (minutes: number) => {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return m ? `${h} h ${m}` : `${h} h`;
-};
-
-const hm = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
-
-/** «oggi», «domani», altrimenti il giorno della settimana («venerdì»). */
-const dayWords = (iso: string) => {
-  const d = new Date(iso);
-  d.setHours(0, 0, 0, 0);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((d.getTime() - today.getTime()) / 86400000);
-  if (days === 0) return 'oggi';
-  if (days === 1) return 'domani';
-  return weekdayWord(iso).toLowerCase();
 };
 
 // ── Livello 1: «Come stai andando», una scala per voce (anteprima B1) ─────────
@@ -191,59 +166,7 @@ const ProgressCard = memo(function ProgressCard({ items, onPress }: { items: Stu
   );
 });
 
-// ── Livello 2: numeri e «In programma» ────────────────────────────────────────
-
-const NumLine = memo(function NumLine({ count, minutes, since }: { count: number; minutes: number; since: string | null }) {
-  return (
-    <View style={s.nums} accessibilityLabel={`${count} guide fatte, ${hoursWords(minutes)} al volante${since ? `, ${since}` : ''}`}>
-      <Text style={s.num}>{count}</Text>
-      <Text style={s.numLabel}>{count === 1 ? 'guida fatta' : 'guide fatte'}</Text>
-      {minutes ? (
-        <>
-          <Text style={s.num}>{hoursWords(minutes)}</Text>
-          <Text style={s.numLabel}>al volante</Text>
-        </>
-      ) : null}
-      {since ? <Text style={[s.numLabel, s.numLast]}>{since}</Text> : null}
-    </View>
-  );
-});
-
-/** Le tessere delle prossime guide, impilate: davanti la prima, dietro (vuote) le altre. */
-const DateFan = memo(function DateFan({ iso, count }: { iso: string; count: number }) {
-  return (
-    <View style={s.fan}>
-      {count > 2 ? <View style={[s.fanTile, s.fanBack2]} /> : null}
-      {count > 1 ? <View style={[s.fanTile, s.fanBack1]} /> : null}
-      <View style={s.fanTile}>
-        <Text style={s.fanDay}>{new Date(iso).getDate()}</Text>
-        <Text style={s.fanMonth}>{monthShort(iso)}</Text>
-      </View>
-    </View>
-  );
-});
-
-const UpcomingCard = memo(function UpcomingCard({ next, count, onPress }: { next: string; count: number; onPress: () => void }) {
-  const line = `La prossima ${dayWords(next)} alle ${hm(next)}`;
-  return (
-    <ClaySurface
-      padded={false}
-      style={s.upcoming}
-      onPress={onPress}
-      accessibilityLabel={`In programma: ${count}. ${line}`}
-      testID="guide-upcoming"
-    >
-      <DateFan iso={next} count={count} />
-      <View style={s.upcomingText}>
-        <Text style={s.upcomingTitle}>In programma · {count}</Text>
-        <Text style={s.upcomingLine} numberOfLines={1}>
-          {line}
-        </Text>
-      </View>
-      <ChevronGlyph />
-    </ClaySurface>
-  );
-});
+// ── Le due viste ─────────────────────────────────────────────────────────────
 
 const ChevronGlyph = () => (
   <Svg width={9} height={15} viewBox="0 0 9 15">
@@ -251,112 +174,42 @@ const ChevronGlyph = () => (
   </Svg>
 );
 
-/** «Come stai andando» in una riga: la stella, la frase, il chevron. Apre il foglio con tutte le voci. */
-const LevelRow = memo(function LevelRow({ items, onPress }: { items: StudentEvaluationLevel[]; onPress: () => void }) {
-  const good = items.filter((i) => scoreWord(i.score, i.scaleMax) === 'Bene').length;
-  const headline =
-    good === items.length
-      ? items.length === 1
-        ? 'Bene, per ora'
-        : 'Bene in tutte le voci'
-      : `Bene in ${good} ${good === 1 ? 'voce' : 'voci'} su ${items.length}`;
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [s.level, pressed && CLAY_ROW_PRESSED]}
-      accessibilityRole="button"
-      accessibilityLabel={`Come stai andando: ${headline}`}
-      testID="guide-level"
-    >
-      <Icon3D source={STELLA} size={40} />
-      <View style={s.levelText}>
-        <Text style={s.levelOver}>Come stai andando</Text>
-        <Text style={s.levelTitle} numberOfLines={1}>
-          {headline}
-        </Text>
-      </View>
-      <ChevronGlyph />
-    </Pressable>
-  );
-});
-
-const SEG_EASE = Easing.out(Easing.cubic);
+const VIEW_MOVE = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+/** Le viste della sezione, nell'ordine dei titoli. */
+const VIEWS = ['Fatte', 'In programma'] as const;
+const VIEW_UPCOMING = 1;
 
 /**
- * PROVA v3 — tre selettori a confronto (niente segmentato grigio):
- * 'underline' = due titoli testuali a sinistra, sottolineatura nera che scivola (tab di Airbnb Viaggi);
- * 'titles' = le due viste sono i titoli grandi della sezione, quello attivo nero e l'altro grigio;
- * 'split' = due metà a tutta larghezza con la sottolineatura sotto la metà attiva.
+ * Le due viste della sezione sono i suoi titoli grandi (scelta di Tiziano del
+ * 30/11/2026, variante B): quello attivo nero, l'altro grigio chiaro. Niente
+ * selettore, niente linee: il tocco cambia vista e il colore sfuma in 220 ms.
  */
-const SELECTOR = 'underline' as 'underline' | 'titles' | 'split';
-const SEG_MOVE = { duration: 220, easing: SEG_EASE, reduceMotion: ReduceMotion.Never } as const;
-
-const Segmented = memo(function Segmented({
-  value,
-  options,
-  onChange,
-}: {
-  value: number;
-  options: string[];
-  onChange: (index: number) => void;
-}) {
-  const [boxes, setBoxes] = useState<Array<{ x: number; w: number } | undefined>>([]);
-  const x = useSharedValue(0);
-  const w = useSharedValue(0);
-  const placed = useSharedValue(0);
-  const box = boxes[value];
-  useEffect(() => {
-    if (!box) return;
-    if (!placed.value) {
-      // La prima volta la linea è già al suo posto: niente corsa da sinistra.
-      x.value = box.x;
-      w.value = box.w;
-      placed.value = 1;
-      return;
-    }
-    x.value = withTiming(box.x, SEG_MOVE);
-    w.value = withTiming(box.w, SEG_MOVE);
-  }, [box, x, w, placed]);
-  const line = useAnimatedStyle(() => ({ width: w.value, opacity: placed.value, transform: [{ translateX: x.value }] }));
-  const titles = SELECTOR === 'titles';
-  const split = SELECTOR === 'split';
+const ViewTitles = memo(function ViewTitles({ value, onChange }: { value: number; onChange: (index: number) => void }) {
   return (
-    <View style={[s.tabs, titles && s.tabsTitles, split && s.tabsSplit]} accessibilityRole="tablist">
-      {options.map((label, i) => (
+    <View style={s.views} accessibilityRole="tablist">
+      {VIEWS.map((label, i) => (
         <Pressable
           key={label}
-          style={[titles ? s.tabTitle : s.tab, split && s.tabSplit]}
-          hitSlop={titles ? 6 : 0}
+          hitSlop={6}
           onPress={() => onChange(i)}
-          onLayout={(e) => {
-            const { x: lx, width } = e.nativeEvent.layout;
-            setBoxes((prev) => {
-              if (prev[i]?.x === lx && prev[i]?.w === width) return prev;
-              const next = [...prev];
-              next[i] = { x: lx, w: width };
-              return next;
-            });
-          }}
           accessibilityRole="tab"
           accessibilityState={{ selected: value === i }}
-          testID={`guide-seg-${i}`}
+          testID={`guide-view-${i}`}
         >
-          <TabLabel label={label} on={value === i} big={titles} />
+          <ViewTitle label={label} on={value === i} />
         </Pressable>
       ))}
-      {titles ? null : <Animated.View style={[s.tabLine, line]} />}
     </View>
   );
 });
 
-/** L'etichetta di una vista: il colore passa da grigio a nero in dissolvenza. */
-const TabLabel = memo(function TabLabel({ label, on, big }: { label: string; on: boolean; big: boolean }) {
+const ViewTitle = memo(function ViewTitle({ label, on }: { label: string; on: boolean }) {
   const k = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    k.value = withTiming(on ? 1 : 0, SEG_MOVE);
+    k.value = withTiming(on ? 1 : 0, VIEW_MOVE);
   }, [on, k]);
-  const st = useAnimatedStyle(() => ({ color: interpolateColor(k.value, [0, 1], [big ? '#C4C2BD' : '#8A8A86', '#111111']) }));
-  return <Animated.Text style={[big ? s.tabBig : s.tabTx, st]}>{label}</Animated.Text>;
+  const st = useAnimatedStyle(() => ({ color: interpolateColor(k.value, [0, 1], ['#C4C2BD', '#111111']) }));
+  return <Animated.Text style={[s.viewTitle, st]}>{label}</Animated.Text>;
 });
 
 // ── Livello 3: le guide fatte (anteprima F1) ─────────────────────────────────
@@ -569,14 +422,15 @@ const DoneRow = memo(function DoneRow({
 });
 
 /**
- * Tab «Guide» dell'allievo. REG-791 (anteprime B1 + F1, Tiziano 25/11/2026):
- * sezione con copertina elastica (strada 3D) e il foglio bianco che ci sale,
- * come Scambi. Livello 1: «Come stai andando» con una scala a segmenti per
- * voce del pagellino (la voce da rifinire in ambra), solo se l'autoscuola
- * condivide il pagellino. Livello 2: guide fatte e ore al volante in una riga,
- * poi «In programma · N» che apre la pagina delle guide future
- * (`guide/upcoming`). Livello 3: le guide fatte per mese, con la miniatura
- * del percorso Road (traccia disegnata, nessuna mappa) o l'auto 3D.
+ * Tab «Guide» dell'allievo: lo storico delle guide (la Home è per ciò che sta
+ * per succedere). Sezione con copertina elastica e il foglio bianco che ci
+ * sale. Due viste, scelte dai titoli grandi (`ViewTitles`):
+ * - «Fatte» (di default): «Come stai andando» in card (solo se l'autoscuola
+ *   condivide il pagellino; apre `guide/level`), il riepilogo in una riga e le
+ *   guide per mese. La riga dice già cosa c'è dentro: miniatura del percorso
+ *   Road, esito del pagellino, inizio della nota. Tocco → `guide/lesson`.
+ * - «In programma»: le guide future a righe, con le stesse azioni di sempre
+ *   (`useStudentLessonActions`). La Home ci arriva con `?view=upcoming`.
  * Dati: lista guide completa dell'allievo (ramo pieno: pagamento e
  * pagellino), in cache TanStack.
  */
@@ -596,9 +450,14 @@ export function StudentGuideScreen() {
   });
   const [headerH, setHeaderH] = useState(0);
   const [showAllDone, setShowAllDone] = useState(false);
-  /** Solo nella variante a due viste: 0 = fatte (la vista di default), 1 = in programma. */
+  /** 0 = fatte (la vista con cui si apre la sezione), 1 = in programma. */
   const [tab, setTab] = useState(0);
-  const tabs = GUIDE_LAYOUT === 'tabs';
+  // La Home («Tutte · N») apre la sezione già su «In programma»: `view` + `at` (ogni tocco è una richiesta nuova).
+  const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
+  useEffect(() => {
+    if (view === 'upcoming') setTab(VIEW_UPCOMING);
+  }, [view, at]);
+  const showUpcoming = tab === VIEW_UPCOMING;
 
   const settings = useAutoscuolaSettings().data ?? null;
   const manualMode = isCompanyManualMode(settings);
@@ -668,7 +527,9 @@ export function StudentGuideScreen() {
       );
   }, [roadVisible, done, queryClient, activeCompanyId]);
 
-  const next = upcoming[0] ?? null;
+  // Una guida annullata dal foglio sparisce quando la sezione torna a schermo, non dietro il foglio.
+  const focused = useIsFocused();
+  const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
   const myInitials = initialsOf(user?.name);
 
   const openDone = useCallback(
@@ -739,7 +600,7 @@ export function StudentGuideScreen() {
     if (!showAllDone && past.length > DONE_PREVIEW) items.push({ kind: 'more', key: 'more', count: past.length });
     return items;
   }, [past, showAllDone, recap]);
-  const listData = useMemo(() => (!ready || (tabs && tab === 1) ? [] : doneItems), [ready, tabs, tab, doneItems]);
+  const listData = useMemo(() => (!ready || showUpcoming ? [] : doneItems), [ready, showUpcoming, doneItems]);
 
   // La copertina riempie lo spazio sopra il foglio quando le guide sono poche:
   // altezza del contenuto = intestazione misurata + righe stimate + piede.
@@ -753,8 +614,7 @@ export function StudentGuideScreen() {
   const renderItem = useCallback(
     ({ item, index }: { item: DoneItem; index: number }) =>
       item.kind === 'head' ? (
-        <View style={[s.doneHead, tabs && s.doneHeadTabs]}>
-          {tabs ? null : <Text style={s.sectBig}>Fatte</Text>}
+        <View style={s.doneHead}>
           <Text style={s.recap}>
             {item.count} {item.count === 1 ? 'guida' : 'guide'}
             {item.minutes ? ` · ${hoursWords(item.minutes)} al volante` : ''}
@@ -789,18 +649,14 @@ export function StudentGuideScreen() {
           />
         </View>
       ),
-    [manualMode, openDone, roadVisible, activeCompanyId, tabs, user?.name, notesShared],
+    [manualMode, openDone, roadVisible, activeCompanyId, user?.name, notesShared],
   );
 
   const header = (
     <View onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
       <StretchySpacer style={stretch.spacerStyle} />
       <View style={[stretchyPanel, s.panel]}>
-        {tabs && SELECTOR === 'titles' ? null : (
-          <Text style={s.title} accessibilityRole="header">
-            Guide
-          </Text>
-        )}
+        <ViewTitles value={tab} onChange={setTab} />
         {!ready ? (
           <Animated.View exiting={OUT} style={s.skeleton}>
             <SkeletonBlock width="100%" height={notesShared ? 236 : 40} radius={notesShared ? 28 : 12} />
@@ -813,23 +669,20 @@ export function StudentGuideScreen() {
           </Animated.View>
         ) : (
           <Animated.View entering={IN}>
-            {tabs ? (
-              <View style={s.segWrap}>
-                <Segmented value={tab} options={['Fatte', 'In programma']} onChange={setTab} />
-              </View>
-            ) : null}
-            {tabs && tab === 1 ? (
-              upcoming.length ? (
+            {showUpcoming ? (
+              shownUpcoming.length ? (
                 <View style={s.upRows}>
-                  {upcoming.map((l, i) => (
-                    <UpcomingLessonRow
-                      key={l.id}
-                      lesson={l}
-                      swapAsked={mySwapByAppointment.has(l.id)}
-                      first={i === 0}
-                      myInitials={myInitials}
-                      onPress={openNext}
-                    />
+                  {shownUpcoming.map((l, i) => (
+                    // Una guida annullata si dissolve e le altre risalgono (REG-792).
+                    <Animated.View key={l.id} exiting={rowExit} layout={HOME_MOVE}>
+                      <UpcomingLessonRow
+                        lesson={l}
+                        swapAsked={mySwapByAppointment.has(l.id)}
+                        first={i === 0}
+                        myInitials={myInitials}
+                        onPress={openNext}
+                      />
+                    </Animated.View>
                   ))}
                 </View>
               ) : (
@@ -882,21 +735,12 @@ export function StudentGuideScreen() {
 
 const FOOT_H = 28;
 const HEAD_H = 76;
-/** Spazio sotto il pannello per l'ombra della card, tolto alla prima intestazione del mese. */
-const SHADOW_ROOM = 20;
-
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   coverImg: { width: '100%', height: '100%' },
-  // L'ombra dell'ultima card («In programma») scende ~20 pt sotto: deve stare
-  // DENTRO il pannello, perché la cella dopo (sfondo pieno) la coprirebbe.
   panel: { paddingTop: 26, paddingHorizontal: 20, paddingBottom: 4 },
-  title: {
-    fontSize: 32,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.9,
-  },
+  views: { flexDirection: 'row', alignItems: 'baseline', gap: 20, marginBottom: 4 },
+  viewTitle: { fontSize: 32, fontWeight: '600', letterSpacing: -0.9 },
   lead: { fontSize: 15.5, lineHeight: 21, color: CLAY.ink2, marginTop: 6 },
   skeleton: { marginTop: 20, gap: 14 },
   skeletonRows: { marginTop: 10, gap: 14 },
@@ -945,118 +789,14 @@ const s = StyleSheet.create({
   segInk: { backgroundColor: '#1E1E1E' },
   segAmber: { backgroundColor: AMBER },
 
-  nums: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    marginTop: 22,
-    columnGap: 6,
-  },
-  num: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.9,
-  },
-  numLabel: { fontSize: 15, color: CLAY.ink3, marginRight: 14 },
-  numLast: { marginRight: 0 },
-
-  upcoming: {
-    marginTop: 14,
-    borderRadius: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingLeft: 14,
-    paddingRight: 18,
-  },
-  fan: { width: 62, height: 54 },
-  fanTile: {
-    position: 'absolute',
-    left: 0,
-    top: 2,
-    width: 44,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: CLAY.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...CLAY_SHADOW.raiseSm,
-  },
-  fanBack1: {
-    left: 7,
-    top: 3,
-    backgroundColor: '#FAF9F7',
-    transform: [{ rotate: '4deg' }],
-  },
-  fanBack2: {
-    left: 14,
-    top: 6,
-    backgroundColor: '#F4F2EE',
-    transform: [{ rotate: '9deg' }],
-  },
-  fanDay: {
-    fontSize: 18,
-    lineHeight: 20,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.5,
-  },
-  fanMonth: { fontSize: 10.5, color: CLAY.ink3 },
-  upcomingText: { flex: 1, minWidth: 0 },
-  upcomingTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.2,
-  },
-  upcomingLine: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
-
   monthHead: { paddingTop: 18, paddingBottom: 2, paddingHorizontal: 22, backgroundColor: CLAY.bg },
   month: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
-  doneHead: { paddingTop: 34, paddingHorizontal: 22, backgroundColor: CLAY.bg },
-  doneHeadTabs: { paddingTop: 4 },
-  sectBig: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5 },
+  doneHead: { paddingTop: 4, paddingHorizontal: 22, backgroundColor: CLAY.bg },
   recap: { fontSize: 15, color: CLAY.ink3, marginTop: 3 },
   more: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 22, backgroundColor: CLAY.bg },
   moreTx: { fontSize: 15.5, fontWeight: '600', color: CLAY.ink, textDecorationLine: 'underline' },
-  nextWrap: { marginTop: 18 },
   progressRoom: { marginTop: -4, paddingBottom: 18 },
   upRows: { marginTop: 14, paddingHorizontal: 2 },
-  upTitle: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginBottom: 2 },
-  level: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 64,
-    marginTop: 22,
-    paddingTop: 14,
-    paddingHorizontal: 2,
-    borderTopWidth: 0.5,
-    borderTopColor: 'rgba(17,17,17,0.12)',
-  },
-  levelText: { flex: 1, minWidth: 0 },
-  levelOver: { fontSize: 13.5, color: CLAY.ink3 },
-  levelTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, marginTop: 1 },
-  segWrap: { marginTop: SELECTOR === 'titles' ? 0 : 8, marginBottom: SELECTOR === 'titles' ? 4 : 6 },
-  // 'underline' e 'split': la riga sottile a tutta larghezza e la linea nera sopra.
-  tabs: { flexDirection: 'row', gap: 26, borderBottomWidth: 0.5, borderBottomColor: 'rgba(17,17,17,0.14)' },
-  tabsSplit: { gap: 0 },
-  tabsTitles: { gap: 20, borderBottomWidth: 0, alignItems: 'baseline' },
-  tab: { height: 44, justifyContent: 'center' },
-  tabSplit: { flex: 1, alignItems: 'center' },
-  tabTitle: { justifyContent: 'flex-end' },
-  tabTx: { fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
-  tabBig: { fontSize: 32, fontWeight: '600', letterSpacing: -0.9 },
-  tabLine: { position: 'absolute', left: 0, bottom: -0.5, height: 2, borderRadius: 1, backgroundColor: CLAY.ink },
-  sect: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.3,
-  },
-  secl: { fontSize: 15, fontWeight: '500', color: CLAY.ink3 },
   rowWrap: { paddingHorizontal: 20, backgroundColor: CLAY.bg },
   doneRow: {
     flexDirection: 'row',

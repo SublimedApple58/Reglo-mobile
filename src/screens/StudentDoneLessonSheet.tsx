@@ -11,8 +11,6 @@ import { YardHero } from '../components/road/GroupParts';
 import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
 import {
   EvaluationLine,
-  EvaluationRows,
-  evaluationHeadline,
   firstName,
   InstructorRow,
   LESSON_ART,
@@ -31,7 +29,7 @@ import { car34Art } from '../road/markerArt';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
 import { CLAY } from '../theme/clay';
-import { FlatRow, HomeSection } from './allievoHome/HomeSections';
+import { FlatRow } from './allievoHome/HomeSections';
 import {
   durationWords,
   LESSON_STATUS_LINE,
@@ -71,19 +69,17 @@ export function StudentDoneLessonSheet() {
 }
 
 /**
- * REG-789 — foglio della guida passata, direzione B «protagonista» (Tiziano,
- * 25/11/2026). UNA cosa grande per caso:
- * - percorso Road (solo se Road è acceso e l'autoscuola condivide i percorsi:
- *   lo decide il server, altrimenti risponde null) → mappa in card + numeri,
- *   poi «Da ripassare» / «Fatto bene» a righe con le icone 3D, il pagellino;
- * - senza Road e da pagare → il salvadanaio grande;
- * - senza Road con il pagellino → la stella con la frase («Bene in 3 voci su 4»);
- * - altrimenti → l'auto 3D con tipo e durata.
- * La nota dell'istruttore, quando c'è e l'autoscuola condivide le note
- * (`studentNotesEnabled`), è una sezione di testo subito sotto il protagonista:
- * uguale in tutti i casi e da entrambi gli ingressi.
- * Il resto (istruttore, auto, luogo, pagamento) a righe. Usata anche dal
- * dettaglio guida aperto dalle note (`lesson-detail` per le guide passate).
+ * Il foglio della guida fatta: UNO solo, uguale da ovunque si apra, sempre
+ * nello stesso ordine (Tiziano, 30/11/2026):
+ * percorso Road (mappa in card + numeri; in piazzale gli esercizi) → esito
+ * (assente, annullata, in attesa dell'istruttore) → da pagare → nota →
+ * pagellino a segmenti → da ripassare e fatto bene → «La guida» (istruttore,
+ * auto, luogo, pagata). I blocchi che mancano non lasciano buchi. Senza
+ * percorso in testa c'è l'auto della guida nel suo colore.
+ * Ogni sezione ha un titolo e, dove dà vita, un'icona 3D (`Section`).
+ * Il percorso c'è solo se Road è acceso e l'autoscuola condivide i percorsi
+ * (lo decide il server, altrimenti risponde null); la nota e il pagellino solo
+ * con `studentNotesEnabled`.
  */
 export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; stack: 'home' | 'guide' }) {
   const router = useRouter();
@@ -134,13 +130,6 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     </Section>
   ) : null;
 
-  const paymentRows = payment ? (
-    payment === 'due' ? (
-      <FlatRow first strong title="Da pagare" subtitle="Saldala in segreteria" />
-    ) : (
-      <FlatRow first title="Pagata" subtitle={paidHow(lesson)} />
-    )
-  ) : null;
 
   const detailRows = (
     <>
@@ -180,9 +169,6 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     </View>
   ) : null;
 
-  // PROVA (feat/guide-allievo) — UN SOLO foglio, sempre nello stesso ordine:
-  // percorso (se c'è) → esito → da pagare → nota → pagellino → segnalazioni →
-  // istruttore, auto, luogo → pagata. I blocchi che mancano non lasciano buchi.
   const hasRoad = roadLoading || !!road;
   let top: React.ReactNode;
   if (road && yard) {
@@ -307,7 +293,11 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
       ) : null}
       <Section art={ART.guida} title="La guida">
         {detailRows}
-        {payment === 'paid' ? <View style={s.divided}>{paymentRows}</View> : null}
+        {payment === 'paid' ? (
+          <View style={s.divided}>
+            <FlatRow first title="Pagata" subtitle={paidHow(lesson)} />
+          </View>
+        ) : null}
       </Section>
     </>
   );
@@ -326,7 +316,7 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
 const ART = {
   nota: require('../../assets/icons3d-ai/blocconote.png'),
   attesa: require('../../assets/vita/orologio.png'),
-  pagamento: require('../../assets/vita/salvadanaio-ambra.png'),
+  pagamento: LESSON_ART.salvadanaio,
   guida: require('../../assets/vita/volante.png'),
 };
 const AMBER = '#F5A524';
@@ -401,7 +391,6 @@ const s = StyleSheet.create({
   yoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 6 },
   yardRow: { marginTop: 10, marginBottom: 0, paddingHorizontal: 4 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  dotsTx: { fontSize: 14, color: CLAY.ink3 },
   turns: { paddingHorizontal: 20, paddingTop: 16 },
   yardHero: { marginTop: -6 },
   yardStats: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
@@ -430,10 +419,5 @@ const s = StyleSheet.create({
   scoreCell: { width: 20, height: 8, borderRadius: 4, backgroundColor: '#ECEBE8' },
   scoreInk: { backgroundColor: '#1E1E1E' },
   scoreAmber: { backgroundColor: AMBER },
-  rows: { marginTop: 18 },
-  rowsAfter: { marginTop: 22 },
   divided: { borderTopWidth: 0.5, borderTopColor: 'rgba(17,17,17,0.12)' },
-  tail: { marginTop: 18 },
-  evalCard: { marginTop: 18 },
-  evalClip: { borderRadius: 28, overflow: 'hidden', paddingHorizontal: 18 },
 });

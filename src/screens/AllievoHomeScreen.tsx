@@ -2095,8 +2095,11 @@ export const AllievoHomeScreen = () => {
                 >
                   <HomeSection
                     title="Prossime guide"
-                    right={`Tutte · ${shownUpcoming.length}`}
-                    onRightPress={() => router.push('/(tabs)/home/upcoming')}
+                    // «Tutte» porta alla sezione Guide già su «In programma» (la tab c'è solo in pratica).
+                    right={studentPhase === 'PRATICA' ? `Tutte · ${shownUpcoming.length}` : null}
+                    onRightPress={() =>
+                      router.navigate({ pathname: '/(tabs)/guide', params: { view: 'upcoming', at: String(Date.now()) } })
+                    }
                   >
                     {laterLessons.map((l, i) => (
                       <Animated.View

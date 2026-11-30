@@ -239,6 +239,8 @@ rosso **in testa**: sotto la CTA occupava una fascia che si leggeva come padding
 
 ## L'allievo vede il proprio pagellino (2026-09-18)
 
+> Dal 30/11/2026 `StudentMyNotesScreen` è stata tolta. L'allievo vede il livello (ultimo voto per voce, `studentEvaluationLevels`) nella card «Come stai andando» e nel foglio `guide/level`, e il pagellino di ogni guida nel foglio della guida fatta, a segmenti e in parole (`scoreWord`), senza stelle. Vedi `student-tabs.md`. Il testo qui sotto resta come storia.
+
 `StudentMyNotesScreen` (tab **Note** dell'app allievo) mostra il pagellino dell'allievo:
 
 - **blocco aggregato** in cima — media per voce su tutto lo storico, micro-barre, media

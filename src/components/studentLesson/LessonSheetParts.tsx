@@ -232,25 +232,6 @@ export const MarkerRows = memo(function MarkerRows({
 
 export type EvaluationLine = { key: string; label: string; score: number; scaleMax: number };
 
-export const EvaluationRows = memo(function EvaluationRows({ items }: { items: EvaluationLine[] }) {
-  return (
-    <>
-      {items.map((e, i) => {
-        const word = scoreWord(e.score, e.scaleMax);
-        return (
-          <FlatRow
-            key={e.key}
-            first={i === 0}
-            title={e.label}
-            value={word}
-            valueStyle={word === 'Bene' ? s.valueSoft : s.valueStrong}
-          />
-        );
-      })}
-    </>
-  );
-});
-
 /** «Bene in 3 voci su 4», «Tutto bene in 4 voci», «4 voci da rifinire». */
 export const evaluationHeadline = (items: EvaluationLine[]) => {
   const good = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
@@ -308,6 +289,4 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0 0 0 1px rgba(17,17,17,0.055), 0 6px 14px -6px rgba(0,0,0,0.18)',
   },
-  valueSoft: { fontSize: 15, color: CLAY.ink3 },
-  valueStrong: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
 });

@@ -220,6 +220,7 @@ Ci si arriva dalla home (guide in programma) e, dal 06/11 (segnalazione Ricca), 
 (`StudentMyNotesScreen`): ogni guida completata ha «Dettagli e percorso ›» e apre il dettaglio in
 sola lettura. Prima una guida completata non portava mai a `lesson-detail` e il percorso non si
 vedeva. La tab Note elenca solo guide con nota o pagellino.
+Dal 30/11/2026 `StudentMyNotesScreen` non esiste più: il percorso si apre dalla vista «Fatte» della tab Guide (`guide/lesson`, vedi `student-tabs.md`).
 
 ## Permessi e config nativa (`app.json`)
 - Plugin `expo-location` con testi italiani, `isIosBackgroundLocationEnabled: true`,

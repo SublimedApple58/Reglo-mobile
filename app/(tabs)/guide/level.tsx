@@ -10,10 +10,10 @@ const AMBER = '#F5A524';
 const AMBER_INK = '#A86200';
 
 /**
- * PROVA (feat/guide-allievo) — «Come stai andando»: tutte le voci del
- * pagellino con l'ultimo voto, in parole e a segmenti. Prende il posto della
- * pagina «Le mie note» per l'allievo in pratica: la nota e il pagellino di
- * ogni guida stanno nel foglio della guida.
+ * «Come stai andando»: tutte le voci del pagellino con l'ultimo voto, in
+ * parole e a segmenti (le più deboli per prime). Per l'allievo in pratica ha
+ * preso il posto della pagina «Le mie note»: la nota e il pagellino di ogni
+ * guida stanno nel foglio della guida.
  */
 export default function GuideLevelSheet() {
   const [items] = useState(() => guideLevelStore.get() ?? []);

@@ -1,15 +1,7 @@
 import React from 'react';
-import { useSession } from '../../../src/context/SessionContext';
-import { isInstructor, isOwner } from '../../../src/utils/roles';
 import { InstructorNotesScreen } from '../../../src/screens/InstructorNotesScreen';
-import { StudentMyNotesScreen } from '../../../src/screens/StudentMyNotesScreen';
 
+/** Tab «Allievi» di istruttore e titolare. L'allievo non ha questa tab: note e pagellino stanno nella tab Guide. */
 export default function NotesRoute() {
-  const { autoscuolaRole } = useSession();
-
-  if (isOwner(autoscuolaRole) || isInstructor(autoscuolaRole)) {
-    return <InstructorNotesScreen />;
-  }
-
-  return <StudentMyNotesScreen />;
+  return <InstructorNotesScreen />;
 }
