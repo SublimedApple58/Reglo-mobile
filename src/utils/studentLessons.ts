@@ -16,6 +16,12 @@ const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
 const UPCOMING_STATUSES = new Set(['scheduled', 'confirmed', 'checked_in', 'pending_review']);
 /** Guide svolte. */
 const DONE_STATUSES = new Set(['completed', 'checked_in']);
+/**
+ * Guide prenotate che, una volta finite, aspettano l'esito dell'istruttore
+ * (presente o assente). Il server le porta a `pending_review` dopo la fine;
+ * finché il job non passa restano `scheduled`/`confirmed`.
+ */
+const AWAITING_STATUSES = new Set(['scheduled', 'confirmed', 'pending_review']);
 
 export const lessonStatus = (l: { status?: string | null }) => norm(l.status);
 export const isExamLesson = (l: { type?: string | null }) => norm(l.type) === 'esame';
@@ -28,7 +34,8 @@ export const isUpcomingLesson = (l: AutoscuolaAppointmentWithRelations, now = Da
   UPCOMING_STATUSES.has(lessonStatus(l)) && endMs(l) > now;
 
 /**
- * Fatte: le svolte, le assenze e le annullate dall'allievo (REG-785). Fuori
+ * Fatte: le svolte (anche in attesa dell'esito), le assenze e le annullate
+ * dall'allievo (REG-785). Fuori
  * gli esami (hanno la loro card), le rimozioni dallo storico e gli
  * annullamenti organizzativi della scuola.
  */
@@ -37,8 +44,19 @@ export const isPastLesson = (l: AutoscuolaAppointmentWithRelations, now = Date.n
   const s = lessonStatus(l);
   if (s === 'cancelled') return l.cancellationKind === 'manual_cancel';
   if (s === 'no_show') return true;
-  return DONE_STATUSES.has(s) && endMs(l) <= now;
+  // Finita e non annullata = fatta, anche se l'istruttore non ha ancora
+  // segnato l'esito: prima spariva sia da «In programma» sia da «Fatte».
+  return (DONE_STATUSES.has(s) || AWAITING_STATUSES.has(s)) && endMs(l) <= now;
 };
+
+/** Finita, ma l'istruttore non ha ancora segnato l'esito. */
+export const isAwaitingOutcome = (
+  l: { status?: string | null; startsAt: string; endsAt?: string | null },
+  now = Date.now(),
+) => AWAITING_STATUSES.has(lessonStatus(l)) && endMs(l) <= now;
+
+/** La riga discreta nel foglio della guida in attesa di esito (niente etichette). */
+export const AWAITING_OUTCOME_LINE = { label: "L'esito lo segna il tuo istruttore.", color: CLAY.ink3 };
 
 export const isDoneLesson = (l: { status?: string | null }) => DONE_STATUSES.has(lessonStatus(l));
 

@@ -27,6 +27,7 @@ import { formatDay, formatLessonDuration, formatTime } from '../utils/date';
 import { colors } from '../theme/colors';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { pathNoun } from '../utils/license';
+import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
 
 /**
  * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Programmate,
@@ -77,12 +78,18 @@ const monthLabel = (iso: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+// In programma finché non è finita (una guida in corso non sparisce).
 const isUpcoming = (l: AutoscuolaAppointmentWithRelations, now: number) =>
   UPCOMING_STATUSES.includes((l.status ?? '').toLowerCase()) &&
-  new Date(l.startsAt).getTime() >= now;
+  (l.endsAt ? new Date(l.endsAt).getTime() : new Date(l.startsAt).getTime() + 3_600_000) > now;
 
-const isDone = (l: AutoscuolaAppointmentWithRelations) =>
-  (l.status ?? '').toLowerCase() === 'completed';
+// Svolta: completata, oppure finita e in attesa dell'esito dell'istruttore
+// (prima spariva da tutte le liste finché l'esito non arrivava).
+const isDone = (l: AutoscuolaAppointmentWithRelations) => {
+  const s = (l.status ?? '').toLowerCase();
+  if (s === 'completed') return true;
+  return isAwaitingOutcome(l) || (s === 'checked_in' && isPastLesson(l));
+};
 
 const isNoShow = (l: AutoscuolaAppointmentWithRelations) =>
   (l.status ?? '').toLowerCase() === 'no_show';
