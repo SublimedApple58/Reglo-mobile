@@ -11,6 +11,8 @@ import {
   View,
   useWindowDimensions,
   type ImageSourcePropType,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from 'expo-router';
@@ -80,6 +82,8 @@ const NO_KEYS: readonly FlowStepKey[] = [];
 const FlowActive = createContext(true);
 /** Vero quando il guscio non ha niente in alto (vedi `bare` in `FlowShell`). */
 const FlowBare = createContext(false);
+/** 0 = contenuto in cima, 1 = scorso: lo scrive il passo a schermo, lo legge la linea del guscio. */
+const FlowScrolled = createContext<SharedValue<number> | null>(null);
 
 /** Il contenuto di un passo segue il dito nello swipe indietro (solo il passo da cui è partito il gesto). */
 function Dragged({
@@ -261,6 +265,15 @@ export function FlowShell({
   // scorre, non viene tagliato a metà del bianco).
   const bare = progress === null && !canGoBack && !chrome?.onClose;
   const topH = bare ? 0 : BAR_H;
+  // Con «indietro» o la X ma senza linea di avanzamento: appena il contenuto
+  // scorre compare una linea sottile al posto di quella di avanzamento, così
+  // sparisce lì sotto invece di essere tagliato nel bianco. A riposo non c'è.
+  const scrolled = useSharedValue(0);
+  const stepKey = step?.key;
+  useEffect(() => {
+    scrolled.value = withTiming(0, flowTiming(FLOW.chromeMs));
+  }, [scrolled, stepKey, inMoment]);
+  const edgeStyle = useAnimatedStyle(() => ({ opacity: scrolled.value }));
   const momentH = Math.max(windowH - insets.top - topH - bottomH, 0);
   // Passi tenuti montati: dal primo arrivo in poi.
   const visited = useRef(new Set<FlowStepKey>());
@@ -307,48 +320,50 @@ export function FlowShell({
             <Animated.View style={[s.fill, fillStyle]} />
           </View>
         ) : bare ? null : (
-          <View style={s.trackSpace} />
+          <Animated.View style={[s.trackSpace, s.edge, edgeStyle]} />
         )}
 
         {/* Contenuto: l'unica cosa che si muove. */}
-        <FlowBare.Provider value={bare}>
-          <View style={s.stage}>
-            {keepMounted.map((key) => {
-              const keptIndex = steps.findIndex((st) => st.key === key);
-              if (keptIndex < 0 || !visited.current.has(key)) return null;
-              return (
-                <KeptLayer key={`kept-${key}`} active={!inMoment && step?.key === key} direction={direction}>
-                  <Dragged index={keptIndex} owner={dragOwner} drag={drag}>
-                    {render(steps[keptIndex])}
-                  </Dragged>
-                </KeptLayer>
-              );
-            })}
-            {moment ? (
-              <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
-                <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
-                  <Animated.View entering={momentArtEntering}>
-                    <Icon3D source={momentArt} size={104} width={128} />
-                  </Animated.View>
-                  <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
-                    {moment.title}
-                  </Animated.Text>
-                  {moment.subtitle ? (
-                    <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
-                      {moment.subtitle}
+        <FlowScrolled.Provider value={scrolled}>
+          <FlowBare.Provider value={bare}>
+            <View style={s.stage}>
+              {keepMounted.map((key) => {
+                const keptIndex = steps.findIndex((st) => st.key === key);
+                if (keptIndex < 0 || !visited.current.has(key)) return null;
+                return (
+                  <KeptLayer key={`kept-${key}`} active={!inMoment && step?.key === key} direction={direction}>
+                    <Dragged index={keptIndex} owner={dragOwner} drag={drag}>
+                      {render(steps[keptIndex])}
+                    </Dragged>
+                  </KeptLayer>
+                );
+              })}
+              {moment ? (
+                <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
+                  <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
+                    <Animated.View entering={momentArtEntering}>
+                      <Icon3D source={momentArt} size={104} width={128} />
+                    </Animated.View>
+                    <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
+                      {moment.title}
                     </Animated.Text>
-                  ) : null}
-                </Pressable>
-              </Animated.View>
-            ) : step && !keepMounted.includes(step.key) ? (
-              <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
-                <Dragged index={index} owner={dragOwner} drag={drag}>
-                  {render(step)}
-                </Dragged>
-              </Animated.View>
-            ) : null}
-          </View>
-        </FlowBare.Provider>
+                    {moment.subtitle ? (
+                      <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
+                        {moment.subtitle}
+                      </Animated.Text>
+                    ) : null}
+                  </Pressable>
+                </Animated.View>
+              ) : step && !keepMounted.includes(step.key) ? (
+                <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
+                  <Dragged index={index} owner={dragOwner} drag={drag}>
+                    {render(step)}
+                  </Dragged>
+                </Animated.View>
+              ) : null}
+            </View>
+          </FlowBare.Provider>
+        </FlowScrolled.Provider>
 
         {Platform.OS === 'ios' ? <Animated.View style={keyboardSpace} /> : null}
 
@@ -409,6 +424,16 @@ export function FlowStep({
   const more = useScrollMore();
   const active = useContext(FlowActive);
   const bare = useContext(FlowBare);
+  // Dice al guscio se il contenuto è scorso (linea sottile sotto «indietro» e X).
+  const scrolled = useContext(FlowScrolled);
+  const wasScrolled = useRef(false);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    more.scrollProps.onScroll(e);
+    const now = e.nativeEvent.contentOffset.y > 1;
+    if (!active || !scrolled || now === wasScrolled.current) return;
+    wasScrolled.current = now;
+    scrolled.value = withTiming(now ? 1 : 0, flowTiming(FLOW.chromeMs));
+  };
   // L'errore del salvataggio di fine percorso (`onFinish`) lo mostra il passo che ha salvato.
   const { finishError } = useFlow();
   error = error ?? (active ? finishError : null);
@@ -434,6 +459,7 @@ export function FlowStep({
         showsVerticalScrollIndicator={false}
         testID="flow-step"
         {...more.scrollProps}
+        onScroll={onScroll}
       >
         {hero ? (
           <Animated.View entering={heroEntering} style={s.hero}>
@@ -503,6 +529,8 @@ const s = StyleSheet.create({
   bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 },
   // Senza linea lo spazio resta, così il titolo non salta (se c'è «indietro» o la X).
   trackSpace: { height: 2 },
+  // Stessa linea di fondo dell'avanzamento, visibile solo a contenuto scorso.
+  edge: { marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', zIndex: 2 },
   track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden', zIndex: 2 },
   fill: { height: 2, width: '100%', backgroundColor: CLAY.ink, transformOrigin: 'left' },
   stage: { flex: 1 },
