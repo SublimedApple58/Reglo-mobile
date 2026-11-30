@@ -50,7 +50,7 @@ Via per l'allievo in pratica: tab **Notifiche** (resta la campanella della home 
   Le sezioni sono `Section` (icona 3D 28 pt facoltativa, titolo 19/600, a destra un numero o una frase grigia), 30 pt fra una e l'altra. Fondo bianco, nessun blu. Provato il 30/11 su iOS con: percorso + nota + pagellino, in attesa di esito, da pagare, guida di gruppo con turni. Non provati: piazzale (stesso blocco di prima, non c'erano dati), Android.
 
 ## Passaguida (`src/screens/StudentSwapsScreen.tsx`, rifatta il 30/11/2026)
-Ex «Scambi». Proposta B «due mensole» scelta da Tiziano: sopra i biglietti ceduti dai compagni (freccia giù = prendi, riepilogo `swap-detail`), sotto le proprie guide (freccia su = cedi, `createSwapOffer`). La guida ceduta vola sulla mensola dei compagni e ci resta col bordo nero e «Tua fino alle …». Nessuna copertina, nessuna riga di spiegazione, niente foglio «Lascia una guida». Tutto in [swaps.md](swaps.md).
+Ex «Scambi». Proposta A scelta da Tiziano: in testa tu, i compagni e un biglietto che passa dagli uni agli altri; i titoli «Prendi | Cedi» fanno da selettore. Prendi = le guide cedute dai compagni (biglietto grande «Prendila», poi biglietti piccoli «Prendi», riepilogo `swap-detail`). Cedi = le proprie guide, si sceglie toccando e la CTA dice cosa succede; la guida ceduta resta in cima con «Resta tua fino alle …» e «Riprendila». Nessuna copertina, nessuna riga di spiegazione, niente foglio «Lascia una guida». Tutto in [swaps.md](swaps.md).
 
 ## Route riusate in più stack
 `guide/lesson-detail`, `guide/group-lesson-detail`, `guide/road-map`, `swaps/swap-detail`, `swaps/credits-needed` ri-esportano le route di `home/`. `home/lesson-detail` apre la mappa nello stack in cui sta (`useSegments`).

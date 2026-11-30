@@ -11,18 +11,18 @@ Il nome «Scambi» è stato sostituito da **«Passaguida»** il 30/11/2026 (feed
 - `home/swaps` (`SwapOffersScreen`, vecchia pagina) resta solo per i link vecchi.
 - Le notifiche di scambio aprono la tab (`NotificationInboxScreen`, `NotificationOverlay`).
 
-## La schermata: due mensole (`src/screens/StudentSwapsScreen.tsx`)
-Nessuna riga di spiegazione: la funzione sta nella forma. **L'anteprima approvata è la fonte di verità** (`proposta-B1`, `proposta-B2`; confronti affiancati anteprima | app in `finale-*-confronto.png`, 30/11/2026): i valori di biglietto, tacche, ombre, cerchi e distanze qui sotto sono quelli dell'anteprima, non i preset clay. Restano veri dell'app solo tab bar, barra di stato e dati.
+## La schermata: «Prendi | Cedi» (`src/screens/StudentSwapsScreen.tsx`)
+Proposta **A**, scelta da Tiziano il 30/11/2026 (la B «due mensole» era stata implementata per un equivoco ed è stata tolta lo stesso giorno). Nessuna riga di spiegazione: la funzione sta nella forma. **Le anteprime approvate sono la fonte di verità, 1:1** (`/tmp/hiro-anteprime/scambi-allievo/proposta-A1…A6`; confronti affiancati anteprima | app in `finaleA-*-confronto.png`): i valori di biglietto, tacche, ombre, cerchi e distanze sono quelli dell'anteprima, non i preset clay. Restano veri dell'app solo tab bar, barra di stato, bottoni (`ClayButton`), volti (`Avatar`) e dati.
 
-- **Titolo** «Passaguida» 34/600 fuori dallo scroll, 10 pt sotto la barra di stato (niente `ClayNavBar`: sotto la barra nativa iOS dà agli scroll un margine automatico che si sommerebbe).
-
-- **Sopra, i compagni** (tre cerchi grigi senza nome, come nelle guide di gruppo): le guide cedute dai compagni, la più vicina per prima. Freccia nera in giù = la prendi. Il tocco apre il riepilogo `swaps/swap-detail` («Prendi la guida», quadratino STOP → OK): è una prenotazione vera; crediti insufficienti → `swaps/credits-needed`.
-- **Sotto, tu** (cerchio nero con le iniziali): le tue guide in programma. Freccia bianca in su = la cedi (`createSwapOffer`), senza conferma perché si riprende quando si vuole. Le guide che non si possono cedere restano spente con il motivo breve («Esame», «Guida di gruppo»…): regole in `swapBlockReason` (`src/utils/studentLessons.ts`) = quelle del server.
-- **Guida ceduta**: sale sulla mensola dei compagni, al primo posto, col bordo nero, le tue iniziali e «Tua fino alle 8:00». Toccarla apre il riepilogo con «Ritira la richiesta» (`cancelSwapOffer`); ritirata, torna sulla tua mensola.
-- **Il volo**: nessun aggiornamento ottimistico. La freccia gira finché il server risponde; poi una copia del biglietto (overlay, solo `transform`) prende il bordo nero, aspetta che la lista aggiornata arrivi e vola al primo posto della mensola dei compagni in 300 ms, senza rimbalzo, mentre gli altri biglietti scivolano (`itemLayoutAnimation={HOME_MOVE}`). Il posto d'arrivo resta invisibile finché il volo finisce.
-- **Vuoto**: la sagoma tratteggiata di un biglietto con la campanella («Nessuna, per ora») o col volante («Nessuna in programma»).
-- **Caricamento**: tre biglietti skeleton per mensola.
-- **Biglietto**: 148 × 188 pt, raggio 22, strappo a 74 pt (trattini 3 × 1,5 pt) e due tacche ai lati (incavi pieni `#E7E7E7`, raggio 8, mezzi dentro il biglietto); bordo sottile + ombra `0 12 14 rgba(17,17,17,.13)`; giorno 30/600 + mese 13,5, giorno della settimana 15,5/600, orario e terza riga 14 (istruttore, motivo o «Tua fino alle …»); freccia in un tondo da 40 pt in basso a destra. Biglietto ceduto: bordo nero 1,2 pt anche sulle tacche, le iniziali in un tondo nero da 34 pt. Mensole: testata di 56 pt coi cerchi (compagni 40/34/34, tu 48), 12 pt fra i biglietti. Stessa forma dell'icona della tab. Mensole = `Animated.FlatList` orizzontali con `getItemLayout` e righe `memo`.
+- **Testata** (`src/components/passaguida/PassStage.tsx`, 176 pt): tu (cerchio nero da 64 con le iniziali), i compagni (tre cerchi grigi senza nome, come nelle guide di gruppo) e un biglietto piccolo che passa dagli uni agli altri lungo un arco, con la scia di puntini dietro. Dove sta fermo dice lo stato: «Prendi» con guide = vicino a te, in arrivo dai compagni; «Prendi» vuoto = nessun biglietto; «Cedi» senza scelta = in mano a te; scelta una guida = staccato, verso i compagni; guida ceduta = a mezz'aria. Sul biglietto c'è il giorno della guida di cui si parla.
+- **Animazione** (`proposta-A6`): toccando «Cedi» il biglietto vola da te ai compagni, toccando «Prendi» dai compagni a te, 280 ms, decelera, senza rimbalzo, mai spenta. Finito il volo si dissolve (120 ms) e ricompare (160 ms) nella posizione dello stato: le anteprime ferme e il fotogramma finale di A6 non coincidono, così si rispettano tutte e due. Dentro la stessa vista scivola da una posizione all'altra. Solo transform e opacity.
+- **Titoli** «Prendi» e «Cedi» 34/600: sono il selettore (come «Fatte / In programma» in Guide), quello spento è `#C4C2BD`, il colore sfuma in 220 ms. Accanto a «Prendi», in apice, quante guide ci sono. Testata e titoli stanno fuori dallo scroll (sotto la barra nativa iOS dà agli scroll un margine automatico che si sommerebbe). Le due liste sono montate tutte e due e si danno il cambio in dissolvenza.
+- **Prendi**: le guide cedute dai compagni in ordine di data. La più vicina in un biglietto grande (giorno nella matrice, giorno della settimana, orario, luogo, volto e nome dell'istruttore con il veicolo, auto 3D, CTA «Prendila»); le altre a biglietti piccoli con «Prendi». Il tocco apre il riepilogo `swaps/swap-detail` («Prendi la guida», quadratino STOP → OK): è una prenotazione vera; crediti insufficienti → `swaps/credits-needed`. L'auto del biglietto grande è sempre quella rossa: il server non manda il colore del veicolo delle guide cedute.
+- **Cedi**: le tue guide in programma a biglietti piccoli (auto 3D nel colore del veicolo, cerchio vuoto a destra). Si sceglie toccando: bordo nero che segue le tacche, spunta nera, e compare la CTA sopra la tab bar («Cedi sabato 5 alle 9:00», con una sfumatura bianca dietro) → `createSwapOffer`. Le guide che non si possono cedere restano spente con il motivo breve («Esame», «Guida di gruppo»…): regole in `swapBlockReason` (`src/utils/studentLessons.ts`) = quelle del server.
+- **Guida ceduta**: un biglietto grande in cima alla vista «Cedi», ruotato di 1,6°, con l'orologio 3D, «Sabato · 9:00», «In attesa di un compagno», «Resta tua fino alle 8:00» e «Riprendila» (`cancelSwapOffer`, senza conferma).
+- **Vuoto**: la sagoma tratteggiata del biglietto grande con la campanella e «Nessuna, per ora» (`proposta-A2`); in «Cedi» senza guide, lo stesso disegno col volante e «Nessuna in programma» (non c'era un'anteprima: ricalca A2).
+- **Caricamento**: un biglietto grande e due piccoli in skeleton. Nessun aggiornamento ottimistico: i bottoni girano finché il server risponde.
+- **Biglietto** (`src/components/passaguida/PassTicket.tsx`, `TicketShell`): matrice a sinistra, linea di strappo verticale tratteggiata (trattini 1,5 × 3 pt), due tacche sopra e sotto la linea (incavi pieni `#E7E7E7`, mezzi dentro il biglietto), bordo sottile + ombra `0 12 14 rgba(17,17,17,.13)`. Grande: raggio 24, matrice 86, tacche 9, giorno 34/600. Piccolo: raggio 20, matrice 66, alto 76, giorno 22/600. Mini (testata): 78 × 50, raggio 12. Stessa forma dell'icona della tab. Liste = `Animated.FlatList` con righe `memo` e `itemLayoutAnimation`.
 
 ## Dati
 `useStudentSwaps` (`['swap-offers']`, `['swap-my-offers']`: push di scambio, `notificationEvents.emitDataChanged`, ogni 30 s a tab aperta) + `useAppointments` (oggi → +120 giorni) per le proprie guide. `swapDetailStore` porta l'offerta e le azioni al riepilogo; `swapNoticeStore` riporta alla schermata gli avvisi dei fogli. `swapStore` NON c'entra: è lo «Scambia con…» dell'istruttore.
@@ -33,16 +33,18 @@ Nessuna riga di spiegazione: la funzione sta nella forma. **L'anteprima approvat
 ## Key files
 - `app/(tabs)/swaps/_layout.tsx`, `index.tsx`, `swap-detail.tsx`, `credits-needed.tsx`
 - `src/screens/StudentSwapsScreen.tsx`
+- `src/components/passaguida/PassStage.tsx`, `src/components/passaguida/PassTicket.tsx`
 - `src/hooks/useStudentSwaps.ts`, `src/stores/swapDetailStore.ts`, `src/stores/swapNoticeStore.ts`
 - `app/(tabs)/home/swap-detail.tsx` (riepilogo, `LessonReview`), `app/(tabs)/home/lesson-detail.tsx`
 - `src/screens/SwapOffersScreen.tsx` (vecchia pagina)
 - `app/(tabs)/_layout.tsx` (titolo della tab)
 
 ## Tolti il 30/11/2026
-Il foglio «Lascia una guida» (`swaps/leave-lesson`, `LeaveLessonSheet`): si cede dalla mensola. La copertina `assets/vita/scambi-chiavi` e la card protagonista che cambiava con lo stato.
+Il foglio «Lascia una guida» (`swaps/leave-lesson`, `LeaveLessonSheet`): si cede dalla vista «Cedi». La copertina `assets/vita/scambi-chiavi` e la card protagonista che cambiava con lo stato. La variante B «due mensole» (mai rilasciata).
 
 ## Da allineare (non fatto)
-I nomi nelle altre schermate sono ancora quelli vecchi: «Cerca sostituto», «Revoca richiesta», «Sostituzione richiesta» (home e foglio guida), «Ritira la richiesta» e «Lasciata da un compagno» (riepilogo), i testi delle notifiche.
+- Il colore del veicolo delle guide cedute: servirebbe `vehicleColor` in `getSwapOffers` / `getMySwapOffers` (backend).
+- I nomi nelle altre schermate sono ancora quelli vecchi: «Cerca sostituto», «Revoca richiesta», «Sostituzione richiesta» (home e foglio guida), «Ritira la richiesta» e «Lasciata da un compagno» (riepilogo), i testi delle notifiche.
 
 ## Connected features
 - **Notifications**: le offerte arrivano via push → `NotificationOverlay`
