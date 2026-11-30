@@ -11,10 +11,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { ClayLargeTitle, ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { ClayPressable, Icon3D } from '../components/clay';
 import { initialsOf } from '../components/studentLesson/GroupDots';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
@@ -28,7 +28,7 @@ import { regloApi } from '../services/regloApi';
 import { notificationEvents } from '../services/notificationEvents';
 import { swapDetailStore, type SwapTakeResult } from '../stores/swapDetailStore';
 import { swapNoticeStore } from '../stores/swapNoticeStore';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
+import { CLAY } from '../theme/clay';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
 import { isUpcomingLesson, monthShort, swapBlockReason, timeRangeWords, weekdayWord } from '../utils/studentLessons';
 import { HOME_MOVE, HOME_MOVE_MS } from './allievoHome/homeMotion';
@@ -50,14 +50,15 @@ const GAP = 12;
 const CUT = 74;
 const PAD_X = 20;
 const PAD_TOP = 6;
-const DASHES = Array.from({ length: 14 }, (_, i) => i);
+const PAD_BOTTOM = 22;
+const DASHES = Array.from({ length: 20 }, (_, i) => i);
 
 const hm = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-/** «Tua fino alle 16», «Tua fino alle 16:30»: sta in una riga del biglietto. */
-const keptUntil = (iso: string) => `Tua fino alle ${hm(iso).replace(/:00$/, '')}`;
+/** «Tua fino alle 8:00»: sta in una riga del biglietto (con due cifre il testo si stringe). */
+const keptUntil = (iso: string) => `Tua fino alle ${hm(iso)}`;
 const byStart = (a: { startsAt: string }, b: { startsAt: string }) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
 
 type TicketKind = 'take' | 'give' | 'ceded' | 'off';
@@ -78,11 +79,11 @@ const TicketMark = memo(function TicketMark({ kind, busy, initials }: { kind: Ti
   }
   const take = kind === 'take';
   return (
-    <View style={[s.mark, s.markBtn, take ? [s.markInk, CLAY_SHADOW.ink] : [s.markWhite, CLAY_SHADOW.raiseSm]]}>
+    <View style={[s.mark, s.markBtn, take ? s.markInk : s.markWhite]}>
       {busy ? (
         <ActivityIndicator size="small" color={take ? '#FFFFFF' : CLAY.ink} />
       ) : (
-        <Ionicons name={take ? 'arrow-down' : 'arrow-up'} size={19} color={take ? '#FFFFFF' : CLAY.ink} />
+        <Ionicons name={take ? 'arrow-down' : 'arrow-up'} size={20} color={take ? '#FFFFFF' : CLAY.ink} />
       )}
     </View>
   );
@@ -101,7 +102,7 @@ const TicketFace = memo(function TicketFace({
   initials: string;
 }) {
   return (
-    <View style={[s.ticket, CLAY_SHADOW.raise, kind === 'ceded' && s.ticketCeded]}>
+    <View style={[s.ticket, kind === 'ceded' && s.ticketCeded]}>
       <View style={kind === 'off' ? s.off : s.fill}>
         <View style={s.stub}>
           <Text style={s.day} allowFontScaling={false}>
@@ -119,7 +120,7 @@ const TicketFace = memo(function TicketFace({
             {timeRangeWords(data)}
           </Text>
           {data.last ? (
-            <Text style={s.t2} numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.86}>
+            <Text style={s.t2} numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.8}>
               {data.last}
             </Text>
           ) : null}
@@ -132,10 +133,10 @@ const TicketFace = memo(function TicketFace({
         ))}
       </View>
       <View style={[s.notchClip, s.notchLeft]} pointerEvents="none">
-        <View style={[s.notch, s.notchInLeft]} />
+        <View style={[s.notch, s.notchInLeft, kind === 'ceded' && s.notchCeded]} />
       </View>
       <View style={[s.notchClip, s.notchRight]} pointerEvents="none">
-        <View style={[s.notch, s.notchInRight]} />
+        <View style={[s.notch, s.notchInRight, kind === 'ceded' && s.notchCeded]} />
       </View>
       <TicketMark kind={kind} busy={busy} initials={initials} />
     </View>
@@ -187,8 +188,15 @@ const Ticket = memo(function Ticket({
 const EmptySlot = memo(function EmptySlot({ art, text }: { art: number; text: string }) {
   return (
     <Animated.View entering={IN} style={s.slot}>
-      <Icon3D source={art} size={56} />
-      <Text style={s.slotTx}>{text}</Text>
+      <View style={[s.tear, s.slotTear]} pointerEvents="none">
+        {DASHES.map((i) => (
+          <View key={i} style={s.dash} />
+        ))}
+      </View>
+      <Icon3D source={art} size={60} />
+      <Text style={s.slotTx} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+        {text}
+      </Text>
     </Animated.View>
   );
 });
@@ -241,7 +249,7 @@ export function StudentSwapsScreen() {
   const barOverlap = useTabBarOverlap();
   const { user } = useSession();
   const initials = initialsOf(user?.name) || '·';
-  const { scrollY, onScroll } = useLargeTitleScroll();
+  const insets = useSafeAreaInsets();
   const { studentId, offers, myOffers, loading, refetch } = useStudentSwaps({ enabled: true, poll: true });
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -463,23 +471,22 @@ export function StudentSwapsScreen() {
     <View ref={rootRef} collapsable={false} style={s.root}>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-      <ClayNavBar title="Passaguida" scrollY={scrollY} />
+      {/* Il titolo sta fuori dallo scroll, subito sotto la barra di stato: così il margine
+          automatico che iOS dà agli scroll sotto la barra nativa non si somma. */}
+      <Text style={[s.title, { marginTop: insets.top + 10 }]} accessibilityRole="header">
+        Passaguida
+      </Text>
       <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        style={s.scroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: barOverlap + 24 }}
         testID="swaps-screen"
       >
-        <View style={s.title}>
-          <ClayLargeTitle title="Passaguida" />
-        </View>
-
         {/* I compagni: cerchi grigi senza nome, come nelle guide di gruppo. */}
-        <View style={s.head} accessibilityLabel="Guide cedute dai compagni">
+        <View style={[s.head, s.headMates]} accessibilityLabel="Guide cedute dai compagni">
           <View style={[s.dot, s.mateB]} />
-          <View style={[s.dot, s.mateA]} />
           <View style={[s.dot, s.mateC]} />
+          <View style={[s.dot, s.mateA]} />
         </View>
         <View ref={matesRef} collapsable={false} style={s.shelf}>
           {loading ? (
@@ -505,7 +512,7 @@ export function StudentSwapsScreen() {
         </View>
 
         {/* Tu: il cerchio nero con le iniziali. */}
-        <View style={s.head} accessibilityLabel="Le tue guide">
+        <View style={[s.head, s.headMe]} accessibilityLabel="Le tue guide">
           <View style={[s.dot, s.me]}>
             <Text style={s.meTx} allowFontScaling={false}>
               {initials}
@@ -545,75 +552,106 @@ export function StudentSwapsScreen() {
   );
 }
 
+const RING = { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 2.5, color: '#FFFFFF' } as const;
+/** Il volume dei cerchi (tu e i compagni): anello bianco, ombra corta, luce in alto. */
+const DOT_SHADOW = [
+  RING,
+  { offsetX: 0, offsetY: 8, blurRadius: 14, spreadDistance: -8, color: 'rgba(17,17,17,0.4)' },
+  { offsetX: 0, offsetY: -3, blurRadius: 5, spreadDistance: 0, color: 'rgba(0,0,0,0.18)', inset: true },
+  { offsetX: 0, offsetY: 2, blurRadius: 2, spreadDistance: 0, color: 'rgba(255,255,255,0.35)', inset: true },
+];
+
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
-  title: { paddingHorizontal: PAD_X },
-  head: { height: 56, marginTop: 10, marginHorizontal: PAD_X },
-  dot: { position: 'absolute', borderRadius: 999, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  mateA: { left: 0, top: 12, width: 40, height: 40, backgroundColor: '#E4E3E0' },
+  scroll: { flex: 1 },
+  title: { fontSize: 34, lineHeight: 41, fontWeight: '600', color: CLAY.ink, letterSpacing: -1.1, paddingHorizontal: PAD_X },
+  head: { height: 56, marginHorizontal: PAD_X },
+  headMates: { marginTop: 14 },
+  headMe: { marginTop: 6 },
+  dot: { position: 'absolute', borderRadius: 999, alignItems: 'center', justifyContent: 'center', boxShadow: DOT_SHADOW },
   mateB: { left: 24, top: 4, width: 34, height: 34, backgroundColor: '#D2D1CD' },
-  mateC: { left: 34, top: 20, width: 34, height: 34, backgroundColor: '#D9D9D6' },
-  me: { left: 0, top: 4, width: 48, height: 48, borderWidth: 0, backgroundColor: CLAY.ink },
+  mateC: { left: 0, top: 12, width: 40, height: 40, backgroundColor: '#ECEBE8' },
+  mateA: { left: 34, top: 20, width: 34, height: 34, backgroundColor: '#E4E3E0' },
+  me: { left: 0, top: 4, width: 48, height: 48, backgroundColor: CLAY.ink },
   meTx: { fontSize: 16, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.3 },
-  shelf: { height: TICKET_H + PAD_TOP + 26 },
+  shelf: { height: TICKET_H + PAD_TOP + PAD_BOTTOM },
   list: { flexGrow: 0, overflow: 'visible' },
-  rowPad: { paddingHorizontal: PAD_X, paddingTop: PAD_TOP, paddingBottom: 26 },
+  rowPad: { paddingHorizontal: PAD_X, paddingTop: PAD_TOP, paddingBottom: PAD_BOTTOM },
   sep: { width: GAP },
   skeleton: { flexDirection: 'row', gap: GAP, paddingHorizontal: PAD_X, paddingTop: PAD_TOP },
   cell: { width: TICKET_W, height: TICKET_H },
   hidden: { opacity: 0 },
   fly: { position: 'absolute', left: 0, top: 0, width: TICKET_W, height: TICKET_H, zIndex: 20 },
 
-  ticket: { width: TICKET_W, height: TICKET_H, borderRadius: 22, backgroundColor: CLAY.surface },
+  ticket: {
+    width: TICKET_W,
+    height: TICKET_H,
+    borderRadius: 22,
+    backgroundColor: CLAY.surface,
+    boxShadow: [
+      { offsetX: 0, offsetY: 0, blurRadius: 1, spreadDistance: 0.5, color: 'rgba(17,17,17,0.2)' },
+      { offsetX: 0, offsetY: 12, blurRadius: 14, spreadDistance: 0, color: 'rgba(17,17,17,0.13)' },
+    ],
+  },
   ticketCeded: {
     boxShadow: [
-      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1.5, color: CLAY.ink },
-      { offsetX: 0, offsetY: 12, blurRadius: 24, spreadDistance: -12, color: 'rgba(0,0,0,0.28)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1.2, color: CLAY.ink },
+      { offsetX: 0, offsetY: 14, blurRadius: 14, spreadDistance: 0, color: 'rgba(17,17,17,0.2)' },
     ],
   },
   fill: { flex: 1 },
   off: { flex: 1, opacity: 0.42 },
-  stub: { height: CUT, flexDirection: 'row', alignItems: 'baseline', gap: 7, paddingHorizontal: 16, paddingTop: 20 },
-  day: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -1 },
+  stub: { height: CUT, flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 16, paddingTop: 22 },
+  day: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -1.2 },
   month: { fontSize: 13.5, color: CLAY.ink3 },
   body: { paddingHorizontal: 16, paddingTop: 12 },
-  t1: { fontSize: 15.5, lineHeight: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  t2: { fontSize: 14, lineHeight: 19, color: CLAY.ink3, marginTop: 1 },
-  tear: { position: 'absolute', left: 14, right: 14, top: CUT, height: 1.5, flexDirection: 'row', gap: 4, overflow: 'hidden' },
-  dash: { width: 5, height: 1.5, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.16)' },
+  t1: { fontSize: 15.5, lineHeight: 18.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  t2: { fontSize: 14, lineHeight: 17, color: CLAY.ink3, marginTop: 2 },
+  tear: { position: 'absolute', left: 14, right: 14, top: CUT, height: 1.5, flexDirection: 'row', gap: 3, overflow: 'hidden' },
+  dash: { width: 3, height: 1.5, backgroundColor: 'rgba(17,17,17,0.16)' },
+  // Le tacche: incavi pieni, grigio chiaro, mezzi dentro il biglietto.
   notchClip: { position: 'absolute', top: CUT - 8, width: 8, height: 16, overflow: 'hidden' },
   notchLeft: { left: 0 },
   notchRight: { right: 0 },
-  notch: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: CLAY.bg,
-    boxShadow: [
-      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(17,17,17,0.07)', inset: true },
-      { offsetX: 0, offsetY: 2, blurRadius: 3, spreadDistance: 0, color: 'rgba(17,17,17,0.08)', inset: true },
-    ],
-  },
+  notch: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#E7E7E7', borderWidth: 0.75, borderColor: 'rgba(17,17,17,0.14)' },
+  // Sul biglietto ceduto il bordo nero segue anche le tacche.
+  notchCeded: { borderWidth: 1.2, borderColor: CLAY.ink },
   notchInLeft: { marginLeft: -8 },
   notchInRight: { marginLeft: 0 },
   mark: { position: 'absolute', right: 12, bottom: 12, alignItems: 'center', justifyContent: 'center' },
   markBtn: { width: 40, height: 40, borderRadius: 20 },
-  markInk: { backgroundColor: CLAY.ink },
-  markWhite: { backgroundColor: CLAY.surface },
-  markMe: { width: 34, height: 34, borderRadius: 17, backgroundColor: CLAY.ink },
+  markInk: {
+    backgroundColor: CLAY.ink,
+    boxShadow: [
+      { offsetX: 0, offsetY: 1.5, blurRadius: 1, spreadDistance: 0, color: 'rgba(255,255,255,0.22)', inset: true },
+      { offsetX: 0, offsetY: -3, blurRadius: 5, spreadDistance: 0, color: 'rgba(0,0,0,0.55)', inset: true },
+      { offsetX: 0, offsetY: 10, blurRadius: 18, spreadDistance: -8, color: 'rgba(17,17,17,0.45)' },
+    ],
+  },
+  markWhite: {
+    backgroundColor: CLAY.surface,
+    boxShadow: [
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(17,17,17,0.05)' },
+      { offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -6, color: 'rgba(17,17,17,0.18)' },
+      { offsetX: 0, offsetY: -2, blurRadius: 3, spreadDistance: 0, color: 'rgba(17,17,17,0.04)', inset: true },
+    ],
+  },
+  markMe: { width: 34, height: 34, borderRadius: 17, backgroundColor: CLAY.ink, boxShadow: DOT_SHADOW },
   markTx: { fontSize: 12, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
 
   slot: {
     width: TICKET_W,
     height: TICKET_H,
     borderRadius: 22,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: 'rgba(17,17,17,0.18)',
+    borderColor: 'rgba(17,17,17,0.16)',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
+    justifyContent: 'flex-end',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingBottom: 16,
   },
-  slotTx: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: CLAY.ink3, textAlign: 'center' },
+  slotTear: { left: 12, right: 12, top: CUT - 2 },
+  slotTx: { fontSize: 14.5, lineHeight: 18, fontWeight: '500', color: CLAY.ink3, textAlign: 'center' },
 });

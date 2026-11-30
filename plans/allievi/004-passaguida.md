@@ -20,7 +20,7 @@ Feedback di Riccardo (advisor): «la sezione Scambi non si capisce: dal nome non
 ## Modifiche in corso d'opera
 - Cedere non chiede conferma: è reversibile («Ritira la richiesta» dal riepilogo).
 - La mensola dei compagni è ordinata per data della guida (prima metteva in evidenza l'ultima ceduta).
-- «Tua fino alle 16» senza i minuti quando l'ora è tonda, per stare in una riga del biglietto.
+- Secondo giro (Tiziano: «è diverso dall'anteprima»): l'anteprima è la fonte di verità. Titolo subito sotto la barra di stato (via la `ClayNavBar`), tacche piene grigie, ombre, cerchi, distanze e testi con i valori dell'anteprima; confronti affiancati in `finale-*-confronto.png`. Restano veri dell'app tab bar (la voce attiva ha la capsula della barra nativa di iOS), barra di stato e dati.
 
 ## Rimasto fuori
 - Allineare i nomi nelle altre schermate («Cerca sostituto», «Sostituzione richiesta», «Ritira la richiesta», testi delle notifiche).
