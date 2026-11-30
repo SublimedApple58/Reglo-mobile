@@ -2,7 +2,7 @@ import { isMotoLicenseCategory } from '../utils/license';
 import { lessonArtSource } from '../utils/lessonArt';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, interpolateColor, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -282,7 +282,15 @@ const LevelRow = memo(function LevelRow({ items, onPress }: { items: StudentEval
 
 const SEG_EASE = Easing.out(Easing.cubic);
 
-/** Selettore a due voci, come il segmentato di iOS: il cursore bianco scivola, niente rimbalzo. */
+/**
+ * PROVA v3 — tre selettori a confronto (niente segmentato grigio):
+ * 'underline' = due titoli testuali a sinistra, sottolineatura nera che scivola (tab di Airbnb Viaggi);
+ * 'titles' = le due viste sono i titoli grandi della sezione, quello attivo nero e l'altro grigio;
+ * 'split' = due metà a tutta larghezza con la sottolineatura sotto la metà attiva.
+ */
+const SELECTOR = 'underline' as 'underline' | 'titles' | 'split';
+const SEG_MOVE = { duration: 220, easing: SEG_EASE, reduceMotion: ReduceMotion.Never } as const;
+
 const Segmented = memo(function Segmented({
   value,
   options,
@@ -292,30 +300,63 @@ const Segmented = memo(function Segmented({
   options: string[];
   onChange: (index: number) => void;
 }) {
-  const [w, setW] = useState(0);
-  const x = useSharedValue(value);
+  const [boxes, setBoxes] = useState<Array<{ x: number; w: number } | undefined>>([]);
+  const x = useSharedValue(0);
+  const w = useSharedValue(0);
+  const placed = useSharedValue(0);
+  const box = boxes[value];
   useEffect(() => {
-    x.value = withTiming(value, { duration: 200, easing: SEG_EASE, reduceMotion: ReduceMotion.Never });
-  }, [value, x]);
-  const cell = w ? (w - 4) / options.length : 0;
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * cell }] }));
+    if (!box) return;
+    if (!placed.value) {
+      // La prima volta la linea è già al suo posto: niente corsa da sinistra.
+      x.value = box.x;
+      w.value = box.w;
+      placed.value = 1;
+      return;
+    }
+    x.value = withTiming(box.x, SEG_MOVE);
+    w.value = withTiming(box.w, SEG_MOVE);
+  }, [box, x, w, placed]);
+  const line = useAnimatedStyle(() => ({ width: w.value, opacity: placed.value, transform: [{ translateX: x.value }] }));
+  const titles = SELECTOR === 'titles';
+  const split = SELECTOR === 'split';
   return (
-    <View style={s.segTrack} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
-      {cell ? <Animated.View style={[s.segThumb, { width: cell }, thumb]} /> : null}
+    <View style={[s.tabs, titles && s.tabsTitles, split && s.tabsSplit]} accessibilityRole="tablist">
       {options.map((label, i) => (
         <Pressable
           key={label}
-          style={s.segOption}
+          style={[titles ? s.tabTitle : s.tab, split && s.tabSplit]}
+          hitSlop={titles ? 6 : 0}
           onPress={() => onChange(i)}
+          onLayout={(e) => {
+            const { x: lx, width } = e.nativeEvent.layout;
+            setBoxes((prev) => {
+              if (prev[i]?.x === lx && prev[i]?.w === width) return prev;
+              const next = [...prev];
+              next[i] = { x: lx, w: width };
+              return next;
+            });
+          }}
           accessibilityRole="tab"
           accessibilityState={{ selected: value === i }}
           testID={`guide-seg-${i}`}
         >
-          <Text style={[s.segLabel, value === i && s.segLabelOn]}>{label}</Text>
+          <TabLabel label={label} on={value === i} big={titles} />
         </Pressable>
       ))}
+      {titles ? null : <Animated.View style={[s.tabLine, line]} />}
     </View>
   );
+});
+
+/** L'etichetta di una vista: il colore passa da grigio a nero in dissolvenza. */
+const TabLabel = memo(function TabLabel({ label, on, big }: { label: string; on: boolean; big: boolean }) {
+  const k = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    k.value = withTiming(on ? 1 : 0, SEG_MOVE);
+  }, [on, k]);
+  const st = useAnimatedStyle(() => ({ color: interpolateColor(k.value, [0, 1], [big ? '#C4C2BD' : '#8A8A86', '#111111']) }));
+  return <Animated.Text style={[big ? s.tabBig : s.tabTx, st]}>{label}</Animated.Text>;
 });
 
 // ── Livello 3: le guide fatte (anteprima F1) ─────────────────────────────────
@@ -755,9 +796,11 @@ export function StudentGuideScreen() {
     <View onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
       <StretchySpacer style={stretch.spacerStyle} />
       <View style={[stretchyPanel, s.panel]}>
-        <Text style={s.title} accessibilityRole="header">
-          Guide
-        </Text>
+        {tabs && SELECTOR === 'titles' ? null : (
+          <Text style={s.title} accessibilityRole="header">
+            Guide
+          </Text>
+        )}
         {!ready ? (
           <Animated.View exiting={OUT} style={s.skeleton}>
             <SkeletonBlock width="100%" height={notesShared ? 236 : 40} radius={notesShared ? 28 : 12} />
@@ -996,20 +1039,17 @@ const s = StyleSheet.create({
   levelText: { flex: 1, minWidth: 0 },
   levelOver: { fontSize: 13.5, color: CLAY.ink3 },
   levelTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, marginTop: 1 },
-  segWrap: { marginTop: 14 },
-  segTrack: { flexDirection: 'row', height: 32, borderRadius: 9, backgroundColor: 'rgba(118,118,128,0.12)', padding: 2 },
-  segThumb: {
-    position: 'absolute',
-    left: 2,
-    top: 2,
-    bottom: 2,
-    borderRadius: 7,
-    backgroundColor: '#FFFFFF',
-    boxShadow: '0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04)',
-  },
-  segOption: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  segLabel: { fontSize: 13, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.1 },
-  segLabelOn: { fontWeight: '600' },
+  segWrap: { marginTop: SELECTOR === 'titles' ? 0 : 8, marginBottom: SELECTOR === 'titles' ? 4 : 6 },
+  // 'underline' e 'split': la riga sottile a tutta larghezza e la linea nera sopra.
+  tabs: { flexDirection: 'row', gap: 26, borderBottomWidth: 0.5, borderBottomColor: 'rgba(17,17,17,0.14)' },
+  tabsSplit: { gap: 0 },
+  tabsTitles: { gap: 20, borderBottomWidth: 0, alignItems: 'baseline' },
+  tab: { height: 44, justifyContent: 'center' },
+  tabSplit: { flex: 1, alignItems: 'center' },
+  tabTitle: { justifyContent: 'flex-end' },
+  tabTx: { fontSize: 16, fontWeight: '600', letterSpacing: -0.2 },
+  tabBig: { fontSize: 32, fontWeight: '600', letterSpacing: -0.9 },
+  tabLine: { position: 'absolute', left: 0, bottom: -0.5, height: 2, borderRadius: 1, backgroundColor: CLAY.ink },
   sect: {
     fontSize: 17,
     fontWeight: '600',
