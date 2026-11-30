@@ -65,6 +65,8 @@ const KEYBOARD_EASING = Easing.bezier(0.2, 0.8, 0.2, 1);
 const MOMENT_ART = car34Art('rosso');
 /** Barra in alto più la linea di avanzamento. */
 const BAR_H = 58;
+/** Senza fascia in alto il contenuto parte poco sotto la safe area. */
+const BARE_TOP = 12;
 
 /** Swipe indietro dal bordo: quanto del dito segue il contenuto, e dove si decide. */
 const DRAG_FOLLOW = 0.6;
@@ -76,6 +78,8 @@ const NO_KEYS: readonly FlowStepKey[] = [];
 
 /** Falso per un passo tenuto montato ma non a schermo (vedi `keepMounted`). */
 const FlowActive = createContext(true);
+/** Vero quando il guscio non ha niente in alto (vedi `bare` in `FlowShell`). */
+const FlowBare = createContext(false);
 
 /** Il contenuto di un passo segue il dito nello swipe indietro (solo il passo da cui è partito il gesto). */
 function Dragged({
@@ -252,11 +256,16 @@ export function FlowShell({
   // tastiera sta ancora scendendo non deve seguirla.
   const [bottomH, setBottomH] = useState(0);
   const { height: windowH } = useWindowDimensions();
-  const momentH = Math.max(windowH - insets.top - BAR_H - bottomH, 0);
+  // Percorso di un passo solo, senza «indietro» e senza X: in alto non c'è
+  // niente da mostrare, quindi niente fascia vuota (il contenuto sale e, se
+  // scorre, non viene tagliato a metà del bianco).
+  const bare = progress === null && !canGoBack && !chrome?.onClose;
+  const topH = bare ? 0 : BAR_H;
+  const momentH = Math.max(windowH - insets.top - topH - bottomH, 0);
   // Passi tenuti montati: dal primo arrivo in poi.
   const visited = useRef(new Set<FlowStepKey>());
   if (step && keepMounted.includes(step.key)) visited.current.add(step.key);
-  const bleedTop = step && bleed.includes(step.key) ? { top: -(insets.top + BAR_H) } : null;
+  const bleedTop = step && bleed.includes(step.key) ? { top: -(insets.top + topH) } : null;
   const entering = stageEntering(direction);
   const exiting = stageExiting(direction);
   const loading = busy;
@@ -269,73 +278,77 @@ export function FlowShell({
         <TextInput ref={keyboardHolder} style={s.holder} caretHidden autoCorrect={false} pointerEvents="none" accessible={false} importantForAccessibility="no" />
 
         {/* Guscio, parte alta. */}
-        <View style={s.bar}>
-          <Animated.View style={backStyle} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
-            <ClayIconButton
-              icon="back"
-              accessibilityLabel="Indietro"
-              onPress={() => {
-                if (!loading) back();
-              }}
-              testID="flow-back"
-            />
-          </Animated.View>
-          {chrome?.onClose ? (
-            <Animated.View style={chromeStyle} pointerEvents={inMoment ? 'none' : 'auto'}>
+        {bare ? null : (
+          <View style={s.bar}>
+            <Animated.View style={backStyle} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
               <ClayIconButton
-                icon="close"
-                accessibilityLabel="Chiudi"
-                onPress={() => getChrome()?.onClose?.()}
-                testID="flow-close"
+                icon="back"
+                accessibilityLabel="Indietro"
+                onPress={() => {
+                  if (!loading) back();
+                }}
+                testID="flow-back"
               />
             </Animated.View>
-          ) : null}
-        </View>
+            {chrome?.onClose ? (
+              <Animated.View style={chromeStyle} pointerEvents={inMoment ? 'none' : 'auto'}>
+                <ClayIconButton
+                  icon="close"
+                  accessibilityLabel="Chiudi"
+                  onPress={() => getChrome()?.onClose?.()}
+                  testID="flow-close"
+                />
+              </Animated.View>
+            ) : null}
+          </View>
+        )}
         {progress !== null ? (
           <View style={s.track}>
             <Animated.View style={[s.fill, fillStyle]} />
           </View>
-        ) : (
+        ) : bare ? null : (
           <View style={s.trackSpace} />
         )}
 
         {/* Contenuto: l'unica cosa che si muove. */}
-        <View style={s.stage}>
-          {keepMounted.map((key) => {
-            const keptIndex = steps.findIndex((st) => st.key === key);
-            if (keptIndex < 0 || !visited.current.has(key)) return null;
-            return (
-              <KeptLayer key={`kept-${key}`} active={!inMoment && step?.key === key} direction={direction}>
-                <Dragged index={keptIndex} owner={dragOwner} drag={drag}>
-                  {render(steps[keptIndex])}
-                </Dragged>
-              </KeptLayer>
-            );
-          })}
-          {moment ? (
-            <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
-              <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
-                <Animated.View entering={momentArtEntering}>
-                  <Icon3D source={momentArt} size={104} width={128} />
-                </Animated.View>
-                <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
-                  {moment.title}
-                </Animated.Text>
-                {moment.subtitle ? (
-                  <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
-                    {moment.subtitle}
+        <FlowBare.Provider value={bare}>
+          <View style={s.stage}>
+            {keepMounted.map((key) => {
+              const keptIndex = steps.findIndex((st) => st.key === key);
+              if (keptIndex < 0 || !visited.current.has(key)) return null;
+              return (
+                <KeptLayer key={`kept-${key}`} active={!inMoment && step?.key === key} direction={direction}>
+                  <Dragged index={keptIndex} owner={dragOwner} drag={drag}>
+                    {render(steps[keptIndex])}
+                  </Dragged>
+                </KeptLayer>
+              );
+            })}
+            {moment ? (
+              <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
+                <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
+                  <Animated.View entering={momentArtEntering}>
+                    <Icon3D source={momentArt} size={104} width={128} />
+                  </Animated.View>
+                  <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
+                    {moment.title}
                   </Animated.Text>
-                ) : null}
-              </Pressable>
-            </Animated.View>
-          ) : step && !keepMounted.includes(step.key) ? (
-            <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
-              <Dragged index={index} owner={dragOwner} drag={drag}>
-                {render(step)}
-              </Dragged>
-            </Animated.View>
-          ) : null}
-        </View>
+                  {moment.subtitle ? (
+                    <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
+                      {moment.subtitle}
+                    </Animated.Text>
+                  ) : null}
+                </Pressable>
+              </Animated.View>
+            ) : step && !keepMounted.includes(step.key) ? (
+              <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
+                <Dragged index={index} owner={dragOwner} drag={drag}>
+                  {render(step)}
+                </Dragged>
+              </Animated.View>
+            ) : null}
+          </View>
+        </FlowBare.Provider>
 
         {Platform.OS === 'ios' ? <Animated.View style={keyboardSpace} /> : null}
 
@@ -395,6 +408,7 @@ export function FlowStep({
   // «C'è altro sotto»: vale per ogni passo lungo (riepilogo, patenti, settimana).
   const more = useScrollMore();
   const active = useContext(FlowActive);
+  const bare = useContext(FlowBare);
   // L'errore del salvataggio di fine percorso (`onFinish`) lo mostra il passo che ha salvato.
   const { finishError } = useFlow();
   error = error ?? (active ? finishError : null);
@@ -415,7 +429,7 @@ export function FlowStep({
       <ScrollView
         ref={scrollRef}
         style={s.flex}
-        contentContainerStyle={[s.content, { paddingBottom: 24 }]}
+        contentContainerStyle={[s.content, bare && s.contentBare, { paddingBottom: 24 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         testID="flow-step"
@@ -487,13 +501,14 @@ const s = StyleSheet.create({
   holder: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0 },
   // Sopra il contenuto: nei passi a tutta altezza l'immagine ci passa sotto.
   bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 },
-  // Senza linea lo spazio resta, così il titolo non salta.
+  // Senza linea lo spazio resta, così il titolo non salta (se c'è «indietro» o la X).
   trackSpace: { height: 2 },
   track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden', zIndex: 2 },
   fill: { height: 2, width: '100%', backgroundColor: CLAY.ink, transformOrigin: 'left' },
   stage: { flex: 1 },
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28 },
+  contentBare: { paddingTop: BARE_TOP },
   hero: { marginBottom: 18, alignSelf: 'flex-start' },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
