@@ -189,7 +189,7 @@ export default function TabsLayout() {
       case 'today': return 'Oggi';
       case 'home': return staffApp ? 'Agenda' : isStudentInTeoria ? 'Quiz' : 'Home';
       case 'guide': return 'Guide';
-      case 'swaps': return 'Scambi';
+      case 'swaps': return 'Passaguida';
       case 'role': return isOwner ? 'Istruttore' : 'Disponibilità';
       case 'drive': return 'Road';
       case 'notes': return showRoleTab ? 'Allievi' : 'Note';
@@ -294,7 +294,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="today" options={{ href: ownerApp ? '/(tabs)/today' : null, title: 'Oggi' }} />
         <Tabs.Screen name="home" options={{ title: instructorApp || ownerApp ? 'Agenda' : 'Home' }} />
         <Tabs.Screen name="guide" options={{ href: showGuideTab ? '/(tabs)/guide' : null, title: 'Guide' }} />
-        <Tabs.Screen name="swaps" options={{ href: showSwapsTab ? '/(tabs)/swaps' : null, title: 'Scambi' }} />
+        <Tabs.Screen name="swaps" options={{ href: showSwapsTab ? '/(tabs)/swaps' : null, title: 'Passaguida' }} />
         <Tabs.Screen name="role" options={{ href: showRoleTab && !instructorApp && !ownerApp ? '/(tabs)/role' : null, title: isOwner ? 'Istruttore' : 'Disponibilità' }} />
         {/* Road montata in anticipo (fluidità 29/10): la mappa nasce a riposo
             dopo l'avvio, non al primo tocco. Solo per chi ha la tab. */}

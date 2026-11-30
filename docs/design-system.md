@@ -213,7 +213,7 @@ fissa** (saluto + titolo + bottoni) perché sotto scorre la griglia.
 `ClayPageHeader` (testata dentro lo scroll, che non collassa) resta **solo
 nell'app allievo**, in attesa del suo giro.
 
-**Copertina elastica** (REG-661, 30/10, `src/components/clay/StretchyCover.tsx`): per le pagine con mappa o illustrazione in alto (home Road, Punti critici, allievo: Home `home-quartiere`, Guide `guide-strada`, Scambi `scambi-chiavi`). Ricetta in §0.9 «Copertine e auto». Le illustrazioni di copertina riempiono tutto il quadro (niente diorama sul vuoto), colori caldi e verdi sbiaditi, soggetto in basso a sinistra/centro: in alto a destra c'è la campanella. La copertina sta dietro lo scroll; copertina e foglio scorrono insieme; tirando giù la copertina si allarga ancorata in alto (niente vuoto bianco), scorrendo su sale a metà velocità. Con poco contenuto la copertina riempie lo spazio, il foglio arriva alla tab bar e lo scroll si ferma dove finisce il contenuto. Solo transform guidati dallo scroll; cambi di altezza in 220 ms senza rimbalzo.
+**Copertina elastica** (REG-661, 30/10, `src/components/clay/StretchyCover.tsx`): per le pagine con mappa o illustrazione in alto (home Road, Punti critici, allievo: Home `home-quartiere`, Guide `guide-strada`; Passaguida non ha copertina dal 30/11/2026). Ricetta in §0.9 «Copertine e auto». Le illustrazioni di copertina riempiono tutto il quadro (niente diorama sul vuoto), colori caldi e verdi sbiaditi, soggetto in basso a sinistra/centro: in alto a destra c'è la campanella. La copertina sta dietro lo scroll; copertina e foglio scorrono insieme; tirando giù la copertina si allarga ancorata in alto (niente vuoto bianco), scorrendo su sale a metà velocità. Con poco contenuto la copertina riempie lo spazio, il foglio arriva alla tab bar e lo scroll si ferma dove finisce il contenuto. Solo transform guidati dallo scroll; cambi di altezza in 220 ms senza rimbalzo.
 
 ### 0.6 Fogli — adattivi, testata fissa e opaca, CTA fissa, X, niente grabber
 
@@ -422,8 +422,8 @@ icone su Gemini, senza chiedere.
 
 #### Copertine e auto (REG-793, 25/11/2026)
 
-**Copertine delle sezioni allievo** (Home `home-quartiere`, Guide `guide-strada`,
-Scambi `scambi-chiavi`; vedi la copertina elastica in §0.5). Regole venute
+**Copertine delle sezioni allievo** (Home `home-quartiere`, Guide `guide-strada`;
+vedi la copertina elastica in §0.5; `scambi-chiavi` tolta il 30/11/2026 con la tab «Passaguida»). Regole venute
 dalle bocciature di Tiziano: scena a **pieno quadro** (niente diorama o isola
 sul vuoto, niente fondo vuoto), **pochissimo grigio** (strade solo come nastri
 crema, mai asfalto o piazzali), colori caldi dagli oggetti, soggetto **in basso
@@ -1343,14 +1343,14 @@ Sostituito da `ClayScrollHint` (§0.11). Il vecchio FAB a molla non era più usa
 > | Tu / Profilo (tutti) | patente | tessera rosa |
 > | Home (allievo) | casetta | tetto rosso, corpo mattone |
 > | Guide (allievo) | volante | nero |
-> | Scambi (allievo) | biglietto | rosso, frecce bianche |
+> | Passaguida (allievo; «Scambi» fino al 30/11/2026) | biglietto | rosso, frecce bianche |
 > | Quiz (allievo in teoria) | libro aperto | pagine crema, segnalibro rosso |
 > | Notifiche (allievo in teoria) | campanella | oro |
 >
 > - **iOS, PNG:** le tab native vogliono immagini. `npx tsx scripts/build-tab-icons.ts` genera `assets/tab-icons/<chiave>.png` (spenta) e `<chiave>-on.png` (accesa) @1x/@2x/@3x da `tabIconArt` (rasterizza con `sharp` del repo web). Se cambi un disegno, rigenera. Mostrate a **colori originali** (non tinte dalla barra) grazie a `patches/expo-router+6.0.23.patch` (`imageSource` al posto di `templateSource`): icona spenta e accesa devono essere dello stesso tipo, per questo anche la spenta è un PNG già grigio.
 > - **Etichette:** su iOS 26 il vetro disegna le etichette spente in nero di sistema (il colore grigio passato a `labelStyle` viene ignorato); accesa nero semibold. Android: grigio `#8E8E93` spenta, nero accesa.
-> - **Voci per ruolo:** titolare Oggi · Agenda · [Road] · Allievi · Tu; istruttore Agenda · [Road] · Allievi · Tu; allievo in pratica Home · Guide · [Scambi] · Profilo; allievo in teoria Quiz · Profilo · Notifiche (badge rosso solo con non lette). **Allievo in attesa o patentato (una voce sola): nessuna barra.** Se un allievo scende a una voce sola ad app aperta, su iOS resta la sola Home fino al riavvio (smontare la barra nativa a caldo manda in errore react-native-screens).
-> - **Spazio in fondo (iOS):** il sistema non sposta il contenuto. Radici sotto il vetro (Oggi, Agenda, Road, Allievi, Tu; Home, Guide, Scambi dell'allievo in pratica) → `useTabBarOverlap()`; pagine push degli stack → `useTabStackOptions(tab, opzioni)` nei `_layout` delle tab (lista `TAB_FULL_PAGES` in `tabBarSpace.ts`: una pagina push nuova va aggiunta lì); tab senza stack → `useTabRootPadding`. Fogli e modali coprono la barra da sé.
+> - **Voci per ruolo:** titolare Oggi · Agenda · [Road] · Allievi · Tu; istruttore Agenda · [Road] · Allievi · Tu; allievo in pratica Home · Guide · [Passaguida] · Profilo; allievo in teoria Quiz · Profilo · Notifiche (badge rosso solo con non lette). **Allievo in attesa o patentato (una voce sola): nessuna barra.** Se un allievo scende a una voce sola ad app aperta, su iOS resta la sola Home fino al riavvio (smontare la barra nativa a caldo manda in errore react-native-screens).
+> - **Spazio in fondo (iOS):** il sistema non sposta il contenuto. Radici sotto il vetro (Oggi, Agenda, Road, Allievi, Tu; Home, Guide, Passaguida dell'allievo in pratica) → `useTabBarOverlap()`; pagine push degli stack → `useTabStackOptions(tab, opzioni)` nei `_layout` delle tab (lista `TAB_FULL_PAGES` in `tabBarSpace.ts`: una pagina push nuova va aggiunta lì); tab senza stack → `useTabRootPadding`. Fogli e modali coprono la barra da sé.
 > - **Road e Agenda (iOS):** la «Torna in Road» galleggia sopra la barra nativa (SDK 54 non ha `bottomAccessory`); la barra del blocco fantasma dell'Agenda («Guida ⌄ · Continua») le sta sopra invece di prenderne il posto.
 > - **Rimpicciolimento allo scroll:** `minimizeBehavior="onScrollDown"` è impostato ma con react-native-screens 4.16 non scatta (lo scroll delle nostre schermate non è quello che UIKit segue). Da riprovare con SDK 55.
 > - Tocco sulla voce già attiva: torna in cima alla pila (comportamento nativo).

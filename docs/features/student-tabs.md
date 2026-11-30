@@ -1,4 +1,4 @@
-# Tab dell'allievo: Home · Guide · Scambi · Profilo (REG-786)
+# Tab dell'allievo: Home · Guide · Passaguida · Profilo (REG-786)
 
 Scelta di Tiziano del 24/11/2026: variante V1, anteprime in `/tmp/hiro-anteprime/allievo-tab/v2/` (V1a, V1b, V1c, D1, D2). Correzione del 25/11: «Prenota guida» è la CTA primaria della home.
 
@@ -9,7 +9,7 @@ Solo l'allievo in **pratica** (`useStudentPhase().phase === 'PRATICA'`). In atte
 |---|---|---|
 | Home | `home/index` | gerarchia a tre livelli di REG-784 (`student-booking-exceptions.md`) |
 | Guide | `guide/index` → `StudentGuideScreen` | sempre, in pratica |
-| Scambi | `swaps/index` → `StudentSwapsScreen` | solo se gli scambi sono accesi (`useSwapEnabled`) |
+| Passaguida | `swaps/index` → `StudentSwapsScreen` | solo se gli scambi sono accesi (`useSwapEnabled`); fino al 30/11/2026 si chiamava «Scambi» |
 | Profilo | `settings/index` | la tab «Impostazioni» con il titolo «Profilo» per tutti gli allievi |
 
 Via per l'allievo in pratica: tab **Notifiche** (resta la campanella della home → `home/notifications`; anche il campanello di `NotificationOverlay`) e tab **Note** (diventata la card «Come stai andando» della tab Guide; dal 30/11 la pagina «Le mie note» non esiste più). Icone della barra: set Reglo di REG-800 (casetta, volante, biglietto, patente; a colori se accese), vedi [tab-bar.md](tab-bar.md). Con la barra nativa di iOS Home, Guide e Scambi scorrono sotto il vetro (`useTabBarOverlap`).
@@ -49,13 +49,8 @@ Via per l'allievo in pratica: tab **Notifiche** (resta la campanella della home 
   7. **La guida** (volante): istruttore, auto, luogo, e «Pagata» in fondo.
   Le sezioni sono `Section` (icona 3D 28 pt facoltativa, titolo 19/600, a destra un numero o una frase grigia), 30 pt fra una e l'altra. Fondo bianco, nessun blu. Provato il 30/11 su iOS con: percorso + nota + pagellino, in attesa di esito, da pagare, guida di gruppo con turni. Non provati: piazzale (stesso blocco di prima, non c'erano dati), Android.
 
-## Scambi (`src/screens/StudentSwapsScreen.tsx`, REG-789 V1)
-- Sezione con **copertina elastica** (`StretchyCover`, `assets/vita/scambi-chiavi.jpg`: chiavi 3D generate su Gemini il 25/11) e foglio bianco che ci sale; altezza utile = quella della scena (misurata con `onLayout`), non della finestra: per l'allievo la tab bar ha già il suo spazio.
-- Dati in cache con `useStudentSwaps` (`['swap-offers']`, `['swap-my-offers']`, aggiornati da push di scambio, `notificationEvents.emitDataChanged` e ogni 30 s mentre la tab è aperta).
-- **UNA card protagonista che cambia con lo stato**: la prima guida dei compagni («Lasciata da un compagno · domani», istruttore, «Prendila»); altrimenti la propria richiesta in attesa (orologio 3D, «Sabato 28 · 9:00», «Se nessuno la prende, resta tua. Si chiude alle <expiresAt>», «Ritira» con conferma nativa → `cancelSwapOffer`); altrimenti «Non puoi venire a una guida?» con la chiave 3D e «Lascia una guida».
-- Sotto, a righe: «Altre disponibili» («Prendi»), «Le tue richieste» (orologio, «Ritira»), «Lascia un'altra guida» (chiave), «Nessuna guida dei compagni, per ora» (campanella) se non ce ne sono. Prendere chiede conferma (alert nativo), poi `respondSwapOffer`; crediti insufficienti → `swaps/credits-needed` (REG-784).
-- **Foglio «Lascia una guida»** (`swaps/leave-lesson`, `src/screens/LeaveLessonSheet.tsx`, `FORM_SHEET` con `list` virtualizzata): guide in programma per settimana («Questa settimana», «Prossima settimana», «Settimana del …»), riga con data in tessera clay, avatar dell'istruttore, auto 3D; la scelta sale in clay col bordo nero e la spunta; CTA «Lascia sabato 28 alle 9:00» → `createSwapOffer` (stessa chiamata del «Cerca sostituto» del foglio guida), poi chiude e l'avviso compare in Scambi (`swapNoticeStore`). Le guide che non si possono lasciare restano spente col motivo: `swapBlockReason` in `src/utils/studentLessons.ts` = regole del server (gruppo, esame, auto al seguito, solo programmate/confermate, fino a un'ora prima, una richiesta aperta per guida).
-- `home/swaps` (vecchia `SwapOffersScreen`) resta per i link vecchi; le notifiche di scambio aprono la tab (`NotificationInboxScreen`).
+## Passaguida (`src/screens/StudentSwapsScreen.tsx`, rifatta il 30/11/2026)
+Ex «Scambi». Proposta B «due mensole» scelta da Tiziano: sopra i biglietti ceduti dai compagni (freccia giù = prendi, riepilogo `swap-detail`), sotto le proprie guide (freccia su = cedi, `createSwapOffer`). La guida ceduta vola sulla mensola dei compagni e ci resta col bordo nero e «Tua fino alle …». Nessuna copertina, nessuna riga di spiegazione, niente foglio «Lascia una guida». Tutto in [swaps.md](swaps.md).
 
 ## Route riusate in più stack
 `guide/lesson-detail`, `guide/group-lesson-detail`, `guide/road-map`, `swaps/swap-detail`, `swaps/credits-needed` ri-esportano le route di `home/`. `home/lesson-detail` apre la mappa nello stack in cui sta (`useSegments`).

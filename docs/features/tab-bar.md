@@ -15,7 +15,7 @@ Regole visive e tabella delle icone: `docs/design-system.md` §6.19. Qui i file 
 
 ## Spazio sotto la barra (iOS)
 
-- Radici sotto il vetro (`underGlass`: Oggi, Road, Allievi, Tu, Guide, Scambi; Home tranne allievo in teoria/attesa/patentato) → `useTabBarOverlap()` (con la barra nativa vale per tutti i ruoli).
+- Radici sotto il vetro (`underGlass`: Oggi, Road, Allievi, Tu, Guide, Passaguida; Home tranne allievo in teoria/attesa/patentato) → `useTabBarOverlap()` (con la barra nativa vale per tutti i ruoli).
 - Pagine push negli stack delle tab → `useTabStackOptions(tab, STACK_OPTIONS)` in ogni `app/(tabs)/<tab>/_layout.tsx`, lista `TAB_FULL_PAGES`. **Una pagina push nuova va aggiunta lì.**
 - Tab senza stack (`inbox.tsx`) → `useTabRootPadding`.
 - Altezza barra nativa: `NATIVE_TAB_BAR_BODY` (49) + safe area + eventuale «Torna in Road».

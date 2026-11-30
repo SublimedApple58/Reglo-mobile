@@ -237,7 +237,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Tab Layout**:
   - AWAITING → solo `home` (niente settings, notes, quiz)
   - TEORIA → `home` + `quiz` (se `hasQuizAccess`) + eventualmente `notes`
-  - PRATICA → `home` + `notes` + `settings`. Scambi **non** è una tab: si apre da `home/swaps` via CTA "Scambi" (se `swapEnabled`).
+  - PRATICA → `home` + `guide` + `swaps` (tab «Passaguida», se `swapEnabled`) + `settings` (REG-786; `home/swaps` resta per i link vecchi). `StudentSwapsScreen` legge `useStudentSwaps` + `useAppointments`: chi cambia `swapBlockReason`, `swapDetailStore` o il riepilogo `home/swap-detail` tocca anche la tab.
   - PATENTATO → solo `home`
 - → **Notifications**: due `kinds` (`theory_exam_countdown`, `theory_quiz_inactivity`) inbox-only.
 - → **Home routing**: `RoleHomeScreen` usa la fase per scegliere fra `AllievoAwaitingScreen`, `AllievoTheoryHomeScreen`, `AllievoHomeScreen`, `AllievoLicensedScreen`.
