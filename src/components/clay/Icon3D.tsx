@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, ImageSourcePropType, ImageStyle, StyleProp } from 'react-native';
+import { useImageGuard } from '../useImageGuard';
 
 /**
  * Icona 3D colorata (design-system §0.4): solo le icone generate con l'AI in
@@ -21,12 +22,15 @@ export function Icon3D({
   /** Es. marker di mappa: fotografare la vista solo a immagine caricata. */
   onLoad?: () => void;
 }) {
+  // Rete di sicurezza contro le immagini scambiate su iOS (vedi `useImageGuard`).
+  const guard = useImageGuard(source, onLoad);
   return (
     <Image
+      key={guard.key}
       source={source}
       style={[{ width: width ?? size, height: size }, style]}
       resizeMode="contain"
-      onLoad={onLoad}
+      onLoad={guard.onLoad}
       accessibilityIgnoresInvertColors
     />
   );

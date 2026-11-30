@@ -10,8 +10,14 @@ import { IstruttoreHomeScreen } from './IstruttoreHomeScreen';
 import { TitolareHomeScreen } from './TitolareHomeScreen';
 
 export const RoleHomeScreen = () => {
-  const { autoscuolaRole } = useSession();
+  const { autoscuolaRole, status } = useSession();
   const { phase } = useStudentPhase();
+
+  // Senza sessione o senza ruolo (uscita, avvio prima del rinvio dell'AuthGate)
+  // non si monta nessuna home: prima cadeva su quella dell'allievo, con la
+  // copertina che partiva a caricare un attimo prima di smontarsi
+  // (docs/features/immagini-scambiate.md).
+  if (status !== 'ready' || !autoscuolaRole) return null;
 
   if (autoscuolaRole === 'OWNER') return <TitolareHomeScreen />;
   if (isInstructor(autoscuolaRole)) return <IstruttoreHomeScreen />;

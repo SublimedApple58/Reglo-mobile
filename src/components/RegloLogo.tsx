@@ -7,6 +7,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { useImageGuard } from './useImageGuard';
 
 /**
  * Reglo brand mark — the new hand-drawn sun symbol, rendered from a bundled PNG
@@ -50,9 +51,12 @@ export const RegloLogo = ({ size = 96, tone = 'ivory', spin = false, pulse = fal
     opacity: 0.85 + p.value * 0.15,
   }));
 
+  // Rete di sicurezza contro le immagini scambiate su iOS (vedi `useImageGuard`).
+  const guard = useImageGuard(MARKS[tone]);
+
   return (
     <Animated.View style={spin || pulse ? style : undefined}>
-      <Image source={MARKS[tone]} style={{ width: size, height: size }} resizeMode="contain" />
+      <Image key={guard.key} onLoad={guard.onLoad} source={MARKS[tone]} style={{ width: size, height: size }} resizeMode="contain" />
     </Animated.View>
   );
 };
