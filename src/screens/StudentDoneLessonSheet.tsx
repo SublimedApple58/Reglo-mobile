@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -43,6 +43,7 @@ import {
   lessonTypeWord,
   longDay,
   paidHow,
+  scoreWord,
   timeRangeWords,
 } from '../utils/studentLessons';
 import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
@@ -128,9 +129,9 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   }).data;
   const note = settings?.studentNotesEnabled === true ? lesson.notes?.trim() || null : null;
   const noteSection = note ? (
-    <HomeSection title={lessonNoteTitle(teacher)}>
+    <Section art={ART.nota} title={lessonNoteTitle(teacher)}>
       <LessonNoteText note={note} />
-    </HomeSection>
+    </Section>
   ) : null;
 
   const paymentRows = payment ? (
@@ -269,36 +270,47 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     );
   }
 
+  const awaiting = !LESSON_STATUS_LINE[status] && isAwaitingOutcome(lesson);
   const body = (
     <>
       {top}
-      {statusLine ? (
+      {awaiting ? (
+        <View style={[s.await, !hasRoad && s.awaitCenter]}>
+          <Icon3D source={ART.attesa} size={26} />
+          <Text style={s.awaitTx}>{AWAITING_OUTCOME_LINE.label}</Text>
+        </View>
+      ) : statusLine ? (
         <Text style={[s.statusLine, !hasRoad && s.center, { color: statusLine.color }]}>{statusLine.label}</Text>
       ) : null}
-      {payment === 'due' ? <HomeSection title="Pagamento">{paymentRows}</HomeSection> : null}
+      {payment === 'due' ? (
+        <Section art={ART.pagamento} title="Da pagare">
+          <Text style={s.plain}>Saldala in segreteria.</Text>
+        </Section>
+      ) : null}
       {noteSection}
       {evaluations.length ? (
-        <HomeSection title={teacher ? `Il pagellino di ${teacher}` : 'Pagellino'}>
-          <EvaluationRows items={evaluations} />
-        </HomeSection>
+        <Section art={LESSON_ART.stella} title={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'} right={evalShort(evaluations)}>
+          {evaluations.map((e, i) => (
+            <ScoreRow key={e.key} item={e} first={i === 0} />
+          ))}
+        </Section>
       ) : null}
       {review.length ? (
-        <HomeSection title="Da ripassare">
+        <Section title="Da ripassare" right={String(review.length)}>
           <MarkerRows markers={review} withTime onPress={yard ? undefined : openMap} />
-        </HomeSection>
+        </Section>
       ) : null}
       {good.length ? (
-        <HomeSection title="Fatto bene">
+        <Section title="Fatto bene" right={String(good.length)}>
           <MarkerRows markers={good} />
-        </HomeSection>
+        </Section>
       ) : null}
-      <View style={s.rowsAfter}>
+      <Section art={ART.guida} title="La guida">
         {detailRows}
         {payment === 'paid' ? <View style={s.divided}>{paymentRows}</View> : null}
-      </View>
+      </Section>
     </>
   );
-
 
   return (
     <FormSheet
@@ -308,6 +320,70 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     >
       {body}
     </FormSheet>
+  );
+}
+
+const ART = {
+  nota: require('../../assets/icons3d-ai/blocconote.png'),
+  attesa: require('../../assets/vita/orologio.png'),
+  pagamento: require('../../assets/vita/salvadanaio-ambra.png'),
+  guida: require('../../assets/vita/volante.png'),
+};
+const AMBER = '#F5A524';
+const AMBER_INK = '#A86200';
+
+/** «3 su 5 bene»: il riassunto accanto al titolo del pagellino. */
+const evalShort = (items: EvaluationLine[]) => {
+  const good = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
+  return `${good} su ${items.length} bene`;
+};
+
+/** Una sezione del foglio: icona 3D piccola, titolo, a destra un numero o una frase in grigio. */
+function Section({
+  art,
+  title,
+  right,
+  children,
+}: {
+  art?: ImageSourcePropType;
+  title: string;
+  right?: string | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={s.sec}>
+      <View style={s.secHead}>
+        {art ? <Icon3D source={art} size={28} /> : null}
+        <Text style={s.secTitle} accessibilityRole="header">
+          {title}
+        </Text>
+        {right ? <Text style={s.secRight}>{right}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Una voce del pagellino: il nome, la parola se non è «Bene», la scala a segmenti. */
+function ScoreRow({ item, first }: { item: EvaluationLine; first: boolean }) {
+  const word = scoreWord(item.score, item.scaleMax);
+  const weak = word !== 'Bene';
+  const total = Math.min(5, Math.max(1, item.scaleMax));
+  const filled = Math.round((item.score / item.scaleMax) * total);
+  return (
+    <View style={[s.score, !first && s.divided]} accessibilityLabel={`${item.label}: ${word}`}>
+      <View style={s.scoreText}>
+        <Text style={[s.scoreLabel, weak && s.scoreLabelWeak]} numberOfLines={1}>
+          {item.label}
+        </Text>
+        {weak ? <Text style={s.scoreWord}>{word}</Text> : null}
+      </View>
+      <View style={s.scoreSeg}>
+        {Array.from({ length: total }, (_, k) => (
+          <View key={k} style={[s.scoreCell, k < filled && (weak ? s.scoreAmber : s.scoreInk)]} />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -337,6 +413,23 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 13, color: CLAY.ink3, marginTop: 1 },
   statusLine: { fontSize: 15, fontWeight: '500', marginTop: 14 },
   center: { textAlign: 'center', marginTop: 6 },
+  await: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingHorizontal: 2 },
+  awaitCenter: { justifyContent: 'center', marginTop: 8 },
+  awaitTx: { fontSize: 15, color: CLAY.ink2 },
+  plain: { fontSize: 16, lineHeight: 22, color: CLAY.ink2, paddingHorizontal: 2 },
+  sec: { marginTop: 30 },
+  secHead: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 6, paddingHorizontal: 2 },
+  secTitle: { flex: 1, fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
+  secRight: { fontSize: 15, color: CLAY.ink3 },
+  score: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8, paddingHorizontal: 2 },
+  scoreText: { flex: 1, minWidth: 0 },
+  scoreLabel: { fontSize: 16, color: CLAY.ink2 },
+  scoreLabelWeak: { color: CLAY.ink, fontWeight: '600' },
+  scoreWord: { fontSize: 13, fontWeight: '500', color: AMBER_INK, marginTop: 1 },
+  scoreSeg: { flexDirection: 'row', gap: 4 },
+  scoreCell: { width: 20, height: 8, borderRadius: 4, backgroundColor: '#ECEBE8' },
+  scoreInk: { backgroundColor: '#1E1E1E' },
+  scoreAmber: { backgroundColor: AMBER },
   rows: { marginTop: 18 },
   rowsAfter: { marginTop: 22 },
   divided: { borderTopWidth: 0.5, borderTopColor: 'rgba(17,17,17,0.12)' },
