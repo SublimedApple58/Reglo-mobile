@@ -130,15 +130,20 @@ export const pathPhrase = (category: string): string =>
 
 /**
  * True when a vehicle's (category, transmission) serves a student's pursued
- * license. Category uses the moto hierarchy; transmission must match exactly.
- * Null/absent on either side is permissive (never blocks).
+ * license — mirror of `vehicleServesLicense` in reglo/lib/autoscuole/license.ts.
+ * Transmission must match exactly, tranne che per le qualificazioni (REG-768):
+ * CQC e ADR si aggiungono a una patente che l'allievo ha già, il cambio non
+ * conta. Null/absent on either side is permissive (never blocks).
  */
 export const vehicleServesStudent = (
   vehicle: { licenseCategory?: string | null; transmission?: string | null },
   student: { licenseCategory?: string | null; transmission?: string | null },
 ): boolean => {
-  if (!student.licenseCategory || !student.transmission) return true;
-  if (!vehicle.licenseCategory || !vehicle.transmission) return true;
+  if (!student.licenseCategory || !vehicle.licenseCategory) return true;
+  if (student.licenseCategory in QUALIFICATION_BASE_VEHICLES) {
+    return licenseCategoryEligible(vehicle.licenseCategory, student.licenseCategory);
+  }
+  if (!student.transmission || !vehicle.transmission) return true;
   if (vehicle.transmission !== student.transmission) return false;
   return licenseCategoryEligible(vehicle.licenseCategory, student.licenseCategory);
 };
