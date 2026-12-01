@@ -12,6 +12,7 @@ import { InboxBellButton } from '../components/InboxBellButton';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
 import { SkeletonBlock } from '../components/Skeleton';
 import { useSession } from '../context/SessionContext';
+import { isOwner } from '../utils/roles';
 import { useAgendaBootstrap } from '../hooks/queries/useAgendaBootstrap';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
@@ -67,7 +68,9 @@ export const OwnerTodayScreen = () => {
     return { from: from.toISOString(), to: to.toISOString(), limit: 400 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayKey]);
-  const bootstrap = useAgendaBootstrap(params);
+  // REG-821: i dati di tutta la scuola solo al titolare (la tab ha già la sua guardia).
+  const ownerHere = isOwner(autoscuolaRole);
+  const bootstrap = useAgendaBootstrap(ownerHere ? params : null);
   const settings = useAutoscuolaSettings();
   const monday = useMemo(() => mondayOf(now), [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const availability = useSchoolAvailability(monday);
@@ -75,7 +78,7 @@ export const OwnerTodayScreen = () => {
   const outOfAvail = useQuery({
     queryKey: ['out-of-availability', activeCompanyId],
     queryFn: () => regloApi.getOutOfAvailabilityAppointments(),
-    enabled: !!activeCompanyId,
+    enabled: !!activeCompanyId && ownerHere,
     staleTime: 60 * 1000,
   });
   // REG-794: malattie e ferie di tutta la scuola, per «Assenze · Ferie dal 22 dic» nel foglio.

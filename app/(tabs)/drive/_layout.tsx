@@ -1,3 +1,4 @@
+import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
@@ -16,6 +17,8 @@ const STACK_OPTIONS = { headerShown: false };
 
 export default function DriveLayout() {
   const stackOptions = useTabStackOptions('drive', STACK_OPTIONS);
+  const gate = useTabRoleGate('drive');
+  if (gate) return gate;
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" />

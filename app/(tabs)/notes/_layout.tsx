@@ -1,3 +1,4 @@
+import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { colors } from '../../../src/theme/colors';
@@ -9,6 +10,8 @@ const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: col
 
 export default function NotesLayout() {
   const stackOptions = useTabStackOptions('notes', STACK_OPTIONS);
+  const gate = useTabRoleGate('notes');
+  if (gate) return gate;
   return (
     <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
       <Stack.Screen name="index" />

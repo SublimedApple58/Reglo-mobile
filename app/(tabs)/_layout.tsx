@@ -267,6 +267,10 @@ export default function TabsLayout() {
       <Tabs
         // I titolari partono da «Oggi», tutti gli altri dalla home/Agenda.
         initialRouteName={ownerApp ? 'today' : 'home'}
+        // REG-821: «indietro» di Android torna alla tab d'avvio del ruolo e da
+        // lì esce dall'app. Il default (`firstRoute`) portava alla prima voce
+        // dichiarata, cioè «Oggi» del titolare, anche l'allievo e l'istruttore.
+        backBehavior="initialRoute"
         tabBar={(props) => barKind === 'none' ? null : (
           <AppTabBar
             {...props}

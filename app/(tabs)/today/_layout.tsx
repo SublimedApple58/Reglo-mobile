@@ -1,3 +1,4 @@
+import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
@@ -17,6 +18,8 @@ const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: '#F
 
 export default function TodayLayout() {
   const stackOptions = useTabStackOptions('today', STACK_OPTIONS);
+  const gate = useTabRoleGate('today');
+  if (gate) return gate;
   return (
     <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
       <Stack.Screen name="index" />

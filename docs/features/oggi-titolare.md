@@ -92,3 +92,7 @@ apre altri fogli con percorsi fissi `home/...`. Oggi quindi:
   - Il foglio dice «Malattia di Marco», senza «Riguardati.».
 - **Ferie**: dalle Assenze della disponibilità di un istruttore (REG-794).
 - **Invito Road** (titolare-istruttore): si apre nello stack della tab in cui si è (`roadSheetBase`): in Oggi non salta più all'Agenda, e «Non ora» resta su Oggi.
+
+## Solo titolari (REG-821)
+
+`app/(tabs)/today/_layout.tsx` chiama `useTabRoleGate('today')`: chi non è titolare viene rimandato alla sua home. In più `OwnerTodayScreen` non fa partire bootstrap e guide fuori disponibilità se il ruolo non è titolare. Vedi [tab-bar.md](tab-bar.md).

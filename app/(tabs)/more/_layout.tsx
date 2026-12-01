@@ -1,3 +1,4 @@
+import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
@@ -8,6 +9,8 @@ const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: '#F
 
 export default function MoreLayout() {
   const stackOptions = useTabStackOptions('more', STACK_OPTIONS);
+  const gate = useTabRoleGate('more');
+  if (gate) return gate;
   return (
     // REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu».
     <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>

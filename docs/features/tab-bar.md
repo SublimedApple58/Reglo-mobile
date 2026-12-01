@@ -36,3 +36,12 @@ Regole visive e tabella delle icone: `docs/design-system.md` §6.19. Qui i file 
 ## File
 
 `app/(tabs)/_layout.tsx`, `app/(tabs)/*/_layout.tsx`, `app/(tabs)/inbox.tsx`, `src/components/AppTabBar.tsx`, `src/components/tabBarSpace.ts`, `src/components/tabIcons.ts`, `src/theme/tabIconArt.ts`, `assets/tab-icons/*`, `scripts/build-tab-icons.ts`, `patches/expo-router+6.0.23.patch`, `src/components/agenda/ghost.tsx`, `src/components/NotificationOverlay.tsx`.
+
+## Guardia di ruolo delle tab (REG-821, 1/12/2026)
+
+Una tab nascosta dalla barra (`href: null`, `hiddenTabs`) resta una rotta vera. Su Android il tasto indietro, col default `backBehavior="firstRoute"`, portava alla prima voce dichiarata, cioè «Oggi» del titolare: ci finivano anche l'allievo e l'istruttore, e vedevano i dati di tutta la scuola.
+
+- `Tabs` ha `backBehavior="initialRoute"`: indietro torna alla tab d'avvio del ruolo (`home`, o `today` per i titolari) e da lì esce dall'app.
+- Ogni tab riservata ha la guardia nel suo `_layout.tsx`: `useTabRoleGate('<tab>')` (`src/components/TabRoleGate.tsx`), che rimanda alla home del ruolo prima che lo stack monti. Le regole sono in `tabAllowedFor` (`src/utils/roles.ts`): `today` solo titolari; `role`, `drive`, `notes`, `more` solo staff; `guide`, `swaps` solo allievo. `home`, `settings`, `quiz`, `inbox` sono di tutti.
+- Una tab nuova riservata a un ruolo va aggiunta a `GuardedTab` e il suo layout deve chiamare la guardia.
+- Lato server le rotte dello staff rifiutano l'allievo con 403 (`agenda/bootstrap`, `appointments/out-of-availability`).
