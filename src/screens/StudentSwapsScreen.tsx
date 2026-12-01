@@ -580,10 +580,6 @@ export function StudentSwapsScreen() {
     () => ({ id: user?.id ?? null, initials }),
     [user?.id, initials],
   );
-  const stageVisible =
-    view === "prendi"
-      ? !loading && !!featured
-      : !!(chosen || pending.length || firstFree);
   const stageIso =
     view === "prendi"
       ? featured?.appointment.startsAt
@@ -796,7 +792,6 @@ export function StudentSwapsScreen() {
         <PassStage
           p={stageP}
           dir={stageDir}
-          visible={stageVisible}
           day={stageDay}
           me={me}
           mates={mates}

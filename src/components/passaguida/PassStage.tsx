@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -7,8 +7,6 @@ import Animated, {
   ReduceMotion,
   SharedValue,
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
 import { CLAY } from "../../theme/clay";
 import { UserPhotoCircle } from "../UserPhotoCircle";
@@ -24,7 +22,6 @@ export const FLIGHT = {
   easing: Easing.inOut(Easing.cubic),
   reduceMotion: N,
 };
-const FADE = { duration: 180, reduceMotion: N };
 const DAY_IN = FadeIn.duration(180).reduceMotion(N);
 const DAY_OUT = FadeOut.duration(180).reduceMotion(N);
 
@@ -67,19 +64,17 @@ const TrailDot = memo(function TrailDot({
   w,
   p,
   dir,
-  show,
 }: {
   u: number;
   w: number;
   p: SharedValue<number>;
   dir: SharedValue<number>;
-  show: SharedValue<number>;
 }) {
   const st = useAnimatedStyle(() => {
     const b = dir.value > 0 ? p.value - u : u - p.value;
     return {
       opacity:
-        clamp((b - 0.12) / 0.14) * clamp(0.3 - b * 0.3, 0.04, 0.3) * show.value,
+        clamp((b - 0.12) / 0.14) * clamp(0.3 - b * 0.3, 0.04, 0.3),
       transform: [{ scale: clamp(1 - b * 0.7, 0.3, 1) }],
     };
   });
@@ -101,20 +96,24 @@ const SLOTS = [
  * Un cerchio della testata: anello bianco e ombra corta (fermi), foto profilo
  * se c'è (`UserPhotoCircle`: cache, segnaposto, dissolvenza), altrimenti
  * `children`. Sopra, la luce del volume e un velo bianco piatto: è il velo a
- * «spegnere» chi cede, non l'opacità del cerchio (niente ombre né foto
- * ricomposte a ogni fotogramma).
+ * «spegnere» chi cede, non l'opacità del cerchio (niente foto ricomposte a
+ * ogni fotogramma). L'ombra è uno strato a sé, senza figli, che si attenua
+ * insieme al velo.
  */
 const Dot = memo(function Dot({
   size,
   bg,
   userId,
   veil,
+  shade,
   children,
 }: {
   size: number;
   bg: string;
   userId?: string | null;
   veil: ReturnType<typeof useAnimatedStyle>;
+  /** Opacità dell'ombra: si attenua insieme al cerchio. */
+  shade: ReturnType<typeof useAnimatedStyle>;
   children?: React.ReactNode;
 }) {
   const round = { width: size, height: size, borderRadius: size / 2 };
@@ -122,7 +121,12 @@ const Dot = memo(function Dot({
     <View style={[round, s.center, { backgroundColor: bg }]}>{children}</View>
   );
   return (
-    <View style={[round, s.dot, { backgroundColor: bg }]}>
+    <View style={round}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, round, s.drop, shade]}
+        pointerEvents="none"
+      />
+      <View style={[round, s.dot, { backgroundColor: bg }]}>
       {userId ? (
         <UserPhotoCircle userId={userId} size={size}>
           {fill}
@@ -135,6 +139,7 @@ const Dot = memo(function Dot({
         style={[StyleSheet.absoluteFill, round, s.veil, veil]}
         pointerEvents="none"
       />
+      </View>
     </View>
   );
 });
@@ -153,7 +158,6 @@ const Dot = memo(function Dot({
 export const PassStage = memo(function PassStage({
   p,
   dir,
-  visible,
   day,
   me,
   mates,
@@ -161,21 +165,14 @@ export const PassStage = memo(function PassStage({
   p: SharedValue<number>;
   /** Verso dell'ultimo viaggio: 1 verso i compagni, -1 verso di te. */
   dir: SharedValue<number>;
-  /** C'è una guida da mostrare sul biglietto (se no il biglietto sfuma via). */
-  visible: boolean;
-  /** Il giorno scritto sul biglietto. */
+  /** Il giorno scritto sul biglietto (senza guida il biglietto resta, in bianco). */
   day: number | null;
   me: { id: string | null; initials: string };
   mates: StageMate[];
 }) {
   const [w, setW] = useState(353);
-  const show = useSharedValue(visible ? 1 : 0);
-  useEffect(() => {
-    show.value = withTiming(visible ? 1 : 0, FADE);
-  }, [visible, show]);
 
   const ticket = useAnimatedStyle(() => ({
-    opacity: show.value,
     transform: [
       { translateX: arcX(p.value, w) - MINI_W / 2 },
       { translateY: arcY(p.value) - MINI_H / 2 },
@@ -192,6 +189,12 @@ export const PassStage = memo(function PassStage({
   const matesVeil = useAnimatedStyle(() => ({
     opacity: 0.5 * (1 - owner(p.value)),
   }));
+  const meShade = useAnimatedStyle(() => ({
+    opacity: 1 - 0.5 * owner(p.value),
+  }));
+  const matesShade = useAnimatedStyle(() => ({
+    opacity: 0.5 + 0.5 * owner(p.value),
+  }));
 
   return (
     <View
@@ -201,7 +204,7 @@ export const PassStage = memo(function PassStage({
       importantForAccessibility="no-hide-descendants"
     >
       <Animated.View style={[s.me, meBox]}>
-        <Dot size={64} bg={CLAY.ink} userId={me.id} veil={meVeil}>
+        <Dot size={64} bg={CLAY.ink} userId={me.id} veil={meVeil} shade={meShade}>
           <Text style={s.meTx} allowFontScaling={false}>
             {me.initials}
           </Text>
@@ -220,6 +223,7 @@ export const PassStage = memo(function PassStage({
                 bg={mate ? slot.bg : slot.sand}
                 userId={mate?.id}
                 veil={matesVeil}
+                shade={matesShade}
               >
                 {mate ? (
                   <Text
@@ -235,7 +239,7 @@ export const PassStage = memo(function PassStage({
         })}
       </Animated.View>
       {TRAIL.map((u) => (
-        <TrailDot key={u} u={u} w={w} p={p} dir={dir} show={show} />
+        <TrailDot key={u} u={u} w={w} p={p} dir={dir} />
       ))}
       <Animated.View style={[s.mini, ticket]}>
         <TicketShell
@@ -270,6 +274,11 @@ const s = StyleSheet.create({
   dot: {
     boxShadow: [
       { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 2.5, color: "#FFFFFF" },
+    ],
+  },
+  drop: {
+    backgroundColor: "#FFFFFF",
+    boxShadow: [
       { offsetX: 0, offsetY: 8, blurRadius: 14, spreadDistance: -8, color: "rgba(17,17,17,0.4)" },
     ],
   },
