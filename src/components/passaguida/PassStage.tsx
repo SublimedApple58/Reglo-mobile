@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -6,40 +6,36 @@ import Animated, {
   FadeOut,
   ReduceMotion,
   SharedValue,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { CLAY } from "../../theme/clay";
+import { UserPhotoCircle } from "../UserPhotoCircle";
 import { TicketShell } from "./PassTicket";
 
 const N = ReduceMotion.Never;
-/** Il volo: 280 ms, decelera, niente rimbalzo (anteprima `proposta-A6`). */
-const FLIGHT = {
+/** Dove sta fermo il biglietto lungo l'arco: appoggiato a te o ai compagni. */
+export const NEAR_ME = 0.07;
+export const NEAR_MATES = 0.93;
+/** Il viaggio: uno solo, 280 ms, parte e arriva piano, niente rimbalzo. */
+export const FLIGHT = {
   duration: 280,
-  easing: Easing.out(Easing.cubic),
+  easing: Easing.inOut(Easing.cubic),
   reduceMotion: N,
 };
-const FADE_OUT = { duration: 120, reduceMotion: N };
-const FADE_IN = { duration: 160, reduceMotion: N };
-const DAY_IN = FadeIn.duration(160).reduceMotion(N);
-const DAY_OUT = FadeOut.duration(120).reduceMotion(N);
+const FADE = { duration: 180, reduceMotion: N };
+const DAY_IN = FadeIn.duration(180).reduceMotion(N);
+const DAY_OUT = FadeOut.duration(180).reduceMotion(N);
 
 export const STAGE_H = 176;
 const MINI_W = 78;
 const MINI_H = 50;
 /** I punti della scia lungo l'arco. */
-const TRAIL = [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84];
+const TRAIL = [0.14, 0.24, 0.34, 0.44, 0.54, 0.64, 0.74, 0.84];
 
-/** Dove sta fermo il biglietto: 0 = in mano a te, 1 = dai compagni. */
-export type StageRest = {
-  p: number;
-  /** Da dove arriva: decide da che parte sta la scia. */
-  from: "me" | "mates";
-  trail: boolean;
-  visible: boolean;
-};
+/** Un compagno che offre una guida (al massimo tre in testata). */
+export type StageMate = { id: string; name: string };
 
 const arcX = (u: number, w: number) => {
   "worklet";
@@ -49,30 +45,42 @@ const arcY = (u: number) => {
   "worklet";
   return 96 - Math.sin(Math.PI * u) * 58;
 };
+const clamp = (x: number, a = 0, b = 1) => {
+  "worklet";
+  return Math.min(b, Math.max(a, x));
+};
+/** 0 = il biglietto ce l'hai tu, 1 = ce l'hanno i compagni. */
+const owner = (p: number) => {
+  "worklet";
+  return clamp((p - NEAR_ME) / (NEAR_MATES - NEAR_ME));
+};
 
+const initialsOf = (name: string) => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  return `${parts[0][0]}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase();
+};
+
+/** Un punto della scia: sfuma dietro al biglietto, non si accende di colpo. */
 const TrailDot = memo(function TrailDot({
   u,
   w,
   p,
   dir,
-  trail,
-  o,
+  show,
 }: {
   u: number;
   w: number;
   p: SharedValue<number>;
   dir: SharedValue<number>;
-  trail: SharedValue<number>;
-  o: SharedValue<number>;
+  show: SharedValue<number>;
 }) {
   const st = useAnimatedStyle(() => {
-    const d = Math.abs(u - p.value);
-    const behind = dir.value > 0 ? u < p.value - 0.14 : u > p.value + 0.14;
+    const b = dir.value > 0 ? p.value - u : u - p.value;
     return {
-      opacity: behind
-        ? Math.max(0.05, 0.26 - d * 0.3) * trail.value * o.value
-        : 0,
-      transform: [{ scale: Math.max(0.2, (3.2 - d * 2.2) / 3.2) }],
+      opacity:
+        clamp((b - 0.12) / 0.14) * clamp(0.3 - b * 0.3, 0.04, 0.3) * show.value,
+      transform: [{ scale: clamp(1 - b * 0.7, 0.3, 1) }],
     };
   });
   return (
@@ -82,84 +90,107 @@ const TrailDot = memo(function TrailDot({
   );
 });
 
+/** I tre posti dei compagni (misure dell'anteprima), con la tinta calda delle iniziali. */
+const SLOTS = [
+  { right: 17, top: 76, size: 44, bg: "#F7D9B5", fg: "#8A4A12", font: 15, sand: "#E9DDCB" },
+  { right: 45, top: 104, size: 52, bg: "#F4C7BC", fg: "#8E2F22", font: 17, sand: "#F3EBDF" },
+  { right: 7, top: 112, size: 46, bg: "#F2E2A4", fg: "#6F5600", font: 15.5, sand: "#EEE4D5" },
+] as const;
+
 /**
- * La testata di «Passaguida»: tu (cerchio nero con le iniziali), i compagni
- * (cerchi grigi senza nome, come nelle guide di gruppo) e un biglietto che
- * passa dagli uni agli altri lungo un arco. È l'unica «spiegazione» della
- * sezione: niente righe di testo.
+ * Un cerchio della testata: anello bianco e ombra corta (fermi), foto profilo
+ * se c'è (`UserPhotoCircle`: cache, segnaposto, dissolvenza), altrimenti
+ * `children`. Sopra, la luce del volume e un velo bianco piatto: è il velo a
+ * «spegnere» chi cede, non l'opacità del cerchio (niente ombre né foto
+ * ricomposte a ogni fotogramma).
+ */
+const Dot = memo(function Dot({
+  size,
+  bg,
+  userId,
+  veil,
+  children,
+}: {
+  size: number;
+  bg: string;
+  userId?: string | null;
+  veil: ReturnType<typeof useAnimatedStyle>;
+  children?: React.ReactNode;
+}) {
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  const fill = (
+    <View style={[round, s.center, { backgroundColor: bg }]}>{children}</View>
+  );
+  return (
+    <View style={[round, s.dot, { backgroundColor: bg }]}>
+      {userId ? (
+        <UserPhotoCircle userId={userId} size={size}>
+          {fill}
+        </UserPhotoCircle>
+      ) : (
+        fill
+      )}
+      <View style={[StyleSheet.absoluteFill, round, s.gloss]} pointerEvents="none" />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, round, s.veil, veil]}
+        pointerEvents="none"
+      />
+    </View>
+  );
+});
+
+/**
+ * La testata di «Passaguida»: tu (la tua foto, o le iniziali su nero), i
+ * compagni che offrono guide (foto o iniziali su tinte calde; i posti vuoti
+ * sono cerchi color sabbia) e un biglietto che passa dagli uni agli altri.
  *
- * - Cambiando vista il biglietto vola: «Cedi» da te ai compagni, «Prendi» dai
- *   compagni a te (280 ms). Poi si dissolve e ricompare dove dice lo stato.
- * - Dentro la stessa vista scivola da una posizione all'altra (scelta una
- *   guida si stacca da te, ceduta resta a mezz'aria).
- * Solo transform e opacity.
+ * Tutto dipende da UN valore, `p` (0 = da te, 1 = dai compagni), che anima la
+ * schermata al tocco sul thread UI: con «Prendi» il biglietto resta da te, con
+ * «Cedi» resta dai compagni; al cambio fa un solo viaggio (280 ms) e chi
+ * riceve si accende mentre chi cede si spegne. Qui nessuno stato cambia
+ * durante il volo. Solo transform e opacity.
  */
 export const PassStage = memo(function PassStage({
-  view,
-  rest,
+  p,
+  dir,
+  visible,
   day,
-  initials,
+  me,
+  mates,
 }: {
-  view: "prendi" | "cedi";
-  rest: StageRest;
+  p: SharedValue<number>;
+  /** Verso dell'ultimo viaggio: 1 verso i compagni, -1 verso di te. */
+  dir: SharedValue<number>;
+  /** C'è una guida da mostrare sul biglietto (se no il biglietto sfuma via). */
+  visible: boolean;
   /** Il giorno scritto sul biglietto. */
   day: number | null;
-  initials: string;
+  me: { id: string | null; initials: string };
+  mates: StageMate[];
 }) {
   const [w, setW] = useState(353);
-  const p = useSharedValue(rest.p);
-  const o = useSharedValue(rest.visible ? 1 : 0);
-  const dir = useSharedValue(rest.from === "me" ? 1 : -1);
-  const trail = useSharedValue(rest.trail ? 1 : 0);
-  const restRef = useRef(rest);
-  restRef.current = rest;
-  const flying = useRef(false);
-  const lastView = useRef(view);
-
-  const applyRest = useCallback(() => {
-    const r = restRef.current;
-    flying.current = false;
-    p.value = r.p;
-    dir.value = r.from === "me" ? 1 : -1;
-    trail.value = r.trail ? 1 : 0;
-    o.value = withTiming(r.visible ? 1 : 0, FADE_IN);
-  }, [p, dir, trail, o]);
-
-  const settle = useCallback(() => {
-    o.value = withTiming(0, FADE_OUT, (done) => {
-      if (done) runOnJS(applyRest)();
-    });
-  }, [o, applyRest]);
-
+  const show = useSharedValue(visible ? 1 : 0);
   useEffect(() => {
-    if (lastView.current !== view) {
-      lastView.current = view;
-      flying.current = true;
-      const toMates = view === "cedi";
-      dir.value = toMates ? 1 : -1;
-      trail.value = 1;
-      o.value = withTiming(1, FADE_OUT);
-      p.value = toMates ? 0 : 1;
-      p.value = withTiming(toMates ? 1 : 0, FLIGHT, (done) => {
-        if (done) runOnJS(settle)();
-      });
-      return;
-    }
-    if (flying.current) return;
-    dir.value = rest.from === "me" ? 1 : -1;
-    trail.value = withTiming(rest.trail ? 1 : 0, FADE_IN);
-    p.value = withTiming(rest.p, FLIGHT);
-    o.value = withTiming(rest.visible ? 1 : 0, FADE_IN);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, rest.p, rest.from, rest.trail, rest.visible]);
+    show.value = withTiming(visible ? 1 : 0, FADE);
+  }, [visible, show]);
 
   const ticket = useAnimatedStyle(() => ({
-    opacity: o.value,
+    opacity: show.value,
     transform: [
       { translateX: arcX(p.value, w) - MINI_W / 2 },
       { translateY: arcY(p.value) - MINI_H / 2 },
       { rotate: `${(p.value - 0.5) * -14}deg` },
     ],
+  }));
+  const meBox = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - 0.06 * owner(p.value) }],
+  }));
+  const meVeil = useAnimatedStyle(() => ({ opacity: 0.5 * owner(p.value) }));
+  const matesBox = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.94 + 0.06 * owner(p.value) }],
+  }));
+  const matesVeil = useAnimatedStyle(() => ({
+    opacity: 0.5 * (1 - owner(p.value)),
   }));
 
   return (
@@ -169,17 +200,43 @@ export const PassStage = memo(function PassStage({
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
+      <Animated.View style={[s.me, meBox]}>
+        <Dot size={64} bg={CLAY.ink} userId={me.id} veil={meVeil}>
+          <Text style={s.meTx} allowFontScaling={false}>
+            {me.initials}
+          </Text>
+        </Dot>
+      </Animated.View>
+      <Animated.View style={[s.mates, matesBox]}>
+        {SLOTS.map((slot, i) => {
+          const mate = mates[i];
+          return (
+            <View
+              key={i}
+              style={[s.mate, { right: slot.right - 7, top: slot.top - 76 }]}
+            >
+              <Dot
+                size={slot.size}
+                bg={mate ? slot.bg : slot.sand}
+                userId={mate?.id}
+                veil={matesVeil}
+              >
+                {mate ? (
+                  <Text
+                    style={[s.mateTx, { fontSize: slot.font, color: slot.fg }]}
+                    allowFontScaling={false}
+                  >
+                    {initialsOf(mate.name)}
+                  </Text>
+                ) : null}
+              </Dot>
+            </View>
+          );
+        })}
+      </Animated.View>
       {TRAIL.map((u) => (
-        <TrailDot key={u} u={u} w={w} p={p} dir={dir} trail={trail} o={o} />
+        <TrailDot key={u} u={u} w={w} p={p} dir={dir} show={show} />
       ))}
-      <View style={[s.dot, s.me]}>
-        <Text style={s.meTx} allowFontScaling={false}>
-          {initials}
-        </Text>
-      </View>
-      <View style={[s.dot, s.mateB]} />
-      <View style={[s.dot, s.mateC]} />
-      <View style={[s.dot, s.mateA]} />
       <Animated.View style={[s.mini, ticket]}>
         <TicketShell
           size="mini"
@@ -206,50 +263,25 @@ export const PassStage = memo(function PassStage({
   );
 });
 
-/** Il volume dei cerchi: anello bianco, ombra corta, luce in alto. */
-const DOT_SHADOW = [
-  {
-    offsetX: 0,
-    offsetY: 0,
-    blurRadius: 0,
-    spreadDistance: 2.5,
-    color: "#FFFFFF",
-  },
-  {
-    offsetX: 0,
-    offsetY: 8,
-    blurRadius: 14,
-    spreadDistance: -8,
-    color: "rgba(17,17,17,0.4)",
-  },
-  {
-    offsetX: 0,
-    offsetY: -3,
-    blurRadius: 5,
-    spreadDistance: 0,
-    color: "rgba(0,0,0,0.18)",
-    inset: true,
-  },
-  {
-    offsetX: 0,
-    offsetY: 2,
-    blurRadius: 2,
-    spreadDistance: 0,
-    color: "rgba(255,255,255,0.35)",
-    inset: true,
-  },
-];
-
 const s = StyleSheet.create({
   stage: { height: STAGE_H },
+  center: { alignItems: "center", justifyContent: "center" },
+  // Anello bianco e ombra corta: fermi, mai animati.
   dot: {
-    position: "absolute",
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: DOT_SHADOW,
+    boxShadow: [
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 2.5, color: "#FFFFFF" },
+      { offsetX: 0, offsetY: 8, blurRadius: 14, spreadDistance: -8, color: "rgba(17,17,17,0.4)" },
+    ],
   },
-  me: { left: 8, top: 92, width: 64, height: 64, backgroundColor: CLAY.ink },
+  // La luce del volume, sopra foto e iniziali.
+  gloss: {
+    boxShadow: [
+      { offsetX: 0, offsetY: -3, blurRadius: 5, spreadDistance: 0, color: "rgba(0,0,0,0.18)", inset: true },
+      { offsetX: 0, offsetY: 2, blurRadius: 2, spreadDistance: 0, color: "rgba(255,255,255,0.35)", inset: true },
+    ],
+  },
+  veil: { backgroundColor: "#FFFFFF" },
+  me: { position: "absolute", left: 8, top: 92, width: 64, height: 64 },
   meTx: {
     fontSize: 21,
     fontWeight: "600",
@@ -257,27 +289,9 @@ const s = StyleSheet.create({
     letterSpacing: -0.3,
   },
   // I compagni stanno a destra, anche sui telefoni più larghi dell'anteprima.
-  mateB: {
-    right: 17,
-    top: 76,
-    width: 44,
-    height: 44,
-    backgroundColor: "#D2D1CD",
-  },
-  mateC: {
-    right: 45,
-    top: 104,
-    width: 52,
-    height: 52,
-    backgroundColor: "#ECEBE8",
-  },
-  mateA: {
-    right: 7,
-    top: 112,
-    width: 46,
-    height: 46,
-    backgroundColor: "#E4E3E0",
-  },
+  mates: { position: "absolute", right: 7, top: 76, width: 90, height: 82 },
+  mate: { position: "absolute" },
+  mateTx: { fontWeight: "600", letterSpacing: -0.2 },
   trail: {
     position: "absolute",
     width: 6.4,

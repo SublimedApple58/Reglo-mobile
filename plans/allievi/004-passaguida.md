@@ -28,3 +28,7 @@ Feedback di Riccardo (advisor): «la sezione Scambi non si capisce: dal nome non
 - Allineare i nomi nelle altre schermate («Cerca sostituto», «Sostituzione richiesta», «Ritira la richiesta», testi delle notifiche).
 - Colore del veicolo nelle guide cedute (backend).
 - Prova su Android.
+
+## Giro dell'1/12/2026: testata
+
+Tiziano: l'animazione della testata andava a scatti e non si capiva (il biglietto andava e tornava). Scartate due alternative (volante, posto di guida); tenuto il concept e rifatta l'animazione: viaggio unico, il biglietto resta dove arriva (in «Cedi» sempre dai compagni), un solo valore sul thread UI, vista che cambia all'arrivo. Avatar vivi: foto profilo o iniziali su tinte calde, sempre tre cerchi (i mancanti color sabbia). Anteprima: `testata-corretta.html`.

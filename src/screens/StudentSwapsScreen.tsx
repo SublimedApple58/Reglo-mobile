@@ -1,4 +1,11 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ImageSourcePropType,
   Pressable,
@@ -15,6 +22,7 @@ import Animated, {
   ReduceMotion,
   SharedValue,
   interpolateColor,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -26,7 +34,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar, ClayButton, ClayPressable, Icon3D } from "../components/clay";
-import { PassStage, type StageRest } from "../components/passaguida/PassStage";
+import {
+  FLIGHT,
+  NEAR_ME,
+  NEAR_MATES,
+  PassStage,
+  type StageMate,
+} from "../components/passaguida/PassStage";
 import {
   DayStub,
   TICKET_ROW_H,
@@ -71,6 +85,8 @@ const N = ReduceMotion.Never;
 const IN = FadeIn.duration(220).reduceMotion(N);
 const OUT = FadeOut.duration(150).reduceMotion(N);
 const VIEW_MOVE = { duration: 220, reduceMotion: N };
+/** Le liste si scambiano dopo l'arrivo del biglietto. */
+const LIST_FADE = { duration: 180, reduceMotion: N };
 const TICK = {
   duration: 200,
   easing: Easing.out(Easing.cubic),
@@ -477,16 +493,33 @@ export function StudentSwapsScreen() {
   // Colore dei titoli e dissolvenza delle due liste (montate tutte e due: nessun rimontaggio al cambio).
   const kCedi = useSharedValue(0);
   const kPrendi = useSharedValue(1);
+  // Il biglietto della testata: un solo valore (0 = da te, 1 = dai compagni).
+  const stageP = useSharedValue(NEAR_ME);
+  const stageDir = useSharedValue(-1);
+  const kList = useSharedValue(0);
+  const target = useRef<PassView>("prendi");
+  // Al tocco partono subito, sul thread UI, il titolo e il viaggio del
+  // biglietto; la vista (liste, giorno, CTA) cambia solo all'arrivo, così
+  // durante il volo non c'è nessun re-render.
   const show = useCallback(
     (next: PassView) => {
-      setView(next);
-      kCedi.value = withTiming(next === "cedi" ? 1 : 0, VIEW_MOVE);
-      kPrendi.value = withTiming(next === "cedi" ? 0 : 1, VIEW_MOVE);
+      if (target.current === next) return;
+      target.current = next;
+      const cedi = next === "cedi";
+      kCedi.value = withTiming(cedi ? 1 : 0, VIEW_MOVE);
+      kPrendi.value = withTiming(cedi ? 0 : 1, VIEW_MOVE);
+      stageDir.value = cedi ? 1 : -1;
+      stageP.value = withTiming(cedi ? NEAR_MATES : NEAR_ME, FLIGHT, (done) => {
+        if (done) runOnJS(setView)(next);
+      });
     },
-    [kCedi, kPrendi],
+    [kCedi, kPrendi, stageDir, stageP],
   );
-  const prendiStyle = useAnimatedStyle(() => ({ opacity: kPrendi.value }));
-  const cediStyle = useAnimatedStyle(() => ({ opacity: kCedi.value }));
+  useEffect(() => {
+    kList.value = withTiming(view === "cedi" ? 1 : 0, LIST_FADE);
+  }, [view, kList]);
+  const prendiStyle = useAnimatedStyle(() => ({ opacity: 1 - kList.value }));
+  const cediStyle = useAnimatedStyle(() => ({ opacity: kList.value }));
 
   const params = useMemo(() => {
     if (!studentId) return null;
@@ -531,20 +564,26 @@ export function StudentSwapsScreen() {
     [mine],
   );
 
-  // ── Dove sta il biglietto della testata ──────────────────────────────────
-  const rest = useMemo<StageRest>(() => {
-    if (view === "prendi")
-      return {
-        p: 0.3,
-        from: "mates",
-        trail: true,
-        visible: !loading && !!featured,
-      };
-    if (chosen) return { p: 0.7, from: "me", trail: true, visible: true };
-    if (pending.length)
-      return { p: 0.5, from: "me", trail: true, visible: true };
-    return { p: 0, from: "me", trail: false, visible: !!firstFree };
-  }, [view, loading, featured, chosen, pending.length, firstFree]);
+  // ── La testata: chi offre guide e se c'è un biglietto da mostrare ────────
+  const mates = useMemo<StageMate[]>(() => {
+    const seen = new Set<string>();
+    const out: StageMate[] = [];
+    for (const o of sortedOffers) {
+      if (seen.has(o.requestingStudentId)) continue;
+      seen.add(o.requestingStudentId);
+      out.push({ id: o.requestingStudentId, name: o.requestingStudentName });
+      if (out.length === 3) break;
+    }
+    return out;
+  }, [sortedOffers]);
+  const me = useMemo(
+    () => ({ id: user?.id ?? null, initials }),
+    [user?.id, initials],
+  );
+  const stageVisible =
+    view === "prendi"
+      ? !loading && !!featured
+      : !!(chosen || pending.length || firstFree);
   const stageIso =
     view === "prendi"
       ? featured?.appointment.startsAt
@@ -754,7 +793,14 @@ export function StudentSwapsScreen() {
 
       {/* Testata e titoli stanno fuori dallo scroll: sotto la barra nativa iOS dà agli scroll un margine suo. */}
       <View style={[s.top, { paddingTop: insets.top + 2 }]}>
-        <PassStage view={view} rest={rest} day={stageDay} initials={initials} />
+        <PassStage
+          p={stageP}
+          dir={stageDir}
+          visible={stageVisible}
+          day={stageDay}
+          me={me}
+          mates={mates}
+        />
         <View style={s.titles} accessibilityRole="tablist">
           <ViewTitle
             label="Prendi"
