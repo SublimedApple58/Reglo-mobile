@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,8 @@ import { asMotoLessonType, MOTO_LESSON_TYPE_LABELS } from '../../utils/motoLesso
 import { asExamOutcome, canRecordExamOutcome, EXAM_OUTCOME_LABELS, EXAM_OUTCOME_TONE } from '../../utils/examOutcome';
 import { isLessonUnpaid } from '../../utils/lessonPayments';
 import { formatKm } from '../../road/format';
+import { trackRegion } from '../road/RoadTabParts';
+import { RouteThumbStatic } from '../road/RouteThumbStatic';
 import type { AutoscuolaAppointmentWithRelations, RoadStudentItem } from '../../types/regloApi';
 
 /**
@@ -49,6 +51,8 @@ export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, no
  * ciò che c'è dentro (km ed errori di Road, pagellino, inizio della nota) e, in
  * nero, solo ciò che c'è da fare («Da pagare», «Presenza da segnare», «Esito da
  * registrare»). Una guida in pari non dice niente; l'assenza resta in rosso.
+ * REG-826: le guide con un percorso Road hanno la miniatura a destra, prima
+ * della freccia (`RouteThumbStatic`: un'immagine, mai una mappa per riga).
  *
  * In `memo` (§15). La stessa riga serve la scheda (ultime 5, dentro una card)
  * e il foglio «Tutte le guide» (righe piatte, FlatList).
@@ -98,8 +102,11 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
       ? `voto ${appt.rating}/5`
       : null;
   const note = appt.notes?.trim().replace(/\s+/g, ' ');
+  // REG-826: la guida «ha Road» solo se c'è un percorso da disegnare. Road
+  // partito ma fermo («0,0 km») non mostra né km né miniatura.
+  const hasTrack = useMemo(() => !!roadItem && !!trackRegion(roadItem.thumb), [roadItem]);
   const inside = [
-    roadItem ? `${formatKm(roadItem.distanceMeters)} km` : null,
+    roadItem && hasTrack ? `${formatKm(roadItem.distanceMeters)} km` : null,
     roadItem?.markerBad ? `${roadItem.markerBad} ${roadItem.markerBad === 1 ? 'errore' : 'errori'}` : null,
     pagellino,
     note ? `«${note}»` : null,
@@ -122,7 +129,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
     <Pressable
       onPress={() => onOpen(appt)}
       accessibilityRole="button"
-      accessibilityLabel={[when, meta, noShow ? 'Allievo assente' : null, todo || null].filter(Boolean).join(', ')}
+      accessibilityLabel={[when, meta, hasTrack ? 'con percorso Road' : null, noShow ? 'Allievo assente' : null, todo || null].filter(Boolean).join(', ')}
       accessibilityHint="Apre la guida"
       testID="lesson-history-row"
       style={({ pressed }) => [s.row, pressed && s.pressed]}
@@ -145,6 +152,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
           </Animated.View>
         ) : null}
       </View>
+      {roadItem && hasTrack ? <RouteThumbStatic thumb={roadItem.thumb} /> : null}
       <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
     </Pressable>
   );

@@ -80,7 +80,17 @@ export function FormSheet({
   list,
   listRef,
   fixedTop,
+  scrollTitle,
+  scrollTitleAfter = 0,
 }: {
+  /**
+   * REG-826: fogli col titolo grande DENTRO il contenuto (scheda allievo). Come
+   * la barra nativa di iOS: quando il contenuto è scorso oltre
+   * `scrollTitleAfter` punti (il titolo grande è passato sotto la testata),
+   * nella testata compare in dissolvenza questo titolo piccolo, centrato.
+   */
+  scrollTitle?: string;
+  scrollTitleAfter?: number;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   /** A sinistra del titolo: avatar, chevron «indietro». */
@@ -172,6 +182,9 @@ export function FormSheet({
   // se sotto c'è ancora contenuto (come le barre native di iOS).
   const [scrolled, setScrolled] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
+  const [titleOn, setTitleOn] = useState(false);
+  const titleAfter = useRef(scrollTitleAfter);
+  titleAfter.current = scrollTitleAfter;
   const viewH = useRef(0);
   const contentH = useRef(0);
   const offsetY = useRef(0);
@@ -180,6 +193,8 @@ export function FormSheet({
     const nextBelow = contentH.current - (offsetY.current + viewH.current) > 2;
     setScrolled((v) => (v === nextScrolled ? v : nextScrolled));
     setMoreBelow((v) => (v === nextBelow ? v : nextBelow));
+    const nextTitle = titleAfter.current > 0 && offsetY.current > titleAfter.current;
+    setTitleOn((v) => (v === nextTitle ? v : nextTitle));
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetY.current = e.nativeEvent.contentOffset.y;
@@ -209,6 +224,7 @@ export function FormSheet({
     finishPendingClose();
   };
   const headLine = useAnimatedStyle(() => ({ opacity: withTiming(scrolled ? 1 : 0, { duration: 140 }) }), [scrolled]);
+  const smallTitle = useAnimatedStyle(() => ({ opacity: withTiming(titleOn ? 1 : 0, { duration: 200 }) }), [titleOn]);
   const footLine = useAnimatedStyle(() => ({ opacity: withTiming(moreBelow ? 1 : 0, { duration: 140 }) }), [moreBelow]);
 
   return (
@@ -233,6 +249,11 @@ export function FormSheet({
             subtitle
           )}
         </View>
+        {scrollTitle ? (
+          <Animated.View pointerEvents="none" style={[fs.scrollTitle, smallTitle]} accessibilityElementsHidden={!titleOn} importantForAccessibility={titleOn ? 'auto' : 'no-hide-descendants'}>
+            <Text style={[fs.scrollTitleTx, night && fn.title]} numberOfLines={1} testID="sheet-scroll-title">{scrollTitle}</Text>
+          </Animated.View>
+        ) : null}
         <SheetCloseButton onPress={close} />
         {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, headLine]} />}
       </View>
@@ -431,6 +452,9 @@ const fs = StyleSheet.create({
   fixedTop: { paddingHorizontal: 22, paddingBottom: 6, backgroundColor: '#FFFFFF' },
   headLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)' },
   titles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
+  // REG-826: titolo piccolo a contenuto scorso, centrato sul foglio (la X è larga 40).
+  scrollTitle: { position: 'absolute', left: 70, right: 70, top: 26, height: 40, alignItems: 'center', justifyContent: 'center' },
+  scrollTitleTx: { fontSize: 17, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   // Android: il centro riempie il detent fisso fra testata e footer.

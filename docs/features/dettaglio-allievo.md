@@ -72,3 +72,10 @@ In guida il volto e il nome dell'allievo nel pannello di Road (`app/road/index.t
 
 ## Disponibilità (REG-802)
 Nella lista «Allievo» la riga **Disponibilità** col riassunto per giorno («Lun sera · Mer mattina e pomeriggio · +2») o «Non ancora indicate»; apre il foglio in sola lettura `student-availability` (`StudentAvailabilityStaffSheet`: settimana, giorni con fasce e orari, data della conferma, «Non vincolano le prenotazioni»). I dati arrivano con `loadData` (`regloApi.getStudentAvailability`), nessuna richiesta al tocco; il foglio è registrato negli stack `home`, `notes` e `road`. Vedi [onboarding-allievo.md](onboarding-allievo.md).
+
+## REG-826 — guide con Road riconoscibili e titolo piccolo nella barra (dicembre 2026)
+
+- **Miniatura del percorso nella riga** (`LessonHistoryRow`, scheda e «Vedi tutte»): le guide con un percorso Road hanno a destra, prima della freccia, la miniatura 44 pt della mappa col tracciato (`RouteThumbStatic` in `src/components/road/RouteThumbStatic.tsx`). È lo stesso snapshot su disco del «Percorso Road» nel foglio Guida (`road/thumbCache`, stessa chiave a 52 pt).
+- **Niente mappe per riga** (§15): la riga mostra solo un'immagine, in dissolvenza (180 ms). Gli snapshot mancanti li disegna `RouteThumbFactory`, una sola mappa fuori vista montata una volta nella scheda e in `LessonHistorySheet`, una miniatura alla volta. Chi aggiunge un'altra lista con queste righe deve montare anche la fabbrica. Android: la riga usa la mappa «lite» di `RouteThumb` (non c'è snapshot su disco).
+- **«0,0 km»**: se Road è partito ma non c'è un percorso da disegnare (`trackRegion` in `RoadTabParts.tsx` restituisce null: meno di due punti o sotto ~50 m) la riga non mostra né km né miniatura; errori e pagellino restano.
+- **Titolo piccolo nella testata**: `FormSheet` ha `scrollTitle` + `scrollTitleAfter`. Quando il contenuto è scorso oltre la fine del nome grande, nella testata compare il nome centrato (17 pt, dissolvenza 200 ms), come la barra nativa di iOS. Serve solo ai fogli col titolo dentro il contenuto.

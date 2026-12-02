@@ -80,6 +80,26 @@ export { Avatar as RoadAvatar } from '../clay/Avatar';
 const MIN_SPAN_DEG = 0.0005;
 
 /**
+ * La zona quadrata che inquadra il tracciato, o null se non c'è un percorso da
+ * disegnare (meno di due punti o sotto `MIN_SPAN_DEG`). È la regola unica di
+ * «questa guida ha un percorso»: la usano la miniatura qui sotto e la riga
+ * dello storico guide (REG-826), così dicono la stessa cosa.
+ */
+export function trackRegion(thumb: Array<[number, number]>) {
+  if (thumb.length < 2) return null;
+  const coords = thumb.map(([lat, lng]) => ({ latitude: lat, longitude: lng }));
+  const lats = coords.map((c) => c.latitude);
+  const lngs = coords.map((c) => c.longitude);
+  const spanLat = Math.max(...lats) - Math.min(...lats);
+  const spanLng = Math.max(...lngs) - Math.min(...lngs);
+  if (Math.max(spanLat, spanLng) < MIN_SPAN_DEG) return null;
+  const r = regionFor(coords);
+  // Quadrato: lo stesso margine su entrambi gli assi.
+  const d = Math.max(r.latitudeDelta, r.longitudeDelta) * 1.1;
+  return { ...r, latitudeDelta: d, longitudeDelta: d };
+}
+
+/**
  * Miniatura del percorso: mappa vera (Apple Maps / Google lite), senza gesti.
  * - Percorso: la zona inquadrata sul tracciato nero.
  * - Percorso vuoto o troppo corto: la zona del punto di partenza (o della
@@ -114,22 +134,12 @@ export function RouteThumb({
 }) {
   const coords = useMemo(() => thumb.map(([lat, lng]) => ({ latitude: lat, longitude: lng })), [thumb]);
   const view = useMemo(() => {
-    if (coords.length >= 2) {
-      const lats = coords.map((c) => c.latitude);
-      const lngs = coords.map((c) => c.longitude);
-      const spanLat = Math.max(...lats) - Math.min(...lats);
-      const spanLng = Math.max(...lngs) - Math.min(...lngs);
-      if (Math.max(spanLat, spanLng) >= MIN_SPAN_DEG) {
-        const r = regionFor(coords);
-        // Quadrato: lo stesso margine su entrambi gli assi.
-        const d = Math.max(r.latitudeDelta, r.longitudeDelta) * 1.1;
-        return { region: { ...r, latitudeDelta: d, longitudeDelta: d }, track: true };
-      }
-    }
+    const region = trackRegion(thumb);
+    if (region) return { region, track: true };
     const c = coords[0] ?? (fallback ? { latitude: fallback.lat, longitude: fallback.lng } : null);
     if (!c) return { region: regionFor([]), track: false, dot: false };
     return { region: { ...c, latitudeDelta: 0.006, longitudeDelta: 0.006 }, track: false, dot: true };
-  }, [coords, fallback]);
+  }, [thumb, coords, fallback]);
 
   // R4: le miniature viola hanno il loro file (stessa mappa, linea di un altro colore).
   const key = useMemo(() => {

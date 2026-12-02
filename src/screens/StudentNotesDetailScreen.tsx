@@ -25,6 +25,7 @@ import { StarRating } from '../components/StarRating';
 import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
 import { FormSheet } from '../components/SheetScaffold';
+import { RouteThumbFactory } from '../components/road/RouteThumbStatic';
 import { Avatar, ClayButton, ClayList, ClayListRow, ClayPressable, ClaySection, ClaySurface, Icon3D } from '../components/clay';
 import { CLAY, CLAY_EXAM, CLAY_SHADOW } from '../theme/clay';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
@@ -151,6 +152,7 @@ export const StudentNotesDetailScreen = () => {
   const { studentId, name } = useLocalSearchParams<{ studentId: string; name: string }>();
   // REG-638: percorsi Road delle guide dello storico (chip «Percorso»).
   const { enabled: roadEnabled } = useRoadEnabled();
+  const [heroNameEnd, setHeroNameEnd] = useState(0);
   const [roadByLesson, setRoadByLesson] = useState<Map<string, RoadStudentItem>>(new Map());
   // REG-663: la stessa risposta serve alla riga «Road» e al foglio «Road di …»
   // (cache condivisa: al tocco il foglio è già pieno). Riletta a ogni apertura.
@@ -795,6 +797,8 @@ export const StudentNotesDetailScreen = () => {
     <FormSheet
       testID="student-detail-sheet"
       headerStyle={s.sheetHead}
+      scrollTitle={fullName}
+      scrollTitleAfter={heroNameEnd}
       cta={
         phone && !loading ? (
           <View style={s.ctaRow}>
@@ -820,7 +824,17 @@ export const StudentNotesDetailScreen = () => {
       {/* Volto, nome, patente */}
       <View style={s.hero}>
         <Avatar userId={studentId ?? null} name={fullName} size={88} />
-        <Text style={s.heroName} numberOfLines={1}>{fullName}</Text>
+        <Text
+          style={s.heroName}
+          numberOfLines={1}
+          onLayout={(e) => {
+            // REG-826: da qui in poi il nome è sotto la testata → titolo piccolo.
+            const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
+            setHeroNameEnd((v) => (v === end ? v : end));
+          }}
+        >
+          {fullName}
+        </Text>
         {subtitleLine ? <Text style={s.heroSub} numberOfLines={2}>{subtitleLine}</Text> : null}
       </View>
 
@@ -1118,6 +1132,8 @@ export const StudentNotesDetailScreen = () => {
         </View>
       ) : null}
       {/* Storico: solo le ultime 5 già svolte, il resto in «Vedi tutte» */}
+      {/* REG-826: l'unica mappa (fuori vista) che disegna le miniature mancanti. */}
+      <RouteThumbFactory />
       <ClaySection title="Storico guide">
         {loading ? (
           <ClaySurface padded={false}>
