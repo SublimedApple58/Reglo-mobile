@@ -552,13 +552,17 @@ function ManageLessonDetails() {
       dirty={dirty}
       busy={saving || presenceBusy !== null || payBusy}
       cta={
-        <ClayButton
-          title="Salva"
-          onPress={handleSave}
-          disabled={!editable || (!road && nothingToSave)}
-          loading={saving}
-          testID={road ? 'pagellino-save' : 'lesson-details-save'}
-        />
+        // REG-825: senza niente da salvare la CTA resta nera ma attenuata
+        // (anteprima approvata), non il grigio piatto del bottone spento.
+        <DimWhen dim={!road && editable && nothingToSave && !saving}>
+          <ClayButton
+            title="Salva"
+            onPress={handleSave}
+            disabled={!editable}
+            loading={saving}
+            testID={road ? 'pagellino-save' : 'lesson-details-save'}
+          />
+        </DimWhen>
       }
     >
       <View style={road ? s.body : undefined}>
@@ -671,6 +675,11 @@ function ManageLessonDetails() {
                         : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`}
                     </Text>
                   </Pressable>
+                  {editable && evalRows.length > 0 && Object.keys(previous).length > 0 && ratedCount === 0 ? (
+                    <Text style={s.pagellinoLead}>
+                      {`Le stelline chiare sono l'ultimo voto di ${firstNameOf(lesson)}: se va ancora bene non toccare niente. Tocca solo dove è cambiato.`}
+                    </Text>
+                  ) : null}
                   {voices}
                 </Animated.View>
               ) : null}
@@ -851,6 +860,24 @@ function ManageLessonDetails() {
       </View>
       {accessory}
     </FormSheet>
+  );
+}
+
+/**
+ * CTA attenuata e ferma finché non c'è niente da salvare: l'opacità cambia in
+ * dissolvenza (200 ms), mai di botto.
+ */
+function DimWhen({ dim, children }: { dim: boolean; children: React.ReactNode }) {
+  const v = useSharedValue(dim ? 1 : 0);
+  useEffect(() => {
+    v.value = withTiming(dim ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dim]);
+  const style = useAnimatedStyle(() => ({ opacity: 1 - 0.68 * v.value }));
+  return (
+    <Animated.View style={style} pointerEvents={dim ? 'none' : 'auto'} accessibilityState={{ disabled: dim }}>
+      {children}
+    </Animated.View>
   );
 }
 
