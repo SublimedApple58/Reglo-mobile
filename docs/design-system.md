@@ -263,7 +263,17 @@ nell'app allievo**, in attesa del suo giro.
 - **Mai chip a griglia**. Numeri → stepper; una voce fra poche → riga con
   valore + picker, o **segmentato**:
   - `ClaySegmented` (binario incavato + cursore clay nero, 200 ms al tocco):
-    filtri dentro le schermate clay (Allievi);
+    filtri dentro le schermate clay (Allievi). È IL selettore a più opzioni
+    dell'app e **si trascina** come il segmentato di iOS (Tiziano 2/12/2026,
+    REG-825): il cursore segue il dito e al rilascio scatta sulla voce più
+    vicina (200 ms, niente rimbalzo), sul thread UI (Gesture Handler +
+    Reanimated). Il **contenuto si aggiorna solo al rilascio** (`onChange` non
+    parte durante il trascinamento), il **gesto si attiva solo in orizzontale**
+    (lo scorrimento del foglio non viene rubato), un **haptic leggero** a ogni
+    cambio di voce; il tocco resta. Varianti dello stesso componente: tinte
+    per voce (`tone`), nessuna voce scelta (`value: null`), scelta che vale
+    sulla risposta del BE (`deferred` + `busy`): così è fatto `PresenceSwitch`
+    (Presente/Assente). Un selettore nuovo si fa con `ClaySegmented`, mai a mano;
   - **segmentato nativo iOS** via `@expo/ui` (`PaymentsFilterSegmented` in
     `src/components/PaymentsFilter.tsx`): sottile, a tutta larghezza, **massimo
     3 voci** che stanno in larghezza (Pagamenti: Tutte · Da pagare · Pagate),
@@ -500,7 +510,7 @@ riprovare più tardi.
 | `ClayList` + `ClayListRow` | lista in card clay, divisori automatici, pressione a tutta riga (§0.7) | ombra sulla lista, non sulle righe |
 | `ClaySection` | titolo di sezione 17/600 in minuscolo, `action` testuale a destra, contenuto, `footnote` grigia | mai eyebrow |
 | `ClaySearchField` | capsula incavata 46, lente monocromatica | nella testata con `search` |
-| `ClaySegmented` | segmentato clay: binario incavato + cursore nero, 200 ms al tocco, etichette in dissolvenza incrociata | haptic di selezione |
+| `ClaySegmented` | segmentato clay: binario incavato + cursore nero, 200 ms al tocco, etichette in dissolvenza incrociata; trascinabile (scatto al rilascio, gesto solo orizzontale), contenuto aggiornato al rilascio; base di `PresenceSwitch` | haptic leggero a ogni cambio di voce |
 | `ClayToggle` | interruttore clay: binario incavato che si riempie di nero, pallino bianco in rilievo, 200 ms | mai `Switch`, mai giallo |
 | `ClayField` | campo: etichetta 15/500 sopra, campo incavato (`sink`, raggio 16), nota/errore sotto | `forwardRef` |
 | `Avatar` | foto o iniziali su `avatarColors`, volume clay, anello nero se `selected` | |
