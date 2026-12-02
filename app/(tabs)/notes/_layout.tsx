@@ -29,7 +29,6 @@ export default function NotesLayout() {
       <Stack.Screen name="student-availability" options={FORM_SHEET} />
       <Stack.Screen name="lesson-history" options={FORM_SHEET} />
       {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
-      <Stack.Screen name="payment-history" options={FORM_SHEET} />
       <Stack.Screen name="select-options-long" options={FORM_SHEET} />
       <Stack.Screen name="group-students" options={FORM_SHEET} />
       {/* Pagellino (REG-443): con più voci il foglio supera l'altezza dello

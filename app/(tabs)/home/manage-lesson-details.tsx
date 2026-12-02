@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import Animated, {
   Easing,
   FadeIn,
@@ -31,6 +32,17 @@ import { FormSheet } from '../../../src/components/SheetScaffold';
 import { GroupWhoRow } from '../../../src/components/road/GroupParts';
 import { useEvaluationAutosave } from '../../../src/hooks/useEvaluationAutosave';
 import { ClayButton, ClayField, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
+import { PresenceSwitch, type PresenceValue } from '../../../src/components/PresenceSwitch';
+import { RouteThumb } from '../../../src/components/road/RoadTabParts';
+import { formatKm } from '../../../src/road/format';
+import {
+  canToggleLessonPayment,
+  isCompanyManualMode,
+  isLessonUnpaid,
+  isPenaltyPaid,
+} from '../../../src/utils/lessonPayments';
+import { PAYMENT_EVENT_LABEL, formatPaymentEventWhen, lastEventMatchesState } from '../../../src/utils/paymentHistory';
+import type { PaymentHistoryEvent } from '../../../src/types/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
 import { SOFT_LAYOUT } from '../../../src/utils/motion';
 import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../../../src/theme/night';
@@ -126,6 +138,15 @@ function ManageLessonDetails() {
   // allievo): segnare effettuata sblocca la valutazione. Nel flusso home resta
   // nascosto (l'esito è nel foglio padre).
   const [esito, setEsito] = useState<'checked_in' | 'no_show' | null>(null);
+  // REG-825: presenza e pagamento scrivono subito. Qui lo stato com'è sul BE
+  // dopo l'ultima risposta (niente optimistic update): la guida del seed resta
+  // quella dell'apertura.
+  const [presenceBusy, setPresenceBusy] = useState<PresenceValue | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payLive, setPayLive] = useState<{ status: string | null; events: PaymentHistoryEvent[] } | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  /** null = automatico: aperto se la guida ha già dei voti. */
+  const [pagOpen, setPagOpen] = useState<boolean | null>(null);
   // While the notes field is focused we collapse the sections above it so the
   // sheet shrinks enough to float fully above the keyboard on iOS (a tall
   // fitToContents form sheet can't lift far enough otherwise → notes stay
@@ -244,7 +265,7 @@ function ManageLessonDetails() {
     !!data?.isDetailsEditable &&
     evalLoaded &&
     !saving &&
-    (fromRoad || outcomeFromStatus(lesson.status) === 'checked_in');
+    (fromRoad || esito === 'checked_in');
   const autosave = useEvaluationAutosave({
     appointmentId: lesson?.id ?? null,
     enabled: evalAutosave,
@@ -311,7 +332,7 @@ function ManageLessonDetails() {
       ok = await onSaveDetails({
         lessonTypes: types,
         notes,
-        esito,
+        // REG-825: la presenza si scrive da sé col selettore, non con «Salva».
         // Solo le voci in elenco e con un voto (più le vecchie "non
         // valutabili"). `undefined` quando il pagellino non è cambiato: così
         // l'array VUOTO resta un segnale valido, ed è come si svuota davvero.
@@ -336,7 +357,6 @@ function ManageLessonDetails() {
     !locked &&
     (typesKey(types) !== typesKey(resolveInitialLessonTypes(lesson)) ||
       notes !== (lesson.notes ?? '') ||
-      esito !== outcomeFromStatus(lesson.status) ||
       // Il pagellino che si salva da solo non chiede conferma: chiudendo parte.
       (!evalAutosave && currentEvalKey !== savedEvalKey));
 
@@ -350,123 +370,77 @@ function ManageLessonDetails() {
       return [...prev, value];
     });
   };
-  const check = <Ionicons name="checkmark" size={22} color={night ? SHEET_NIGHT.ink : CLAY.ink} accessibilityLabel="Selezionato" />;
 
-  return (
-    // IL form sheet (FORM_SHEET + FormSheet, §13.2) sia da Road (solo
-    // pagellino) sia dalla home/note (tipo, esito, pagellino, note).
-    <FormSheet
-      title={road ? 'Pagellino' : 'Dettagli guida'}
-      subtitle={road ? road.subtitle : 'Tipo, pagellino e note di questa guida.'}
-      testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
-      dirty={dirty}
-      busy={saving}
-      cta={
-        <ClayButton
-          title="Salva"
-          onPress={handleSave}
-          disabled={!editable}
-          loading={saving}
-          testID={road ? 'pagellino-save' : 'lesson-details-save'}
-        />
-      }
-    >
-      <View style={s.body}>
-        {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
-        {road?.people && road.people.length > 1 && road.onPickPerson ? (
-          <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
-        ) : null}
-        {/* REG-723: da Road niente scritte sopra le voci (né «resti in Road», né
-            conteggio, né istruzioni): il foglio parte dalle stelline. */}
+  // ── REG-825: foglio «Guida» ──────────────────────────────────────────────
+  const guide = road ? null : data.guide ?? null;
+  const nothingToSave = !dirty && currentEvalKey === savedEvalKey;
+  const presence: PresenceValue | null = esito === 'checked_in' ? 'present' : esito === 'no_show' ? 'absent' : null;
 
-        {/* Tipo guida + esito — si chiudono mentre si scrivono le note, così il
-            foglio si accorcia e il campo resta sopra la tastiera. */}
-        {showTypes || showEsito ? (
-          <Animated.View
-            style={[s.collapsible, collapsibleStyle]}
-            pointerEvents={notesFocused ? 'none' : 'auto'}
-            onLayout={(e) => {
-              const h = e.nativeEvent.layout.height;
-              if (h > 0 && collapse.value === 0) collapsibleH.value = h;
-            }}
-          >
-            {showTypes ? (
-              <ClaySection title="Tipo guida" style={s.sec}>
-                <ClayList>
-                  {LESSON_TYPE_OPTIONS.map((option) => (
-                    <ClayListRow
-                      key={option.value}
-                      title={option.label}
-                      onPress={editable ? () => toggleType(option.value) : undefined}
-                      chevron={false}
-                      trailing={types.includes(option.value) ? check : null}
-                      testID={`lesson-type-${option.value}`}
-                    />
-                  ))}
-                </ClayList>
-              </ClaySection>
-            ) : null}
+  const pickPresence = async (next: PresenceValue) => {
+    if (!editable || locked || presenceBusy || next === presence) return;
+    const status = next === 'present' ? 'checked_in' : 'no_show';
+    setPresenceBusy(next);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    try {
+      await regloApi.updateAppointmentStatus(lesson.id, { status });
+      setEsito(status);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      await guide?.onChanged?.();
+    } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      Alert.alert('Presenza non salvata', e instanceof Error ? e.message : 'Riprova tra un attimo.');
+    } finally {
+      setPresenceBusy(null);
+    }
+  };
 
-            {/* Esito (solo storico): si sceglie o si toglie, come prima. */}
-            {showEsito ? (
-              <ClaySection title="Esito" style={s.sec}>
-                <ClayList>
-                  <ClayListRow
-                    title="Presente"
-                    onPress={editable && !locked ? () => setEsito((e) => (e === 'checked_in' ? null : 'checked_in')) : undefined}
-                    chevron={false}
-                    trailing={esito === 'checked_in' ? check : null}
-                    testID="lesson-esito-presente"
-                  />
-                  <ClayListRow
-                    title="Assente"
-                    onPress={editable && !locked ? () => setEsito((e) => (e === 'no_show' ? null : 'no_show')) : undefined}
-                    chevron={false}
-                    trailing={esito === 'no_show' ? check : null}
-                    testID="lesson-esito-assente"
-                  />
-                </ClayList>
-              </ClaySection>
-            ) : null}
+  // Pagamento: stessi predicati del registro Pagamenti (`StudentPaymentsScreen`),
+  // sulla guida com'è adesso (presenza appena segnata, pagamento appena scritto).
+  const pay = guide?.payment ?? null;
+  const liveLesson = {
+    ...lesson,
+    status: esito ?? lesson.status,
+    manualPaymentStatus: payLive ? payLive.status : lesson.manualPaymentStatus,
+  };
+  const payEvents = payLive ? payLive.events : lesson.paymentHistory ?? [];
+  const manualMode = isCompanyManualMode(pay?.settings ?? null);
+  const covered = !!lesson.creditApplied;
+  const unpaid = !!pay && isLessonUnpaid(liveLesson, manualMode);
+  const paid = !!pay && !covered && liveLesson.manualPaymentStatus === 'paid' && (manualMode || isPenaltyPaid(liveLesson));
+  const canPay = !!pay?.canManage && canToggleLessonPayment(liveLesson, pay?.settings ?? null);
+  const showPayment = !!pay && (unpaid || paid || covered);
+  const lastPay = payEvents[0] && lastEventMatchesState(payEvents[0], liveLesson) ? payEvents[0] : null;
+  const lastPayWhen = lastPay ? formatPaymentEventWhen(lastPay.at) : null;
 
-            {/* La valutazione a stellina singola non si compila più: al suo posto
-                c'è il pagellino qui sotto. I voti già dati restano leggibili nello
-                storico guide, sulle guide che non hanno il pagellino. */}
-          </Animated.View>
-        ) : null}
+  const setPayment = async (next: 'paid' | 'unpaid') => {
+    if (payBusy || locked) return;
+    setPayBusy(true);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    try {
+      const res = await regloApi.setManualPaymentStatus(lesson.id, next);
+      setPayLive({
+        status: res.manualPaymentStatus,
+        events: res.paymentEvent ? [res.paymentEvent, ...payEvents] : payEvents,
+      });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      guide?.onPaymentWritten?.(res);
+      await guide?.onChanged?.();
+    } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      Alert.alert('Non salvato', e instanceof Error ? e.message : 'Riprova tra un attimo.');
+    } finally {
+      setPayBusy(false);
+    }
+  };
 
-        {/* Pagellino dell'autoscuola: tutte le voci subito, ognuna con le sue
-            stelline; l'istruttore valuta solo quelle che vuole e le altre restano
-            «non valutate» (QA Road 27/10). Nessun vincolo di stato: si compila
-            anche a metà guida o prima del check-in. Resta fuori solo dalle guide
-            annullate senza voti, dove sarebbe solo rumore. */}
-        {evalItems.length > 0 && (isDetailsEditable || hasSavedScores) ? (
-          <Animated.View layout={LAYOUT} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}>
-            <ClaySection
-              title={road ? undefined : 'Pagellino'}
-              style={s.sec}
-              action={
-                !road && evalRows.length > 0 ? (
-                  <Animated.Text
-                    key={ratedCount}
-                    entering={FadeIn.duration(180).reduceMotion(ReduceMotion.Never)}
-                    style={s.pagellinoHint}
-                  >
-                    {ratedCount === 0
-                      ? `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
-                      : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`}
-                  </Animated.Text>
-                ) : undefined
-              }
-            >
-              {!road && editable && evalRows.length > 0 ? (
-                <Text style={s.pagellinoLead}>
-                  {Object.keys(previous).length > 0
-                    ? `Le stelline chiare sono l'ultimo voto di ${firstNameOf(lesson)}: se va ancora bene non toccare niente. Tocca solo dove è cambiato.`
-                    : 'Tocca le stelline delle voci che vuoi valutare. Le altre restano «non valutate».'}
-                </Text>
-              ) : null}
+  const hasPagellino = evalItems.length > 0 && (isDetailsEditable || hasSavedScores);
+  const pagellinoOpen = pagOpen ?? hasSavedScores;
+  const roadRow = guide?.road ?? null;
+  const exam = guide?.exam ?? null;
 
+  /** Le voci del pagellino: le stesse card da Road e nel foglio «Guida». */
+  const voices = (
+    <>
               {evalRows.length > 0 ? (
                 <View>
                   {evalRows.map((item) => {
@@ -479,7 +453,7 @@ function ManageLessonDetails() {
                       <Animated.View
                         key={item.id}
                         layout={LAYOUT}
-                        entering={FadeInDown.duration(240).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never)}
+                        entering={road ? FadeInDown.duration(240).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never) : undefined}
                         exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.Never)}
                         style={[s.voiceCard, night ? [n.card, SHEET_NIGHT_SHADOW.raise] : CLAY_SHADOW.raise]}
                       >
@@ -565,26 +539,314 @@ function ManageLessonDetails() {
                   Nessuna voce: questa guida non ha ancora un pagellino.
                 </Animated.Text>
               ) : null}
+    </>
+  );
+
+  return (
+    // IL form sheet (FORM_SHEET + FormSheet, §13.2) sia da Road (solo
+    // pagellino) sia dalla home/note (tipo, esito, pagellino, note).
+    <FormSheet
+      title={road ? 'Pagellino' : guide ? guide.title : 'Dettagli guida'}
+      subtitle={road ? road.subtitle : guide ? guide.subtitle ?? undefined : 'Pagellino, nota e tipo di questa guida.'}
+      testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
+      dirty={dirty}
+      busy={saving || presenceBusy !== null || payBusy}
+      cta={
+        <ClayButton
+          title="Salva"
+          onPress={handleSave}
+          disabled={!editable || (!road && nothingToSave)}
+          loading={saving}
+          testID={road ? 'pagellino-save' : 'lesson-details-save'}
+        />
+      }
+    >
+      <View style={road ? s.body : undefined}>
+        {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
+        {road?.people && road.people.length > 1 && road.onPickPerson ? (
+          <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
+        ) : null}
+        {/* REG-723: da Road niente scritte sopra le voci (né «resti in Road», né
+            conteggio, né istruzioni): il foglio parte dalle stelline. */}
+
+        {road ? (
+          <>
+        {/* Pagellino dell'autoscuola: tutte le voci subito, ognuna con le sue
+            stelline; l'istruttore valuta solo quelle che vuole e le altre restano
+            «non valutate» (QA Road 27/10). Nessun vincolo di stato: si compila
+            anche a metà guida o prima del check-in. Resta fuori solo dalle guide
+            annullate senza voti, dove sarebbe solo rumore. */}
+        {evalItems.length > 0 && (isDetailsEditable || hasSavedScores) ? (
+          <Animated.View layout={LAYOUT} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}>
+            <ClaySection
+              title={road ? undefined : 'Pagellino'}
+              style={s.sec}
+              action={
+                !road && evalRows.length > 0 ? (
+                  <Animated.Text
+                    key={ratedCount}
+                    entering={FadeIn.duration(180).reduceMotion(ReduceMotion.Never)}
+                    style={s.pagellinoHint}
+                  >
+                    {ratedCount === 0
+                      ? `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
+                      : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`}
+                  </Animated.Text>
+                ) : undefined
+              }
+            >
+              {!road && editable && evalRows.length > 0 ? (
+                <Text style={s.pagellinoLead}>
+                  {Object.keys(previous).length > 0
+                    ? `Le stelline chiare sono l'ultimo voto di ${firstNameOf(lesson)}: se va ancora bene non toccare niente. Tocca solo dove è cambiato.`
+                    : 'Tocca le stelline delle voci che vuoi valutare. Le altre restano «non valutate».'}
+                </Text>
+              ) : null}
+
+              {voices}
             </ClaySection>
           </Animated.View>
         ) : null}
+          </>
+        ) : (
+          <>
+            {/* Tutto ciò che sta sopra la nota si chiude mentre si scrive, così
+                il foglio si accorcia e il campo resta sopra la tastiera. */}
+            <Animated.View style={[s.collapsible, collapsibleStyle]} pointerEvents={notesFocused ? 'none' : 'auto'}>
+              {/* L'altezza si misura sul contenuto (non sul guscio, che ha
+                  l'altezza animata): così segue le righe che compaiono dopo,
+                  come «Pagamento» appena segnata la presenza. */}
+              <View
+                onLayout={(e) => {
+                  const h = e.nativeEvent.layout.height;
+                  if (h > 0) collapsibleH.value = h + COLLAPSE_ROOM_TOP + SHADOW_ROOM;
+                }}
+              >
+              {roadRow || (hasPagellino && !pagellinoOpen) ? (
+                <ClayList style={s.topList}>
+                  {roadRow ? (
+                    <ClayListRow
+                      leading={<RouteThumb thumb={roadRow.item.thumb} size={52} carColor={null} />}
+                      title="Percorso Road"
+                      subtitle={[
+                        `${formatKm(roadRow.item.distanceMeters)} km`,
+                        `${Math.max(1, Math.round(roadRow.item.durationSec / 60))} min`,
+                        `${roadRow.item.markerCount} ${roadRow.item.markerCount === 1 ? 'segnalazione' : 'segnalazioni'}`,
+                      ].join(' · ')}
+                      onPress={roadRow.onOpen}
+                      testID="guide-road"
+                    />
+                  ) : null}
+                  {hasPagellino && !pagellinoOpen ? (
+                    <ClayListRow
+                      title="Pagellino"
+                      subtitle={
+                        ratedCount === 0
+                          ? `Da compilare · ${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
+                          : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`
+                      }
+                      chevron={false}
+                      trailing={<Ionicons name="chevron-down" size={17} color={CLAY.chevron} />}
+                      onPress={() => setPagOpen(true)}
+                      testID="guide-pagellino-row"
+                    />
+                  ) : null}
+                </ClayList>
+              ) : null}
 
-        {/* Note (non da Road: lì il foglio è solo il pagellino) */}
-        {road ? null : (
-          <ClaySection title="Note" style={s.sec}>
-            <ClayField
-              value={notes}
-              onChangeText={setNotes}
-              onFocus={() => setNotesFocused(true)}
-              onBlur={() => setNotesFocused(false)}
-              placeholder="Aggiungi note operative o osservazioni."
-              multiline
-              editable={editable}
-              inputAccessoryViewID={accessoryID}
-              accessibilityLabel="Note"
-              testID="lesson-details-notes"
-            />
-          </ClaySection>
+              {hasPagellino && pagellinoOpen ? (
+                <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.pagSection} testID="guide-pagellino">
+                  <Pressable
+                    onPress={() => setPagOpen(false)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: true }}
+                    accessibilityLabel="Pagellino, chiudi"
+                    style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.6 }]}
+                  >
+                    <Text style={s.pagTitle}>Pagellino</Text>
+                    <Text style={s.pagellinoHint}>
+                      {ratedCount === 0
+                        ? `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
+                        : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`}
+                    </Text>
+                  </Pressable>
+                  {voices}
+                </Animated.View>
+              ) : null}
+
+              {exam ? (
+                <View style={[s.field, s.fieldFirst]}>
+                  <View style={s.fieldMain}>
+                    <Text style={s.fieldLabel}>Esito</Text>
+                    <Text style={[s.fieldSub, exam.label ? (exam.ink ? { color: exam.ink, fontWeight: '600' } : null) : s.fieldSubStrong]}>
+                      {exam.label ?? 'Da registrare'}
+                    </Text>
+                  </View>
+                  {exam.onRecord ? (
+                    <ClayButton
+                      title={exam.label ? 'Cambia esito' : 'Registra esito'}
+                      variant={exam.label ? 'secondary' : 'primary'}
+                      compact
+                      onPress={exam.onRecord}
+                      style={s.fieldCta}
+                      testID="guide-exam-outcome"
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+
+              {showEsito ? (
+                <View style={[s.field, s.fieldFirst]}>
+                  <View style={s.fieldMain}>
+                    <Text style={s.fieldLabel}>Presenza</Text>
+                    {presence ? null : <Text style={[s.fieldSub, s.fieldSubStrong]}>Da segnare</Text>}
+                  </View>
+                  <PresenceSwitch
+                    value={presence}
+                    busy={presenceBusy}
+                    disabled={!editable || locked}
+                    onPick={(next) => void pickPresence(next)}
+                    testID="guide-presence"
+                  />
+                </View>
+              ) : null}
+
+              {showPayment ? (
+                <Animated.View
+                  entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}
+                  style={[s.field, !showEsito && !exam && s.fieldFirst, !unpaid && s.fieldTop]}
+                  testID="guide-payment"
+                >
+                  <View style={s.fieldMain}>
+                    <Text style={s.fieldLabel}>Pagamento</Text>
+                    {unpaid ? (
+                      <Text style={[s.fieldSub, s.fieldSubStrong]} testID="guide-payment-state">Da pagare</Text>
+                    ) : covered ? (
+                      <Text style={s.fieldSub} testID="guide-payment-state">A credito</Text>
+                    ) : (
+                      <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}>
+                        <View style={s.paidLine}>
+                          <Ionicons name="checkmark" size={16} color={CLAY.ink} />
+                          <Text style={s.paidTx} testID="guide-payment-state">
+                            {lastPayWhen ? `Pagata il ${lastPayWhen.day}` : 'Pagata'}
+                          </Text>
+                        </View>
+                        {lastPay && lastPayWhen ? (
+                          <Text style={s.fieldSub}>
+                            {[lastPay.actorName ? `Segnata da ${lastPay.actorName}` : null, lastPayWhen.time].filter(Boolean).join(' · ')}
+                          </Text>
+                        ) : null}
+                        {payEvents.length >= 2 || canPay ? (
+                          <View style={s.links}>
+                            {payEvents.length >= 2 ? (
+                              <Pressable
+                                onPress={() => setHistoryOpen((v) => !v)}
+                                hitSlop={10}
+                                accessibilityRole="button"
+                                accessibilityState={{ expanded: historyOpen }}
+                                style={({ pressed }) => pressed && { opacity: 0.6 }}
+                                testID="guide-payment-history"
+                              >
+                                <Text style={s.link}>Storico</Text>
+                              </Pressable>
+                            ) : null}
+                            {canPay ? (
+                              <Pressable
+                                onPress={() => void setPayment('unpaid')}
+                                disabled={payBusy}
+                                hitSlop={10}
+                                accessibilityRole="button"
+                                style={({ pressed }) => (pressed || payBusy) && { opacity: 0.6 }}
+                                testID="guide-mark-unpaid"
+                              >
+                                <Text style={s.link}>Segna da pagare</Text>
+                              </Pressable>
+                            ) : null}
+                          </View>
+                        ) : null}
+                        {historyOpen ? (
+                          <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.history}>
+                            {payEvents.map((event) => {
+                              const when = formatPaymentEventWhen(event.at);
+                              return (
+                                <View key={event.id} style={s.historyRow}>
+                                  <Text style={s.historyTitle}>{PAYMENT_EVENT_LABEL[event.kind]}</Text>
+                                  <Text style={s.fieldSub}>
+                                    {[`${when.day} · ${when.time}`, event.actorName].filter(Boolean).join(' · ')}
+                                  </Text>
+                                </View>
+                              );
+                            })}
+                          </Animated.View>
+                        ) : null}
+                      </Animated.View>
+                    )}
+                  </View>
+                  {unpaid && canPay ? (
+                    <ClayButton
+                      title="Segna pagata"
+                      compact
+                      loading={payBusy}
+                      onPress={() => void setPayment('paid')}
+                      style={s.fieldCta}
+                      testID="guide-mark-paid"
+                    />
+                  ) : null}
+                </Animated.View>
+              ) : null}
+              </View>
+            </Animated.View>
+
+            <View style={[s.field, s.fieldCol, !(showEsito || showPayment || exam) && s.fieldFirst]}>
+              <Text style={s.fieldLabel}>Nota</Text>
+              <ClayField
+                value={notes}
+                onChangeText={setNotes}
+                onFocus={() => setNotesFocused(true)}
+                onBlur={() => setNotesFocused(false)}
+                placeholder="Aggiungi note operative o osservazioni."
+                multiline
+                editable={editable}
+                inputAccessoryViewID={accessoryID}
+                accessibilityLabel="Nota"
+                testID="lesson-details-notes"
+              />
+            </View>
+
+            {showTypes ? (
+              <View style={[s.field, s.fieldCol]} testID="guide-types">
+                <Text style={s.typesLabel}>Tipo di guida</Text>
+                <View style={s.checks}>
+                  {LESSON_TYPE_OPTIONS.map((option) => {
+                    const on = types.includes(option.value);
+                    return (
+                      <Pressable
+                        key={option.value}
+                        onPress={() => toggleType(option.value)}
+                        disabled={!editable}
+                        hitSlop={8}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on, disabled: !editable }}
+                        accessibilityLabel={option.label}
+                        style={({ pressed }) => [s.check, pressed && { opacity: 0.6 }]}
+                        testID={`lesson-type-${option.value}`}
+                      >
+                        <View style={[s.checkBox, on && s.checkBoxOn]}>
+                          {on ? (
+                            <Animated.View entering={FadeIn.duration(150).reduceMotion(ReduceMotion.Never)}>
+                              <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                            </Animated.View>
+                          ) : null}
+                        </View>
+                        <Text style={s.checkTx}>{option.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+          </>
         )}
       </View>
       {accessory}
@@ -594,6 +856,8 @@ function ManageLessonDetails() {
 
 /** Spazio sotto l'ultima card per l'ombra `raise` (scende ~24 pt). */
 const SHADOW_ROOM = 28;
+/** Spazio sopra la prima card per il bordo di luce (il guscio ritaglia). */
+const COLLAPSE_ROOM_TOP = 4;
 
 const s = StyleSheet.create({
   who: { marginBottom: 6 },
@@ -605,13 +869,48 @@ const s = StyleSheet.create({
   // quello negativo) lascia all'ombra clay delle card lo spazio per sfumare,
   // invece di tagliarla di netto sul bordo della card (REG-639 fluidità).
   collapsible: {
-    gap: 26,
+    marginTop: -COLLAPSE_ROOM_TOP,
+    paddingTop: COLLAPSE_ROOM_TOP,
     overflow: 'hidden',
     marginHorizontal: -22,
     paddingHorizontal: 22,
     marginBottom: -SHADOW_ROOM,
     paddingBottom: SHADOW_ROOM,
   },
+  // REG-825 — foglio «Guida» (misure dell'anteprima approvata).
+  topList: { marginBottom: 10 },
+  pagSection: { marginTop: 12 },
+  pagHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
+  pagTitle: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  field: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingVertical: 16, paddingHorizontal: 2,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)',
+  },
+  fieldFirst: { borderTopWidth: 0 },
+  fieldTop: { alignItems: 'flex-start' },
+  fieldCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  fieldMain: { flex: 1, minWidth: 0 },
+  fieldLabel: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25 },
+  fieldSub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 2 },
+  fieldSubStrong: { color: CLAY.ink, fontWeight: '600' },
+  fieldCta: { alignSelf: 'center', paddingHorizontal: 20 },
+  paidLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
+  paidTx: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink },
+  links: { flexDirection: 'row', gap: 18, marginTop: 8 },
+  link: { fontSize: 14, fontWeight: '500', color: CLAY.ink2 },
+  history: { marginTop: 10 },
+  historyRow: { paddingVertical: 7 },
+  historyTitle: { fontSize: 14.5, fontWeight: '500', color: CLAY.ink },
+  typesLabel: { fontSize: 13.5, color: CLAY.ink3 },
+  checks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 12 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  checkBox: {
+    width: 18, height: 18, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+    boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1.5, color: 'rgba(17,17,17,0.28)', inset: true }],
+  },
+  checkBoxOn: { backgroundColor: CLAY.ink, boxShadow: [] },
+  checkTx: { fontSize: 14.5, color: CLAY.ink2 },
   pagellinoHint: { fontSize: 13, fontWeight: '500', color: CLAY.ink3 },
   levelCaption: { fontSize: 13, fontWeight: '400', color: CLAY.ink4, marginTop: 4 },
   pagellinoLead: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, lineHeight: 19, marginBottom: 14, paddingHorizontal: 2 },

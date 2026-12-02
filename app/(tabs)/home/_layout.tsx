@@ -61,7 +61,6 @@ export default function HomeLayout() {
       <Stack.Screen name="student-availability" options={FORM_SHEET} />
       <Stack.Screen name="lesson-history" options={FORM_SHEET} />
       {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
-      <Stack.Screen name="payment-history" options={FORM_SHEET} />
       <Stack.Screen name="select-options-long" options={FORM_SHEET} />
       <Stack.Screen name="follow-car-conflict" options={FORM_SHEET} />
       <Stack.Screen name="follow-car-conflict-long" options={FORM_SHEET} />

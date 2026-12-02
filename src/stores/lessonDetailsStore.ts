@@ -1,4 +1,5 @@
-import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
+import type { AutoscuolaAppointmentWithRelations, RoadStudentItem } from '../types/regloApi';
+import type { StudentPaymentsSettings } from './studentPaymentsStore';
 import type { ManageLessonDetailsPayload } from './manageLessonStore';
 
 /**
@@ -18,6 +19,26 @@ export type LessonDetailsData = {
   onSaveDetails: (payload: ManageLessonDetailsPayload) => Promise<boolean>;
   /** REG-727: il pagellino si è salvato da solo; alla chiusura chi ha aperto rilegge. */
   onEvaluationAutosaved?: () => void;
+  /**
+   * REG-825: il foglio «Guida» unico della scheda allievo. Titolo = data e ora,
+   * in cima il percorso Road, presenza e pagamento che scrivono subito, poi
+   * nota e tipo con «Salva». Senza `guide` il foglio è «Dettagli guida»
+   * dell'agenda (pagellino, nota, tipo).
+   */
+  guide?: {
+    title: string;
+    subtitle?: string | null;
+    /** Sessione Road della guida: la riga in cima apre «Percorso Road». */
+    road?: { item: RoadStudentItem; onOpen: () => void } | null;
+    /** Riga «Pagamento»: impostazioni dell'autoscuola e permesso di chi guarda. */
+    payment?: { settings: StudentPaymentsSettings | null; canManage: boolean } | null;
+    /** Esame: riga «Esito» con «Registra esito». `label` null = da registrare. */
+    exam?: { label: string | null; ink?: string | null; onRecord?: (() => void) | null } | null;
+    /** Pagamento scritto (risposta del BE): il registro Pagamenti sotto si aggiorna senza rileggere. */
+    onPaymentWritten?: (res: { manualPaymentStatus: string | null; paymentEvent?: import('../types/regloApi').PaymentHistoryEvent | null }) => void;
+    /** Presenza o pagamento scritti: chi ha aperto rilegge. */
+    onChanged?: () => void | Promise<void>;
+  };
   /**
    * REG-638 Reglo Road: il foglio aperto da Road mostra SOLO il pagellino
    * (titolo «Pagellino», niente tipo/esito/note) con CTA nera.
@@ -47,6 +68,12 @@ export const lessonDetailsStore = {
   },
   get(): LessonDetailsData | null {
     return _data;
+  },
+  /** Aggiorna la riga «Esito» dell'esame a foglio aperto (dopo «Registra esito»). */
+  patchExam(lessonId: string, exam: NonNullable<NonNullable<LessonDetailsData['guide']>['exam']>) {
+    if (!_data?.guide || _data.lesson.id !== lessonId) return;
+    _data = { ..._data, guide: { ..._data.guide, exam } };
+    _listeners.forEach((fn) => fn());
   },
   clear() {
     _data = null;

@@ -61,7 +61,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 | `AutoscuolaSettings.agendaColor*` (`agendaColorCriterion`/`Overrides`/`Exceptions`) | `WeeklyAgendaView` via `src/utils/agendaLook.ts` → `src/utils/agendaColors.ts` — colore blocchi guida in agenda. Già nel payload di `GET /api/autoscuole/settings`. Vedi [features/agenda-block-colors.md](features/agenda-block-colors.md). |
 | `AutoscuolaStudent` | NotificationOverlay, CreateExam, notes screens (7) |
 | `AutoscuolaAppointment.manualPaymentStatus` / `creditApplied` / `paymentRequired` | `StudentPaymentsScreen`, `StudentNotesDetailScreen` (conteggio "da pagare") via `src/utils/lessonPayments.ts` (REG-450). **Solo ramo full** di `getAppointments`. Vedi [features/lesson-payments.md](features/lesson-payments.md). |
-| `AutoscuolaAppointment.paymentHistory` (REG-637) | `StudentPaymentsScreen` (riga chi/quando + tocco → `payment-history`), `PaymentHistorySheet`. Solo staff, solo `getAppointments({ studentId })` ramo full. Regola gemella `src/utils/paymentHistory.ts` ↔ `reglo/components/pages/Autoscuole/LessonPaymentTrail.tsx`. |
+| `AutoscuolaAppointment.paymentHistory` (REG-637) | `StudentPaymentsScreen` (tocco sulla riga → foglio «Guida», REG-825) e `manage-lesson-details` (riga «Pagamento» con «Storico»). Solo staff, solo `getAppointments({ studentId })` ramo full. Regola gemella `src/utils/paymentHistory.ts` ↔ `reglo/components/pages/Autoscuole/LessonPaymentTrail.tsx`. |
 | `AutoscuolaSettings.roadEnabled` + tipi `Road*` (REG-638) | `useRoadEnabled` (vale solo `=== true`) → `RoadController` (AuthGate), `IstruttoreHomeScreen` (live card), `app/road/*`, `lesson-detail` (allievo, `RoadDetail`). Contratto: `reglo/docs/features/reglo-road.md`. |
 | `NotificationItem` | NotificationOverlay, NotificationInboxScreen, notificationStore (3) |
 
@@ -337,3 +337,8 @@ When `../reglo/` backend changes:
 
 > 28/10/2026 notte (REG-639): era tornata una vista **Giorno** a lista (`AgendaDayView` + `AgendaDayStrip`), bocciata ed eliminata il 29/10: l'Agenda è **solo la Settimana** (griglia clay, blocchi a fondo pastello pieno). Vedi [features/agenda-istruttore.md](features/agenda-istruttore.md). Le icone Fluent (`assets/icons/fluent-*.png`) sono state eliminate: dove i doc le citano, sono storiche.
 | «Disponibilità di X» (REG-794): `InstructorAvailabilityScreen` con `instructorId`, `AbsencesSection`, `useInstructorAvailabilityMode`, `useInstructorAbsences`, `utils/absencePeriods` | Foglio istruttore di Oggi, settimana di un istruttore in Agenda (`AvailabilityButton`), `role/availability-exception` (più giorni, per tutti), `ScrollableMonthsCalendar` (`selectedDates`), `home/sick-leave` (ferie), `publishDayStore.subtitle` | Rotte backend B1 (`instructors/[id]/availability-mode`), `instructor-vacation`, `instructor-blocks`. Vedi [features/availability-editor.md](features/availability-editor.md). |
+
+## REG-825 — foglio «Guida» unico (2/12/2026)
+- `lessonDetailsStore.guide` è seminato solo da `StudentNotesDetailScreen.openDetails`; lo aprono la riga `LessonHistoryRow` (scheda e «Vedi tutte») e il registro Pagamenti (`studentPaymentsStore.onOpenLesson`). Chi cambia il seed controlli tutti e tre gli ingressi.
+- `manage-lesson-details` ha tre vesti: `road` (solo pagellino), `guide` (foglio «Guida»), nessuna delle due (agenda, «Dettagli guida»). Registrato negli stack `home`, `notes`, `road`.
+- `PresenceSwitch` è usato dal foglio «Guida» e da `manage-group-lesson-participants`.

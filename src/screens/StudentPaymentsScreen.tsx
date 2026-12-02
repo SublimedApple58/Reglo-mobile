@@ -30,7 +30,6 @@ import {
 } from '../components/clay';
 import type { ClayRowPosition } from '../components/clay';
 import { studentPaymentsStore } from '../stores/studentPaymentsStore';
-import { paymentHistoryStore } from '../stores/paymentHistoryStore';
 import { regloApi } from '../services/regloApi';
 import { CLAY } from '../theme/clay';
 import { VITA_ART } from '../theme/vitaArt';
@@ -99,7 +98,7 @@ const statusLabel = (status: string) => {
   switch (normalize(status)) {
     case 'completed':
     case 'checked_in':
-      return 'Completata';
+      return 'Presente';
     case 'cancelled':
       return 'Annullata';
     case 'no_show':
@@ -463,7 +462,7 @@ export const StudentPaymentsScreen = () => {
       else if (paid) stateLabel = 'Pagata';
       else if (missed) stateLabel = statusLabel(lesson.status);
       else if (isExam) stateLabel = 'Esame';
-      else if (done) stateLabel = 'Completata';
+      else if (done) stateLabel = 'Presente';
       else stateLabel = 'Programmata';
 
       const start = new Date(lesson.startsAt);
@@ -528,41 +527,52 @@ export const StudentPaymentsScreen = () => {
     return { shown: sections.slice(0, cut), folded: rest };
   }, [sections, activeFilter, showOld]);
 
+  /**
+   * Una scrittura confermata dal BE (da questa schermata o dal foglio «Guida»):
+   * aggiorna la riga e, se non sta più nel filtro, la fa uscire con calma.
+   */
+  const absorbWrite = useCallback(
+    (lessonId: string, res: { manualPaymentStatus: string | null; paymentEvent?: PaymentHistoryEvent | null }) => {
+      // Uscita dal filtro: «Da pagare» perde la pagata, «Pagate» la tolta.
+      // Ritoccata mentre aspetta di uscire → resta (è l'annullamento).
+      const filterNow = activeFilterRef.current;
+      const leavesFilter =
+        (filterNow === 'unpaid' && res.manualPaymentStatus === 'paid') ||
+        (filterNow === 'paid' && res.manualPaymentStatus !== 'paid');
+      clearTimeout(holdTimers.current[lessonId]);
+      setLeaving((prev) => {
+        const next = { ...prev };
+        if (leavesFilter) next[lessonId] = 'hold';
+        else delete next[lessonId];
+        return next;
+      });
+      if (leavesFilter) {
+        holdTimers.current[lessonId] = setTimeout(
+          () => setLeaving((prev) => (prev[lessonId] === 'hold' ? { ...prev, [lessonId]: 'collapse' } : prev)),
+          HOLD_MS,
+        );
+      }
+      setFilledId(lessonId);
+      setPatched((prev) => ({
+        ...prev,
+        [lessonId]: {
+          status: res.manualPaymentStatus,
+          events: res.paymentEvent
+            ? [res.paymentEvent, ...(prev[lessonId]?.events ?? [])]
+            : (prev[lessonId]?.events ?? []),
+        },
+      }));
+    },
+    [],
+  );
+
   const applyStatus = useCallback(
     async (lesson: AutoscuolaAppointmentWithRelations, status: 'paid' | 'unpaid'): Promise<boolean> => {
       if (savingId || leaving[lesson.id] === 'collapse') return false;
       setSavingId(lesson.id);
       try {
         const res = await regloApi.setManualPaymentStatus(lesson.id, status);
-        // Uscita dal filtro: «Da pagare» perde la pagata, «Pagate» la tolta.
-        // Ritoccata mentre aspetta di uscire → resta (è l'annullamento).
-        const filterNow = activeFilterRef.current;
-        const leavesFilter =
-          (filterNow === 'unpaid' && res.manualPaymentStatus === 'paid') ||
-          (filterNow === 'paid' && res.manualPaymentStatus !== 'paid');
-        clearTimeout(holdTimers.current[lesson.id]);
-        setLeaving((prev) => {
-          const next = { ...prev };
-          if (leavesFilter) next[lesson.id] = 'hold';
-          else delete next[lesson.id];
-          return next;
-        });
-        if (leavesFilter) {
-          holdTimers.current[lesson.id] = setTimeout(
-            () => setLeaving((prev) => (prev[lesson.id] === 'hold' ? { ...prev, [lesson.id]: 'collapse' } : prev)),
-            HOLD_MS,
-          );
-        }
-        setFilledId(lesson.id);
-        setPatched((prev) => ({
-          ...prev,
-          [lesson.id]: {
-            status: res.manualPaymentStatus,
-            events: res.paymentEvent
-              ? [res.paymentEvent, ...(prev[lesson.id]?.events ?? [])]
-              : (prev[lesson.id]?.events ?? []),
-          },
-        }));
+        absorbWrite(lesson.id, res);
         void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
         await data?.onChanged?.();
         return true;
@@ -603,25 +613,14 @@ export const StudentPaymentsScreen = () => {
     setFilter(value);
   }, []);
 
-  /** Foglio «Guida»: stato, chi/quando (storico) e la CTA per cambiarlo. */
+  /** Foglio «Guida» (REG-825): presenza, pagamento con lo storico, nota, tipo. */
   const openDetail = useCallback(
     (row: RowModel) => {
-      const start = new Date(row.lesson.startsAt);
-      paymentHistoryStore.set({
-        lessonLabel: `${WEEKDAYS[start.getDay()]} ${start.getDate()} ${MONTHS[start.getMonth()].toLowerCase()} · ${formatTime(row.lesson.startsAt)}`,
-        lessonSubtitle: row.subtitle,
-        stateLabel: row.stateLabel,
-        events: row.lesson.paymentHistory ?? [],
-        action: row.check
-          ? {
-              label: row.check === 'paid' ? 'Segna da pagare' : 'Segna pagata',
-              run: () => applyStatus(row.lesson, row.check === 'paid' ? 'unpaid' : 'paid'),
-            }
-          : null,
-      });
-      router.push(studentSheetHref(stack, 'payment-history') as never);
+      // REG-825: il foglio «Guida» unico della scheda allievo. Il pagamento
+      // scritto da lì torna qui come una casella spuntata (stessa uscita).
+      data?.onOpenLesson?.(row.lesson, { onPaymentWritten: (res) => absorbWrite(row.lesson.id, res) });
     },
-    [applyStatus, router, stack],
+    [data, absorbWrite],
   );
 
   if (!data) return <View style={s.sheet} />;

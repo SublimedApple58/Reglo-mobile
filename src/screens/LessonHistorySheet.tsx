@@ -26,10 +26,8 @@ export function LessonHistorySheet() {
           appt={item}
           divider={index > 0}
           roadItem={data.roadByLesson.get(item.id)}
-          saving={data.savingId === item.id}
-          onDetails={data.onDetails}
-          onOutcome={data.onOutcome}
-          onRoad={data.onRoad}
+          manualMode={data.manualMode}
+          onOpen={data.onOpen}
         />
       ) : null,
     [data],

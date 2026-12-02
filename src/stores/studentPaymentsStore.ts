@@ -25,6 +25,14 @@ export type StudentPaymentsData = {
    */
   canManagePayments: boolean;
   onChanged?: () => void | Promise<void>;
+  /**
+   * REG-825: il tocco su una riga apre il foglio «Guida» unico (lo semina la
+   * scheda allievo). `onPaymentWritten` riporta qui il pagamento scritto da lì.
+   */
+  onOpenLesson?: (
+    lesson: AutoscuolaAppointmentWithRelations,
+    hooks: { onPaymentWritten: (res: { manualPaymentStatus: string | null; paymentEvent?: import('../types/regloApi').PaymentHistoryEvent | null }) => void },
+  ) => void;
 };
 
 let _data: StudentPaymentsData | null = null;

@@ -12,7 +12,7 @@ import type { GroupLesson } from '../../../src/types/regloApi';
 import { FormSheet } from '../../../src/components/SheetScaffold';
 import { Avatar, ClayButton, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
 import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
-import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../../src/utils/motion';
+import { PresenceSwitch } from '../../../src/components/PresenceSwitch';
 import { LICENSE_CATEGORY_LABELS } from '../../../src/utils/license';
 import {
   describeMotoSwap,
@@ -540,7 +540,7 @@ export default function ManageGroupLessonParticipantsScreen() {
                     /* Presenza: nero = scelta, nessuna voce scelta = da confermare.
                        Correggibile sempre. */
                     motoOnly ? null : (
-                      <AttendanceSwitch
+                      <PresenceSwitch compact
                         value={p.attendance === 'pending' ? null : p.attendance}
                         busy={outcomeBusy?.startsWith(`${p.appointmentId}:`) ? (outcomeBusy.split(':')[1] as 'present' | 'absent') : null}
                         disabled={busy}
@@ -626,60 +626,6 @@ function ParticipantRow({
   );
 }
 
-/**
- * Presente/Assente: binario incavato come `ClaySegmented`, ma con lo stato
- * «da confermare» (nessuna voce scelta) e la scelta che arriva solo dalla
- * risposta del BE (spinner sulla voce toccata, niente optimistic update).
- */
-function AttendanceSwitch({
-  value,
-  busy,
-  disabled,
-  onPick,
-}: {
-  value: 'present' | 'absent' | null;
-  busy: 'present' | 'absent' | null;
-  disabled: boolean;
-  onPick: (o: 'present' | 'absent') => void;
-}) {
-  const opts = [
-    { v: 'present' as const, label: 'Presente', a11y: 'Segna presente' },
-    { v: 'absent' as const, label: 'Assente', a11y: 'Segna assente' },
-  ];
-  return (
-    <View style={[s.attTrack, CLAY_SHADOW.sink]}>
-      {opts.map((o) => {
-        const on = value === o.v;
-        return (
-          <Pressable
-            key={o.v}
-            onPress={() => onPick(o.v)}
-            disabled={disabled}
-            style={({ pressed }) => [s.attItem, pressed && !on && { opacity: 0.6 }]}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on, disabled }}
-            accessibilityLabel={o.a11y}
-          >
-            {on ? (
-              <Animated.View
-                entering={SOFT_SWAP_IN}
-                exiting={SOFT_SWAP_OUT}
-                style={[StyleSheet.absoluteFill, s.attThumb, CLAY_SHADOW.ink]}
-              />
-            ) : null}
-            {busy === o.v ? (
-              <ActivityIndicator size="small" color={on ? '#FFFFFF' : CLAY.ink3} />
-            ) : (
-              <Text style={[s.attTxt, on && s.attTxtOn]}>{o.label}</Text>
-            )}
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-const ATT_H = 36;
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   sec: { marginTop: 0 },
@@ -705,14 +651,5 @@ const s = StyleSheet.create({
   actionBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 
   // Presenza
-  attTrack: {
-    flexDirection: 'row', alignSelf: 'flex-start', height: ATT_H, borderRadius: ATT_H / 2,
-    backgroundColor: CLAY.surface, padding: 3,
-  },
-  attItem: { minWidth: 96, paddingHorizontal: 14, borderRadius: (ATT_H - 6) / 2, alignItems: 'center', justifyContent: 'center' },
-  attThumb: { borderRadius: (ATT_H - 6) / 2, backgroundColor: CLAY.ink },
-  attTxt: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.1 },
-  attTxtOn: { color: '#FFFFFF', fontWeight: '600' },
-
   inviteNote: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 14, paddingHorizontal: 4 },
 });

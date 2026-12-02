@@ -13,10 +13,10 @@ export type LessonHistoryData = {
   /** Storico (già svolte), dalla più recente. */
   past: AutoscuolaAppointmentWithRelations[];
   roadByLesson: Map<string, RoadStudentItem>;
-  savingId: string | null;
-  onDetails: (appt: AutoscuolaAppointmentWithRelations) => void;
-  onOutcome: (appt: AutoscuolaAppointmentWithRelations) => void;
-  onRoad: (appointmentId: string) => void;
+  /** Pagamento manuale dell'autoscuola: la riga dice «Da pagare» solo così. */
+  manualMode: boolean;
+  /** REG-825: il tocco sulla riga apre il foglio «Guida». */
+  onOpen: (appt: AutoscuolaAppointmentWithRelations) => void;
 };
 
 let _data: LessonHistoryData | null = null;

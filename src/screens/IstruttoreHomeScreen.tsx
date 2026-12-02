@@ -262,7 +262,8 @@ const getLessonStateMeta = (lesson: AutoscuolaAppointmentWithRelations, now: Dat
   if (!VISIBLE_LESSON_STATUSES.has(status)) return null;
   // Terminal statuses take priority over time-window checks
   if (status === 'completed') {
-    return { label: 'Completata', tone: 'confirmed' as const };
+    // REG-825: come sulla web, una guida fatta dice la presenza.
+    return { label: 'Presente', tone: 'confirmed' as const };
   }
   if (status === 'no_show') {
     return { label: 'Assente', tone: 'pending_review' as const };
@@ -271,7 +272,7 @@ const getLessonStateMeta = (lesson: AutoscuolaAppointmentWithRelations, now: Dat
     return { label: 'Annullata', tone: 'pending_review' as const };
   }
   if (status === 'pending_review') {
-    return { label: 'Da confermare', tone: 'pending_review' as const };
+    return { label: 'Presenza da segnare', tone: 'pending_review' as const };
   }
   if (isLessonInProgressWindow(lesson, now)) {
     if (status === 'checked_in') {

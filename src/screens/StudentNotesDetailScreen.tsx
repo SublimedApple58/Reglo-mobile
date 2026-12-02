@@ -11,7 +11,7 @@ import {
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
-import { lessonDetailsStore } from '../stores/lessonDetailsStore';
+import { lessonDetailsStore, type LessonDetailsData } from '../stores/lessonDetailsStore';
 import { optionsPickerStore, LONG_PICKER_THRESHOLD } from '../stores/optionsPickerStore';
 import { studentLocationsStore } from '../stores/studentLocationsStore';
 import { studentSettingsStore } from '../stores/studentSettingsStore';
@@ -27,7 +27,7 @@ import { regloApi } from '../services/regloApi';
 import { FormSheet } from '../components/SheetScaffold';
 import { Avatar, ClayButton, ClayList, ClayListRow, ClayPressable, ClaySection, ClaySurface, Icon3D } from '../components/clay';
 import { CLAY, CLAY_EXAM, CLAY_SHADOW } from '../theme/clay';
-import { EXAM_TIME_TBD, examTimeKnown } from '../utils/examTime';
+import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
 import { VITA_ART } from '../theme/vitaArt';
 import {
   AutoscuolaAppointmentWithRelations,
@@ -44,7 +44,17 @@ import {
 } from '../utils/licensePaths';
 import { colors } from '../theme';
 import { licenseCategoryShort, transmissionLabel } from '../utils/license';
-import { asExamOutcome, askExamOutcome, type ExamOutcome } from '../utils/examOutcome';
+import {
+  asExamOutcome,
+  askExamOutcome,
+  canRecordExamOutcome,
+  EXAM_OUTCOME_LABELS,
+  EXAM_OUTCOME_TONE,
+  type ExamOutcome,
+} from '../utils/examOutcome';
+import { formatDay, formatLessonDuration, formatTime } from '../utils/date';
+import { RouteThumb } from '../components/road/RoadTabParts';
+import { formatKm } from '../road/format';
 import { impactAsync, ImpactFeedbackStyle } from '../utils/haptics';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
 import { useRoadEnabled } from '../hooks/useRoadEnabled';
@@ -144,7 +154,15 @@ export const StudentNotesDetailScreen = () => {
   const [roadByLesson, setRoadByLesson] = useState<Map<string, RoadStudentItem>>(new Map());
   // REG-663: la stessa risposta serve alla riga «Road» e al foglio «Road di …»
   // (cache condivisa: al tocco il foglio è già pieno). Riletta a ogni apertura.
-  const [roadSummary, setRoadSummary] = useState<{ guides: number; points: number } | null>(null);
+  const [roadSummary, setRoadSummary] = useState<{
+    guides: number;
+    meters: number;
+    sec: number;
+    markers: number;
+    thumb: Array<[number, number]>;
+    /** «Dove sbaglia»: i primi tre punti, senza doppioni. */
+    weak: string[];
+  } | null>(null);
   useEffect(() => {
     if (!roadEnabled || !studentId) return;
     let alive = true;
@@ -152,7 +170,14 @@ export const StudentNotesDetailScreen = () => {
     void prefetchRoadStudent(String(studentId)).then((res) => {
       if (!alive || !res) return;
       setRoadByLesson(new Map(res.items.map((it) => [it.appointmentId, it])));
-      setRoadSummary({ guides: res.items.length, points: res.hotspots?.length ?? 0 });
+      setRoadSummary({
+        guides: res.items.length,
+        meters: res.items.reduce((n, it) => n + it.distanceMeters, 0),
+        sec: res.items.reduce((n, it) => n + it.durationSec, 0),
+        markers: res.items.reduce((n, it) => n + it.markerCount, 0),
+        thumb: res.items.find((it) => it.thumb.length > 1)?.thumb ?? [],
+        weak: [...new Set((res.hotspots ?? []).filter((h) => h.status !== 'overcome').map((h) => h.label))].slice(0, 3),
+      });
     });
     return () => {
       alive = false;
@@ -284,6 +309,12 @@ export const StudentNotesDetailScreen = () => {
           setOutcomeSavingId(appt.id);
           try {
             await regloApi.setExamOutcome(appt.id, outcome);
+            // REG-825: il foglio «Guida» aperto mostra subito l'esito scritto.
+            lessonDetailsStore.patchExam(appt.id, {
+              label: outcome ? EXAM_OUTCOME_LABELS[outcome] : null,
+              ink: outcome ? EXAM_OUTCOME_TONE[outcome].ink : null,
+              onRecord: () => recordOutcomeRef.current?.({ ...appt, examOutcome: outcome }),
+            });
             // Nessun update ottimistico: si ricarica dal BE, che intanto può
             // aver portato l'allievo a PATENTATO (la fase in testa alla
             // schermata deve muoversi insieme all'esito).
@@ -299,6 +330,14 @@ export const StudentNotesDetailScreen = () => {
     [loadData, name, showError],
   );
 
+  const recordOutcomeRef = useRef<((appt: AutoscuolaAppointmentWithRelations) => void) | null>(null);
+  recordOutcomeRef.current = recordOutcome;
+  /** Ciò che serve al foglio «Guida» e cambia a ogni ricarica: letto al tocco. */
+  const guideCtx = useRef({ roadByLesson, paymentSettings, autoscuolaRole });
+  guideCtx.current = { roadByLesson, paymentSettings, autoscuolaRole };
+
+  // REG-825: apre il foglio «Guida» unico (percorso Road, pagellino, presenza,
+  // pagamento, nota, tipo) per una guida della scheda o del registro Pagamenti.
   // Apre il foglio "Dettagli guida" (Tipo/Valutazione/Note) per una guida dello
   // storico, seedando lessonDetailsStore (store DEDICATO del foglio: seedare
   // manageLessonStore da qui clobberava lo snapshot della ManageLessonScreen
@@ -306,7 +345,10 @@ export const StudentNotesDetailScreen = () => {
   // campi cambiati, come il flusso home) e ricarica. Il foglio è registrato in
   // entrambi gli stack (home + notes): navighiamo alla route dello stack corrente.
   const openDetails = useCallback(
-    (appt: AutoscuolaAppointmentWithRelations) => {
+    (
+      appt: AutoscuolaAppointmentWithRelations,
+      hooks?: { onPaymentWritten: NonNullable<NonNullable<LessonDetailsData['guide']>['onPaymentWritten']> },
+    ) => {
       const status = (appt.status ?? '').trim().toLowerCase();
       const startMs = new Date(appt.startsAt).getTime();
       const typeLc = (appt.type ?? '').toLowerCase();
@@ -321,10 +363,40 @@ export const StudentNotesDetailScreen = () => {
         !isExam &&
         startMs - 10 * 60 * 1000 <= Date.now();
       const currentOutcome = outcomeFromStatus(status);
+      const ctx = guideCtx.current;
+      const sheetStack = studentSheetStack(segments);
+      const roadItem = ctx.roadByLesson.get(appt.id);
+      const examOutcome = isExam ? asExamOutcome(appt.examOutcome) : null;
+      const day = formatDay(appt.startsAt);
+      const vehicles = [appt.vehicle?.name, ...(appt.extraMotoVehicles ?? []).map((v) => v.name), appt.followVehicle?.name]
+        .filter(Boolean)
+        .join(' + ');
       lessonDetailsStore.set({
         lesson: appt,
         showEsito: canSetOutcome,
-        isDetailsEditable: true,
+        isDetailsEditable: status !== 'cancelled',
+        guide: {
+          title: `${day.charAt(0).toUpperCase()}${day.slice(1)}${examTimeIsTbd(appt) ? '' : ` · ${formatTime(appt.startsAt)}`}`,
+          subtitle:
+            [
+              isExam ? 'Esame' : isGroup ? 'Guida di gruppo' : formatLessonDuration(appt.startsAt, appt.endsAt),
+              isExam ? null : appt.instructor?.name ?? null,
+              vehicles || null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || null,
+          road: roadItem ? { item: roadItem, onOpen: () => openRoadPercorso(router, sheetStack, appt.id) } : null,
+          payment: { settings: ctx.paymentSettings, canManage: canManageLessonPayments(ctx.autoscuolaRole) },
+          exam: isExam
+            ? {
+                label: examOutcome ? EXAM_OUTCOME_LABELS[examOutcome] : null,
+                ink: examOutcome ? EXAM_OUTCOME_TONE[examOutcome].ink : null,
+                onRecord: canRecordExamOutcome(appt) ? () => recordOutcomeRef.current?.(appt) : null,
+              }
+            : null,
+          onChanged: () => loadData(),
+          onPaymentWritten: hooks?.onPaymentWritten,
+        },
         onEvaluationAutosaved: () => void loadData(),
         onSaveDetails: async ({ lessonTypes, notes, esito, evaluations }) => {
           try {
@@ -534,12 +606,13 @@ export const StudentNotesDetailScreen = () => {
       settings: paymentSettings,
       canManagePayments: canManageLessonPayments(autoscuolaRole),
       onChanged: loadData,
+      onOpenLesson: openDetails,
     });
     const stack = studentSheetStack(segments);
     router.push(studentSheetHref(stack, 'student-payments') as never);
   }, [
     name, allAppointments, paymentSettings, autoscuolaRole,
-    loadData, router, segments,
+    loadData, router, segments, openDetails,
   ]);
 
   const phone = useMemo(() => {
@@ -695,10 +768,6 @@ export const StudentNotesDetailScreen = () => {
 
   // R5: aperta da Road i fogli restano nello stack `/road`.
   const stackName = studentSheetStack(segments);
-  const openRoad = useCallback(
-    (appointmentId: string) => openRoadPercorso(router, stackName, appointmentId),
-    [router, stackName],
-  );
 
   // Seed del foglio «Tutte le guide»: ripubblicato a ogni ricarica, così il
   // foglio aperto si aggiorna dopo un salvataggio (dati già pronti, §15).
@@ -708,12 +777,10 @@ export const StudentNotesDetailScreen = () => {
       upcoming,
       past,
       roadByLesson,
-      savingId: outcomeSavingId,
-      onDetails: openDetails,
-      onOutcome: recordOutcome,
-      onRoad: openRoad,
+      manualMode: paymentsManualMode,
+      onOpen: openDetails,
     });
-  }, [fullName, upcoming, past, roadByLesson, outcomeSavingId, openDetails, recordOutcome, openRoad]);
+  }, [fullName, upcoming, past, roadByLesson, paymentsManualMode, openDetails]);
 
   const openHistory = useCallback(
     (kind: 'upcoming' | 'past') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
@@ -832,30 +899,64 @@ export const StudentNotesDetailScreen = () => {
       ) : null}
 
       {/* Pagamenti e impostazioni: una lista sola */}
-      {!loading && (paymentsManualMode || showSettings || roadEnabled) ? (
-        <ClayList style={s.listGap}>
-          {roadEnabled ? (
-            <ClayListRow
-              title="Road"
-              subtitle={
-                !roadSummary
-                  ? ' '
-                  : roadSummary.guides === 0
-                    ? 'Ancora nessuna guida in Road'
-                    : [
-                        roadSummary.guides === 1 ? '1 guida' : `${roadSummary.guides} guide`,
-                        roadSummary.points ? `${roadSummary.points} ${roadSummary.points === 1 ? 'punto' : 'punti'} da migliorare` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-              }
-              trailing={<Icon3D source={ROAD_ASSETS.road} size={46} />}
-              onPress={() =>
-                router.push({ pathname: studentSheetHref(stackName, 'road-allievo') as never, params: { studentId: String(studentId), name: fullName } })
-              }
-              testID="student-road-row"
-            />
+      {/* REG-825: Road in una card compatta (come la web): tre numeri e «Dove
+          sbaglia» in una riga. Apre il foglio «Road di …», già in cache. */}
+      {!loading && roadEnabled ? (
+        <ClaySurface
+          padded={false}
+          onPress={() =>
+            router.push({ pathname: studentSheetHref(stackName, 'road-allievo') as never, params: { studentId: String(studentId), name: fullName } })
+          }
+          style={s.roadCard}
+          testID="student-road-row"
+        >
+          <View style={s.roadTop}>
+            {roadSummary ? (
+              <Animated.View entering={LIST_DISSOLVE}>
+                <RouteThumb thumb={roadSummary.thumb} size={72} carColor={null} />
+              </Animated.View>
+            ) : (
+              <SkeletonBlock width={72} height={72} radius={16} />
+            )}
+            <View style={s.roadMain}>
+              <Text style={s.cardTitle}>Road</Text>
+              {!roadSummary ? (
+                <SkeletonBlock width="80%" height={34} radius={8} style={{ marginTop: 10 }} />
+              ) : roadSummary.guides === 0 ? (
+                <Animated.Text entering={LIST_DISSOLVE} style={s.cardSub}>Ancora nessuna guida in Road</Animated.Text>
+              ) : (
+                <Animated.View entering={LIST_DISSOLVE} style={s.roadNums}>
+                  {[
+                    { v: formatKm(roadSummary.meters), u: 'km', l: roadSummary.guides === 1 ? '1 guida' : `${roadSummary.guides} guide` },
+                    roadSummary.sec < 3600
+                      ? { v: String(Math.round(roadSummary.sec / 60)), u: 'min', l: 'di guida' }
+                      : { v: (Math.round((roadSummary.sec / 3600) * 2) / 2).toLocaleString('it-IT'), u: 'h', l: 'di guida' },
+                    { v: String(roadSummary.markers), u: '', l: roadSummary.markers === 1 ? 'segnalazione' : 'segnalazioni' },
+                  ].map((n) => (
+                    <View key={n.l}>
+                      <Text style={s.roadNum}>
+                        {n.v}
+                        {n.u ? <Text style={s.roadUnit}> {n.u}</Text> : null}
+                      </Text>
+                      <Text style={s.roadLbl} numberOfLines={1}>{n.l}</Text>
+                    </View>
+                  ))}
+                </Animated.View>
+              )}
+            </View>
+            <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
+          </View>
+          {roadSummary?.weak.length ? (
+            <Animated.View entering={LIST_DISSOLVE} style={s.roadBottom}>
+              <Text style={s.roadWeakTitle}>Dove sbaglia</Text>
+              <Text style={s.roadWeak} numberOfLines={1}>{roadSummary.weak.join(' · ')}</Text>
+            </Animated.View>
           ) : null}
+        </ClaySurface>
+      ) : null}
+
+      {!loading && (paymentsManualMode || showSettings) ? (
+        <ClayList style={s.listGap}>
           {paymentsManualMode ? (
             <ClayListRow
               title="Pagamenti"
@@ -902,10 +1003,8 @@ export const StudentNotesDetailScreen = () => {
                   appt={appt}
                   divider={idx > 0}
                   roadItem={roadByLesson.get(appt.id)}
-                  saving={outcomeSavingId === appt.id}
-                  onDetails={openDetails}
-                  onOutcome={recordOutcome}
-                  onRoad={openRoad}
+                  manualMode={paymentsManualMode}
+                  onOpen={openDetails}
                 />
               ))}
               {upcoming.length > HISTORY_PREVIEW ? (
@@ -1048,10 +1147,8 @@ export const StudentNotesDetailScreen = () => {
                   appt={appt}
                   divider={idx > 0}
                   roadItem={roadByLesson.get(appt.id)}
-                  saving={outcomeSavingId === appt.id}
-                  onDetails={openDetails}
-                  onOutcome={recordOutcome}
-                  onRoad={openRoad}
+                  manualMode={paymentsManualMode}
+                  onOpen={openDetails}
                 />
               ))}
               {past.length > HISTORY_PREVIEW ? (
@@ -1095,6 +1192,21 @@ const s = StyleSheet.create({
   examLabel: { fontSize: 15, color: CLAY_EXAM.label },
   examValue: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: CLAY_EXAM.ink, textAlign: 'right' },
   listGap: { marginTop: 12 },
+  // REG-825 — card Road compatta (misure dell'anteprima approvata).
+  roadCard: { marginTop: 12, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 18 },
+  roadTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  roadMain: { flex: 1, minWidth: 0 },
+  roadNums: { flexDirection: 'row', gap: 18, marginTop: 8 },
+  roadNum: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  roadUnit: { fontSize: 13, fontWeight: '500', color: CLAY.ink3, letterSpacing: 0 },
+  roadLbl: { fontSize: 12.5, color: CLAY.ink3 },
+  roadBottom: {
+    flexDirection: 'row', alignItems: 'baseline', gap: 10,
+    marginTop: 14, paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)',
+  },
+  roadWeakTitle: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
+  roadWeak: { flex: 1, fontSize: 14, color: CLAY.ink3 },
   pagHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 18 },
   sparkRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 26 },
   sparkTrack: { width: 5, height: '100%', borderRadius: 3, backgroundColor: 'rgba(17,17,17,0.07)', justifyContent: 'flex-end', overflow: 'hidden' },

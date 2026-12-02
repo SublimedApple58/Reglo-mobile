@@ -1,5 +1,21 @@
 # Dettaglio allievo (foglio istruttore / titolare)
 
+## Un solo elenco guide, un solo foglio «Guida» (REG-825, 2/12/2026)
+
+Stesso principio della web dopo REG-823/824. Anteprime approvate in `/tmp/hiro-anteprime/reg-825/` (non restano nel repo).
+
+- **Riga guida in sola lettura** (`LessonHistoryRow`): data · ora · durata; istruttore · veicolo · tipo su una riga; una terza riga grigia con ciò che c'è dentro (km ed errori di Road, «pagellino 4,2», inizio della nota fra «»); in nero solo ciò che c'è da fare («Da pagare», «Presenza da segnare», «Esito da registrare»). Una guida in pari non dice niente; l'assenza resta «Allievo assente» in rosso. Niente matita, niente pagellino apribile, niente chip Road, niente «Registra esito» nella riga. **Il tocco apre il foglio «Guida».** `lessonNeedsPresence` (stesso file) = `pending_review` oppure guida singola finita senza esito.
+- **Foglio «Guida»** = `manage-lesson-details` seminato con `guide` (`lessonDetailsStore`): titolo data e ora, poi nell'ordine riga «Percorso Road» (→ `road-percorso`), pagellino (riga chiusa «Da compilare · N voci» se non ha voti, aperto se ne ha), «Presenza» (`PresenceSwitch`), «Pagamento», «Nota», «Tipo di guida» a caselle piccole, CTA «Salva».
+  - **Presenza e pagamento scrivono subito** (spinner sul controllo, UI solo sulla risposta del BE, `onChanged` fa ricaricare la scheda). **Nota e tipo** restano con «Salva» (spento finché non cambia niente). Il pagellino si salva da solo come prima (REG-727), appena la presenza è «Presente».
+  - «Pagamento»: da pagare = CTA nera compatta «Segna pagata»; pagata = «Pagata il 2 dic», chi l'ha segnata, «Storico» (solo con almeno 2 eventi, si apre nel foglio) e «Segna da pagare». Predicati di `lessonPayments.ts`, come il registro. Compare solo se la guida è da pagare, pagata o a credito.
+  - Esami: riga «Esito» con «Registra esito» (`recordOutcome` della scheda; `lessonDetailsStore.patchExam` aggiorna il foglio aperto).
+  - Tutto ciò che sta sopra la nota si chiude mentre si scrive (l'altezza si misura sul contenuto, non sul guscio animato).
+- **Senza `guide`** lo stesso foglio è «Dettagli guida» dell'agenda (pagellino, nota, tipo): presenza e pagamento lì non ci sono, la presenza resta nei bottoni di «Gestisci guida».
+- **`PresenceSwitch`** (`src/components/PresenceSwitch.tsx`): IL selettore della presenza, incassato, verde tenue su «Presente» e rosa tenue su «Assente» (`PRESENCE_TONE`, stessi valori della web). Usato anche dai partecipanti delle guide di gruppo (`compact`).
+- **Card Road compatta** al posto della riga «Road»: miniatura dell'ultimo percorso (`RouteThumb`), tre numeri, «Dove sbaglia» in una riga (i primi tre punti non superati). Apre lo stesso foglio «Road di …», che **tiene «Le sue guide»** (decisione di Tiziano).
+- **Parole**: «Presenza da segnare» al posto di «Da confermare» e «Presente» al posto di «Completata» nella testata di «Gestisci guida» e nel registro Pagamenti. I riquadri dell'agenda (`timelineStatusConfig`, `lessonBadge`) non sono stati toccati.
+- Tolti: `PaymentHistorySheet`, `paymentHistoryStore`, le rotte `payment-history` (home, notes, road). `RoadHistoryChip` resta nel file ma non è più usato dalla scheda.
+
 Il foglio che si apre toccando un allievo (tab Allievi, agenda). Form sheet nativo alto quanto il contenuto (`FORM_SHEET` + `FormSheet`), scorre da sé solo se supera lo schermo. CTA fissa in fondo: chiama + «Scrivi su WhatsApp».
 
 ## Ordine delle sezioni (Tiziano, 29/10/2026)
@@ -18,7 +34,7 @@ Il foglio che si apre toccando un allievo (tab Allievi, agenda). Form sheet nati
 | File | Ruolo |
 |------|-------|
 | `src/screens/StudentNotesDetailScreen.tsx` | Il foglio: carica tutto all'apertura (`loadData`), divide prossime/storico, tiene handler e stato. Rotte `home/student-detail`, `notes/[studentId]`. |
-| `src/components/student/LessonHistoryRow.tsx` | Riga guida in `memo`: data con ora d'inizio e durata («gio 22 ott · 22:07 · 1 h», REG-760), istruttore · veicolo · tipo, se l'allievo era assente riga attenuata + glifo e «Allievo assente» in rosso `TONE.red.ink` (REG-785), esito esame, pagellino apribile (stato locale), chip Road, note + matita. Usata dalla scheda e dal foglio intero. |
+| `src/components/student/LessonHistoryRow.tsx` | Riga guida in `memo`, in sola lettura (REG-825, vedi sopra): data con ora d'inizio e durata (REG-760), istruttore · veicolo · tipo, riga grigia del contenuto, cose da fare in nero, «Allievo assente» in rosso (REG-785). Usata dalla scheda e dal foglio intero. |
 | `src/screens/LessonHistorySheet.tsx` | Foglio «Tutte le guide» (`FormSheet list`). |
 | `app/(tabs)/{home,notes}/lesson-history.tsx` | Route, registrata in entrambi gli stack (`FORM_SHEET`). |
 | `src/stores/lessonHistoryStore.ts` | Seed del foglio: elenchi + handler. La scheda lo ripubblica a ogni ricarica, così il foglio aperto si aggiorna dopo un salvataggio. |
@@ -28,7 +44,7 @@ Il foglio che si apre toccando un allievo (tab Allievi, agenda). Form sheet nati
 - Fluidità §15 del design system: niente transizioni di layout né `key` che rimontano lo storico; solo dissolvenze 180 ms; nessun fetch al tocco (i dati sono quelli del caricamento).
 - Durata nella riga data (REG-760, 20/11/2026): `formatLessonDuration` in `src/utils/date.ts` («45 min», «1 h», «1 h 30»), gemella di quella web in `reglo/lib/autoscuole/lesson-duration.ts`. Niente durata senza `endsAt` (esame da fissare). Scartata la variante con l'intervallo «22:07 – 23:07 · 1 h»: troppo lunga accanto alla matita.
 - Allievo assente nella riga (REG-785, 24/11/2026): prima una guida con allievo assente sembrava svolta (Ricca la vedeva solo da web). Data e dettagli più chiari (`ink3`/`ink4`) e sotto glifo `person-remove-outline` + «Allievo assente» in rosso semantico; niente pillola; dissolvenza 240 ms solo se l'assenza arriva a riga montata. Le annullate NON si mostrano nello storico (decisione di Tiziano): `loadData` le toglie da `appointments` (restano in `allAppointments` per i pagamenti).
-- Nuove azioni sulle guide vanno in `LessonHistoryRow` e negli handler della scheda (`openDetails`, `recordOutcome`, `openRoad`), passati anche dal seed: così valgono in scheda e in «Vedi tutte».
+- Nuove azioni sulle guide vanno nel foglio «Guida» (`manage-lesson-details` + `guide` di `lessonDetailsStore`), non nella riga: la riga resta in sola lettura. La scheda le semina in `openDetails`, passato anche al seed di «Vedi tutte» e al registro Pagamenti (`onOpen`, `onOpenLesson`).
 - Data di nascita e altri dati anagrafici non arrivano da `/api/autoscuole/students`: per mostrarli serve prima il backend.
 
 ## Luoghi dell'allievo (REG-705, 2026-11-03)

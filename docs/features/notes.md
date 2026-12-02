@@ -12,6 +12,9 @@ Segnalazione Robatto (30/11): da REG-786/791 (25/11) la tab «Note» dell'alliev
 - **Tab Guide** (`StudentGuideScreen.tsx`, rifatta il 30/11 pomeriggio): la card «Come stai andando» apre il foglio `guide/level` (solo le voci del pagellino). La riga di una guida fatta mostra l'inizio della nota fra «» (decisione di Tiziano del pomeriggio, supera «nessun segno nella lista»). La pagina `guide/notes` e `StudentMyNotesScreen` sono state TOLTE: dettagli in `student-tabs.md`.
 - **Un solo modo di leggere la nota**: `LessonNoteText` (`src/components/studentLesson/LessonSheetParts.tsx`, 16/23, inchiostro pieno, selezionabile) è usato nel foglio della guida fatta (`DoneLessonSheetView`), l'unico posto dove la nota si legge per intero. Chi aggiunge un altro punto in cui la nota compare usa `LessonNoteText`, non un `Text` suo.
 
+## REG-825 (2/12/2026)
+La riga dello storico non ha più la matita: si tocca la riga e si apre il foglio «Guida» (stesso `manage-lesson-details`, con presenza e pagamento che scrivono subito, nota e tipo con «Salva»). Vedi [dettaglio-allievo.md](dettaglio-allievo.md).
+
 ## Key files
 - `src/screens/InstructorNotesScreen.tsx` (17KB) — student list with notes
 - `src/screens/StudentNotesDetailScreen.tsx` (19KB) — note detail

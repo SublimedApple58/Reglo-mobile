@@ -9,6 +9,10 @@ possibilità di segnarne una come **pagata** / **da pagare**.
 Solo staff: istruttori e titolari. L'allievo non vede nulla di tutto questo —
 la sua vista pagamenti è un'altra feature (`payments` tab, Stripe).
 
+## REG-825 (2/12/2026): il tocco sulla riga apre il foglio «Guida» unico
+
+Il registro resta com'è, **casella sulla riga compresa** (decisione di Tiziano). Cambia solo il tocco sulla riga: non apre più il foglio del solo pagamento (`PaymentHistorySheet`, tolto con il suo store e le rotte `payment-history`) ma il foglio «Guida» della scheda allievo (`studentPaymentsStore.onOpenLesson` → `openDetails` di `StudentNotesDetailScreen`), dove stanno presenza, pagamento con lo storico, nota e tipo. Il pagamento scritto da lì torna qui con `onPaymentWritten` → `absorbWrite`, la stessa uscita della casella (riga che esce dal filtro, numero che cambia). Le sezioni qui sotto che parlano del foglio «Guida» del pagamento descrivono com'era prima. «Completata» nello stato a parole è diventata «Presente». Dettagli: [dettaglio-allievo.md](dettaglio-allievo.md).
+
 ## Key files
 
 | File | Ruolo |
