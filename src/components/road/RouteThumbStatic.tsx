@@ -1,144 +1,52 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
-import MapView from 'react-native-maps';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Svg, { Polyline } from 'react-native-svg';
 
-import { cachedThumbUri, saveThumbSnapshot, thumbKey } from '../../road/thumbCache';
-import { RoadTrack } from './RoadMapParts';
-import { RouteThumb, trackRegion } from './RoadTabParts';
+import { trackRegion } from './RoadTabParts';
 
 /**
  * REG-826 — miniatura del percorso per le RIGHE di una lista (storico guide).
  *
- * È lo stesso disegno statico del «Percorso Road» nel foglio Guida: lo
- * snapshot della mappa col tracciato salvato su disco (`road/thumbCache`, stessa
- * chiave, quindi lo stesso file). La riga mostra SOLO un'immagine: nessuna
- * MapView per riga (§15). Se lo snapshot non c'è ancora lo disegna la
- * «fabbrica» qui sotto, una mappa sola e fuori vista per tutta la lista, una
- * miniatura alla volta; quando è pronta la riga la fa entrare in dissolvenza.
+ * Il tracciato disegnato in SVG su un fondo chiaro neutro: nessuna mappa, né
+ * per riga né nascosta (§15), niente rete, niente file su disco. Uguale su iOS
+ * e Android, nella scheda e in «Tutte le guide».
  *
- * Android: lo snapshot su disco non c'è (come in `RouteThumb`), la riga usa la
- * mappa «lite» di Google, che è già un'immagine statica.
+ * Perché non lo snapshot della mappa (provato il 2/12/2026): la mappa Apple
+ * non sa nascondere i nomi dei luoghi da JS (solo i POI), e a 44 pt nella
+ * miniatura restavano pezzi di etichette («orino», «Fiume»); l'inquadratura la
+ * decide la mappa e il tracciato usciva piccolo. Qui il percorso è sempre al
+ * centro e riempie la miniatura con lo stesso margine.
  */
 
-/** Misura dello snapshot: la stessa del foglio Guida, così il file è condiviso. */
-const SNAP = 52;
+const PAD = 9;
+const ENTER = FadeIn.duration(180).reduceMotion(ReduceMotion.Never);
 
-type Region = NonNullable<ReturnType<typeof trackRegion>>;
-type Job = { key: string; region: Region; thumb: Array<[number, number]> };
-
-// ─── Coda: una miniatura alla volta ────────────────────────────────────────
-const queue: Job[] = [];
-const waiting = new Map<string, Set<(uri: string) => void>>();
-const subs = new Set<() => void>();
-/** Fabbriche montate: lavora solo l'ultima (il foglio in primo piano). */
-const factories: number[] = [];
-let nextFactory = 1;
-let version = 0;
-const emit = () => {
-  version += 1;
-  subs.forEach((f) => f());
-};
-const subscribe = (f: () => void) => {
-  subs.add(f);
-  return () => {
-    subs.delete(f);
-  };
-};
-const getVersion = () => version;
-
-function request(job: Job, onReady: (uri: string) => void) {
-  let set = waiting.get(job.key);
-  if (!set) {
-    set = new Set();
-    waiting.set(job.key, set);
-    queue.push(job);
-    emit();
+/** I punti [lat, lng] portati nel quadrato `size`, centrati, con `PAD` di margine. */
+function fit(thumb: Array<[number, number]>, size: number): string {
+  let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+  for (const [lat, lng] of thumb) {
+    minLat = Math.min(minLat, lat);
+    maxLat = Math.max(maxLat, lat);
+    minLng = Math.min(minLng, lng);
+    maxLng = Math.max(maxLng, lng);
   }
-  set.add(onReady);
-  return () => {
-    set?.delete(onReady);
-  };
-}
-
-function finish(key: string, uri: string | null) {
-  const i = queue.findIndex((j) => j.key === key);
-  if (i >= 0) queue.splice(i, 1);
-  const set = waiting.get(key);
-  waiting.delete(key);
-  if (uri) set?.forEach((f) => f(uri));
-  emit();
-}
-
-/**
- * La mappa unica che disegna gli snapshot mancanti. Va montata UNA volta nello
- * schermo che contiene le righe (scheda allievo, «Tutte le guide»); è grande
- * quanto una miniatura, invisibile e non riceve tocchi.
- */
-export function RouteThumbFactory() {
-  useSyncExternalStore(subscribe, getVersion);
-  const [id] = useState(() => nextFactory++);
-  useEffect(() => {
-    factories.push(id);
-    emit();
-    return () => {
-      const i = factories.indexOf(id);
-      if (i >= 0) factories.splice(i, 1);
-      emit();
-    };
-  }, [id]);
-  const job = Platform.OS === 'ios' && factories[factories.length - 1] === id ? queue[0] : undefined;
-  return job ? <FactoryShot key={job.key} job={job} /> : null;
-}
-
-function FactoryShot({ job }: { job: Job }) {
-  const mapRef = useRef<MapView>(null);
-  const taken = useRef(false);
-  const coords = useMemo(() => job.thumb.map(([lat, lng]) => ({ latitude: lat, longitude: lng })), [job.thumb]);
-  // Se la mappa non parte (rete assente) la coda non deve fermarsi.
-  useEffect(() => {
-    const t = setTimeout(() => finish(job.key, null), 6000);
-    return () => clearTimeout(t);
-  }, [job.key]);
-  const shoot = () => {
-    if (taken.current) return;
-    taken.current = true;
-    // Come in `RouteThumb`: su iOS si parte da `onMapReady`, lo snapshot scarica le sue tessere.
-    setTimeout(() => {
-      mapRef.current
-        ?.takeSnapshot({ width: SNAP, height: SNAP, format: 'png', result: 'file' })
-        .then((file) => saveThumbSnapshot(job.key, file))
-        .then((uri) => finish(job.key, uri))
-        .catch(() => finish(job.key, null));
-    }, 300);
-  };
-  return (
-    <View style={s.factory} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <MapView
-        ref={mapRef}
-        onMapReady={shoot}
-        style={StyleSheet.absoluteFill}
-        region={job.region}
-        mapType="mutedStandard"
-        showsPointsOfInterest={false}
-        showsBuildings={false}
-        showsCompass={false}
-        showsScale={false}
-        scrollEnabled={false}
-        zoomEnabled={false}
-        rotateEnabled={false}
-        pitchEnabled={false}
-        userInterfaceStyle="light"
-      >
-        <RoadTrack coordinates={coords} width={2.5} />
-      </MapView>
-    </View>
-  );
+  // Un grado di longitudine è più corto di uno di latitudine: senza questa
+  // correzione il percorso uscirebbe schiacciato.
+  const kx = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
+  const w = (maxLng - minLng) * kx;
+  const h = maxLat - minLat;
+  const scale = (size - PAD * 2) / Math.max(w, h, 1e-9);
+  const ox = (size - w * scale) / 2;
+  const oy = (size - h * scale) / 2;
+  return thumb
+    .map(([lat, lng]) => `${(ox + (lng - minLng) * kx * scale).toFixed(1)},${(oy + (maxLat - lat) * scale).toFixed(1)}`)
+    .join(' ');
 }
 
 /**
- * La miniatura nella riga. Chi la usa ha già controllato con `trackRegion` che
- * il percorso c'è; senza percorso non disegna niente.
+ * La miniatura nella riga. Senza un percorso da disegnare (`trackRegion` null)
+ * non disegna niente.
  */
 export const RouteThumbStatic = React.memo(function RouteThumbStatic({
   thumb,
@@ -147,57 +55,29 @@ export const RouteThumbStatic = React.memo(function RouteThumbStatic({
   thumb: Array<[number, number]>;
   size?: number;
 }) {
-  const job = useMemo<Job | null>(() => {
-    const region = trackRegion(thumb);
-    return region ? { key: thumbKey(region, thumb, SNAP), region, thumb } : null;
-  }, [thumb]);
-  const [uri, setUri] = useState<string | null>(() => (job && Platform.OS === 'ios' ? cachedThumbUri(job.key) : null));
-  useEffect(() => {
-    if (!job || Platform.OS !== 'ios') return undefined;
-    const ready = cachedThumbUri(job.key);
-    if (ready) {
-      setUri(ready);
-      return undefined;
-    }
-    setUri(null);
-    return request(job, setUri);
-  }, [job]);
-
-  // Dissolvenza veloce quando l'immagine è pronta (mai di botto).
-  const shown = useSharedValue(0);
-  const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
-
-  if (!job) return null;
-  if (Platform.OS !== 'ios') {
-    return (
-      <View style={[s.box, { width: size, height: size, borderRadius: size / 4 }]} pointerEvents="none">
-        <RouteThumb thumb={thumb} size={size} carColor={null} />
-      </View>
-    );
-  }
+  const points = useMemo(() => (trackRegion(thumb) ? fit(thumb, size) : null), [thumb, size]);
+  if (!points) return null;
   return (
-    <View style={[s.box, { width: size, height: size, borderRadius: size / 4 }]} pointerEvents="none" testID="route-thumb-static">
-      {uri ? (
-        <Animated.View style={[StyleSheet.absoluteFill, fade]}>
-          <Image
-            source={{ uri }}
-            style={StyleSheet.absoluteFill}
-            onLoad={() => {
-              shown.value = withTiming(1, { duration: 180 });
-            }}
-          />
-        </Animated.View>
-      ) : null}
-    </View>
+    <Animated.View
+      entering={ENTER}
+      style={[s.box, { width: size, height: size, borderRadius: size / 4 }]}
+      pointerEvents="none"
+      testID="route-thumb-static"
+    >
+      <Svg width={size} height={size}>
+        {/* Bordo bianco sotto la linea, come il tracciato sulla mappa di Road. */}
+        <Polyline points={points} fill="none" stroke="#FFFFFF" strokeWidth={5.4} strokeLinecap="round" strokeLinejoin="round" />
+        <Polyline points={points} fill="none" stroke="#111111" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </Animated.View>
   );
 });
 
 const s = StyleSheet.create({
   box: {
     overflow: 'hidden',
-    backgroundColor: '#F2F2F0',
+    backgroundColor: '#EEF0EE',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(17,17,17,0.10)',
   },
-  factory: { position: 'absolute', left: 0, top: 0, width: SNAP, height: SNAP, opacity: 0 },
 });

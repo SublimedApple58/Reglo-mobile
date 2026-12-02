@@ -52,7 +52,7 @@ export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, no
  * nero, solo ciò che c'è da fare («Da pagare», «Presenza da segnare», «Esito da
  * registrare»). Una guida in pari non dice niente; l'assenza resta in rosso.
  * REG-826: le guide con un percorso Road hanno la miniatura a destra, prima
- * della freccia (`RouteThumbStatic`: un'immagine, mai una mappa per riga).
+ * della freccia (`RouteThumbStatic`: il tracciato in SVG, mai una mappa per riga).
  *
  * In `memo` (§15). La stessa riga serve la scheda (ultime 5, dentro una card)
  * e il foglio «Tutte le guide» (righe piatte, FlatList).

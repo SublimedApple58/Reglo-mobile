@@ -25,7 +25,6 @@ import { StarRating } from '../components/StarRating';
 import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
 import { FormSheet } from '../components/SheetScaffold';
-import { RouteThumbFactory } from '../components/road/RouteThumbStatic';
 import { Avatar, ClayButton, ClayList, ClayListRow, ClayPressable, ClaySection, ClaySurface, Icon3D } from '../components/clay';
 import { CLAY, CLAY_EXAM, CLAY_SHADOW } from '../theme/clay';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
@@ -1132,8 +1131,6 @@ export const StudentNotesDetailScreen = () => {
         </View>
       ) : null}
       {/* Storico: solo le ultime 5 già svolte, il resto in «Vedi tutte» */}
-      {/* REG-826: l'unica mappa (fuori vista) che disegna le miniature mancanti. */}
-      <RouteThumbFactory />
       <ClaySection title="Storico guide">
         {loading ? (
           <ClaySurface padded={false}>

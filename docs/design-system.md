@@ -2267,6 +2267,13 @@ Parte fissa sopra una lista (REG-715): `fixedTop` (es. la mappa sopra l'elenco d
 segnalazioni) resta ferma fra testata e centro, con la linea «contenuto sotto» sotto di
 lei; `listRef` dà la FlatList di `list` (es. `scrollToIndex`).
 
+Titolo piccolo a contenuto scorso (REG-826): nei fogli col titolo grande DENTRO il
+contenuto (scheda allievo: avatar e nome) la testata ha solo la X. Con `scrollTitle`
+(il testo) e `scrollTitleAfter` (i punti di scorrimento oltre i quali il titolo grande
+è passato sotto la testata, misurati con `onLayout`) nella testata compare il titolo
+piccolo centrato (17 pt, peso 600), in dissolvenza di 200 ms, e sparisce tornando su:
+come la barra nativa di iOS. Non serve ai fogli che hanno già `title`.
+
 Liste a tutta larghezza dentro il foglio (righe native con divisori): un
 contenitore con `marginHorizontal: -22` (vedi `drive/avvia.tsx`, `s.bleed`). La
 ricerca sta nel contenuto, non in una testata sticky (il wrapper sticky di RN

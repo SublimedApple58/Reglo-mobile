@@ -2,7 +2,6 @@ import React, { useCallback, useSyncExternalStore } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { FormSheet } from '../components/SheetScaffold';
-import { RouteThumbFactory } from '../components/road/RouteThumbStatic';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
 import { lessonHistoryStore } from '../stores/lessonHistoryStore';
 import { CLAY } from '../theme/clay';
@@ -49,8 +48,6 @@ export function LessonHistorySheet() {
       }}
     >
       <Text style={s.count}>{items.length === 1 ? '1 guida' : `${items.length} guide`}</Text>
-      {/* REG-826: l'unica mappa (fuori vista) che disegna le miniature mancanti. */}
-      <RouteThumbFactory />
     </FormSheet>
   );
 }
