@@ -538,16 +538,17 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
         chevron={false}
         trailing={
           !unpaid && !covered && canPay ? (
-            <Pressable
+            // REG-828: bottone secondario del design system (non un testo):
+            // si legge come comando ma resta sotto le CTA nere.
+            <ClayButton
+              title="Segna da pagare"
+              variant="secondary"
+              compact
+              loading={payBusy}
               onPress={() => void setPayment('unpaid')}
-              disabled={payBusy}
-              hitSlop={12}
-              accessibilityRole="button"
-              style={({ pressed }) => (pressed || payBusy) && { opacity: 0.6 }}
+              style={s.rowBtn}
               testID="guide-mark-unpaid"
-            >
-              <Text style={s.rowLink}>Segna da pagare</Text>
-            </Pressable>
+            />
           ) : undefined
         }
         // Chi ha segnato e quando: un tocco sulla riga apre lo storico.
@@ -970,7 +971,7 @@ const s = StyleSheet.create({
   heroTitle: { fontSize: 21, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.45 },
   heroSub: { fontSize: 14.5, color: CLAY.ink3, marginTop: 3 },
   rowTodo: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
-  rowLink: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
+  rowBtn: { paddingHorizontal: 16 },
   avg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 5, height: 22, borderRadius: 3, backgroundColor: '#E6E6E6', overflow: 'hidden', justifyContent: 'flex-end' },
