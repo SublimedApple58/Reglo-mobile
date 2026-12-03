@@ -643,7 +643,7 @@ export const createRegloApi = (baseUrl?: string) => {
         // manda `appointment_created` solo a chi lo dichiara: una build
         // vecchia lo mostrerebbe come una riga vuota e non letta.
         // REG-742: più kind separati da virgola (i params non ripetono la chiave).
-        params: { limit: String(limit), supports: 'appointment_created,student_booked' },
+        params: { limit: String(limit), supports: 'appointment_created,student_booked,lesson_edited_by_colleague' },
       }),
 
     getOverview: async () => client.request<AutoscuolaOverview>('/api/autoscuole/overview'),
@@ -707,6 +707,32 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<AutoscuolaAppointment>(`/api/autoscuole/appointments/${appointmentId}`, {
         method: 'PATCH',
         body: input,
+      }),
+    /**
+     * REG-830: il «Salva» unico del foglio guida. Presenza, nota, tipo,
+     * pagellino e pagamento in una richiesta; i campi assenti non si toccano.
+     * Guida di un collega senza `confirmOtherInstructor`: 409 con
+     * `payload.code === 'OTHER_INSTRUCTOR_CONFIRM'` (si mostra l'avviso e si rimanda).
+     */
+    saveLessonSheet: async (
+      appointmentId: string,
+      input: {
+        status?: 'checked_in' | 'no_show';
+        lessonTypes?: string[];
+        notes?: string;
+        evaluations?: Array<{ itemId: string; score: number | null; notApplicable?: boolean }>;
+        manualPaymentStatus?: 'paid' | 'unpaid';
+        confirmOtherInstructor?: boolean;
+      }
+    ) =>
+      client.request<{
+        status: string;
+        manualPaymentStatus: string | null;
+        saved: string[];
+        paymentEvent?: PaymentHistoryEvent | null;
+      }>(`/api/autoscuole/appointments/${appointmentId}`, {
+        method: 'PATCH',
+        body: { ...input, sheet: true },
       }),
     /**
      * Segna una guida pagata / da pagare (REG-450). `null` azzera lo stato.

@@ -22,6 +22,8 @@ import { MORALE_ART } from '../theme/moraleArt';
 import { Avatar, CLAY_ROW_PRESSED, ClayEmpty, ClayIconButton, ClayList, ClaySection, clayRowPadding, markClayRow } from '../components/clay';
 import { formatDay, formatTime } from '../utils/date';
 import { EXAM_TIME_TBD_SHORT } from '../utils/examTime';
+import { lessonEditedBody } from '../utils/lessonEdited';
+import { openEditedLesson } from '../utils/openEditedLesson';
 import { pathNoun } from '../utils/license';
 
 /** Rosso solo per il testo delle azioni distruttive (§0). */
@@ -48,6 +50,9 @@ const getTitle = (item: PersistedNotification): string => {
       return item.data.isGroupLesson
         ? `${item.data.studentName} si è iscritto`
         : `${item.data.studentName} ha prenotato`;
+    // REG-830: un collega ha salvato una mia guida.
+    case 'lesson_edited_by_colleague':
+      return `Guida di ${item.data.studentName} modificata`;
     case 'sick_leave_cancelled':
       return 'Guida cancellata';
     // REG-604: lo stesso kind serve guide ed esami — il payload dice quale.
@@ -144,6 +149,8 @@ const getSubtitle = (item: PersistedNotification): string => {
       return item.data.isGroupLesson
         ? `Guida di gruppo · ${whenLabel(item.data)}`
         : whenLabel(item.data);
+    case 'lesson_edited_by_colleague':
+      return lessonEditedBody(item.data);
     case 'theory_exam_countdown':
       return item.data.theoryExamAt
         ? `Esame il ${formatDay(item.data.theoryExamAt)}`
@@ -255,6 +262,8 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
     case 'weekly_absence':
       return item.data.studentName ? { userId: item.data.studentId, name: item.data.studentName } : null;
     case 'student_booked':
+      return { userId: item.data.studentId, name: item.data.studentName };
+    case 'lesson_edited_by_colleague':
       return { userId: item.data.studentId, name: item.data.studentName };
     default:
       return null;
@@ -400,6 +409,12 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       // REG-786: gli scambi hanno la loro tab.
       if (isSwapRelated(item.kind)) {
         router.navigate('/(tabs)/swaps');
+        return;
+      }
+
+      // REG-830: si apre il foglio di QUELLA guida (dalla scheda dell'allievo).
+      if (item.kind === 'lesson_edited_by_colleague') {
+        openEditedLesson(router, item.data);
         return;
       }
 

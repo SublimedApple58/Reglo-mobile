@@ -147,7 +147,9 @@ const SeeAllRow = React.memo(function SeeAllRow({ count, onPress, testID }: { co
 export const StudentNotesDetailScreen = () => {
   const router = useRouter();
   const segments = useSegments() as string[];
-  const { studentId, name } = useLocalSearchParams<{ studentId: string; name: string }>();
+  // `openLesson` (REG-830): aperta dal tocco su «Guida di … modificata», la
+  // scheda apre da sé il foglio di quella guida appena ha letto le guide.
+  const { studentId, name, openLesson } = useLocalSearchParams<{ studentId: string; name: string; openLesson?: string }>();
   // REG-638: percorsi Road delle guide dello storico (chip «Percorso»).
   const { enabled: roadEnabled } = useRoadEnabled();
   const [heroNameEnd, setHeroNameEnd] = useState(0);
@@ -442,6 +444,18 @@ export const StudentNotesDetailScreen = () => {
     },
     [loadData, router, segments, showError],
   );
+
+  // REG-830: arrivo dalla notifica → il foglio di quella guida, una volta sola.
+  const openedFromNotice = useRef(false);
+  useEffect(() => {
+    if (!openLesson || openedFromNotice.current || loading) return;
+    const appt = allAppointments.find((a) => a.id === openLesson);
+    if (!appt) return;
+    openedFromNotice.current = true;
+    // Un foglio alla volta: si aspetta che la scheda abbia finito di salire.
+    // Senza pulizia: il flag è già alzato, un ricaricamento non deve annullarlo.
+    setTimeout(() => openDetails(appt), 500);
+  }, [openLesson, loading, allAppointments, openDetails]);
 
   // Luogo di default (REG-392): aggiorna solo sulla risposta BE (niente
   // optimistic update, come da convenzione reglo-mobile).

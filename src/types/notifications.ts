@@ -103,6 +103,22 @@ export type StudentBookedData = {
   isGroupLesson?: boolean;
 };
 
+/**
+ * REG-830 — un collega ha salvato il foglio di una mia guida. Una notifica per
+ * salvataggio (`editId`); `fields` dice cosa è cambiato, `presence` serve al
+ * testo quando è cambiata solo la presenza. Il tocco apre quella guida.
+ */
+export type LessonEditedData = {
+  editId: string;
+  appointmentId: string;
+  startsAt: string;
+  studentId: string | null;
+  studentName: string;
+  actorName: string;
+  fields: string[];
+  presence?: 'checked_in' | 'no_show' | null;
+};
+
 export type AvailabilityPublishedData = {
   instructorId: string;
   instructorName: string;
@@ -155,6 +171,7 @@ export type NotificationItem =
   | { kind: 'exam_scheduled'; id: string; data: ExamScheduledData }
   | { kind: 'appointment_created'; id: string; data: AppointmentCreatedData }
   | { kind: 'student_booked'; id: string; data: StudentBookedData }
+  | { kind: 'lesson_edited_by_colleague'; id: string; data: LessonEditedData }
   | { kind: 'license_path_started'; id: string; data: LicensePathStartedData };
 
 /**

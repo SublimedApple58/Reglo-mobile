@@ -30,6 +30,7 @@ import {
   evaluationLevelDate,
 } from '../../../src/utils/evaluationSheet';
 import { regloApi } from '../../../src/services/regloApi';
+import { RegloApiError } from '../../../src/services/apiClient';
 import { cachedRoadEvaluation } from '../../../src/road/offlineLesson';
 import { roadQueue } from '../../../src/road/queue';
 import type { EvaluationItem } from '../../../src/types/regloApi';
@@ -153,15 +154,13 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // allievo): segnare effettuata sblocca la valutazione. Nel flusso home resta
   // nascosto (l'esito è nel foglio padre).
   const [esito, setEsito] = useState<'checked_in' | 'no_show' | null>(null);
-  // REG-825: presenza e pagamento scrivono subito. Qui lo stato com'è sul BE
-  // dopo l'ultima risposta (niente optimistic update): la guida del seed resta
-  // quella dell'apertura.
-  const [presenceBusy, setPresenceBusy] = useState<PresenceValue | null>(null);
-  const [payBusy, setPayBusy] = useState(false);
-  const [payLive, setPayLive] = useState<{ status: string | null; events: PaymentHistoryEvent[] } | null>(null);
+  // REG-830: niente scrive più al tocco. Presenza (`esito`), pagamento
+  // (`payPending`) e pagellino restano in attesa nel foglio e partono insieme
+  // con «Salva». La guida del seed resta quella dell'apertura.
+  const [payPending, setPayPending] = useState<'paid' | 'unpaid' | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  /** REG-828: il foglio «Pagellino» ha salvato → qui si rilegge il riepilogo. */
-  const [evalReload, setEvalReload] = useState(0);
+  /** REG-830: «Fatto» nel foglio «Pagellino»: si chiude senza la conferma d'uscita. */
+  const [leaving, setLeaving] = useState(false);
   // While the notes field is focused we collapse the sections above it so the
   // sheet shrinks enough to float fully above the keyboard on iOS (a tall
   // fitToContents form sheet can't lift far enough otherwise → notes stay
@@ -240,6 +239,24 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             })),
           ),
         );
+        // REG-830: foglio «Pagellino» aperto dal foglio «Guida»: si parte dai
+        // voti in attesa lì (non ancora scritti), non da quelli del server.
+        const draft = store.get()?.pagellinoOnly?.draft;
+        if (draft) {
+          const ids = new Set(items.map((it) => it.id));
+          const draftScores = Object.fromEntries(Object.entries(draft.scores).filter(([id]) => ids.has(id)));
+          const draftNa = Object.fromEntries(Object.entries(draft.legacyNa).filter(([id, v]) => v && ids.has(id)));
+          setScores(draftScores);
+          setLegacyNa(draftNa);
+          setEvalAdded((prev) => [...new Set([...prev, ...Object.keys(draftScores), ...Object.keys(draftNa)])]);
+          setSavedEvalKey(
+            evalKeyOf(
+              items
+                .filter((it) => draftNa[it.id] || draftScores[it.id] != null)
+                .map((it) => ({ itemId: it.id, score: draftNa[it.id] ? null : draftScores[it.id], notApplicable: !!draftNa[it.id] })),
+            ),
+          );
+        }
         setEvalLoaded(true);
       } catch {
         // Il pagellino non deve impedire di salvare tipo/voto/note: se la
@@ -249,7 +266,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     return () => {
       alive = false;
     };
-  }, [lesson?.id, fromRoad, evalReload]);
+  }, [lesson?.id, fromRoad, store]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -273,14 +290,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const evalPayload = nextEvalRows.map(({ itemId, score, notApplicable }) =>
     notApplicable ? { itemId, score: null, notApplicable: true } : { itemId, score },
   );
-  // Il BE accetta voti solo su guide effettuate: da Road sì, altrove se
-  // l'esito salvato è già «effettuata».
-  const evalAutosave =
-    !!lesson &&
-    !!data?.isDetailsEditable &&
-    evalLoaded &&
-    !saving &&
-    (fromRoad || esito === 'checked_in');
+  // REG-830: il pagellino si salva da solo SOLO da Road (a fine guida, anche
+  // senza rete). Nel foglio «Guida» resta in attesa e parte con «Salva».
+  const evalAutosave = !!lesson && !!data?.isDetailsEditable && evalLoaded && !saving && fromRoad;
   const autosave = useEvaluationAutosave({
     appointmentId: lesson?.id ?? null,
     enabled: evalAutosave,
@@ -304,7 +316,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // Durante il salvataggio (e mentre il foglio si chiude dopo un salvataggio
   // riuscito) si blocca SOLO l'input: l'aspetto resta quello modificabile, se no
   // stelline e testi passavano alla variante in sola lettura e il foglio «saltava».
-  const locked = saving;
+  const locked = saving || leaving;
   // REG-638: aperto da Reglo Road = solo pagellino, CTA nera.
   const road = data.road ?? (data.pagellinoOnly ? { subtitle: data.pagellinoOnly.subtitle, showStayChip: false } : null);
   // Ricca 7: aperto da Road di notte il foglio è scuro (fuori da Road sempre false).
@@ -331,8 +343,71 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     lessonTypeLc !== 'group_lesson' && lessonTypeLc !== 'esame' && !lesson.groupLessonId && !isMotoLesson;
 
 
+  /**
+   * REG-830: il «Salva» unico del foglio «Guida». Una richiesta sola con ciò
+   * che è cambiato. Guida di un collega: il BE risponde con la richiesta di
+   * conferma, si mostra l'avviso nativo e si rimanda con la conferma.
+   */
+  const saveSheet = async (confirmOther: boolean) => {
+    const savedOutcome = outcomeFromStatus(lesson.status);
+    const input: Parameters<typeof regloApi.saveLessonSheet>[1] = {};
+    if (showEsito && esito && esito !== savedOutcome) input.status = esito;
+    if (showTypes && typesKey(types) !== typesKey(resolveInitialLessonTypes(lesson))) input.lessonTypes = types;
+    if (notes !== (lesson.notes ?? '')) input.notes = notes;
+    if (currentEvalKey !== savedEvalKey) {
+      input.evaluations = nextEvalRows.map(({ itemId, score, notApplicable }) =>
+        notApplicable ? { itemId, score: null, notApplicable: true } : { itemId, score },
+      );
+    }
+    if (payPending && payPending !== lesson.manualPaymentStatus) input.manualPaymentStatus = payPending;
+    if (confirmOther) input.confirmOtherInstructor = true;
+    setSaving(true);
+    try {
+      const res = await regloApi.saveLessonSheet(lesson.id, input);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      if (res.saved?.includes('payment')) {
+        guide?.onPaymentWritten?.({ manualPaymentStatus: res.manualPaymentStatus, paymentEvent: res.paymentEvent ?? null });
+      }
+      if (res.saved?.includes('evaluation')) data.onEvaluationAutosaved?.();
+      void guide?.onChanged?.();
+      // `saving` resta vero fino allo smontaggio (vedi `handleSave`).
+      router.back();
+    } catch (e) {
+      setSaving(false);
+      const payload = e instanceof RegloApiError ? (e.payload as { code?: string; instructorName?: string | null; saved?: string[] } | null) : null;
+      if (!confirmOther && payload?.code === 'OTHER_INSTRUCTOR_CONFIRM') {
+        const who = payload.instructorName ?? lesson.instructor?.name ?? null;
+        Alert.alert(who ? `Guida di ${who}` : 'Guida di un collega', "Questa guida non l'hai fatta tu. Vuoi salvare lo stesso?", [
+          { text: 'Annulla', style: 'cancel' },
+          { text: 'Salva', isPreferred: true, onPress: () => void saveSheet(true) },
+        ]);
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
+      // Qualcosa è già stato scritto prima dell'errore: chi ha aperto rilegge.
+      if (payload?.saved?.length) void guide?.onChanged?.();
+      Alert.alert('Non salvato', e instanceof Error ? e.message : 'Riprova tra un attimo.');
+    }
+  };
+
   const handleSave = async () => {
     if (!editable || locked) return;
+    // REG-830: foglio «Pagellino» sopra il foglio «Guida»: «Fatto» riporta i
+    // voti lì e chiude, senza scrivere.
+    if (data.pagellinoOnly?.onDone) {
+      data.pagellinoOnly.onDone({ scores, legacyNa });
+      setLeaving(true);
+      router.back();
+      return;
+    }
+    if (guide) {
+      if (!dirty) {
+        router.back();
+        return;
+      }
+      await saveSheet(false);
+      return;
+    }
     // Il pagellino in attesa parte con questa PATCH, non col timer.
     autosave.cancelPending();
     // Già tutto salvato (in automatico): il Salva chiude e basta.
@@ -372,6 +447,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     !locked &&
     (typesKey(types) !== typesKey(resolveInitialLessonTypes(lesson)) ||
       notes !== (lesson.notes ?? '') ||
+      // REG-830: anche presenza e pagamento in attesa chiedono conferma all'uscita.
+      (showEsito && esito !== outcomeFromStatus(lesson.status)) ||
+      (payPending !== null && payPending !== lesson.manualPaymentStatus) ||
       // Il pagellino che si salva da solo non chiede conferma: chiudendo parte.
       (!evalAutosave && currentEvalKey !== savedEvalKey));
 
@@ -391,23 +469,17 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const guide = road ? null : data.guide ?? null;
   const nothingToSave = !dirty && currentEvalKey === savedEvalKey;
   const presence: PresenceValue | null = esito === 'checked_in' ? 'present' : esito === 'no_show' ? 'absent' : null;
+  const presenceBy =
+    esito === outcomeFromStatus(lesson.status) && lesson.outcomeBy?.name && lesson.outcomeAt
+      ? `${lesson.outcomeBy.name} · ${formatPaymentEventWhen(lesson.outcomeAt).day}`
+      : null;
 
-  const pickPresence = async (next: PresenceValue) => {
-    if (!editable || locked || presenceBusy || next === presence) return;
-    const status = next === 'present' ? 'checked_in' : 'no_show';
-    setPresenceBusy(next);
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    try {
-      await regloApi.updateAppointmentStatus(lesson.id, { status });
-      setEsito(status);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      await guide?.onChanged?.();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
-      Alert.alert('Presenza non salvata', e instanceof Error ? e.message : 'Riprova tra un attimo.');
-    } finally {
-      setPresenceBusy(null);
-    }
+  const pickPresence = (next: PresenceValue) => {
+    if (!editable || locked || next === presence) return;
+    setEsito(next === 'present' ? 'checked_in' : 'no_show');
+    // Il pagamento dipende dalla presenza (un'assenza non è «da pagare» allo
+    // stesso modo): quello in attesa si azzera, si riparte dallo stato salvato.
+    setPayPending(null);
   };
 
   // Pagamento: stessi predicati del registro Pagamenti (`StudentPaymentsScreen`),
@@ -416,9 +488,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const liveLesson = {
     ...lesson,
     status: esito ?? lesson.status,
-    manualPaymentStatus: payLive ? payLive.status : lesson.manualPaymentStatus,
+    manualPaymentStatus: payPending ?? lesson.manualPaymentStatus,
   };
-  const payEvents = payLive ? payLive.events : lesson.paymentHistory ?? [];
+  const payEvents = lesson.paymentHistory ?? [];
   const manualMode = isCompanyManualMode(pay?.settings ?? null);
   const covered = !!lesson.creditApplied;
   const unpaid = !!pay && isLessonUnpaid(liveLesson, manualMode);
@@ -428,25 +500,11 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const lastPay = payEvents[0] && lastEventMatchesState(payEvents[0], liveLesson) ? payEvents[0] : null;
   const lastPayWhen = lastPay ? formatPaymentEventWhen(lastPay.at) : null;
 
-  const setPayment = async (next: 'paid' | 'unpaid') => {
-    if (payBusy || locked) return;
-    setPayBusy(true);
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    try {
-      const res = await regloApi.setManualPaymentStatus(lesson.id, next);
-      setPayLive({
-        status: res.manualPaymentStatus,
-        events: res.paymentEvent ? [res.paymentEvent, ...payEvents] : payEvents,
-      });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      guide?.onPaymentWritten?.(res);
-      await guide?.onChanged?.();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => undefined);
-      Alert.alert('Non salvato', e instanceof Error ? e.message : 'Riprova tra un attimo.');
-    } finally {
-      setPayBusy(false);
-    }
+  const setPayment = (next: 'paid' | 'unpaid') => {
+    if (locked) return;
+    void Haptics.selectionAsync().catch(() => undefined);
+    // Tornare allo stato salvato = niente in attesa.
+    setPayPending(next === lesson.manualPaymentStatus ? null : next);
   };
 
   const hasPagellino = evalItems.length > 0 && (isDetailsEditable || hasSavedScores);
@@ -457,7 +515,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // calme. Il pagellino si compila in un foglio a parte (`lesson-pagellino`).
   const payTodo = showPayment && unpaid && canPay;
   const pagTodo = hasPagellino && editable && ratedCount === 0;
-  const hero: 'pay' | 'pag' | null = payTodo ? 'pay' : pagTodo ? 'pag' : null;
+  // REG-830: segnata pagata qui (in attesa di «Salva») il pagellino NON sale a
+  // protagonista: restano due righe calme, come nell'anteprima approvata.
+  const hero: 'pay' | 'pag' | null = payTodo ? 'pay' : pagTodo && payPending !== 'paid' ? 'pag' : null;
   const ratedScores = evalRows.map((item) => scores[item.id]).filter((v): v is number => v != null);
   const scaleMax = Math.max(5, ...evalRows.map((item) => item.scaleMax ?? 5));
   const average = ratedScores.length ? ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length : null;
@@ -465,27 +525,22 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   const openPagellino = () => {
     if (locked) return;
-    const refresh = () => {
-      setEvalReload((v) => v + 1);
-      data.onEvaluationAutosaved?.();
-      void guide?.onChanged?.();
-    };
     const day = formatDay(lesson.startsAt);
     lessonPagellinoStore.set({
       lesson: liveLesson,
       isDetailsEditable,
-      pagellinoOnly: { subtitle: guide?.title ?? `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTime(lesson.startsAt)}` },
-      onEvaluationAutosaved: refresh,
-      // Da qui si salva SOLO il pagellino: tipo e nota restano quelli della guida.
-      onSaveDetails: async (payload) => {
-        const ok = await onSaveDetails({
-          lessonTypes: resolveInitialLessonTypes(lesson),
-          notes: lesson.notes ?? '',
-          evaluations: payload.evaluations,
-        });
-        if (ok) refresh();
-        return ok;
+      pagellinoOnly: {
+        subtitle: guide?.title ?? `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTime(lesson.startsAt)}`,
+        // REG-830: il foglio «Pagellino» non scrive: parte dai voti in attesa
+        // qui e con «Fatto» li riporta. Li salva il «Salva» di questo foglio.
+        draft: { scores, legacyNa },
+        onDone: (next) => {
+          setScores(next.scores);
+          setLegacyNa(next.legacyNa);
+          setEvalAdded((prev) => [...new Set([...prev, ...Object.keys(next.scores), ...Object.keys(next.legacyNa)])]);
+        },
       },
+      onSaveDetails: async () => true,
     });
     router.push(studentSheetHref(studentSheetStack(segments), 'lesson-pagellino') as never);
   };
@@ -532,6 +587,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             <Text style={s.rowTodo} testID="guide-payment-state">Da pagare</Text>
           ) : covered ? (
             'A credito'
+          ) : payPending === 'paid' ? (
+            'Pagata oggi'
           ) : lastPayWhen ? (
             `Pagata il ${lastPayWhen.day}`
           ) : (
@@ -547,8 +604,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
               title="Segna da pagare"
               variant="secondary"
               compact
-              loading={payBusy}
-              onPress={() => void setPayment('unpaid')}
+              onPress={() => setPayment('unpaid')}
               style={s.rowBtn}
               testID="guide-mark-unpaid"
             />
@@ -691,13 +747,13 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       subtitle={road ? road.subtitle : guide ? guide.subtitle ?? undefined : 'Pagellino, nota e tipo di questa guida.'}
       testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
       dirty={dirty}
-      busy={saving || presenceBusy !== null || payBusy}
+      busy={saving}
       cta={
         // REG-825: senza niente da salvare la CTA resta nera ma attenuata
         // (anteprima approvata), non il grigio piatto del bottone spento.
         <DimWhen dim={!road && editable && nothingToSave && !saving}>
           <ClayButton
-            title="Salva"
+            title={data.pagellinoOnly?.onDone ? 'Fatto' : 'Salva'}
             onPress={handleSave}
             disabled={!editable}
             loading={saving}
@@ -795,7 +851,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                     <Text style={s.heroTitle} testID="guide-payment-state">Da pagare</Text>
                     <Icon3D source={VITA_ART.salvadanaio} size={66} />
                   </View>
-                  <ClayButton title="Segna come pagata" loading={payBusy} onPress={() => void setPayment('paid')} testID="guide-mark-paid" />
+                  <ClayButton title="Segna come pagata" variant="secondary" onPress={() => setPayment('paid')} testID="guide-mark-paid" />
                 </Animated.View>
               ) : hero === 'pag' ? (
                 <Animated.View
@@ -811,7 +867,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                     </View>
                     <Icon3D source={VITA_ART.stella} size={66} />
                   </View>
-                  <ClayButton title="Compila il pagellino" onPress={openPagellino} testID="guide-pagellino-open" />
+                  <ClayButton title="Compila il pagellino" variant="secondary" onPress={openPagellino} testID="guide-pagellino-open" />
                 </Animated.View>
               ) : null}
 
@@ -850,13 +906,18 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 <View style={[s.field, s.fieldFirst]}>
                   <View style={s.fieldMain}>
                     <Text style={s.fieldLabel}>Presenza</Text>
-                    {presence ? null : <Text style={[s.fieldSub, s.fieldSubStrong]}>Da segnare</Text>}
+                    {presence ? (
+                      // REG-830: chi l'ha segnata e quando, sempre (anche se è
+                      // l'istruttore della guida). Sparisce mentre la si cambia.
+                      presenceBy ? <Text style={s.fieldSub} numberOfLines={1} testID="guide-presence-by">{presenceBy}</Text> : null
+                    ) : (
+                      <Text style={[s.fieldSub, s.fieldSubStrong]}>Da segnare</Text>
+                    )}
                   </View>
                   <PresenceSwitch
                     value={presence}
-                    busy={presenceBusy}
                     disabled={!editable || locked}
-                    onPick={(next) => void pickPresence(next)}
+                    onPick={pickPresence}
                     testID="guide-presence"
                   />
                 </View>

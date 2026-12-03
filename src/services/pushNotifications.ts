@@ -12,7 +12,7 @@ const PUSH_INTENT_DATA_KEY = 'reglo_push_intent_data';
 
 let listenersBound = false;
 let androidChannelReady = false;
-const intentListeners = new Set<(intent: string, data?: Record<string, unknown>) => void>();
+const intentListeners = new Set<(intent: string, data?: Record<string, unknown>, tapped?: boolean) => void>();
 
 type PushRegistrationSkippedReason = 'web' | 'simulator' | 'permission_denied';
 
@@ -53,11 +53,11 @@ const extractIntent = (data: unknown): string | null => {
   return typeof value === 'string' ? value : null;
 };
 
-const emitIntent = (intent: string | null, data?: Record<string, unknown>) => {
+const emitIntent = (intent: string | null, data?: Record<string, unknown>, tapped = false) => {
   if (!intent) return;
   intentListeners.forEach((listener) => {
     try {
-      listener(intent, data);
+      listener(intent, data, tapped);
     } catch (error) {
       console.warn('[Push] Intent listener error', error);
     }
@@ -88,7 +88,8 @@ const ensureListeners = () => {
     if (intent) {
       savePushIntent(intent, data ?? undefined).catch(() => undefined);
     }
-    emitIntent(intent, data ?? undefined);
+    // REG-830: `tapped` = l'utente ha toccato la notifica (non è solo arrivata).
+    emitIntent(intent, data ?? undefined, true);
   });
 
   listenersBound = true;
@@ -214,7 +215,9 @@ export const consumePendingOrLaunchPushIntent = async (): Promise<{ intent: stri
   return null;
 };
 
-export const subscribePushIntent = (listener: (intent: string, data?: Record<string, unknown>) => void) => {
+export const subscribePushIntent = (
+  listener: (intent: string, data?: Record<string, unknown>, tapped?: boolean) => void,
+) => {
   ensureListeners();
   intentListeners.add(listener);
   return () => {

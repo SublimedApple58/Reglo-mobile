@@ -9,6 +9,7 @@ import { useSession } from '../context/SessionContext';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { regloApi } from '../services/regloApi';
 import { subscribePushIntent, consumePendingOrLaunchPushIntent } from '../services/pushNotifications';
+import { openEditedLesson } from '../utils/openEditedLesson';
 import { notificationEvents } from '../services/notificationEvents';
 import {
   loadInbox,
@@ -742,10 +743,66 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
     });
   }, [loadAll, studentId, isStudent]);
 
+  // REG-830: «Guida di … modificata» (un collega ha salvato una mia guida).
+  // Id stabile = quello del recupero (`…_<editId>`): push e recupero non fanno
+  // doppioni. Arrivata = solo in elenco; toccata = si apre quella guida.
+  const handleLessonEdited = useCallback(
+    (data: Record<string, unknown> | undefined, tapped: boolean) => {
+      const editId = String(data?.editId ?? '');
+      const appointmentId = String(data?.appointmentId ?? '');
+      if (!editId || !appointmentId) return;
+      const studentId = data?.studentId ? String(data.studentId) : null;
+      const studentName = String(data?.studentName ?? 'un allievo');
+      const id = `lesson_edited_by_colleague_${editId}`;
+      const persisted: PersistedNotification = {
+        kind: 'lesson_edited_by_colleague',
+        id,
+        data: {
+          editId,
+          appointmentId,
+          startsAt: String(data?.startsAt ?? ''),
+          studentId,
+          studentName,
+          actorName: String(data?.actorName ?? 'Un collega'),
+          fields: Array.isArray(data?.fields) ? (data!.fields as unknown[]).map(String) : [],
+          presence: data?.presence === 'no_show' ? 'no_show' : data?.presence === 'checked_in' ? 'checked_in' : null,
+        },
+        receivedAt: new Date().toISOString(),
+        read: tapped,
+        dismissed: false,
+      };
+      let merged = mergeFromApi(inboxRef.current, [persisted]);
+      if (tapped) merged = merged.map((n) => (n.id === id ? { ...n, read: true } : n));
+      inboxRef.current = merged;
+      setInboxItems(merged);
+      saveInbox(merged);
+      notificationEvents.emitInboxUpdated();
+      if (tapped) openEditedLesson(router, { appointmentId, studentId, studentName });
+    },
+    [router],
+  );
+
+  // App aperta dal tocco sulla notifica (era chiusa): l'intento è quello di lancio.
+  useEffect(() => {
+    if (!isInstructor) return;
+    consumePendingOrLaunchPushIntent().then((result) => {
+      if (result?.intent === 'lesson_edited_by_colleague') {
+        // Un attimo: le tab devono essere montate prima di spingere la scheda.
+        setTimeout(() => handleLessonEdited(result.data, true), 600);
+      }
+    });
+  }, [isInstructor, handleLessonEdited]);
+
   // ── Instructor push intents (weekly_absence, student_booked, sick_leave_cancelled) ──
   useEffect(() => {
     if (!isInstructor) return;
-    const unsub = subscribePushIntent((intent, data) => {
+    const unsub = subscribePushIntent((intent, data, tapped) => {
+      if (intent === 'lesson_edited_by_colleague') {
+        handleLessonEdited(data, tapped === true);
+        // Il tocco a app aperta lascia l'intento salvato per il lancio: via,
+        // se no al prossimo avvio la guida si riaprirebbe da sola.
+        if (tapped) void consumePendingOrLaunchPushIntent();
+      }
       if (intent === 'weekly_absence') {
         const notifId = `weekly_absence_${data?.studentId ?? ''}_${data?.weekStart ?? ''}_${Date.now()}`;
         const persisted: PersistedNotification = {
@@ -833,7 +890,7 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
       }
     });
     return unsub;
-  }, [isInstructor]);
+  }, [isInstructor, handleLessonEdited]);
 
   // ── Owner push intents (exam_ready_nudge) ──
   // Il titolare PURO (OWNER, non INSTRUCTOR_OWNER) non passa da isInstructor:

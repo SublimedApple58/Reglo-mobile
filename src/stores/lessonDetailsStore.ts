@@ -26,8 +26,8 @@ export type LessonDetailsData = {
   onEvaluationAutosaved?: () => void;
   /**
    * REG-825: il foglio «Guida» unico della scheda allievo. Titolo = data e ora,
-   * in cima il percorso Road, presenza e pagamento che scrivono subito, poi
-   * nota e tipo con «Salva». Senza `guide` il foglio è «Dettagli guida»
+   * in cima il percorso Road, poi presenza, pagamento, pagellino, nota e tipo:
+   * tutto resta in attesa e si scrive con un solo «Salva» (REG-830). Senza `guide` il foglio è «Dettagli guida»
    * dell'agenda (pagellino, nota, tipo).
    */
   guide?: {
@@ -50,7 +50,15 @@ export type LessonDetailsData = {
    * pagellino di Road (solo le voci, titolo «Pagellino»), ma senza la coda
    * offline di Road.
    */
-  pagellinoOnly?: { subtitle: string };
+  pagellinoOnly?: {
+    subtitle: string;
+    /**
+     * REG-830: il foglio non scrive. Parte dai voti in attesa nel foglio
+     * «Guida» (`draft`) e con «Fatto» glieli riporta: li salva il suo «Salva».
+     */
+    draft?: { scores: Record<string, number>; legacyNa: Record<string, boolean> };
+    onDone?: (next: { scores: Record<string, number>; legacyNa: Record<string, boolean> }) => void;
+  };
   /**
    * REG-638 Reglo Road: il foglio aperto da Road mostra SOLO il pagellino
    * (titolo «Pagellino», niente tipo/esito/note) con CTA nera.

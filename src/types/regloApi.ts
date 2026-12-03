@@ -470,6 +470,9 @@ export type AutoscuolaAppointment = {
    * all'allievo, mai sull'agenda. Vuoto sulle guide segnate prima di REG-637.
    */
   paymentHistory?: PaymentHistoryEvent[];
+  /** REG-830: chi ha segnato presente/assente e quando. Assenti sui backend vecchi e sulle guide segnate prima. */
+  outcomeAt?: string | null;
+  outcomeBy?: { name: string | null } | null;
   /** La guida nasce a pagamento (Stripe automatico oppure posto di guida di gruppo). */
   paymentRequired?: boolean | null;
   replacedByAppointmentId?: Uuid | null;
