@@ -138,7 +138,7 @@ export function RoadAddMarkerScreen() {
           <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="road-add-close" />
         </View>
 
-        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: insets.bottom + 12 }]}>
+        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: Math.max(insets.bottom - 14, 12) }]}>
           <Text style={s.label} numberOfLines={1}>{street ?? (onRoute ? 'Sul percorso' : 'Avvicina il mirino al percorso')}</Text>
           <Text style={s.where} testID="road-add-where">
             {onRoute && near ? `Passato qui alle ${formatHm(near.ms)}` : 'Fuori dal percorso'}

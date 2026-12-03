@@ -110,12 +110,27 @@ export default function SegnalazioneSheet() {
     ...catalog.custom.map((c) => ({ kind: `${CUSTOM_KIND_PREFIX}${c.id}`, label: c.label })),
   ];
 
+  const removeLink = (
+    <Pressable
+      onPress={onRemove}
+      disabled={busy != null}
+      style={({ pressed }) => [s.remove, pressed && { opacity: 0.6 }]}
+      accessibilityRole="button"
+      testID="road-marker-remove"
+    >
+      {busy === 'remove' ? spinner : <Text style={s.removeTx}>Elimina segnalazione</Text>}
+    </Pressable>
+  );
+
   return (
     <FormSheet
       title={mode === 'kind' ? 'Cosa è successo?' : marker.label}
       subtitle={subtitle || undefined}
       contentKey={mode}
       busy={busy != null}
+      // «Elimina» è l'ultima cosa del foglio: sta nel footer (§13.2.1), così
+      // sotto resta solo il respiro del sistema e non uno spessore in più.
+      cta={mode === 'main' ? removeLink : undefined}
       leading={
         mode === 'main' ? (
           <View style={[s.icon, night ? [n.surface, SHEET_NIGHT_SHADOW.raise] : CLAY_SHADOW.raiseSm]}>
@@ -178,15 +193,6 @@ export default function SegnalazioneSheet() {
               {signature}
             </Text>
           ) : null}
-          <Pressable
-            onPress={onRemove}
-            disabled={busy != null}
-            style={({ pressed }) => [s.remove, signature ? s.removeAfterSignature : null, pressed && { opacity: 0.6 }]}
-            accessibilityRole="button"
-            testID="road-marker-remove"
-          >
-            {busy === 'remove' ? spinner : <Text style={s.removeTx}>Elimina segnalazione</Text>}
-          </Pressable>
         </>
       ) : null}
 
@@ -280,10 +286,11 @@ const s = StyleSheet.create({
   block: { marginTop: 14 },
   sec: { fontSize: 13, fontWeight: '600', color: CLAY.ink3, marginTop: 18, marginBottom: 8, marginLeft: 4 },
   value: { fontSize: 15, color: CLAY.ink3, maxWidth: 190 },
-  remove: { alignSelf: 'center', marginTop: 18, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  // Nel footer del foglio: 44 pt di tocco, ma senza lo spessore intorno (il
+  // footer ha già 10 pt sopra, sotto c'è il respiro del sistema).
+  remove: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', marginTop: -14, marginBottom: -8 },
   removeTx: { fontSize: 16, fontWeight: '500', color: '#DC2626' },
   signature: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, textAlign: 'center', marginTop: 16 },
-  removeAfterSignature: { marginTop: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, rowGap: 16, marginHorizontal: -3 },
   tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
   sq: { width: 74, height: 74, borderRadius: 24, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },

@@ -116,7 +116,7 @@ export default function SpostaScreen() {
           <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="road-move-close" />
         </View>
 
-        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: insets.bottom + 12 }]}>
+        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: Math.max(insets.bottom - 14, 12) }]}>
           <Text style={s.label}>Nuovo punto</Text>
           <Text style={s.where}>{where}</Text>
           <ClayButton title="Metti qui" onPress={() => void place()} loading={saving} disabled={moved < 3} testID="road-move-place" />

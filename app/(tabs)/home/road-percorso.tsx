@@ -53,6 +53,9 @@ export default function RoadPercorsoSheet() {
         title={hint ? timeTitle(hint.startedAt, hint.endedAt ?? null) : 'Percorso'}
         subtitle={status === 'loading' ? <SkeletonBlock width={150} height={13} radius={6} style={s.skSub} /> : undefined}
         contentKey={status}
+        // REG-832: il posto di «Aggiungi segnalazione» c'è da subito nel footer,
+        // così il foglio non cambia altezza (né lascia una fascia) all'arrivo dei dati.
+        cta={status === 'loading' ? <SkeletonBlock height={54} radius={27} /> : undefined}
         testID="road-percorso"
       >
         {status === 'loading' ? (
@@ -70,8 +73,6 @@ export default function RoadPercorsoSheet() {
                 <SkeletonBlock width="55%" height={14} radius={6} />
               </View>
             ))}
-            {/* REG-832: il posto di «Aggiungi segnalazione», così il foglio non cresce all'arrivo. */}
-            <SkeletonBlock height={54} radius={27} style={s.add} />
           </View>
         ) : status === 'empty' ? (
           <Text style={s.state} testID="road-percorso-empty">
@@ -112,6 +113,12 @@ export default function RoadPercorsoSheet() {
       title={timeTitle(detail.startedAt, detail.endedAt ?? lesson.endsAt)}
       subtitle={sub || undefined}
       contentKey="ready"
+      // CTA nel footer del foglio (§13.2.1): sotto resta solo il respiro del sistema.
+      cta={
+        canAdd ? (
+          <ClayButton title="Aggiungi segnalazione" variant="secondary" onPress={onAdd} testID="road-percorso-add" />
+        ) : undefined
+      }
       testID="road-percorso"
     >
 
@@ -155,9 +162,7 @@ export default function RoadPercorsoSheet() {
         ) : (
           <Text style={s.more}>Nessuna segnalazione in questa guida.</Text>
         )}
-        {canAdd ? (
-          <ClayButton title="Aggiungi segnalazione" variant="secondary" onPress={onAdd} style={s.add} testID="road-percorso-add" />
-        ) : null}
+
       </View>
     </FormSheet>
   );
@@ -182,7 +187,6 @@ const s = StyleSheet.create({
     borderTopColor: 'rgba(60,60,67,0.18)',
   },
   allTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  add: { marginTop: 10 },
   skSub: { marginTop: 6 },
   skStat: { flex: 1 },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
