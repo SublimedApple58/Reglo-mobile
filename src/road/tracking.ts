@@ -5,6 +5,8 @@ import { roadQueue } from './queue';
 import { roadStore } from './roadStore';
 import { roadUploader } from './uploader';
 import { fixHistory } from './fixHistory';
+import { isAutoEndDue } from './autoEnd';
+import { notifyRoadAutoEnded } from './autoEndNotice';
 
 /**
  * REG-638 Reglo Road — tracking GPS.
@@ -48,7 +50,46 @@ if (!TaskManager.isTaskDefined(ROAD_LOCATION_TASK)) {
     // REG-696: anche a schermo spento si sa dov'era l'auto qualche secondo fa.
     for (const p of points) if (p[5] == null || p[5] <= 50) fixHistory.push(p[1], p[2], p[0]);
     roadUploader.maybeFlush();
+    // REG-836: scadenza passata → la guida si chiude da sola, anche a schermo
+    // spento (in background i timer non girano: decide il punto che arriva).
+    if (isAutoEndDue(Date.now(), roadQueue.autoEndAt)) await autoEndFromTask();
   });
+}
+
+/**
+ * REG-836: chi chiude la guida alla scadenza. Con l'app montata è
+ * `autoEndRoad` (roadActions, che si registra qui: niente import circolare).
+ * Dopo un kill il sistema può risvegliare solo questo task: allora il minimo
+ * indispensabile, GPS spento e chiusura in coda con l'ora della scadenza.
+ */
+let autoEndHandler: (() => Promise<void>) | null = null;
+export function setRoadAutoEndHandler(fn: (() => Promise<void>) | null) {
+  autoEndHandler = fn;
+}
+
+let autoEndingFromTask = false;
+async function autoEndFromTask() {
+  if (autoEndingFromTask) return;
+  autoEndingFromTask = true;
+  try {
+    if (autoEndHandler) {
+      await autoEndHandler();
+      return;
+    }
+    const sessionId = roadQueue.sessionId;
+    const due = roadQueue.autoEndAt;
+    if (!sessionId || due == null) return;
+    await stopRoadTracking();
+    await roadQueue.pushClose(sessionId, new Date(due).toISOString(), true);
+    await roadQueue.markAutoEnded(sessionId);
+    await roadQueue.detach();
+    void roadUploader.flush(true);
+    await notifyRoadAutoEnded(due, null);
+  } catch {
+    // si riprova al prossimo punto
+  } finally {
+    autoEndingFromTask = false;
+  }
 }
 
 export async function isRoadTrackingActive(): Promise<boolean> {

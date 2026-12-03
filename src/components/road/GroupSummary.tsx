@@ -17,6 +17,7 @@ import { openGroupPagellino } from '../../road/pagellino';
 import { roadFreeStarted } from '../../road/freeStartStore';
 import { ROAD_EXIT, ROAD_TEXT_IN } from '../../road/motion';
 import { dayLabel, formatKm, formatMinutes } from '../../road/format';
+import { autoClosedLine } from '../../road/autoEnd';
 import {
   groupTitle,
   hoursMinutes,
@@ -125,6 +126,13 @@ export function GroupSummary() {
           <ClayStat value={summary.markers.length} label="Segnalazioni" />
         </View>
       )}
+
+      {/* REG-836: chiusa da sola alla scadenza; in agenda resta la fine prenotata. */}
+      {autoClosedLine(summary) ? (
+        <Animated.Text entering={ROAD_TEXT_IN} exiting={ROAD_EXIT} style={[s.syncTx, night && n.ink3]} testID="road-summary-auto">
+          {autoClosedLine(summary)}
+        </Animated.Text>
+      ) : null}
 
       {provisional ? (
         <Animated.Text entering={ROAD_TEXT_IN} exiting={ROAD_EXIT} style={[s.syncTx, night && n.ink3]} testID="road-summary-offline">

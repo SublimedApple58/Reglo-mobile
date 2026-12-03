@@ -32,7 +32,7 @@ import { ROAD_MARKER_EXTENTS } from '../../src/types/regloApi';
 
 // R7: la lunghezza proposta per la «zona» (l'ultima usata) si legge una volta sola.
 void extentPref.load();
-import { endRoad, recordHotspotCheck, setRoadMarkerExtent, swapRoadMarkerPlace, tryExamRoute, undoHotspotCheck, undoRoadFree, undoRoadMarker } from '../../src/road/roadActions';
+import { endRoad, extendRoad, recordHotspotCheck, setRoadMarkerExtent, swapRoadMarkerPlace, tryExamRoute, undoHotspotCheck, undoRoadFree, undoRoadMarker } from '../../src/road/roadActions';
 import { roadFreeStarted } from '../../src/road/freeStartStore';
 import { ROAD_EXIT, ROAD_TEXT_IN } from '../../src/road/motion';
 import { PLAN_ALERT_MS, PLAN_REACHED_MS } from '../../src/road/planAlerts';
@@ -87,6 +87,7 @@ import { REROUTE_OFF_MS } from '../../src/road/reroute';
 import { liveStatus, liveStatusLine, useLiveStatus } from '../../src/road/liveStatus';
 import { deltaLabel, END_WARN_MS, estimateReturn, lessonDriveEnd, returnView, roadEta } from '../../src/road/returnEta';
 import { fixHistory } from '../../src/road/fixHistory';
+import { AUTO_END_CONFIRM_MS, endCardFrom, endCardSnooze, roadAutoEndMs } from '../../src/road/autoEnd';
 import { NIGHT, roadAlertStyle, roadMapStyle, useRoadNight } from '../../src/road/night';
 import { roadSounds, useRoadSoundMuted } from '../../src/road/sounds';
 import { HISTORY_SLOTS, historyColor, roadHistoryToggle, useRoadHistory, useRoadHistoryShown, type HistoryLine, type HistoryPt } from '../../src/road/roadHistory';
@@ -1346,6 +1347,27 @@ function RoadMapScreen() {
 
   const topStart = insets.top + 4;
   const ctlBottom = 8 + panelH + 12;
+  // «Termina guida»: dal pannello e, da REG-836, dalla card di fine orario. Stesso avviso.
+  const onTermina = () => {
+    if (ending) return;
+    const name = lessonStudentName(lesson);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+    const endMsg = group
+      ? 'La guida di gruppo viene segnata come completata per chi è presente e il GPS si spegne.'
+      : `La guida con ${name} viene segnata come completata e il GPS si spegne.`;
+    Alert.alert('Terminare la guida?', endMsg, [
+      { text: 'Annulla', style: 'cancel' },
+      {
+        text: 'Termina',
+        onPress: async () => {
+          setEnding(true);
+          const ok = await endRoad();
+          setEnding(false);
+          if (ok) router.push('/road/riepilogo');
+        },
+      },
+    ], roadAlertStyle());
+  };
   // REG-687: dove sta l'auto mentre si segue = il centro dell'area della mappa
   // senza il padding (lì cade il centro della camera). Calcolato, non misurato:
   // prima la camera si fermava 260 ms per chiederlo alla mappa.
@@ -1395,7 +1417,7 @@ function RoadMapScreen() {
         <RoadLiveCar x={carPt.x} y={carPt.y} rotation={carRot} halo={carHalo} visible={carVisible} color={lesson.carColor} moto={moto} />
       ) : null}
 
-      {exam ? <ExamTopCard top={topStart} /> : <LiveTop top={topStart} onLayoutTop={setTopH} topH={topH} onTurn={onTurn} night={night} />}
+      {exam ? <ExamTopCard top={topStart} /> : <LiveTop top={topStart} onLayoutTop={setTopH} topH={topH} onTurn={onTurn} night={night} onTermina={onTermina} />}
 
       <LiveControls
         bottom={ctlBottom}
@@ -1443,26 +1465,7 @@ function RoadMapScreen() {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
           router.push('/road/segnala');
         }}
-        onTermina={() => {
-          if (ending) return;
-          const name = lessonStudentName(lesson);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
-          const endMsg = group
-            ? 'La guida di gruppo viene segnata come completata per chi è presente e il GPS si spegne.'
-            : `La guida con ${name} viene segnata come completata e il GPS si spegne.`;
-          Alert.alert('Terminare la guida?', endMsg, [
-            { text: 'Annulla', style: 'cancel' },
-            {
-              text: 'Termina',
-              onPress: async () => {
-                setEnding(true);
-                const ok = await endRoad();
-                setEnding(false);
-                if (ok) router.push('/road/riepilogo');
-              },
-            },
-          ], roadAlertStyle());
-        }}
+        onTermina={onTermina}
         onNotes={() => void openRoadNotes(router, lesson)}
         onPagellino={() => {
           if (!group) return openRoadPagellino(router, lesson, { showStayChip: true });
@@ -1486,7 +1489,7 @@ function RoadMapScreen() {
  * soglia, visibile 8 s (vibrazione di avviso). Se si entra in Road già oltre
  * una soglia, quella non si ripete.
  */
-function useEndAlert(endsAt: string | null) {
+function useEndAlert(endsAt: string | null, endCard = false) {
   const [shown, setShown] = useState<{ key: string; title: string; sub: string } | null>(null);
   useEffect(() => {
     if (!endsAt) return;
@@ -1506,10 +1509,41 @@ function useEndAlert(endsAt: string | null) {
       );
     };
     at(end - END_WARN_MS, `warn-${end}`, 'Mancano 5 minuti', `La guida finisce alle ${hm}`);
-    at(end, `end-${end}`, 'Orario della guida finito', `Era fino alle ${hm}: quando sei in sede, «Termina guida»`);
+    // REG-836: a fine orario c'è la card che resta («Si chiude da sola alle …»);
+    // il toast di 8 secondi vale solo dove Road non si chiude da sola (server vecchio).
+    if (!endCard) at(end, `end-${end}`, 'Orario della guida finito', `Era fino alle ${hm}: quando sei in sede, «Termina guida»`);
     return () => timers.forEach(clearTimeout);
-  }, [endsAt]);
+  }, [endsAt, endCard]);
   return shown;
+}
+
+/**
+ * REG-836: la card di fine orario. Compare alla fine della guida (mai prima) e
+ * resta finché non si sceglie; dopo «Continua 15 min» torna 5 minuti prima
+ * della nuova chiusura. `null` = non è ancora il momento, o Road qui non si
+ * chiude da sola.
+ */
+function useEndCard(sessionId: string | null, endsAt: string | null, autoEndAt: number | null) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    setOn(false);
+    if (!sessionId || !endsAt || autoEndAt == null) return;
+    const from = endCardFrom({ endsAt: new Date(endsAt).getTime(), autoEndAt, snoozedFor: endCardSnooze.get(sessionId) });
+    const show = () => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      void roadSounds.play('chime');
+      setOn(true);
+    };
+    const wait = from - Date.now();
+    // Già oltre (Road riaperta dopo la fine): la card c'è subito, senza suono.
+    if (wait <= 0) {
+      setOn(true);
+      return;
+    }
+    const t = setTimeout(show, wait);
+    return () => clearTimeout(t);
+  }, [sessionId, endsAt, autoEndAt]);
+  return on ? autoEndAt : null;
 }
 
 function LiveTop({
@@ -1518,7 +1552,10 @@ function LiveTop({
   onLayoutTop,
   onTurn,
   night,
+  onTermina,
 }: {
+  /** REG-836: «Termina guida» dalla card di fine orario (lo stesso avviso del pannello). */
+  onTermina: () => void;
   night: boolean;
   top: number;
   topH: number;
@@ -1539,7 +1576,28 @@ function LiveTop({
   const hasNav = !!(nav.step || nav.stop || nav.offLine);
   const below = hasNav ? top + topH + 10 : top;
   // Ricca 07/11: con «Mantieni la durata prenotata» la fine è quella spostata dall'anticipo.
-  const endAlert = useEndAlert(session?.lesson ? lessonDriveEnd(session.lesson) : null);
+  const driveEnd = session?.lesson ? lessonDriveEnd(session.lesson) : null;
+  const autoEndAt = roadAutoEndMs(session?.lesson);
+  const endAlert = useEndAlert(driveEnd, autoEndAt != null);
+  // REG-836: card di fine orario, «Continua 15 min» e la sua conferma.
+  const endCardAt = useEndCard(session?.id ?? null, driveEnd, autoEndAt);
+  const [extending, setExtending] = useState(false);
+  const [extended, setExtended] = useState<number | null>(null);
+  useEffect(() => {
+    if (extended == null) return;
+    const t = setTimeout(() => setExtended(null), AUTO_END_CONFIRM_MS);
+    return () => clearTimeout(t);
+  }, [extended]);
+  const onExtend = useCallback(async () => {
+    if (extending) return;
+    setExtending(true);
+    const at = await extendRoad();
+    setExtending(false);
+    if (at != null) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      setExtended(at);
+    }
+  }, [extending]);
 
   // ── Punto critico (REG-681) ──
   const [decision, setDecision] = useState<{ key: string; clientId: string; outcome: RoadHotspotOutcome } | null>(null);
@@ -1616,6 +1674,8 @@ function LiveTop({
   }, [planAlertId]);
   // Con la card in alto l'avviso «tra 300 m» è un doppione: resta solo «raggiunta».
   const showPlan = planAlert && (planAlert.reached || !hasNav) && !alert;
+  // REG-836: in alto, a fine orario: la conferma di «Continua» o la card.
+  const endTop = extended != null ? 'extended' : endCardAt != null ? 'card' : null;
 
   // Il toast «Segnato: …» resta 8 secondi (forma neutra: «Velocità segnato» non accordava).
   const toastId = toast?.clientId;
@@ -1786,17 +1846,61 @@ function LiveTop({
       ) : null}
 
       {/* R4c: il percorso d'esame provato, con «Togli» (quando in alto non c'è altro). */}
-      {!toast && !alert && !showPlan && !endAlert && !(freeOpen && freeStarted) ? <ExamTryCard top={below} /> : null}
+      {!toast && !alert && !showPlan && !endAlert && !endTop && !(freeOpen && freeStarted) ? <ExamTryCard top={below} /> : null}
 
       {/* REG-801: la testata del gruppo (apre «Il gruppo»), quando in alto non c'è altro. */}
-      {session?.mode === 'group' && !hasNav && !toast && !alert && !showPlan && !endAlert ? <GroupTopCard top={below} night={night} /> : null}
+      {session?.mode === 'group' && !hasNav && !toast && !alert && !showPlan && !endAlert && !endTop ? <GroupTopCard top={below} night={night} /> : null}
 
       {/* REG-699: «mancano 5 minuti» e «orario finito», 8 s, sotto le card in alto. */}
-      {endAlert && !toast && !alert && !(freeOpen && freeStarted) ? (
+      {endAlert && !endTop && !toast && !alert && !(freeOpen && freeStarted) ? (
         <RoadToastFrame key={endAlert.key} style={[s.stack, s.toast, s.freeBanner, { top: below + (showPlan ? 104 : 0) }]}>
           <View style={{ flex: 1, minWidth: 0 }} testID="road-end-alert">
             <Text style={s.toastT1} numberOfLines={1}>{endAlert.title}</Text>
             <Text style={s.toastT2} numberOfLines={1}>{endAlert.sub}</Text>
+          </View>
+        </RoadToastFrame>
+      ) : null}
+
+      {/* REG-836: dopo «Continua 15 min», la conferma (4 s). */}
+      {endTop === 'extended' && !toast && !alert && !(freeOpen && freeStarted) ? (
+        <RoadToastFrame key={`extended-${extended}`} style={[s.stack, s.toast, s.freeBanner, { top: below + (showPlan ? 104 : 0) }]}>
+          <View style={{ flex: 1, minWidth: 0 }} testID="road-end-extended">
+            <Text style={s.toastT1} numberOfLines={1}>{`Si chiude alle ${formatHm(extended!)}`}</Text>
+            <Text style={s.toastT2} numberOfLines={1}>Te lo ricordo 5 minuti prima</Text>
+          </View>
+        </RoadToastFrame>
+      ) : null}
+
+      {/* REG-836: fine orario. Resta finché non si sceglie; senza tocco la guida si chiude da sola. */}
+      {endTop === 'card' && !toast && !alert && !(freeOpen && freeStarted) ? (
+        <RoadToastFrame
+          key={`end-card-${endCardAt}`}
+          style={[s.stack, s.card, s.endCard, night && ns.surface, CLAY_SHADOW.raise, { top: below + (showPlan ? 104 : 0) }]}
+        >
+          <View testID="road-end-card">
+            <Text style={[s.cardT1, night && ns.ink3]} numberOfLines={1}>Orario finito</Text>
+            <Text style={[s.cardT2, s.endT2, night && ns.ink]} numberOfLines={1}>{`Si chiude da sola alle ${formatHm(endCardAt!)}`}</Text>
+            <View style={s.endActs}>
+              <ClayButton
+                compact
+                variant="secondary"
+                title="Continua 15 min"
+                onPress={() => void onExtend()}
+                loading={extending}
+                style={s.endBtn}
+                night={night}
+                testID="road-end-extend"
+              />
+              <ClayButton
+                compact
+                title="Termina guida"
+                onPress={onTermina}
+                disabled={extending}
+                style={s.endBtn}
+                night={night}
+                testID="road-end-termina"
+              />
+            </View>
           </View>
         </RoadToastFrame>
       ) : null}
@@ -2534,6 +2638,11 @@ const s = StyleSheet.create({
   placeOn: { color: '#FFFFFF', fontWeight: '600', textDecorationLine: 'underline' },
   placeSep: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
   freeBanner: { paddingVertical: 8, paddingLeft: 18 },
+  // REG-836: card di fine orario (misure dell'anteprima approvata).
+  endCard: { paddingTop: 14, paddingBottom: 16 },
+  endT2: { fontVariant: ['tabular-nums'] },
+  endActs: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  endBtn: { flex: 1, alignSelf: 'auto', paddingHorizontal: 8 },
 
   pinBox: { position: 'absolute', width: PIN_W, height: PIN_BOX_H, justifyContent: 'flex-end', alignItems: 'center' },
   pinInner: { alignItems: 'center', transformOrigin: 'bottom' },

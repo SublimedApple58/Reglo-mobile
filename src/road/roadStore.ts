@@ -324,6 +324,12 @@ export const roadStore = {
     set({ session: { ...state.session, plan }, guide: null, guidePassed: 0 });
   },
 
+  /** REG-836: l'ora in cui la guida si chiude da sola (dal server: ripresa, «Continua 15 min»). */
+  setLessonAutoEnd(roadAutoEndAt: string) {
+    if (!state.session || state.session.lesson.roadAutoEndAt === roadAutoEndAt) return;
+    set({ session: { ...state.session, lesson: { ...state.session.lesson, roadAutoEndAt } } });
+  },
+
   /** REG-652: arriva (anche a pezzi) la guida della sessione attiva. */
   setGuide(guide: RoadGuide) {
     if (state.session?.id !== guide.sessionId) return;

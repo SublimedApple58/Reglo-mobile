@@ -49,10 +49,22 @@ type SessionQueue = {
   inflight: { seq: number; points: RoadPoint[] } | null;
   /** Ultima modifica: oltre `STALE_MS` la coda di una guida chiusa si butta. */
   touchedAt: number;
+  /**
+   * REG-836: quando la guida si chiude da sola (ms). Sta nel file perché il
+   * task GPS la legge anche dopo un kill, senza schermate montate.
+   */
+  autoEndAt?: number | null;
 };
 
 /** REG-714: chiusura della guida in attesa di rete. */
-export type CloseOp = { sessionId: string; endedAt: string; ownerId?: string | null; at: number };
+export type CloseOp = {
+  sessionId: string;
+  endedAt: string;
+  ownerId?: string | null;
+  at: number;
+  /** REG-836: chiusa da sola alla scadenza (non «Termina»). */
+  auto?: boolean;
+};
 
 /** REG-714: note o pagellino della guida in attesa di rete. */
 export type LessonOp = {
@@ -69,6 +81,11 @@ type QueueState = {
   markerOps: MarkerOp[];
   closes: CloseOp[];
   lessonOps: LessonOp[];
+  /**
+   * REG-836: guida chiusa da sola mentre l'app non era a schermo (task GPS
+   * dopo un kill): alla prossima apertura si mostra il suo riepilogo.
+   */
+  autoEnded?: string | null;
 };
 
 export type PointBatch = { sessionId: string; seq: number; points: RoadPoint[] };
@@ -134,6 +151,7 @@ function migrate(parsed: Record<string, unknown>): QueueState {
       markerOps,
       closes,
       lessonOps,
+      autoEnded: typeof parsed.autoEnded === 'string' ? parsed.autoEnded : null,
     };
   }
   const sessionId = typeof parsed.sessionId === 'string' ? parsed.sessionId : null;
@@ -349,10 +367,36 @@ export const roadQueue = {
     };
   },
 
-  async pushClose(sessionId: string, endedAt: string) {
+  async pushClose(sessionId: string, endedAt: string, auto = false) {
     await loadQueue();
     state.closes = state.closes.filter((c) => c.sessionId !== sessionId);
-    state.closes.push({ sessionId, endedAt, ownerId: owner, at: Date.now() });
+    // Dal task GPS dopo un kill nessuno ha ancora detto di chi è la coda: vale chi ha registrato la guida.
+    const ownerId = owner ?? find(sessionId)?.ownerId ?? null;
+    state.closes.push({ sessionId, endedAt, ownerId, at: Date.now(), ...(auto ? { auto: true } : {}) });
+    await persist();
+  },
+
+  // ─── REG-836: chiusura automatica ────────────────────────────────────────
+
+  /** Quando la guida in corso si chiude da sola (ms), o null. */
+  get autoEndAt(): number | null {
+    return find(state.current)?.autoEndAt ?? null;
+  },
+  async setAutoEnd(sessionId: string, at: number | null) {
+    await loadQueue();
+    const q = find(sessionId);
+    if (!q || (q.autoEndAt ?? null) === at) return;
+    q.autoEndAt = at;
+    await persist();
+  },
+  /** La guida chiusa da sola di cui mostrare il riepilogo alla prossima apertura. */
+  get autoEnded(): string | null {
+    return state.autoEnded ?? null;
+  },
+  async markAutoEnded(sessionId: string | null) {
+    await loadQueue();
+    if ((state.autoEnded ?? null) === sessionId) return;
+    state.autoEnded = sessionId;
     await persist();
   },
   /** «Termina» di questa guida è ancora in coda (la guida sul server è aperta). */

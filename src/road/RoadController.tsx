@@ -8,8 +8,9 @@ import { prefetchLessonPlan } from './planStore';
 import { regloApi } from '../services/regloApi';
 import { isInstructor } from '../utils/roles';
 import { roadStore, useRoadSelector } from './roadStore';
-import { isInviteDismissed, resumeRoad } from './roadActions';
+import { autoEndRoad, isInviteDismissed, resumeRoad, sessionGone, showAutoEndedSummary } from './roadActions';
 import { isRoadTrackingActive, stopRoadTracking } from './tracking';
+import { autoSummary, roadAutoEndMs } from './autoEnd';
 import { roadUploader } from './uploader';
 import { loadQueue, roadQueue } from './queue';
 import { onRoadCheckRequest, ROAD_ROUTE, roadEntryStore, roadGroupEntryStore, roadInviteOpen, roadSheetBase, roadSheetRoute } from './entryFlow';
@@ -85,13 +86,20 @@ export function RoadController() {
       // anche per il task GPS che iOS/Android ripristinano da soli dopo un
       // kill: senza sessione attiva non deve restare acceso.
       const phaseNow = roadStore.get().phase;
-      if (phaseNow === 'active' || (phaseNow === 'idle' && (await isRoadTrackingActive()))) {
+      if (phaseNow === 'active') {
+        // REG-836: chiusa da sola alla scadenza → riepilogo; altrimenti si esce.
+        await sessionGone({ quiet: true });
+        return;
+      }
+      if (phaseNow === 'idle' && (await isRoadTrackingActive())) {
         await stopRoadTracking();
         roadUploader.stop();
         await roadQueue.detach();
         roadStore.reset();
         return;
       }
+      // REG-836: guida chiusa da sola mentre l'app non era a schermo: il suo riepilogo.
+      if (phaseNow === 'idle' && (await showAutoEndedSummary())) return;
       const lesson = st.eligibleLesson;
       if (roadStore.get().phase !== 'idle' || roadInviteOpen.current) return;
       if (rootRef.current !== '(tabs)') return;
@@ -150,6 +158,29 @@ export function RoadController() {
       roadStore.reset();
     }
   }, [status, userId]);
+
+  // REG-836: a guida in corso, la chiusura automatica all'ora del server. In
+  // primo piano la fa questo timer; in background il task GPS (i timer non girano).
+  const autoEndAt = useRoadSelector((s) => (s.phase === 'active' ? roadAutoEndMs(s.session?.lesson) : null));
+  useEffect(() => {
+    if (autoEndAt == null) return;
+    const t = setTimeout(() => void autoEndRoad(), Math.max(0, autoEndAt - Date.now()) + 250);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active' && Date.now() >= autoEndAt) void autoEndRoad();
+    });
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [autoEndAt]);
+
+  // REG-836: il riepilogo di una guida chiusa da sola si apre appena Road è a schermo.
+  useEffect(() => {
+    if (phase !== 'summary' || root !== 'road' || !autoSummary.pending) return;
+    autoSummary.set(false);
+    const t = setTimeout(() => router.push('/road/riepilogo' as never), ROAD_COVER_MS + ROAD_SWITCH_MS);
+    return () => clearTimeout(t);
+  }, [phase, root, router]);
 
   // Road ridotta solo a guida in corso: chiusura, riepilogo e fine la spengono.
   useEffect(() => {

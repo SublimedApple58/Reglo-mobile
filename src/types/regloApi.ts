@@ -1848,6 +1848,12 @@ export type RoadLesson = {
    * Assente con un server vecchio: vale `endsAt`.
    */
   roadEndsAt?: string;
+  /**
+   * REG-836 — solo per la guida IN CORSO: quando Road si chiude da sola (fine
+   * prevista + 15 min, o l'ora spostata da «Continua 15 min»). Assente negli
+   * esami e con un server vecchio: niente chiusura automatica.
+   */
+  roadAutoEndAt?: string;
   /** R4 Road Exam: l'esame intero (in esame `student` è null). */
   exam?: { appointmentIds: Uuid[]; studentCount: number; place: string | null; examiners: string[] } | null;
   /** REG-801: l'uscita di gruppo (in gruppo `student` è null). */
@@ -1946,6 +1952,8 @@ export type RoadSession = {
   groupLessonId?: Uuid | null;
   /** R4: esaminatori dell'esame registrato. */
   examiners?: string[];
+  /** REG-836: chiusa da sola alla scadenza («Chiusa da sola alle …» nel riepilogo). */
+  autoClosed?: boolean;
 };
 
 /** Una tappa del giro della prossima guida (REG-647/648). */
@@ -2223,7 +2231,8 @@ export type RoadFreeStartInput = {
 export type RoadPointsResult = {
   accepted: boolean;
   duplicate?: boolean;
-  reason?: 'SESSION_CLOSED';
+  /** REG-836: `AUTO_ENDED` = la guida si è chiusa da sola alla scadenza. */
+  reason?: 'SESSION_CLOSED' | 'AUTO_ENDED';
 };
 
 export type RoadEvaluationSummary = {

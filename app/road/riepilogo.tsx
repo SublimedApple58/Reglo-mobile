@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { RoadRouteMap } from '../../src/components/road/RoadMiniMap';
+import { autoClosedLine } from '../../src/road/autoEnd';
 import { RoadMarkerList, toMarkerItem } from '../../src/components/road/RoadMarkerList';
 import { roadMarkerKey } from '../../src/components/road/RoadMiniMap';
 import { ripassoHandoff } from '../../src/road/ripasso';
@@ -233,6 +234,13 @@ function LessonSummary() {
         <ClayStat value={formatMinutes(summary.durationSec)} unit="min" label="Di guida" />
         <ClayStat value={summary.markers.length} label="Segnalazioni" />
       </View>
+
+      {/* REG-836: chiusa da sola alla scadenza; in agenda resta la fine prenotata. */}
+      {autoClosedLine(summary) ? (
+        <Animated.Text entering={ROAD_TEXT_IN} exiting={ROAD_EXIT} style={[s.syncTx, night && n.ink3]} testID="road-summary-auto">
+          {autoClosedLine(summary)}
+        </Animated.Text>
+      ) : null}
 
       {/* REG-714: chiusa senza rete, numeri del telefono finché la chiusura non arriva. */}
       {provisional ? (

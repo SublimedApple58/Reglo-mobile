@@ -188,7 +188,7 @@ async function flushCloses() {
     if (!op) return;
     let detail: RoadDetail | null = null;
     try {
-      detail = await regloApi.endRoadSession(op.sessionId, op.endedAt);
+      detail = await regloApi.endRoadSession(op.sessionId, op.endedAt, op.auto);
     } catch (err) {
       if (errorCode(err) === 'FORBIDDEN') {
         parked.add(op.sessionId);

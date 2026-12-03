@@ -1259,11 +1259,19 @@ export const createRegloApi = (baseUrl?: string) => {
         { method: 'DELETE' },
       ),
     /** REG-714: `endedAt` = l'ora del tocco su «Termina» (anche se parte dopo, dalla coda offline). */
-    endRoadSession: async (sessionId: string, endedAt?: string) =>
+    endRoadSession: async (sessionId: string, endedAt?: string, auto?: boolean) =>
       client.request<RoadDetail>(`/api/autoscuole/road/sessions/${sessionId}/end`, {
         method: 'POST',
-        body: endedAt ? { endedAt } : undefined,
+        // REG-836: `auto` = chiusa da sola alla scadenza (in agenda resta la fine prenotata).
+        body: endedAt ? { endedAt, ...(auto ? { auto: true } : {}) } : undefined,
         timeoutMs: 25_000,
+      }),
+    /** REG-836 «Continua 15 min»: `from` = la scadenza a schermo (un doppio tocco non la sposta due volte). */
+    extendRoadSession: async (sessionId: string, from: string) =>
+      client.request<{ roadAutoEndAt: string; extended: boolean }>(`/api/autoscuole/road/sessions/${sessionId}/extend`, {
+        method: 'POST',
+        body: { from },
+        timeoutMs: 15_000,
       }),
     /** Percorso di una guida (allievo: solo con il setting dell'autoscuola). */
     getRoadForAppointment: async (appointmentId: string) =>

@@ -1,4 +1,4 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, AppState, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -16,13 +16,15 @@ import type {
   RoadStudentHotspot,
   UpdateRoadMarkerInput,
 } from '../types/regloApi';
-import { roadQueue } from './queue';
+import { loadQueue, roadQueue } from './queue';
 import { extentPref } from './extentPref';
 import { roadStore, lessonStudentName } from './roadStore';
 import { roadUploader } from './uploader';
 import { forgetRoadGuide, loadRoadGuide } from './roadGuide';
-import { isRoadTrackingActive, startRoadTracking, stopRoadTracking } from './tracking';
-import { formatRange, haversineMeters, makeClientId } from './format';
+import { isRoadTrackingActive, setRoadAutoEndHandler, startRoadTracking, stopRoadTracking } from './tracking';
+import { formatHm, formatRange, haversineMeters, makeClientId } from './format';
+import { autoSummary, endCardSnooze, roadAutoEndMs } from './autoEnd';
+import { notifyRoadAutoEnded } from './autoEndNotice';
 import { fixHistory } from './fixHistory';
 import { ROAD_UNDO_SECONDS, roadFreeStarted } from './freeStartStore';
 import { roadAlertStyle } from './night';
@@ -202,6 +204,8 @@ const isYard = (session: { surface?: string } | null | undefined) => session?.su
 async function attachAndTrack(session: RoadSessionWithLesson) {
   if (roadQueue.sessionId !== session.id) fixHistory.clear();
   await roadQueue.attach(session.id, session.lastSeq ?? -1);
+  // REG-836: la scadenza sta anche nel file della coda, la legge il task GPS.
+  await roadQueue.setAutoEnd(session.id, roadAutoEndMs(session.lesson));
   roadStore.startSession(session);
   roadUploader.onSessionClosed(handleRemoteClose);
   roadUploader.start();
@@ -499,6 +503,8 @@ export async function resumeRoad(session: RoadSessionWithLesson): Promise<void> 
   const sameActive = current.session?.id === session.id && current.phase !== 'idle';
   // REG-801: in piazzale il GPS non c'è; presenze e turni si rileggono dal server.
   if (session.mode === 'group' && sameActive) void refreshGroupRoster(session.id);
+  // REG-836: l'ora della chiusura automatica è quella del server (anche in piazzale).
+  if (sameActive) await syncAutoEnd(session);
   if (isYard(session)) {
     if (!sameActive) {
       await attachAndTrack(session).catch(() => undefined);
@@ -856,6 +862,13 @@ async function closeOffline(sessionId: string, endedAt: Date) {
   const provisional = roadStore.provisionalSummary(endedAt);
   if (provisional) roadStore.showSummary(provisional, false, true);
   else roadStore.reset();
+  watchQueuedClose(sessionId);
+  roadUploader.stop();
+  roadUploader.ensureRunning();
+}
+
+/** Quando la chiusura in coda arriva al server, il riepilogo provvisorio diventa quello vero. */
+function watchQueuedClose(sessionId: string) {
   const off = roadUploader.onQueuedClose((id, detail) => {
     if (id !== sessionId) return;
     off();
@@ -868,8 +881,6 @@ async function closeOffline(sessionId: string, endedAt: Date) {
     roadStore.updateSummary(detail, late);
     if (late) watchLateSync(sessionId);
   });
-  roadUploader.stop();
-  roadUploader.ensureRunning();
 }
 
 /** Quando gli ultimi punti della guida chiusa arrivano, il riepilogo si ricarica coi km giusti. */
@@ -903,13 +914,184 @@ export async function exitRoad() {
   roadStore.reset();
 }
 
-/** La sessione è stata chiusa altrove (web, job di manutenzione). */
-function handleRemoteClose() {
+// ─── REG-836: la guida si chiude da sola ────────────────────────────────────
+
+const firstName = (session: RoadSessionWithLesson | null) =>
+  session && session.mode !== 'group' && session.lesson.student ? firstNameOf(session.lesson.student.name) : null;
+
+/** L'ora del server per la chiusura automatica, su store e file della coda. */
+async function syncAutoEnd(session: RoadSessionWithLesson) {
+  const at = roadAutoEndMs(session.lesson);
+  if (at == null || !session.lesson.roadAutoEndAt) return;
+  roadStore.setLessonAutoEnd(session.lesson.roadAutoEndAt);
+  await roadQueue.setAutoEnd(session.id, at);
+}
+
+let autoEnding = false;
+
+/**
+ * Scadenza passata: la guida si chiude da sola. GPS spento, chiusura al server
+ * con l'ora della scadenza (`auto`: in agenda resta la fine prenotata) e
+ * riepilogo «Chiusa da sola alle …». Senza rete la chiusura va in coda come
+ * «Termina» (REG-714) e il riepilogo è quello del telefono. Con l'app non a
+ * schermo parte la notifica. La chiamano il task GPS (anche in background) e
+ * il timer del `RoadController`.
+ */
+export async function autoEndRoad(): Promise<void> {
+  await loadQueue();
+  const sessionId = roadQueue.sessionId;
+  const due = roadQueue.autoEndAt;
+  if (autoEnding || !sessionId || due == null || Date.now() < due) return;
+  autoEnding = true;
+  try {
+    const endedAt = new Date(due);
+    const { session, phase } = roadStore.get();
+    const live = session?.id === sessionId && phase === 'active';
+    if (live) roadStore.setPhase('ending');
+    roadUploader.onSessionClosed(null);
+    await stopRoadTracking();
+    const net = await NetInfo.fetch().catch(() => null);
+    const online = net?.isConnected !== false && net?.isInternetReachable !== false;
+    let detail: RoadDetail | null = null;
+    let refused = false;
+    if (online) {
+      await roadUploader.flush(true);
+      try {
+        detail = await regloApi.endRoadSession(sessionId, endedAt.toISOString(), true);
+      } catch (err) {
+        refused = !isOfflineError(err);
+      }
+    }
+    if (!detail && !refused) await roadQueue.pushClose(sessionId, endedAt.toISOString(), true);
+    roadUploader.resetStreet();
+    await roadQueue.detach();
+    if (!live) {
+      // App risvegliata dal sistema senza Road a schermo: riepilogo alla prossima apertura.
+      if (!refused) await roadQueue.markAutoEnded(sessionId);
+    } else if (detail) {
+      const late = roadQueue.pendingFor(sessionId) > 0;
+      autoSummary.set(true);
+      roadStore.showSummary(detail, late);
+      if (late) watchLateSync(sessionId);
+    } else if (refused) {
+      roadStore.reset();
+    } else {
+      const provisional = roadStore.provisionalSummary(endedAt);
+      if (provisional) {
+        autoSummary.set(true);
+        roadStore.showSummary({ ...provisional, autoClosed: true }, false, true);
+        watchQueuedClose(sessionId);
+      } else roadStore.reset();
+    }
+    roadUploader.stop();
+    if (detail) void roadUploader.flush(true);
+    else roadUploader.ensureRunning();
+    if (!refused && AppState.currentState !== 'active') await notifyRoadAutoEnded(due, firstName(live ? session : null));
+  } finally {
+    autoEnding = false;
+  }
+}
+// Il task GPS non può importare questo modulo (import circolare): si registra qui.
+setRoadAutoEndHandler(autoEndRoad);
+
+/**
+ * «Continua 15 min» dalla card di fine orario. Serve la rete (decisione di
+ * Tiziano): la scadenza la tiene il server e la schermata cambia solo sulla
+ * sua risposta. Torna la nuova ora di chiusura, o null se non è cambiata.
+ */
+export async function extendRoad(): Promise<number | null> {
   const { session } = roadStore.get();
-  void stopRoadTracking();
+  const from = session?.lesson.roadAutoEndAt;
+  if (!session || !from) return null;
+  try {
+    const res = await regloApi.extendRoadSession(session.id, from);
+    const at = Date.parse(res.roadAutoEndAt);
+    if (!Number.isFinite(at)) return null;
+    roadStore.setLessonAutoEnd(res.roadAutoEndAt);
+    await roadQueue.setAutoEnd(session.id, at);
+    endCardSnooze.set(session.id, at);
+    return at;
+  } catch (err) {
+    const code = err instanceof RegloApiError ? (err.payload as { code?: string } | null)?.code : null;
+    if (code === 'SESSION_CLOSED') {
+      // Scadenza appena passata: la guida si è chiusa (o si chiude adesso).
+      if (roadQueue.sessionId === session.id) await autoEndRoad();
+      if (roadStore.get().phase === 'active') await sessionGone();
+      return null;
+    }
+    Alert.alert(
+      'Guida non prolungata',
+      isOfflineError(err)
+        ? `Serve la connessione. La guida si chiude da sola alle ${formatHm(from)}.`
+        : messageOf(err, 'Riprova tra poco.'),
+      undefined,
+      roadAlertStyle(),
+    );
+    return null;
+  }
+}
+
+/**
+ * REG-836: all'apertura dell'app, il riepilogo di una guida chiusa da sola
+ * mentre l'app non era a schermo (task GPS dopo un kill). Torna true se c'è.
+ */
+export async function showAutoEndedSummary(): Promise<boolean> {
+  await loadQueue();
+  const sessionId = roadQueue.autoEnded;
+  if (!sessionId || roadStore.get().phase !== 'idle') return false;
+  try {
+    const detail = await regloApi.getRoadSession(sessionId);
+    await roadQueue.markAutoEnded(null);
+    if (detail.status === 'active') return false; // chiusura ancora in coda: la spedisce l'uploader
+    autoSummary.set(true);
+    roadStore.showSummary(detail, false);
+    return true;
+  } catch (err) {
+    // Rifiuto vero (guida cancellata, non tua): non si riprova. Rete: alla prossima apertura.
+    if (!isOfflineError(err)) await roadQueue.markAutoEnded(null);
+    return false;
+  }
+}
+
+/**
+ * La guida in corso sul server non è più attiva (chiusa dal web, dal job, o da
+ * sola alla scadenza mentre l'app dormiva). Chiusa da sola → riepilogo;
+ * altrimenti si esce da Road con l'avviso di sempre.
+ */
+export async function sessionGone(opts: { quiet?: boolean } = {}): Promise<void> {
+  if (autoEnding) return;
+  const { session } = roadStore.get();
+  await stopRoadTracking();
   roadUploader.stop();
   roadUploader.onSessionClosed(null);
-  void roadQueue.detach();
+  await roadQueue.detach();
+  if (session && roadAutoEndMs(session.lesson) != null) {
+    try {
+      const detail = await regloApi.getRoadSession(session.id);
+      if (detail.autoClosed && roadStore.get().session?.id === session.id) {
+        autoSummary.set(true);
+        roadStore.showSummary(detail, false);
+        if (AppState.currentState !== 'active') {
+          await notifyRoadAutoEnded(detail.endedAt ? Date.parse(detail.endedAt) : Date.now(), firstName(session));
+        }
+        return;
+      }
+    } catch {
+      // dettaglio non letto: si esce con l'avviso qui sotto
+    }
+  }
+  if (roadStore.get().session?.id !== (session?.id ?? null)) return;
+  // `quiet`: scoperto riaprendo l'app (come prima: si esce da Road senza avviso).
+  if (opts.quiet) roadStore.reset();
+  else closedAlert(session);
+}
+
+/** La sessione è stata chiusa altrove (web, job di manutenzione, scadenza): lo dice l'uploader. */
+function handleRemoteClose() {
+  void sessionGone();
+}
+
+function closedAlert(session: RoadSessionWithLesson | null) {
   roadStore.reset();
   Alert.alert(
     'Guida chiusa',
