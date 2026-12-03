@@ -274,10 +274,9 @@ nell'app allievo**, in attesa del suo giro.
     per voce (`tone`), nessuna voce scelta (`value: null`), scelta che vale
     sulla risposta del BE (`deferred` + `busy`): così è fatto `PresenceSwitch`
     (Presente/Assente). Un selettore nuovo si fa con `ClaySegmented`, mai a mano;
-  - **segmentato nativo iOS** via `@expo/ui` (`PaymentsFilterSegmented` in
-    `src/components/PaymentsFilter.tsx`): sottile, a tutta larghezza, **massimo
-    3 voci** che stanno in larghezza (Pagamenti: Tutte · Da pagare · Pagate),
-    ripiego `ClaySegmented` dove SwiftUI non c'è (Android, iOS < 17).
+  - il segmentato nativo iOS «glass» (`@expo/ui`) è stato **tolto** (REG-828,
+    3/12/2026): niente `NativeSegmented` né `PaymentsFilterSegmented`, ovunque
+    `ClaySegmented`.
 - **Controlli nativi `@expo/ui` (SwiftUI)**: già nel binario dalla 2.1.0 (2.4.0
   compresa), quindi vanno in OTA. Si caricano con il ripiego di
   `src/components/SFSymbol.tsx` (`SWIFT_UI`). Nel menu contestuale un `Picker`
@@ -530,7 +529,6 @@ Fuori da `src/components/clay/`:
 | `FormSheet` / `SheetCloseButton` (`SheetScaffold.tsx`) | IL foglio (§0.6, §13.2) |
 | `SettingToggleRow` / `SettingValueRow` / `SettingCheckRow` / `SettingStepperRow` (`SettingsRows.tsx`) | righe da Impostazioni iOS (§0.7) |
 | `OptionsPickerSheet` (+ `optionsPickerStore`, rotte `select-options` / `select-options-long`) | picker condiviso con spunte nere |
-| `PaymentsFilterSegmented` (`PaymentsFilter.tsx`) | segmentato nativo iOS `@expo/ui` con ripiego clay |
 | `SFSymbol` (`SFSymbol.tsx`) | SF Symbol nativo + `SWIFT_UI` (caricamento sicuro di `@expo/ui`) |
 | `ClayAccountParts` | `ProfileSummaryCard`, `ClayTextRow` (`danger` = `CLAY_DANGER`), `AppVersionFooter` |
 | `AgendaTodayCard`, `MonthHoursCard`, `WeekStrip` | le card «vita» di Agenda, Tu, Disponibilità |
@@ -1428,7 +1426,7 @@ da Tiziano il 29/10 ed eliminata.
     alte 76 con l'oggetto 3D in una scatola 52×46, nome 17/600 + spiegazione
     14 grigia, spunta nera sul tipo scelto; il tocco applica e chiude.
 - **«La mia · Tutti» (REG-794, 26/11/2026)**: il titolare-istruttore ha il
-  segmentato nativo iOS a due voci sotto il titolo (`NativeSegmented`); «Tutti»
+  selettore a due voci sotto il titolo (`ClaySegmented`, REG-828); «Tutti»
   (e il titolare puro) è il **giorno della scuola**: una colonna per istruttore
   da 132 pt che scorre in orizzontale, ora 60 pt, colonna delle ore 44 pt e fila
   dei volti (volto 28 + «Sara B.» 13.5/600 + «9 guide» 11.5) ferme; striscia
