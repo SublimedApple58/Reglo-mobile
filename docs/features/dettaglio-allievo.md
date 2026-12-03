@@ -86,3 +86,15 @@ Nella lista «Allievo» la riga **Disponibilità** col riassunto per giorno («L
 - **Pagellino in un foglio a parte**: `lesson-pagellino` (stack home, notes, road) monta lo stesso componente con `lessonPagellinoStore` e il seme `pagellinoOnly` (solo le voci, come da Road ma senza la coda offline di Road). Si salva da solo come prima; alla chiusura il foglio «Guida» rilegge il riepilogo. Vale anche per «Dettagli guida» dell'agenda.
 - **Scheda allievo**: via la riga «Pagamenti» e il foglio Pagamenti (`StudentPaymentsScreen`, `studentPaymentsStore`, `PaymentsFilter`, rotte `student-payments`). Le guide da pagare stanno nella sezione «Da pagare» sopra lo «Storico guide» (le 5 più recenti, poi «Vedi tutte» → `lesson-history?kind=unpaid`), comprese le penali delle annullate tardi; nello storico della scheda non si ripetono. Si segna pagata solo dentro la guida: la casella sulla riga non esiste più.
 - **Selettori**: il segmentato nativo «glass» (`NativeSegmented`) è rimosso. Agenda («La mia · Tutti») e Disponibilità (modalità per un istruttore) usano `ClaySegmented`.
+
+## REG-830 — «Salva» unico, guide dei colleghi, storico della presenza (dicembre 2026)
+
+Foglio «Guida» (`app/(tabs)/home/manage-lesson-details.tsx`, aperto dalla scheda con `guide`).
+
+- **Niente scrive al tocco.** Presenza (`esito`), pagamento (`payPending`) e pagellino restano in attesa nel foglio; «Salva» manda tutto con `regloApi.saveLessonSheet` (`PATCH /api/autoscuole/appointments/:id` con `sheet: true`), solo i campi cambiati. «Salva» è l'unico bottone nero ed è spento finché non c'è niente da salvare; uscire con modifiche in attesa chiede conferma (presenza, pagamento e pagellino compresi).
+- **Card in evidenza con comando secondario.** «Segna come pagata» e «Compila il pagellino» sono `ClayButton variant="secondary"`. Segnata pagata, la card scende alla riga «Pagamento · Pagata oggi» e il pagellino NON sale a card (`payPending !== 'paid'`). Cambiare la presenza azzera il pagamento in attesa: dipende da lei.
+- **Pagellino.** Il foglio `lesson-pagellino` non scrive: parte dai voti in attesa (`pagellinoOnly.draft`) e con «Fatto» li riporta (`onDone`). Il salvataggio automatico (`useEvaluationAutosave`) resta solo per il pagellino aperto da Road.
+- **Guida di un collega.** Il BE risponde 409 con `code: 'OTHER_INSTRUCTOR_CONFIRM'` e il nome dell'istruttore: avviso nativo «Guida di <nome>» / «Questa guida non l'hai fatta tu. Vuoi salvare lo stesso?» («Annulla», «Salva»), poi si rimanda con `confirmOtherInstructor`. È il BE a decidere chi è «un collega»: titolare e titolare-istruttore non vedono l'avviso.
+- **Storico.** Sotto «Presenza» c'è sempre «Nome · data» (`lesson.outcomeBy`, `lesson.outcomeAt`); sparisce mentre la si sta cambiando. Assente sulle guide segnate prima del REG-830 o in automatico.
+- **Dalla notifica.** La scheda accetta `openLesson=<id guida>` e apre da sé il foglio di quella guida (`src/utils/openEditedLesson.ts`).
+- «Dettagli guida» dell'agenda (senza `guide`) salva ancora con `onSaveDetails`; anche lì il pagellino torna dal foglio con «Fatto».

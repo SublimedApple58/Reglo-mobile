@@ -1,5 +1,7 @@
 > **REG-828 (3/12/2026): il foglio Pagamenti dell'app istruttore non esiste più.** Le guide da pagare stanno nella sezione «Da pagare» della scheda allievo e si segnano pagate dentro il foglio «Guida» (vedi `dettaglio-allievo.md`). Le sezioni qui sotto che descrivono `StudentPaymentsScreen` sono storiche.
 
+> **REG-830 (dicembre 2026)**: nel foglio «Guida» il pagamento non scrive più al tocco. «Segna come pagata» / «Segna da pagare» restano in attesa e partono col «Salva» unico; vedi `dettaglio-allievo.md`.
+
 # Pagamenti guide (REG-450) — lato istruttore/titolare
 
 ## What it does

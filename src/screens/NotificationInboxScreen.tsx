@@ -286,6 +286,9 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, l
   const title = getTitle(item);
   const subtitle = getSubtitle(item);
   const person = personOf(item);
+  // REG-830: «Guida di … modificata» è una frase intera (chi, cosa, quale
+  // guida): tagliata non dice niente, quindi ha una riga in più.
+  const roomy = item.kind === 'lesson_edited_by_colleague';
 
   return (
     <View>
@@ -312,11 +315,11 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, l
             </View>
           ) : null}
           <View style={styles.rowMain}>
-            <Text style={[styles.rowTitle, item.read && styles.rowTitleRead]} numberOfLines={1}>
+            <Text style={[styles.rowTitle, item.read && styles.rowTitleRead]} numberOfLines={roomy ? 2 : 1}>
               {title}
             </Text>
             {subtitle ? (
-              <Text style={styles.rowSub} numberOfLines={2}>
+              <Text style={styles.rowSub} numberOfLines={roomy ? 3 : 2}>
                 {subtitle}
               </Text>
             ) : null}
