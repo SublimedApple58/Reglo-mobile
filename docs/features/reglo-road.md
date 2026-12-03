@@ -174,8 +174,9 @@ Anteprime approvate: `/tmp/hiro-anteprime/reg-638/` (mobile-1…7, allievo-1).
   col giro, è l'orario di rientro (distanza che manca sulla linea / velocità media della guida,
   15–50 km/h; 25 km/h nel primo km) con «in orario / N min oltre / N min prima»; senza giro i
   minuti alla fine («Alla fine» / «Oltre la fine»). La stima parte col lotto di punti (`eta`) per
-  «Dal vivo». A 5 minuti dalla fine e a fine orario un avviso in alto per 8 s con vibrazione
-  (`useEndAlert`), una volta per soglia.
+  «Dal vivo». A 5 minuti dalla fine un avviso in alto per 8 s con vibrazione (`useEndAlert`);
+  a fine orario, da REG-836, la card che resta (sezione «REG-836» in fondo). Il toast di 8 s
+  «Orario della guida finito» vale solo dove Road non si chiude da sola (Road Exam, server vecchio).
 - **Guida avviata in anticipo** (REG-728, segnalazione Ricca 06/11): durante la guida residuo,
   orario «Fine» e avvisi restano sulla fine PRENOTATA (la fine vera la decide la chiusura). A fine
   guida il backend porta l'inizio all'avvio reale (se in anticipo, arrotondato ai 5') e la fine
@@ -730,3 +731,45 @@ Anteprime approvate da Tiziano il 3/12 (`/tmp/hiro-anteprime/reg-832/`). A guida
 - **Notifica**: `lesson_edited_by_colleague` con `fields: ["road"]` → «<Nome> ha modificato le segnalazioni della guida di …» (`src/utils/lessonEdited.ts`); il tocco apre la guida come in REG-830.
 - Test: `tests/road/passage.test.ts` (`npm run test:road`).
 - Verificato sul simulatore contro staging (istruttore Chiara Marino, allieva Aurora Costa): aggiunta col mirino, cambio di giudizio, firma «Aggiunta da» e «Modificata da», eliminazione, avviso su una guida di Marco Bianchi. Non provati: «Sposta» da una guida finita, Android, la scheda allievo aperta da dentro Road, il tocco sulla notifica.
+
+## REG-836 — Road si chiude da sola (4/12/2026)
+
+Segnalazione Robatto: il GPS aveva registrato anche il rientro a casa. Regole decise da Tiziano
+(backend: `reglo/docs/features/reglo-road.md`, sezione REG-836): chiusura a fine prevista + 15
+minuti, «Continua 15 min», in agenda resta la fine prenotata, guide singole e di gruppo, esami
+esclusi. La scadenza la decide il server: `lesson.roadAutoEndAt` (assente = niente chiusura
+automatica).
+
+- **Avvisi** (Tiziano: «lo deve ricordare non prima di 5 minuti prima della fine»):
+  fine − 5 min «Mancano 5 minuti» (8 s, invariato, è il primo promemoria) → alla fine la **card**
+  «Orario finito · Si chiude da sola alle HH:MM» con «Continua 15 min» (secondario) e «Termina
+  guida» (nera, stesso avviso nativo del pannello). Resta finché non si sceglie. Dopo «Continua»
+  la conferma nera «Si chiude alle HH:MM · Te lo ricordo 5 minuti prima» (4 s) e la card torna 5
+  minuti prima della nuova chiusura. `useEndCard` / `LiveTop` in `app/road/index.tsx`; misure
+  dell'anteprima approvata (`s.endCard`, `s.endActs`, `ClayButton compact`).
+- **Regole pure** `src/road/autoEnd.ts` (`roadAutoEndMs`, `isAutoEndDue`, `endCardFrom`,
+  `autoClosedLine`), test in `tests/road/autoEnd.test.ts`.
+- **Chi chiude** (`autoEndRoad` in `roadActions.ts`): GPS spento, `POST /end { endedAt, auto: true }`
+  con l'ora della scadenza, riepilogo. Senza rete la chiusura va in coda (`CloseOp.auto`) e il
+  riepilogo è quello del telefono (REG-714). La chiamano:
+  - il **task GPS** (`tracking.ts`): a ogni lotto di punti confronta l'ora con `roadQueue.autoEndAt`
+    (la scadenza sta nel file della coda: vale anche in background e dopo un kill). `roadActions`
+    si registra con `setRoadAutoEndHandler` (niente import circolare); senza schermate montate il
+    task fa il minimo: GPS spento, chiusura in coda, `roadQueue.markAutoEnded`;
+  - il **timer** del `RoadController` in primo piano (e al ritorno in primo piano).
+- **Chiusa dal server prima del telefono** (`accepted: false` sul lotto, o `/road/state` senza
+  sessione): `sessionGone()` legge il dettaglio; se `autoClosed` mostra il riepilogo invece
+  dell'avviso «Guida chiusa».
+- **Riepilogo**: riga grigia «Chiusa da sola alle HH:MM. In agenda resta HH:MM–HH:MM.» sotto i
+  numeri (`riepilogo.tsx`, `GroupSummary.tsx`). Si apre da solo (`autoSummary`, `RoadController`);
+  dopo un kill, alla prossima apertura (`showAutoEndedSummary`).
+- **Notifica locale** con l'app non a schermo (`autoEndNotice.ts`): «Guida chiusa da sola alle
+  HH:MM».
+- **«Continua 15 min»** (`extendRoad`): serve la rete, la schermata cambia solo sulla risposta
+  (`POST /road/sessions/[id]/extend { from }`); senza rete Alert «Guida non prolungata».
+- **GPS davvero spento a guida chiusa**: watchdog (`liveStatus`) e ascolto della posizione della
+  schermata Road girano solo con `phase` `active`/`ending`. Prima restavano accesi sotto il
+  riepilogo e dopo 30 s il watchdog riaccendeva il tracking (valeva anche per «Termina»).
+- Non coperto: in piazzale (`YardLive`) la card non c'è; la chiusura automatica vale comunque.
+- Provato sul simulatore contro staging il 4/12/2026 (due guide vere): avviso dei 5 minuti, card,
+  «Continua», chiusura in background con notifica, chiusura in primo piano, riepilogo.

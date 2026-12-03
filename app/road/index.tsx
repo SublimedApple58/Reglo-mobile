@@ -978,16 +978,26 @@ function RoadMapScreen() {
   }, [feed]);
 
   // REG-693: stato del segnale e watchdog del tracking finché si è in guida.
+  // REG-836: SOLO a guida in corso. Prima restavano accesi anche col riepilogo
+  // aperto (stessa schermata sotto il foglio): dopo 30 s il watchdog riaccendeva
+  // il GPS di una guida già chiusa.
+  const roadPhase = useRoadSelector((st) => st.phase);
+  const driving = roadPhase === 'active' || roadPhase === 'ending';
   useEffect(() => {
-    liveStatus.start();
     roadSounds.prepare();
-    return () => liveStatus.stop();
   }, []);
+  useEffect(() => {
+    if (!driving) return;
+    liveStatus.start();
+    return () => liveStatus.stop();
+  }, [driving]);
 
   // L'ascolto della schermata: un punto al secondo, la fonte del movimento.
   // REG-698: provato a usare solo il task di tracking, ma su iOS consegna i fix
   // in ritardo e a gruppi (anche 20 s): per la mappa serve l'ascolto diretto.
   useEffect(() => {
+    // REG-836: a guida chiusa (riepilogo sopra) niente più ascolto della posizione.
+    if (!driving) return;
     let sub: Location.LocationSubscription | null = null;
     let alive = true;
     Location.watchPositionAsync(
@@ -1020,7 +1030,7 @@ function RoadMapScreen() {
       alive = false;
       sub?.remove();
     };
-  }, [feed]);
+  }, [feed, driving]);
 
   // REG-689: l'auto si aggancia alla linea del giro (anche dopo un riaggancio).
   useEffect(() => {
@@ -1580,7 +1590,9 @@ function LiveTop({
   const autoEndAt = roadAutoEndMs(session?.lesson);
   const endAlert = useEndAlert(driveEnd, autoEndAt != null);
   // REG-836: card di fine orario, «Continua 15 min» e la sua conferma.
-  const endCardAt = useEndCard(session?.id ?? null, driveEnd, autoEndAt);
+  // Solo a guida in corso: sotto il riepilogo la card non deve restare.
+  const liveNow = useRoadSelector((st) => st.phase === 'active');
+  const endCardAt = useEndCard(liveNow ? session?.id ?? null : null, driveEnd, autoEndAt);
   const [extending, setExtending] = useState(false);
   const [extended, setExtended] = useState<number | null>(null);
   useEffect(() => {
