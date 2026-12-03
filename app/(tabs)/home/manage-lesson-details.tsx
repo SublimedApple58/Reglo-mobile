@@ -896,7 +896,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                         testID={`lesson-type-${option.value}`}
                       >
                         <TypeCheckBox on={on} />
-                        <Text style={s.checkTx}>{option.label}</Text>
+                        <Text style={s.checkTx} numberOfLines={1}>{option.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -1016,14 +1016,15 @@ const s = StyleSheet.create({
   typesLabel: { fontSize: 15, color: CLAY.ink3 },
   // REG-828: misure iOS. Casella 24, testo 17, ogni voce alta 44 (tutta la
   // voce si tocca, non solo il quadratino).
-  checks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 0 },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingRight: 2 },
+  // Griglia vera a 2 colonne di pari larghezza: le caselle stanno in colonna.
+  checks: { flexDirection: 'row', flexWrap: 'wrap' },
+  check: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingRight: 8 },
   checkBox: {
     width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
     boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1.5, color: 'rgba(17,17,17,0.28)', inset: true }],
   },
   checkFill: { ...StyleSheet.absoluteFillObject, backgroundColor: CLAY.ink, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  checkTx: { fontSize: 17, color: CLAY.ink2, letterSpacing: -0.3 },
+  checkTx: { flexShrink: 1, fontSize: 17, color: CLAY.ink2, letterSpacing: -0.3 },
   pagellinoHint: { fontSize: 13, fontWeight: '500', color: CLAY.ink3 },
   levelCaption: { fontSize: 13, fontWeight: '400', color: CLAY.ink4, marginTop: 4 },
   pagellinoLead: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, lineHeight: 19, marginBottom: 14, paddingHorizontal: 2 },
