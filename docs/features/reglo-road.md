@@ -712,5 +712,5 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 ## REG-829 — «Le tue ultime guide» solo con percorso (03/12/2026)
 
 - Il filtro e l'ordine sono del backend (`recentSessions` di `GET /road/free`): solo sessioni con un percorso (stessa regola di `trackRegion`), ordinate per orario della guida in agenda, quello che la riga mostra. L'app non filtra.
-- Il promemoria «Appena finita» e la riga «Pagellino da compilare» valgono solo per guide che stanno in questa lista: una guida Road chiusa senza percorso non li ha.
+- Il promemoria «Appena finita» vale anche per una guida Road chiusa senza percorso (Tiziano 3/12): quella guida non è in lista e arriva in `toClose.session` (`appena-finita.tsx` e `toCloseId` in `drive/index.tsx` la leggono da lì, poi dalla lista per i backend vecchi). La riga «Pagellino da compilare» c'è solo se la guida è anche in lista.
 - `SessionNumbers` con `withDay` (righe della lista): giorno, ora e km sulla prima riga, segnalazioni («2 fatte bene · 3 da ripassare») sulla seconda. Su una riga sola «da ripassare» veniva tagliato.

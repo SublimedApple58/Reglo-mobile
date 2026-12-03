@@ -24,7 +24,8 @@ export default function RoadAppenaFinitaSheet() {
   const [seed] = useState(() => {
     const o = roadFreeStore.get();
     const id = o?.toClose?.sessionId;
-    return (id && o?.recentSessions?.find((r) => r.id === id)) || null;
+    // REG-829: una guida senza percorso non è fra le ultime guide, arriva dentro `toClose`.
+    return o?.toClose?.session ?? ((id && o?.recentSessions?.find((r) => r.id === id)) || null);
   });
 
   if (!seed) {

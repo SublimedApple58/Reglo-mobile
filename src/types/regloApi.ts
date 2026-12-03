@@ -2185,7 +2185,14 @@ export type RoadFreeOptions = {
   /** Briefing per allievo suggerito (chiave = id allievo). */
   briefings?: Record<string, RoadBriefing>;
   /** Ultima guida finita da poco col pagellino da compilare. */
-  toClose?: { sessionId: Uuid; appointmentId: Uuid; evalTotal: number; evalDone: number } | null;
+  toClose?: {
+    sessionId: Uuid;
+    appointmentId: Uuid;
+    evalTotal: number;
+    evalDone: number;
+    /** REG-829: la guida del promemoria (può non essere fra le ultime guide: senza percorso). Assente sui backend vecchi. */
+    session?: RoadRecentSession;
+  } | null;
   recentSessions?: RoadRecentSession[];
   /** Sede di default con coordinate: pin sulla mappa. */
   headquarters?: { name: string; lat: number; lng: number } | null;

@@ -196,7 +196,8 @@ export default function RoadTab() {
   // una volta per guida (ricordato sul telefono, R1); poi resta la riga in
   // «Le tue ultime guide».
   const toClose = options?.toClose ?? null;
-  const toCloseId = toClose ? recent?.find((r) => r.id === toClose.sessionId)?.id ?? null : null;
+  // REG-829: il promemoria vale anche per una guida senza percorso (non in lista: arriva in `toClose.session`).
+  const toCloseId = toClose ? toClose.session?.id ?? recent?.find((r) => r.id === toClose.sessionId)?.id ?? null : null;
   useFocusEffect(
     useCallback(() => {
       if (!toCloseId || inRoad) return;
