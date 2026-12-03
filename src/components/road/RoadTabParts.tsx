@@ -215,17 +215,32 @@ export function SessionNumbers({ session, withDay, style }: { session: RoadRecen
     : `${formatKm(session.distanceMeters)} km · ${formatMinutes(session.durationSec)} min`;
   // Giro «memorabile»: a parole, non con frecce colorate. «Da ripassare» è
   // quella che conta, in nero.
+  const good = session.markerGood ? `${session.markerGood} ${session.markerGood === 1 ? 'fatta bene' : 'fatte bene'}` : '';
+  const bad = session.markerBad ? <Text style={s.numsStrong}>{session.markerBad} da ripassare</Text> : null;
+  // Nelle liste (REG-829): giorno, ora e km su una riga, le segnalazioni
+  // sotto. Su una riga sola «da ripassare» veniva tagliato.
+  if (withDay) {
+    return (
+      <View style={style}>
+        <Text style={s.numsTx} numberOfLines={1}>
+          {head}
+        </Text>
+        {good || bad ? (
+          <Text style={[s.numsTx, s.numsSecond]} numberOfLines={1}>
+            {good}
+            {good && bad ? ' · ' : ''}
+            {bad}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View style={[s.nums, style]}>
       <Text style={s.numsTx} numberOfLines={1}>
         {head}
-        {session.markerGood ? ` · ${session.markerGood} ${session.markerGood === 1 ? 'fatta bene' : 'fatte bene'}` : ''}
-        {session.markerBad ? (
-          <>
-            {' · '}
-            <Text style={s.numsStrong}>{session.markerBad} da ripassare</Text>
-          </>
-        ) : null}
+        {good ? ` · ${good}` : ''}
+        {bad ? <>{' · '}{bad}</> : null}
       </Text>
     </View>
   );
@@ -235,6 +250,7 @@ const s = StyleSheet.create({
   nums: { flexDirection: 'row', alignItems: 'center' },
   numsTx: { flexShrink: 1, fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, fontVariant: ['tabular-nums'] },
   numsStrong: { color: CLAY.ink, fontWeight: '500' },
+  numsSecond: { marginTop: 2 },
   carThumb: { alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 8 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)' },

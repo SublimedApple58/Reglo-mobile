@@ -708,3 +708,9 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 ## REG-827 — Punti critici a tutto schermo: fascia grigia e foglio sotto l'orologio (3/12/2026)
 
 `drive/punti-critici` è un `fullScreenModal` ma era elencato in `TAB_FULL_PAGES` (`src/components/tabBarSpace.ts`): con la barra nativa di iOS lo stack gli riservava in fondo lo spazio della barra (83 pt), che il modale copre già da sé. Risultato: fascia vuota sotto il foglio e, dato che le altezze erano calcolate sulla finestra, foglio alto fin sotto la status bar. Tolto dall'elenco; in più `RoadHotspotsMapScreen` calcola le due altezze del foglio dall'`onLayout` del root (su Android il root resta più corto per la barra JS). Regola: in `TAB_FULL_PAGES` solo le pagine in push, mai modali a tutto schermo.
+
+## REG-829 — «Le tue ultime guide» solo con percorso (03/12/2026)
+
+- Il filtro e l'ordine sono del backend (`recentSessions` di `GET /road/free`): solo sessioni con un percorso (stessa regola di `trackRegion`), ordinate per orario della guida in agenda, quello che la riga mostra. L'app non filtra.
+- Il promemoria «Appena finita» e la riga «Pagellino da compilare» valgono solo per guide che stanno in questa lista: una guida Road chiusa senza percorso non li ha.
+- `SessionNumbers` con `withDay` (righe della lista): giorno, ora e km sulla prima riga, segnalazioni («2 fatte bene · 3 da ripassare») sulla seconda. Su una riga sola «da ripassare» veniva tagliato.
