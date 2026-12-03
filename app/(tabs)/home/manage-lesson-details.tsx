@@ -7,10 +7,12 @@ import Animated, {
   FadeInDown,
   FadeOut,
   ReduceMotion,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useSegments } from 'expo-router';
@@ -375,6 +377,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   const toggleType = (value: string) => {
     if (!editable || locked) return;
+    void Haptics.selectionAsync().catch(() => undefined);
     setTypes((prev) => {
       if (prev.includes(value)) {
         const next = prev.filter((t) => t !== value);
@@ -930,24 +933,43 @@ function DimWhen({ dim, children }: { dim: boolean; children: React.ReactNode })
 }
 
 /**
- * REG-828: la casella di «Tipo di guida». Il nero entra in dissolvenza e la
- * spunta cresce appena (180 ms, niente rimbalzo); alla prima comparsa è già
- * nello stato giusto.
+ * REG-828: la casella di «Tipo di guida». Il nero entra in dissolvenza mentre
+ * la spunta si traccia (200 ms, niente rimbalzo) e allo stesso modo esce; alla
+ * prima comparsa è già nello stato giusto.
  */
 function TypeCheckBox({ on }: { on: boolean }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    p.value = withTiming(on ? 1 : 0, { duration: 180, easing: Easing.out(Easing.cubic) });
+    p.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic) });
   }, [on, p]);
-  const fill = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.85 + 0.15 * p.value }] }));
+  const fill = useAnimatedStyle(() => ({ opacity: p.value }));
+  // Il segno si traccia (e si ritira) insieme al nero: trattino lungo quanto il
+  // segno, che scorre via.
+  const stroke = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LEN * (1 - p.value) }));
   return (
     <View style={s.checkBox}>
       <Animated.View style={[s.checkFill, fill]}>
-        <Ionicons name="checkmark" size={17} color="#FFFFFF" />
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <AnimatedPath
+            d={CHECK_PATH}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth={2.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray={[CHECK_LEN, CHECK_LEN]}
+            animatedProps={stroke}
+          />
+        </Svg>
       </Animated.View>
     </View>
   );
 }
+
+/** Spunta cicciotta e arrotondata nel riquadro da 24: lunghezza del tratto ≈ 17,4. */
+const CHECK_PATH = 'M6.6 12.6 L10.4 16.3 L17.6 8.2';
+const CHECK_LEN = 17.4;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** Spazio sotto l'ultima card per l'ombra `raise` (scende ~24 pt). */
 const SHADOW_ROOM = 28;
