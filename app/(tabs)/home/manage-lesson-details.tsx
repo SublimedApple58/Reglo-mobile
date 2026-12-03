@@ -879,7 +879,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             </View>
 
             {showTypes ? (
-              <View style={[s.field, s.fieldCol, s.fieldFirst, s.typesField]} testID="guide-types">
+              <View style={[s.field, s.fieldCol, s.fieldFirst, s.typesField, s.typesCol]} testID="guide-types">
                 <Text style={s.typesLabel}>Tipo di guida</Text>
                 <View style={s.checks}>
                   {LESSON_TYPE_OPTIONS.map((option) => {
@@ -889,20 +889,13 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                         key={option.value}
                         onPress={() => toggleType(option.value)}
                         disabled={!editable}
-                        hitSlop={8}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on, disabled: !editable }}
                         accessibilityLabel={option.label}
                         style={({ pressed }) => [s.check, pressed && { opacity: 0.6 }]}
                         testID={`lesson-type-${option.value}`}
                       >
-                        <View style={[s.checkBox, on && s.checkBoxOn]}>
-                          {on ? (
-                            <Animated.View entering={FadeIn.duration(150).reduceMotion(ReduceMotion.Never)}>
-                              <Ionicons name="checkmark" size={13} color="#FFFFFF" />
-                            </Animated.View>
-                          ) : null}
-                        </View>
+                        <TypeCheckBox on={on} />
                         <Text style={s.checkTx}>{option.label}</Text>
                       </Pressable>
                     );
@@ -933,6 +926,26 @@ function DimWhen({ dim, children }: { dim: boolean; children: React.ReactNode })
     <Animated.View style={style} pointerEvents={dim ? 'none' : 'auto'} accessibilityState={{ disabled: dim }}>
       {children}
     </Animated.View>
+  );
+}
+
+/**
+ * REG-828: la casella di «Tipo di guida». Il nero entra in dissolvenza e la
+ * spunta cresce appena (180 ms, niente rimbalzo); alla prima comparsa è già
+ * nello stato giusto.
+ */
+function TypeCheckBox({ on }: { on: boolean }) {
+  const p = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    p.value = withTiming(on ? 1 : 0, { duration: 180, easing: Easing.out(Easing.cubic) });
+  }, [on, p]);
+  const fill = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.85 + 0.15 * p.value }] }));
+  return (
+    <View style={s.checkBox}>
+      <Animated.View style={[s.checkFill, fill]}>
+        <Ionicons name="checkmark" size={17} color="#FFFFFF" />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -987,6 +1000,7 @@ const s = StyleSheet.create({
   fieldFirst: { borderTopWidth: 0 },
   fieldTop: { alignItems: 'flex-start' },
   fieldCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
+  typesCol: { gap: 4 },
   fieldMain: { flex: 1, minWidth: 0 },
   fieldLabel: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25 },
   fieldSub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 2 },
@@ -999,15 +1013,17 @@ const s = StyleSheet.create({
   history: { paddingHorizontal: 18, paddingBottom: 10 },
   historyRow: { paddingVertical: 7 },
   historyTitle: { fontSize: 14.5, fontWeight: '500', color: CLAY.ink },
-  typesLabel: { fontSize: 13.5, color: CLAY.ink3 },
-  checks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 12 },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  typesLabel: { fontSize: 15, color: CLAY.ink3 },
+  // REG-828: misure iOS. Casella 24, testo 17, ogni voce alta 44 (tutta la
+  // voce si tocca, non solo il quadratino).
+  checks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 0 },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingRight: 2 },
   checkBox: {
-    width: 18, height: 18, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+    width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
     boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1.5, color: 'rgba(17,17,17,0.28)', inset: true }],
   },
-  checkBoxOn: { backgroundColor: CLAY.ink, boxShadow: [] },
-  checkTx: { fontSize: 14.5, color: CLAY.ink2 },
+  checkFill: { ...StyleSheet.absoluteFillObject, backgroundColor: CLAY.ink, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  checkTx: { fontSize: 17, color: CLAY.ink2, letterSpacing: -0.3 },
   pagellinoHint: { fontSize: 13, fontWeight: '500', color: CLAY.ink3 },
   levelCaption: { fontSize: 13, fontWeight: '400', color: CLAY.ink4, marginTop: 4 },
   pagellinoLead: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, lineHeight: 19, marginBottom: 14, paddingHorizontal: 2 },
