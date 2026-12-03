@@ -3,8 +3,12 @@ import { regloApi } from '../services/regloApi';
 import type { RoadDetail } from '../types/regloApi';
 import { roadRouteMapStore, type RoadPercorsoPending } from './routeMapStore';
 import { studentSheetHref, type StudentSheetStack } from '../utils/studentSheetRoute';
+import { percorsoOpen } from './percorsoEdit';
 
-/** Percorsi già aperti: riaprirli è immediato (una guida finita non cambia). */
+/**
+ * Percorsi già aperti: riaprirli è immediato. REG-832: una guida finita ora
+ * può cambiare (segnalazioni corrette dopo): ogni rilettura aggiorna la copia.
+ */
 const cache = new Map<string, RoadDetail>();
 const CACHE_MAX = 20;
 
@@ -13,6 +17,8 @@ function remember(id: string, detail: RoadDetail) {
   cache.set(id, detail);
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
 }
+
+percorsoOpen.onRefresh((appointmentId, detail) => remember(appointmentId, detail));
 
 async function load(appointmentId: string, hint: RoadPercorsoPending['hint']) {
   roadRouteMapStore.setPending({ appointmentId, status: 'loading', hint });
@@ -48,7 +54,9 @@ export function openRoadPercorso(
   preloaded?: RoadDetail | null,
   hint?: RoadPercorsoPending['hint'],
 ): void {
-  const ready = preloaded ?? cache.get(appointmentId) ?? null;
+  percorsoOpen.set(appointmentId);
+  // La copia in cache è la più nuova (si aggiorna a ogni modifica): vince sul preloaded.
+  const ready = cache.get(appointmentId) ?? preloaded ?? null;
   if (ready) {
     remember(appointmentId, ready);
     roadRouteMapStore.set(ready);
@@ -61,5 +69,8 @@ export function openRoadPercorso(
 /** «Riprova» dal foglio in errore. */
 export function retryRoadPercorso() {
   const cur = roadRouteMapStore.pending();
-  if (cur) void load(cur.appointmentId, cur.hint);
+  if (cur) {
+    percorsoOpen.set(cur.appointmentId);
+    void load(cur.appointmentId, cur.hint);
+  }
 }

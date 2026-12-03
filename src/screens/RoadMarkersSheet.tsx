@@ -1,5 +1,6 @@
-import React, { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
+import { useSegments } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { FormSheet } from '../components/SheetScaffold';
@@ -10,6 +11,8 @@ import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../theme/night';
 import { lessonStudentName, useRoadSelector } from '../road/roadStore';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { openRoadMarkerSheet } from '../road/markerEdit';
+import { guardPercorsoEdit } from '../road/percorsoEdit';
+import { studentSheetStack } from '../utils/studentSheetRoute';
 import { dayLabel } from '../road/format';
 import type { RoadMarker, RoadStop } from '../types/regloApi';
 
@@ -22,7 +25,8 @@ const ROW_H = 58;
  * alla sua riga; tocco sulla mappa vuota = di nuovo tutto il percorso.
  * - `summary` (riepilogo a fine guida): dati vivi dello store Road, «⋯»
  *   corregge (cambia segno, elimina; anche senza rete, REG-714).
- * - `percorso` (storico, dettaglio guida): dati del foglio «Percorso», sola lettura.
+ * - `percorso` (storico, dettaglio guida): dati del foglio «Percorso». REG-832:
+ *   a guida finita «⋯» corregge anche qui (`detail.edit.allowed`).
  */
 export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' }) {
   // Ricca 7: aperto da Road di notte (fuori da Road sempre false).
@@ -30,7 +34,12 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
   const summary = useRoadSelector((s) => s.summary);
   const live = useSyncExternalStore(roadRouteMapStore.subscribe, roadRouteMapStore.get);
   // Il percorso resta fermo finché il foglio è aperto (come il foglio «Percorso»).
-  const [percorso] = useState(() => live);
+  const [percorso, setPercorso] = useState(() => live);
+  // REG-832: la stessa guida riletta dopo una modifica.
+  useEffect(() => {
+    if (live && percorso && live !== percorso && live.id === percorso.id) setPercorso(live);
+  }, [live, percorso]);
+  const stack = studentSheetStack(useSegments() as string[]);
 
   const data: {
     sessionId: string;
@@ -84,13 +93,18 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
   const onMap = useCallback(() => setSelectedId(null), []);
 
   const sessionId = data?.sessionId;
-  const correctable = source === 'summary';
+  const correctable = source === 'summary' || percorso?.edit?.allowed === true;
   const onMore = useCallback(
     (key: string) => {
       const m = (markers ?? []).find((x) => roadMarkerKey(x) === key);
-      if (m && sessionId) openRoadMarkerSheet({ sessionId, clientId: m.clientId, live: false });
+      if (!m || !sessionId) return;
+      if (source === 'summary') return openRoadMarkerSheet({ sessionId, clientId: m.clientId, live: false });
+      if (!percorso) return;
+      guardPercorsoEdit(percorso, () =>
+        openRoadMarkerSheet({ sessionId, clientId: m.clientId, live: false, percorso: { stack } }),
+      );
     },
-    [markers, sessionId],
+    [markers, sessionId, source, percorso, stack],
   );
 
   const renderItem = useCallback(

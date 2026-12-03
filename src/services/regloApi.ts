@@ -1252,9 +1252,10 @@ export const createRegloApi = (baseUrl?: string) => {
         `/api/autoscuole/road/sessions/${sessionId}/markers/${encodeURIComponent(markerIdOrClientId)}`,
         { method: 'PATCH', body: input },
       ),
-    removeRoadMarker: async (sessionId: string, markerIdOrClientId: string) =>
+    /** REG-832: `confirmOther` = conferma dell'avviso «Guida di <nome>». */
+    removeRoadMarker: async (sessionId: string, markerIdOrClientId: string, confirmOther = false) =>
       client.request<{ removed: boolean }>(
-        `/api/autoscuole/road/sessions/${sessionId}/markers/${encodeURIComponent(markerIdOrClientId)}`,
+        `/api/autoscuole/road/sessions/${sessionId}/markers/${encodeURIComponent(markerIdOrClientId)}${confirmOther ? '?confirmOtherInstructor=1' : ''}`,
         { method: 'DELETE' },
       ),
     /** REG-714: `endedAt` = l'ora del tocco su «Termina» (anche se parte dopo, dalla coda offline). */

@@ -92,6 +92,26 @@ export function anchorAlong(
   return along != null && off <= ANCHOR_MAX_M ? along : null;
 }
 
+/**
+ * REG-832: dove e quando l'auto è passata più vicino a questo punto (per la
+ * segnalazione aggiunta a guida finita). `ms` = ora interpolata sul segmento,
+ * `off` = distanza dal percorso in metri. Su una strada fatta due volte vale
+ * il primo passaggio. Gemella di `passageTimeMs` del server.
+ */
+export function passageNear(path: readonly PathPoint[], lat: number, lng: number): { ms: number; off: number } | null {
+  if (path.length < 2 || !path.every((p) => typeof p[2] === 'number')) return null;
+  let best: { ms: number; off: number } | null = null;
+  for (let i = 0; i < path.length - 1; i++) {
+    const p = project(path, i, lat, lng);
+    if (!best || p.off < best.off - 0.5) {
+      const a = path[i][2] as number;
+      const b = path[i + 1][2] as number;
+      best = { ms: Math.round(a + p.t * (b - a)), off: p.off };
+    }
+  }
+  return best;
+}
+
 function pointAt(path: readonly PathPoint[], cum: number[], d: number): [number, number] {
   const total = cum[cum.length - 1];
   const x = Math.max(0, Math.min(total, d));

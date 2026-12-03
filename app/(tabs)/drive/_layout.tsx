@@ -39,6 +39,11 @@ export default function DriveLayout() {
       {/* «Ultime guide»: percorso della guida e mappa a tutto schermo, come in home. */}
       <Stack.Screen name="road-percorso" options={FORM_SHEET} />
       <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
+      {/* REG-832: a guida finita le segnalazioni si correggono e si aggiungono dal «Percorso». */}
+      <Stack.Screen name="road-segnalazione" options={FORM_SHEET} />
+      <Stack.Screen name="road-sposta" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />
       {/* REG-646: punti critici dell'autoscuola (schermata intera) e dettaglio di un punto. */}
       <Stack.Screen name="punti-critici" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="punto-critico" options={FORM_SHEET} />

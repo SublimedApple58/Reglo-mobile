@@ -28,6 +28,8 @@ const when = (iso: string) => {
 export function lessonEditedBody(data: LessonEditedData): string {
   const fields = FIELD_ORDER.filter((f) => data.fields.includes(f));
   const at = when(data.startsAt);
+  // REG-832: segnalazioni Road corrette a guida finita (campo `road`).
+  if (data.fields.includes('road')) return `${data.actorName} ha modificato le segnalazioni della guida di ${at}.`;
   if (fields.length === 1) {
     if (fields[0] === 'presence' && data.presence) {
       const first = data.studentName.trim().split(/\s+/)[0] || data.studentName;

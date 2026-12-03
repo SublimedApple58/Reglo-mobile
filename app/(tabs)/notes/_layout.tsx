@@ -45,6 +45,11 @@ export default function NotesLayout() {
       {/* REG-638: percorso Road di una guida dallo storico allievo. */}
       <Stack.Screen name="road-percorso" options={FORM_SHEET} />
       <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
+      {/* REG-832: a guida finita le segnalazioni si correggono e si aggiungono dal «Percorso». */}
+      <Stack.Screen name="road-segnalazione" options={FORM_SHEET} />
+      <Stack.Screen name="road-sposta" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+      <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />
       {/* REG-663: «Road di <allievo>» dal dettaglio allievo. */}
       <Stack.Screen name="road-allievo" options={FORM_SHEET} />
       <Stack.Screen name="road-map" options={{ presentation: 'fullScreenModal', headerShown: false }} />

@@ -69,6 +69,9 @@ export default function RoadLayout() {
         <Stack.Screen name="road-allievo" options={FORM_SHEET} />
         <Stack.Screen name="road-percorso" options={FORM_SHEET} />
         <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
+        {/* REG-832: aggiungere una segnalazione a una guida finita (mirino + tipo). */}
+        <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />
         <Stack.Screen name="road-map" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
     </SheetNightContext.Provider>

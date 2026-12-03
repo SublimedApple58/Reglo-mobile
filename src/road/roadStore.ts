@@ -71,6 +71,8 @@ export type RoadLocalMarker = {
   placed?: 'retro' | 'here';
   /** REG-801: nei gruppi, l'allievo della segnalazione. */
   studentId?: string | null;
+  /** REG-832: firma di chi l'ha modificata o aggiunta a guida finita (dal server). */
+  edited?: { by: string | null; at: string; added: boolean } | null;
 };
 
 export type RoadSentiment = 'good' | 'bad';

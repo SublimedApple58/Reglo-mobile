@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { Alert } from 'react-native';
 import { router } from 'expo-router';
 
 import type { UpdateRoadMarkerInput } from '../types/regloApi';
 import { correctRoadMarker, refreshRoadSummary } from './roadActions';
 import { roadStore, useRoadSelector, type RoadLocalMarker } from './roadStore';
+import { regloApi } from '../services/regloApi';
+import { roadRouteMapStore } from './routeMapStore';
+import { PercorsoEditCancelled, percorsoWrite, refreshRoadPercorso } from './percorsoEdit';
+import { studentSheetHref, type StudentSheetStack } from '../utils/studentSheetRoute';
 
 /**
  * Road novembre R3 — modifica di una segnalazione (tipo, giudizio, nota,
@@ -16,7 +21,23 @@ import { roadStore, useRoadSelector, type RoadLocalMarker } from './roadStore';
  * modifica è entrata nella coda offline (che il server applicherà).
  */
 
-export type MarkerEditTarget = { sessionId: string; clientId: string; live: boolean };
+export type MarkerEditTarget = {
+  sessionId: string;
+  clientId: string;
+  live: boolean;
+  /**
+   * REG-832: la segnalazione è del foglio «Percorso» di una guida finita
+   * (dettaglio allievo, dettaglio guida, tab Road): si scrive direttamente sul
+   * server e poi si rilegge il percorso. `stack` = dove aprire i fogli.
+   */
+  percorso?: { stack: StudentSheetStack };
+};
+
+/** REG-832: la rotta di «Segnalazione» / «Sposta» nello stack da cui si arriva. */
+export function markerEditHref(t: MarkerEditTarget | null, name: 'segnalazione' | 'sposta'): string {
+  const stack = t?.percorso?.stack;
+  return stack && stack !== 'road' ? studentSheetHref(stack, `road-${name}`) : `/road/${name}`;
+}
 
 let target: MarkerEditTarget | null = null;
 const listeners = new Set<() => void>();
@@ -37,18 +58,22 @@ export function useMarkerEditTarget() {
 export function openRoadMarkerSheet(t: MarkerEditTarget) {
   target = t;
   listeners.forEach((fn) => fn());
-  router.push('/road/segnalazione');
+  router.push(markerEditHref(t, 'segnalazione') as never);
 }
 
 /** La segnalazione aperta, sempre aggiornata (dal vivo o del riepilogo). */
 export function useEditedMarker(): RoadLocalMarker | null {
   const t = useMarkerEditTarget();
-  return useRoadSelector((s) => {
-    if (!t) return null;
+  const percorso = useSyncExternalStore(roadRouteMapStore.subscribe, roadRouteMapStore.get);
+  const fromRoad = useRoadSelector((s) => {
+    if (!t || t.percorso) return null;
     if (t.live) return s.markers.find((m) => m.clientId === t.clientId) ?? null;
     const m = s.summary?.id === t.sessionId ? s.summary.markers.find((x) => x.clientId === t.clientId) : undefined;
     return (m as RoadLocalMarker | undefined) ?? null;
   });
+  if (!t?.percorso) return fromRoad;
+  const m = percorso?.id === t.sessionId ? percorso.markers.find((x) => x.clientId === t.clientId) : undefined;
+  return (m as RoadLocalMarker | undefined) ?? null;
 }
 
 /** Etichetta di un tipo dal catalogo (base o dell'autoscuola); null = sconosciuto. */
@@ -65,6 +90,26 @@ export function markerLabelFor(kind: string): string | null {
  * telefono è già aggiornato. `false` = errore già mostrato all'istruttore.
  */
 export async function applyMarkerEdit(t: MarkerEditTarget, change: { patch: UpdateRoadMarkerInput } | { remove: true }) {
+  if (t.percorso) {
+    try {
+      await percorsoWrite<unknown>(t.sessionId, (confirmOther) =>
+        'remove' in change
+          ? regloApi.removeRoadMarker(t.sessionId, t.clientId, confirmOther)
+          : regloApi.updateRoadMarker(t.sessionId, t.clientId, {
+              ...change.patch,
+              ...(confirmOther ? { confirmOtherInstructor: true } : {}),
+            }),
+      );
+    } catch (e) {
+      if (!(e instanceof PercorsoEditCancelled)) {
+        Alert.alert('Segnalazione non modificata', e instanceof Error && e.message ? e.message : 'Riprova tra poco.');
+      }
+      return false;
+    }
+    // Lo schermo cambia con i dati del server (via ricalcolata, tratto, firma).
+    await refreshRoadPercorso();
+    return true;
+  }
   const ok = await correctRoadMarker(t.sessionId, t.clientId, change);
   if (!ok) return false;
   if (t.live) {

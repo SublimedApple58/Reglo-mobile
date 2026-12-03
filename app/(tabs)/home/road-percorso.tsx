@@ -9,11 +9,14 @@ import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentS
 
 
 import { RoadRouteMap } from '../../../src/components/road/RoadMiniMap';
-import { RoadMarkerList, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
+import { RoadMarkerRow, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
 import { Ionicons } from '@expo/vector-icons';
 import { countSentiments, SentimentCounts } from '../../../src/components/road/RoadSentiment';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
 import { retryRoadPercorso } from '../../../src/road/openRoadPercorso';
+import { guardPercorsoEdit } from '../../../src/road/percorsoEdit';
+import { openRoadMarkerSheet } from '../../../src/road/markerEdit';
+import { roadMarkerKey } from '../../../src/components/road/RoadMiniMap';
 import { dayLabel, formatHm, formatKm, formatMinutes } from '../../../src/road/format';
 
 /** Le prime righe; l'elenco intero con la mappa è «Tutte le N segnalazioni» (REG-715). */
@@ -37,7 +40,9 @@ export default function RoadPercorsoSheet() {
   // può riscrivere lo store sotto).
   const [detail, setDetail] = useState(() => (pending ? null : live));
   useEffect(() => {
-    if (!detail && !pending && live) setDetail(live);
+    if (pending || !live || live === detail) return;
+    // REG-832: la stessa guida riletta dopo una modifica alle segnalazioni.
+    if (!detail || live.id === detail.id) setDetail(live);
   }, [detail, pending, live]);
 
   if (!detail) {
@@ -87,6 +92,18 @@ export default function RoadPercorsoSheet() {
     .join(' · ');
   const shown = detail.markers.slice(0, MAX_MARKERS);
   const more = detail.markers.length - shown.length;
+  // REG-832: a guida finita le segnalazioni si correggono da qui («⋯») e se ne
+  // aggiungono (mirino). Sulla guida di un collega prima l'avviso nativo.
+  const editable = detail.edit?.allowed === true;
+  const canAdd = editable && detail.track.length >= 2;
+  const onMore = (key: string) => {
+    const m = detail.markers.find((x) => roadMarkerKey(x) === key);
+    if (!m) return;
+    guardPercorsoEdit(detail, () =>
+      openRoadMarkerSheet({ sessionId: detail.id, clientId: m.clientId, live: false, percorso: { stack } }),
+    );
+  };
+  const onAdd = () => guardPercorsoEdit(detail, () => router.push(studentSheetHref(stack, 'road-aggiungi') as never));
 
   return (
     <FormSheet
@@ -118,7 +135,9 @@ export default function RoadPercorsoSheet() {
 
         {shown.length ? (
           <View style={{ marginTop: 6 }}>
-            <RoadMarkerList items={shown.map(toMarkerItem)} />
+            {shown.map((m, i) => (
+              <RoadMarkerRow key={roadMarkerKey(m)} item={toMarkerItem(m)} index={i} onMore={editable ? onMore : undefined} />
+            ))}
             {more > 0 ? (
               <Pressable
                 onPress={() => router.push(studentSheetHref(stack, 'road-segnalazioni') as never)}
@@ -134,6 +153,9 @@ export default function RoadPercorsoSheet() {
         ) : (
           <Text style={s.more}>Nessuna segnalazione in questa guida.</Text>
         )}
+        {canAdd ? (
+          <ClayButton title="Aggiungi segnalazione" variant="secondary" onPress={onAdd} style={s.add} testID="road-percorso-add" />
+        ) : null}
       </View>
     </FormSheet>
   );
@@ -158,6 +180,7 @@ const s = StyleSheet.create({
     borderTopColor: 'rgba(60,60,67,0.18)',
   },
   allTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
+  add: { marginTop: 10 },
   skSub: { marginTop: 6 },
   skStat: { flex: 1 },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },

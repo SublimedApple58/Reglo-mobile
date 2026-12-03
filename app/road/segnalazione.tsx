@@ -12,7 +12,7 @@ import * as Haptics from '../../src/utils/haptics';
 import { CUSTOM_KIND_PREFIX, markerArt, shortMarkerLabel } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
 import { useRoadSelector } from '../../src/road/roadStore';
-import { applyMarkerEdit, useEditedMarker, useMarkerEditTarget } from '../../src/road/markerEdit';
+import { applyMarkerEdit, markerEditHref, useEditedMarker, useMarkerEditTarget } from '../../src/road/markerEdit';
 import { ROAD_MARKER_EXTENTS, type UpdateRoadMarkerInput } from '../../src/types/regloApi';
 
 type Mode = 'main' | 'kind' | 'note';
@@ -97,6 +97,7 @@ export default function SegnalazioneSheet() {
     );
 
   const subtitle = [formatHm(marker.recordedAt), marker.street].filter(Boolean).join(' · ');
+  const signature = editSignature(marker.edited);
   const value = (text: string) => (
     <Text style={[s.value, night && n.ink3]} numberOfLines={1}>
       {text}
@@ -167,14 +168,20 @@ export default function SegnalazioneSheet() {
             <ClayListRow
               leading={<Ionicons name="locate-outline" size={21} color={night ? SHEET_NIGHT.ink : CLAY.ink} />}
               title="Sposta sulla mappa"
-              onPress={() => router.push('/road/sposta')}
+              onPress={() => router.push(markerEditHref(target, 'sposta') as never)}
               testID="road-marker-move"
             />
           </ClayList>
+          {/* REG-832: la firma chiude il contenuto; «Elimina» resta l'ultima cosa. */}
+          {signature ? (
+            <Text style={[s.signature, night && n.ink3]} testID="road-marker-signature">
+              {signature}
+            </Text>
+          ) : null}
           <Pressable
             onPress={onRemove}
             disabled={busy != null}
-            style={({ pressed }) => [s.remove, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [s.remove, signature ? s.removeAfterSignature : null, pressed && { opacity: 0.6 }]}
             accessibilityRole="button"
             testID="road-marker-remove"
           >
@@ -256,6 +263,16 @@ export default function SegnalazioneSheet() {
   );
 }
 
+/** REG-832: «Modificata da Chiara Marino · 3 dic, 17:40» (o «Aggiunta da …»). */
+function editSignature(edited: { by: string | null; at: string; added: boolean } | null | undefined): string | null {
+  if (!edited) return null;
+  const d = new Date(edited.at);
+  if (Number.isNaN(d.getTime())) return null;
+  const day = d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
+  const what = edited.added ? 'Aggiunta' : 'Modificata';
+  return `${what}${edited.by ? ` da ${edited.by}` : ''} · ${day}, ${formatHm(edited.at)}`;
+}
+
 const s = StyleSheet.create({
   icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
   iconImg: { width: 34, height: 34 },
@@ -265,6 +282,8 @@ const s = StyleSheet.create({
   value: { fontSize: 15, color: CLAY.ink3, maxWidth: 190 },
   remove: { alignSelf: 'center', marginTop: 18, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
   removeTx: { fontSize: 16, fontWeight: '500', color: '#DC2626' },
+  signature: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, textAlign: 'center', marginTop: 16 },
+  removeAfterSignature: { marginTop: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, rowGap: 16, marginHorizontal: -3 },
   tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
   sq: { width: 74, height: 74, borderRadius: 24, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },

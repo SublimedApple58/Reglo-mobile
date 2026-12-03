@@ -2076,6 +2076,8 @@ export type UpdateRoadMarkerInput = {
   extentM?: number | null;
   /** REG-801: nei gruppi, l'allievo a cui va la segnalazione. */
   studentId?: Uuid;
+  /** REG-832: conferma dell'avviso «Guida di <nome>» (guida di un collega). */
+  confirmOtherInstructor?: boolean;
 };
 
 /** R7 (Tiziano 10/11/2026): la «zona» è un tratto della strada percorsa, lungo così (metri). */
@@ -2101,7 +2103,12 @@ export type RoadMarker = {
   /** REG-801: nei gruppi, l'allievo della segnalazione. */
   studentId?: Uuid | null;
   recordedAt: string;
+  /** REG-832: modificata (o aggiunta, `added`) a guida finita: da chi e quando. */
+  edited?: RoadMarkerEdited | null;
 };
+
+/** REG-832: la firma «Modificata da / Aggiunta da Nome · data» di una segnalazione. */
+export type RoadMarkerEdited = { by: string | null; at: string; added: boolean };
 
 export type RoadCatalog = {
   base: Array<{ key: string; label: string }>;
@@ -2245,6 +2252,12 @@ export type RoadDetail = RoadSessionWithLesson & {
    * i suoi turni come frazioni 0–1 della durata (vuoto senza turni).
    */
   outing?: { track: Array<[number, number]>; present: number; durationSec: number; mine: Array<[number, number]> };
+  /**
+   * REG-832: le segnalazioni si possono correggere a guida finita (`allowed`);
+   * `otherInstructor` = la guida è di un collega, prima serve l'avviso.
+   * Assente coi server vecchi, per l'allievo e nelle uscite di gruppo.
+   */
+  edit?: { allowed: boolean; otherInstructor: boolean };
 };
 
 /** REG-665: l'auto è rimasta ferma qui per `minutes` minuti (≥ 5). */
@@ -2363,6 +2376,10 @@ export type AddRoadMarkerInput = {
   /** REG-801: nei gruppi, l'allievo a cui va la segnalazione (obbligatorio). */
   studentId?: Uuid;
   recordedAt?: string;
+  /** REG-832: aggiunta a mano a guida finita (l'ora la ricava il server dal percorso). */
+  manual?: boolean;
+  /** REG-832: conferma dell'avviso «Guida di <nome>» (guida di un collega). */
+  confirmOtherInstructor?: boolean;
 };
 
 /** Codici errore delle route Road (`payload.code` del RegloApiError). */
