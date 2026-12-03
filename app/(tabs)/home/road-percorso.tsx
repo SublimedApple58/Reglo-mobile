@@ -70,6 +70,8 @@ export default function RoadPercorsoSheet() {
                 <SkeletonBlock width="55%" height={14} radius={6} />
               </View>
             ))}
+            {/* REG-832: il posto di «Aggiungi segnalazione», così il foglio non cresce all'arrivo. */}
+            <SkeletonBlock height={54} radius={27} style={s.add} />
           </View>
         ) : status === 'empty' ? (
           <Text style={s.state} testID="road-percorso-empty">
