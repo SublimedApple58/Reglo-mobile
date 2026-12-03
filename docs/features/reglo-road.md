@@ -704,3 +704,7 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 - `assets/road/motos34/moto-34-<colore>`: moto di 3/4 ricolorate dalla rossa (7 tinte su 10; argento, azzurro e blu ripiegano): ANCORA PROVVISORIE. `moto34Art(colore, seme)`.
 
 **Limiti noti.** Presenze e cambio turno chiedono la rete (Alert se manca); segnalazioni, pagellino e note restano in coda offline come sempre. Il menu dell'allievo è il foglio azioni di sistema (un menu a comparsa richiederebbe un modulo nativo, quindi una build). Giro della prossima guida e avvisi dei punti critici non ci sono nei gruppi.
+
+## REG-827 — Punti critici a tutto schermo: fascia grigia e foglio sotto l'orologio (3/12/2026)
+
+`drive/punti-critici` è un `fullScreenModal` ma era elencato in `TAB_FULL_PAGES` (`src/components/tabBarSpace.ts`): con la barra nativa di iOS lo stack gli riservava in fondo lo spazio della barra (83 pt), che il modale copre già da sé. Risultato: fascia vuota sotto il foglio e, dato che le altezze erano calcolate sulla finestra, foglio alto fin sotto la status bar. Tolto dall'elenco; in più `RoadHotspotsMapScreen` calcola le due altezze del foglio dall'`onLayout` del root (su Android il root resta più corto per la barra JS). Regola: in `TAB_FULL_PAGES` solo le pagine in push, mai modali a tutto schermo.

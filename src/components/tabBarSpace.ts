@@ -115,8 +115,9 @@ export function useTabBarOverlap(): number {
 export const TAB_FULL_PAGES = new Set([
   'availability', 'notifications', 'swaps', 'group-lesson-invites',
   'cluster-settings',
-  // REG-646: punti critici nella tab Road.
-  'punti-critici',
+  // REG-827: `punti-critici` NON sta qui. È un fullScreenModal: su iOS copre la
+  // barra nativa da sé, e con lo spazio riservato restava una fascia grigia
+  // vuota di 83 pt sotto il foglio (e il foglio alto saliva sotto l'orologio).
   'settings', 'appearance', 'instructor-hours', 'locations', 'vehicles', 'evaluation-sheet',
   // Push senza opzioni negli stack (REG-800: elencate perché su iOS non c'è più
   // lo spazio a livello di scena).

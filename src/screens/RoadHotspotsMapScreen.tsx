@@ -55,7 +55,13 @@ const shortStreet = (s: string | null) => (s ?? '').replace(/^Strada Statale (\d
 export default function RoadHotspotsMapScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height: winH } = useWindowDimensions();
+  // REG-827: le altezze del foglio si calcolano sull'altezza VERA della
+  // schermata (onLayout del root), non sulla finestra: dove il layout delle tab
+  // tiene in fondo lo spazio della barra (Android) il root è più corto e il
+  // foglio alto finiva sotto la status bar.
+  const [rootH, setRootH] = useState(0);
+  const height = rootH || winH;
   useHotspotsVersion();
 
   const [period, setPeriod] = useState<HotspotPeriod>(DEFAULT_HOTSPOT_PERIOD);
@@ -97,6 +103,17 @@ export default function RoadHotspotsMapScreen() {
   const sheetH = useSharedValue(sheetMid);
   const [sheetVisible, setSheetVisible] = useState(sheetMid);
   const startH = useSharedValue(sheetMid);
+  // Il root misurato è diverso dalla finestra: il foglio si riallinea subito
+  // (prima misura, niente animazione) restando basso o alto com'era.
+  const heights = useRef({ mid: sheetMid, high: sheetHigh });
+  useEffect(() => {
+    const prev = heights.current;
+    if (prev.mid === sheetMid && prev.high === sheetHigh) return;
+    heights.current = { mid: sheetMid, high: sheetHigh };
+    const next = sheetVisible > prev.mid ? sheetHigh : sheetMid;
+    sheetH.value = next;
+    setSheetVisible(next);
+  }, [sheetMid, sheetHigh, sheetVisible, sheetH]);
   const snapTo = useCallback(
     (h: number) => {
       sheetH.value = withTiming(h, SNAP);
@@ -265,7 +282,13 @@ export default function RoadHotspotsMapScreen() {
   );
 
   return (
-    <View style={s.root}>
+    <View
+      style={s.root}
+      onLayout={(e) => {
+        const h = Math.round(e.nativeEvent.layout.height);
+        setRootH((v) => (v === h ? v : h));
+      }}
+    >
       <StatusBar style="dark" />
       <MapView
         ref={mapRef}
