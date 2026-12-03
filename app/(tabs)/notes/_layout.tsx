@@ -24,7 +24,6 @@ export default function NotesLayout() {
       {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
       <Stack.Screen name="student-settings" options={HUG_SHEET} />
       {/* Pagamenti guide (REG-450): form sheet alto quanto il contenuto, scorre da sé (REG-639). */}
-      <Stack.Screen name="student-payments" options={FORM_SHEET} />
       {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
       <Stack.Screen name="student-availability" options={FORM_SHEET} />
       <Stack.Screen name="lesson-history" options={FORM_SHEET} />
@@ -38,6 +37,7 @@ export default function NotesLayout() {
           PAGE_SHEET (storico); la variante Road del pagellino segue già la
           regola §13.2.1: form sheet la cui radice è lo scroll. */}
       <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
       {/* REG-426: il pannello «per percorso» allunga il form: form sheet la cui radice è lo scroll (REG-639, §13.2.1). */}
       <Stack.Screen name="booking-rules" options={FORM_SHEET} />
       {/* Prenotazione «solo eccezioni»: i casi in cui gli allievi prenotano da soli. */}

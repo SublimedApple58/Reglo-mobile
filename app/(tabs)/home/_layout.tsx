@@ -56,7 +56,6 @@ export default function HomeLayout() {
       <Stack.Screen name="student-settings" options={HUG_SHEET} />
       {/* Pagamenti guide (REG-450): registro a lunghezza libera (lo storico di un
           allievo arriva a decine di guide) → page sheet con scroll nativo. */}
-      <Stack.Screen name="student-payments" options={FORM_SHEET} />
       {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
       <Stack.Screen name="student-availability" options={FORM_SHEET} />
       <Stack.Screen name="lesson-history" options={FORM_SHEET} />
@@ -66,6 +65,7 @@ export default function HomeLayout() {
       <Stack.Screen name="follow-car-conflict-long" options={FORM_SHEET} />
       <Stack.Screen name="time-picker" options={FORM_SHEET} />
       <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
       <Stack.Screen name="manage-lesson-correct" options={FORM_SHEET} />
       {/* REG-587: "Di chi e' l'imprevisto?" sull'annullamento tardivo. */}
       <Stack.Screen name="cancel-fault" options={FORM_SHEET} />

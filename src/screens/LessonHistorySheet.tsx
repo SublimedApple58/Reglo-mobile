@@ -17,7 +17,8 @@ export function LessonHistorySheet() {
   const { kind } = useLocalSearchParams<{ kind?: string }>();
   const data = useSyncExternalStore(lessonHistoryStore.subscribe, lessonHistoryStore.get);
   const upcoming = kind === 'upcoming';
-  const items = data ? (upcoming ? data.upcoming : data.past) : [];
+  const unpaid = kind === 'unpaid';
+  const items = data ? (upcoming ? data.upcoming : unpaid ? data.unpaid : data.past) : [];
 
   const renderItem = useCallback(
     ({ item, index }: { item: AutoscuolaAppointmentWithRelations; index: number }) =>
@@ -27,16 +28,17 @@ export function LessonHistorySheet() {
           divider={index > 0}
           roadItem={data.roadByLesson.get(item.id)}
           manualMode={data.manualMode}
+          hidePayTodo={unpaid}
           onOpen={data.onOpen}
         />
       ) : null,
-    [data],
+    [data, unpaid],
   );
 
   return (
     <FormSheet
       testID="lesson-history-sheet"
-      title={upcoming ? 'Prossime guide' : 'Storico guide'}
+      title={upcoming ? 'Prossime guide' : unpaid ? 'Da pagare' : 'Storico guide'}
       subtitle={data?.studentName ?? undefined}
       list={{
         data: items,

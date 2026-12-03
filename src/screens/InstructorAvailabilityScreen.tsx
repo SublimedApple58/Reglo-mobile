@@ -10,14 +10,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { SkeletonBlock } from '../components/Skeleton';
-import { ClayEmpty, ClayIconButton, ClaySurface } from '../components/clay';
+import { ClayEmpty, ClayIconButton, ClaySegmented, ClaySurface } from '../components/clay';
 import { DefaultAvailabilityEditor } from './DefaultAvailabilityEditor';
 import { PublicationModeEditor } from './PublicationModeEditor';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
 import { useInstructorAvailabilityMode } from '../hooks/queries/useInstructorAvailabilityMode';
 import { queryKeys } from '../hooks/queries/queryKeys';
-import { NativeSegmented } from '../components/NativeSegmented';
 import { AbsencesSection } from '../components/availability/AbsencesSection';
 import { regloApi } from '../services/regloApi';
 import type { AvailabilityMode } from '../types/regloApi';
@@ -189,7 +188,7 @@ export const InstructorAvailabilityScreen = () => {
       </Text>
       {forId ? (
         <View style={styles.seg}>
-          <NativeSegmented
+          <ClaySegmented
             key={segKey}
             options={MODE_OPTIONS}
             value={availabilityMode}

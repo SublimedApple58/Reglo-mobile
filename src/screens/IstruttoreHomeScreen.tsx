@@ -35,11 +35,10 @@ import { ScrubBubble } from '../components/BookableBand';
 import { requestRoadCheck } from '../road/entryFlow';
 import WeeklyAgendaView, { type AgendaCreateKind, type AgendaCreateSlot } from '../components/WeeklyAgendaView';
 import { SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as schoolDateKey } from '../components/schoolDay';
-import { NativeSegmented } from '../components/NativeSegmented';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
-import { Avatar, ClayIconButton, ClaySurface } from '../components/clay';
+import { Avatar, ClayIconButton, ClaySegmented, ClaySurface } from '../components/clay';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
 import { VITA_ART, greetingFor } from '../theme/vitaArt';
 import { CLAY, CLAY_CTA } from '../theme/clay';
@@ -2267,7 +2266,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           </View>
           {canSwitchScope && !focusInfo ? (
             <View style={hd.seg}>
-              <NativeSegmented
+              <ClaySegmented
                 options={SCOPE_OPTIONS}
                 value={currentScope.kind === 'personal' ? 'personal' : 'all'}
                 onChange={(v) => applyScope({ kind: v })}

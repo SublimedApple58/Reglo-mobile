@@ -11,12 +11,11 @@ import {
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
-import { lessonDetailsStore, type LessonDetailsData } from '../stores/lessonDetailsStore';
+import { lessonDetailsStore, type LessonDetailsData, type StudentPaymentsSettings } from '../stores/lessonDetailsStore';
 import { optionsPickerStore, LONG_PICKER_THRESHOLD } from '../stores/optionsPickerStore';
 import { studentLocationsStore } from '../stores/studentLocationsStore';
 import { studentSettingsStore } from '../stores/studentSettingsStore';
 import { lessonHistoryStore } from '../stores/lessonHistoryStore';
-import { studentPaymentsStore, StudentPaymentsSettings } from '../stores/studentPaymentsStore';
 import { isCompanyManualMode, isLessonUnpaid, canManageLessonPayments } from '../utils/lessonPayments';
 import { useSession } from '../context/SessionContext';
 import { resolveInitialLessonTypes } from '../utils/lessonTypes';
@@ -595,26 +594,16 @@ export const StudentNotesDetailScreen = () => {
     () => isCompanyManualMode(paymentSettings),
     [paymentSettings],
   );
-  const unpaidCount = useMemo(
-    () => allAppointments.filter((a) => isLessonUnpaid(a, paymentsManualMode)).length,
+  // REG-828: le guide da pagare stanno in una sezione loro, in cima allo
+  // storico (il foglio Pagamenti non c'è più: si segna pagata dentro la guida).
+  // Da `allAppointments`, così entrano anche le penali delle annullate tardi.
+  const unpaidLessons = useMemo(
+    () =>
+      allAppointments
+        .filter((a) => isLessonUnpaid(a, paymentsManualMode))
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
     [allAppointments, paymentsManualMode],
   );
-
-  const openPayments = useCallback(() => {
-    studentPaymentsStore.set({
-      studentName: typeof name === 'string' ? name : null,
-      lessons: allAppointments,
-      settings: paymentSettings,
-      canManagePayments: canManageLessonPayments(autoscuolaRole),
-      onChanged: loadData,
-      onOpenLesson: openDetails,
-    });
-    const stack = studentSheetStack(segments);
-    router.push(studentSheetHref(stack, 'student-payments') as never);
-  }, [
-    name, allAppointments, paymentSettings, autoscuolaRole,
-    loadData, router, segments, openDetails,
-  ]);
 
   const phone = useMemo(() => {
     // Grezzo di proposito: il numero e' dell'allievo, non del percorso.
@@ -777,14 +766,21 @@ export const StudentNotesDetailScreen = () => {
       studentName: fullName,
       upcoming,
       past,
+      unpaid: unpaidLessons,
       roadByLesson,
       manualMode: paymentsManualMode,
       onOpen: openDetails,
     });
-  }, [fullName, upcoming, past, roadByLesson, paymentsManualMode, openDetails]);
+  }, [fullName, upcoming, past, unpaidLessons, roadByLesson, paymentsManualMode, openDetails]);
+  // Nello storico della scheda le guide da pagare non si ripetono.
+  const historyPast = useMemo(() => {
+    if (unpaidLessons.length === 0) return past;
+    const due = new Set(unpaidLessons.map((a) => a.id));
+    return past.filter((a) => !due.has(a.id));
+  }, [past, unpaidLessons]);
 
   const openHistory = useCallback(
-    (kind: 'upcoming' | 'past') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
+    (kind: 'upcoming' | 'past' | 'unpaid') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
     [router, stackName],
   );
   const showSettings = groupEnabled || studentPhase === 'PRATICA' || locations.length > 0;
@@ -968,29 +964,8 @@ export const StudentNotesDetailScreen = () => {
         </ClaySurface>
       ) : null}
 
-      {!loading && (paymentsManualMode || showSettings) ? (
+      {!loading && showSettings ? (
         <ClayList style={s.listGap}>
-          {paymentsManualMode ? (
-            <ClayListRow
-              title="Pagamenti"
-              subtitle={
-                // REG-639 «memorabile»: il da riscuotere è il prossimo passo, in
-                // nero; in pari resta grigio. Il salvadanaio lo dice a colpo d'occhio.
-                unpaidCount === 0 ? (
-                  'In pari, niente da riscuotere'
-                ) : (
-                  <Text style={s.dueTx} numberOfLines={1}>
-                    {unpaidCount === 1 ? '1 guida da pagare' : `${unpaidCount} guide da pagare`}
-                  </Text>
-                )
-              }
-              trailing={
-                <Icon3D source={unpaidCount === 0 ? VITA_ART.salvadanaioPieno : VITA_ART.salvadanaio} size={46} />
-              }
-              onPress={openPayments}
-              testID="student-payments-row"
-            />
-          ) : null}
           {showSettings ? (
             <ClayListRow
               title="Impostazioni"
@@ -1130,6 +1105,32 @@ export const StudentNotesDetailScreen = () => {
           </ClaySurface>
         </View>
       ) : null}
+      {/* REG-828: da pagare in cima, le 5 più recenti; si segna pagata dentro la guida. */}
+      {!loading && unpaidLessons.length > 0 ? (
+        <Animated.View entering={LIST_DISSOLVE} testID="student-unpaid-section">
+          <ClaySection
+            title="Da pagare"
+            action={<Text style={s.sectionCount}>{unpaidLessons.length === 1 ? '1 guida' : `${unpaidLessons.length} guide`}</Text>}
+          >
+            <ClaySurface padded={false}>
+              {unpaidLessons.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
+                <LessonHistoryRow
+                  key={appt.id}
+                  appt={appt}
+                  divider={idx > 0}
+                  roadItem={roadByLesson.get(appt.id)}
+                  manualMode={paymentsManualMode}
+                  hidePayTodo
+                  onOpen={openDetails}
+                />
+              ))}
+              {unpaidLessons.length > HISTORY_PREVIEW ? (
+                <SeeAllRow count={unpaidLessons.length} onPress={() => openHistory('unpaid')} testID="unpaid-see-all" />
+              ) : null}
+            </ClaySurface>
+          </ClaySection>
+        </Animated.View>
+      ) : null}
       {/* Storico: solo le ultime 5 già svolte, il resto in «Vedi tutte» */}
       <ClaySection title="Storico guide">
         {loading ? (
@@ -1154,7 +1155,7 @@ export const StudentNotesDetailScreen = () => {
         ) : (
           <Animated.View entering={LIST_DISSOLVE}>
             <ClaySurface padded={false}>
-              {past.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
+              {historyPast.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
                 <LessonHistoryRow
                   key={appt.id}
                   appt={appt}
@@ -1164,7 +1165,7 @@ export const StudentNotesDetailScreen = () => {
                   onOpen={openDetails}
                 />
               ))}
-              {past.length > HISTORY_PREVIEW ? (
+              {past.length > Math.min(historyPast.length, HISTORY_PREVIEW) ? (
                 <SeeAllRow count={past.length} onPress={() => openHistory('past')} testID="history-see-all" />
               ) : null}
             </ClaySurface>
@@ -1235,7 +1236,7 @@ const s = StyleSheet.create({
   pagFoot: { fontSize: 13.5, color: CLAY.ink3, marginTop: 14 },
   pagFootStrong: { fontWeight: '600', color: CLAY.ink },
   hDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)' },
-  dueTx: { fontSize: 14, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.1 },
+  sectionCount: { fontSize: 14, color: CLAY.ink3 },
   firstBlock: { marginTop: 20 },
   skelRow: { paddingVertical: 14, paddingHorizontal: 18 },
   seeAll: {

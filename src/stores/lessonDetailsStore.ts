@@ -1,5 +1,10 @@
-import type { AutoscuolaAppointmentWithRelations, RoadStudentItem } from '../types/regloApi';
-import type { StudentPaymentsSettings } from './studentPaymentsStore';
+import type { AutoscuolaAppointmentWithRelations, AutoscuolaSettings, RoadStudentItem } from '../types/regloApi';
+
+/** Le impostazioni dell'autoscuola che decidono se una guida è «da pagare». */
+export type StudentPaymentsSettings = Pick<
+  AutoscuolaSettings,
+  'autoPaymentsEnabled' | 'lessonCreditFlowEnabled' | 'lessonCreditsRequired'
+>;
 import type { ManageLessonDetailsPayload } from './manageLessonStore';
 
 /**
@@ -40,6 +45,13 @@ export type LessonDetailsData = {
     onChanged?: () => void | Promise<void>;
   };
   /**
+   * REG-828: il pagellino in un foglio a parte, aperto dal foglio «Guida»
+   * (`lesson-pagellino`, store `lessonPagellinoStore`). Stesso aspetto del
+   * pagellino di Road (solo le voci, titolo «Pagellino»), ma senza la coda
+   * offline di Road.
+   */
+  pagellinoOnly?: { subtitle: string };
+  /**
    * REG-638 Reglo Road: il foglio aperto da Road mostra SOLO il pagellino
    * (titolo «Pagellino», niente tipo/esito/note) con CTA nera.
    */
@@ -58,31 +70,44 @@ export type LessonDetailsData = {
   };
 };
 
-let _data: LessonDetailsData | null = null;
-const _listeners = new Set<() => void>();
-
-export const lessonDetailsStore = {
-  set(data: LessonDetailsData) {
-    _data = data;
-    _listeners.forEach((fn) => fn());
-  },
-  get(): LessonDetailsData | null {
-    return _data;
-  },
-  /** Aggiorna la riga «Esito» dell'esame a foglio aperto (dopo «Registra esito»). */
-  patchExam(lessonId: string, exam: NonNullable<NonNullable<LessonDetailsData['guide']>['exam']>) {
-    if (!_data?.guide || _data.lesson.id !== lessonId) return;
-    _data = { ..._data, guide: { ..._data.guide, exam } };
-    _listeners.forEach((fn) => fn());
-  },
-  clear() {
-    _data = null;
-    _listeners.forEach((fn) => fn());
-  },
-  subscribe(fn: () => void) {
-    _listeners.add(fn);
-    return () => {
-      _listeners.delete(fn);
-    };
-  },
+export type LessonDetailsStore = {
+  set(data: LessonDetailsData): void;
+  get(): LessonDetailsData | null;
+  patchExam(lessonId: string, exam: NonNullable<NonNullable<LessonDetailsData['guide']>['exam']>): void;
+  clear(): void;
+  subscribe(fn: () => void): () => void;
 };
+
+function createStore(): LessonDetailsStore {
+  let _data: LessonDetailsData | null = null;
+  const _listeners = new Set<() => void>();
+  return {
+    set(data) {
+      _data = data;
+      _listeners.forEach((fn) => fn());
+    },
+    get() {
+      return _data;
+    },
+    /** Aggiorna la riga «Esito» dell'esame a foglio aperto (dopo «Registra esito»). */
+    patchExam(lessonId, exam) {
+      if (!_data?.guide || _data.lesson.id !== lessonId) return;
+      _data = { ..._data, guide: { ..._data.guide, exam } };
+      _listeners.forEach((fn) => fn());
+    },
+    clear() {
+      _data = null;
+      _listeners.forEach((fn) => fn());
+    },
+    subscribe(fn) {
+      _listeners.add(fn);
+      return () => {
+        _listeners.delete(fn);
+      };
+    },
+  };
+}
+
+export const lessonDetailsStore = createStore();
+/** REG-828: il foglio «Pagellino» aperto SOPRA il foglio «Guida» ha il suo store (due fogli vivi insieme). */
+export const lessonPagellinoStore = createStore();

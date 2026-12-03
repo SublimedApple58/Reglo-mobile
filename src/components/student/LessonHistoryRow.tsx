@@ -62,6 +62,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
   divider,
   roadItem,
   manualMode,
+  hidePayTodo,
   onOpen,
 }: {
   appt: AutoscuolaAppointmentWithRelations;
@@ -69,6 +70,8 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
   roadItem?: RoadStudentItem;
   /** Pagamento manuale dell'autoscuola: solo così esiste «Da pagare». */
   manualMode: boolean;
+  /** REG-828: nella sezione «Da pagare» lo dice già il titolo. */
+  hidePayTodo?: boolean;
   onOpen: (appt: AutoscuolaAppointmentWithRelations) => void;
 }) {
   const noShow = (appt.status ?? '').trim().toLowerCase() === 'no_show';
@@ -117,7 +120,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
   // In nero solo ciò che c'è da fare.
   const outcome = isExam ? asExamOutcome(appt.examOutcome) : null;
   const todo = [
-    isLessonUnpaid(appt, manualMode) ? 'Da pagare' : null,
+    !hidePayTodo && isLessonUnpaid(appt, manualMode) ? 'Da pagare' : null,
     lessonNeedsPresence(appt) ? 'Presenza da segnare' : null,
     isExam && !outcome && canRecordExamOutcome(appt) ? 'Esito da registrare' : null,
   ]

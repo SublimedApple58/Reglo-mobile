@@ -13,9 +13,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 
-import { lessonDetailsStore } from '../../../src/stores/lessonDetailsStore';
+import { lessonDetailsStore, lessonPagellinoStore, type LessonDetailsStore } from '../../../src/stores/lessonDetailsStore';
+import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
+import { Icon3D } from '../../../src/components/clay/Icon3D';
+import { VITA_ART } from '../../../src/theme/vitaArt';
+import { formatDay, formatTime } from '../../../src/utils/date';
 import { StarRating } from '../../../src/components/StarRating';
 import { LESSON_TYPE_OPTIONS, resolveInitialLessonTypes } from '../../../src/utils/lessonTypes';
 import {
@@ -90,19 +94,28 @@ function previousCaption(prev: { score: number; startsAt: string } | undefined, 
  * che si stava compilando parte da solo allo smontaggio (REG-727).
  */
 export default function ManageLessonDetailsScreen() {
-  const data = useSyncExternalStore(lessonDetailsStore.subscribe, lessonDetailsStore.get);
+  return <LessonDetailsSheet store={lessonDetailsStore} />;
+}
+
+/**
+ * REG-828: lo stesso foglio con lo store che gli si passa. `lesson-pagellino`
+ * lo monta con `lessonPagellinoStore`, sopra il foglio «Guida» ancora aperto.
+ */
+export function LessonDetailsSheet({ store }: { store: LessonDetailsStore }) {
+  const data = useSyncExternalStore(store.subscribe, store.get);
   // Clear on dismiss: il prossimo opener ri-seeda comunque prima del push.
   useEffect(() => {
     return () => {
-      lessonDetailsStore.clear();
+      store.clear();
     };
-  }, []);
-  return <ManageLessonDetails key={data?.lesson?.id ?? 'none'} />;
+  }, [store]);
+  return <ManageLessonDetails key={data?.lesson?.id ?? 'none'} store={store} />;
 }
 
-function ManageLessonDetails() {
+function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const router = useRouter();
-  const data = useSyncExternalStore(lessonDetailsStore.subscribe, lessonDetailsStore.get);
+  const segments = useSegments();
+  const data = useSyncExternalStore(store.subscribe, store.get);
 
   const lesson = data?.lesson ?? null;
   // Spinner/lock del salvataggio gestito in locale: questo foglio ha uno store
@@ -145,8 +158,8 @@ function ManageLessonDetails() {
   const [payBusy, setPayBusy] = useState(false);
   const [payLive, setPayLive] = useState<{ status: string | null; events: PaymentHistoryEvent[] } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  /** null = automatico: aperto se la guida ha già dei voti. */
-  const [pagOpen, setPagOpen] = useState<boolean | null>(null);
+  /** REG-828: il foglio «Pagellino» ha salvato → qui si rilegge il riepilogo. */
+  const [evalReload, setEvalReload] = useState(0);
   // While the notes field is focused we collapse the sections above it so the
   // sheet shrinks enough to float fully above the keyboard on iOS (a tall
   // fitToContents form sheet can't lift far enough otherwise → notes stay
@@ -234,7 +247,7 @@ function ManageLessonDetails() {
     return () => {
       alive = false;
     };
-  }, [lesson?.id, fromRoad]);
+  }, [lesson?.id, fromRoad, evalReload]);
 
   useEffect(() => {
     if (!lesson) return;
@@ -291,7 +304,7 @@ function ManageLessonDetails() {
   // stelline e testi passavano alla variante in sola lettura e il foglio «saltava».
   const locked = saving;
   // REG-638: aperto da Reglo Road = solo pagellino, CTA nera.
-  const road = data.road ?? null;
+  const road = data.road ?? (data.pagellinoOnly ? { subtitle: data.pagellinoOnly.subtitle, showStayChip: false } : null);
   // Ricca 7: aperto da Road di notte il foglio è scuro (fuori da Road sempre false).
   const night = useSheetNight();
   const showEsito = data.showEsito === true && !road;
@@ -434,7 +447,131 @@ function ManageLessonDetails() {
   };
 
   const hasPagellino = evalItems.length > 0 && (isDetailsEditable || hasSavedScores);
-  const pagellinoOpen = pagOpen ?? hasSavedScores;
+
+  // ── REG-828: una sola cosa protagonista ──────────────────────────────────
+  // Da pagare → il pagamento (salvadanaio + CTA). Altrimenti, pagellino da
+  // compilare → il pagellino (stella + CTA). Con tutto fatto restano due righe
+  // calme. Il pagellino si compila in un foglio a parte (`lesson-pagellino`).
+  const payTodo = showPayment && unpaid && canPay;
+  const pagTodo = hasPagellino && editable && ratedCount === 0;
+  const hero: 'pay' | 'pag' | null = payTodo ? 'pay' : pagTodo ? 'pag' : null;
+  const ratedScores = evalRows.map((item) => scores[item.id]).filter((v): v is number => v != null);
+  const scaleMax = Math.max(5, ...evalRows.map((item) => item.scaleMax ?? 5));
+  const average = ratedScores.length ? ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length : null;
+  const voicesLabel = `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`;
+
+  const openPagellino = () => {
+    if (locked) return;
+    const refresh = () => {
+      setEvalReload((v) => v + 1);
+      data.onEvaluationAutosaved?.();
+      void guide?.onChanged?.();
+    };
+    const day = formatDay(lesson.startsAt);
+    lessonPagellinoStore.set({
+      lesson: liveLesson,
+      isDetailsEditable,
+      pagellinoOnly: { subtitle: guide?.title ?? `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTime(lesson.startsAt)}` },
+      onEvaluationAutosaved: refresh,
+      // Da qui si salva SOLO il pagellino: tipo e nota restano quelli della guida.
+      onSaveDetails: async (payload) => {
+        const ok = await onSaveDetails({
+          lessonTypes: resolveInitialLessonTypes(lesson),
+          notes: lesson.notes ?? '',
+          evaluations: payload.evaluations,
+        });
+        if (ok) refresh();
+        return ok;
+      },
+    });
+    router.push(studentSheetHref(studentSheetStack(segments), 'lesson-pagellino') as never);
+  };
+
+  const pagellinoRow = hasPagellino ? (
+    <ClayListRow
+      leading={<Icon3D source={VITA_ART.stella} size={44} />}
+      title="Pagellino"
+      subtitle={
+        ratedCount === 0 ? (
+          editable ? <Text style={s.rowTodo}>Da compilare</Text> : voicesLabel
+        ) : (
+          `${ratedCount} ${ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`
+        )
+      }
+      trailing={
+        average != null ? (
+          <View style={s.avg}>
+            <View style={s.bars}>
+              {ratedScores.slice(0, 6).map((v, i) => (
+                <View key={i} style={s.bar}>
+                  <View style={[s.barFill, { height: `${Math.round((v / scaleMax) * 100)}%` }]} />
+                </View>
+              ))}
+            </View>
+            <Text style={s.avgNum}>
+              {average.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+              <Text style={s.avgMax}>/{scaleMax}</Text>
+            </Text>
+          </View>
+        ) : undefined
+      }
+      onPress={openPagellino}
+      testID="guide-pagellino-row"
+    />
+  ) : null;
+
+  const paymentRow = showPayment && hero !== 'pay' ? (
+    <ClayListRow
+        key="payment"
+        title="Pagamento"
+        subtitle={
+          unpaid ? (
+            <Text style={s.rowTodo} testID="guide-payment-state">Da pagare</Text>
+          ) : covered ? (
+            'A credito'
+          ) : lastPayWhen ? (
+            `Pagata il ${lastPayWhen.day}`
+          ) : (
+            'Pagata'
+          )
+        }
+        chevron={false}
+        trailing={
+          !unpaid && !covered && canPay ? (
+            <Pressable
+              onPress={() => void setPayment('unpaid')}
+              disabled={payBusy}
+              hitSlop={12}
+              accessibilityRole="button"
+              style={({ pressed }) => (pressed || payBusy) && { opacity: 0.6 }}
+              testID="guide-mark-unpaid"
+            >
+              <Text style={s.rowLink}>Segna da pagare</Text>
+            </Pressable>
+          ) : undefined
+        }
+        // Chi ha segnato e quando: un tocco sulla riga apre lo storico.
+        onPress={payEvents.length > 0 ? () => setHistoryOpen((v) => !v) : undefined}
+        testID="guide-payment"
+      />
+  ) : null;
+  // Figlio a sé di ClayList (che mette lei i divisori fra le righe).
+  const paymentHistory = paymentRow && historyOpen ? (
+    <Animated.View key="payment-history" entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.history} testID="guide-payment-history">
+          {payEvents.map((event) => {
+            const when = formatPaymentEventWhen(event.at);
+            return (
+              <View key={event.id} style={s.historyRow}>
+                <Text style={s.historyTitle}>{PAYMENT_EVENT_LABEL[event.kind]}</Text>
+                <Text style={s.fieldSub}>
+                  {[`${when.day} · ${when.time}`, event.actorName].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+            );
+          })}
+        </Animated.View>
+  ) : null;
+
   const roadRow = guide?.road ?? null;
   const exam = guide?.exam ?? null;
 
@@ -626,61 +763,61 @@ function ManageLessonDetails() {
                   if (h > 0) collapsibleH.value = h + COLLAPSE_ROOM_TOP + SHADOW_ROOM;
                 }}
               >
-              {roadRow || (hasPagellino && !pagellinoOpen) ? (
-                <ClayList style={s.topList}>
-                  {roadRow ? (
-                    <ClayListRow
-                      leading={<RouteThumb thumb={roadRow.item.thumb} size={52} carColor={null} />}
-                      title="Percorso Road"
-                      subtitle={[
-                        `${formatKm(roadRow.item.distanceMeters)} km`,
-                        `${Math.max(1, Math.round(roadRow.item.durationSec / 60))} min`,
-                        `${roadRow.item.markerCount} ${roadRow.item.markerCount === 1 ? 'segnalazione' : 'segnalazioni'}`,
-                      ].join(' · ')}
-                      onPress={roadRow.onOpen}
-                      testID="guide-road"
-                    />
-                  ) : null}
-                  {hasPagellino && !pagellinoOpen ? (
-                    <ClayListRow
-                      title="Pagellino"
-                      subtitle={
-                        ratedCount === 0
-                          ? `Da compilare · ${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
-                          : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`
-                      }
-                      chevron={false}
-                      trailing={<Ionicons name="chevron-down" size={17} color={CLAY.chevron} />}
-                      onPress={() => setPagOpen(true)}
-                      testID="guide-pagellino-row"
-                    />
-                  ) : null}
+              {roadRow ? (
+                <ClayList style={s.card}>
+                  <ClayListRow
+                    leading={<RouteThumb thumb={roadRow.item.thumb} size={52} carColor={null} />}
+                    title="Percorso Road"
+                    subtitle={[
+                      `${formatKm(roadRow.item.distanceMeters)} km`,
+                      `${Math.max(1, Math.round(roadRow.item.durationSec / 60))} min`,
+                      `${roadRow.item.markerCount} ${roadRow.item.markerCount === 1 ? 'segnalazione' : 'segnalazioni'}`,
+                    ].join(' · ')}
+                    onPress={roadRow.onOpen}
+                    testID="guide-road"
+                  />
                 </ClayList>
               ) : null}
 
-              {hasPagellino && pagellinoOpen ? (
-                <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.pagSection} testID="guide-pagellino">
-                  <Pressable
-                    onPress={() => setPagOpen(false)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: true }}
-                    accessibilityLabel="Pagellino, chiudi"
-                    style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.6 }]}
-                  >
-                    <Text style={s.pagTitle}>Pagellino</Text>
-                    <Text style={s.pagellinoHint}>
-                      {ratedCount === 0
-                        ? `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`
-                        : `${ratedCount} su ${evalRows.length} ${ratedCount === 1 ? 'valutata' : 'valutate'}`}
-                    </Text>
-                  </Pressable>
-                  {editable && evalRows.length > 0 && Object.keys(previous).length > 0 && ratedCount === 0 ? (
-                    <Text style={s.pagellinoLead}>
-                      {`Le stelline chiare sono l'ultimo voto di ${firstNameOf(lesson)}: se va ancora bene non toccare niente. Tocca solo dove è cambiato.`}
-                    </Text>
-                  ) : null}
-                  {voices}
+              {/* REG-828: il protagonista. Cambia in dissolvenza quando lo stato cambia. */}
+              {hero === 'pay' ? (
+                <Animated.View
+                  key="hero-pay"
+                  entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}
+                  style={[s.hero, CLAY_SHADOW.raise]}
+                  testID="guide-payment"
+                >
+                  <View style={s.heroTop}>
+                    <Text style={s.heroTitle} testID="guide-payment-state">Da pagare</Text>
+                    <Icon3D source={VITA_ART.salvadanaio} size={66} />
+                  </View>
+                  <ClayButton title="Segna come pagata" loading={payBusy} onPress={() => void setPayment('paid')} testID="guide-mark-paid" />
+                </Animated.View>
+              ) : hero === 'pag' ? (
+                <Animated.View
+                  key="hero-pag"
+                  entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}
+                  style={[s.hero, CLAY_SHADOW.raise]}
+                  testID="guide-pagellino-hero"
+                >
+                  <View style={s.heroTop}>
+                    <View style={s.heroMain}>
+                      <Text style={s.heroTitle}>Pagellino da compilare</Text>
+                      <Text style={s.heroSub}>{`${voicesLabel}, un tocco per voce`}</Text>
+                    </View>
+                    <Icon3D source={VITA_ART.stella} size={66} />
+                  </View>
+                  <ClayButton title="Compila il pagellino" onPress={openPagellino} testID="guide-pagellino-open" />
+                </Animated.View>
+              ) : null}
+
+              {(hero !== 'pag' && pagellinoRow) || paymentRow ? (
+                <Animated.View key={`rows-${hero ?? 'none'}`} entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+                  <ClayList style={s.card}>
+                    {hero !== 'pag' ? pagellinoRow : null}
+                    {paymentRow}
+                    {paymentHistory}
+                  </ClayList>
                 </Animated.View>
               ) : null}
 
@@ -721,93 +858,10 @@ function ManageLessonDetails() {
                 </View>
               ) : null}
 
-              {showPayment ? (
-                <Animated.View
-                  entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}
-                  style={[s.field, !showEsito && !exam && s.fieldFirst, !unpaid && s.fieldTop]}
-                  testID="guide-payment"
-                >
-                  <View style={s.fieldMain}>
-                    <Text style={s.fieldLabel}>Pagamento</Text>
-                    {unpaid ? (
-                      <Text style={[s.fieldSub, s.fieldSubStrong]} testID="guide-payment-state">Da pagare</Text>
-                    ) : covered ? (
-                      <Text style={s.fieldSub} testID="guide-payment-state">A credito</Text>
-                    ) : (
-                      <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}>
-                        <View style={s.paidLine}>
-                          <Ionicons name="checkmark" size={16} color={CLAY.ink} />
-                          <Text style={s.paidTx} testID="guide-payment-state">
-                            {lastPayWhen ? `Pagata il ${lastPayWhen.day}` : 'Pagata'}
-                          </Text>
-                        </View>
-                        {lastPay && lastPayWhen ? (
-                          <Text style={s.fieldSub}>
-                            {[lastPay.actorName ? `Segnata da ${lastPay.actorName}` : null, lastPayWhen.time].filter(Boolean).join(' · ')}
-                          </Text>
-                        ) : null}
-                        {payEvents.length >= 2 || canPay ? (
-                          <View style={s.links}>
-                            {payEvents.length >= 2 ? (
-                              <Pressable
-                                onPress={() => setHistoryOpen((v) => !v)}
-                                hitSlop={10}
-                                accessibilityRole="button"
-                                accessibilityState={{ expanded: historyOpen }}
-                                style={({ pressed }) => pressed && { opacity: 0.6 }}
-                                testID="guide-payment-history"
-                              >
-                                <Text style={s.link}>Storico</Text>
-                              </Pressable>
-                            ) : null}
-                            {canPay ? (
-                              <Pressable
-                                onPress={() => void setPayment('unpaid')}
-                                disabled={payBusy}
-                                hitSlop={10}
-                                accessibilityRole="button"
-                                style={({ pressed }) => (pressed || payBusy) && { opacity: 0.6 }}
-                                testID="guide-mark-unpaid"
-                              >
-                                <Text style={s.link}>Segna da pagare</Text>
-                              </Pressable>
-                            ) : null}
-                          </View>
-                        ) : null}
-                        {historyOpen ? (
-                          <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.history}>
-                            {payEvents.map((event) => {
-                              const when = formatPaymentEventWhen(event.at);
-                              return (
-                                <View key={event.id} style={s.historyRow}>
-                                  <Text style={s.historyTitle}>{PAYMENT_EVENT_LABEL[event.kind]}</Text>
-                                  <Text style={s.fieldSub}>
-                                    {[`${when.day} · ${when.time}`, event.actorName].filter(Boolean).join(' · ')}
-                                  </Text>
-                                </View>
-                              );
-                            })}
-                          </Animated.View>
-                        ) : null}
-                      </Animated.View>
-                    )}
-                  </View>
-                  {unpaid && canPay ? (
-                    <ClayButton
-                      title="Segna pagata"
-                      compact
-                      loading={payBusy}
-                      onPress={() => void setPayment('paid')}
-                      style={s.fieldCta}
-                      testID="guide-mark-paid"
-                    />
-                  ) : null}
-                </Animated.View>
-              ) : null}
               </View>
             </Animated.View>
 
-            <View style={[s.field, s.fieldCol, !(showEsito || showPayment || exam) && s.fieldFirst]}>
+            <View style={[s.field, s.fieldCol, !(showEsito || exam) && s.fieldFirst]}>
               <Text style={s.fieldLabel}>Nota</Text>
               <ClayField
                 value={notes}
@@ -824,7 +878,7 @@ function ManageLessonDetails() {
             </View>
 
             {showTypes ? (
-              <View style={[s.field, s.fieldCol]} testID="guide-types">
+              <View style={[s.field, s.fieldCol, s.fieldFirst, s.typesField]} testID="guide-types">
                 <Text style={s.typesLabel}>Tipo di guida</Text>
                 <View style={s.checks}>
                   {LESSON_TYPE_OPTIONS.map((option) => {
@@ -905,10 +959,25 @@ const s = StyleSheet.create({
     paddingBottom: SHADOW_ROOM,
   },
   // REG-825 — foglio «Guida» (misure dell'anteprima approvata).
-  topList: { marginBottom: 10 },
-  pagSection: { marginTop: 12 },
-  pagHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 2 },
-  pagTitle: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  card: { marginBottom: 14 },
+  // REG-828 — il protagonista (misure dell'anteprima approvata il 3/12/2026).
+  hero: {
+    marginBottom: 14, padding: 18, borderRadius: 28, backgroundColor: '#FFFFFF',
+    borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(17,17,17,0.08)',
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 },
+  heroMain: { flex: 1, minWidth: 0 },
+  heroTitle: { fontSize: 21, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.45 },
+  heroSub: { fontSize: 14.5, color: CLAY.ink3, marginTop: 3 },
+  rowTodo: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
+  rowLink: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
+  avg: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+  bar: { width: 5, height: 22, borderRadius: 3, backgroundColor: '#E6E6E6', overflow: 'hidden', justifyContent: 'flex-end' },
+  barFill: { backgroundColor: CLAY.ink, borderRadius: 3 },
+  avgNum: { fontSize: 19, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.4 },
+  avgMax: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink3 },
+  typesField: { paddingTop: 2 },
   field: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingVertical: 16, paddingHorizontal: 2,
@@ -926,7 +995,7 @@ const s = StyleSheet.create({
   paidTx: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink },
   links: { flexDirection: 'row', gap: 18, marginTop: 8 },
   link: { fontSize: 14, fontWeight: '500', color: CLAY.ink2 },
-  history: { marginTop: 10 },
+  history: { paddingHorizontal: 18, paddingBottom: 10 },
   historyRow: { paddingVertical: 7 },
   historyTitle: { fontSize: 14.5, fontWeight: '500', color: CLAY.ink },
   typesLabel: { fontSize: 13.5, color: CLAY.ink3 },

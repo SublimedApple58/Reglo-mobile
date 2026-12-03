@@ -12,6 +12,8 @@ export type LessonHistoryData = {
   upcoming: AutoscuolaAppointmentWithRelations[];
   /** Storico (già svolte), dalla più recente. */
   past: AutoscuolaAppointmentWithRelations[];
+  /** REG-828: le guide da pagare, dalla più recente (`kind=unpaid`). */
+  unpaid: AutoscuolaAppointmentWithRelations[];
   roadByLesson: Map<string, RoadStudentItem>;
   /** Pagamento manuale dell'autoscuola: la riga dice «Da pagare» solo così. */
   manualMode: boolean;
