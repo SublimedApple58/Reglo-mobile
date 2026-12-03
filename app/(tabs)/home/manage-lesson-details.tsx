@@ -851,7 +851,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                     <Text style={s.heroTitle} testID="guide-payment-state">Da pagare</Text>
                     <Icon3D source={VITA_ART.salvadanaio} size={66} />
                   </View>
-                  <ClayButton title="Segna come pagata" variant="secondary" onPress={() => setPayment('paid')} testID="guide-mark-paid" />
+                  <ClayButton title="Segna come pagata" onPress={() => setPayment('paid')} testID="guide-mark-paid" />
                 </Animated.View>
               ) : hero === 'pag' ? (
                 <Animated.View
@@ -867,7 +867,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                     </View>
                     <Icon3D source={VITA_ART.stella} size={66} />
                   </View>
-                  <ClayButton title="Compila il pagellino" variant="secondary" onPress={openPagellino} testID="guide-pagellino-open" />
+                  <ClayButton title="Compila il pagellino" onPress={openPagellino} testID="guide-pagellino-open" />
                 </Animated.View>
               ) : null}
 
