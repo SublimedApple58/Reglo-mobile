@@ -1089,6 +1089,13 @@ export type PreLoginAvailability = {
   required: boolean;
   bands: StudentAvailabilityBand[];
   rules: StudentRangeRules;
+  /**
+   * REG-837 (`student-register/check`) — false = l'allievo non prenoterà
+   * dall'app: il passo si salta. Assente sui server precedenti = da chiedere.
+   */
+  due?: boolean;
+  /** REG-837 — come `due`, per ogni patente che l'allievo può scegliere. */
+  dueByLicense?: Record<string, boolean>;
 };
 
 export type StudentRegisterInput = {

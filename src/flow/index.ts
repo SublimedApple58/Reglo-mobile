@@ -1,5 +1,5 @@
 /** REG-819 — percorso unico a passi. Vedi docs/features/percorso-unico.md. */
-export { buildSteps, progressOf, remainingLabel, remainingSteps, resumeIndex, resumePlan } from './steps';
+export { buildSteps, signupAvailabilityDue, progressOf, remainingLabel, remainingSteps, resumeIndex, resumePlan } from './steps';
 export { FlowPersist, clearFlowDraft, loadFlowDraft } from './draft';
 export type { FlowInput, FlowStep as FlowStepModel, FlowStepKey, ServerStepKey } from './steps';
 export { FlowProvider, useFlow } from './FlowContext';

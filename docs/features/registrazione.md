@@ -70,3 +70,11 @@ Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passan
 - → **Onboarding allievo**: non parte più dopo la registrazione (con backend REG-819); resta per gli altri ingressi e come rete di sicurezza.
 - → **WhatsApp alerts** (REG-500): il consenso è scritto nel passo del cellulare, `whatsappConsent: true`.
 - → **Student phase**: la fase di atterraggio la decide `student-register` (AWAITING / TEORIA / PRATICA).
+
+## REG-837 — disponibilità solo a chi prenoterà dall'app (4/12/2026)
+
+- `student-register/check` manda in `availability` anche `due` e `dueByLicense` (una voce per patente). `signupAvailabilityDue` (`src/flow/steps.ts`, puro) sceglie: la patente scelta se c'è, altrimenti `due`; `buildSteps` salta il passo `availability` con `availabilityDue: false`. Campo assente (server precedente) = si chiede come sempre.
+- I passi stanno fuori dal percorso, la bozza dentro: `SignupLicenseWatch` (in `SignupFlow`) riporta su la patente scelta quando si lascia il passo «patente», così la linea non cambia a ogni tocco. Al rientro da una bozza vale la patente salvata.
+- Riepilogo («Tutto giusto?»): senza il passo non c'è la settimana e la registrazione non manda né `availability` né `availabilityLater`.
+- Primo accesso e sessione aperta non cambiano nell'app: decide già il server (`availability.due`, `onboarding.steps`). Se l'allievo passa a un percorso che prenota, il passo ricompare alla prossima apertura (`/me`).
+- Test: `npm run test:flow` (blocco REG-837).

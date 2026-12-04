@@ -41,6 +41,11 @@ export type FlowInput =
       asksLicensePath: boolean;
       /** Si parte dalle guide: le disponibilità non si rimandano. */
       availabilityRequired: boolean;
+      /**
+       * REG-837 — false = l'allievo non prenoterà dall'app (decide l'autoscuola
+       * o prenota solo nei casi speciali): il passo si salta. Assente = da chiedere.
+       */
+      availabilityDue?: boolean;
     }
   | {
       entry: 'first-access';
@@ -75,7 +80,7 @@ export function buildSteps(input: FlowInput): FlowStep[] {
       must('password'),
       must('birth'),
       ...(input.asksLicensePath ? [must('license'), must('transmission')] : []),
-      { key: 'availability', required: input.availabilityRequired },
+      ...(input.availabilityDue === false ? [] : [{ key: 'availability' as const, required: input.availabilityRequired }]),
       must('confirm'),
     ];
   }
@@ -111,6 +116,22 @@ export function buildSteps(input: FlowInput): FlowStep[] {
   const questions = steps.filter((s) => s.key !== 'transmission').length;
   if (questions > 1) steps.push(must('confirm'));
   return steps;
+}
+
+/**
+ * REG-837 — in registrazione le disponibilità vanno chieste? Lo dice il server
+ * col codice di invito: `due` per l'autoscuola e, quando la patente la sceglie
+ * l'allievo, `dueByLicense` per la patente scelta (prima della scelta vale
+ * `due`: il percorso può solo accorciarsi). `undefined` = server precedente,
+ * si chiede come sempre.
+ */
+export function signupAvailabilityDue(
+  availability: { due?: boolean; dueByLicense?: Record<string, boolean> } | null | undefined,
+  licenseCategory: string | null | undefined,
+): boolean | undefined {
+  if (!availability) return undefined;
+  const byLicense = licenseCategory ? availability.dueByLicense?.[licenseCategory] : undefined;
+  return byLicense ?? availability.due;
 }
 
 /** Avanzamento di un passo: la linea è piena all'ultimo. `null` = un passo solo, niente linea. */

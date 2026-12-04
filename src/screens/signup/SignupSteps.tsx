@@ -617,7 +617,8 @@ export function SignupConfirmStep() {
       whatsappConsent: true,
       birthDate: draft.birthDate,
       ...(withLicense ? { licenseCategory: draft.licenseCategory!, transmission: draft.transmission! } : {}),
-      ...(hasDays ? { availability: { ranges: days } } : { availabilityLater: true }),
+      // REG-837: senza il passo (l'allievo non prenoterà dall'app) non si manda niente.
+      ...(has('availability') ? (hasDays ? { availability: { ranges: days } } : { availabilityLater: true }) : {}),
     };
     let payload;
     try {
@@ -699,21 +700,23 @@ export function SignupConfirmStep() {
         ) : null}
       </ClayList>
       {/* La settimana come immagine: si capisce al volo, un tocco riporta al passo. */}
-      <Pressable
-        onPress={loading ? undefined : () => edit('availability')}
-        style={({ pressed }) => pressed && s.pressedSoft}
-        accessibilityRole="button"
-        accessibilityLabel="La tua settimana, cambia"
-        testID="signup-confirm-week"
-      >
-        <StudentWeekCard
-          days={days}
-          bands={school?.availability?.bands ?? DEFAULT_BANDS}
-          rules={school?.availability?.rules ?? DEFAULT_RULES}
-          title="Quando puoi fare guida"
-        />
-        <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
-      </Pressable>
+      {has('availability') ? (
+        <Pressable
+          onPress={loading ? undefined : () => edit('availability')}
+          style={({ pressed }) => pressed && s.pressedSoft}
+          accessibilityRole="button"
+          accessibilityLabel="La tua settimana, cambia"
+          testID="signup-confirm-week"
+        >
+          <StudentWeekCard
+            days={days}
+            bands={school?.availability?.bands ?? DEFAULT_BANDS}
+            rules={school?.availability?.rules ?? DEFAULT_RULES}
+            title="Quando puoi fare guida"
+          />
+          <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
+        </Pressable>
+      ) : null}
     </FlowStep>
   );
 }

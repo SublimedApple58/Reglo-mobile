@@ -13,6 +13,7 @@ import {
   remainingSteps,
   resumeIndex,
   resumePlan,
+  signupAvailabilityDue,
   type FlowStepKey,
 } from '../../src/flow/steps';
 
@@ -198,5 +199,35 @@ describe('resumePlan · rientro da una bozza', () => {
     assert.deepEqual(resumePlan(signup, null), { index: 0, then: null });
     const session = buildSteps({ entry: 'session', serverSteps: [{ key: 'phone', required: true }] });
     assert.deepEqual(resumePlan(session, 'availability'), { index: 0, then: null });
+  });
+});
+
+describe('REG-837 · disponibilità solo a chi prenoterà dall’app', () => {
+  it('registrazione: il passo si salta quando non è dovuto', () => {
+    const steps = buildSteps({ entry: 'signup', asksLicensePath: true, availabilityRequired: false, availabilityDue: false });
+    assert.equal(keys(steps).includes('availability'), false);
+    assert.deepEqual(keys(steps).slice(-3), ['license', 'transmission', 'confirm']);
+  });
+
+  it('registrazione: dovuto o server precedente (campo assente) = si chiede come sempre', () => {
+    for (const availabilityDue of [true, undefined]) {
+      const steps = buildSteps({ entry: 'signup', asksLicensePath: false, availabilityRequired: true, availabilityDue });
+      assert.deepEqual(steps.find((s) => s.key === 'availability'), { key: 'availability', required: true });
+    }
+  });
+
+  it('la patente scelta decide; prima della scelta vale la risposta dell’autoscuola', () => {
+    const availability = { due: true, dueByLicense: { B: false, A2: true } };
+    assert.equal(signupAvailabilityDue(availability, null), true);
+    assert.equal(signupAvailabilityDue(availability, 'B'), false);
+    assert.equal(signupAvailabilityDue(availability, 'A2'), true);
+    // Patente che il server non elenca: vale la risposta dell'autoscuola.
+    assert.equal(signupAvailabilityDue(availability, 'C'), true);
+    assert.equal(signupAvailabilityDue({ due: false }, 'B'), false);
+  });
+
+  it('server precedente: niente da decidere', () => {
+    assert.equal(signupAvailabilityDue(undefined, 'B'), undefined);
+    assert.equal(signupAvailabilityDue({}, 'B'), undefined);
   });
 });

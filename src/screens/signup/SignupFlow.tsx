@@ -10,11 +10,13 @@ import {
   remainingLabel,
   remainingSteps,
   resumePlan,
+  signupAvailabilityDue,
+  useFlow,
   type FlowStepKey,
   type FlowStepModel,
 } from '../../flow';
 import type { StoredFlow } from '../../flow/draft';
-import type { SignupSchool } from '../../types/regloApi';
+import type { LicenseCategory, SignupSchool } from '../../types/regloApi';
 import {
   EMPTY_SIGNUP,
   SIGNUP_DRAFT_KEY,
@@ -46,6 +48,22 @@ const BLEED: readonly FlowStepKey[] = ['school'];
 function SignupAvailability() {
   const { school } = useSignupSchool();
   return <SignupAvailabilityStep availability={school?.availability} />;
+}
+
+/**
+ * REG-837 — la patente scelta decide se le disponibilità si chiedono: la bozza
+ * vive dentro il percorso, i passi fuori. Questo la riporta su.
+ */
+function SignupLicenseWatch({ onChange }: { onChange: (license: LicenseCategory | null) => void }) {
+  const { draft, step } = useFlow<SignupDraft>();
+  const license = draft.licenseCategory;
+  // Sul passo «patente» la scelta può ancora cambiare: i passi si rifanno
+  // quando lo si lascia, così la linea non balla a ogni tocco.
+  const choosing = step?.key === 'license';
+  useEffect(() => {
+    if (!choosing) onChange(license);
+  }, [choosing, license, onChange]);
+  return null;
 }
 
 const renderStep = (step: FlowStepModel) => {
@@ -85,6 +103,7 @@ const renderStep = (step: FlowStepModel) => {
 export function SignupFlow() {
   const router = useRouter();
   const [school, setSchool] = useState<SignupSchool | null>(null);
+  const [license, setLicense] = useState<LicenseCategory | null>(null);
 
   // Bozza salvata sul telefono (uscita a metà): si legge prima di montare il
   // percorso. L'autoscuola del codice torna con lei, perché decide i passi.
@@ -94,6 +113,7 @@ export function SignupFlow() {
     loadFlowDraft<StoredSignup>(SIGNUP_DRAFT_KEY).then((value) => {
       if (!alive) return;
       if (value?.data.school) setSchool(value.data.school);
+      if (value?.data.draft?.licenseCategory) setLicense(value.data.draft.licenseCategory);
       setStored(value);
     });
     return () => {
@@ -109,8 +129,13 @@ export function SignupFlow() {
         entry: 'signup',
         asksLicensePath: school?.asksLicensePath ?? true,
         availabilityRequired: school?.availability?.required ?? false,
+        // REG-837: chi non prenoterà dall'app non le deve indicare.
+        availabilityDue: signupAvailabilityDue(
+          school?.availability,
+          school?.asksLicensePath === false ? null : license,
+        ),
       }),
-    [school],
+    [school, license],
   );
 
   const mountedAt = useRef(Date.now());
@@ -161,6 +186,7 @@ export function SignupFlow() {
           pick={({ password: _password, ...draft }) => ({ draft, school })}
           extra={school}
         />
+        <SignupLicenseWatch onChange={setLicense} />
         <FlowShell render={renderStep} keepMounted={KEEP} bleed={BLEED} />
       </FlowProvider>
     </SignupSchoolContext.Provider>
