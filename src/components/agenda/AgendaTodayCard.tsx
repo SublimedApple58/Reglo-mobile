@@ -7,6 +7,7 @@ import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import { MORALE_ART } from '../../theme/moraleArt';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
+import { withDrivingTime } from '../../utils/date';
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -37,7 +38,7 @@ export function AgendaTodayCard({
   /** Con il tocco compare la freccia (da «Oggi» porta all'Agenda «La mia»). */
   onPress?: () => void;
 }) {
-  const { count, line, done } = useMemo(() => {
+  const { count, minutes, line, done } = useMemo(() => {
     const live = (s: string | null | undefined) => {
       const v = (s ?? '').toLowerCase();
       return v !== 'cancelled' && v !== 'no_show';
@@ -59,7 +60,7 @@ export function AgendaTodayCard({
     const who = (a: AutoscuolaAppointmentWithRelations) =>
       a.groupLessonId ? ' di gruppo' : a.student?.firstName ? ` con ${a.student.firstName}` : '';
     const lessons = lessonsOn(now);
-    if (!lessons.length) return { count: 0, line: 'Giornata libera in agenda', done: false };
+    if (!lessons.length) return { count: 0, minutes: 0, line: 'Giornata libera in agenda', done: false };
     // REG-639 «memorabile»: la riga segue la giornata, chi e quando.
     const current = lessons.find((a) => {
       const start = new Date(a.startsAt);
@@ -85,8 +86,15 @@ export function AgendaTodayCard({
         ? `Tutte fatte. Domani ${t.length === 1 ? '1 guida' : `${t.length} guide`}, la prima alle ${hhmm(new Date(t[0].startsAt))}`
         : 'Tutte fatte, buon resto di giornata';
     }
+    // REG-839 — le ore accanto al numero: senza fine, un'ora (come sopra).
+    const minutes = lessons.reduce((sum, a) => {
+      const start = +new Date(a.startsAt);
+      const end = a.endsAt ? +new Date(a.endsAt) : start + 60 * 60 * 1000;
+      return sum + Math.max(0, Math.round((end - start) / 60_000));
+    }, 0);
     return {
       count: lessons.length,
+      minutes,
       line: pause && next && !current ? `${main} · pausa alle ${hhmm(pause)}` : main,
       done: !current && !next,
     };
@@ -104,8 +112,8 @@ export function AgendaTodayCard({
       <View style={s.main}>
         <Text style={s.title} numberOfLines={1}>
           {mine
-            ? (count ? `Le tue guide: ${count}` : 'Oggi nessuna guida tua')
-            : (count ? `Oggi ${count} guid${count === 1 ? 'a' : 'e'}` : 'Oggi nessuna guida')}
+            ? (count ? withDrivingTime(`Le tue guide: ${count}`, minutes) : 'Oggi nessuna guida tua')
+            : (count ? withDrivingTime(`Oggi ${count} guid${count === 1 ? 'a' : 'e'}`, minutes) : 'Oggi nessuna guida')}
         </Text>
         <Text style={s.sub} numberOfLines={2}>
           {line}

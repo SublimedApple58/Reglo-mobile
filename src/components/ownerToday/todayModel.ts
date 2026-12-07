@@ -20,6 +20,8 @@ export const hhmm = (d: Date) =>
 const statusOf = (a: Appt) => (a.status ?? '').trim().toLowerCase();
 const endOf = (a: Appt) => (a.endsAt ? new Date(a.endsAt) : new Date(+new Date(a.startsAt) + 60 * 60 * 1000));
 const fullName = (a: Appt) => `${a.student?.firstName ?? ''} ${a.student?.lastName ?? ''}`.trim();
+/** Minuti di un impegno (la fine c'è sempre: senza, `endOf` mette un'ora). */
+const minutesOf = (i: { start: Date; end: Date }) => Math.max(0, Math.round((+i.end - +i.start) / 60_000));
 export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /** Un impegno della giornata: una guida, un gruppo (una volta sola) o un esame (una fascia). */
@@ -41,6 +43,8 @@ export type InstructorToday = {
   items: TodayItem[];
   /** Guide e gruppi (gli esami non contano, come nell'agenda). */
   lessonCount: number;
+  /** Minuti di quelle guide (REG-839: «4 guide · 5 h»). */
+  lessonMinutes: number;
   current: TodayItem | null;
   next: TodayItem | null;
   absence: 'sick' | 'holiday' | null;
@@ -136,12 +140,15 @@ export function buildInstructorsToday(
     const current = items.find((i) => i.start <= now && now < i.end) ?? null;
     const next = items.find((i) => i.start > now) ?? null;
     const windows = windowsById[instructor.id] ?? [];
-    const lessonCount = items.filter((i) => i.kind !== 'exam').length;
+    const lessons = items.filter((i) => i.kind !== 'exam');
+    const lessonCount = lessons.length;
+    const lessonMinutes = lessons.reduce((sum, i) => sum + minutesOf(i), 0);
     const base = { current, next, absence, items, windows };
     return {
       instructor,
       items,
       lessonCount,
+      lessonMinutes,
       current,
       next,
       absence,
@@ -157,6 +164,8 @@ export type SchoolNow = {
   busyNow: number;
   working: number;
   totalLessons: number;
+  /** Minuti delle guide di oggi (REG-839). */
+  totalMinutes: number;
   doneLessons: number;
   /** «Giulia è all'esame»: chi è all'esame adesso (primo nome). */
   examNow: string[];
@@ -170,6 +179,7 @@ export function buildSchoolNow(days: InstructorToday[], now: Date): SchoolNow {
   let busyNow = 0;
   let working = 0;
   let totalLessons = 0;
+  let totalMinutes = 0;
   let doneLessons = 0;
   const examNow: string[] = [];
   const upcoming: SchoolNow['upcoming'] = [];
@@ -181,6 +191,7 @@ export function buildSchoolNow(days: InstructorToday[], now: Date): SchoolNow {
     for (const i of d.items) {
       if (i.kind !== 'exam') {
         totalLessons += 1;
+        totalMinutes += minutesOf(i);
         if (i.end <= now) doneLessons += 1;
       }
       if (i.end > now) pending += 1;
@@ -192,6 +203,7 @@ export function buildSchoolNow(days: InstructorToday[], now: Date): SchoolNow {
     busyNow,
     working,
     totalLessons,
+    totalMinutes,
     doneLessons,
     examNow,
     upcoming: upcoming.slice(0, 3),

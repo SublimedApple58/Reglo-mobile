@@ -28,6 +28,7 @@ import { useInstructorAbsences } from '../hooks/queries/useInstructorAbsences';
 import { CLAY } from '../theme/clay';
 import { VITA_ART, greetingFor } from '../theme/vitaArt';
 import { MORALE_ART } from '../theme/moraleArt';
+import { withDrivingTime } from '../utils/date';
 
 const SOFT_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 /** Chiusura di un form sheet nativo. */
@@ -271,7 +272,7 @@ const SchoolNowCard = React.memo(function SchoolNowCard({ school }: { school: Re
       ? 'Tutte fatte'
       : `${school.busyNow} su ${school.working} al lavoro`;
   const parts: string[] = [];
-  if (!idle) parts.push(`Oggi ${school.totalLessons} guid${school.totalLessons === 1 ? 'a' : 'e'}${school.doneLessons ? `, ${school.doneLessons} già fatt${school.doneLessons === 1 ? 'a' : 'e'}` : ''}`);
+  if (!idle) parts.push(`${withDrivingTime(`Oggi ${school.totalLessons} guid${school.totalLessons === 1 ? 'a' : 'e'}`, school.totalMinutes)}${school.doneLessons ? `, ${school.doneLessons} già fatt${school.doneLessons === 1 ? 'a' : 'e'}` : ''}`);
   if (school.examNow.length) parts.push(`${school.examNow.join(' e ')} ${school.examNow.length === 1 ? 'è' : 'sono'} all'esame`);
   return (
     <ClaySurface radius={24} padded={false} style={s.hero} testID="today-school-now">

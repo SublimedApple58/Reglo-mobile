@@ -96,3 +96,7 @@ apre altri fogli con percorsi fissi `home/...`. Oggi quindi:
 ## Solo titolari (REG-821)
 
 `app/(tabs)/today/_layout.tsx` chiama `useTabRoleGate('today')`: chi non è titolare viene rimandato alla sua home. In più `OwnerTodayScreen` non fa partire bootstrap e guide fuori disponibilità se il ruolo non è titolare. Vedi [tab-bar.md](tab-bar.md).
+
+## Ore accanto alle guide (REG-839, 7/12/2026)
+
+Dove si dice quante guide, ci sono anche le ore: «Oggi 4 guide · 5 h, 2 già fatte» nella protagonista (`buildSchoolNow.totalMinutes`), «4 guide · 5 h» nel foglio istruttore (`InstructorToday.lessonMinutes`), «Oggi 4 guide · 5 h» / «Le tue guide: 4 · 5 h» in `AgendaTodayCard` (anche nell'Agenda dell'istruttore). Stesse guide del conteggio (esami fuori, gruppo una volta); senza `endsAt` vale un'ora, come per la giornata. Formato unico: `formatDrivingTime` / `withDrivingTime` in `src/utils/date.ts` («45 min», «5 h», «1 h 30», «2 h 05»), gemello di `formatLessonDuration` del web. Nessun dato nuovo dal backend.

@@ -2,6 +2,8 @@
  * REG-782 — il limite settimanale a guide o a ore (minuti), lato app.
  * Gli spazi tra numero e unità sono indivisibili: «1 ora e 30» non va mai a capo a metà.
  */
+import { formatDrivingTime } from './date';
+
 const NBSP = ' ';
 
 export type WeeklyLimitUnit = 'lessons' | 'minutes';
@@ -121,18 +123,22 @@ export function fullWeekNews(
  * un eventuale «Settimana al completo» non sembra inventato (Tiziano 30/11).
  * `done` = guide della settimana già iniziate, `ahead` = quelle ancora da fare
  * (in ordine); `null` se in settimana non c'è nessuna guida.
+ * `minutes` = minuti di tutte quelle guide: con più di una guida le ore stanno
+ * accanto al numero, «guidi 3 volte · 4 h 30» (REG-839). Con una guida sola
+ * no: sarebbe la sua durata, e la frase non ne ha bisogno.
  */
-export function weekMood(done: number, ahead: Date[], now = new Date()): string | null {
+export function weekMood(done: number, ahead: Date[], now = new Date(), minutes = 0): string | null {
   const total = done + ahead.length;
   if (!total) return null;
+  const time = minutes > 0 ? ` · ${formatDrivingTime(minutes).replace(/ /g, NBSP)}` : '';
   const count = (n: number) => (n === 1 ? 'una' : String(n));
   if (!done) {
     return total === 1
       ? 'Questa settimana hai una guida. Buona strada!'
-      : `Questa settimana guidi ${total} volte. Bel ritmo!`;
+      : `Questa settimana guidi ${total} volte${time}. Bel ritmo!`;
   }
   if (!ahead.length) {
-    return done === 1 ? 'Questa settimana hai già fatto una guida.' : `Questa settimana hai già fatto ${done}${NBSP}guide.`;
+    return done === 1 ? 'Questa settimana hai già fatto una guida.' : `Questa settimana hai già fatto ${done}${NBSP}guide${time}.`;
   }
   const doneWords = done === 1 ? 'una fatta' : `${done} fatte`;
   let rest: string;
@@ -145,5 +151,5 @@ export function weekMood(done: number, ahead: Date[], now = new Date()): string 
   } else {
     rest = `${count(ahead.length)} da fare`;
   }
-  return `Questa settimana hai ${total}${NBSP}guide: ${doneWords} e ${rest}.`;
+  return `Questa settimana hai ${total}${NBSP}guide${time}: ${doneWords} e ${rest}.`;
 }

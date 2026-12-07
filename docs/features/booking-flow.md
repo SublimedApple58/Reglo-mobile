@@ -67,6 +67,10 @@ is the only live path.
 - Frase della home sulla settimana (`weekMood`): conta anche le guide già fatte
   («Questa settimana hai 2 guide: una fatta e una mercoledì.»), così il limite
   non sembra inventato.
+  Con più di una guida ha le ore accanto al numero (REG-839, 7/12/2026):
+  «Questa settimana guidi 3 volte · 4 h 30», «hai 4 guide · 5 h: 2 fatte e 2 da
+  fare». Minuti da `startsAt`/`endsAt` delle stesse guide (esami e annullate
+  esclusi), calcolati in `AllievoHomeScreen`. Test: `tests/flow/driving-time.test.ts`.
 
 ## Luogo dello slot (REG-705e)
 Con «Disponibilità per luogo» accesa `AvailableSlot` porta `locationId` + `locationName`

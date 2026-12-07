@@ -1,5 +1,6 @@
 import { isMotoLicenseCategory } from '../utils/license';
 import { lessonArtSource } from '../utils/lessonArt';
+import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, interpolateColor, runOnJS, FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -83,13 +84,6 @@ type DoneItem =
       index: number;
     };
 
-/** «17 h», «9 h 30», «45 min». */
-const hoursWords = (minutes: number) => {
-  if (minutes < 60) return `${minutes} min`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m ? `${h} h ${m}` : `${h} h`;
-};
 
 // ── Livello 1: «Come stai andando», una scala per voce (anteprima B1) ─────────
 
@@ -649,7 +643,7 @@ export function StudentGuideScreen() {
         <View style={s.doneHead}>
           <Animated.Text style={[s.recap, contentStyle]}>
             {item.count} {item.count === 1 ? 'guida' : 'guide'}
-            {item.minutes ? ` · ${hoursWords(item.minutes)} al volante` : ''}
+            {item.minutes ? ` · ${formatDrivingTime(item.minutes)} al volante` : ''}
             {item.since ? ` · ${item.since}` : ''}
           </Animated.Text>
         </View>

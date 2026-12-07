@@ -7,6 +7,7 @@ import { ClayButton, ClayList, ClayListRow } from '../../../src/components/clay'
 import { ownerTodayInstructorStore } from '../../../src/stores/ownerTodayInstructorStore';
 import { firstNameOf, hhmm, windowsText, type TodayItem } from '../../../src/components/ownerToday/todayModel';
 import { CLAY } from '../../../src/theme/clay';
+import { withDrivingTime } from '../../../src/utils/date';
 
 /** Righe mostrate prima di «Altre N». */
 const FIRST_ROWS = 5;
@@ -44,7 +45,9 @@ export default function OwnerTodayInstructorSheet() {
       <View style={s.dayHead}>
         <Text style={s.dayTitle}>{isMe ? 'La tua giornata' : 'La sua giornata'}</Text>
         <Text style={s.dayCount}>
-          {day.lessonCount ? `${day.lessonCount} guid${day.lessonCount === 1 ? 'a' : 'e'}` : 'Nessuna guida'}
+          {day.lessonCount
+            ? withDrivingTime(`${day.lessonCount} guid${day.lessonCount === 1 ? 'a' : 'e'}`, day.lessonMinutes)
+            : 'Nessuna guida'}
         </Text>
       </View>
       {rows.map((item) => (

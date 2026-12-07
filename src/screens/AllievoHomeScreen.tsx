@@ -1583,17 +1583,21 @@ export const AllievoHomeScreen = () => {
     const now = new Date();
     const monday = mondayOf(now).getTime();
     const next = addDays(new Date(monday), 7).getTime();
-    const starts = appointments
-      .filter((a) => {
-        const status = (a.status ?? '').trim().toLowerCase();
-        const type = (a.type ?? '').trim().toLowerCase();
-        const t = new Date(a.startsAt).getTime();
-        return status !== 'cancelled' && type !== 'esame' && t >= monday && t < next;
-      })
-      .map((a) => new Date(a.startsAt))
-      .sort((a, b) => a.getTime() - b.getTime());
+    const week = appointments.filter((a) => {
+      const status = (a.status ?? '').trim().toLowerCase();
+      const type = (a.type ?? '').trim().toLowerCase();
+      const t = new Date(a.startsAt).getTime();
+      return status !== 'cancelled' && type !== 'esame' && t >= monday && t < next;
+    });
+    const starts = week.map((a) => new Date(a.startsAt)).sort((a, b) => a.getTime() - b.getTime());
     const ahead = starts.filter((d) => d.getTime() > now.getTime());
-    return weekMood(starts.length - ahead.length, ahead, now);
+    // REG-839 — le ore della settimana accanto al numero («guidi 3 volte · 4 h 30»).
+    const minutes = week.reduce((sum, a) => {
+      if (!a.endsAt) return sum;
+      const m = Math.round((new Date(a.endsAt).getTime() - new Date(a.startsAt).getTime()) / 60_000);
+      return m > 0 ? sum + m : sum;
+    }, 0);
+    return weekMood(starts.length - ahead.length, ahead, now, minutes);
   }, [appointments]);
 
   const featuredOffer = liveOffers[0] ?? null;

@@ -16,19 +16,32 @@ export const formatDay = (iso: string) => {
 };
 
 /**
- * Durata di una guida da leggere in una riga (REG-760): «45 min», «1 h»,
- * «1 h 30», «2 h 30». null se manca la fine (esame senza orario) o non è
- * dopo l'inizio. Gemella di `formatLessonDuration` in
- * reglo/lib/autoscuole/lesson-duration.ts: stesso formato sul web.
+ * Tempo di guida da leggere in una riga: «45 min», «1 h», «5 h», «1 h 30»,
+ * «2 h 05». Lo stesso formato per la durata di una guida (REG-760) e per le ore
+ * accanto al numero di guide («4 guide · 5 h», REG-839). Gemella di
+ * `formatLessonDuration` in reglo/lib/autoscuole/lesson-duration.ts.
+ */
+export const formatDrivingTime = (minutes: number) => {
+  const min = Math.round(minutes);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+};
+
+/** «4 guide · 5 h» (REG-839): il numero di guide con le ore accanto, se ci sono. */
+export const withDrivingTime = (text: string, minutes: number) =>
+  minutes > 0 ? `${text} · ${formatDrivingTime(minutes)}` : text;
+
+/**
+ * Durata di una guida (REG-760): null se manca la fine (esame senza orario) o
+ * non è dopo l'inizio.
  */
 export const formatLessonDuration = (startsAt: string, endsAt: string | null | undefined) => {
   if (!endsAt) return null;
   const min = Math.round((new Date(endsAt).getTime() - new Date(startsAt).getTime()) / 60_000);
   if (!Number.isFinite(min) || min <= 0) return null;
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+  return formatDrivingTime(min);
 };
 
 export const formatRelativeTime =(isoDate: string): string => {
