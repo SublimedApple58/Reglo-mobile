@@ -1,6 +1,7 @@
 import { authStorage, createApiClient } from './apiClient';
 import {
   AgendaBootstrapParams,
+  StudentDrivingProgress,
   AgendaBootstrapPayload,
   AppConfig,
   MaintenanceScope,
@@ -979,8 +980,21 @@ export const createRegloApi = (baseUrl?: string) => {
         method: 'POST',
         body: input,
       }),
+    /**
+     * Minuti grezzi al volante per allievo (tutta la storia): solo per le ore
+     * del foglio Road «Con chi guidi?». NON è l'obbligo: quello è
+     * `getStudentsDrivingProgress` (REG-838).
+     */
     getStudentsCompletedHours: async () =>
       client.request<Record<string, number>>('/api/autoscuole/students/completed-hours'),
+    /**
+     * REG-838: obbligo guide per allievo (solo chi ha guide completate; chi
+     * manca è a 0). Con `studentId` solo quell'allievo.
+     */
+    getStudentsDrivingProgress: async (studentId?: string) =>
+      client.request<Record<string, StudentDrivingProgress>>('/api/autoscuole/students/driving-progress', {
+        params: studentId ? { studentId } : undefined,
+      }),
     confirmInstructorBooking: async (input: ConfirmInstructorBookingInput) =>
       client.request<AutoscuolaAppointment>('/api/autoscuole/instructor-bookings/confirm', {
         method: 'POST',

@@ -67,7 +67,6 @@ export type ManageLessonDetailsPayload = {
  */
 export type ManageLessonData = {
   lesson: AutoscuolaAppointmentWithRelations;
-  studentProgress: { completed: number; required: number } | null;
   stateMeta: ManageLessonStateMeta | null;
   stateLabel: string;
   durationText: string;

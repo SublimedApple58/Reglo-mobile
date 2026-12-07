@@ -476,12 +476,33 @@ export type AutoscuolaAppointment = {
   /** La guida nasce a pagamento (Stripe automatico oppure posto di guida di gruppo). */
   paymentRequired?: boolean | null;
   replacedByAppointmentId?: Uuid | null;
-  /** Annotazioni BE per i colori della vista griglia (solo guide, non esami). */
+  /**
+   * «Obbligatoria» (REG-838): la guida sta dentro le ore dell'obbligo del
+   * percorso in corso (guide fatte e in programma, fuori annullate e assenze).
+   * La regola è solo del BE, la stessa del contatore: l'app non la ricalcola.
+   */
   mandatoryLesson?: boolean;
   /** L'allievo ha l'esame di guida il giorno dopo questa guida. */
   examNextDay?: boolean;
   createdAt: IsoDate;
   updatedAt: IsoDate;
+};
+
+/**
+ * Avanzamento dell'obbligo guide di un allievo (REG-838,
+ * `/api/autoscuole/students/driving-progress`): guide completate del percorso
+ * in corso, in minuti a mezz'ore. Stessi numeri della scheda allievo web.
+ * `completedLessons` / `requiredLessons` / `remaining` sono i campi storici a
+ * conteggio.
+ */
+export type StudentDrivingProgress = {
+  completedMinutes: number;
+  requiredMinutes: number;
+  remainingMinutes: number;
+  isCompleted: boolean;
+  completedLessons: number;
+  requiredLessons: number;
+  remaining: number;
 };
 
 export type AutoscuolaAppointmentWithRelations = AutoscuolaAppointment & {

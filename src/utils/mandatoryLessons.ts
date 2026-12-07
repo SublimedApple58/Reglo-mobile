@@ -1,40 +1,16 @@
 /**
- * Guide obbligatorie: quante ore servono e quali guide ci entrano.
+ * Guide obbligatorie: quante ore servono (REG-838, una sola regola a minuti).
  *
- * Due regole diverse, per due domande diverse:
+ * L'obbligo è di `REQUIRED_DRIVING_HOURS` ore guidate nel percorso in corso:
+ * ogni guida completata vale i suoi minuti, il totale si mostra a mezz'ore.
  *
- * 1. **Quanto manca all'obbligo** (contatore della lista Allievi e della scheda
- *    allievo) — dal 2026-11-07 si contano le **ore guidate**, non le guide, come
- *    sul web dal REG-726. Prima contavano solo le guide da esattamente 60
- *    minuti: un allievo con quattro guide da mezz'ora restava a 0 di 6, e una
- *    guida Road (che finisce all'orario reale, es. 55' o 65') non contava.
- *    Ora ogni guida completata vale i suoi minuti; il totale si mostra a
- *    mezz'ore (`creditedMinutes`). Quando le obbligatorie passeranno a 8 ore si
- *    cambia `REQUIRED_DRIVING_HOURS`.
- *
- * 2. **Quali guide sono «obbligatorie»** (colori dell'agenda) — resta il
- *    criterio del 2026-06-12: guide da esattamente 60 minuti
- *    (`isMandatoryLessonDuration`).
- *
- * Gemello web: `reglo/lib/autoscuole/mandatory-lessons.ts` — le due copie vanno
- * cambiate insieme.
+ * I numeri del percorso in corso e la scritta «Obbligatoria» li dà il server
+ * (`getStudentsDrivingProgress`, flag `mandatoryLesson`): l'app non li
+ * ricalcola, così agenda, scheda allievo web e app dicono la stessa cosa. Qui
+ * restano la formattazione e il conto dei percorsi chiusi (che il server non
+ * restituisce), con la stessa regola di `reglo/lib/autoscuole/mandatory-lessons.ts`:
+ * le due copie vanno cambiate insieme.
  */
-
-export const MANDATORY_LESSON_MINUTES = 60;
-
-const MANDATORY_LESSON_MS = MANDATORY_LESSON_MINUTES * 60 * 1000;
-
-/** True se la guida dura esattamente 60 minuti (colori dell'agenda). */
-export const isMandatoryLessonDuration = (lesson: {
-  startsAt: string;
-  endsAt?: string | null;
-}): boolean => {
-  if (!lesson.endsAt) return false;
-  const start = new Date(lesson.startsAt).getTime();
-  const end = new Date(lesson.endsAt).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  return end - start === MANDATORY_LESSON_MS;
-};
 
 /** Ore di guida obbligatorie. Quando diventano 8, si cambia qui. */
 export const REQUIRED_DRIVING_HOURS = 6;

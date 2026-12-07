@@ -33,6 +33,7 @@ import {
   AutoscuolaCase,
   LicensePath,
   ObtainedLicense,
+  StudentDrivingProgress,
 } from '../types/regloApi';
 import {
   ALL_LESSON_PATHS,
@@ -224,6 +225,9 @@ export const StudentNotesDetailScreen = () => {
   const [locSaving, setLocSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [studentAvailability, setStudentAvailability] = useState<StudentAvailabilityPayload | null>(null);
+  /** REG-838: obbligo del percorso in corso dal server (null = 0 guide completate). */
+  const [serverProgress, setServerProgress] = useState<StudentDrivingProgress | null>(null);
+  const [serverProgressLoaded, setServerProgressLoaded] = useState(false);
   /**
    * Niente toast in un foglio (Tiziano 28/10: compariva in mezzo, sopra il
    * contenuto): il risultato si vede già sulla riga o sull'interruttore, gli
@@ -234,7 +238,7 @@ export const StudentNotesDetailScreen = () => {
   const loadData = useCallback(async () => {
     if (!studentId) return;
     try {
-      const [appts, allCases, students, settings, locs, availability] = await Promise.all([
+      const [appts, allCases, students, settings, locs, availability, progress] = await Promise.all([
         regloApi.getAppointments({ studentId, limit: 500 }),
         regloApi.getCases().catch(() => [] as AutoscuolaCase[]),
         regloApi.getStudents(typeof name === 'string' ? name : undefined).catch(() => []),
@@ -242,8 +246,12 @@ export const StudentNotesDetailScreen = () => {
         regloApi.getLocations().catch(() => []),
         // REG-802: disponibilità a fasce (sola lettura), pronte prima del tocco.
         regloApi.getStudentAvailability(studentId).catch(() => null),
+        // REG-838: l'obbligo del percorso in corso lo calcola il server.
+        regloApi.getStudentsDrivingProgress(studentId).catch(() => null),
       ]);
       setStudentAvailability(availability);
+      setServerProgress(progress ? progress[studentId] ?? null : null);
+      setServerProgressLoaded(progress != null);
       const byRecent = [...appts].sort(
         (a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime(),
       );
@@ -654,16 +662,21 @@ export const StudentNotesDetailScreen = () => {
   const hiddenByPath = rawAppointments.length - appointments.length;
 
   // Obbligo: le ORE guidate del percorso (ogni guida completata, qualunque
-  // durata), a mezz'ore con la tolleranza Road — stessa regola del web.
-  const mandatoryMinutes = useMemo(
-    () => creditedMinutes(
-      appointments.reduce((sum, a) => {
-        const s = (a.status ?? '').trim().toLowerCase();
-        return s === 'completed' || s === 'checked_in' ? sum + lessonMinutes(a) : sum;
-      }, 0),
-    ),
-    [appointments],
-  );
+  // durata), a mezz'ore con la tolleranza Road. Sul percorso in corso il
+  // numero arriva dal server (REG-838), lo stesso della scheda web. Su un
+  // percorso chiuso o su «tutte le guide» (il server non li calcola) si conta
+  // qui, con la stessa regola: solo le guide completate.
+  const openPathId = licensePaths.find((p) => (p.status ?? 'active') === 'active')?.id ?? null;
+  const serverPathShown = licensePaths.length < 2 || (shownPathId != null && shownPathId === openPathId);
+  const mandatoryMinutes = useMemo(() => {
+    if (serverPathShown && serverProgressLoaded) return serverProgress?.completedMinutes ?? 0;
+    return creditedMinutes(
+      appointments.reduce(
+        (sum, a) => ((a.status ?? '').trim().toLowerCase() === 'completed' ? sum + lessonMinutes(a) : sum),
+        0,
+      ),
+    );
+  }, [serverPathShown, serverProgressLoaded, serverProgress, appointments]);
 
   /** Media per voce su tutto lo storico: alimenta sia il blocco "Pagellino"
    *  sia la statistica "voto medio" della card profilo. */

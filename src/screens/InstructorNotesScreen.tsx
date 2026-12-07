@@ -27,13 +27,11 @@ import { CLAY_RADIUS } from '../theme/spacing';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
-import { AutoscuolaAppointmentWithRelations, AutoscuolaCase } from '../types/regloApi';
+import { AutoscuolaAppointmentWithRelations, AutoscuolaCase, StudentDrivingProgress } from '../types/regloApi';
 import {
   REQUIRED_DRIVING_MINUTES,
-  creditedMinutes,
   drivingHoursRemainingLabel,
   formatDrivingHours,
-  lessonMinutes,
 } from '../utils/mandatoryLessons';
 import { isCompanyManualMode, isLessonUnpaid } from '../utils/lessonPayments';
 import { formatDay, formatTime } from '../utils/date';
@@ -86,6 +84,8 @@ export const InstructorNotesScreen = () => {
   /** Tutte le guide, annullate comprese: le penali tardive sono da pagare. */
   const [rawAppointments, setRawAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
   const [manualPayments, setManualPayments] = useState(false);
+  /** REG-838: obbligo guide per allievo, calcolato dal server (come sul web). */
+  const [drivingProgress, setDrivingProgress] = useState<Record<string, StudentDrivingProgress>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const { scrollY, onScroll } = useLargeTitleScroll();
@@ -104,7 +104,7 @@ export const InstructorNotesScreen = () => {
 
   const loadData = useCallback(async () => {
     try {
-      const [bootstrap, appts, instrSettings, allCases, companySettings] = await Promise.all([
+      const [bootstrap, appts, instrSettings, allCases, companySettings, progress] = await Promise.all([
         regloApi.getAgendaBootstrap({
           ...(instructorId ? { instructorId } : {}),
           from: new Date(0).toISOString(),
@@ -115,8 +115,10 @@ export const InstructorNotesScreen = () => {
         instructorId ? regloApi.getInstructorSettings().catch(() => null) : Promise.resolve(null),
         regloApi.getCases().catch(() => [] as AutoscuolaCase[]),
         regloApi.getAutoscuolaSettings().catch(() => null),
+        regloApi.getStudentsDrivingProgress().catch(() => null),
       ]);
       setStudents(bootstrap.students);
+      if (progress) setDrivingProgress(progress);
       setAllAppointments(appts.filter((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled'));
       setRawAppointments(appts);
       setManualPayments(
@@ -146,18 +148,21 @@ export const InstructorNotesScreen = () => {
   }, [loadData]);
 
   const studentInfo = useMemo(() => {
-    const map = new Map<string, { total: number; minutes: number }>();
+    // `total` conta le guide (per «Nessuna guida ancora»); l'obbligo arriva dal
+    // server (REG-838): guide completate del percorso in corso, a mezz'ore,
+    // gli stessi numeri della scheda web. Chi non è nella risposta è a 0.
+    const map = new Map<string, StudentInfo>();
     for (const appt of allAppointments) {
-      const cur = map.get(appt.studentId) ?? { total: 0, minutes: 0 };
+      const cur = map.get(appt.studentId) ?? {
+        total: 0,
+        doneMinutes: drivingProgress[appt.studentId]?.completedMinutes ?? 0,
+        requiredMinutes: drivingProgress[appt.studentId]?.requiredMinutes ?? REQUIRED_DRIVING_MINUTES,
+      };
       cur.total += 1;
-      const st = (appt.status ?? '').trim().toLowerCase();
-      // `total` conta tutte le guide; `minutes` alimenta l'obbligo: le ORE
-      // guidate di ogni guida completata, qualunque durata (come il web).
-      if (st === 'completed' || st === 'checked_in') cur.minutes += lessonMinutes(appt);
       map.set(appt.studentId, cur);
     }
     return map;
-  }, [allAppointments]);
+  }, [allAppointments, drivingProgress]);
 
   /**
    * Il prossimo passo per ogni allievo (giro «memorabile»): la prossima guida
@@ -267,8 +272,8 @@ export const InstructorNotesScreen = () => {
 
   const examCard = (() => {
     if (!nextExam || query || searching) return null;
-    const info = studentInfo.get(nextExam.student.id) ?? { total: 0, minutes: 0 };
-    const missing = Math.max(0, REQUIRED_DRIVING_MINUTES - creditedMinutes(info.minutes));
+    const progress = drivingProgress[nextExam.student.id];
+    const missing = progress ? progress.remainingMinutes : REQUIRED_DRIVING_MINUTES;
     return (
       <Animated.View entering={FadeIn.duration(260)}>
         <ClaySurface
@@ -486,12 +491,13 @@ const keyOf = (st: StudentEntry) => st.id;
 /** Respiro sopra la prima e sotto l'ultima riga (lo stesso di `ClayList`). */
 const LIST_INSET = 4;
 
-type StudentInfo = { total: number; minutes: number };
+type StudentInfo = { total: number; doneMinutes: number; requiredMinutes: number };
 type StudentStep = { next: string | null; unpaid: number };
 
 function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefined, exam: string | undefined) {
   // Obbligo in ore a mezz'ore: «2,5/6 h».
-  const done = creditedMinutes(info?.minutes ?? 0);
+  const done = info?.doneMinutes ?? 0;
+  const required = info?.requiredMinutes ?? REQUIRED_DRIVING_MINUTES;
   // Il prossimo passo prima del contatore: la prossima guida e il da
   // riscuotere (in nero solo da DUE_STRONG_FROM in su). Il contatore delle guide resta solo se non c'è altro.
   const when = exam
@@ -511,9 +517,9 @@ function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefine
   }
   return !info || info.total === 0
     ? 'Nessuna guida ancora'
-    : done >= REQUIRED_DRIVING_MINUTES
-      ? `${formatDrivingHours(REQUIRED_DRIVING_MINUTES)}/${formatDrivingHours(REQUIRED_DRIVING_MINUTES)} h · obbligo completato`
-      : `${formatDrivingHours(done)}/${formatDrivingHours(REQUIRED_DRIVING_MINUTES)} h di guida`;
+    : done >= required
+      ? `${formatDrivingHours(required)}/${formatDrivingHours(required)} h · obbligo completato`
+      : `${formatDrivingHours(done)}/${formatDrivingHours(required)} h di guida`;
 }
 
 /**

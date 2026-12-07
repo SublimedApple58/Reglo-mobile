@@ -14,7 +14,6 @@ export type AvailWindow = { startMinutes: number; endMinutes: number };
 export type Interval = [number, number];
 
 export const MIN_FREE = 30;
-const MANDATORY_MINUTES_THRESHOLD = 480; // 8h — matches IstruttoreHomeScreen
 const SCRUB_STEP = 15;
 const DEFAULT_LESSON_MIN = 60;
 
@@ -39,10 +38,7 @@ const durationMinutesOf = (a: { startsAt: string; endsAt?: string | null }) =>
 export type LessonBadge = { label: string; bg: string; text: string; isExam: boolean };
 
 // Mirrors timelineStatusConfig in IstruttoreHomeScreen (mono-navy palette).
-export const lessonBadge = (
-  a: AutoscuolaAppointmentWithRelations,
-  completedMinutes: Record<string, number> = {},
-): LessonBadge => {
+export const lessonBadge = (a: AutoscuolaAppointmentWithRelations): LessonBadge => {
   const s = norm(a.status);
   if (a.type === 'esame' && s !== 'cancelled' && s !== 'no_show') {
     return { label: 'Esame', bg: '#F2F2F0', text: '#111111', isExam: true };
@@ -51,8 +47,9 @@ export const lessonBadge = (
   if (s === 'checked_in') return { label: 'In corso', bg: '#F0F0F0', text: '#111111', isExam: false };
   if (s === 'completed') return { label: 'Completata', bg: '#F0FDF4', text: '#16A34A', isExam: false };
   if (s === 'no_show' || s === 'cancelled') return { label: s === 'no_show' ? 'Assente' : 'Annullata', bg: '#F2F2F2', text: '#6A6A6A', isExam: false };
-  const completed = completedMinutes[a.studentId] ?? 0;
-  if (completed < MANDATORY_MINUTES_THRESHOLD && durationMinutesOf(a) >= 60) {
+  // REG-838: «Obbligatoria» lo decide il server (`mandatoryLesson`: entro le
+  // ore dell'obbligo del percorso in corso), la stessa regola del contatore.
+  if (a.mandatoryLesson === true) {
     return { label: 'Obbligatoria', bg: '#F0FDFA', text: '#0F766E', isExam: false };
   }
   return { label: 'Programmata', bg: '#FEF9C3', text: '#CA8A04', isExam: false };
@@ -161,7 +158,6 @@ type ComputeOpts = {
   now: Date;
   canBook: boolean;
   isHoliday: boolean;
-  completedMinutes?: Record<string, number>;
 };
 
 const mergeWindows = (raw: Interval[]): Interval[] => {
@@ -182,7 +178,7 @@ export function computeDayPlan(
   availabilitySlots: AvailWindow[],
   opts: ComputeOpts,
 ): DayPlan {
-  const { now, canBook, isHoliday, completedMinutes = {} } = opts;
+  const { now, canBook, isHoliday } = opts;
 
   const lessons: DayLessonRow[] = [];
   const examRows: DayLessonRow[] = [];
@@ -196,7 +192,7 @@ export function computeDayPlan(
     if (isExam && !a.endsAt) { timelessExamCount += 1; continue; }
     const startMin = startMinutesOf(a.startsAt);
     const durationMin = durationMinutesOf(a);
-    const row: DayLessonRow = { appt: a, startMin, endMin: startMin + durationMin, durationMin, badge: lessonBadge(a, completedMinutes) };
+    const row: DayLessonRow = { appt: a, startMin, endMin: startMin + durationMin, durationMin, badge: lessonBadge(a) };
     if (isGroup) groupRows.push(row);
     else if (isExam) examRows.push(row);
     else lessons.push(row);

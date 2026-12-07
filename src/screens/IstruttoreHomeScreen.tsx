@@ -356,7 +356,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const [students, setStudents] = useState<Array<{ id: string; firstName: string; lastName: string; phone?: string | null; assignedInstructorId?: string | null; licenseCategory?: string | null; transmission?: string | null; studentPhase?: AutoscuolaStudentPhase; defaultLocationId?: string | null; defaultLocationName?: string | null; locationIds?: string[] }>>([]);
   const [vehicles, setVehicles] = useState<Array<{ id: string; name: string; color?: string | null; assignedInstructorId?: string | null; poolInstructorIds?: string[] | null; licenseCategory?: string | null; transmission?: string | null }>>([]);
   const [settings, setSettings] = useState<AutoscuolaSettings | null>(null);
-  const [studentCompletedMinutes, setStudentCompletedMinutes] = useState<Record<string, number>>({});
   // Fetch window, DECOUPLED from the displayed day. loadData fetches this whole
   // window in one bootstrap call; the timeline then filters it client-side to
   // `selectedDate`. Selecting another day inside the window costs zero network
@@ -384,7 +383,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Ghost-block CTA visible in the weekly grid → hide the FAB underneath it.
   const [ghostCtaActive, setGhostCtaActive] = useState(false);
   const [sheetLesson, setSheetLesson] = useState<AutoscuolaAppointmentWithRelations | null>(null);
-  const [sheetStudentProgress, setSheetStudentProgress] = useState<{ completed: number; required: number } | null>(null);
   const [clusterDrawerAppts, setClusterDrawerAppts] = useState<AutoscuolaAppointmentWithRelations[] | null>(null);
   const [pendingAction, setPendingAction] = useState<DrawerAction | null>(null);
   const [instructorBlocks, setInstructorBlocks] = useState<InstructorBlock[]>([]);
@@ -697,10 +695,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   }, [loadData, loadOutOfAvailability]);
 
   useEffect(() => {
-    regloApi.getStudentsCompletedHours().then(setStudentCompletedMinutes).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     const interval = setInterval(() => {
       setClockTick(Date.now());
     }, 30_000);
@@ -959,9 +953,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
   // NOW line position — fractional hour offset for today only
 
-  const MANDATORY_MINUTES_THRESHOLD = 480; // 8 hours
-
-  const timelineStatusConfig = (status: string, type?: string | null, opts?: { durationMin?: number; studentId?: string }) => {
+  const timelineStatusConfig = (status: string, type?: string | null, opts?: { mandatoryLesson?: boolean }) => {
     const s = normalizeStatus(status);
     // Exam: distinctive purple/indigo theme, overrides normal status visuals
     if (type === 'esame' && s !== 'cancelled' && s !== 'no_show') {
@@ -979,10 +971,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       return { border: '#22C55E', badgeBg: '#F0FDF4', badgeText: '#16A34A', label: 'Completata', isExam: false as const };
     if (s === 'no_show' || s === 'cancelled')
       return { border: '#929292', badgeBg: '#F2F2F2', badgeText: '#6A6A6A', label: s === 'no_show' ? 'Assente' : 'Annullata', isExam: false as const };
-    // Scheduled/confirmed: mandatory if student has < 8h completed AND lesson is ≥ 60 min
-    const completedMins = opts?.studentId ? (studentCompletedMinutes[opts.studentId] ?? 0) : 0;
-    const isMandatory = completedMins < MANDATORY_MINUTES_THRESHOLD && (opts?.durationMin ?? 0) >= 60;
-    if (isMandatory) {
+    // Scheduled/confirmed: «Obbligatoria» se il server la mette dentro le ore
+    // dell'obbligo del percorso in corso (REG-838, flag `mandatoryLesson`):
+    // stessa regola a minuti del contatore, niente soglie locali.
+    if (opts?.mandatoryLesson === true) {
       return { border: '#14B8A6', badgeBg: '#F0FDFA', badgeText: '#0F766E', label: 'Obbligatoria', isExam: false as const };
     }
     return { border: '#FACC15', badgeBg: '#FEF9C3', badgeText: '#CA8A04', label: 'Programmata', isExam: false as const };
@@ -1004,12 +996,11 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       return;
     }
     setSheetLesson(lesson);
-    setSheetStudentProgress(null);
     // Percorso Road chiesto subito: il foglio si apre con la card già al suo
     // posto invece di vederla comparire dopo (REG-639 fluidità).
     prefetchRoadForAppointment(queryClient, lesson, roadEnabled);
     // Seed the store synchronously so the route paints immediately, then push.
-    manageLessonStore.set(buildManageSnapshot(lesson, null));
+    manageLessonStore.set(buildManageSnapshot(lesson));
     router.push('/(tabs)/home/manage-lesson');
   };
 
@@ -1027,22 +1018,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       .catch(() => { /* keep best-effort agenda-derived names */ })
       .finally(() => setInstructorListLoading(false));
   }, [sheetLesson, settings?.vehiclesEnabled, instructorList.length, instructorListLoading]);
-
-  // Fetch student lesson progress when drawer opens
-  useEffect(() => {
-    if (!sheetLesson) return;
-    const studentId = sheetLesson.studentId;
-    let cancelled = false;
-    regloApi.getAppointments({ studentId, limit: 500 }).then((appts) => {
-      if (cancelled) return;
-      const completed = appts.filter((a) => {
-        const s = (a.status ?? '').trim().toLowerCase();
-        return s === 'completed' || s === 'checked_in';
-      }).length;
-      setSheetStudentProgress({ completed, required: 6 });
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [sheetLesson]);
 
   const isPending = pendingAction !== null;
 
@@ -1611,16 +1586,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // owns local drafts (notes/types/rating/instructor); we keep all API logic.
   const buildManageSnapshot = (
     lesson: AutoscuolaAppointmentWithRelations,
-    progress: { completed: number; required: number } | null,
   ): ManageLessonData => {
     const status = normalizeStatus(lesson.status);
-    const endTs = lesson.endsAt
-      ? new Date(lesson.endsAt).getTime()
-      : new Date(lesson.startsAt).getTime() + 60 * 60 * 1000;
-    const durationMin = (endTs - new Date(lesson.startsAt).getTime()) / (60 * 1000);
     const config = timelineStatusConfig(lesson.status, lesson.type, {
-      durationMin,
-      studentId: lesson.studentId,
+      mandatoryLesson: lesson.mandatoryLesson,
     });
     const toneMap: Record<string, 'live' | 'confirmed' | 'scheduled' | 'pending_review'> = {
       '#111111': 'live',
@@ -1657,7 +1626,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
     return {
       lesson,
-      studentProgress: progress,
       stateMeta,
       stateLabel: getLessonStateLabel(lesson, now),
       durationText: durationLabel(lesson),
@@ -1794,10 +1762,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Keep the route's store snapshot in sync while a lesson is being managed.
   useEffect(() => {
     if (!sheetLesson) return;
-    manageLessonStore.set(buildManageSnapshot(sheetLesson, sheetStudentProgress));
+    manageLessonStore.set(buildManageSnapshot(sheetLesson));
     // buildManageSnapshot reads current closure (now/settings/pending/etc.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheetLesson, sheetStudentProgress, pendingAction, now, settings, defaultLocation, instructorBookingMode, vehicleOptions, students]);
+  }, [sheetLesson, pendingAction, now, settings, defaultLocation, instructorBookingMode, vehicleOptions, students]);
 
 
   // Swappable candidates for a given source lesson (same instructor, future,
@@ -2358,7 +2326,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               myInstructorId={focusId ?? effectiveInstructorId ?? null}
               instructorDirectory={scopeDirectory}
               ghostInstructorName={focusInfo?.name ?? null}
-              studentCompletedMinutes={studentCompletedMinutes}
               weekAvailabilityByDate={focusAvailability ?? weekAvailability}
               onDateChange={(monday) => {
                 // Aggiorna selectedDate solo se cambia settimana (evita loop col sync anchor).
@@ -2440,7 +2407,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               const isLast = idx === (clusterDrawerAppts?.length ?? 0) - 1;
               const studentName = a.student ? `${a.student.firstName ?? ''} ${a.student.lastName ?? ''}`.trim() : 'Allievo';
               const instrName = a.instructor?.name ?? '';
-              const cfg = timelineStatusConfig(a.status, a.type, { durationMin: 0, studentId: a.studentId });
+              const cfg = timelineStatusConfig(a.status, a.type, { mandatoryLesson: a.mandatoryLesson });
               return (
                 <Pressable
                   key={a.id}

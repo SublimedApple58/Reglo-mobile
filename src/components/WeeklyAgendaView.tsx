@@ -116,7 +116,6 @@ type WeeklyAgendaViewProps = {
   /** Fired when the visible week settles (swipe / "Oggi"). */
   onDateChange?: (weekStart: Date) => void;
   loading?: boolean;
-  studentCompletedMinutes?: Record<string, number>;
   /** Availability windows keyed by YYYY-MM-DD (minutes since midnight). */
   weekAvailabilityByDate?: Record<string, AvailWindow[]>;
   /** Pull-to-refresh on the grid. */
@@ -298,7 +297,6 @@ type WeekPageProps = {
   instructorBlocks: InstructorBlock[];
   holidays: Set<string>;
   weekAvailabilityByDate: Record<string, AvailWindow[]>;
-  studentCompletedMinutes: Record<string, number>;
   readOnly: boolean;
   loading: boolean;
   onPressAppointment: (appointment: AutoscuolaAppointmentWithRelations) => void;
@@ -1095,7 +1093,6 @@ export default function WeeklyAgendaView({
   onGhostActiveChange,
   onDateChange,
   loading = false,
-  studentCompletedMinutes = {},
   weekAvailabilityByDate = {},
   refreshing = false,
   onRefresh,
@@ -1167,7 +1164,6 @@ export default function WeeklyAgendaView({
       instructorBlocks={instructorBlocks}
       holidays={holidays}
       weekAvailabilityByDate={weekAvailabilityByDate}
-      studentCompletedMinutes={studentCompletedMinutes}
       readOnly={readOnly}
       loading={loading}
       onPressAppointment={onPressAppointment}
@@ -1188,7 +1184,7 @@ export default function WeeklyAgendaView({
       ghostInstructorName={ghostInstructorName}
     />
   ), [pageWidth, listH, colW, today, appointments, instructorBlocks, holidays, weekAvailabilityByDate,
-      studentCompletedMinutes, readOnly, loading, onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock,
+      readOnly, loading, onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock,
       myInstructorId, onCreateAt, defaultDur, handleGhostChange, ghostDismissTick, dismissGhost, ghostIgnoresEvents, refreshing, onRefresh,
       showInstructor, instructorDirectory, ghostInstructorName]);
 
