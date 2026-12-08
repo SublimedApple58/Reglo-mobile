@@ -1,5 +1,10 @@
 # CLAUDE.md — Reglo Mobile (iOS + Android)
 
+> **OBBLIGATORIO prima di ogni lavoro di UI** (schermata, componente, foglio,
+> stile, animazione, icona): leggere `docs/design-system.md`, a partire da §0.0
+> (regole comuni a tutte le piattaforme Reglo) e §0.13 (regole solo mobile).
+> Le regole valgono per tutti, su qualunque Mac e per qualunque agente.
+
 ## Commands
 
 ```bash

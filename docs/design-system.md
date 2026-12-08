@@ -15,6 +15,65 @@ L'app istruttore/titolare è tutta allineata; nell'app allievo restano da
 allineare la testata delle schermate intere (`ClayPageHeader`) e «Le tue
 guide» (vedi `plans/reg-639-handoff.md`).
 
+### 0.0 Regole comuni a tutte le piattaforme Reglo
+
+> **Blocco condiviso.** Queste regole sono identiche nei design system di
+> tutte le repo Reglo (web app `reglo/`, app `reglo-mobile/`, CRM
+> `reglo-crm/`, sito `reglo-landing/`, sempre in `docs/design-system.md`).
+> Se ne cambi una, aggiornala in tutti e quattro i file nello stesso giro.
+> Dove una regola più vecchia di questo documento dice altro, vince questo
+> blocco.
+
+1. **Premium, mai «AI slop».** La qualità premium viene prima dell'aderenza
+   rigida al design system: se un componente esistente produce un risultato
+   mediocre, si migliora il componente, non si accetta il risultato.
+2. **Bianco e nero.** Sfondo bianco puro (al massimo un bianco appena caldo),
+   mai grigi o crema come fondo pagina. Testi e CTA neri. Il colore arriva solo
+   da icone 3D colorate e foto.
+3. **Niente blu né navy.** I blu scuri diventano nero, gli azzurri grigi
+   neutri. Restano solo le tinte già approvate dove portano un dato (es.
+   verde/rosa/giallo delle categorie in agenda, stati verde/rosso/ambra).
+4. **Niente pillole, tag, badge, eyebrow decorativi**, niente pallini colorati
+   con scritte maiuscole, niente chip messi a caso. L'informazione secondaria
+   va in righe discrete o nella gerarchia tipografica.
+5. **Niente scritte superflue**: niente sottotitoli, didascalie o righe di
+   servizio sopra o sotto gli elementi se non sono indispensabili.
+6. **Gerarchia a 3 livelli.** Livello 1: UNA sola cosa protagonista per
+   schermata, in una card grande, scelta con una scala di priorità. Livello 2:
+   al massimo 1–2 card piccole. Livello 3: solo righe, sezioni e tipografia.
+   Mai muri di card.
+7. **La «vita» si dosa per importanza.** Nessuna pagina asettica, ma più cura,
+   3D e vivacità alle schermate chiave, meno alle secondarie. Micro-copy
+   caldo, stati vuoti illustrati, piccoli momenti di gioia; mai pacchiano.
+8. **Animazioni: niente compare o sparisce di botto.** Ogni cambio di stato,
+   card, foglio, banner e lista è animato. Veloci e fluide: **200–300 ms**,
+   easing morbido, spring molto smorzate, **nessun overshoot o rimbalzo
+   visibile**. Mai animazioni lente.
+9. **«Riduci movimento» non spegne niente.** `prefers-reduced-motion` non deve
+   spegnere né ridurre animazioni e transizioni. Niente `useReducedMotion` per
+   decidere se animare, niente `MotionConfig reducedMotion="user"`, niente
+   media query `prefers-reduced-motion` che azzerano o accorciano le
+   animazioni.
+10. **Caricamenti**: skeleton sobri nello stile del prodotto ovunque ci siano
+    dati o immagini. Contenuti e foto entrano con una dissolvenza veloce.
+    Immagini in cache, con placeholder.
+11. **Raggio coerente di bottoni e CTA** in tutto il prodotto: nel dubbio, la
+    CTA più tonda che abbiamo (capsula).
+12. **Liste e selezioni pensate per numeri reali** (decine di allievi, tante
+    auto, migliaia di autoscuole): ricerca, suggeriti, sezioni. Mai chip o
+    segmenti che non scalano.
+13. **Mockup di dispositivi** nei materiali: realistici al 100% oppure niente
+    cornice. Mai mockup approssimativi.
+14. **Una correzione di UI è un principio**: si applica a tutto il prodotto
+    (pagine, flussi, dialog, drawer simili), non solo all'esempio segnalato.
+15. **L'anteprima di design approvata è la fonte di verità**: l'implementazione
+    è identica 1:1 (impaginazione, forme, ombre, spazi, proporzioni,
+    animazioni), tranne gli elementi finti del mockup (dati, status bar, testi
+    segnaposto).
+
+Le sezioni qui sotto le declinano per l'app; le regole solo mobile sono
+raccolte in §0.13.
+
 ### 0.1 Principi — le regole fisse
 
 1. **Bianco puro e nero.** Fondo pagina e superfici `#FFFFFF`, testo e CTA
@@ -209,7 +268,9 @@ si anima, si anima solo la scala di `ClayPressable`.
 In uso: Allievi, Il mio gruppo, Tu e tutte le sottopagine/impostazioni (Aspetto,
 Ore di guida, Veicoli, Luoghi, Pagellino, Panoramica istruttori), Notifiche,
 Disponibilità (`overlay`), Road (`overlay`). **L'Agenda tiene la sua testata
-fissa** (saluto + titolo + bottoni) perché sotto scorre la griglia.
+fissa** (saluto + titolo + bottoni) perché sotto scorre la griglia: è in
+contrasto con la regola «testata nativa su ogni schermata» (§0.13), da
+allineare quando si ridisegna l'Agenda.
 `ClayPageHeader` (testata dentro lo scroll, che non collassa) resta **solo
 nell'app allievo**, in attesa del suo giro.
 
@@ -294,6 +355,9 @@ nell'app allievo**, in attesa del suo giro.
 - Nulla compare o sparisce di botto, ma **niente overshoot**: timing che
   decelera o spring molto smorzate con `overshootClamping`. Niente curve
   «bouncy»/«elastic».
+- **Veloci**: 200–300 ms per i cambi di stato, le entrate e i fogli (le
+  dissolvenze su contenitori con ombra 150–200 ms, §15). Mai animazioni
+  lente: le durate oltre 300 ms di §8.2–8.3 non valgono più.
 - Preset: `src/road/motion.ts` (`ROAD_LAYOUT`, `roadEnter`, `ROAD_EXIT`,
   `ROAD_TEXT_IN/OUT`, `ROAD_SPRING`), `SEGMENT_TIMING` (200 ms) per cursori e
   interruttori, `ClayPressable` per la scala al tocco (`cta` .96 · `card` .97 ·
@@ -570,6 +634,47 @@ Il disegno unico delle disponibilità dell'allievo: una griglia 7 giorni × 3 mo
 - **Aptica**: selezione per un riquadro, impatto leggero per riga, colonna e interruttore, avviso se il tocco non passa.
 - **Niente pillole né badge**: il conteggio è una riga di testo («9 momenti scelti · tocca ancora per togliere»); gli orari precisi sono righe di lista (`ClayListRow`) con una × monocromatica, e l'ultima riga è sempre «Aggiungi un orario preciso» con un + monocromatico.
 - **Composizioni pronte**: `StudentAvailabilityPicker` (interruttore + griglia + conteggio + orari precisi: l'editor, non rifarlo a mano), `StudentWeekCard` (card col titolo, «N momenti» e la griglia compatta), `StudentPreciseSheet` (foglio: sette lettere tonde da 40 pt per il giorno, rotelle «Dalle» / «Alle»).
+
+### 0.13 Regole solo mobile — riepilogo
+
+Le regole fisse dell'app, in un posto solo. Dove il dettaglio sta già in
+un'altra sezione c'è il rimando.
+
+- **Esperienza nativa iOS**, ispirazione iOS + Airbnb (§0.1).
+- **Clay leggero**: il volume viene da ombre morbide e luce interna sul
+  bianco, mai dal colore di fondo. Clay sobrio e premium, mai giocattolo.
+  CTA clay con volume vero; **tab bar flat** (nativa, non clay) (§0.1, §0.4,
+  §6.19).
+- **Icone**: meno possibile; dove bastano testo e gerarchia niente icona.
+  Quelle che restano sono 3D di alta qualità, colorate e calde, in uno stile
+  coerente tipo Airbnb (stesso materiale, luce e angolazione), generate col
+  blocco STILE di §0.9. Prima di generarne una nuova si riusano quelle già
+  presenti nella web app. **Fluent 3D Emoji bandite.** Icone mono solo per i
+  comandi (X, cerca, chevron, indietro, centra).
+- **Testata nativa iOS su OGNI schermata intera**: titolo grande che collassa
+  in titolo piccolo allo scroll, barra fissa e opaca con linea sottile quando
+  il contenuto le passa sotto, safe area rispettata, azioni come bottoni
+  tondi fissi in alto a destra (§0.5). Le eccezioni di oggi (testata fissa
+  dell'Agenda, `ClayPageHeader` nell'app allievo) sono da allineare, non da
+  copiare.
+- **Fogli: sempre form sheet nativi** (`FORM_SHEET` + `<FormSheet>`, §13.2 e
+  §13.2.1): altezza adattiva al contenuto, scorrono solo se sforano e lo
+  scroll è quello del `FormSheet` stesso (mai una `ScrollView` interna
+  separata). Niente grabber: X in alto a destra. Niente fascia grigia sotto,
+  niente `insets.bottom` sommato sotto la CTA; la CTA sta nel footer (`cta`).
+- **I dettagli si aprono come foglio**, non come schermata in push (es.
+  dettaglio allievo).
+- **Copertina a tutto sfondo** (stile Road, `StretchyCover`) solo nelle
+  sezioni principali, **mai dentro un form sheet**.
+- **Fluidità** (§15): un tocco che anima (cursore, segmentato, anello) non
+  ricostruisce UI pesante nello stesso fotogramma: prima l'animazione, poi il
+  contenuto in dissolvenza. Varianti e filtri restano montati (niente `key`
+  che rimontano). Liste solo `FlatList` con righe in `memo`. Niente `MapView`
+  ripetute nelle liste. Niente layout transitions né entrate dal basso su
+  contenitori con ombre: solo dissolvenze 150–200 ms. Componenti ripetuti con
+  una sola ombra. Schermate grandi in sezioni `memo`. Nessun fetch al tocco.
+- **Selettori segmentati** (`ClaySegmented`) trascinabili, con haptic leggero
+  a ogni cambio di voce (§0.7).
 
 ---
 
@@ -1618,6 +1723,10 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 
 ### 8.2 Curve di Easing — Reference
 
+> **Superata in parte (regole comuni §0.0):** niente rimbalzo visibile e niente
+> animazioni lente. «Bouncy», «Elastic» e «Slow reveal» non si usano più;
+> restano «Snappy», «Gentle» e «Swift».
+
 | Nome | Config | Carattere | Quando usare |
 |---|---|---|---|
 | **Snappy** | `withSpring({ damping: 20, stiffness: 300 })` | Scatto deciso, poco rimbalzo | Press feedback, toggle, chip |
@@ -1628,6 +1737,11 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 | **Elastic** | `withSpring({ damping: 8, stiffness: 150 })` | Rimbalzo forte, playful | Successo, badge counter, notifiche importanti |
 
 ### 8.3 Scala Durate
+
+> **Superata in parte (regole comuni §0.0):** la fascia di riferimento è
+> 200–300 ms. «Enfasi» e «Drammatica» (oltre 300 ms) non si usano per
+> interfaccia; restano ammesse solo per celebrazioni vere (es. prenotazione
+> riuscita) e per gli anelli continui (skeleton).
 
 | Categoria | Durata | Esempi |
 |---|---|---|
@@ -1713,7 +1827,7 @@ Quando il dato arriva e lo skeleton viene sostituito dal contenuto reale:
 ```ts
 // Skeleton: gia presente con pulse
 // Contenuto: entra con fade + leggero scale-up
-entering={FadeIn.duration(400)}
+entering={FadeIn.duration(220)} // 200–300 ms, mai più lento
 // oppure per piu impatto:
 entering={FadeIn.duration(300).springify()}
 ```
@@ -2439,7 +2553,7 @@ Abbinare sempre animazioni con feedback tattile (`expo-haptics`):
 - **Inset shadow** (`boxShadow` con `inset: true`) per card informative non tappabili
 - **Ombre esterne** per CTA e card tappabili
 - **Gerarchia CTA chiara**: la distanza visiva tra azioni e informazioni deve essere evidente (vedi sezione 12)
-- **Colore Reglo solo per CTA**: navy (#1A1A2E) riservato a bottoni primari, tab bar attiva, piccoli tag. Mai per sfondi grandi o card informative
+- ~~**Colore Reglo solo per CTA**: navy (#1A1A2E)…~~ **Superata**: niente navy né blu, CTA nere `#111111`/`#1E1E1E` (§0.0, §0.1)
 - **iOS Large Title** per schermate con lista: BlurView header + titolo che collassa
 - **FormSheet nativi = niente grabber, X in alto a destra.** Nel route: `sheetGrabberVisible: false`. Nello screen, come PRIMO figlio del root: un `topBar` con la pill X (`closeBtn` 34×34, bg `#E2E8F0`, `Ionicons name="close"` → `router.back()`). Pattern di riferimento: `app/(tabs)/home/swap-lesson.tsx`. Vale per TUTTI i formSheet (mai l'handle nativo).
 - **Liste = righe FLAT sullo sfondo** (icona + testo + chevron/`•••`), separate da divider hairline. La card si usa **solo per elementi singoli/standalone** (es. hero profilo, "Sede principale"). Vedi `MoreScreen.tsx`, `LocationsScreen.tsx`.
@@ -2465,7 +2579,7 @@ Abbinare sempre animazioni con feedback tattile (`expo-haptics`):
 - **Non** usare icone 3D per bottoni funzionali piccoli (nav, close, chevron)
 - **Non** dare ombre esterne a card informative — usare inset shadow
 - **Non** dare inset shadow a CTA — usare ombre esterne
-- **Non** usare colore navy per sfondi grandi, card informative, o elementi non interattivi
+- **Non** usare navy o blu, da nessuna parte (§0.0)
 
 ---
 
