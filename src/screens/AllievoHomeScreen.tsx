@@ -82,7 +82,7 @@ import { bookingFlowStore } from '../stores/bookingFlowStore';
 
 
 
-import { formatTime } from '../utils/date';
+import { formatDrivingTime, formatTime } from '../utils/date';
 import { examTimeIsTbd } from '../utils/examTime';
 import { ExamHeroCard } from './allievoHome/ExamHomeCards';
 import { UpcomingLessonRow } from '../components/studentLesson/UpcomingLessonRow';
@@ -1826,20 +1826,26 @@ export const AllievoHomeScreen = () => {
     bookingOptions?.bookingBlockReason === 'unpaid_threshold' && bookingOptions.unpaidLessonCount
       ? bookingOptions.unpaidLessonCount
       : null;
+  // REG-840: a tempo il numero grande sono le ore («3 h», «1 h 30»), a guide le guide.
+  const unpaidByTime = bookingOptions?.unpaidUnit === 'minutes' && (bookingOptions.unpaidMinutes ?? 0) > 0;
+  const unpaidBig = unpaidCount
+    ? unpaidByTime
+      ? formatDrivingTime(bookingOptions?.unpaidMinutes ?? 0)
+      : String(unpaidCount)
+    : null;
+  const unpaidLabel = unpaidByTime ? 'da pagare' : unpaidCount === 1 ? 'guida da pagare' : 'guide da pagare';
   const creditsLeft = bookingOptions?.lessonCredits?.required ? `${bookingOptions.lessonCredits.availableLabel} di credito` : null;
   const creditsTitle = creditsHold?.title ?? 'Crediti finiti';
   const creditsLine = 'Ricarica in segreteria e prenoti.';
   const openCreditsSheet = () =>
     router.push({ pathname: '/(tabs)/home/credits-needed', params: { title: creditsTitle, line: creditsLine } });
-  const pausedLine = unpaidCount
-    ? `${unpaidCount} ${unpaidCount === 1 ? 'guida da pagare' : 'guide da pagare'}`
-    : 'Sospese dalla segreteria';
+  const pausedLine = unpaidBig ? `${unpaidBig} ${unpaidLabel}` : 'Sospese dalla segreteria';
 
   const pausedCard = (
     <PausedCard
       title="Prenotazioni in pausa"
-      count={unpaidCount}
-      countLabel={unpaidCount ? (unpaidCount === 1 ? 'guida da pagare' : 'guide da pagare') : 'Sospese dalla segreteria'}
+      count={unpaidBig}
+      countLabel={unpaidBig ? unpaidLabel : 'Sospese dalla segreteria'}
       text={
         unpaidCount
           ? 'Finché non le saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'

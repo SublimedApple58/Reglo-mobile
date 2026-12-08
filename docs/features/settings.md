@@ -45,9 +45,10 @@ The instructor/owner branch (`renderNonStudentContent`): large title, then direc
 
 ## Cluster settings (ClusterSettingsScreen — "Il mio gruppo")
 - Booking duration options, cutoff time, weekly limit, weekly absence, restricted time range, booking actor governance, student assignment to cluster.
-- **Limite settimanale a guide o a ore (REG-782, 2026-11-24)**: nel form sheet «Limiti e orari» (`app/(tabs)/notes/limits.tsx`) ci sono le righe «In guide» / «In ore — Conta la durata di ogni guida» (`SettingCheckRow`).
+- **Limite settimanale a guide o a ore (REG-782, 2026-11-24)**: nel form sheet «Limiti e orari» (`app/(tabs)/notes/limits.tsx`).
+  - **REG-840 (2026-12-08)**: l'unità non si sceglie più qui (via le righe «In guide» / «In ore»). È «Le guide si contano» dell'autoscuola (web → Prenotazioni e allievi → Generali), che arriva in `companyDefaults.weeklyBookingLimitUnit`. Il foglio mostra solo lo stepper giusto; il cluster non manda più `weeklyBookingLimitUnit` (il backend lo ignorerebbe comunque).
   - In ore lo stepper va a mezz'ore, da 30 minuti a 50 ore (`weeklyBookingLimitMinutes`).
-  - Senza valore del gruppo vale quello dell'autoscuola (`companyDefaults.weeklyBookingLimitUnit/Minutes`).
+  - Senza valore del gruppo vale quello dell'autoscuola (`companyDefaults.weeklyBookingLimit/Minutes`).
   - L'avviso all'istruttore in `BookingForm` usa `booking-options.weeklyBookingLimit.{unit, limitMinutes, currentMinutes}` e scrive le durate nel formato unico dell'app («1 h 30», «45 min», `formatDrivingMinutes` → `formatDrivingTime`, REG-839) con spazi indivisibili.
   - Le funzioni stanno in `src/utils/weeklyLimit.ts`.
 - **Codice di invito**: card sotto il menu (solo se `autonomousMode`, da `getInstructorSettings().inviteCode`) — codice 6 char in monospace grande, tap = copia (usa `Clipboard` da `react-native` core, deprecato ma OTA-safe: `expo-clipboard` NON è nel binario; migrare alla prossima build nativa) + haptic + toast. Un allievo che si registra con quel codice (`SignupScreen` campo "Codice di invito") entra direttamente nel gruppo dell'istruttore (BE: lookup company-first, vedi `reglo/docs/features/instructor-clusters.md`).

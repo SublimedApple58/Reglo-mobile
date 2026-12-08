@@ -48,9 +48,8 @@ export type ClusterSettingsStoreData = {
   setWeeklyLimitEnabled: (v: boolean) => void;
   weeklyLimit: number | undefined;
   setWeeklyLimit: (v: number) => void;
-  // REG-782: limite a guide o a ore (minuti); undefined = come l'autoscuola.
-  weeklyLimitUnit: 'lessons' | 'minutes' | undefined;
-  setWeeklyLimitUnit: (v: 'lessons' | 'minutes') => void;
+  // REG-782: limite a guide o a ore (minuti). REG-840: l'unità non si sceglie
+  // più qui, è «Le guide si contano» dell'autoscuola (companyDefaults).
   weeklyLimitMinutes: number | undefined;
   setWeeklyLimitMinutes: (v: number) => void;
   restrictedTimeEnabled: boolean | undefined;

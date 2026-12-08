@@ -163,3 +163,15 @@ export function canManageLessonPayments(
     autoscuolaRole === 'INSTRUCTOR'
   );
 }
+
+/**
+ * REG-840 — quanto pesa una guida nel debito a tempo: la sua durata in minuti,
+ * 60 se manca la fine. Gemello di `lessonMinutes` in
+ * reglo/lib/autoscuole/weekly-limit.ts.
+ */
+export function unpaidLessonMinutes(lesson: Pick<AutoscuolaAppointment, 'startsAt' | 'endsAt'>): number {
+  if (!lesson.endsAt) return 60;
+  const span = Math.round((new Date(lesson.endsAt).getTime() - new Date(lesson.startsAt).getTime()) / 60_000);
+  return span > 0 ? span : 60;
+}
+

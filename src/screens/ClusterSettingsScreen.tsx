@@ -80,7 +80,6 @@ export const ClusterSettingsScreen = () => {
   const [bookingCutoffTime, setBookingCutoffTime] = useState<string | undefined>(undefined);
   const [weeklyLimitEnabled, setWeeklyLimitEnabled] = useState<boolean | undefined>(undefined);
   const [weeklyLimit, setWeeklyLimit] = useState<number | undefined>(undefined);
-  const [weeklyLimitUnit, setWeeklyLimitUnit] = useState<'lessons' | 'minutes' | undefined>(undefined);
   const [weeklyLimitMinutes, setWeeklyLimitMinutes] = useState<number | undefined>(undefined);
   const [weeklyAbsenceEnabled, setWeeklyAbsenceEnabled] = useState<boolean | undefined>(undefined);
   const [restrictedTimeEnabled, setRestrictedTimeEnabled] = useState<boolean | undefined>(undefined);
@@ -107,7 +106,6 @@ export const ClusterSettingsScreen = () => {
       setBookingCutoffTime(res.settings.bookingCutoffTime);
       setWeeklyLimitEnabled(res.settings.weeklyBookingLimitEnabled);
       setWeeklyLimit(res.settings.weeklyBookingLimit);
-      setWeeklyLimitUnit(res.settings.weeklyBookingLimitUnit);
       setWeeklyLimitMinutes(res.settings.weeklyBookingLimitMinutes);
       setWeeklyAbsenceEnabled(res.settings.weeklyAbsenceEnabled);
       setRestrictedTimeEnabled(res.settings.restrictedTimeRangeEnabled);
@@ -223,7 +221,6 @@ export const ClusterSettingsScreen = () => {
         bookingCutoffTime,
         weeklyBookingLimitEnabled: weeklyLimitEnabled,
         weeklyBookingLimit: weeklyLimit,
-        weeklyBookingLimitUnit: weeklyLimitUnit,
         weeklyBookingLimitMinutes: weeklyLimitMinutes,
         weeklyAbsenceEnabled,
         restrictedTimeRangeEnabled: restrictedTimeEnabled,
@@ -240,7 +237,7 @@ export const ClusterSettingsScreen = () => {
   }, [
     bookingSlotDurations, roundedHoursOnly, appBookingActors, appBookingActorsByPath, instructorBookingMode,
     swapEnabled, studentCancellationEnabled, bookingCutoffEnabled, bookingCutoffTime,
-    weeklyLimitEnabled, weeklyLimit, weeklyLimitUnit, weeklyLimitMinutes, weeklyAbsenceEnabled,
+    weeklyLimitEnabled, weeklyLimit, weeklyLimitMinutes, weeklyAbsenceEnabled,
     restrictedTimeEnabled, restrictedTimeStart, restrictedTimeEnd, assignedStudentIds,
   ]);
 
@@ -257,7 +254,6 @@ export const ClusterSettingsScreen = () => {
       bookingCutoffTime, setBookingCutoffTime,
       weeklyLimitEnabled, setWeeklyLimitEnabled,
       weeklyLimit, setWeeklyLimit,
-      weeklyLimitUnit, setWeeklyLimitUnit,
       weeklyLimitMinutes, setWeeklyLimitMinutes,
       restrictedTimeEnabled, setRestrictedTimeEnabled,
       restrictedTimeStart, setRestrictedTimeStart,
@@ -296,7 +292,8 @@ export const ClusterSettingsScreen = () => {
     const parts: string[] = [];
     if (bookingCutoffEnabled ?? companyDefaults.bookingCutoffEnabled) parts.push(`Cutoff ${bookingCutoffTime ?? companyDefaults.bookingCutoffTime}`);
     if (weeklyLimitEnabled ?? companyDefaults.weeklyBookingLimitEnabled) {
-      const unit = weeklyLimitUnit ?? companyDefaults.weeklyBookingLimitUnit ?? 'lessons';
+      // REG-840: l'unità è quella dell'autoscuola («Le guide si contano»).
+      const unit = companyDefaults.weeklyBookingLimitUnit ?? 'lessons';
       parts.push(
         unit === 'minutes'
           ? `Max ${formatHalfHours(Math.round((weeklyLimitMinutes ?? companyDefaults.weeklyBookingLimitMinutes ?? WEEKLY_LIMIT_MINUTES_DEFAULT) / 30))}/sett.`
@@ -305,7 +302,7 @@ export const ClusterSettingsScreen = () => {
     }
     if (restrictedTimeEnabled ?? companyDefaults.restrictedTimeRangeEnabled) parts.push(`Fascia ${restrictedTimeStart ?? companyDefaults.restrictedTimeRangeStart}–${restrictedTimeEnd ?? companyDefaults.restrictedTimeRangeEnd}`);
     return parts.length ? parts.join(' · ') : 'Nessun limite attivo';
-  }, [bookingCutoffEnabled, bookingCutoffTime, weeklyLimitEnabled, weeklyLimit, weeklyLimitUnit, weeklyLimitMinutes, restrictedTimeEnabled, restrictedTimeStart, restrictedTimeEnd, companyDefaults]);
+  }, [bookingCutoffEnabled, bookingCutoffTime, weeklyLimitEnabled, weeklyLimit, weeklyLimitMinutes, restrictedTimeEnabled, restrictedTimeStart, restrictedTimeEnd, companyDefaults]);
 
   const extrasSummary = useMemo(() => {
     const parts: string[] = [];

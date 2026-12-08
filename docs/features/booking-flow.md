@@ -64,6 +64,11 @@ is the only live path.
   se `true`, `openBookingFlow` mostra il toast "Le tue prenotazioni sono
   temporaneamente sospese. Contatta la segreteria." e non apre il foglio.
   Backward-compatible: campo assente (backend vecchio) = non bloccato.
+- Card «Prenotazioni in pausa» (`PausedCard`) col blocco per debito: numero
+  grande + «guide da pagare» da `unpaidLessonCount`. **REG-840**: se
+  `unpaidUnit === 'minutes'` il numero grande sono le ore di `unpaidMinutes`
+  («3 h», «1 h 30», `formatDrivingTime`) + «da pagare». Backend vecchio (campi
+  assenti) = a guide come prima.
 - Frase della home sulla settimana (`weekMood`): conta anche le guide già fatte
   («Questa settimana hai 2 guide: una fatta e una mercoledì.»), così il limite
   non sembra inventato.

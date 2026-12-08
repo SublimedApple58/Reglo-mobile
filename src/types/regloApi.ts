@@ -1188,6 +1188,11 @@ export type AutoscuolaSettings = {
    * vedi `src/utils/lessonPayments.ts`. Default BE quando assente: `true`.
    */
   lessonCreditsRequired?: boolean;
+  /**
+   * REG-840: «Le guide si contano», l'unità unica dell'autoscuola (crediti,
+   * limite settimanale, debito). Assente = backend precedente = guide.
+   */
+  lessonCreditUnit?: 'lessons' | 'minutes';
   lessonPrice30?: number;
   lessonPrice60?: number;
   penaltyCutoffHoursPreset?: 1 | 2 | 4 | 6 | 12 | 24 | 48 | 50 | 72;
@@ -1313,8 +1318,11 @@ export type MobileBookingOptions = {
   bookingBlocked?: boolean;
   /** Perché è bloccato: manuale del titolare o automatico per guide da pagare. */
   bookingBlockReason?: 'manual' | 'unpaid_threshold' | null;
-  /** Guide da pagare (solo col blocco automatico per debito acceso). */
+  /** Guide da pagare (solo col blocco automatico per debito acceso). Sempre guide. */
   unpaidLessonCount?: number | null;
+  /** REG-840: lo stesso debito in minuti, e l'unità con cui scriverlo («3 h da pagare»). */
+  unpaidMinutes?: number | null;
+  unpaidUnit?: 'lessons' | 'minutes' | null;
   /** Prenotazione «solo eccezioni»: quando l'allievo può prenotare. Assente =
    *  backend precedente → si deduce da `appBookingActors`/`bookingBlocked`. */
   bookingPolicy?: StudentBookingPolicy;

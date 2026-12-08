@@ -33,8 +33,8 @@ import {
   drivingHoursRemainingLabel,
   formatDrivingHours,
 } from '../utils/mandatoryLessons';
-import { isCompanyManualMode, isLessonUnpaid } from '../utils/lessonPayments';
-import { formatDay, formatTime } from '../utils/date';
+import { isCompanyManualMode, isLessonUnpaid, unpaidLessonMinutes } from '../utils/lessonPayments';
+import { formatDay, formatDrivingTime, formatTime } from '../utils/date';
 import { selectionAsync } from '../utils/haptics';
 
 const monthsShort = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -84,6 +84,8 @@ export const InstructorNotesScreen = () => {
   /** Tutte le guide, annullate comprese: le penali tardive sono da pagare. */
   const [rawAppointments, setRawAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
   const [manualPayments, setManualPayments] = useState(false);
+  // REG-840: «Le guide si contano» dell'autoscuola: a tempo il da pagare è in ore.
+  const [countByTime, setCountByTime] = useState(false);
   /** REG-838: obbligo guide per allievo, calcolato dal server (come sul web). */
   const [drivingProgress, setDrivingProgress] = useState<Record<string, StudentDrivingProgress>>({});
   const [searchQuery, setSearchQuery] = useState('');
@@ -130,6 +132,7 @@ export const InstructorNotesScreen = () => {
             })
           : false,
       );
+      setCountByTime(companySettings?.lessonCreditUnit === 'minutes');
       setCases(allCases);
       if (instrSettings) setAutonomousMode(instrSettings.autonomousMode);
     } catch {
@@ -169,20 +172,23 @@ export const InstructorNotesScreen = () => {
    * in programma e quante guide ha da pagare.
    */
   const studentNext = useMemo(() => {
-    const map = new Map<string, { next: string | null; unpaid: number }>();
+    const map = new Map<string, StudentStep>();
     const now = Date.now();
     for (const a of rawAppointments) {
-      const cur = map.get(a.studentId) ?? { next: null, unpaid: 0 };
+      const cur = map.get(a.studentId) ?? { next: null, unpaid: 0, unpaidMinutes: 0, byTime: countByTime };
       const st = (a.status ?? '').trim().toLowerCase();
       const t = new Date(a.startsAt).getTime();
       if ((st === 'scheduled' || st === 'confirmed') && t > now && (!cur.next || t < new Date(cur.next).getTime())) {
         cur.next = a.startsAt;
       }
-      if (manualPayments && isLessonUnpaid(a, true)) cur.unpaid += 1;
+      if (manualPayments && isLessonUnpaid(a, true)) {
+        cur.unpaid += 1;
+        cur.unpaidMinutes += unpaidLessonMinutes(a);
+      }
       map.set(a.studentId, cur);
     }
     return map;
-  }, [rawAppointments, manualPayments]);
+  }, [rawAppointments, manualPayments, countByTime]);
 
   const studentExam = useMemo(() => {
     const map = new Map<string, string>();
@@ -492,7 +498,8 @@ const keyOf = (st: StudentEntry) => st.id;
 const LIST_INSET = 4;
 
 type StudentInfo = { total: number; doneMinutes: number; requiredMinutes: number };
-type StudentStep = { next: string | null; unpaid: number };
+/** `unpaidMinutes`/`byTime` (REG-840): a tempo il da pagare si scrive in ore. */
+type StudentStep = { next: string | null; unpaid: number; unpaidMinutes: number; byTime: boolean };
 
 function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefined, exam: string | undefined) {
   // Obbligo in ore a mezz'ore: «2,5/6 h».
@@ -505,7 +512,11 @@ function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefine
     : step?.next
       ? `Prossima ${formatDay(step.next)} · ${formatTime(step.next)}`
       : null;
-  const due = step?.unpaid ? (step.unpaid === 1 ? '1 da pagare' : `${step.unpaid} da pagare`) : null;
+  const due = step?.unpaid
+    ? step.byTime
+      ? `${formatDrivingTime(step.unpaidMinutes)} da pagare`
+      : `${step.unpaid} da pagare`
+    : null;
   if (when || due) {
     return (
       <Text style={s.rowSub} numberOfLines={1}>

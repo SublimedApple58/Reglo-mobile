@@ -531,8 +531,8 @@ export const PausedCard = memo(function PausedCard({
   title,
   text,
 }: {
-  /** Numero grande (guide da pagare); null = solo il titolo. */
-  count: number | null;
+  /** Numero grande (guide da pagare, o ore: «1 h 30», REG-840); null = solo il titolo. */
+  count: string | null;
   countLabel: string;
   title: string;
   text: string;
@@ -682,7 +682,7 @@ const s = StyleSheet.create({
 
   pauseTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   pauseText: { flex: 1, minWidth: 0 },
-  pauseCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
+  pauseCountRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, marginTop: 2 },
   pauseCount: { fontSize: 44, lineHeight: 48, fontWeight: '600', color: CLAY.ink, letterSpacing: -1.5 },
   pauseCountLabel: { fontSize: 18, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
   pauseOnly: { fontSize: 21 },

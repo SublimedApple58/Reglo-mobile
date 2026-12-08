@@ -198,7 +198,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Backend**: nessuna modifica; passa dai check di disponibilità esistenti
 
 ### Pagamenti guide (REG-450)
-- → **Lista Allievi (`InstructorNotesScreen`)**: seconda riga con «N da pagare» (`isLessonUnpaid` sulle guide della lista, manuale da `getAutoscuolaSettings`); nero 600 solo da 3 in su.
+- → **Lista Allievi (`InstructorNotesScreen`)**: seconda riga con «N da pagare» (`isLessonUnpaid` sulle guide della lista, manuale da `getAutoscuolaSettings`); nero 600 solo da 3 guide in su. REG-840: con `lessonCreditUnit === 'minutes'` («Le guide si contano: a tempo») scrive «1 h 30 da pagare» (`unpaidLessonMinutes`, gemella di `lessonMinutes` web).
 - → **Dettaglio allievo (`StudentNotesDetailScreen`)**: ci vive il blocco "Pagamenti" (visibile SOLO in modalità manuale) e da lì si apre `student-payments`. Chi tocca `loadData` deve continuare a riempire **`allAppointments`** (storico GREZZO, annullate comprese) e **`paymentSettings`**: la schermata pagamenti non fa fetch propri, legge solo il seed dello store. Se qualcuno rifiltra le annullate a monte, i filtri "Annullate" e le penali tardive spariscono in silenzio.
 - → **Due stack**: `student-payments` è registrata in `home/_layout` E `notes/_layout` (la scheda allievo si apre da entrambi). Aggiungerne un terzo significa registrarla anche lì.
 - **Regola gemella** `src/utils/lessonPayments.ts` ↔ `reglo/lib/autoscuole/unpaid-auto-block.ts` (`isCompanyManualMode`, `isLessonUnpaid`): stessa definizione di "guida da pagare" che alimenta badge web, contatore lista allievi e **blocco automatico prenotazioni per debito**. Vanno cambiate INSIEME.

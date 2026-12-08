@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FormSheet } from '../../../src/components/SheetScaffold';
 import { ClayButton, ClayList } from '../../../src/components/clay';
-import { SettingCheckRow, SettingStepperRow, SettingToggleRow, SettingValueRow } from '../../../src/components/SettingsRows';
+import { SettingStepperRow, SettingToggleRow, SettingValueRow } from '../../../src/components/SettingsRows';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
 import {
   WEEKLY_LIMIT_HALF_HOURS_MAX,
@@ -32,7 +32,6 @@ export default function LimitsScreen() {
     bookingCutoffTime, setBookingCutoffTime,
     weeklyLimitEnabled, setWeeklyLimitEnabled,
     weeklyLimit, setWeeklyLimit,
-    weeklyLimitUnit, setWeeklyLimitUnit,
     weeklyLimitMinutes, setWeeklyLimitMinutes,
     restrictedTimeEnabled, setRestrictedTimeEnabled,
     restrictedTimeStart, setRestrictedTimeStart,
@@ -42,7 +41,8 @@ export default function LimitsScreen() {
 
   const cutoffOn = bookingCutoffEnabled ?? cd.bookingCutoffEnabled;
   const limitOn = weeklyLimitEnabled ?? cd.weeklyBookingLimitEnabled;
-  const unit = weeklyLimitUnit ?? cd.weeklyBookingLimitUnit ?? 'lessons';
+  // REG-840: si conta come l'autoscuola («Le guide si contano», web → Generali).
+  const unit = cd.weeklyBookingLimitUnit ?? 'lessons';
   const halfHours = Math.max(
     WEEKLY_LIMIT_HALF_HOURS_MIN,
     Math.round((weeklyLimitMinutes ?? cd.weeklyBookingLimitMinutes ?? WEEKLY_LIMIT_MINUTES_DEFAULT) / 30),
@@ -76,18 +76,6 @@ export default function LimitsScreen() {
 
       <ClayList style={s.group}>
         <SettingToggleRow title="Limite settimanale" subtitle="Quanto può prenotare ogni allievo" value={limitOn} onValueChange={setWeeklyLimitEnabled} testID="limits-weekly" />
-        {limitOn ? (
-          <SettingCheckRow title="In guide" checked={unit === 'lessons'} onPress={() => setWeeklyLimitUnit('lessons')} testID="limits-weekly-lessons" />
-        ) : null}
-        {limitOn ? (
-          <SettingCheckRow
-            title="In ore"
-            subtitle="Conta la durata di ogni guida"
-            checked={unit === 'minutes'}
-            onPress={() => setWeeklyLimitUnit('minutes')}
-            testID="limits-weekly-minutes"
-          />
-        ) : null}
         {limitOn && unit === 'minutes' ? (
           <SettingStepperRow
             title="Ore a settimana"
