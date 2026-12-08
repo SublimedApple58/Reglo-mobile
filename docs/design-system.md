@@ -425,7 +425,7 @@ ha un equivalente sul web.
 
 | Set | File | Registro | Dove |
 |---|---|---|---|
-| «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** e **salvadanaio-pieno** (76 pt), **telefono**, **tessera**, **busta**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
+| «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** e **salvadanaio-pieno** (76 pt), **telefono**, **tessera**, **busta**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
 | Road | `assets/road/` 12 segnalazioni, auto 3/4 e dall'alto per colore (le stesse del web); emblema da `assets/web/` | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
 | Allievo / Allievi | `assets/icons3d-ai/` moto, esame, persone, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
 | Morale | `assets/morale/` espresso, piantina, trofeo, esame (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore, testata del foglio esame |
@@ -447,12 +447,22 @@ occlusion; gentle highlights only. Camera: three-quarter view from slightly
 above (about 25 degrees elevation, object turned about 30 degrees to the
 left), long lens, object centered and filling about 78% of a square frame.
 Background: plain pure white #FFFFFF, perfectly flat and uniform, no floor,
-no cast shadow, no vignette. Palette: off-white #F4F2EE, warm light greys,
-near-black #1A1A1A details, one accent only where stated (signal red
-#E5484D, amber #F5A524, leaf green #2FA36B). No blue anywhere, no pink, no
-purple. No emoji style, no cartoon faces, not photorealistic, no logos, no
+no cast shadow, no vignette. Palette: lively and colorful. The main body of
+the object is a warm saturated colour (coral #FF6B5B, amber #F5A524, sunny
+yellow #FFC93C, leaf green #2FA36B, terracotta #D9643A, mint #4CC9A0), with
+one or two contrasting warm accents; white and near-black #1A1A1A only for
+small details. No blue anywhere. Never a mostly white or off-white object.
+No emoji style, no cartoon faces, not photorealistic, no logos, no
 watermark. Square 1:1.
 ```
+
+> **Palette cambiata l'8/12/2026 (Tiziano):** le icone uscivano asettiche
+> (tutte bianche con un po' di nero). Da ora il corpo dell'oggetto è di un
+> colore caldo saturo, con uno o due accenti; bianco e quasi-nero solo per i
+> dettagli piccoli. Metodo e 2 reference restano gli stessi. Prima riga
+> Palette (fino al 7/12): «off-white #F4F2EE, warm light greys, near-black
+> details, one accent only where stated».
+
 
 Poi una riga `Subject: …` con l'oggetto, i materiali e i colori dei dettagli
 (caldi, niente parti grandi nere). Per una vista diversa (es. dall'alto per la
