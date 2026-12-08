@@ -1,4 +1,5 @@
 import { isMotoLicenseCategory } from './license';
+import { formatDrivingTime } from './date';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { TONE } from '../components/ledger/LedgerUI';
 import { CLAY } from '../theme/clay';
@@ -91,21 +92,11 @@ export const paidHow = (l: AutoscuolaAppointmentWithRelations) =>
 export const lessonMinutes = (l: { startsAt: string; endsAt?: string | null }) =>
   l.endsAt ? Math.max(0, Math.round((new Date(l.endsAt).getTime() - new Date(l.startsAt).getTime()) / 60000)) : null;
 
-/** «1 ora», «1 ora e 30», «2 ore», «45 min». */
-export const durationWords = (minutes: number | null) => {
-  if (!minutes) return null;
-  if (minutes < 60) return `${minutes} min`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = h === 1 ? '1 ora' : `${h} ore`;
-  return m ? `${hours} e ${m}` : hours;
-};
+/** Durata di una guida: «45 min», «1 h», «1 h 30» (formato unico, REG-839). */
+export const durationWords = (minutes: number | null) => (minutes ? formatDrivingTime(minutes) : null);
 
-/** Ore al volante del riepilogo: «9 ore e 30», «1 ora», «45 minuti». */
-export const drivingTimeWords = (minutes: number) => {
-  if (minutes < 60) return `${minutes} minuti`;
-  return durationWords(minutes) as string;
-};
+/** Ore al volante del riepilogo: «9 h 30», «1 h», «45 min». */
+export const drivingTimeWords = (minutes: number) => formatDrivingTime(minutes);
 
 const TYPE_LABELS: Record<string, string> = {
   manovre: 'Manovre',

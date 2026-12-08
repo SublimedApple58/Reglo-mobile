@@ -1,6 +1,6 @@
 /**
  * REG-782 — il limite settimanale a guide o a ore (minuti), lato app.
- * Gli spazi tra numero e unità sono indivisibili: «1 ora e 30» non va mai a capo a metà.
+ * Gli spazi tra numero e unità sono indivisibili: «1 h 30» non va mai a capo a metà.
  */
 import { formatDrivingTime } from './date';
 
@@ -13,13 +13,12 @@ export const WEEKLY_LIMIT_MINUTES_DEFAULT = 240;
 export const WEEKLY_LIMIT_HALF_HOURS_MIN = 1;
 export const WEEKLY_LIMIT_HALF_HOURS_MAX = 100;
 
-/** «1 ora e 30», «3 ore», «45 minuti». */
+/**
+ * «1 h 30», «3 h», «45 min» con gli spazi indivisibili: il formato unico
+ * `formatDrivingTime` (REG-839) dentro una frase.
+ */
 export function formatDrivingMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  if (h === 0) return `${m}${NBSP}minuti`;
-  const hours = h === 1 ? `1${NBSP}ora` : `${h}${NBSP}ore`;
-  return m ? `${hours}${NBSP}e${NBSP}${m}` : hours;
+  return formatDrivingTime(minutes).replace(/ /g, NBSP);
 }
 
 /** Valore compatto dello stepper: «4 h 30», «4 h». */
@@ -69,7 +68,7 @@ export function fullWeekOf(weekly: WeeklyLimitWeeks | null | undefined, date: Da
   return week?.full ? week : null;
 }
 
-/** «2 guide», «una guida», «4 ore di guida»: quanto c'è già in quella settimana. */
+/** «2 guide», «una guida», «4 h di guida»: quanto c'è già in quella settimana. */
 function usageWords(weekly: WeeklyLimitWeeks, week: { lessons: number; minutes: number }): string {
   if (weekly.unit === 'minutes') return `${formatDrivingMinutes(week.minutes)} di guida`;
   return week.lessons === 1 ? 'una guida' : `${week.lessons}${NBSP}guide`;
@@ -130,7 +129,7 @@ export function fullWeekNews(
 export function weekMood(done: number, ahead: Date[], now = new Date(), minutes = 0): string | null {
   const total = done + ahead.length;
   if (!total) return null;
-  const time = minutes > 0 ? ` · ${formatDrivingTime(minutes).replace(/ /g, NBSP)}` : '';
+  const time = minutes > 0 ? ` · ${formatDrivingMinutes(minutes)}` : '';
   const count = (n: number) => (n === 1 ? 'una' : String(n));
   if (!done) {
     return total === 1

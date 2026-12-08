@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { formatDrivingTime, formatLessonDuration, withDrivingTime } from '../../src/utils/date';
-import { weekMood } from '../../src/utils/weeklyLimit';
+import { formatDrivingMinutes, fullWeekLine, weekMood } from '../../src/utils/weeklyLimit';
 import { buildSchoolNow, type InstructorToday } from '../../src/components/ownerToday/todayModel';
 
 const NBSP = ' ';
@@ -28,6 +28,25 @@ describe('formatDrivingTime', () => {
   it('withDrivingTime aggiunge le ore solo se ci sono', () => {
     assert.equal(withDrivingTime('4 guide', 300), '4 guide · 5 h');
     assert.equal(withDrivingTime('4 guide', 0), '4 guide');
+  });
+});
+
+// durationWords / drivingTimeWords (studentLessons) delegano a formatDrivingTime:
+// il modulo importa React Native e non si carica sotto node:test.
+describe('stesso formato ovunque (limite settimanale)', () => {
+  it('formatDrivingMinutes con spazi indivisibili', () => {
+    assert.equal(formatDrivingMinutes(270), `4${NBSP}h${NBSP}30`);
+    assert.equal(formatDrivingMinutes(45), `45${NBSP}min`);
+  });
+
+  it('limite settimanale a ore', () => {
+    const now = new Date(2026, 11, 7, 12, 0);
+    const line = fullWeekLine(
+      { unit: 'minutes', lessons: 0, minutes: 240, weeks: { '2026-12-07': { lessons: 3, minutes: 270, full: true } } },
+      now,
+      now,
+    );
+    assert.ok(line?.includes(`4${NBSP}h${NBSP}30 di guida`), line ?? '');
   });
 });
 

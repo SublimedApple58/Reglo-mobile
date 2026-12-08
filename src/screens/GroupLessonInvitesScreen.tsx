@@ -14,6 +14,7 @@ import { CLAY } from '../theme/clay';
 import { MORALE_ART } from '../theme/moraleArt';
 import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../utils/motoLessonType';
 import { bookingHoldMessage, resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
+import { formatDrivingTime } from '../utils/date';
 import type { AutoscuolaStudent, GroupLessonInvite } from '../types/regloApi';
 
 const normalize = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
@@ -40,12 +41,9 @@ const fmtTimeRange = (startsAt: string, endsAt: string | null) => {
   if (!endsAt) return start;
   const e = new Date(endsAt);
   const end = `${pad2(e.getHours())}:${pad2(e.getMinutes())}`;
-  const hours = (e.getTime() - s.getTime()) / 3600000;
-  if (hours <= 0) return `${start} – ${end}`;
-  const label = Number.isInteger(hours)
-    ? `${hours} ${hours === 1 ? 'ora' : 'ore'}`
-    : `${hours.toLocaleString('it-IT', { maximumFractionDigits: 1 })} ore`;
-  return `${start} – ${end} · ${label}`;
+  const minutes = Math.round((e.getTime() - s.getTime()) / 60000);
+  if (minutes <= 0) return `${start} – ${end}`;
+  return `${start} – ${end} · ${formatDrivingTime(minutes)}`;
 };
 
 /** «1 posto libero su 4», «Ultimo posto libero». */
