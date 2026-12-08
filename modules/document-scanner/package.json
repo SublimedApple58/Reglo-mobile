@@ -1,0 +1,10 @@
+{
+  "name": "document-scanner",
+  "version": "0.1.0",
+  "description": "REG-850: scansione fronte e retro dei documenti (VisionKit / ML Kit Document Scanner) e lettura sul telefono di testo e codici a barre (Apple Vision / ML Kit). Niente esce dal telefono.",
+  "main": "src/index.ts",
+  "license": "UNLICENSED",
+  "author": "Reglo",
+  "homepage": "https://reglo.it",
+  "private": true
+}

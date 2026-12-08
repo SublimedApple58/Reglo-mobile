@@ -152,6 +152,8 @@ import {
   RoadPointsResult,
   AddRoadMarkerInput,
   UpdateRoadMarkerInput,
+  DocumentReading,
+  DocumentReadingInput,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1348,6 +1350,11 @@ export const createRegloApi = (baseUrl?: string) => {
         method: 'POST',
         body: { sessionId },
       }),
+
+    // ── Fascicolo: lettura dei documenti (REG-850, modulo Gestionale) ──
+    /** Interpreta testo e codici a barre letti sul telefono. Non salva niente. 403 a modulo spento. */
+    readDocument: async (input: DocumentReadingInput) =>
+      client.request<DocumentReading>('/api/documents/read', { method: 'POST', body: input }),
 
     // ── Exam Schede ────────────────────────────────────────────────
     getExamSchedeProgress: async () =>
