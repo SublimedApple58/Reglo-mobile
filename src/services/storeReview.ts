@@ -20,7 +20,8 @@ import { AppState } from 'react-native';
  * Regole nostre, oltre a quelle del sistema (iOS 3 popup in 365 giorni,
  * Android quota non pubblica; l'app non sa mai se il popup è comparso, per
  * questo contiamo le RICHIESTE): almeno {@link MIN_INTERVAL_MS} tra due
- * richieste, al massimo {@link MAX_REQUESTS} per telefono, poi basta.
+ * richieste (tranne `exam_passed`), al massimo {@link MAX_REQUESTS} per
+ * telefono, poi basta.
  *
  * Il modulo nativo si carica con `requireOptionalNativeModule`: sui binari
  * senza il modulo (runtime 2.4.2 e prima, se questo codice ci arrivasse via
@@ -96,9 +97,16 @@ const native = (): NativeStoreReview | null => {
   return nativeModule;
 };
 
-const withinLimits = () =>
+/**
+ * L'esame superato è il momento migliore (Tiziano 08/12/2026): per
+ * `exam_passed` NON vale l'intervallo dei 120 giorni, valgono solo il massimo
+ * di richieste e la regola del una volta sola.
+ */
+const withinLimits = (trigger: StoreReviewTrigger) =>
   state.requests < MAX_REQUESTS &&
-  (state.lastRequestedAt == null || Date.now() - state.lastRequestedAt >= MIN_INTERVAL_MS);
+  (trigger === 'exam_passed' ||
+    state.lastRequestedAt == null ||
+    Date.now() - state.lastRequestedAt >= MIN_INTERVAL_MS);
 
 async function request(trigger: StoreReviewTrigger): Promise<void> {
   await ready;
@@ -109,7 +117,7 @@ async function request(trigger: StoreReviewTrigger): Promise<void> {
     state = { ...state, examPassedAsked: true };
     persist();
   }
-  if (askedThisSession.has(trigger) || !withinLimits()) return;
+  if (askedThisSession.has(trigger) || !withinLimits(trigger)) return;
   if (AppState.currentState !== 'active') return;
   const mod = native();
   if (!mod?.isAvailableAsync || !mod.requestReview) return;

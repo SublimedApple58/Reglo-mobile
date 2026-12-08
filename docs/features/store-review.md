@@ -17,7 +17,7 @@ Solo dopo un momento positivo, quando il foglio si è già chiuso (pausa di
 | Evento | Chi | Dove | Condizione |
 |---|---|---|---|
 | `student_lessons` | allievo | chiusura del foglio «guida fatta» (`StudentDoneLessonSheet`, tab Guide) | la guida è «Presente» (`completed`) e l'allievo ha **≥ 3** guide completate (conteggio dalla lista del server in `StudentGuideScreen`, esami esclusi, passato con `doneLessonStore.completedCount`) |
-| `exam_passed` | allievo | `AllievoLicensedScreen` (fase `PATENTATO`, dopo «Idoneo») | la **prima** volta che la vede, anche se è la home all'apertura (Tiziano 08/12/2026), dopo **4 s** a schermo. Una volta sola in assoluto: consumata anche se i limiti la bloccano. Se esce prima dei 4 s non conta |
+| `exam_passed` | allievo | `AllievoLicensedScreen` (fase `PATENTATO`, dopo «Idoneo») | la **prima** volta che la vede, anche se è la home all'apertura (Tiziano 08/12/2026), dopo **4 s** a schermo, **senza** l'intervallo dei 120 giorni. Una volta sola in assoluto: consumata anche se il massimo di 3 richieste la blocca. Se esce prima dei 4 s non conta |
 | `instructor_lesson` | istruttore, titolare-istruttore (`instructorId` in sessione) | «Salva» del foglio guida (`manage-lesson-details`) che segna **Presente**; pagellino di Road salvato dal server (`src/road/pagellino.ts`) | **10ª** guida chiusa su questo telefono e oltre. Ogni guida conta una volta (Presente + pagellino della stessa guida = 1). Non contano «Assente» e il pagellino messo in coda offline |
 
 Il titolare puro non fa guide: il foglio guida non conta per lui.
@@ -27,7 +27,10 @@ Il titolare puro non fa guide: il foglio guida non conta per lui.
 Nostri, salvati in AsyncStorage `storeReview.v1` (per telefono: il limite del
 sistema è per account Apple/Google):
 
-- almeno **120 giorni** tra due richieste;
+- almeno **120 giorni** tra due richieste, **tranne** `exam_passed`: l'esame
+  superato è il momento migliore e chiede anche se l'ultima richiesta è
+  recente (Tiziano 08/12/2026). Per lui valgono solo il massimo di 3 e la
+  regola del una volta sola;
 - al massimo **3 richieste** per telefono, poi basta;
 - lo stesso evento non si richiede due volte nella stessa sessione.
 
