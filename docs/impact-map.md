@@ -244,6 +244,13 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Home routing**: `RoleHomeScreen` usa la fase per scegliere fra `AllievoAwaitingScreen`, `AllievoTheoryHomeScreen`, `AllievoHomeScreen`, `AllievoLicensedScreen`.
 - → **Backend**: `GET /api/autoscuole/me` (arricchita di `phasesEnabled`, `hasQuizAccess`, `autoAssignQuizOnSignup`), `POST /api/mobile/auth/student-register` (decide fase + seat in transaction), `updateStudentPhase` + `grantQuizSeat` + `setAutoAssignQuizOnSignup` (tutte web/owner only).
 
+### Recensione sugli store (REG-842)
+- → **Tab Guide allievo**: `StudentGuideScreen` passa `completedCount` a `doneLessonStore`; `StudentDoneLessonSheet` chiede alla chiusura. Un nuovo opener del foglio senza `completedCount` non chiede mai (voluto: `home/lesson-detail` non lo passa).
+- → **Student Phase**: `AllievoLicensedScreen` chiede alla prima visione (4 s). Se cambia il routing della fase PATENTATO, la richiesta va spostata con lei.
+- → **Dettaglio allievo / foglio Guida** (`manage-lesson-details`, `saveSheet`): Presente salvato conta per l'istruttore. Se cambia `input.status` o il valore `checked_in`, cambia il conteggio.
+- → **Reglo Road**: `src/road/pagellino.ts` conta il pagellino salvato online (non quello in coda offline).
+- → **Build nativa**: `expo-store-review` è un modulo nativo; il servizio lo carica con `requireOptionalNativeModule`, quindi un OTA su binari senza modulo non crasha (no-op). Vedi [features/store-review.md](features/store-review.md).
+
 ### Locations
 - → **Booking Flow / Instructor Manage**: i luoghi vengono scelti quando si prenota/crea una guida (`LocationPickerSheet`, `InlineLocationPicker`, `IstruttoreHomeScreen` chiamano anch'essi `getLocations`, ma non condividono ancora `useLocations`).
 - → **Settings**: raggiungibile da "Altro" (istruttore/owner).

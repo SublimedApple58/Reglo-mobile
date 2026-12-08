@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import { DuckSlot } from '../components/DuckSlot';
 import { useSession } from '../context/SessionContext';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { regloApi } from '../services/regloApi';
+import { storeReview } from '../services/storeReview';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -16,6 +17,11 @@ export const AllievoLicensedScreen: React.FC = () => {
   const { user } = useSession();
   const { obtainedLicenses } = useStudentPhase();
   const firstName = user?.name?.split(' ')[0] ?? '';
+
+  // REG-842: la prima volta che l'allievo vede questa schermata, dopo qualche
+  // secondo, il popup nativo di recensione. Una volta sola in assoluto; se esce
+  // prima della pausa non conta.
+  useEffect(() => storeReview.onExamPassedScreen(), []);
 
   // REG-458 — dire QUALE patente, non un generico "hai concluso": a chi ne ha
   // prese due, un messaggio senza nome non dice niente. Senza data (succede

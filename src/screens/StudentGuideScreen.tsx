@@ -557,12 +557,17 @@ export function StudentGuideScreen() {
   const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
   const myInitials = initialsOf(user?.name);
 
+  // REG-842: guide «Presente» per la richiesta di recensione alla chiusura del foglio.
+  const completedCount = useMemo(
+    () => done.filter((l) => lessonStatus(l) === 'completed' && !isExamLesson(l)).length,
+    [done],
+  );
   const openDone = useCallback(
     (lesson: AutoscuolaAppointmentWithRelations) => {
-      doneLessonStore.set({ lesson, manualMode, roadVisible });
+      doneLessonStore.set({ lesson, manualMode, roadVisible, completedCount });
       router.push('/(tabs)/guide/lesson');
     },
-    [manualMode, roadVisible, router],
+    [manualMode, roadVisible, completedCount, router],
   );
   // Le guide future si aprono da qui con le stesse azioni di «In programma» (sostituto, annullo).
   const bookingOptions = useBookingOptions(studentId).data ?? null;
