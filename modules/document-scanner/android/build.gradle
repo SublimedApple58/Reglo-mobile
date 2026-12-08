@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.documentscanner'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.documentscanner"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Scanner di sistema (ritaglia e raddrizza; gira in Google Play services, sul telefono).
+  implementation "com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1"
+  // Modelli dentro l'app (bundled): testo latino e codici a barre, niente download né rete.
+  implementation "com.google.mlkit:text-recognition:16.0.1"
+  // Stessa versione di expo-camera.
+  implementation "com.google.mlkit:barcode-scanning:17.3.0"
+}

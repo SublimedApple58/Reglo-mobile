@@ -345,3 +345,10 @@ When `../reglo/` backend changes:
 - `lessonDetailsStore.guide` è seminato solo da `StudentNotesDetailScreen.openDetails`; lo aprono la riga `LessonHistoryRow` (scheda e «Vedi tutte») e il registro Pagamenti (`studentPaymentsStore.onOpenLesson`). Chi cambia il seed controlli tutti e tre gli ingressi.
 - `manage-lesson-details` ha tre vesti: `road` (solo pagellino), `guide` (foglio «Guida»), nessuna delle due (agenda, «Dettagli guida»). Registrato negli stack `home`, `notes`, `road`.
 - `PresenceSwitch` è usato dal foglio «Guida» e da `manage-group-lesson-participants`.
+
+## REG-850 — lettura dei documenti sul telefono (8/12/2026)
+- `modules/document-scanner` è un modulo nativo locale: serve una build store (nuovo `runtimeVersion`). Il wrapper usa `requireOptionalNativeModule`, quindi sui binari di prima `isDocumentScannerAvailable()` è false e gli OTA non si rompono.
+- → **Backend** `POST /api/documents/read` (`reglo/docs/features/lettura-documenti.md`): 403 a modulo Gestionale spento.
+- ← **Fascicolo in app** (REG-853 tessera, REG-854 documento): usano `useDocumentReading` e `readingRows` per m05–m07.
+- Fotocamera: lo scanner di sistema non usa `expo-camera`; il permesso fotocamera di iOS è già in `app.json`.
+

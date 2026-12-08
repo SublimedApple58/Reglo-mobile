@@ -2445,3 +2445,71 @@ export type RoadErrorCode =
   | 'NOT_GROUP'
   | 'GROUP_MODE'
   | 'INVALID';
+
+// ── REG-850: lettura dei documenti sul telefono (POST /api/documents/read) ──
+
+export type ReadableDocumentKind =
+  | 'health_card'
+  | 'identity_card'
+  | 'passport'
+  | 'residence_permit'
+  | 'driving_license'
+  | 'paper_identity_card';
+
+/** `high` = verificato (cifra di controllo, codice fiscale); `medium` = grafia da guardare; `low` = da controllare. */
+export type ReadingConfidence = 'high' | 'medium' | 'low';
+export type ReadingSource = 'barcode' | 'mrz' | 'tax_code' | 'text';
+export type ReadField<T> = { value: T; confidence: ReadingConfidence; source: ReadingSource };
+
+export type ReadBirthPlace =
+  | {
+      kind: 'municipality';
+      code: string;
+      name: string;
+      province: string | null;
+      today: { code: string; name: string; province: string | null } | null;
+    }
+  | { kind: 'country'; code: string; name: string | null };
+
+export type DocumentReadFields = {
+  firstName?: ReadField<string>;
+  lastName?: ReadField<string>;
+  taxCode?: ReadField<string>;
+  sex?: ReadField<'M' | 'F'>;
+  /** `YYYY-MM-DD` */
+  birthDate?: ReadField<string>;
+  birthPlace?: ReadField<ReadBirthPlace>;
+  /** ISO 3166 alpha-3 */
+  citizenship?: ReadField<string>;
+  documentNumber?: ReadField<string>;
+  issuedAt?: ReadField<string>;
+  expiresAt?: ReadField<string>;
+  issuer?: ReadField<string>;
+};
+
+export type DocumentReadingFinding = {
+  code: string;
+  severity: 'error' | 'review' | 'notice';
+  field?: string;
+  message: string;
+};
+
+export type DocumentReading = {
+  kind: ReadableDocumentKind;
+  fields: DocumentReadFields;
+  mrz: { documentKind: 'passport' | 'identity_card' | 'residence_permit' | 'other'; fullyChecked: boolean } | null;
+  findings: DocumentReadingFinding[];
+};
+
+export type DocumentReadingInput = {
+  kind: ReadableDocumentKind;
+  barcodes?: string[];
+  lines?: string[];
+  known?: {
+    taxCode?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    birthDate?: string | null;
+    sex?: 'M' | 'F' | null;
+  };
+};
