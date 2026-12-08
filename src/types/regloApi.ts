@@ -2543,3 +2543,60 @@ export type DocumentReadingInput = {
     sex?: 'M' | 'F' | null;
   };
 };
+
+// ── REG-845/853: anagrafica del fascicolo (GET/PATCH /api/students/me/personal-data) ──
+
+export type PersonalDataPlace = { code: string; name: string | null; province: string | null };
+
+export type PersonalDataView = {
+  userId: string;
+  displayName: string;
+  fields: {
+    firstName: string | null;
+    lastName: string | null;
+    taxCode: string | null;
+    sex: 'M' | 'F' | null;
+    /** `YYYY-MM-DD` */
+    birthDate: string | null;
+    birthMunicipality: PersonalDataPlace | null;
+    birthCountry: { code: string; name: string | null } | null;
+    birthForeignPlace: string | null;
+    citizenship: string | null;
+    residence: {
+      municipality: PersonalDataPlace | null;
+      streetType: string | null;
+      street: string | null;
+      number: string | null;
+      postalCode: string | null;
+    };
+  };
+  confirmedAt: string | null;
+  /** Solo se nome e cognome mancano: la divisione proposta del nome di oggi. */
+  suggestedSplit: { firstName: string; lastName: string } | null;
+};
+
+/** Solo i campi che cambiano; `confirm: true` = l'allievo conferma che sono giusti. */
+export type PersonalDataPatch = Partial<{
+  firstName: string | null;
+  lastName: string | null;
+  taxCode: string | null;
+  sex: 'M' | 'F' | null;
+  birthDate: string | null;
+  /** Nati in Italia: codice catastale (esclude `birthCountry`). */
+  birthMunicipalityCode: string | null;
+  /** Nati all'estero: codice Z (esclude `birthMunicipalityCode`). */
+  birthCountry: string | null;
+  confirm: boolean;
+}>;
+
+/** Comune dell'elenco ufficiale (REG-879, `/api/geo/comuni`). */
+export type GeoComune = {
+  catastale: string;
+  nome: string;
+  provincia: { sigla: string | null; nome: string | null };
+  validoAl: string | null;
+  attivo: boolean;
+};
+
+/** Stato estero dell'elenco ufficiale (`/api/geo/stati-esteri`). */
+export type GeoStatoEstero = { codice: string; nome: string };

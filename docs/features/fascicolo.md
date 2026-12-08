@@ -59,12 +59,24 @@ con un velo che si dissolve dopo 1,8 s. È la destinazione degli avvisi
 «correggi questo dato» di 003 #20 (push con `voce` e `campo`: da agganciare in
 `NotificationOverlay` quando arriva il tipo di notifica).
 
+## Passi del fascicolo (REG-853…860, branch `feat/gestionale-app`)
+
+Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila della home), riprodotto 1:1 dalle anteprime REG-844 m04–m12. Guscio comune `src/fascicolo/steps/DossierStepShell.tsx`: «indietro» e X in alto, la linea di avanzamento del fascicolo (valori delle anteprime), contenuto che scorre di 24 pt e dissolve (`flow/motion`, stessi tempi del percorso unico REG-819, `ReduceMotion.Never`), CTA nera e bottone bianco in basso che salgono con la tastiera. Pezzi in `StepParts.tsx` (cornice da inquadrare, miniatura della tessera, righe «etichetta · valore», skeleton).
+
+### REG-853 — tessera sanitaria e codice fiscale (m04–m06)
+- Rotta `home/fascicolo-tessera` (`TaxCardStep`): ci portano le voci «Codice fiscale» e «Dati anagrafici» (tranne il campo cittadinanza, che arriva col passo della residenza REG-855).
+- m04 «Fotografa la tessera sanitaria» → scanner di sistema (`useDocumentReading`, REG-850) → m05 miniatura e skeleton mentre il telefono legge e `POST /api/documents/read` interpreta (niente AI, niente immagini sul server) → m06 «Sono giusti?».
+- «Scrivi i dati a mano» e «Correggi» (nessuna anteprima, proposta approvata): la lista di m06 con le righe modificabili — nome, cognome, codice fiscale a campo; data a ruota che si apre sotto la riga; luogo dal foglio `home/fascicolo-luogo` (comuni validi alla data di nascita e stati esteri dall'elenco ufficiale, `/api/geo/comuni` e `/api/geo/stati-esteri`, mai testo libero); sesso su `ClaySegmented`.
+- Binario senza scanner (o simulatore): «Fotografa la tessera» porta alla scrittura a mano. Lettura fallita: idem, con quello che c'è. Scanner annullato: si resta su m04.
+- Si salva solo con la conferma: `PATCH /api/students/me/personal-data` con tutti i campi della tessera e `confirm: true` (logica pura in `src/fascicolo/taxCard.ts`, test in `tests/dossier/tax-card.test.ts`). Errori del server (codice fiscale, comune) sotto la lista. Poi si aggiorna il fascicolo e si torna indietro.
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`), `src/fascicolo/taxCard.ts`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |

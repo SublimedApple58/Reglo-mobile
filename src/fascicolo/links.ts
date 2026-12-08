@@ -8,7 +8,7 @@ import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloAp
  * porta `data.voce` e `data.campo`, la rotta `fascicolo/[voce]` li risolve.
  *
  * Una voce si apre solo se ha già la sua schermata. Oggi: foto e firma (le
- * schermate di sempre). Le altre arrivano con i passi REG-853…860: finché non
+ * schermate di sempre), codice fiscale e dati anagrafici (tessera, REG-853). Le altre arrivano con i passi REG-853…860: finché non
  * ci sono la riga non ha freccia e non si tocca, e il link porta alla
  * schermata del fascicolo con quella voce in vista.
  */
@@ -43,6 +43,9 @@ export const dossierLink = (key: StudentDossierItemKey, field?: string | null): 
  * di oggi (foto del profilo, pad della firma), aperte dalla home.
  */
 export function dossierScreenFor(key: StudentDossierItemKey, field?: string | null): Href | null {
+  // REG-853: codice fiscale e dati anagrafici dalla tessera sanitaria (la
+  // cittadinanza arriva col passo della residenza, REG-855).
+  if (key === 'tax_code' || (key === 'personal_data' && field !== 'citizenship')) return '/(tabs)/home/fascicolo-tessera' as Href;
   if (key !== 'photo_signature') return null;
   return (field === 'signature' ? '/(tabs)/home/fascicolo-firma' : '/(tabs)/home/fascicolo-foto') as Href;
 }

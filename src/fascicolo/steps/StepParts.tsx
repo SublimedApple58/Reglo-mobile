@@ -1,0 +1,164 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
+import { SkeletonBlock } from '../../components/Skeleton';
+import { DossierList } from '../../components/fascicolo/DossierParts';
+import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+
+/**
+ * Pezzi dei passi del fascicolo (anteprime REG-844 m04–m06): la cornice da
+ * inquadrare, la miniatura della tessera mentre si legge, le righe
+ * «etichetta · valore» delle liste clay.
+ */
+
+/** m04: cornice 1,586:1 incassata con i quattro angoli neri. */
+export function CaptureFrame() {
+  return (
+    <View style={[s.frame, CLAY_SHADOW.sink]} accessibilityElementsHidden>
+      <View style={[s.corner, s.c1]} />
+      <View style={[s.corner, s.c2]} />
+      <View style={[s.corner, s.c3]} />
+      <View style={[s.corner, s.c4]} />
+    </View>
+  );
+}
+
+/** m05: la tessera disegnata (foto e tre righe), 190 × 120. */
+export function CardThumb() {
+  return (
+    <View style={[s.doc, CLAY_SHADOW.raise]} accessibilityElementsHidden>
+      <LinearGradient colors={['#F3F1EC', '#E9E6DF']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={s.docFill} />
+      <LinearGradient colors={['#D9D4CB', '#C9C3B8']} style={s.docPhoto} />
+      <View style={[s.docLine, { top: '24%', width: '44%' }]} />
+      <View style={[s.docLine, { top: '40%', width: '36%' }]} />
+      <View style={[s.docLine, { top: '56%', width: '48%' }]} />
+    </View>
+  );
+}
+
+export function RowChevron() {
+  return (
+    <Svg width={8} height={14} viewBox="0 0 8 14">
+      <Path d="M1.5 1.5L6.5 7l-5 5.5" stroke={CLAY.chevron} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+type Position = { divider?: boolean; first?: boolean; last?: boolean };
+
+/**
+ * Riga «etichetta · contenuto» (m06): 58 di altezza, 12/18 (16 in cima e in
+ * fondo alla lista), divisore da 18 fino al bordo. `below` = qualcosa che si
+ * apre sotto la riga dentro la stessa lista (il calendario della data).
+ */
+export function StepRow({
+  label,
+  children,
+  onPress,
+  below,
+  divider,
+  first,
+  last,
+  testID,
+  accessibilityLabel,
+}: {
+  label: string;
+  children?: React.ReactNode;
+  onPress?: () => void;
+  below?: React.ReactNode;
+  testID?: string;
+  accessibilityLabel?: string;
+} & Position) {
+  const pad = { paddingTop: first ? 16 : 12, paddingBottom: last && !below ? 16 : 12 };
+  const line = (
+    <>
+      {divider ? <View style={s.divider} /> : null}
+      <Text style={s.label} numberOfLines={1}>
+        {label}
+      </Text>
+      <View style={s.right}>{children}</View>
+    </>
+  );
+  return (
+    <View>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          style={({ pressed }) => [s.row, pad, pressed && s.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel ?? label}
+          testID={testID}
+        >
+          {line}
+        </Pressable>
+      ) : (
+        <View style={[s.row, pad]} testID={testID}>
+          {line}
+        </View>
+      )}
+      {below}
+    </View>
+  );
+}
+
+/** Valore grigio a destra (m06). */
+export function RowValue({ children, placeholder }: { children?: string | null; placeholder?: string }) {
+  return (
+    <Text style={[s.value, !children && s.placeholder]} numberOfLines={1}>
+      {children || placeholder}
+    </Text>
+  );
+}
+
+/** m05: quattro righe di skeleton (etichetta a sinistra, valore a destra). */
+export function SkeletonRows() {
+  const widths: Array<[number, number]> = [
+    [90, 120],
+    [110, 150],
+    [70, 100],
+    [96, 84],
+  ];
+  return (
+    <DossierList>
+      {widths.map(([a, b], i) => (
+        <SkeletonRow key={i} a={a} b={b} />
+      ))}
+    </DossierList>
+  );
+}
+
+function SkeletonRow({ a, b, divider, first, last }: { a: number; b: number } & Position) {
+  return (
+    <View style={[s.row, { paddingTop: first ? 16 : 12, paddingBottom: last ? 16 : 12 }]}>
+      {divider ? <View style={s.divider} /> : null}
+      <View style={s.skLeft}>
+        <SkeletonBlock width={a} height={14} radius={8} />
+      </View>
+      <SkeletonBlock width={b} height={14} radius={8} />
+    </View>
+  );
+}
+
+const CORNER = 34;
+const s = StyleSheet.create({
+  frame: { aspectRatio: 1.586, borderRadius: 22, backgroundColor: '#FAFAFA' },
+  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: CLAY.ink },
+  c1: { top: 14, left: 14, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 12 },
+  c2: { top: 14, right: 14, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 12 },
+  c3: { bottom: 14, left: 14, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 12 },
+  c4: { bottom: 14, right: 14, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 12 },
+  // Niente overflow hidden: taglierebbe l'ombra clay; il riempimento ha il suo raggio.
+  doc: { width: 190, height: 120, borderRadius: 22, backgroundColor: '#EEEBE5' },
+  docFill: { ...StyleSheet.absoluteFillObject, borderRadius: 22 },
+  docPhoto: { position: 'absolute', left: '9%', top: '22%', width: '24%', height: '52%', borderRadius: 8 },
+  docLine: { position: 'absolute', left: '40%', height: '7%', borderRadius: 4, backgroundColor: 'rgba(17,17,17,0.13)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 18 },
+  pressed: { backgroundColor: 'rgba(17,17,17,0.045)' },
+  divider: { position: 'absolute', top: 0, left: 18, right: 0, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
+  label: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink },
+  right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
+  value: { fontSize: 16, color: CLAY.ink3, textAlign: 'right', flexShrink: 1 },
+  placeholder: { color: CLAY.ink4 },
+  skLeft: { flex: 1 },
+});

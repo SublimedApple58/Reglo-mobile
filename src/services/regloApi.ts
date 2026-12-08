@@ -154,6 +154,10 @@ import {
   UpdateRoadMarkerInput,
   DocumentReading,
   DocumentReadingInput,
+  PersonalDataView,
+  PersonalDataPatch,
+  GeoComune,
+  GeoStatoEstero,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1355,6 +1359,21 @@ export const createRegloApi = (baseUrl?: string) => {
     /** Interpreta testo e codici a barre letti sul telefono. Non salva niente. 403 a modulo spento. */
     readDocument: async (input: DocumentReadingInput) =>
       client.request<DocumentReading>('/api/documents/read', { method: 'POST', body: input }),
+
+    // ── Fascicolo: anagrafica (REG-845 server, REG-853 app) ──
+    getMyPersonalData: async () => client.request<PersonalDataView>('/api/students/me/personal-data'),
+    /** 422 con `error` leggibile se il codice fiscale o il luogo non tornano. */
+    updateMyPersonalData: async (patch: PersonalDataPatch) =>
+      client.request<PersonalDataView>('/api/students/me/personal-data', { method: 'PATCH', body: patch }),
+    /** Comuni di nascita validi alla data (anche soppressi). */
+    searchBirthMunicipalities: async (q: string, birthDate?: string | null) =>
+      client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', {
+        params: { q, uso: 'nascita', limit: 20, ...(birthDate ? { data: birthDate } : {}) },
+      }),
+    searchBirthCountries: async (q: string, birthDate?: string | null) =>
+      client.request<{ stati: GeoStatoEstero[] }>('/api/geo/stati-esteri', {
+        params: { q, uso: 'nascita', limit: 10, ...(birthDate ? { data: birthDate } : {}) },
+      }),
 
     // ── Exam Schede ────────────────────────────────────────────────
     getExamSchedeProgress: async () =>
