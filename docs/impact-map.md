@@ -341,6 +341,13 @@ When `../reglo/` backend changes:
 > 28/10/2026 notte (REG-639): era tornata una vista **Giorno** a lista (`AgendaDayView` + `AgendaDayStrip`), bocciata ed eliminata il 29/10: l'Agenda è **solo la Settimana** (griglia clay, blocchi a fondo pastello pieno). Vedi [features/agenda-istruttore.md](features/agenda-istruttore.md). Le icone Fluent (`assets/icons/fluent-*.png`) sono state eliminate: dove i doc le citano, sono storiche.
 | «Disponibilità di X» (REG-794): `InstructorAvailabilityScreen` con `instructorId`, `AbsencesSection`, `useInstructorAvailabilityMode`, `useInstructorAbsences`, `utils/absencePeriods` | Foglio istruttore di Oggi, settimana di un istruttore in Agenda (`AvailabilityButton`), `role/availability-exception` (più giorni, per tutti), `ScrollableMonthsCalendar` (`selectedDates`), `home/sick-leave` (ferie), `publishDayStore.subtitle` | Rotte backend B1 (`instructors/[id]/availability-mode`), `instructor-vacation`, `instructor-blocks`. Vedi [features/availability-editor.md](features/availability-editor.md). |
 
+## REG-862/877 — Il tuo fascicolo (8/12/2026)
+- `useMyDossier` → `GET /api/autoscuole/me/fascicolo` (backend `buildAppDossier`): se cambia la forma della risposta, aggiornare `StudentDossierPayload` e `DossierParts`.
+- Le tre home allievo (`AllievoHomeScreen`, `AllievoTheoryHomeScreen`, `AllievoAwaitingScreen`) mostrano `DossierHomeCard` solo con `enabled: true` e fascicolo incompleto; nella home pratica il fascicolo è il primo gradino della scala della card protagonista.
+- Foto e firma del fascicolo riusano `more/profile-edit` (`ProfilePhotoEditor`) e `settings/signature`: chi cambia quelle schermate controlli anche `home/fascicolo-foto` e `home/fascicolo-firma`.
+- Quando arrivano i passi REG-853…860: aggiungere la schermata della voce in `dossierScreenFor` (la riga prende la freccia e può diventare protagonista).
+- Push «correggi questo dato» (003 #20): `NotificationOverlay` deve portare a `dossierLink(voce, campo)`.
+
 ## REG-825 — foglio «Guida» unico (2/12/2026)
 - `lessonDetailsStore.guide` è seminato solo da `StudentNotesDetailScreen.openDetails`; lo aprono la riga `LessonHistoryRow` (scheda e «Vedi tutte») e il registro Pagamenti (`studentPaymentsStore.onOpenLesson`). Chi cambia il seed controlli tutti e tre gli ingressi.
 - `manage-lesson-details` ha tre vesti: `road` (solo pagellino), `guide` (foglio «Guida»), nessuna delle due (agenda, «Dettagli guida»). Registrato negli stack `home`, `notes`, `road`.

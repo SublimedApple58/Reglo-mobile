@@ -52,6 +52,36 @@ export type InstructorLinkResult =
   | { status: "invalid" }
   | { status: "linked"; instructor: InstructorLinkPerson; companyName: string };
 
+/**
+ * REG-862 / REG-877 — il fascicolo dell'allievo (`GET /api/autoscuole/me/fascicolo`).
+ * `enabled: false` = modulo «Gestionale» spento: l'app non mostra niente.
+ */
+export type StudentDossierItemKey =
+  | "personal_data"
+  | "tax_code"
+  | "identity_document"
+  | "residence"
+  | "photo_signature"
+  | "medical_certificate"
+  | "contract"
+  | "guardian";
+
+export type StudentDossierItem = {
+  key: StudentDossierItemKey;
+  title: string;
+  /** done = fatto · todo = tocca all'allievo · waiting = aspetta il genitore · review = lo guarda la segreteria */
+  state: "done" | "todo" | "waiting" | "review";
+  detail: string | null;
+  value: string | null;
+  /** I campi della voce: destinazioni dei link diretti `/home/fascicolo/<voce>?campo=<campo>`. */
+  fields: string[];
+  issues: Array<{ code: string; severity: "error" | "review" | "notice"; field: string | null; message: string }>;
+};
+
+export type StudentDossierPayload =
+  | { enabled: false }
+  | { enabled: true; done: number; total: number; complete: boolean; items: StudentDossierItem[] };
+
 export type StudentPhasePayload = {
   phase: AutoscuolaStudentPhase;
   theoryExamAt: IsoDate | null;

@@ -37,9 +37,13 @@ export const STALE_TIMES = {
    * on the activation screen.
    */
   studentPhase: 30 * 1000,
+  /** Fascicolo dell'allievo (REG-862) — 30 sec, come la fase. */
+  studentDossier: 30 * 1000,
 } as const;
 
 export const queryKeys = {
+  studentDossier: (companyId: string | null) => ['student-dossier', companyId] as const,
+
   appointments: (companyId: string | null, params?: Record<string, unknown>) =>
     ['appointments', companyId, params] as const,
 

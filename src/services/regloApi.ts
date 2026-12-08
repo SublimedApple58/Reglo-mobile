@@ -121,6 +121,7 @@ import {
   CreateLocationInput,
   UpdateLocationInput,
   StudentPhasePayload,
+  StudentDossierPayload,
   CheckInstructorAvailabilityInput,
   InstructorAvailabilityResult,
   PaymentHistoryEvent,
@@ -323,6 +324,9 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<AutoscuolaSettings>('/api/autoscuole/settings'),
     getMyPhase: async () =>
       client.request<StudentPhasePayload>('/api/autoscuole/me'),
+    // REG-862 — il fascicolo (modulo «Gestionale»): voci, «5 di 8», link ai campi.
+    getMyDossier: async () =>
+      client.request<StudentDossierPayload>('/api/autoscuole/me/fascicolo'),
     // REG-410 — a self-registered student sets their OWN license path at first
     // access (self-scoped, mirrors the owner-side setter on the web).
     setLicensePath: async (input: { licenseCategory: string; transmission: string }) =>

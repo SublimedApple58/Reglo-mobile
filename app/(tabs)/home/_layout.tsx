@@ -16,6 +16,11 @@ export default function HomeLayout() {
           campanella dell'Agenda = schermate push (swipe indietro nativo). */}
       <Stack.Screen name="availability" />
       <Stack.Screen name="notifications" />
+      {/* REG-862/877: «Il tuo fascicolo» e i link diretti alle voci (schermate push). */}
+      <Stack.Screen name="fascicolo/index" />
+      <Stack.Screen name="fascicolo/[voce]" />
+      <Stack.Screen name="fascicolo-foto" options={FORM_SHEET} />
+      <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />
       <Stack.Screen name="credits-needed" options={FORM_SHEET} />

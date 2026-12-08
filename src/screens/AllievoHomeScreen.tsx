@@ -31,6 +31,8 @@ import { notificationEvents } from '../services/notificationEvents';
 import { loadInbox } from '../services/notificationStore';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useStudentPhase } from '../hooks/useStudentPhase';
+import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { DossierHomeCard } from '../components/fascicolo/DossierParts';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { queryKeys } from '../hooks/queries/queryKeys';
@@ -1030,8 +1032,15 @@ export const AllievoHomeScreen = () => {
   // Se booking-options fallisce la home si mostra lo stesso (senza bottoni di prenotazione).
   // REG-791: anche le proprie richieste di scambio, così la guida lasciata
   // compare subito con l'orologio (mai l'auto che poi cambia): fino ad allora skeleton.
+  // REG-862: il fascicolo (modulo «Gestionale») entra insieme al resto, mai a scatti.
+  const dossierQuery = useMyDossier();
+  const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const dataReady =
-    studentsLoaded && studentDataReady && (!!bookingOptions || bookingOptionsQuery.isError) && mySwapsReady;
+    studentsLoaded &&
+    studentDataReady &&
+    (!!bookingOptions || bookingOptionsQuery.isError) &&
+    mySwapsReady &&
+    !dossierQuery.isLoading;
   // REG-792: card e righe mostrano una «vetrina» che si aggiorna (animata)
   // solo con la home a schermo e il quadratino STOP → OK già sparito.
   const celebrating = useBookingSuccessActive();
@@ -1898,7 +1907,22 @@ export const AllievoHomeScreen = () => {
 
   let primaryCard: React.ReactNode;
   let primaryKind = 'empty';
-  if (examHome) {
+  if (dossier) {
+    // REG-862 (anteprima m01): con il modulo «Gestionale» acceso e il fascicolo
+    // da completare, la cosa protagonista è il fascicolo (senza fascicolo
+    // completo non parte la pratica, quindi niente foglio rosa né guide).
+    primaryKind = 'dossier';
+    primaryCard = (
+      // m01: 20 pt sotto il nome (le altre card grandi hanno il loro respiro).
+      <View style={styles.dossierCard}>
+        <DossierHomeCard
+          done={dossier.done}
+          total={dossier.total}
+          onContinue={() => router.push('/(tabs)/home/fascicolo')}
+        />
+      </View>
+    );
+  } else if (examHome) {
     primaryKind = 'exam';
     primaryCard = (
       <ExamHeroCard
@@ -2042,7 +2066,7 @@ export const AllievoHomeScreen = () => {
       >
         <StretchySpacer style={stretch.spacerStyle} />
         <View style={[stretchyPanel, styles.panel]} onLayout={stretch.onPanelLayout}>
-        <HomeGreeting greeting={greeting} name={firstName} mood={dataReady ? mood : null} />
+        <HomeGreeting greeting={greeting} name={firstName} mood={dataReady && !dossier ? mood : null} />
 
         {!dataReady ? (
           <Animated.View exiting={FadeOut.duration(150)} style={styles.skeleton}>
@@ -2237,6 +2261,7 @@ const styles = StyleSheet.create({
   panel: { paddingTop: 26, paddingHorizontal: 20, paddingBottom: 28 },
   panelFoot: { backgroundColor: '#FFFFFF' },
   skeleton: { marginTop: 18, gap: 14 },
+  dossierCard: { marginTop: 18 },
   skeletonRows: { marginTop: 14, gap: 14 },
   underRows: { marginTop: 10 },
   holdNote: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 18, paddingHorizontal: 4 },

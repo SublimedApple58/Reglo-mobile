@@ -23,6 +23,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { GradientCTABackground, primaryCtaShadow } from '../components/GradientCTA';
 import { useStudentPhase } from '../hooks/useStudentPhase';
+import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { DOSSIER_FADE, DossierHomeCard } from '../components/fascicolo/DossierParts';
 import { useSession } from '../context/SessionContext';
 import { useQuiz } from '../context/QuizContext';
 import { regloApi } from '../services/regloApi';
@@ -82,6 +84,9 @@ const loadLastTopic = async (): Promise<LastTopic | null> => lastTopicMem;
 
 export const AllievoTheoryHomeScreen: React.FC = () => {
   const router = useRouter();
+  // REG-862: fascicolo da completare (modulo «Gestionale» acceso) in cima.
+  const dossierQuery = useMyDossier();
+  const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const { user } = useSession();
   const { theoryExamAt } = useStudentPhase();
   const { startSession } = useQuiz();
@@ -230,6 +235,16 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             <Text style={s.largeTitleTagText}>Percorso teoria</Text>
           </View>
         </Animated.View>
+
+        {dossier ? (
+          <Animated.View entering={DOSSIER_FADE}>
+            <DossierHomeCard
+              done={dossier.done}
+              total={dossier.total}
+              onContinue={() => router.push('/(tabs)/home/fascicolo')}
+            />
+          </Animated.View>
+        ) : null}
 
         {/* ── Study CTA (adaptive) ── */}
         <Animated.View entering={FadeInUp.delay(0).duration(280).springify()}>

@@ -9,6 +9,9 @@ import { CLAY } from '../theme/clay';
 import { VITA_ART } from '../theme/vitaArt';
 import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './onboarding/OnboardingExit';
+import { useRouter } from 'expo-router';
+import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { DOSSIER_FADE, DossierHomeCard } from '../components/fascicolo/DossierParts';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
 
@@ -34,6 +37,11 @@ export const AllievoAwaitingScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
   const school = companies.find((c) => c.id === activeCompanyId)?.name;
+  const router = useRouter();
+  // REG-862: con il modulo «Gestionale» acceso, il fascicolo da completare è la
+  // cosa da fare mentre si aspetta il via (anteprima m01). Spento: com'era.
+  const dossierQuery = useMyDossier();
+  const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
 
   return (
     <View style={s.root}>
@@ -49,6 +57,23 @@ export const AllievoAwaitingScreen: React.FC = () => {
             {school ? `${school} deve solo attivare il tuo accesso.` : 'La tua autoscuola deve solo attivare il tuo accesso.'}{' '}
             Ti avvisiamo appena è pronto.
           </Text>
+
+          {dossier ? (
+            <Animated.View entering={DOSSIER_FADE} style={s.dossier}>
+              <DossierHomeCard
+                done={dossier.done}
+                total={dossier.total}
+                onContinue={() => router.push('/(tabs)/home/fascicolo')}
+              />
+              <ClayList style={s.schoolRow}>
+                <ClayListRow
+                  title={school ?? 'La tua autoscuola'}
+                  subtitle="Ti dà il via appena il fascicolo è completo"
+                  chevron={false}
+                />
+              </ClayList>
+            </Animated.View>
+          ) : null}
 
           <Text style={s.section}>Il tuo percorso</Text>
           <ClayList>
@@ -81,4 +106,6 @@ const s = StyleSheet.create({
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
   section: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2, marginTop: 34, marginBottom: 12, paddingHorizontal: 2 },
   exit: { marginTop: 28 },
+  dossier: { marginTop: 28 },
+  schoolRow: { marginTop: 20 },
 });
