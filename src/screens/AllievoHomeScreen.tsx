@@ -1848,7 +1848,9 @@ export const AllievoHomeScreen = () => {
       countLabel={unpaidBig ? unpaidLabel : 'Sospese dalla segreteria'}
       text={
         unpaidCount
-          ? 'Finché non le saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
+          ? unpaidByTime
+            ? 'Finché non saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
+            : 'Finché non le saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
           : 'Non puoi prenotare né prendere posti liberi. Per riaprirle parla con la segreteria.'
       }
     />
