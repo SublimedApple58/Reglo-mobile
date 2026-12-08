@@ -486,13 +486,12 @@ reference di Gabriele con cui è stato approvato il metodo il 28/10/2026.
    third attached image (identical shape, colour, camera angle and size in
    frame), now …». Così forma, materiale e inquadratura restano identici e le
    due icone si scambiano senza salti.
-5. **Anteprima** su tavola (grande · misura reale · su riga premuta) in
-   `/tmp/hiro-anteprime/<task>/` e **ok di Tiziano** prima di metterla
+5. **Anteprima** su tavola (grande · misura reale · su riga premuta), in una
+   cartella temporanea fuori dal repo, e **ok del design** prima di metterla
    nell'app.
 
-**Autorizzazione:** le sessioni di sviluppo sono AUTORIZZATE da Tiziano a usare
-il Mac a CONTROLLO COMPLETO (usa_il_mac, non limitato a Chrome) per generare le
-icone su Gemini, senza chiedere.
+Gemini si usa dal browser con l'account Reglo; se la generazione passa da un
+agente, serve un browser con quell'account aperto.
 
 #### Copertine e auto (REG-793, 25/11/2026)
 
