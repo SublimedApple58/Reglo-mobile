@@ -11,7 +11,7 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './onboarding/OnboardingExit';
 import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
-import { DOSSIER_FADE, DossierHomeCard } from '../components/fascicolo/DossierParts';
+import { DOSSIER_FADE, DossierHomeCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
 
@@ -65,13 +65,9 @@ export const AllievoAwaitingScreen: React.FC = () => {
                 total={dossier.total}
                 onContinue={() => router.push('/(tabs)/home/fascicolo')}
               />
-              <ClayList style={s.schoolRow}>
-                <ClayListRow
-                  title={school ?? 'La tua autoscuola'}
-                  subtitle="Ti dà il via appena il fascicolo è completo"
-                  chevron={false}
-                />
-              </ClayList>
+              <View style={s.schoolRow}>
+                <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
+              </View>
             </Animated.View>
           ) : null}
 

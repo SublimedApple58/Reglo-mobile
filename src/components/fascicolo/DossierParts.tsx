@@ -74,6 +74,21 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   );
 });
 
+// ── Seconda card della home (m01): l'autoscuola e il via ─────────────────────
+/** Tocco = il fascicolo: è quello che manca perché l'autoscuola dia il via. */
+export function DossierSchoolCard({ school, onPress }: { school: string | null; onPress: () => void }) {
+  return (
+    <DossierList>
+      <DossierRow
+        title={school ?? 'La tua autoscuola'}
+        detail="Ti dà il via appena il fascicolo è completo"
+        onPress={onPress}
+        testID="home-dossier-school"
+      />
+    </DossierList>
+  );
+}
+
 // ── Card protagonista della schermata (m02) ──────────────────────────────────
 export const DossierHeroCard = memo(function DossierHeroCard({
   art,

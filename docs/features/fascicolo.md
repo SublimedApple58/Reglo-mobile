@@ -24,10 +24,12 @@ dalla firma) → `regloApi.getMyDossier` → `StudentDossierPayload`
   protagonista (livello 1, sopra esame e prossima guida), senza la frase del
   saluto sotto il nome. L'attesa del fascicolo blocca anche lo skeleton
   (`dataReady`), così la card non entra a scatti.
-- **Home teoria** (`AllievoTheoryHomeScreen`) e **in attesa**
-  (`AllievoAwaitingScreen`): stessa card; in attesa sotto c'è la riga
-  «<Autoscuola> · Ti dà il via appena il fascicolo è completo» (senza freccia:
-  non porta da nessuna parte).
+  Sotto, la seconda card di m01 (`DossierSchoolCard`, livello 2): «<Autoscuola>
+  · Ti dà il via appena il fascicolo è completo», con freccia; il tocco apre il
+  fascicolo (gli allievi non hanno una schermata dell'autoscuola).
+- **Home teoria** (`AllievoTheoryHomeScreen`): solo la card del fascicolo.
+  **In attesa** (`AllievoAwaitingScreen`): card del fascicolo + la stessa
+  `DossierSchoolCard`.
 - «Continua» → `/(tabs)/home/fascicolo`.
 
 ## Schermata (`src/screens/FascicoloScreen.tsx`)
@@ -64,7 +66,7 @@ fine dell'ultimo passo quando ci sono i passi.
 ## File
 | File | Ruolo |
 |---|---|
-| `src/components/fascicolo/DossierParts.tsx` | card home, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |
+| `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |
 | `src/screens/FascicoloScreen.tsx` | schermata |
 | `src/fascicolo/links.ts` | link diretti, schermate delle voci, voce protagonista, testi delle card |
 | `src/hooks/queries/useMyDossier.ts` | dati |
