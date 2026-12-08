@@ -24,12 +24,13 @@ dalla firma) → `regloApi.getMyDossier` → `StudentDossierPayload`
   protagonista (livello 1, sopra esame e prossima guida), senza la frase del
   saluto sotto il nome. L'attesa del fascicolo blocca anche lo skeleton
   (`dataReady`), così la card non entra a scatti.
-  Sotto, la seconda card di m01 (`DossierSchoolCard`, livello 2): «<Autoscuola>
-  · Ti dà il via appena il fascicolo è completo», con freccia; il tocco apre il
-  fascicolo (gli allievi non hanno una schermata dell'autoscuola).
 - **Home teoria** (`AllievoTheoryHomeScreen`): solo la card del fascicolo.
-  **In attesa** (`AllievoAwaitingScreen`): card del fascicolo + la stessa
-  `DossierSchoolCard`.
+- **In attesa** (`AllievoAwaitingScreen`): card del fascicolo + la seconda card
+  di m01 (`DossierSchoolCard`): «<Autoscuola> · Ti dà il via appena il
+  fascicolo è completo», con freccia (il tocco apre il fascicolo: gli allievi
+  non hanno una schermata dell'autoscuola). Regola di Tiziano 9/12/2026: c'è
+  solo finché il fascicolo non è completo **e** il via non è stato dato, cioè
+  solo in attesa; a chi è già in teoria o pratica non compare.
 - «Continua» → `/(tabs)/home/fascicolo`.
 
 ## Schermata (`src/screens/FascicoloScreen.tsx`)

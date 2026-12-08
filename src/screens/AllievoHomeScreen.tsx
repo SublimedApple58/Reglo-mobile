@@ -32,7 +32,7 @@ import { loadInbox } from '../services/notificationStore';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
-import { DossierHomeCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
+import { DossierHomeCard } from '../components/fascicolo/DossierParts';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { queryKeys } from '../hooks/queries/queryKeys';
@@ -2020,16 +2020,6 @@ export const AllievoHomeScreen = () => {
     // Col posto liberato la CTA nera è «Prendilo»: la prenotazione resta una riga.
     bookRowLabel = 'Prenota una guida';
   }
-  // REG-862 (m01): sotto la card del fascicolo, la seconda card «<Autoscuola> ·
-  // Ti dà il via appena il fascicolo è completo» (tocco = il fascicolo).
-  if (primaryKind === 'dossier') {
-    smallKind = 'dossier-school';
-    smallCard = (
-      <View style={styles.dossierSchool}>
-        <DossierSchoolCard school={activeCompanyName} onPress={() => router.push('/(tabs)/home/fascicolo')} />
-      </View>
-    );
-  }
   const bookCta = bookCtaLabel ? (
     <BookCta title={bookCtaLabel} note={creditsLeft ? `Hai ${creditsLeft}` : null} onPress={() => openBookingFlow()} />
   ) : null;
@@ -2272,7 +2262,6 @@ const styles = StyleSheet.create({
   panelFoot: { backgroundColor: '#FFFFFF' },
   skeleton: { marginTop: 18, gap: 14 },
   dossierCard: { marginTop: 18 },
-  dossierSchool: { marginTop: 20 },
   skeletonRows: { marginTop: 14, gap: 14 },
   underRows: { marginTop: 10 },
   holdNote: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 18, paddingHorizontal: 4 },
