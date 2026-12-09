@@ -27,6 +27,7 @@ export default function HomeLayout() {
       <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-residenza" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-foto-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+      <Stack.Screen name="fascicolo-certificato" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />
       <Stack.Screen name="credits-needed" options={FORM_SHEET} />

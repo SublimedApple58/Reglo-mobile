@@ -88,13 +88,20 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - La CTA porta a ciò che manca («Fai la foto», «Firma»), poi «Continua» aggiorna il fascicolo e torna indietro.
 - Testata dei passi: fissa e opaca, il contenuto le scorre sotto (anche con la tastiera aperta).
 
+### REG-857 — certificato medico (m10, si può rimandare)
+- Rotta `home/fascicolo-certificato` (`MedicalCertificateStep`), aperta dalla voce «Certificato medico». Niente AI.
+- m10: icona 3D `VITA_ART.certificato`, cornice 0,86 al 62%, «Fotografa la ricevuta» (scanner di sistema, una pagina; senza modulo la fotocamera) e «Più tardi» (chiude: il promemoria lo manda il server).
+- Dopo la foto: miniatura della ricevuta accanto al campo «Protocollo» (maiuscolo, 4–40 tra lettere, cifre, `/ . -`), `ClaySegmented` Medico/Commissione, riga «Visita del» (ruota, mai nel futuro, fino a 12 mesi fa). La scadenza la calcola il server.
+- Anamnestico (REG-962): lo verifica a mano la segreteria; qui solo la riga «Certificato anamnestico · Manca» finché non c'è la spunta.
+- «Salva»: foto su R2 → `PUT /api/students/me/documents/medical_receipt` (confermata) → `PUT /api/students/me/medical-certificate` (`caseId` solo con più pratiche aperte). Logica pura in `src/fascicolo/medicalCertificate.ts` (test in `tests/dossier/medical-certificate.test.ts`).
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
-- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`, `PhotoSignatureStep`), `app/(tabs)/home/fascicolo-foto-firma.tsx`, `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`, `PhotoSignatureStep`, `MedicalCertificateStep`), `app/(tabs)/home/fascicolo-foto-firma.tsx`, `app/(tabs)/home/fascicolo-certificato.tsx`, `src/fascicolo/medicalCertificate.ts`, `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |

@@ -12,10 +12,10 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
  * «etichetta · valore» delle liste clay.
  */
 
-/** m04: cornice 1,586:1 incassata con i quattro angoli neri. */
-export function CaptureFrame() {
+/** m04: cornice 1,586:1 incassata con i quattro angoli neri (m10: la ricevuta, 0,86 e 62%). */
+export function CaptureFrame({ style }: { style?: object } = {}) {
   return (
-    <View style={[s.frame, CLAY_SHADOW.sink]} accessibilityElementsHidden>
+    <View style={[s.frame, CLAY_SHADOW.sink, style]} accessibilityElementsHidden>
       <View style={[s.corner, s.c1]} />
       <View style={[s.corner, s.c2]} />
       <View style={[s.corner, s.c3]} />

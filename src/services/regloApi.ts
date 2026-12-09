@@ -161,6 +161,9 @@ import {
   StudentDocumentItem,
   DocumentUploadTicket,
   StudentDocumentPatch,
+  MedicalCertificatePatch,
+  MedicalCertificateView,
+  MedicalHistoryCase,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1387,6 +1390,16 @@ export const createRegloApi = (baseUrl?: string) => {
         `/api/students/me/documents/${encodeURIComponent(requirement)}`,
         { method: 'PUT', body: patch, timeoutMs: 30_000 },
       ),
+    /** REG-851: certificato medico delle pratiche aperte. */
+    getMyMedicalCertificate: async () =>
+      client.request<{ certificates: MedicalCertificateView[] }>('/api/students/me/medical-certificate'),
+    putMyMedicalCertificate: async (patch: MedicalCertificatePatch) =>
+      client.request<{ certificate: MedicalCertificateView }>('/api/students/me/medical-certificate', {
+        method: 'PUT',
+        body: patch,
+      }),
+    /** REG-962: anamnestico, solo quando e da chi è stato verificato. */
+    getMyMedicalHistory: async () => client.request<{ cases: MedicalHistoryCase[] }>('/api/students/me/medical-history'),
     /** Comuni di oggi (residenza). */
     searchResidenceMunicipalities: async (q: string) =>
       client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', { params: { q, uso: 'residenza', limit: 5 } }),

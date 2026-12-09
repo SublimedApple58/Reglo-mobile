@@ -2641,6 +2641,39 @@ export type DocumentUploadTicket = {
 };
 
 /** Solo i campi che cambiano; le chiavi arrivano da `createMyDocumentUpload`. */
+// ── REG-851/962/857: certificato medico e anamnestico (GET/PUT /api/students/me/medical-certificate, GET …/medical-history) ──
+
+export type MedicalDoctorType = 'monocratic' | 'commission';
+
+export type MedicalCertificateView = {
+  caseId: string;
+  licenseCategory: string | null;
+  protocol: string | null;
+  /** `YYYY-MM-DD` */
+  visitAt: string | null;
+  doctorType: MedicalDoctorType | null;
+  expiresAt: string | null;
+  restrictionCodes: string[];
+  /** Ricerca del protocollo alla Motorizzazione (arriva col collegamento F3). */
+  lookupAvailable: boolean;
+  state: 'ok' | 'review' | 'missing';
+  issues: Array<{ code: string; severity: string; message: string }>;
+};
+
+export type MedicalCertificatePatch = Partial<{
+  caseId: string;
+  protocol: string | null;
+  visitAt: string | null;
+  doctorType: MedicalDoctorType | null;
+}>;
+
+export type MedicalHistoryCase = {
+  caseId: string;
+  licenseCategory: string | null;
+  verifiedAt: string | null;
+  verifiedBy: string | null;
+};
+
 export type StudentDocumentPatch = Partial<{
   documentType: IdentityDocumentType | null;
   frontKey: string | null;
