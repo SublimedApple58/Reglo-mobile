@@ -1,6 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useRef } from "react";
+import {
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { StatusBar } from "expo-status-bar";
 import Animated, {
   Easing,
   FadeIn,
@@ -10,11 +17,17 @@ import Animated, {
   useSharedValue,
   withTiming,
   type SharedValue,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayButton, ClayIconButton } from '../../components/clay';
-import { FLOW, flowTiming, heroEntering, stageEntering, stageExiting } from '../../flow/motion';
-import { CLAY } from '../../theme/clay';
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ClayButton, ClayIconButton } from "../../components/clay";
+import {
+  FLOW,
+  flowTiming,
+  heroEntering,
+  stageEntering,
+  stageExiting,
+} from "../../flow/motion";
+import { CLAY } from "../../theme/clay";
 
 /**
  * I passi del fascicolo (REG-853…860), riprodotti 1:1 dalle anteprime REG-844
@@ -29,7 +42,13 @@ import { CLAY } from '../../theme/clay';
 const KEYBOARD_EASING = Easing.bezier(0.2, 0.8, 0.2, 1);
 const KEYBOARD_GAP = 12;
 
-export type StepCta = { title: string; onPress: () => void; loading?: boolean; disabled?: boolean; testID?: string };
+export type StepCta = {
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  testID?: string;
+};
 
 export function useStepDirection() {
   return useSharedValue(1);
@@ -63,7 +82,9 @@ export function DossierStepShell({
   useEffect(() => {
     fill.value = withTiming(progress, flowTiming(FLOW.barMs));
   }, [fill, progress]);
-  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: fill.value }],
+  }));
 
   const backOn = useSharedValue(onBack ? 1 : 0);
   useEffect(() => {
@@ -75,20 +96,31 @@ export function DossierStepShell({
   const restBottom = Math.max(insets.bottom, 16) + 8;
   const lift = useSharedValue(0);
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
+    if (Platform.OS !== "ios") return;
     const moveTo = (to: number, duration?: number) => {
-      lift.value = withTiming(to, { duration: duration || 250, easing: KEYBOARD_EASING, reduceMotion: ReduceMotion.Never });
+      lift.value = withTiming(to, {
+        duration: duration || 250,
+        easing: KEYBOARD_EASING,
+        reduceMotion: ReduceMotion.Never,
+      });
     };
-    const show = Keyboard.addListener('keyboardWillShow', (e) =>
-      moveTo(Math.max(0, e.endCoordinates.height - restBottom + KEYBOARD_GAP), e.duration),
+    const show = Keyboard.addListener("keyboardWillShow", (e) =>
+      moveTo(
+        Math.max(0, e.endCoordinates.height - restBottom + KEYBOARD_GAP),
+        e.duration,
+      ),
     );
-    const hide = Keyboard.addListener('keyboardWillHide', (e) => moveTo(0, e.duration));
+    const hide = Keyboard.addListener("keyboardWillHide", (e) =>
+      moveTo(0, e.duration),
+    );
     return () => {
       show.remove();
       hide.remove();
     };
   }, [lift, restBottom]);
-  const liftStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
+  const liftStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -lift.value }],
+  }));
   const keyboardSpace = useAnimatedStyle(() => ({ height: lift.value }));
 
   const busy = Boolean(cta.loading);
@@ -96,40 +128,71 @@ export function DossierStepShell({
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <View style={s.bar}>
-        <Animated.View style={backStyle} pointerEvents={onBack ? 'auto' : 'none'}>
-          <ClayIconButton icon="back" accessibilityLabel="Indietro" onPress={() => !busy && onBack?.()} testID="dossier-step-back" />
-        </Animated.View>
-        <ClayIconButton icon="close" accessibilityLabel="Chiudi" onPress={() => !busy && onClose()} testID="dossier-step-close" />
-      </View>
-      <View style={s.track}>
-        <Animated.View style={[s.fill, fillStyle]} />
+      {/* Testata fissa e opaca: il contenuto ci scorre sotto, mai sopra (anche con la tastiera). */}
+      <View style={s.head}>
+        <View style={s.bar}>
+          <Animated.View
+            style={backStyle}
+            pointerEvents={onBack ? "auto" : "none"}
+          >
+            <ClayIconButton
+              icon="back"
+              accessibilityLabel="Indietro"
+              onPress={() => !busy && onBack?.()}
+              testID="dossier-step-back"
+            />
+          </Animated.View>
+          <ClayIconButton
+            icon="close"
+            accessibilityLabel="Chiudi"
+            onPress={() => !busy && onClose()}
+            testID="dossier-step-close"
+          />
+        </View>
+        <View style={s.track}>
+          <Animated.View style={[s.fill, fillStyle]} />
+        </View>
       </View>
 
       <View style={s.stage}>
-        <Animated.View key={stepKey} entering={stageEntering(direction)} exiting={stageExiting(direction)} style={s.layer}>
+        <Animated.View
+          key={stepKey}
+          entering={stageEntering(direction)}
+          exiting={stageExiting(direction)}
+          style={s.layer}
+        >
           {children}
         </Animated.View>
       </View>
 
-      {Platform.OS === 'ios' ? <Animated.View style={keyboardSpace} /> : null}
+      {Platform.OS === "ios" ? <Animated.View style={keyboardSpace} /> : null}
 
-      <Animated.View style={[s.bottom, { paddingBottom: restBottom }, Platform.OS === 'ios' && liftStyle]}>
+      <Animated.View
+        style={[
+          s.bottom,
+          { paddingBottom: restBottom },
+          Platform.OS === "ios" && liftStyle,
+        ]}
+      >
         <ClayButton
           title={cta.title}
           onPress={cta.onPress}
           loading={cta.loading}
           disabled={cta.disabled}
-          testID={cta.testID ?? 'dossier-step-cta'}
+          testID={cta.testID ?? "dossier-step-cta"}
         />
         {secondary ? (
-          <Animated.View key={secondary.title} entering={SECONDARY_IN} exiting={SECONDARY_OUT}>
+          <Animated.View
+            key={secondary.title}
+            entering={SECONDARY_IN}
+            exiting={SECONDARY_OUT}
+          >
             <ClayButton
               variant="secondary"
               title={secondary.title}
               onPress={secondary.onPress}
               disabled={secondary.disabled || busy}
-              testID={secondary.testID ?? 'dossier-step-secondary'}
+              testID={secondary.testID ?? "dossier-step-secondary"}
             />
           </Animated.View>
         ) : null}
@@ -138,7 +201,9 @@ export function DossierStepShell({
   );
 }
 
-const SECONDARY_IN = FadeIn.duration(220).easing(KEYBOARD_EASING).reduceMotion(ReduceMotion.Never);
+const SECONDARY_IN = FadeIn.duration(220)
+  .easing(KEYBOARD_EASING)
+  .reduceMotion(ReduceMotion.Never);
 const SECONDARY_OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 const ERROR_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const ERROR_OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
@@ -167,11 +232,15 @@ export function DossierStep({
 }) {
   const ref = useRef<ScrollView>(null);
   useEffect(() => {
-    if (error) setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 60);
+    if (error)
+      setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 60);
   }, [error]);
   useEffect(() => {
     if (!revealKey) return;
-    const t = setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 80);
+    const t = setTimeout(
+      () => ref.current?.scrollToEnd({ animated: true }),
+      80,
+    );
     return () => clearTimeout(t);
   }, [revealKey]);
   return (
@@ -192,7 +261,12 @@ export function DossierStep({
       {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       {children ? <View style={s.body}>{children}</View> : null}
       {error ? (
-        <Animated.Text entering={ERROR_IN} exiting={ERROR_OUT} style={s.error} testID="dossier-step-error">
+        <Animated.Text
+          entering={ERROR_IN}
+          exiting={ERROR_OUT}
+          style={s.error}
+          testID="dossier-step-error"
+        >
           {error}
         </Animated.Text>
       ) : null}
@@ -201,18 +275,56 @@ export function DossierStep({
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: "#FFFFFF" },
   flex: { flex: 1 },
-  bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 },
-  track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden', zIndex: 2 },
-  fill: { height: 2, width: '100%', backgroundColor: CLAY.ink, transformOrigin: 'left' },
-  stage: { flex: 1 },
+  bar: {
+    height: 56,
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    zIndex: 2,
+  },
+  track: {
+    height: 2,
+    marginHorizontal: 20,
+    borderRadius: 1,
+    backgroundColor: "rgba(17,17,17,0.08)",
+    overflow: "hidden",
+    zIndex: 2,
+  },
+  fill: {
+    height: 2,
+    width: "100%",
+    backgroundColor: CLAY.ink,
+    transformOrigin: "left",
+  },
+  head: { backgroundColor: "#FFFFFF", zIndex: 3, elevation: 3 },
+  // Ritaglia il contenuto: quello che scorre in su sparisce sotto la testata.
+  stage: { flex: 1, overflow: "hidden" },
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
-  hero: { marginBottom: 18, alignSelf: 'flex-start' },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
+  hero: { marginBottom: 18, alignSelf: "flex-start" },
+  title: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: "600",
+    color: CLAY.ink,
+    letterSpacing: -0.8,
+  },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
   body: { marginTop: 28, gap: 18 },
-  error: { fontSize: 14.5, lineHeight: 20, fontWeight: '500', color: '#C13515', marginTop: 16 },
-  bottom: { paddingHorizontal: 24, paddingTop: 10, gap: 12, backgroundColor: '#FFFFFF' },
+  error: {
+    fontSize: 14.5,
+    lineHeight: 20,
+    fontWeight: "500",
+    color: "#C13515",
+    marginTop: 16,
+  },
+  bottom: {
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+  },
 });
