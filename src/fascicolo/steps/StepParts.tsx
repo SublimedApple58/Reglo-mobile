@@ -1,5 +1,5 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { forwardRef, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { SkeletonBlock } from '../../components/Skeleton';
@@ -205,8 +205,84 @@ function SkeletonRow({ a, b, divider, first, last }: { a: number; b: number } & 
   );
 }
 
+/**
+ * Campo dei passi (m08): etichetta 15/500, campo incavato alto 50, raggio 16,
+ * testo 17; col fuoco il bordo nero da 1,5.
+ */
+export const StepField = forwardRef<TextInput, TextInputProps & { label: string; below?: React.ReactNode; style?: object }>(
+  function StepField({ label, below, style, onFocus, onBlur, ...input }, ref) {
+    const [focused, setFocused] = useState(false);
+    return (
+      <View style={[s.field, style]}>
+        <Text style={s.fieldLabel}>{label}</Text>
+        <View style={[s.fieldBox, focused ? s.fieldFocus : CLAY_SHADOW.sink]}>
+          <TextInput
+            ref={ref}
+            placeholderTextColor={CLAY.ink4}
+            autoCorrect={false}
+            {...input}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              onBlur?.(e);
+            }}
+            style={s.fieldInput}
+          />
+        </View>
+        {below}
+      </View>
+    );
+  },
+);
+
+/** Suggerimento sotto un campo (m08): nome con le lettere cercate in grassetto, sigla a destra. */
+export function SuggestionRow({
+  name,
+  bold,
+  trailing,
+  onPress,
+  divider,
+  first,
+  last,
+  testID,
+}: {
+  name: string;
+  bold: number;
+  trailing?: string | null;
+  onPress: () => void;
+  testID?: string;
+} & Position) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.row, s.suggRow, { paddingTop: first ? 16 : 12, paddingBottom: last ? 16 : 12 }, pressed && s.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={trailing ? `${name}, ${trailing}` : name}
+      testID={testID}
+    >
+      {divider ? <View style={s.divider} /> : null}
+      <Text style={[s.label, s.suggName]} numberOfLines={1}>
+        <Text style={s.suggBold}>{name.slice(0, bold)}</Text>
+        {name.slice(bold)}
+      </Text>
+      {trailing ? <Text style={s.value}>{trailing}</Text> : null}
+    </Pressable>
+  );
+}
+
 const CORNER = 34;
 const s = StyleSheet.create({
+  field: { gap: 8 },
+  fieldLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginLeft: 4 },
+  fieldBox: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
+  fieldFocus: { boxShadow: 'inset 0px 0px 0px 1.5px #111111, inset 0px 2px 5px rgba(0,0,0,0.06)' },
+  fieldInput: { fontSize: 17, color: CLAY.ink, paddingVertical: 0 },
+  suggRow: { minHeight: 52 },
+  suggName: { flex: 1, minWidth: 0 },
+  suggBold: { fontWeight: '600' },
   frame: { aspectRatio: 1.586, borderRadius: 22, backgroundColor: '#FAFAFA' },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: CLAY.ink },
   c1: { top: 14, left: 14, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 12 },

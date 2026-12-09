@@ -1387,6 +1387,12 @@ export const createRegloApi = (baseUrl?: string) => {
         `/api/students/me/documents/${encodeURIComponent(requirement)}`,
         { method: 'PUT', body: patch, timeoutMs: 30_000 },
       ),
+    /** Comuni di oggi (residenza). */
+    searchResidenceMunicipalities: async (q: string) =>
+      client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', { params: { q, uso: 'residenza', limit: 5 } }),
+    /** Stati (cittadinanza): nome italiano o codice ISO a tre lettere. */
+    searchCountries: async (q: string) =>
+      client.request<{ stati: GeoStatoEstero[] }>('/api/geo/stati-esteri', { params: { q, uso: 'residenza', limit: 5 } }),
     searchBirthCountries: async (q: string, birthDate?: string | null) =>
       client.request<{ stati: GeoStatoEstero[] }>('/api/geo/stati-esteri', {
         params: { q, uso: 'nascita', limit: 10, ...(birthDate ? { data: birthDate } : {}) },

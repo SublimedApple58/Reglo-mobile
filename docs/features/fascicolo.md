@@ -77,13 +77,18 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - «Salva»: le foto nuove salgono su R2 con l'URL firmato (`uploadDocumentImage`, `POST /api/students/me/documents/uploads`), poi `PUT /api/students/me/documents/identity` con tipo, chiavi, numero, scadenza, lettura e `confirm: true` (logica pura in `src/fascicolo/identityDocument.ts`, test in `tests/dossier/identity-document.test.ts`). Il documento già salvato si ricarica da `GET /api/students/me/documents`.
 - Binario senza scanner: la fotocamera di sempre (`expo-image-picker`), numero e scadenza a mano.
 
+### REG-855 — residenza e cittadinanza (m08)
+- Rotta `home/fascicolo-residenza` (`ResidenceStep`), dalla voce «Residenza» e dai «Dati anagrafici» quando manca la cittadinanza.
+- «Dove abiti»: comune dall'elenco ufficiale (solo comuni di oggi, `/api/geo/comuni?uso=residenza`) con i suggerimenti sotto il campo (lettere cercate in grassetto, sigla a destra); indirizzo (il toponimo del Ministero, «Via», «Piazza»…, si separa da solo), civico, CAP. Sotto, «Cittadinanza» (senza anteprima): «Italiana» o uno stato dall'elenco (`/api/geo/stati-esteri`), salvata col codice ISO a tre lettere. Il luogo di nascita, anche all'estero, sta nel passo della tessera.
+- «Continua» (spento finché manca qualcosa) salva con `PATCH /api/students/me/personal-data` e `confirm: true` (logica pura in `src/fascicolo/residence.ts`, test in `tests/dossier/residence.test.ts`). Campi: `StepField` (etichetta, campo incavato, bordo nero col fuoco) e `SuggestionRow` in `StepParts.tsx`.
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
-- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`), `src/fascicolo/taxCard.ts`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`), `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |

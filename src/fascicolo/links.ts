@@ -9,7 +9,7 @@ import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloAp
  *
  * Una voce si apre solo se ha già la sua schermata. Oggi: foto e firma (le
  * schermate di sempre), codice fiscale e dati anagrafici (tessera, REG-853), documento d'identità
- * (REG-854). Le altre arrivano con i passi REG-853…860: finché non
+ * (REG-854), residenza e cittadinanza (REG-855). Le altre arrivano con i passi REG-853…860: finché non
  * ci sono la riga non ha freccia e non si tocca, e il link porta alla
  * schermata del fascicolo con quella voce in vista.
  */
@@ -47,6 +47,8 @@ export function dossierScreenFor(key: StudentDossierItemKey, field?: string | nu
   // REG-853: codice fiscale e dati anagrafici dalla tessera sanitaria (la
   // cittadinanza arriva col passo della residenza, REG-855).
   if (key === 'tax_code' || (key === 'personal_data' && field !== 'citizenship')) return '/(tabs)/home/fascicolo-tessera' as Href;
+  // REG-855: residenza e cittadinanza.
+  if (key === 'residence' || (key === 'personal_data' && field === 'citizenship')) return '/(tabs)/home/fascicolo-residenza' as Href;
   // REG-854: documento d'identità (il permesso di soggiorno ha il suo passo).
   if (key === 'identity_document' && field !== 'residencePermit') return '/(tabs)/home/fascicolo-documento' as Href;
   if (key !== 'photo_signature') return null;

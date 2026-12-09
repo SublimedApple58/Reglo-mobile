@@ -2586,6 +2586,13 @@ export type PersonalDataPatch = Partial<{
   birthMunicipalityCode: string | null;
   /** Nati all'estero: codice Z (esclude `birthMunicipalityCode`). */
   birthCountry: string | null;
+  /** ISO 3166 alpha-3 (`ITA`). */
+  citizenship: string | null;
+  residenceMunicipalityCode: string | null;
+  residenceStreetType: string | null;
+  residenceStreet: string | null;
+  residenceNumber: string | null;
+  residencePostalCode: string | null;
   confirm: boolean;
 }>;
 
@@ -2599,7 +2606,7 @@ export type GeoComune = {
 };
 
 /** Stato estero dell'elenco ufficiale (`/api/geo/stati-esteri`). */
-export type GeoStatoEstero = { codice: string; nome: string };
+export type GeoStatoEstero = { codice: string; nome: string; iso3: string | null };
 
 // ── REG-849/854: documenti del fascicolo (`/api/students/me/documents…`) ──
 
