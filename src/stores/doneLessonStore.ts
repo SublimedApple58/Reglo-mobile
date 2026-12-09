@@ -11,6 +11,8 @@ export type DoneLessonData = {
   manualMode: boolean;
   /** Road acceso e percorsi condivisi con l'allievo: vale la pena chiedere la traccia. */
   roadVisible: boolean;
+  /** REG-842: guide «Presente» dell'allievo (per la richiesta di recensione). */
+  completedCount?: number;
 };
 
 let _data: DoneLessonData | null = null;

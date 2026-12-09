@@ -48,6 +48,8 @@ git diff <commit del binario live> HEAD -- package.json app.json
 ```
 Se compaiono moduli nativi nuovi → **niente OTA**, serve la build. Un OTA con un modulo nativo assente dal binario **crasha l'app al lancio** (successo il 2026-06-10).
 
+> **In attesa della prossima build (REG-842, 08/12/2026):** `expo-store-review` (recensione nativa) è un modulo nativo nuovo → alzare `runtimeVersion` (e `version`) con quella build. Il codice JS lo carica con `requireOptionalNativeModule`, quindi su un binario senza modulo è un no-op e non crasha; ma il popup esce solo dal binario nuovo. Vedi `docs/features/store-review.md`.
+
 ### 2. `runtimeVersion`
 - È una **stringa fissa manuale** in `app.json` (non `policy: appVersion`, non `fingerprint`): definisce il cohort OTA.
 - Si bumpa **SOLO** su cambio nativo **o** su un cutover force-update voluto (cohort nuovo). Per OTA JS/asset resta invariato.

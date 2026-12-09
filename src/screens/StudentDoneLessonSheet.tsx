@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import {
 } from '../components/studentLesson/LessonSheetParts';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
+import { storeReview } from '../services/storeReview';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { car34Art } from '../road/markerArt';
@@ -64,6 +65,18 @@ export function StudentDoneLessonSheet() {
   const live = useSyncExternalStore(doneLessonStore.subscribe, doneLessonStore.get);
   // Il seed vale per tutta la vita del foglio: chi apre un'altra guida dopo non lo cambia sotto.
   const [data] = useState(() => live);
+  // REG-842: chiuso il foglio di una guida «Presente», con almeno 3 guide fatte,
+  // si può chiedere la recensione (il servizio aspetta che il foglio sia sceso).
+  useEffect(
+    () => () => {
+      if (!data) return;
+      storeReview.afterStudentLessonSheet({
+        lessonCompleted: lessonStatus(data.lesson) === 'completed',
+        completedCount: data.completedCount,
+      });
+    },
+    [data],
+  );
   if (!data) return <FormSheet />;
   return <DoneLessonSheetView data={data} stack="guide" />;
 }

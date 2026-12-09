@@ -30,6 +30,8 @@ import {
   evaluationLevelDate,
 } from '../../../src/utils/evaluationSheet';
 import { regloApi } from '../../../src/services/regloApi';
+import { storeReview } from '../../../src/services/storeReview';
+import { useSession } from '../../../src/context/SessionContext';
 import { RegloApiError } from '../../../src/services/apiClient';
 import { cachedRoadEvaluation } from '../../../src/road/offlineLesson';
 import { roadQueue } from '../../../src/road/queue';
@@ -117,6 +119,8 @@ export function LessonDetailsSheet({ store }: { store: LessonDetailsStore }) {
 
 function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const router = useRouter();
+  // REG-842: solo chi fa guide (istruttore, titolare-istruttore) conta per la recensione.
+  const { instructorId } = useSession();
   const segments = useSegments();
   const data = useSyncExternalStore(store.subscribe, store.get);
 
@@ -370,6 +374,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       }
       if (res.saved?.includes('evaluation')) data.onEvaluationAutosaved?.();
       void guide?.onChanged?.();
+      // REG-842: guida segnata «Presente» = guida chiusa bene (recensione alla 10ª).
+      if (instructorId && input.status === 'checked_in') void storeReview.instructorLessonClosed(lesson.id);
       // `saving` resta vero fino allo smontaggio (vedi `handleSave`).
       router.back();
     } catch (e) {

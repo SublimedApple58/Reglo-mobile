@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 import type { Router } from 'expo-router';
 import { lessonDetailsStore } from '../stores/lessonDetailsStore';
 import { regloApi } from '../services/regloApi';
+import { storeReview } from '../services/storeReview';
 import type { AutoscuolaAppointmentWithRelations, RoadLesson, RoadParticipant } from '../types/regloApi';
 import { dayLabel, formatRange } from './format';
 import { lessonStudentName, roadStore } from './roadStore';
@@ -53,6 +54,8 @@ export function openRoadPagellino(
       try {
         await regloApi.updateAppointmentDetails(lesson.appointmentId, { evaluations });
         opts.onSaved?.();
+        // REG-842: pagellino di Road salvato dal server = guida chiusa bene (non in coda offline).
+        void storeReview.instructorLessonClosed(lesson.appointmentId);
         return true;
       } catch (err) {
         if (!isOfflineError(err)) {
