@@ -83,6 +83,6 @@ export const DOSSIER_HERO_COPY: Record<StudentDossierItemKey, { title: string; l
   residence: { title: 'La residenza', line: "L'indirizzo dove abiti" },
   photo_signature: { title: 'La foto e la firma', line: 'Una foto del viso e la tua firma' },
   medical_certificate: { title: 'Il certificato medico', line: 'Fotografa la ricevuta che ti dà il medico' },
-  contract: { title: 'Il contratto', line: 'Leggilo e firmalo con un codice via SMS' },
+  contract: { title: 'Il contratto', line: 'Leggilo e firmalo' },
   guardian: { title: 'Il genitore', line: 'Il suo nome: gli mandi un link' },
 };
