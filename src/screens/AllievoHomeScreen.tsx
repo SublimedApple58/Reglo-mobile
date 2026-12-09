@@ -32,6 +32,7 @@ import { loadInbox } from '../services/notificationStore';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import { DossierHomeCard } from '../components/fascicolo/DossierParts';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
@@ -1034,6 +1035,8 @@ export const AllievoHomeScreen = () => {
   // compare subito con l'orologio (mai l'auto che poi cambia): fino ad allora skeleton.
   // REG-862: il fascicolo (modulo «Gestionale») entra insieme al resto, mai a scatti.
   const dossierQuery = useMyDossier();
+  // m13: se l'ultima voce si chiude tornando qui, il momento finale.
+  useDoneMoment(dossierQuery.data);
   const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const dataReady =
     studentsLoaded &&

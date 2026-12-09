@@ -14,6 +14,7 @@ import {
   DossierSectionTitle,
 } from '../components/fascicolo/DossierParts';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import {
   DOSSIER_HERO_COPY,
   dossierHero,
@@ -45,6 +46,8 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   const scrolled = useRef(false);
 
   const data = query.data;
+  // m13: finita l'ultima voce, il momento finale.
+  useDoneMoment(data);
   const dossier = data && data.enabled ? data : null;
 
   // Modulo spento (o tolto mentre la schermata era aperta): si torna alla home.

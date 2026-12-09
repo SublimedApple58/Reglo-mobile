@@ -32,6 +32,8 @@ export default function HomeLayout() {
       {/* REG-858: contratto e privacy (casella di conferma) e il foglio col testo. */}
       <Stack.Screen name="fascicolo-contratto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
+      {/* m13: il momento finale, a dissolvenza (niente entrata dal basso). */}
+      <Stack.Screen name="fascicolo-fatto" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 250, headerShown: false }} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />
       <Stack.Screen name="credits-needed" options={FORM_SHEET} />

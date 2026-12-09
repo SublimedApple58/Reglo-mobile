@@ -95,6 +95,13 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - Anamnestico (REG-962): lo verifica a mano la segreteria; qui solo la riga «Certificato anamnestico · Manca» finché non c'è la spunta.
 - «Salva»: foto su R2 → `PUT /api/students/me/documents/medical_receipt` (confermata) → `PUT /api/students/me/medical-certificate` (`caseId` solo con più pratiche aperte). Logica pura in `src/fascicolo/medicalCertificate.ts` (test in `tests/dossier/medical-certificate.test.ts`).
 
+### m13 — il momento finale (REG-862)
+
+- `app/(tabs)/home/fascicolo-fatto.tsx` (transparentModal in dissolvenza, 250 ms): barra senza bottoni, linea del fascicolo piena, `DossierDoneMoment` (auto, «Fatto, Sara», riga). Nessun bottone come nell'anteprima: si chiude da solo dopo 3,2 s o con un tocco e torna dov'era.
+- Lo apre `useDoneMoment` (`src/fascicolo/useDoneMoment.ts`), montato in «Il tuo fascicolo» e nelle due home dell'allievo: solo la schermata in primo piano, solo nel passaggio da «qualcosa da fare» a «niente» (`shouldShowDoneMoment`), una volta sola (conteggio fuori dai componenti). Chi riapre un fascicolo già finito non lo rivede.
+- Riga (`doneMomentLine`, `src/fascicolo/doneMoment.ts`, test in `tests/dossier/done-moment.test.ts`): manca la firma del genitore (testo dell'anteprima), manca il contratto in preparazione, mancano entrambi, in verifica dalla segreteria, completo.
+- Una voce rimandata (certificato medico «Più tardi») resta da fare: il momento arriva quando la si chiude.
+
 ### REG-858 — contratto e privacy (m12, senza codice SMS)
 
 - Decisione del 9/12: niente codice. `ContractStep` (`app/(tabs)/home/fascicolo-contratto.tsx`): titolo «Contratto e privacy», la card «Contratto e privacy · N pagine» apre il testo nel form sheet `fascicolo-contratto-testo` (FORM_SHEET + `FormSheet`, scorre da sé; stessa query, nessuna attesa). Casella 24 pt «Ho letto il contratto e l'informativa privacy e li accetto.» che accende «Firma». Dopo la firma si torna al fascicolo.
