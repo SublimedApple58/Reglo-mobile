@@ -30,6 +30,8 @@ export function useDocumentReading() {
   const [pages, setPages] = useState<ScannedPage[]>([]);
   const [reading, setReading] = useState<DocumentReading | null>(null);
   const busy = useRef(false);
+  /** Le pagine dell'ultima scansione (per caricarle col documento, REG-854). */
+  const lastPages = useRef<ScannedPage[]>([]);
 
   const scan = useCallback(
     async (kind: ReadableDocumentKind, options: { maxPages?: number; known?: DocumentReadingInput['known'] } = {}) => {
@@ -47,6 +49,7 @@ export function useDocumentReading() {
           return null;
         }
         setPages(scanned.pages);
+        lastPages.current = scanned.pages;
         setPhase('reading');
         const startedAt = Date.now();
         const recognized = [];
@@ -73,5 +76,5 @@ export function useDocumentReading() {
     setPhase(isDocumentScannerAvailable() ? 'idle' : 'unavailable');
   }, []);
 
-  return { phase, pages, reading, scan, reset };
+  return { phase, pages, reading, scan, reset, lastPages };
 }

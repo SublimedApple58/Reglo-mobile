@@ -2600,3 +2600,48 @@ export type GeoComune = {
 
 /** Stato estero dell'elenco ufficiale (`/api/geo/stati-esteri`). */
 export type GeoStatoEstero = { codice: string; nome: string };
+
+// ── REG-849/854: documenti del fascicolo (`/api/students/me/documents…`) ──
+
+export type IdentityDocumentType = 'identity_card' | 'paper_identity_card' | 'passport' | 'driving_license';
+export type StudentDocumentStatus = 'missing' | 'review' | 'ok' | 'expired';
+
+export type StudentDocumentItem = {
+  requirement: { key: string; kind: string; holder: string; label: string; required: boolean; twoSided: boolean };
+  status: StudentDocumentStatus;
+  document: {
+    id: string;
+    documentType: string | null;
+    number: string | null;
+    issuer: string | null;
+    issuedAt: string | null;
+    expiresAt: string | null;
+    confirmedAt: string | null;
+    readAt: string | null;
+    readData: unknown;
+    /** URL firmati di 5 minuti. */
+    front: string | null;
+    back: string | null;
+  } | null;
+};
+
+export type DocumentUploadTicket = {
+  key: string;
+  uploadUrl: string;
+  method: 'PUT';
+  headers: Record<string, string>;
+  expiresIn: number;
+};
+
+/** Solo i campi che cambiano; le chiavi arrivano da `createMyDocumentUpload`. */
+export type StudentDocumentPatch = Partial<{
+  documentType: IdentityDocumentType | null;
+  frontKey: string | null;
+  backKey: string | null;
+  number: string | null;
+  issuer: string | null;
+  issuedAt: string | null;
+  expiresAt: string | null;
+  readData: unknown;
+  confirm: boolean;
+}>;

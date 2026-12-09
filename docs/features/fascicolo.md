@@ -70,13 +70,20 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - Binario senza scanner (o simulatore): «Fotografa la tessera» porta alla scrittura a mano. Lettura fallita: idem, con quello che c'è. Scanner annullato: si resta su m04.
 - Si salva solo con la conferma: `PATCH /api/students/me/personal-data` con tutti i campi della tessera e `confirm: true` (logica pura in `src/fascicolo/taxCard.ts`, test in `tests/dossier/tax-card.test.ts`). Errori del server (codice fiscale, comune) sotto la lista. Poi si aggiorna il fascicolo e si torna indietro.
 
+### REG-854 — documento d'identità (m07)
+- Rotta `home/fascicolo-documento` (`IdentityDocumentStep`), dalla voce «Documento d'identità» (il permesso di soggiorno avrà il suo passo).
+- Tipo su `ClaySegmented` (carta d'identità, patente, passaporto; cambiarlo azzera foto e dati). Davanti e dietro (passaporto: una pagina sola), una faccia per volta con lo scanner di sistema (`useDocumentReading`, `maxPages: 1`); la faccia fatta mostra la foto con la spunta nera, quella da fare la card col «+», mentre si legge lo skeleton. Toccare una faccia la rifà.
+- «Numero» e «Scade il» compaiono dopo la prima foto: letti dal telefono (REG-850), correggibili sulla riga (campo e ruota della data). La CTA dice la prossima cosa («Fotografa il davanti», «Fotografa il retro»), poi «Salva».
+- «Salva»: le foto nuove salgono su R2 con l'URL firmato (`uploadDocumentImage`, `POST /api/students/me/documents/uploads`), poi `PUT /api/students/me/documents/identity` con tipo, chiavi, numero, scadenza, lettura e `confirm: true` (logica pura in `src/fascicolo/identityDocument.ts`, test in `tests/dossier/identity-document.test.ts`). Il documento già salvato si ricarica da `GET /api/students/me/documents`.
+- Binario senza scanner: la fotocamera di sempre (`expo-image-picker`), numero e scadenza a mano.
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
-- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`), `src/fascicolo/taxCard.ts`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`), `src/fascicolo/taxCard.ts`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |

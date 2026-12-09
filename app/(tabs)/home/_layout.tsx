@@ -24,6 +24,7 @@ export default function HomeLayout() {
       {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
       <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-luogo" options={SCROLL_SHEET} />
+      <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />
       <Stack.Screen name="credits-needed" options={FORM_SHEET} />

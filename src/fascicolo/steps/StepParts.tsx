@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { SkeletonBlock } from '../../components/Skeleton';
@@ -24,15 +24,80 @@ export function CaptureFrame() {
   );
 }
 
-/** m05: la tessera disegnata (foto e tre righe), 190 × 120. */
-export function CardThumb() {
+/** Il documento disegnato (foto e tre righe): miniatura di m05 e faccia fotografata di m07. */
+function DocDrawing({ radius }: { radius: number }) {
   return (
-    <View style={[s.doc, CLAY_SHADOW.raise]} accessibilityElementsHidden>
-      <LinearGradient colors={['#F3F1EC', '#E9E6DF']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={s.docFill} />
+    <>
+      <LinearGradient colors={['#F3F1EC', '#E9E6DF']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={[s.docFill, { borderRadius: radius }]} />
       <LinearGradient colors={['#D9D4CB', '#C9C3B8']} style={s.docPhoto} />
       <View style={[s.docLine, { top: '24%', width: '44%' }]} />
       <View style={[s.docLine, { top: '40%', width: '36%' }]} />
       <View style={[s.docLine, { top: '56%', width: '48%' }]} />
+    </>
+  );
+}
+
+/** m05: la tessera disegnata, 190 × 120. */
+export function CardThumb() {
+  return (
+    <View style={[s.doc, CLAY_SHADOW.raise]} accessibilityElementsHidden>
+      <DocDrawing radius={22} />
+    </View>
+  );
+}
+
+/**
+ * m07: una faccia del documento. Vuota = card bianca in rilievo col «+»;
+ * fotografata = la foto (o il disegno, se la foto non c'è ancora) con la
+ * spunta nera; mentre si legge, skeleton.
+ */
+export function DocSlot({
+  label,
+  image,
+  done,
+  reading,
+  onPress,
+  testID,
+}: {
+  label: string;
+  image?: string | null;
+  done: boolean;
+  reading?: boolean;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  return (
+    <View style={s.slotCol}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress || reading}
+        accessibilityRole="button"
+        accessibilityLabel={done ? `${label}, fotografato. Rifai la foto` : `Fotografa ${label.toLowerCase()}`}
+        style={({ pressed }) => [pressed && s.slotPressed]}
+        testID={testID}
+      >
+        {reading ? (
+          <View style={s.slotBox}>
+            <SkeletonBlock radius={18} style={s.skFill} />
+          </View>
+        ) : done ? (
+          <View style={[s.slotBox, s.slotDoc, CLAY_SHADOW.raise]}>
+            {image ? <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, s.slotImage]} resizeMode="cover" /> : <DocDrawing radius={18} />}
+            <View style={s.ok}>
+              <Svg width={14} height={14} viewBox="0 0 24 24">
+                <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+          </View>
+        ) : (
+          <View style={[s.slotBox, s.slotEmpty, CLAY_SHADOW.raise]}>
+            <Svg width={22} height={22} viewBox="0 0 24 24">
+              <Path d="M12 5v14M5 12h14" stroke={CLAY.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+            </Svg>
+          </View>
+        )}
+      </Pressable>
+      <Text style={s.slotCap}>{label}</Text>
     </View>
   );
 }
@@ -150,7 +215,27 @@ const s = StyleSheet.create({
   c4: { bottom: 14, right: 14, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 12 },
   // Niente overflow hidden: taglierebbe l'ombra clay; il riempimento ha il suo raggio.
   doc: { width: 190, height: 120, borderRadius: 22, backgroundColor: '#EEEBE5' },
-  docFill: { ...StyleSheet.absoluteFillObject, borderRadius: 22 },
+  docFill: { ...StyleSheet.absoluteFillObject },
+  slotCol: { flex: 1, minWidth: 0 },
+  skFill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  slotBox: { aspectRatio: 1.586, borderRadius: 18 },
+  slotDoc: { backgroundColor: '#EEEBE5' },
+  slotImage: { borderRadius: 18 },
+  slotEmpty: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  slotPressed: { transform: [{ scale: 0.98 }] },
+  slotCap: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginTop: 8, marginLeft: 4 },
+  ok: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#1E1E1E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 10px 20px -8px rgba(0,0,0,0.45), inset 0px 2px 3px rgba(255,255,255,0.25), inset 0px -4px 8px rgba(0,0,0,0.6)',
+  },
   docPhoto: { position: 'absolute', left: '9%', top: '22%', width: '24%', height: '52%', borderRadius: 8 },
   docLine: { position: 'absolute', left: '40%', height: '7%', borderRadius: 4, backgroundColor: 'rgba(17,17,17,0.13)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 18 },

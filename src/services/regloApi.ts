@@ -158,6 +158,9 @@ import {
   PersonalDataPatch,
   GeoComune,
   GeoStatoEstero,
+  StudentDocumentItem,
+  DocumentUploadTicket,
+  StudentDocumentPatch,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1370,6 +1373,20 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', {
         params: { q, uso: 'nascita', limit: 20, ...(birthDate ? { data: birthDate } : {}) },
       }),
+    // ── Fascicolo: documenti (REG-849 server, REG-854 app) ──
+    getMyDocuments: async () => client.request<{ items: StudentDocumentItem[] }>('/api/students/me/documents'),
+    /** URL firmato (10 minuti) per caricare un'immagine direttamente su R2. */
+    createMyDocumentUpload: async (contentType: string, size: number) =>
+      client.request<DocumentUploadTicket>('/api/students/me/documents/uploads', {
+        method: 'POST',
+        body: { contentType, size },
+      }),
+    /** Scrive il documento di una voce (`identity`, …): immagini caricate, dati, conferma. */
+    putMyDocument: async (requirement: string, patch: StudentDocumentPatch) =>
+      client.request<{ item: StudentDocumentItem | null }>(
+        `/api/students/me/documents/${encodeURIComponent(requirement)}`,
+        { method: 'PUT', body: patch, timeoutMs: 30_000 },
+      ),
     searchBirthCountries: async (q: string, birthDate?: string | null) =>
       client.request<{ stati: GeoStatoEstero[] }>('/api/geo/stati-esteri', {
         params: { q, uso: 'nascita', limit: 10, ...(birthDate ? { data: birthDate } : {}) },
