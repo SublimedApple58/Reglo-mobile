@@ -209,13 +209,17 @@ function SkeletonRow({ a, b, divider, first, last }: { a: number; b: number } & 
  * Campo dei passi (m08): etichetta 15/500, campo incavato alto 50, raggio 16,
  * testo 17; col fuoco il bordo nero da 1,5.
  */
-export const StepField = forwardRef<TextInput, TextInputProps & { label: string; below?: React.ReactNode; style?: object }>(
-  function StepField({ label, below, style, onFocus, onBlur, ...input }, ref) {
+export const StepField = forwardRef<
+  TextInput,
+  TextInputProps & { label: string; below?: React.ReactNode; style?: object; prefix?: string | null }
+>(
+  function StepField({ label, below, style, prefix, onFocus, onBlur, ...input }, ref) {
     const [focused, setFocused] = useState(false);
     return (
       <View style={[s.field, style]}>
         <Text style={s.fieldLabel}>{label}</Text>
-        <View style={[s.fieldBox, focused ? s.fieldFocus : CLAY_SHADOW.sink]}>
+        <View style={[s.fieldBox, prefix ? s.fieldBoxRow : null, focused ? s.fieldFocus : CLAY_SHADOW.sink]}>
+          {prefix ? <Text style={s.fieldPrefix}>{prefix}</Text> : null}
           <TextInput
             ref={ref}
             placeholderTextColor={CLAY.ink4}
@@ -229,7 +233,7 @@ export const StepField = forwardRef<TextInput, TextInputProps & { label: string;
               setFocused(false);
               onBlur?.(e);
             }}
-            style={s.fieldInput}
+            style={[s.fieldInput, prefix ? s.fieldInputFlex : null]}
           />
         </View>
         {below}
@@ -280,6 +284,9 @@ const s = StyleSheet.create({
   fieldBox: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
   fieldFocus: { boxShadow: 'inset 0px 0px 0px 1.5px #111111, inset 0px 2px 5px rgba(0,0,0,0.06)' },
   fieldInput: { fontSize: 17, color: CLAY.ink, paddingVertical: 0 },
+  fieldBoxRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  fieldPrefix: { fontSize: 17, color: CLAY.ink3, marginRight: 6 },
+  fieldInputFlex: { flex: 1, height: '100%' },
   suggRow: { minHeight: 52 },
   suggName: { flex: 1, minWidth: 0 },
   suggBold: { fontWeight: '600' },

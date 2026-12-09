@@ -164,6 +164,8 @@ import {
   MedicalCertificatePatch,
   MedicalCertificateView,
   MedicalHistoryCase,
+  GuardianView,
+  GuardianSendResult,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1400,6 +1402,15 @@ export const createRegloApi = (baseUrl?: string) => {
       }),
     /** REG-962: anamnestico, solo quando e da chi è stato verificato. */
     getMyMedicalHistory: async () => client.request<{ cases: MedicalHistoryCase[] }>('/api/students/me/medical-history'),
+    /** REG-860: genitore dei minorenni. */
+    getMyGuardian: async () =>
+      client.request<{ required: boolean; guardian: GuardianView | null }>('/api/students/me/guardian'),
+    /** Salva nome e cellulare e manda il link per SMS. */
+    putMyGuardian: async (input: { name: string; phone: string }) =>
+      client.request<GuardianSendResult>('/api/students/me/guardian', { method: 'PUT', body: input }),
+    /** «Rimanda il link» (uno al minuto). */
+    resendMyGuardianLink: async () =>
+      client.request<GuardianSendResult>('/api/students/me/guardian/link', { method: 'POST' }),
     /** Comuni di oggi (residenza). */
     searchResidenceMunicipalities: async (q: string) =>
       client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', { params: { q, uso: 'residenza', limit: 5 } }),

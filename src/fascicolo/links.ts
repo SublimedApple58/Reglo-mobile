@@ -9,7 +9,7 @@ import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloAp
  *
  * Una voce si apre solo se ha già la sua schermata. Oggi: foto e firma (le
  * schermate di sempre), codice fiscale e dati anagrafici (tessera, REG-853), documento d'identità
- * (REG-854), residenza e cittadinanza (REG-855), foto e firma (REG-856), certificato medico (REG-857). Le altre arrivano con i passi REG-853…860: finché non
+ * (REG-854), residenza e cittadinanza (REG-855), foto e firma (REG-856), certificato medico (REG-857), genitore (REG-860). Le altre arrivano con i passi REG-853…860: finché non
  * ci sono la riga non ha freccia e non si tocca, e il link porta alla
  * schermata del fascicolo con quella voce in vista.
  */
@@ -55,6 +55,8 @@ export function dossierScreenFor(key: StudentDossierItemKey, field?: string | nu
   if (key === 'photo_signature') return '/(tabs)/home/fascicolo-foto-firma' as Href;
   // REG-857: certificato medico (si può rimandare).
   if (key === 'medical_certificate') return '/(tabs)/home/fascicolo-certificato' as Href;
+  // REG-860: genitore dei minorenni (nome, cellulare, link per SMS).
+  if (key === 'guardian') return '/(tabs)/home/fascicolo-genitore' as Href;
   return null;
 }
 

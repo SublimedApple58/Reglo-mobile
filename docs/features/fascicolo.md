@@ -95,13 +95,20 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - Anamnestico (REG-962): lo verifica a mano la segreteria; qui solo la riga «Certificato anamnestico · Manca» finché non c'è la spunta.
 - «Salva»: foto su R2 → `PUT /api/students/me/documents/medical_receipt` (confermata) → `PUT /api/students/me/medical-certificate` (`caseId` solo con più pratiche aperte). Logica pura in `src/fascicolo/medicalCertificate.ts` (test in `tests/dossier/medical-certificate.test.ts`).
 
+### REG-860 — genitore dei minorenni (m11)
+- Rotta `home/fascicolo-genitore` (`GuardianStep`), aperta dalla voce «Firma del genitore» (c'è solo per i minorenni). Decisione 7.6: il genitore entra da un link senza account.
+- m11: icona 3D `VITA_ART.busta`, «Serve un genitore», campi «Nome e cognome» e «Cellulare» (`StepField` con `prefix` «+39», sparisce se si scrive un altro prefisso; il numero si raggruppa mentre si scrive, 333 456 7890). Con la tastiera su il campo del cellulare scorre in vista (`revealKey` sul campo attivo). «Manda il link» si accende solo con gli stessi controlli del server (nome e cognome, cellulare non fisso).
+- «Link mandato a Marco» (senza anteprima, accanto a m11): «L'SMS è partito al 333 ••• ••90…», righe «Genitore» e «Cellulare» che riaprono i dati per correggerli (manda un link nuovo), CTA «Fatto» e secondario «Rimanda il link» (spento per un minuto dopo ogni invio, `resendAvailableAt`). A firma fatta: «Firmato da Marco», niente comandi.
+- Server (REG-860 web): `GET/PUT /api/students/me/guardian`, `POST /api/students/me/guardian/link`. Lo stato si prende sempre dalla risposta fresca (`refetchOnMount: 'always'`, si parte solo con `isFetchedAfterMount`), mai dalla cache. Se l'SMS non parte il server risponde con un errore (503 senza mittente, 502 se Telnyx rifiuta) e il passo resta sul modulo con l'errore: niente dice «mandato». Su staging l'SMS è saltato e il passo mostra «Link mandato» lo stesso.
+- Logica pura in `src/fascicolo/guardian.ts` (test in `tests/dossier/guardian.test.ts`).
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
-- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`, `PhotoSignatureStep`, `MedicalCertificateStep`), `app/(tabs)/home/fascicolo-foto-firma.tsx`, `app/(tabs)/home/fascicolo-certificato.tsx`, `src/fascicolo/medicalCertificate.ts`, `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`, `PhotoSignatureStep`, `MedicalCertificateStep`, `GuardianStep`), `app/(tabs)/home/fascicolo-foto-firma.tsx`, `app/(tabs)/home/fascicolo-certificato.tsx`, `app/(tabs)/home/fascicolo-genitore.tsx`, `src/fascicolo/medicalCertificate.ts`, `src/fascicolo/guardian.ts`, `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |

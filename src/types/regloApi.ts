@@ -2674,6 +2674,19 @@ export type MedicalHistoryCase = {
   verifiedBy: string | null;
 };
 
+/** REG-860 — genitore dei minorenni (`GET/PUT /api/students/me/guardian`). */
+export type GuardianView = {
+  name: string;
+  phone: string | null;
+  /** `pending` = dati salvati, SMS non partito. */
+  status: 'pending' | 'invited' | 'completed';
+  invitedAt: string | null;
+  linkExpiresAt: string | null;
+  resendAvailableAt: string | null;
+};
+
+export type GuardianSendResult = { guardian: GuardianView; delivery: 'sent' | 'skipped' };
+
 export type StudentDocumentPatch = Partial<{
   documentType: IdentityDocumentType | null;
   frontKey: string | null;

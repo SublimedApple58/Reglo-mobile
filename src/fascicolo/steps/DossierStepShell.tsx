@@ -191,6 +191,7 @@ export function DossierStepShell({
               variant="secondary"
               title={secondary.title}
               onPress={secondary.onPress}
+              loading={secondary.loading}
               disabled={secondary.disabled || busy}
               testID={secondary.testID ?? "dossier-step-secondary"}
             />
