@@ -83,6 +83,13 @@ export function residencePatch(d: ResidenceDraft): PersonalDataPatch {
   };
 }
 
+/** Una parola del nome comincia con quello che si scrive («ita» → Italia, non Arabia Saudita). */
+export function wordStartsWith(name: string, query: string): boolean {
+  const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const q = fold(query.trim());
+  return !q || fold(name).split(/[\s'-]+/).some((w) => w.startsWith(q));
+}
+
 /** Le lettere che combaciano con la ricerca, per il grassetto dei suggerimenti (m08). */
 export function matchPrefix(name: string, query: string): number {
   const fold = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

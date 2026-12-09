@@ -7,6 +7,7 @@ import {
   residencePatch,
   residenceProblems,
   splitAddress,
+  wordStartsWith,
 } from '../../src/fascicolo/residence';
 
 test('toponimo a parte quando è uno di quelli del Ministero', () => {
@@ -44,4 +45,10 @@ test('grassetto dei suggerimenti senza accenti', () => {
   assert.equal(matchPrefix('Milano', 'Mila'), 4);
   assert.equal(matchPrefix('Milis', 'Mila'), 3);
   assert.equal(matchPrefix('Città di Castello', 'citta'), 5);
+});
+
+test('cittadinanza: parole che cominciano con la ricerca', () => {
+  assert.equal(wordStartsWith('Arabia Saudita', 'ita'), false);
+  assert.equal(wordStartsWith('Costa d\'Avorio', 'avo'), true);
+  assert.equal(wordStartsWith('Stati Uniti', 'uni'), true);
 });

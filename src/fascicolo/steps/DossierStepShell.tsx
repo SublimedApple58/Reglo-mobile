@@ -151,8 +151,11 @@ export function DossierStep({
   subtitle,
   children,
   error,
+  revealKey,
   testID,
 }: {
+  /** Quando cambia (es. compaiono i suggerimenti dell'ultimo campo) lo scroll porta il fondo in vista. */
+  revealKey?: unknown;
   hero?: React.ReactNode;
   title: string;
   /** m05: il titolo sta sotto la miniatura, a 22 pt. */
@@ -166,6 +169,11 @@ export function DossierStep({
   useEffect(() => {
     if (error) setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 60);
   }, [error]);
+  useEffect(() => {
+    if (!revealKey) return;
+    const t = setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(t);
+  }, [revealKey]);
   return (
     <ScrollView
       ref={ref}

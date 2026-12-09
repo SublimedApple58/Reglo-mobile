@@ -16,6 +16,7 @@ import {
   municipalityLabel,
   residencePatch,
   residenceProblems,
+  wordStartsWith,
   type Citizenship,
   type ResidenceDraft,
   type ResidenceMunicipality,
@@ -118,7 +119,8 @@ export function ResidenceStep() {
     if (!searchingCitizenship) return [];
     const q = citizenshipQuery.toLowerCase();
     const italian = !q || 'italiana'.startsWith(q) || 'italia'.startsWith(q) ? [ITALIAN] : [];
-    return [...italian, ...(q.length >= 2 ? countries.data ?? [] : [])].slice(0, 5);
+    const states = q.length >= 2 ? (countries.data ?? []).filter((c) => wordStartsWith(c.label, q)) : [];
+    return [...italian, ...states].slice(0, 5);
   }, [searchingCitizenship, citizenshipQuery, countries.data]);
 
   const problems = residenceProblems(draft);
@@ -165,6 +167,7 @@ export function ResidenceStep() {
         title="Dove abiti"
         subtitle="Come sulla carta d'identità: controlla che sia giusta."
         error={error}
+        revealKey={focus === 'citizenship' ? `cittadinanza-${citizenshipOptions.length}` : null}
         testID="residence-step"
       >
         <StepField
