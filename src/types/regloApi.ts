@@ -2677,15 +2677,14 @@ export type MedicalHistoryCase = {
 /** REG-860 — genitore dei minorenni (`GET/PUT /api/students/me/guardian`). */
 export type GuardianView = {
   name: string;
-  phone: string | null;
-  /** `pending` = dati salvati, SMS non partito. */
-  status: 'pending' | 'invited' | 'completed';
-  invitedAt: string | null;
+  /** `invited` = link pronto, in attesa della firma; `completed` = ha firmato. */
+  status: 'invited' | 'completed';
   linkExpiresAt: string | null;
-  resendAvailableAt: string | null;
+  completedAt: string | null;
 };
 
-export type GuardianSendResult = { guardian: GuardianView; delivery: 'sent' | 'skipped' };
+/** Il link da condividere (sempre lo stesso) e il testo pronto, dal server. */
+export type GuardianShareResult = { guardian: GuardianView; share: { url: string; text: string } };
 
 export type StudentDocumentPatch = Partial<{
   documentType: IdentityDocumentType | null;

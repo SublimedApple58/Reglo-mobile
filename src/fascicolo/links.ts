@@ -55,7 +55,7 @@ export function dossierScreenFor(key: StudentDossierItemKey, field?: string | nu
   if (key === 'photo_signature') return '/(tabs)/home/fascicolo-foto-firma' as Href;
   // REG-857: certificato medico (si può rimandare).
   if (key === 'medical_certificate') return '/(tabs)/home/fascicolo-certificato' as Href;
-  // REG-860: genitore dei minorenni (nome, cellulare, link per SMS).
+  // REG-860: genitore dei minorenni (nome; il link lo condivide l'allievo).
   if (key === 'guardian') return '/(tabs)/home/fascicolo-genitore' as Href;
   return null;
 }
@@ -84,5 +84,5 @@ export const DOSSIER_HERO_COPY: Record<StudentDossierItemKey, { title: string; l
   photo_signature: { title: 'La foto e la firma', line: 'Una foto del viso e la tua firma' },
   medical_certificate: { title: 'Il certificato medico', line: 'Fotografa la ricevuta che ti dà il medico' },
   contract: { title: 'Il contratto', line: 'Leggilo e firmalo con un codice via SMS' },
-  guardian: { title: 'Il genitore', line: 'Nome e cellulare: gli mandiamo un link' },
+  guardian: { title: 'Il genitore', line: 'Il suo nome: gli mandi un link' },
 };

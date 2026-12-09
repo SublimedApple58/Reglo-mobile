@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, TextInput } from 'react-native';
+import { Alert, Keyboard, Share } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon3D } from '../../components/clay';
@@ -9,34 +9,24 @@ import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { VITA_ART } from '../../theme/vitaArt';
-import type { GuardianView } from '../../types/regloApi';
-import {
-  EMPTY_GUARDIAN,
-  firstName,
-  formatPhoneInput,
-  guardianPhoneE164,
-  guardianReady,
-  hasOwnPrefix,
-  phoneForField,
-  type GuardianDraft,
-} from '../guardian';
+import type { GuardianShareResult, GuardianView } from '../../types/regloApi';
+import { firstName, guardianNameValid } from '../guardian';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { RowChevron, RowValue, StepField, StepRow } from './StepParts';
 
 /**
  * REG-860 — genitore dei minorenni (anteprima m11, decisione 7.6). L'allievo
- * scrive nome e cellulare, «Manda il link» salva e il server manda l'SMS con il
- * link senza account (pagina del genitore REG-861). Poi «Link mandato a …»
- * (senza anteprima, accanto a m11): «Rimanda il link» (uno al minuto) e le
- * righe che riaprono i dati per correggerli. Niente dice «mandato» se l'SMS non
- * è partito: in quel caso il server risponde con un errore e si resta qui.
+ * scrive nome e cognome; «Manda il link» salva e apre la condivisione del
+ * telefono con il testo pronto dal server (decisione del 9/12: niente SMS
+ * nostri). Poi «Link pronto per …» (senza anteprima, accanto a m11):
+ * «Condividi di nuovo» manda lo stesso link, la riga riapre il nome.
  */
 
 const PROGRESS = 0.8;
 
 const errorText = (e: unknown) => {
   const payload = e instanceof RegloApiError ? (e.payload as { error?: string } | null) : null;
-  return payload?.error ?? 'Non siamo riusciti a mandare il link. Riprova.';
+  return payload?.error ?? 'Non siamo riusciti a preparare il link. Riprova.';
 };
 
 export function GuardianStep() {
@@ -54,14 +44,12 @@ export function GuardianStep() {
   });
   const [guardian, setGuardian] = useState<GuardianView | null>(null);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<GuardianDraft>(EMPTY_GUARDIAN);
+  const [name, setName] = useState('');
   const [dirty, setDirty] = useState(false);
-  const [busy, setBusy] = useState<'send' | 'resend' | null>(null);
+  const [busy, setBusy] = useState<'send' | 'share' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
-  // Con la tastiera su, il campo del cellulare finirebbe sotto la CTA: lo scroll lo porta in vista.
-  const [focus, setFocus] = useState<'name' | 'phone' | null>(null);
-  const phoneRef = useRef<TextInput>(null);
+  // Con la tastiera su, il campo finirebbe sotto la CTA: lo scroll lo porta in vista.
+  const [focus, setFocus] = useState(false);
 
   // Si parte dalla risposta fresca del server, mai da una in cache: il genitore
   // può aver firmato (o il link essere scaduto) da un'altra parte.
@@ -73,7 +61,7 @@ export function GuardianStep() {
     setReady(true);
     const g = query.data.guardian;
     setGuardian(g);
-    if (g) setDraft({ name: g.name, phone: phoneForField(g.phone) });
+    if (g) setName(g.name);
   }, [query.data, query.isFetchedAfterMount]);
 
   // Solo per i minorenni (lo decide il server sulla data di nascita di oggi):
@@ -83,58 +71,59 @@ export function GuardianStep() {
     if (ready && query.data && !query.data.required && query.data.guardian?.status !== 'completed') router.back();
   }, [ready, query.data, router]);
 
-  // «Rimanda il link» si riaccende da solo allo scadere del minuto.
-  const [, tick] = useState(0);
-  const waitMs = guardian?.resendAvailableAt ? new Date(guardian.resendAvailableAt).getTime() - Date.now() : 0;
-  useEffect(() => {
-    if (waitMs <= 0) return;
-    const t = setTimeout(() => tick((n) => n + 1), waitMs + 50);
-    return () => clearTimeout(t);
-  }, [waitMs]);
-
   const refreshDossier = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey }),
       queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) }),
     ]);
 
-  const change = (patch: Partial<GuardianDraft>) => {
+  const change = (v: string) => {
     setDirty(true);
     setError(null);
-    setDraft((d) => ({ ...d, ...patch }));
+    setName(v);
+  };
+
+  /** Condivisione del telefono con il testo del server. Annullarla non è un errore: il link resta pronto. */
+  const openShare = async (res: GuardianShareResult) => {
+    try {
+      await Share.share({ message: res.share.text });
+    } catch {
+      // niente: «Condividi di nuovo» resta lì
+    }
   };
 
   const send = async () => {
-    const phone = guardianPhoneE164(draft.phone);
-    if (!phone) return;
+    if (!guardianNameValid(name)) return;
     Keyboard.dismiss();
+    const firstTime = !guardian;
     setBusy('send');
     setError(null);
     try {
-      const res = await regloApi.putMyGuardian({ name: draft.name.trim(), phone });
+      const res = await regloApi.putMyGuardian({ name: name.trim() });
       direction.value = 1;
       setGuardian(res.guardian);
       setEditing(false);
       setDirty(false);
-      setResent(false);
       await refreshDossier();
+      setBusy(null);
+      // La prima volta si condivide subito; dopo una correzione del nome il link è lo stesso.
+      if (firstTime) await openShare(res);
     } catch (e) {
       setError(errorText(e));
-    } finally {
       setBusy(null);
     }
   };
 
-  const resend = async () => {
-    setBusy('resend');
+  const shareAgain = async () => {
+    setBusy('share');
     setError(null);
     try {
-      const res = await regloApi.resendMyGuardianLink();
+      const res = await regloApi.shareMyGuardianLink();
       setGuardian(res.guardian);
-      setResent(true);
+      setBusy(null);
+      await openShare(res);
     } catch (e) {
       setError(errorText(e));
-    } finally {
       setBusy(null);
     }
   };
@@ -142,13 +131,13 @@ export function GuardianStep() {
   const edit = () => {
     if (!guardian) return;
     direction.value = -1;
-    setDraft({ name: guardian.name, phone: phoneForField(guardian.phone) });
+    setName(guardian.name);
     setDirty(false);
     setError(null);
     setEditing(true);
   };
 
-  const sent = guardian && (guardian.status === 'invited' || guardian.status === 'completed') && !editing;
+  const sent = guardian && !editing;
 
   const leave = () => {
     const goBack = () => {
@@ -161,7 +150,7 @@ export function GuardianStep() {
       router.back();
     };
     if (dirty && busy === null) {
-      Alert.alert('Vuoi uscire senza mandare il link?', undefined, [
+      Alert.alert(editing ? 'Vuoi uscire senza salvare?' : 'Vuoi uscire senza mandare il link?', undefined, [
         { text: 'Annulla', style: 'cancel' },
         { text: 'Esci', style: 'destructive', onPress: goBack },
       ]);
@@ -175,7 +164,7 @@ export function GuardianStep() {
     const who = firstName(guardian.name);
     const subtitle = done
       ? 'Ha firmato. Il fascicolo va da solo all\'autoscuola.'
-      : `${resent ? "L'abbiamo rimandato." : "L'SMS con il link è partito."} Appena firma, il fascicolo va da solo all'autoscuola.`;
+      : `Mandalo a ${who}: appena firma, il fascicolo va da solo all'autoscuola.`;
     return (
       <DossierStepShell
         stepKey="guardian-sent"
@@ -188,17 +177,16 @@ export function GuardianStep() {
           done
             ? null
             : {
-                title: 'Rimanda il link',
-                onPress: resend,
-                loading: busy === 'resend',
-                disabled: waitMs > 0,
-                testID: 'guardian-resend',
+                title: 'Condividi di nuovo',
+                onPress: shareAgain,
+                loading: busy === 'share',
+                testID: 'guardian-share',
               }
         }
       >
         <DossierStep
           hero={<Icon3D source={VITA_ART.busta} size={64} />}
-          title={done ? `Firmato da ${who}` : `Link mandato a ${who}`}
+          title={done ? `Firmato da ${who}` : `Link pronto per ${who}`}
           subtitle={subtitle}
           error={error}
           testID="guardian-sent"
@@ -208,17 +196,13 @@ export function GuardianStep() {
               <RowValue>{guardian.name}</RowValue>
               {done ? null : <RowChevron />}
             </StepRow>
-            <StepRow label="Cellulare" onPress={done ? undefined : edit} testID="guardian-row-phone">
-              <RowValue>{guardian.phone?.startsWith('+39') ? phoneForField(guardian.phone) : guardian.phone}</RowValue>
-              {done ? null : <RowChevron />}
-            </StepRow>
           </DossierList>
         </DossierStep>
       </DossierStepShell>
     );
   }
 
-  // m11: nome e cellulare.
+  // m11: nome e cognome del genitore (il cellulare non serve più: il link lo manda l'allievo).
   return (
     <DossierStepShell
       stepKey="guardian-form"
@@ -227,55 +211,38 @@ export function GuardianStep() {
       onBack={leave}
       onClose={editing ? () => router.back() : leave}
       cta={{
-        title: 'Manda il link',
+        title: editing ? 'Salva' : 'Manda il link',
         onPress: send,
         loading: busy === 'send',
-        disabled: !ready || !guardianReady(draft),
+        disabled: !ready || !guardianNameValid(name) || (editing && !dirty),
         testID: 'guardian-cta',
       }}
     >
       <DossierStep
         hero={<Icon3D source={VITA_ART.busta} size={64} />}
         title="Serve un genitore"
-        subtitle="Gli mandiamo un link: firma dal telefono, senza scaricare niente."
+        subtitle="Mandagli un link: firma dal telefono, senza scaricare niente."
         error={error}
-        revealKey={focus}
+        revealKey={focus ? 'name' : null}
         revealTo="title"
         testID="guardian-step"
       >
         <StepField
           label="Nome e cognome"
-          value={draft.name}
-          onChangeText={(v) => change({ name: v })}
+          value={name}
+          onChangeText={change}
           autoCapitalize="words"
           textContentType="name"
           autoComplete="name"
-          returnKeyType="next"
-          onSubmitEditing={() => phoneRef.current?.focus()}
-          submitBehavior="submit"
+          returnKeyType="done"
+          onSubmitEditing={send}
           maxLength={120}
           editable={busy === null}
-          onFocus={() => setFocus('name')}
-          onBlur={() => setFocus((x) => (x === 'name' ? null : x))}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
           testID="guardian-name"
-        />
-        <StepField
-          ref={phoneRef}
-          label="Cellulare"
-          prefix={hasOwnPrefix(draft.phone) ? null : '+39'}
-          value={draft.phone}
-          onChangeText={(v) => change({ phone: formatPhoneInput(v) })}
-          keyboardType="phone-pad"
-          textContentType="telephoneNumber"
-          autoComplete="tel"
-          maxLength={20}
-          editable={busy === null}
-          onFocus={() => setFocus('phone')}
-          onBlur={() => setFocus((x) => (x === 'phone' ? null : x))}
-          testID="guardian-phone"
         />
       </DossierStep>
     </DossierStepShell>
   );
 }
-

@@ -165,7 +165,7 @@ import {
   MedicalCertificateView,
   MedicalHistoryCase,
   GuardianView,
-  GuardianSendResult,
+  GuardianShareResult,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1405,12 +1405,12 @@ export const createRegloApi = (baseUrl?: string) => {
     /** REG-860: genitore dei minorenni. */
     getMyGuardian: async () =>
       client.request<{ required: boolean; guardian: GuardianView | null }>('/api/students/me/guardian'),
-    /** Salva nome e cellulare e manda il link per SMS. */
-    putMyGuardian: async (input: { name: string; phone: string }) =>
-      client.request<GuardianSendResult>('/api/students/me/guardian', { method: 'PUT', body: input }),
-    /** «Rimanda il link» (uno al minuto). */
-    resendMyGuardianLink: async () =>
-      client.request<GuardianSendResult>('/api/students/me/guardian/link', { method: 'POST' }),
+    /** Salva il nome del genitore e prepara il link da condividere. */
+    putMyGuardian: async (input: { name: string }) =>
+      client.request<GuardianShareResult>('/api/students/me/guardian', { method: 'PUT', body: input }),
+    /** «Condividi di nuovo»: lo stesso link, scadenza spostata a 30 giorni. */
+    shareMyGuardianLink: async () =>
+      client.request<GuardianShareResult>('/api/students/me/guardian/link', { method: 'POST' }),
     /** Comuni di oggi (residenza). */
     searchResidenceMunicipalities: async (q: string) =>
       client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', { params: { q, uso: 'residenza', limit: 5 } }),
