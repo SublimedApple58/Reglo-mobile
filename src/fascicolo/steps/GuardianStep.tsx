@@ -76,6 +76,13 @@ export function GuardianStep() {
     if (g) setDraft({ name: g.name, phone: phoneForField(g.phone) });
   }, [query.data, query.isFetchedAfterMount]);
 
+  // Solo per i minorenni (lo decide il server sulla data di nascita di oggi):
+  // a un maggiorenne il passo non serve e si chiude. Resta visibile solo una
+  // firma già fatta.
+  useEffect(() => {
+    if (ready && query.data && !query.data.required && query.data.guardian?.status !== 'completed') router.back();
+  }, [ready, query.data, router]);
+
   // «Rimanda il link» si riaccende da solo allo scadere del minuto.
   const [, tick] = useState(0);
   const waitMs = guardian?.resendAvailableAt ? new Date(guardian.resendAvailableAt).getTime() - Date.now() : 0;
