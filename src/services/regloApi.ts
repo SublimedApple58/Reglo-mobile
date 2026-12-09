@@ -166,6 +166,7 @@ import {
   MedicalHistoryCase,
   GuardianView,
   GuardianShareResult,
+  StudentContractState,
 } from '../types/regloApi';
 
 export const createRegloApi = (baseUrl?: string) => {
@@ -1411,6 +1412,14 @@ export const createRegloApi = (baseUrl?: string) => {
     /** «Condividi di nuovo»: lo stesso link, scadenza spostata a 30 giorni. */
     shareMyGuardianLink: async () =>
       client.request<GuardianShareResult>('/api/students/me/guardian/link', { method: 'POST' }),
+    /** REG-858: contratto e informativa da leggere e firmare. */
+    getMyContract: async () => client.request<StudentContractState>('/api/students/me/contract'),
+    /** REG-858: firma con la casella di conferma (niente codice SMS). */
+    signMyContract: async (input: { device?: string }) =>
+      client.request<{ ok: true; signedAt: string }>('/api/students/me/contract', {
+        method: 'POST',
+        body: { accept: true, ...input },
+      }),
     /** Comuni di oggi (residenza). */
     searchResidenceMunicipalities: async (q: string) =>
       client.request<{ comuni: GeoComune[] }>('/api/geo/comuni', { params: { q, uso: 'residenza', limit: 5 } }),

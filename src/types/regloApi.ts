@@ -2686,6 +2686,17 @@ export type GuardianView = {
 /** Il link da condividere (sempre lo stesso) e il testo pronto, dal server. */
 export type GuardianShareResult = { guardian: GuardianView; share: { url: string; text: string } };
 
+/** REG-858 — contratto e informativa in vigore (`GET /api/students/me/contract`). */
+export type StudentContractDoc = { kind: 'contract' | 'privacy'; title: string; body: string };
+export type StudentContractState = {
+  /** null finché l'autoscuola non pubblica il contratto. */
+  contract: { pages: string; docs: StudentContractDoc[] } | null;
+  signed: boolean;
+  signedAt: string | null;
+  minor: boolean;
+  guardian: { name: string | null; signed: boolean } | null;
+};
+
 export type StudentDocumentPatch = Partial<{
   documentType: IdentityDocumentType | null;
   frontKey: string | null;

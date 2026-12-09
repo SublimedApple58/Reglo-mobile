@@ -29,6 +29,9 @@ export default function HomeLayout() {
       <Stack.Screen name="fascicolo-foto-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-certificato" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-genitore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+      {/* REG-858: contratto e privacy (casella di conferma) e il foglio col testo. */}
+      <Stack.Screen name="fascicolo-contratto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+      <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />
       <Stack.Screen name="credits-needed" options={FORM_SHEET} />
