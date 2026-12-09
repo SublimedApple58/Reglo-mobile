@@ -16,7 +16,7 @@ import * as Haptics from '../../../src/utils/haptics';
 const FADE = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 
 /**
- * REG-853 — «Dove sei nato»: il luogo di nascita dall'elenco ufficiale
+ * REG-853 — «Luogo di nascita»: il luogo di nascita dall'elenco ufficiale
  * (REG-879), mai testo libero. Comuni validi alla data di nascita (anche
  * quelli soppressi), poi gli stati esteri. Il tocco sceglie e chiude.
  */
@@ -65,7 +65,7 @@ export default function BirthPlaceSheet() {
 
   return (
     <FormSheet
-      title="Dove sei nato"
+      title="Luogo di nascita"
       testID="birth-place-sheet"
       fixedTop={
         <ClaySearchField

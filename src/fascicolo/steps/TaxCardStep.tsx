@@ -88,6 +88,8 @@ export function TaxCardStep() {
 
   // Il passo a schermo anche dentro le attese (`photograph` dura quanto lo scanner).
   const phaseRef = useRef<Phase>('intro');
+  /** «Indietro» durante la lettura: il risultato che arriva dopo si butta. */
+  const readingDropped = useRef(false);
   const go = useCallback(
     (to: Phase) => {
       direction.value = ORDER[to] >= ORDER[phaseRef.current] ? 1 : -1;
@@ -125,7 +127,9 @@ export function TaxCardStep() {
       openEdit('intro', base);
       return;
     }
+    readingDropped.current = false;
     const reading = await readCard();
+    if (readingDropped.current) return;
     if (!reading) {
       // Annullato nello scanner: si resta qui. Lettura fallita: a mano, con quello che c'è.
       if (phaseRef.current === 'reading') openEdit('intro', base);
@@ -170,9 +174,13 @@ export function TaxCardStep() {
     router.back();
   };
 
+  // Durante la lettura «indietro» resta (m05): annulla e torna a m04.
   const back =
     phase === 'reading'
-      ? undefined
+      ? () => {
+          readingDropped.current = true;
+          go('intro');
+        }
       : phase === 'intro'
         ? () => router.back()
         : phase === 'edit'

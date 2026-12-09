@@ -1,7 +1,7 @@
 import type { BirthPlace } from '../fascicolo/taxCard';
 
 /**
- * REG-853 — il foglio «Dove sei nato» (`home/fascicolo-luogo`), aperto dalla
+ * REG-853 — il foglio «Luogo di nascita» (`home/fascicolo-luogo`), aperto dalla
  * riga «A» del passo della tessera. Chi lo apre semina la data di nascita
  * (sceglie i comuni validi quel giorno) e la callback; il tocco su una riga
  * richiama `onPick` e chiude. Stesso schema di `countryPickerStore`.
