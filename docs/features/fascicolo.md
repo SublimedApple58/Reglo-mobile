@@ -95,6 +95,13 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - Anamnestico (REG-962): lo verifica a mano la segreteria; qui solo la riga «Certificato anamnestico · Manca» finché non c'è la spunta.
 - «Salva»: foto su R2 → `PUT /api/students/me/documents/medical_receipt` (confermata) → `PUT /api/students/me/medical-certificate` (`caseId` solo con più pratiche aperte). Logica pura in `src/fascicolo/medicalCertificate.ts` (test in `tests/dossier/medical-certificate.test.ts`).
 
+### REG-858 — contratto e privacy (m12, senza codice SMS)
+
+- Decisione del 9/12: niente codice. `ContractStep` (`app/(tabs)/home/fascicolo-contratto.tsx`): titolo «Contratto e privacy», la card «Contratto e privacy · N pagine» apre il testo nel form sheet `fascicolo-contratto-testo` (FORM_SHEET + `FormSheet`, scorre da sé; stessa query, nessuna attesa). Casella 24 pt «Ho letto il contratto e l'informativa privacy e li accetto.» che accende «Firma». Dopo la firma si torna al fascicolo.
+- Minorenne: sottotitolo «tu firmi la tua parte, il genitore la sua». La firma del genitore resta la voce «Firma del genitore»: se manca, non blocca.
+- Contratto non pubblicato dall'autoscuola: «L'autoscuola sta preparando il contratto. Lo firmi appena è pronto.» con «Fatto»; la voce nel fascicolo è «In preparazione» (in attesa, non è la card protagonista).
+- Server: `GET/POST /api/students/me/contract` (`{ accept: true, device }`); 409 `signed` = già firmato (si torna al fascicolo). Testo «Markdown semplice» letto riga per riga da `src/fascicolo/contract.ts` (`parseContract`, test in `tests/dossier/contract.test.ts`).
+
 ### REG-860 — genitore dei minorenni (m11)
 - Rotta `home/fascicolo-genitore` (`GuardianStep`), aperta dalla voce «Firma del genitore» (c'è solo per i minorenni). Decisione 7.6: il genitore entra da un link senza account.
 - **Decisione di Tiziano del 9/12: niente SMS nostri.** Il link lo manda l'allievo con la condivisione del telefono (`Share.share` di React Native, niente modulo nativo nuovo).
