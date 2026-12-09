@@ -202,6 +202,9 @@ export function DossierStepShell({
   );
 }
 
+/** Con `revealTo="title"`: aria tra la testata e il titolo. */
+const TITLE_GAP = 16;
+
 const SECONDARY_IN = FadeIn.duration(220)
   .easing(KEYBOARD_EASING)
   .reduceMotion(ReduceMotion.Never);
@@ -218,10 +221,18 @@ export function DossierStep({
   children,
   error,
   revealKey,
+  revealTo = "end",
   testID,
 }: {
   /** Quando cambia (es. compaiono i suggerimenti dell'ultimo campo) lo scroll porta il fondo in vista. */
   revealKey?: unknown;
+  /**
+   * `end` (default): il fondo in vista. `title`: il titolo sotto la testata e
+   * l'icona tutta nascosta, mai tagliata a metà (m11 con la tastiera aperta).
+   * Finché `revealKey` c'è, in fondo resta lo spazio per arrivarci; quando
+   * torna vuoto lo scroll torna in cima.
+   */
+  revealTo?: "end" | "title";
   hero?: React.ReactNode;
   title: string;
   /** m05: il titolo sta sotto la miniatura, a 22 pt. */
@@ -232,18 +243,26 @@ export function DossierStep({
   testID?: string;
 }) {
   const ref = useRef<ScrollView>(null);
+  const titleY = useRef(0);
+  const toTitle = revealTo === "title";
   useEffect(() => {
     if (error)
       setTimeout(() => ref.current?.scrollToEnd({ animated: true }), 60);
   }, [error]);
   useEffect(() => {
-    if (!revealKey) return;
+    if (!revealKey) {
+      if (toTitle) ref.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     const t = setTimeout(
-      () => ref.current?.scrollToEnd({ animated: true }),
+      () =>
+        toTitle
+          ? ref.current?.scrollTo({ y: Math.max(0, titleY.current - TITLE_GAP), animated: true })
+          : ref.current?.scrollToEnd({ animated: true }),
       80,
     );
     return () => clearTimeout(t);
-  }, [revealKey]);
+  }, [revealKey, toTitle]);
   return (
     <ScrollView
       ref={ref}
@@ -258,7 +277,14 @@ export function DossierStep({
           {hero}
         </Animated.View>
       ) : null}
-      <Text style={[s.title, titleStyle]}>{title}</Text>
+      <Text
+        style={[s.title, titleStyle]}
+        onLayout={(e) => {
+          titleY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        {title}
+      </Text>
       {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
       {children ? <View style={s.body}>{children}</View> : null}
       {error ? (
@@ -271,6 +297,7 @@ export function DossierStep({
           {error}
         </Animated.Text>
       ) : null}
+      {toTitle && revealKey ? <View style={{ height: titleY.current }} /> : null}
     </ScrollView>
   );
 }

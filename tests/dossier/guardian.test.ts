@@ -5,7 +5,6 @@ import {
   guardianPhoneE164,
   guardianReady,
   formatPhoneInput,
-  maskedPhone,
   phoneForField,
 } from '../../src/fascicolo/guardian';
 
@@ -26,9 +25,8 @@ test('cellulare: +39 davanti, niente fissi, altri prefissi a mano', () => {
     assert.equal(guardianReady({ name: 'Marco', phone: '333 456 7890' }), false);
 });
 
-test('numero mascherato e riaperto nel campo', () => {
-    assert.equal(maskedPhone('+393334567890'), '333 ••• ••90');
-    assert.equal(phoneForField('+393334567890'), '333 456 7890');
+test('numero riaperto nel campo', () => {
+      assert.equal(phoneForField('+393334567890'), '333 456 7890');
     assert.equal(phoneForField('+447700900123'), '+447700900123');
 });
 

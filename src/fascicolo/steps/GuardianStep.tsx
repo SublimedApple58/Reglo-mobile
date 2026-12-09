@@ -17,7 +17,6 @@ import {
   guardianPhoneE164,
   guardianReady,
   hasOwnPrefix,
-  maskedPhone,
   phoneForField,
   type GuardianDraft,
 } from '../guardian';
@@ -169,7 +168,7 @@ export function GuardianStep() {
     const who = firstName(guardian.name);
     const subtitle = done
       ? 'Ha firmato. Il fascicolo va da solo all\'autoscuola.'
-      : `${resent ? "L'abbiamo rimandato" : "L'SMS è partito"} al ${maskedPhone(guardian.phone)}. Appena firma, il fascicolo va da solo all'autoscuola.`;
+      : `${resent ? "L'abbiamo rimandato." : "L'SMS con il link è partito."} Appena firma, il fascicolo va da solo all'autoscuola.`;
     return (
       <DossierStepShell
         stepKey="guardian-sent"
@@ -234,6 +233,7 @@ export function GuardianStep() {
         subtitle="Gli mandiamo un link: firma dal telefono, senza scaricare niente."
         error={error}
         revealKey={focus}
+        revealTo="title"
         testID="guardian-step"
       >
         <StepField

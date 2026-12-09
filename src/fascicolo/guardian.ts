@@ -33,14 +33,6 @@ export function guardianPhoneE164(raw: string): string | null {
 
 export const guardianReady = (d: GuardianDraft) => guardianNameValid(d.name) && guardianPhoneE164(d.phone) !== null;
 
-/** «+39 333 456 7890» → «333 ••• ••90» (come la firma col codice, m12). */
-export function maskedPhone(e164: string | null | undefined): string {
-  if (!e164) return '';
-  const local = e164.startsWith('+39') ? e164.slice(3) : e164;
-  if (local.length < 6) return local;
-  return `${local.slice(0, 3)} ••• ••${local.slice(-2)}`;
-}
-
 /** Il campo cellulare riaperto da un numero salvato: senza +39 (lo mostra il campo). */
 export const phoneForField = (e164: string | null | undefined) =>
   !e164 ? '' : e164.startsWith('+39') ? e164.slice(3).replace(/^(\d{3})(\d{3})(\d+)$/, '$1 $2 $3') : e164;
