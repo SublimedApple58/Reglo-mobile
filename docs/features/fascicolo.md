@@ -82,13 +82,19 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - «Dove abiti»: comune dall'elenco ufficiale (solo comuni di oggi, `/api/geo/comuni?uso=residenza`) con i suggerimenti sotto il campo (lettere cercate in grassetto, sigla a destra); indirizzo (il toponimo del Ministero, «Via», «Piazza»…, si separa da solo), civico, CAP. Sotto, «Cittadinanza» (senza anteprima): «Italiana» o uno stato dall'elenco (`/api/geo/stati-esteri`), salvata col codice ISO a tre lettere. Il luogo di nascita, anche all'estero, sta nel passo della tessera.
 - «Continua» (spento finché manca qualcosa) salva con `PATCH /api/students/me/personal-data` e `confirm: true` (logica pura in `src/fascicolo/residence.ts`, test in `tests/dossier/residence.test.ts`). Campi: `StepField` (etichetta, campo incavato, bordo nero col fuoco) e `SuggestionRow` in `StepParts.tsx`.
 
+### REG-856 — foto e firma (m09)
+- Rotta `home/fascicolo-foto-firma` (`PhotoSignatureStep`): la voce «Foto e firma» e i link `?campo=photo|signature` aprono questo passo (prima andavano dritti alle schermate di sempre).
+- Il cerchio del viso (132) mostra la foto del profilo (`user.photoUrl`), altrimenti il viso disegnato; la card della firma (alta 170) mostra la firma salvata (`user.signatureUrl`) sulla linea, altrimenti «Firma qui». Il bottone tondo («rifai», «+» se manca) e il tocco aprono le schermate di sempre: `home/fascicolo-foto` (foto del profilo) e `home/fascicolo-firma` (pad), che salvano da sole e rileggono `/me`.
+- La CTA porta a ciò che manca («Fai la foto», «Firma»), poi «Continua» aggiorna il fascicolo e torna indietro.
+- Testata dei passi: fissa e opaca, il contenuto le scorre sotto (anche con la tastiera aperta).
+
 ## Momento finale (m13)
 `DossierDoneMoment` in `src/components/fascicolo/DossierParts.tsx` (auto 3D
 rossa, «Fatto, <nome>», frase; pop 300 ms da 0.86): pronto, si aggancia alla
 fine dell'ultimo passo quando ci sono i passi.
 
 ## File
-- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`), `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
+- `src/fascicolo/steps/*` (guscio, pezzi, `TaxCardStep`, `IdentityDocumentStep`, `ResidenceStep`, `PhotoSignatureStep`), `app/(tabs)/home/fascicolo-foto-firma.tsx`, `src/fascicolo/taxCard.ts`, `src/fascicolo/residence.ts`, `app/(tabs)/home/fascicolo-residenza.tsx`, `src/fascicolo/identityDocument.ts`, `src/fascicolo/uploadDocumentImage.ts`, `app/(tabs)/home/fascicolo-documento.tsx`, `src/stores/birthPlacePickerStore.ts`, `app/(tabs)/home/fascicolo-tessera.tsx`, `app/(tabs)/home/fascicolo-luogo.tsx`
 | File | Ruolo |
 |---|---|
 | `src/components/fascicolo/DossierParts.tsx` | card home, card dell'autoscuola, card protagonista, righe e lista, titoli di sezione, momento finale, `DOSSIER_ART` |
