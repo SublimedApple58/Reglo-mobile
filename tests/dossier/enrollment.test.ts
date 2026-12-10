@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierStepCount, enrollmentOpening, enrollmentPlan, enrollmentProgress, isMinor, waitingStage } from '../../src/fascicolo/enrollment';
+import { dossierStepCount, enrollmentOpening, enrollmentPlan, enrollmentProgress, isMinor, resumeFromLine, waitingStage } from '../../src/fascicolo/enrollment';
 import { buildSteps } from '../../src/flow/steps';
 
 type Issue = { code: string; severity: 'error' | 'review' | 'notice'; field: string | null; message: string };
@@ -159,4 +159,10 @@ test('stadio dell\'attesa: prima le voci rimandate, poi quello che manca, poi la
   assert.equal(waitingStage(2, 1), 'fix');
   assert.equal(waitingStage(2, 0), 'complete');
   assert.equal(waitingStage(0, 0), 'review');
+});
+
+test('«Rieccoti»: dice da dove si riparte', () => {
+  assert.equal(resumeFromLine(['document', 'photo']), 'Ripartiamo dal documento.');
+  assert.equal(resumeFromLine(['photo']), 'Ripartiamo dalla foto.');
+  assert.equal(resumeFromLine([]), '');
 });

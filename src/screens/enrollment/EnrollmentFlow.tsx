@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeOut, ReduceMotion, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayButton } from '../../components/clay';
-import { CalmMoment, Confetti, DoneMoment, WelcomeMoment } from '../../components/fascicolo/Celebration';
+import { CalmMoment, Confetti, DoneMoment, ResumeMoment, WelcomeMoment } from '../../components/fascicolo/Celebration';
 import { SkeletonBlock } from '../../components/Skeleton';
 import { useSession } from '../../context/SessionContext';
 import { DossierFlowProvider, type DossierFlowValue, type DossierSheet } from '../../fascicolo/dossierFlow';
@@ -15,6 +15,7 @@ import {
   enrollmentOpening,
   enrollmentPlan,
   enrollmentProgress,
+  resumeFromLine,
   waitingStage,
   welcomeLine,
   type EnrollStepKey,
@@ -443,7 +444,10 @@ export function EnrollmentFlow() {
       {scene === 'resume' && run ? (
         <Animated.View key="resume" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
           <Pressable style={s.fill} onPress={() => setScene('steps')} accessibilityRole="button" testID="enrollment-resume">
-            <CalmMoment title={name ? `Rieccoti, ${name}` : 'Rieccoti'} line={remainingLabel(run.plan.steps.length)} />
+            <ResumeMoment
+              title={name ? `Rieccoti, ${name}` : 'Rieccoti'}
+              line={`${remainingLabel(run.plan.steps.length)} ${resumeFromLine(run.plan.steps)}`}
+            />
           </Pressable>
         </Animated.View>
       ) : null}

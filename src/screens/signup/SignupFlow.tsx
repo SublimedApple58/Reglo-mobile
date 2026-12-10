@@ -16,6 +16,7 @@ import {
   type FlowStepModel,
 } from '../../flow';
 import { clearFlowDraft, type StoredFlow } from '../../flow/draft';
+import { ResumeMoment } from '../../components/fascicolo/Celebration';
 import { dossierStepCount, isMinor } from '../../fascicolo/enrollment';
 import type { LicenseCategory, SignupSchool } from '../../types/regloApi';
 import {
@@ -222,7 +223,14 @@ export function SignupFlow() {
           extra={school}
         />
         <SignupLicenseWatch onChange={setLicense} onBirth={setBirthDate} />
-        <FlowShell render={renderStep} keepMounted={KEEP} bleed={BLEED} onClose={gestionale ? pause : undefined} />
+        <FlowShell
+          render={renderStep}
+          keepMounted={KEEP}
+          bleed={BLEED}
+          onClose={gestionale ? pause : undefined}
+          // «Rieccoti» ed «Eccoti» con la scena viva (auto e compagni di viaggio), solo col modulo acceso.
+          momentStage={gestionale ? (m) => <ResumeMoment title={m.title} line={m.subtitle} /> : undefined}
+        />
       </FlowProvider>
     </SignupSchoolContext.Provider>
   );

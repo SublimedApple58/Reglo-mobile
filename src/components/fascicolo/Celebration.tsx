@@ -161,6 +161,38 @@ function Stage({
   );
 }
 
+/**
+ * «Rieccoti, Sara»: il rientro di chi aveva lasciato a metà. Stessa scena del
+ * benvenuto (l'auto e i compagni di viaggio), senza coriandoli: non è un
+ * traguardo, è un «bentornato». Richiesta di Tiziano del 10/12: non asettico.
+ */
+export function ResumeMoment({ title, line }: { title: string; line?: string | null }) {
+  return (
+    <View style={s.moment} testID="enrollment-resume-moment">
+      <Stage
+        hero={car34Art('rosso')}
+        heroSize={150}
+        heroWidth={184}
+        around={[
+          { source: VITA_ART.orologio, size: 60, left: 6, top: 8, rotate: '-10deg', delay: 240 },
+          { source: VITA_ART.cartellina, size: 60, left: STAGE - 72, top: 2, rotate: '10deg', delay: 320 },
+          { source: VITA_ART.stella, size: 50, left: STAGE - 60, top: STAGE - 80, rotate: '8deg', delay: 400 },
+        ]}
+      />
+      <Rise delay={220}>
+        <Text style={s.title}>{title}</Text>
+      </Rise>
+      {line ? (
+        <Rise delay={300}>
+          <Text style={s.line} lineBreakStrategyIOS="push-out">
+            {line}
+          </Text>
+        </Rise>
+      ) : null}
+    </View>
+  );
+}
+
 /** «Eccoti, Sara»: l'auto della scuola guida e i primi compagni di viaggio. */
 export function WelcomeMoment({ name, line }: { name?: string | null; line: string }) {
   return (

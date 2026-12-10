@@ -43,6 +43,10 @@ export const AllievoAwaitingScreen: React.FC = () => {
   // cosa da fare mentre si aspetta il via (anteprima m01). Spento: com'era.
   const dossierQuery = useMyDossier();
   const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
+  // REG-865: chi è passato dal cancello ha il fascicolo approvato. Qui non
+  // aspetta più una conferma (quella era «In attesa di conferma», prima della
+  // home): aspetta che l'autoscuola lo metta in teoria o alle guide.
+  const approved = dossierQuery.data?.enabled === true && dossierQuery.data.gate === 'approved' && Boolean(dossierQuery.data.approvedAt);
 
   return (
     <View style={s.root}>
@@ -53,11 +57,22 @@ export const AllievoAwaitingScreen: React.FC = () => {
       >
         <Animated.View entering={fadeIn}>
           <Icon3D source={VITA_ART.edificio} size={64} style={s.hero} />
-          <Text style={s.title}>{firstName ? `Ci siamo quasi, ${firstName}` : 'Ci siamo quasi'}</Text>
-          <Text style={s.subtitle}>
-            {school ? `${school} deve solo attivare il tuo accesso.` : 'La tua autoscuola deve solo attivare il tuo accesso.'}{' '}
-            Ti avvisiamo appena è pronto.
-          </Text>
+          {approved ? (
+            <>
+              <Text style={s.title}>{firstName ? `Sei dei nostri, ${firstName}` : 'Sei dei nostri'}</Text>
+              <Text style={s.subtitle}>
+                Il tuo fascicolo è approvato. {school ?? 'La tua autoscuola'} ti dice presto da dove cominci: teoria o guide.
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={s.title}>{firstName ? `Ci siamo quasi, ${firstName}` : 'Ci siamo quasi'}</Text>
+              <Text style={s.subtitle}>
+                {school ? `${school} deve solo attivare il tuo accesso.` : 'La tua autoscuola deve solo attivare il tuo accesso.'}{' '}
+                Ti avvisiamo appena è pronto.
+              </Text>
+            </>
+          )}
 
           {dossier ? (
             <Animated.View entering={DOSSIER_FADE} style={s.dossier}>
@@ -78,7 +93,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
                 key={step.key}
                 leading={<Icon3D source={step.art} size={40} width={48} />}
                 title={step.title}
-                subtitle={i === 0 ? step.now : step.later}
+                subtitle={i === 0 ? (approved ? "Sei qui: l'autoscuola sceglie da dove parti" : step.now) : step.later}
                 dimmed={i !== 0}
                 chevron={false}
               />

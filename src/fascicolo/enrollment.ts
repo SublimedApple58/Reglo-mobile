@@ -114,6 +114,20 @@ export function enrollmentProgress(input: { offset: number; doneBefore: number; 
   return Math.min(at / all, 1);
 }
 
+const RESUME_FROM: Record<EnrollStepKey, string> = {
+  tax: 'dalla tessera sanitaria',
+  document: 'dal documento',
+  residence: 'dalla residenza',
+  photo: 'dalla foto',
+  signature: 'dalla firma',
+  medical: 'dal certificato medico',
+  guardian: 'dal genitore',
+  contract: 'dal contratto',
+};
+
+/** La riga di «Rieccoti»: da dove si riparte («Ripartiamo dalla foto.»). */
+export const resumeFromLine = (steps: readonly EnrollStepKey[]) => (steps.length ? `Ripartiamo ${RESUME_FROM[steps[0]]}.` : '');
+
 /** La riga del benvenuto: quanto manca, detto semplice. */
 export function welcomeLine(steps: number): string {
   if (steps <= 1) return 'Manca un ultimo passo.';

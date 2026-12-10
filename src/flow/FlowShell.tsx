@@ -35,7 +35,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayButton, ClayIconButton, ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
 import { car34Art } from '../road/markerArt';
 import { CLAY } from '../theme/clay';
-import { useFlow, type FlowChrome } from './FlowContext';
+import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
   FLOW,
   flowTiming,
@@ -155,7 +155,13 @@ export function FlowShell({
   keepMounted = NO_KEYS,
   bleed = NO_KEYS,
   onClose,
+  momentStage,
 }: {
+  /**
+   * Flusso unico: il momento («Rieccoti», «Eccoti») con una scena sua, più viva
+   * dell'auto da sola. Assente = il momento di sempre (REG-819).
+   */
+  momentStage?: (moment: FlowMoment) => React.ReactNode;
   /** X in alto a destra su tutti i passi (flusso unico: «Continua dopo» / «Annulla la registrazione»). */
   onClose?: () => void;
   /** La schermata di un passo (un `<FlowStep>`). */
@@ -343,19 +349,25 @@ export function FlowShell({
               })}
               {moment ? (
                 <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
-                  <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
-                    <Animated.View entering={momentArtEntering}>
-                      <Icon3D source={momentArt} size={104} width={128} />
-                    </Animated.View>
-                    <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
-                      {moment.title}
-                    </Animated.Text>
-                    {moment.subtitle ? (
-                      <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
-                        {moment.subtitle}
+                  {momentStage ? (
+                    <Pressable style={{ height: momentH }} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
+                      {momentStage(moment)}
+                    </Pressable>
+                  ) : (
+                    <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
+                      <Animated.View entering={momentArtEntering}>
+                        <Icon3D source={momentArt} size={104} width={128} />
+                      </Animated.View>
+                      <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
+                        {moment.title}
                       </Animated.Text>
-                    ) : null}
-                  </Pressable>
+                      {moment.subtitle ? (
+                        <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
+                          {moment.subtitle}
+                        </Animated.Text>
+                      ) : null}
+                    </Pressable>
+                  )}
                 </Animated.View>
               ) : step && !keepMounted.includes(step.key) ? (
                 <Animated.View key={step.key} entering={entering} exiting={exiting} style={[s.layer, bleedTop]}>
