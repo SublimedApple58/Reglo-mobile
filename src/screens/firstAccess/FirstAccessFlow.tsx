@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { phoneSubmitValue } from '../../components/PhoneField';
 import { FlowPersist, FlowProvider, FlowShell, buildSteps, loadFlowDraft, type FlowStepKey, type FlowStepModel } from '../../flow';
 import type { StoredFlow } from '../../flow/draft';
+import { dossierStepCount } from '../../fascicolo/enrollment';
 import type { FirstAccessStartResult } from '../../types/regloApi';
 import {
   SignupAvailabilityStep,
@@ -149,7 +150,13 @@ export function FirstAccessFlow() {
 
   return (
     <FirstAccessContext.Provider value={value}>
-      <FlowProvider<FirstAccessDraft> steps={steps} initialDraft={initialDraft} onExit={exit}>
+      <FlowProvider<FirstAccessDraft>
+        steps={steps}
+        initialDraft={initialDraft}
+        onExit={exit}
+        // Flusso unico (10/12): col modulo Gestionale dopo si continua con i documenti.
+        tailSteps={start?.gestionale ? dossierStepCount(null) : 0}
+      >
         <FlowPersist<FirstAccessDraft, StoredFirstAccess>
           storageKey={FIRST_ACCESS_DRAFT_KEY}
           pick={({ password: _password, ...draft }) => draft}

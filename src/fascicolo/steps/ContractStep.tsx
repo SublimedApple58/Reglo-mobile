@@ -15,6 +15,7 @@ import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import * as Haptics from '../../utils/haptics';
 import { contractSubtitle, STUDENT_CONSENT_TEXT } from '../contract';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { RowChevron } from './StepParts';
 
@@ -49,6 +50,7 @@ export function ContractStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
   const queryKey = contractQueryKey(activeCompanyId);
   const query = useQuery({
     queryKey,
@@ -75,12 +77,12 @@ export function ContractStep() {
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) }),
       ]);
-      router.back();
+      exit.done();
     } catch (e) {
       // Già firmato (es. da un altro telefono): il fascicolo si aggiorna e si esce.
       if (e instanceof RegloApiError && (e.payload as { code?: string } | null)?.code === 'signed') {
         await queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
-        router.back();
+        exit.done();
         return;
       }
       setError(errorText(e));
@@ -88,7 +90,7 @@ export function ContractStep() {
     }
   };
 
-  const openText = () => router.push('/(tabs)/home/fascicolo-contratto-testo' as Href);
+  const openText = () => router.push(exit.sheet('contratto-testo'));
 
   if (!data) {
     return (
@@ -96,8 +98,8 @@ export function ContractStep() {
         stepKey="contract-loading"
         direction={direction}
         progress={PROGRESS}
-        onBack={() => router.back()}
-        onClose={() => router.back()}
+        onBack={exit.leave}
+        onClose={exit.close}
         cta={{ title: 'Firma', onPress: () => undefined, disabled: true, testID: 'contract-cta' }}
       >
         <DossierStep title="Contratto e privacy" testID="contract-loading">
@@ -119,9 +121,9 @@ export function ContractStep() {
         stepKey="contract-waiting"
         direction={direction}
         progress={PROGRESS}
-        onBack={() => router.back()}
-        onClose={() => router.back()}
-        cta={{ title: 'Fatto', onPress: () => router.back(), testID: 'contract-cta' }}
+        onBack={exit.leave}
+        onClose={exit.close}
+        cta={{ title: exit.inFlow ? 'Continua' : 'Fatto', onPress: exit.done, testID: 'contract-cta' }}
       >
         <DossierStep
           title="Contratto e privacy"
@@ -156,9 +158,9 @@ export function ContractStep() {
         stepKey="contract-signed"
         direction={direction}
         progress={PROGRESS}
-        onBack={() => router.back()}
-        onClose={() => router.back()}
-        cta={{ title: 'Fatto', onPress: () => router.back(), testID: 'contract-cta' }}
+        onBack={exit.leave}
+        onClose={exit.close}
+        cta={{ title: exit.inFlow ? 'Continua' : 'Fatto', onPress: exit.done, testID: 'contract-cta' }}
       >
         <DossierStep title="Contratto firmato" subtitle={when ? `L'hai firmato il ${when}.` : null} testID="contract-signed">
           {card}
@@ -172,8 +174,8 @@ export function ContractStep() {
       stepKey="contract-sign"
       direction={direction}
       progress={PROGRESS}
-      onBack={() => router.back()}
-      onClose={() => router.back()}
+      onBack={exit.leave}
+      onClose={exit.close}
       cta={{ title: 'Firma', onPress: sign, loading: busy, disabled: !accepted, testID: 'contract-cta' }}
     >
       <DossierStep title="Contratto e privacy" subtitle={contractSubtitle(data.minor)} error={error} testID="contract-step">

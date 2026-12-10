@@ -7,12 +7,13 @@ import type { FlowStepKey } from './steps';
  * REG-819 — bozza locale del percorso: se l'allievo chiude l'app a metà, alla
  * riapertura ritrova i dati già scritti e riparte dal passo dov'era.
  *
- * Resta SOLO sul telefono, per 7 giorni, e non contiene mai la password: ogni
+ * Resta SOLO sul telefono, per 30 giorni, e non contiene mai la password: ogni
  * ingresso decide cosa salvare (`pick`). Si cancella a percorso finito.
  */
 const PREFIX = 'reglo.flow.draft.';
 const VERSION = 1;
-const TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// 30 giorni (erano 7): col flusso unico si può fare una parte oggi e il resto più avanti.
+const TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 250;
 
 export type StoredFlow<T> = {

@@ -11,6 +11,7 @@ import { regloApi } from '../../services/regloApi';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { GuardianShareResult, GuardianView } from '../../types/regloApi';
 import { firstName, guardianNameValid } from '../guardian';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { RowChevron, RowValue, StepField, StepRow } from './StepParts';
 
@@ -34,6 +35,7 @@ export function GuardianStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
   const queryKey = ['student-guardian', activeCompanyId];
 
   const query = useQuery({
@@ -68,8 +70,10 @@ export function GuardianStep() {
   // a un maggiorenne il passo non serve e si chiude. Resta visibile solo una
   // firma già fatta.
   useEffect(() => {
-    if (ready && query.data && !query.data.required && query.data.guardian?.status !== 'completed') router.back();
-  }, [ready, query.data, router]);
+    if (ready && query.data && !query.data.required && query.data.guardian?.status !== 'completed') exit.done();
+    // `exit.done` cambia a ogni passo del percorso: conta solo il dato.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, query.data]);
 
   const refreshDossier = () =>
     Promise.all([
@@ -139,7 +143,7 @@ export function GuardianStep() {
 
   const sent = guardian && !editing;
 
-  const leave = () => {
+  const leave = (go: () => void) => {
     const goBack = () => {
       if (editing) {
         direction.value = 1;
@@ -147,7 +151,7 @@ export function GuardianStep() {
         setError(null);
         return;
       }
-      router.back();
+      go();
     };
     if (dirty && busy === null) {
       Alert.alert(editing ? 'Vuoi uscire senza salvare?' : 'Vuoi uscire senza mandare il link?', undefined, [
@@ -170,9 +174,9 @@ export function GuardianStep() {
         stepKey="guardian-sent"
         direction={direction}
         progress={PROGRESS}
-        onBack={() => router.back()}
-        onClose={() => router.back()}
-        cta={{ title: 'Fatto', onPress: () => router.back(), disabled: busy !== null, testID: 'guardian-cta' }}
+        onBack={exit.leave}
+        onClose={exit.close}
+        cta={{ title: exit.inFlow ? 'Continua' : 'Fatto', onPress: exit.done, disabled: busy !== null, testID: 'guardian-cta' }}
         secondary={
           done
             ? null
@@ -208,8 +212,8 @@ export function GuardianStep() {
       stepKey="guardian-form"
       direction={direction}
       progress={PROGRESS}
-      onBack={leave}
-      onClose={editing ? () => router.back() : leave}
+      onBack={editing || exit.leave ? () => leave(exit.leave ?? (() => undefined)) : undefined}
+      onClose={editing || exit.inFlow ? exit.close : () => leave(exit.close)}
       cta={{
         title: editing ? 'Salva' : 'Manda il link',
         onPress: send,

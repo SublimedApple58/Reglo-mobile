@@ -28,6 +28,7 @@ import {
   taxCardRows,
   type TaxCardDraft,
 } from '../taxCard';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, type StepCta } from './DossierStepShell';
 import { CaptureFrame, CardThumb, RowChevron, RowValue, SkeletonRows, StepRow } from './StepParts';
 
@@ -70,6 +71,7 @@ export function TaxCardStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
   const scanner = useDocumentReading();
 
   const personal = useQuery({
@@ -155,7 +157,7 @@ export function TaxCardStep() {
       const view = await regloApi.updateMyPersonalData(patchFromDraft(draft));
       queryClient.setQueryData(['personal-data', activeCompanyId], view);
       await queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
-      router.back();
+      exit.done();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -164,14 +166,15 @@ export function TaxCardStep() {
   };
 
   const close = () => {
-    if (phase === 'edit' && dirty) {
+    // Nel percorso unico la X chiede già «Continua dopo».
+    if (!exit.inFlow && phase === 'edit' && dirty) {
       Alert.alert('Vuoi uscire senza salvare?', undefined, [
         { text: 'Annulla', style: 'cancel' },
-        { text: 'Esci', style: 'destructive', onPress: () => router.back() },
+        { text: 'Esci', style: 'destructive', onPress: exit.close },
       ]);
       return;
     }
-    router.back();
+    exit.close();
   };
 
   // Durante la lettura «indietro» resta (m05): annulla e torna a m04.
@@ -182,7 +185,7 @@ export function TaxCardStep() {
           go('intro');
         }
       : phase === 'intro'
-        ? () => router.back()
+        ? exit.leave
         : phase === 'edit'
           ? () => go(editFrom === 'confirm' ? 'confirm' : 'intro')
           : () => go('intro');
@@ -248,7 +251,7 @@ export function TaxCardStep() {
               setDraft((d) => ({ ...d, birthPlace: place }));
             },
           });
-          router.push('/(tabs)/home/fascicolo-luogo');
+          router.push(exit.sheet('luogo'));
         }}
       />
     );

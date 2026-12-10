@@ -221,6 +221,8 @@ export type FirstAccessStartResult = {
    * regole predefinite, passo rimandabile). `due: false` = non va chiesto.
    */
   availability?: PreLoginAvailability & { due?: boolean };
+  /** Flusso unico (10/12): modulo Gestionale acceso → dopo l'ingresso si continua con i documenti. */
+  gestionale?: boolean;
 };
 
 export type FirstAccessCompleteInput = {
@@ -1132,6 +1134,11 @@ export type SignupSchool = {
    * (assente sui server vecchi: fasce e regole predefinite, passo rimandabile).
    */
   availability?: PreLoginAvailability;
+  /**
+   * Flusso unico (10/12): modulo Gestionale acceso → la registrazione continua
+   * con i passi del fascicolo. Assente sui server precedenti = spento.
+   */
+  gestionale?: boolean;
 };
 
 /** REG-819 — disponibilità senza sessione (`student-register/check`, `first-access/start`). */

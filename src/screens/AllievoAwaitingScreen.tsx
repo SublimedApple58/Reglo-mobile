@@ -11,6 +11,7 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './onboarding/OnboardingExit';
 import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { useContinueDossier } from '../fascicolo/useContinueDossier';
 import { DOSSIER_FADE, DossierHomeCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
@@ -38,6 +39,8 @@ export const AllievoAwaitingScreen: React.FC = () => {
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
   const school = companies.find((c) => c.id === activeCompanyId)?.name;
   const router = useRouter();
+  // Flusso unico: «Continua» rientra nel percorso della registrazione, dal primo passo che manca.
+  const continueDossier = useContinueDossier();
   // REG-862: con il modulo «Gestionale» acceso, il fascicolo da completare è la
   // cosa da fare mentre si aspetta il via (anteprima m01). Spento: com'era.
   const dossierQuery = useMyDossier();
@@ -63,7 +66,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
               <DossierHomeCard
                 done={dossier.done}
                 total={dossier.total}
-                onContinue={() => router.push('/(tabs)/home/fascicolo')}
+                onContinue={continueDossier}
               />
               <View style={s.schoolRow}>
                 <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />

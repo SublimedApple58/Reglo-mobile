@@ -33,6 +33,7 @@ import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
+import { useContinueDossier } from '../fascicolo/useContinueDossier';
 import { DossierHomeCard } from '../components/fascicolo/DossierParts';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
@@ -1037,6 +1038,8 @@ export const AllievoHomeScreen = () => {
   const dossierQuery = useMyDossier();
   // m13: se l'ultima voce si chiude tornando qui, il momento finale.
   useDoneMoment(dossierQuery.data);
+  // Flusso unico: «Continua» rientra nel percorso della registrazione, dal primo passo che manca.
+  const continueDossier = useContinueDossier();
   const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const dataReady =
     studentsLoaded &&
@@ -1921,7 +1924,7 @@ export const AllievoHomeScreen = () => {
         <DossierHomeCard
           done={dossier.done}
           total={dossier.total}
-          onContinue={() => router.push('/(tabs)/home/fascicolo')}
+          onContinue={continueDossier}
         />
       </View>
     );

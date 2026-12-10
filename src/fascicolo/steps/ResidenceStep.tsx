@@ -21,6 +21,7 @@ import {
   type ResidenceDraft,
   type ResidenceMunicipality,
 } from '../residence';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { StepField, SuggestionRow } from './StepParts';
 
@@ -46,6 +47,7 @@ export function ResidenceStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
 
   const personal = useQuery({
     queryKey: ['personal-data', activeCompanyId],
@@ -133,7 +135,7 @@ export function ResidenceStep() {
       const view = await regloApi.updateMyPersonalData(residencePatch(draft));
       queryClient.setQueryData(['personal-data', activeCompanyId], view);
       await queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
-      router.back();
+      exit.done();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -141,15 +143,15 @@ export function ResidenceStep() {
     }
   };
 
-  const leave = () => {
+  const leave = (go: () => void) => {
     if (dirty && !saving) {
       Alert.alert('Vuoi uscire senza salvare?', undefined, [
         { text: 'Annulla', style: 'cancel' },
-        { text: 'Esci', style: 'destructive', onPress: () => router.back() },
+        { text: 'Esci', style: 'destructive', onPress: go },
       ]);
       return;
     }
-    router.back();
+    go();
   };
 
   const comuneSuggestions = searchingComune ? comuni.data ?? [] : [];
@@ -159,8 +161,8 @@ export function ResidenceStep() {
       stepKey="residence"
       direction={direction}
       progress={PROGRESS}
-      onBack={leave}
-      onClose={leave}
+      onBack={exit.leave ? () => leave(exit.leave!) : undefined}
+      onClose={exit.inFlow ? exit.close : () => leave(exit.close)}
       cta={{ title: 'Continua', onPress: save, loading: saving, disabled: problems.length > 0, testID: 'residence-cta' }}
     >
       <DossierStep

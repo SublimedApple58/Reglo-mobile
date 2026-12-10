@@ -17,6 +17,8 @@ import {
   type FlowStepModel,
 } from '../../flow';
 import type { StoredFlow } from '../../flow/draft';
+import { enrollmentPlan } from '../../fascicolo/enrollment';
+import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { regloApi } from '../../services/regloApi';
 import type { CompleteOnboardingInput, StudentAvailabilityBand, StudentRangeRules } from '../../types/regloApi';
@@ -204,12 +206,21 @@ export function SessionFlow() {
         await regloApi.snoozeMyAvailability();
       }
       const result = Object.keys(input).length ? await regloApi.completeOnboarding(input) : null;
+      // Flusso unico (10/12): al primo ingresso (c'era il passo del nome), se
+      // l'autoscuola ha il modulo Gestionale e il fascicolo ha passi da fare,
+      // si continua con i documenti invece di andare alla home.
+      if (due.has('name') && user?.id) {
+        const dossier = await regloApi.getMyDossier().catch(() => null);
+        if (dossier?.enabled && enrollmentPlan(dossier.items).steps.length > 0) {
+          await enrollmentStore.start({ userId: user.id, offset: steps.length, fresh: true });
+        }
+      }
       if (input.availability) queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailability(activeCompanyId) });
       // Si rilegge `/me`: nome e cellulare nuovi in sessione e gli step rimasti;
       // se non risponde bastano quelli del salvataggio.
       return () => refreshMe().catch(() => setOnboarding(result?.onboarding ?? null));
     },
-    [activeCompanyId, queryClient, refreshMe, setOnboarding, steps],
+    [activeCompanyId, queryClient, refreshMe, setOnboarding, steps, user?.id],
   );
 
   const close = useRef<(() => Promise<void>) | null>(null);

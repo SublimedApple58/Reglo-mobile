@@ -6,6 +6,7 @@ import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
 import { FlowStep, buildSteps, clearFlowDraft, remainingLabel, remainingSteps, resumePlan, useFlowFocus } from '../../flow';
+import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { regloApi } from '../../services/regloApi';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -107,7 +108,7 @@ export function FirstAccessPhoneStep() {
 export function FirstAccessConfirmStep() {
   const router = useRouter();
   const { applyAuthPayload } = useSession();
-  const { draft, edit, goTo, has, runMoment, clearMoment } = useFirstAccessFlow();
+  const { draft, edit, goTo, has, runMoment, clearMoment, steps } = useFirstAccessFlow();
   const { start, setStart, setNotice } = useFirstAccess();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,16 +149,21 @@ export function FirstAccessConfirmStep() {
     await clearFlowDraft(FIRST_ACCESS_DRAFT_KEY);
     // Il momento caldo, poi la sessione si apre e
     // l'AuthGate porta alla home (il momento resta a schermo fino ad allora).
+    // Flusso unico (10/12): col modulo Gestionale acceso si continua con i
+    // documenti (`app/iscrizione`), come dopo la registrazione.
+    const continues = start.gestionale === true;
+    if (continues) await enrollmentStore.start({ userId: payload.user.id, offset: steps.length, fresh: true });
     await runMoment({
       title: `Eccoti, ${draft.firstName.trim()}`,
-      subtitle: start.companyName ? `${start.companyName} ti aspetta.` : 'Si parte.',
+      subtitle: continues ? undefined : start.companyName ? `${start.companyName} ti aspetta.` : 'Si parte.',
       advance: false,
       hold: true,
-      minMs: 1400,
+      minMs: continues ? 700 : 1400,
     });
     try {
       await applyAuthPayload(payload);
     } catch {
+      void enrollmentStore.stop();
       // L'account è attivo ma la sessione non si è aperta: si entra da «Accedi».
       clearMoment();
       router.replace('/(auth)/login');

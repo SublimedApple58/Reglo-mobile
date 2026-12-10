@@ -18,6 +18,15 @@ import { doneMomentLine, firstWord, shouldShowDoneMoment, studentOpenCount } fro
  */
 const lastOpen = new Map<string, number>();
 
+/**
+ * Flusso unico (10/12): il percorso della registrazione ha il suo finale. Quando
+ * ne esce dice alla home a che punto è il fascicolo, così il momento non si
+ * ripete (né scatta per quello che è stato fatto lì dentro).
+ */
+export const noteDossierOpenCount = (companyId: string, open: number) => {
+  lastOpen.set(companyId, open);
+};
+
 export function useDoneMoment(data: StudentDossierPayload | undefined) {
   const router = useRouter();
   const queryClient = useQueryClient();

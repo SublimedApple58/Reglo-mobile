@@ -28,6 +28,7 @@ import {
   stageExiting,
 } from "../../flow/motion";
 import { CLAY } from "../../theme/clay";
+import { useDossierFlow } from "../dossierFlow";
 
 /**
  * I passi del fascicolo (REG-853…860), riprodotti 1:1 dalle anteprime REG-844
@@ -51,7 +52,9 @@ export type StepCta = {
 };
 
 export function useStepDirection() {
-  return useSharedValue(1);
+  // Nel percorso unico il passo può arrivare anche da «indietro».
+  const flow = useDossierFlow();
+  return useSharedValue<number>(flow?.enterDirection ?? 1);
 }
 
 export function DossierStepShell({
@@ -77,11 +80,21 @@ export function DossierStepShell({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  // Flusso unico: in fila con gli altri passi la linea è quella comune e
+  // riparte dal valore del passo prima (il guscio si rimonta, la linea no).
+  const flow = useDossierFlow();
+  const line = flow ? flow.progress : progress;
 
-  const fill = useSharedValue(progress);
+  const fill = useSharedValue(flow ? flow.fromProgress : line);
   useEffect(() => {
-    fill.value = withTiming(progress, flowTiming(FLOW.barMs));
-  }, [fill, progress]);
+    fill.value = withTiming(line, flowTiming(FLOW.barMs));
+  }, [fill, line]);
+  // Uscita verso il passo dopo: il contenuto scorre via come fra due schermate dello stesso passo.
+  const leaving = flow?.leaving;
+  const leaveStyle = useAnimatedStyle(() => {
+    const t = leaving ? leaving.value : 0;
+    return { opacity: 1 - t, transform: [{ translateX: -FLOW.shift * t * (flow ? flow.leaveDirection.value : 1) }] };
+  });
   const fillStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: fill.value }],
   }));
@@ -154,7 +167,7 @@ export function DossierStepShell({
         </View>
       </View>
 
-      <View style={s.stage}>
+      <Animated.View style={[s.stage, leaveStyle]}>
         <Animated.View
           key={stepKey}
           entering={stageEntering(direction)}
@@ -163,7 +176,7 @@ export function DossierStepShell({
         >
           {children}
         </Animated.View>
-      </View>
+      </Animated.View>
 
       {Platform.OS === "ios" ? <Animated.View style={keyboardSpace} /> : null}
 

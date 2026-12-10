@@ -3,6 +3,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, InteractionManager, Platform } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
+import { useEnrollment } from '../src/fascicolo/enrollmentStore';
+import { loadFlowDraft } from '../src/flow/draft';
+import { SIGNUP_DRAFT_KEY, type StoredSignup } from '../src/screens/signup/SignupContext';
 import { StyleSheet } from 'react-native';
 import { QueryClient, defaultShouldDehydrateQuery, focusManager, onlineManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -26,7 +29,7 @@ import { BookingSuccessHost } from '../src/components/BookingSuccessOverlay';
 import { NoticeHost } from '../src/feedback/notice';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useAutoscuolaSettings } from '../src/hooks/queries/useAutoscuolaSettings';
-import { homeRouteFor, isInstructor } from '../src/utils/roles';
+import { homeRouteFor, isInstructor, isStudent as isStudentRole } from '../src/utils/roles';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,8 +89,17 @@ onlineManager.setEventListener((setOnline) => {
   });
 });
 
+/** Flusso unico: il rientro nella registrazione lasciata a metà si controlla una volta sola, all'apertura dell'app. */
+let signupResumeChecked = false;
+
 const AuthGate = () => {
-  const { status, autoscuolaRole, signOut, refreshMe, maintenance, onboarding } = useSession();
+  const { status, autoscuolaRole, signOut, refreshMe, maintenance, onboarding, user } = useSession();
+  // Flusso unico (10/12): allievo con l'iscrizione in corso (modulo Gestionale)
+  // → resta nel secondo tempo della registrazione finché non finisce o sceglie
+  // «Continua dopo». Il segno vale solo per l'utente che l'ha acceso.
+  const enrollment = useEnrollment();
+  const student = isStudentRole(autoscuolaRole);
+  const enrolling = student && enrollment.marker !== null && enrollment.marker.userId === user?.id;
   // REG-802: allievo con step da completare (primo accesso normale, cellulare, disponibilità).
   const needsOnboarding = Boolean(onboarding?.steps.length);
   const segments = useSegments();
@@ -159,10 +171,34 @@ const AuthGate = () => {
       if (!inOnboarding) router.replace('/onboarding');
       return;
     }
-    if (inOnboarding || (!inTabs && !inRoad)) {
+    // Il segno «iscrizione in corso» si legge dal telefono: un attimo, prima di scegliere.
+    if (student && !enrollment.ready) return;
+    const inEnrollment = root === 'iscrizione';
+    if (enrolling) {
+      if (!inEnrollment) router.replace('/iscrizione');
+      return;
+    }
+    if (inOnboarding || inEnrollment || (!inTabs && !inRoad)) {
       router.replace(homeRouteFor(autoscuolaRole));
     }
-  }, [status, autoscuolaRole, router, segments, signOut, refreshMe, needsOnboarding]);
+  }, [status, autoscuolaRole, router, segments, signOut, refreshMe, needsOnboarding, student, enrolling, enrollment.ready]);
+
+  // Flusso unico (10/12): registrazione lasciata a metà in un'autoscuola col
+  // modulo Gestionale → all'apertura l'app riparte da lì (il percorso si apre
+  // con «Rieccoti» sul passo dov'era). Solo al primo avvio, non dopo un'uscita
+  // dall'account; a modulo spento resta tutto com'era (REG-961).
+  useEffect(() => {
+    if (status === 'loading' || signupResumeChecked) return;
+    signupResumeChecked = true;
+    if (status !== 'unauthenticated') return;
+    loadFlowDraft<StoredSignup>(SIGNUP_DRAFT_KEY)
+      .then((stored) => {
+        if (stored?.data.school?.gestionale !== true) return;
+        // Dopo che l'AuthGate ha portato alla schermata d'ingresso.
+        setTimeout(() => router.push('/(auth)/signup'), 350);
+      })
+      .catch(() => undefined);
+  }, [status, router]);
 
   // REG-451: link di associazione istruttore arrivato mentre l'app si apriva
   // (o prima del login) → apri il flusso ora che la sessione è pronta.
@@ -179,7 +215,7 @@ const AuthGate = () => {
   }, [autoscuolaRole, router, status, linkTick]);
 
   useEffect(() => {
-    if (status !== 'ready' || !autoscuolaRole || needsOnboarding) return;
+    if (status !== 'ready' || !autoscuolaRole || needsOnboarding || enrolling) return;
     const [root, leaf] = segments as unknown as string[];
     peekLaunchPushIntent()
       .then((intent) => {
@@ -190,7 +226,7 @@ const AuthGate = () => {
         }
       })
       .catch(() => undefined);
-  }, [autoscuolaRole, router, segments, status, needsOnboarding]);
+  }, [autoscuolaRole, router, segments, status, needsOnboarding, enrolling]);
 
   // Giro Road (Tiziano 28/10): l'istruttore vede la tab bar già giusta. Al
   // primo avvio senza impostazioni in cache il velo di caricamento resta finché

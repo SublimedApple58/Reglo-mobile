@@ -154,7 +154,10 @@ export function FlowShell({
   momentArt = MOMENT_ART,
   keepMounted = NO_KEYS,
   bleed = NO_KEYS,
+  onClose,
 }: {
+  /** X in alto a destra su tutti i passi (flusso unico: «Continua dopo» / «Annulla la registrazione»). */
+  onClose?: () => void;
   /** La schermata di un passo (un `<FlowStep>`). */
   render: (step: FlowStepModel) => React.ReactNode;
   momentArt?: ImageSourcePropType;
@@ -263,7 +266,7 @@ export function FlowShell({
   // Percorso di un passo solo, senza «indietro» e senza X: in alto non c'è
   // niente da mostrare, quindi niente fascia vuota (il contenuto sale e, se
   // scorre, non viene tagliato a metà del bianco).
-  const bare = progress === null && !canGoBack && !chrome?.onClose;
+  const bare = progress === null && !canGoBack && !chrome?.onClose && !onClose;
   const topH = bare ? 0 : BAR_H;
   // Con «indietro» o la X ma senza linea di avanzamento: appena il contenuto
   // scorre compare una linea sottile al posto di quella di avanzamento, così
@@ -303,12 +306,12 @@ export function FlowShell({
                 testID="flow-back"
               />
             </Animated.View>
-            {chrome?.onClose ? (
+            {chrome?.onClose || onClose ? (
               <Animated.View style={chromeStyle} pointerEvents={inMoment ? 'none' : 'auto'}>
                 <ClayIconButton
                   icon="close"
                   accessibilityLabel="Chiudi"
-                  onPress={() => getChrome()?.onClose?.()}
+                  onPress={() => (getChrome()?.onClose ?? onClose)?.()}
                   testID="flow-close"
                 />
               </Animated.View>

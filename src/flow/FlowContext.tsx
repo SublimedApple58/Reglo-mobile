@@ -107,9 +107,16 @@ export function FlowProvider<D>({
   intro,
   onExit,
   onFinish,
+  tailSteps = 0,
   children,
 }: {
   steps: readonly FlowStep[];
+  /**
+   * Flusso unico (10/12): passi che aspettano DOPO questo percorso, nello
+   * stesso flusso (i documenti del fascicolo, col modulo Gestionale). La linea
+   * li conta: all'ultimo passo di qui non è piena.
+   */
+  tailSteps?: number;
   initialDraft: D;
   /** Rientro: il passo da cui riprendere (`resumeIndex`). */
   initialIndex?: number;
@@ -337,7 +344,7 @@ export function FlowProvider<D>({
       step: steps[index],
       isFirst: index === 0,
       isLast: index === last,
-      progress: progressOf(steps, index),
+      progress: tailSteps > 0 ? (index + 1) / (steps.length + tailSteps) : progressOf(steps, index),
       direction,
       draft,
       update,
@@ -363,7 +370,7 @@ export function FlowProvider<D>({
       keyboardHolder,
     }),
     // `chromeVersion` porta con sé il contenuto di `chromeRef`.
-    [steps, index, last, direction, draft, update, getDraft, next, back, goTo, resumeTo, finishing, finishError, clearFinishError, edit, has, onExit, moment, runMoment, skipMoment, clearMoment, chromeVersion, registerChrome, getChrome],
+    [steps, index, last, tailSteps, direction, draft, update, getDraft, next, back, goTo, resumeTo, finishing, finishError, clearFinishError, edit, has, onExit, moment, runMoment, skipMoment, clearMoment, chromeVersion, registerChrome, getChrome],
   );
 
   return <FlowContext.Provider value={value as FlowContextValue<unknown>}>{children}</FlowContext.Provider>;

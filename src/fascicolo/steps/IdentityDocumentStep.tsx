@@ -32,6 +32,7 @@ import {
   type Side,
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { DocSlot, RowValue, StepRow } from './StepParts';
 
@@ -66,6 +67,7 @@ export function IdentityDocumentStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
   const scanner = useDocumentReading();
 
   const documents = useQuery({
@@ -148,7 +150,7 @@ export function IdentityDocumentStep() {
         queryClient.invalidateQueries({ queryKey: ['student-documents', activeCompanyId] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) }),
       ]);
-      router.back();
+      exit.done();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -156,15 +158,15 @@ export function IdentityDocumentStep() {
     }
   };
 
-  const leave = () => {
+  const leave = (go: () => void) => {
     if (dirty && !saving) {
       Alert.alert('Vuoi uscire senza salvare?', undefined, [
         { text: 'Annulla', style: 'cancel' },
-        { text: 'Esci', style: 'destructive', onPress: () => router.back() },
+        { text: 'Esci', style: 'destructive', onPress: go },
       ]);
       return;
     }
-    router.back();
+    go();
   };
 
   const side = nextSide(draft);
@@ -184,8 +186,8 @@ export function IdentityDocumentStep() {
       stepKey="identity"
       direction={direction}
       progress={PROGRESS}
-      onBack={leave}
-      onClose={leave}
+      onBack={exit.leave ? () => leave(exit.leave!) : undefined}
+      onClose={exit.inFlow ? exit.close : () => leave(exit.close)}
       cta={{
         title: identityCta(draft),
         onPress: () => (side ? photograph(side) : save()),

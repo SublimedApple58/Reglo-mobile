@@ -11,6 +11,7 @@ import { StudentAvailabilityPicker } from '../../components/studentAvailability/
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
 import { FlowStep, clearFlowDraft, useFlowFocus } from '../../flow';
+import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
@@ -593,7 +594,7 @@ export function SignupAvailabilityStep({
 export function SignupConfirmStep() {
   const router = useRouter();
   const { applyAuthPayload } = useSession();
-  const { draft, edit, goTo, has, runMoment, clearMoment } = useSignup();
+  const { draft, edit, goTo, has, runMoment, clearMoment, steps } = useSignup();
   const { school } = useSignupSchool();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -632,16 +633,22 @@ export function SignupConfirmStep() {
     await clearFlowDraft(SIGNUP_DRAFT_KEY);
     // Il momento caldo, poi la sessione si apre e l'AuthGate
     // porta alla home (il momento resta a schermo fino ad allora).
+    // Flusso unico (10/12): col modulo Gestionale acceso non si va alla home ma
+    // ai documenti (`app/iscrizione`), che si aprono col benvenuto. Il segno
+    // resta sul telefono: chi chiude l'app riparte da lì.
+    const continues = school?.gestionale === true;
+    if (continues) await enrollmentStore.start({ userId: payload.user.id, offset: steps.length, fresh: true });
     await runMoment({
       title: `Eccoti, ${draft.firstName.trim()}`,
-      subtitle: school?.company.name ? `${school.company.name} ti aspetta.` : 'Si parte.',
+      subtitle: continues ? undefined : school?.company.name ? `${school.company.name} ti aspetta.` : 'Si parte.',
       advance: false,
       hold: true,
-      minMs: 1400,
+      minMs: continues ? 700 : 1400,
     });
     try {
       await applyAuthPayload(payload);
     } catch {
+      void enrollmentStore.stop();
       // L'account esiste ma la sessione non si è aperta: si entra da «Accedi».
       clearMoment();
       router.replace('/(auth)/login');

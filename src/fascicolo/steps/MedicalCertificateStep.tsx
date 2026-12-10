@@ -27,6 +27,7 @@ import {
   type MedicalDraft,
 } from '../medicalCertificate';
 import { uploadDocumentImage } from '../uploadDocumentImage';
+import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { CaptureFrame, RowValue, StepField, StepRow } from './StepParts';
 
@@ -62,6 +63,7 @@ export function MedicalCertificateStep() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
+  const exit = useDossierExit();
 
   const certificate = useQuery({
     queryKey: ['medical-certificate', activeCompanyId],
@@ -150,7 +152,7 @@ export function MedicalCertificateStep() {
         queryClient.invalidateQueries({ queryKey: ['student-documents', activeCompanyId] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) }),
       ]);
-      router.back();
+      exit.done();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -158,15 +160,15 @@ export function MedicalCertificateStep() {
     }
   };
 
-  const leave = () => {
+  const leave = (go: () => void) => {
     if (dirty && !saving) {
       Alert.alert('Vuoi uscire senza salvare?', undefined, [
         { text: 'Annulla', style: 'cancel' },
-        { text: 'Esci', style: 'destructive', onPress: () => router.back() },
+        { text: 'Esci', style: 'destructive', onPress: go },
       ]);
       return;
     }
-    router.back();
+    go();
   };
 
   const onDate = (event: DateTimePickerEvent, date?: Date) => {
@@ -184,10 +186,10 @@ export function MedicalCertificateStep() {
         stepKey="medical-photo"
         direction={direction}
         progress={PROGRESS}
-        onBack={() => router.back()}
-        onClose={() => router.back()}
+        onBack={exit.leave}
+        onClose={exit.close}
         cta={{ title: 'Fotografa la ricevuta', onPress: photograph, testID: 'medical-cta' }}
-        secondary={{ title: 'Più tardi', onPress: () => router.back(), testID: 'medical-later' }}
+        secondary={{ title: 'Più tardi', onPress: exit.later, testID: 'medical-later' }}
       >
         <DossierStep
           hero={<Icon3D source={VITA_ART.certificato} size={64} />}
@@ -208,8 +210,8 @@ export function MedicalCertificateStep() {
       stepKey="medical-details"
       direction={direction}
       progress={PROGRESS}
-      onBack={leave}
-      onClose={leave}
+      onBack={exit.leave ? () => leave(exit.leave!) : undefined}
+      onClose={exit.inFlow ? exit.close : () => leave(exit.close)}
       cta={{
         title: 'Salva',
         onPress: save,

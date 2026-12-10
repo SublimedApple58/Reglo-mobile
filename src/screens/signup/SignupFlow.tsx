@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import {
   FlowPersist,
   FlowProvider,
@@ -15,7 +15,8 @@ import {
   type FlowStepKey,
   type FlowStepModel,
 } from '../../flow';
-import type { StoredFlow } from '../../flow/draft';
+import { clearFlowDraft, type StoredFlow } from '../../flow/draft';
+import { dossierStepCount, isMinor } from '../../fascicolo/enrollment';
 import type { LicenseCategory, SignupSchool } from '../../types/regloApi';
 import {
   EMPTY_SIGNUP,
@@ -54,9 +55,21 @@ function SignupAvailability() {
  * REG-837 — la patente scelta decide se le disponibilità si chiedono: la bozza
  * vive dentro il percorso, i passi fuori. Questo la riporta su.
  */
-function SignupLicenseWatch({ onChange }: { onChange: (license: LicenseCategory | null) => void }) {
+function SignupLicenseWatch({
+  onChange,
+  onBirth,
+}: {
+  onChange: (license: LicenseCategory | null) => void;
+  /** Flusso unico: l'età decide se fra i documenti c'è il passo del genitore (linea comune). */
+  onBirth: (birthDate: string | null) => void;
+}) {
   const { draft, step } = useFlow<SignupDraft>();
   const license = draft.licenseCategory;
+  const birthDate = draft.birthDate;
+  const pickingBirth = step?.key === 'birth';
+  useEffect(() => {
+    if (!pickingBirth) onBirth(birthDate);
+  }, [pickingBirth, birthDate, onBirth]);
   // Sul passo «patente» la scelta può ancora cambiare: i passi si rifanno
   // quando lo si lascia, così la linea non balla a ogni tocco.
   const choosing = step?.key === 'license';
@@ -104,6 +117,7 @@ export function SignupFlow() {
   const router = useRouter();
   const [school, setSchool] = useState<SignupSchool | null>(null);
   const [license, setLicense] = useState<LicenseCategory | null>(null);
+  const [birthDate, setBirthDate] = useState<string | null>(null);
 
   // Bozza salvata sul telefono (uscita a metà): si legge prima di montare il
   // percorso. L'autoscuola del codice torna con lei, perché decide i passi.
@@ -114,6 +128,7 @@ export function SignupFlow() {
       if (!alive) return;
       if (value?.data.school) setSchool(value.data.school);
       if (value?.data.draft?.licenseCategory) setLicense(value.data.draft.licenseCategory);
+      if (value?.data.draft?.birthDate) setBirthDate(value.data.draft.birthDate);
       setStored(value);
     });
     return () => {
@@ -147,6 +162,25 @@ export function SignupFlow() {
   const schoolValue = useMemo(() => ({ school, setSchool, arriving }), [school, arriving]);
   const exit = useCallback(() => router.back(), [router]);
 
+  // Flusso unico (10/12): col modulo Gestionale acceso dopo «Tutto giusto?» si
+  // continua con i documenti (`app/iscrizione`). La linea li conta già da qui,
+  // e c'è la X per fermarsi. A modulo spento niente di tutto questo (REG-961).
+  const gestionale = school?.gestionale === true;
+  const tail = gestionale ? dossierStepCount(isMinor(birthDate)) : 0;
+  const pause = useCallback(() => {
+    Alert.alert('Vuoi fermarti qui?', 'Quello che hai scritto resta su questo telefono: riparti da qui quando vuoi.', [
+      { text: 'Resta', style: 'cancel' },
+      { text: 'Continua dopo', onPress: () => router.back() },
+      {
+        text: 'Annulla la registrazione',
+        style: 'destructive',
+        onPress: () => {
+          void clearFlowDraft(SIGNUP_DRAFT_KEY).then(() => router.back());
+        },
+      },
+    ]);
+  }, [router]);
+
   // Il rientro si decide una volta, all'apertura (i passi sono già quelli dell'autoscuola ritrovata).
   const opening = useRef<{ draft: SignupDraft; index: number; then: number | null; intro?: { title: string; subtitle: string } } | null>(null);
   if (stored === undefined) return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
@@ -164,7 +198,7 @@ export function SignupFlow() {
         plan.index > steps.findIndex((st) => st.key === 'name') && name
           ? {
               title: `Rieccoti, ${name}`,
-              subtitle: remainingLabel(remainingSteps(steps, plan.then ?? plan.index) + (plan.then !== null ? 1 : 0)),
+              subtitle: remainingLabel(remainingSteps(steps, plan.then ?? plan.index) + (plan.then !== null ? 1 : 0) + tail),
             }
           : undefined,
     };
@@ -180,14 +214,15 @@ export function SignupFlow() {
         initialThen={open.then}
         intro={open.intro}
         onExit={exit}
+        tailSteps={tail}
       >
         <FlowPersist<SignupDraft, StoredSignup>
           storageKey={SIGNUP_DRAFT_KEY}
           pick={({ password: _password, ...draft }) => ({ draft, school })}
           extra={school}
         />
-        <SignupLicenseWatch onChange={setLicense} />
-        <FlowShell render={renderStep} keepMounted={KEEP} bleed={BLEED} />
+        <SignupLicenseWatch onChange={setLicense} onBirth={setBirthDate} />
+        <FlowShell render={renderStep} keepMounted={KEEP} bleed={BLEED} onClose={gestionale ? pause : undefined} />
       </FlowProvider>
     </SignupSchoolContext.Provider>
   );
