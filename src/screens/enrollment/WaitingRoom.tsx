@@ -11,7 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Icon3D } from '../../components/clay';
-import { BELL_ART, DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
+import { DossierFixCard, FIX_ART } from '../../components/fascicolo/DossierHomeEntry';
 import { DossierHomeCard, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import { studentProgress } from '../../fascicolo/doneMoment';
 import type { WaitingStage } from '../../fascicolo/enrollment';
@@ -170,7 +170,7 @@ export function WaitingRoom({
       : stage === 'complete'
         ? null
         : 'La tua parte è fatta. Ti avvisiamo con una notifica.';
-  const art = stage === 'fix' ? BELL_ART : stage === 'complete' ? VITA_ART.cartellina : VITA_ART.orologio;
+  const art = stage === 'fix' ? FIX_ART : stage === 'complete' ? VITA_ART.cartellina : VITA_ART.orologio;
 
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
   const progress = studentProgress(items);

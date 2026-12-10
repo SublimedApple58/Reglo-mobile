@@ -11,7 +11,7 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './onboarding/OnboardingExit';
 import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
-import { BELL_ART, DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
+import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { DOSSIER_FADE, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 
@@ -85,8 +85,8 @@ export const AllievoAwaitingScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={fadeIn}>
-          {/* Una sola illustrazione: la campanella quando c'è da rifare, se no la sede. */}
-          <Icon3D source={fixes.length > 0 ? BELL_ART : VITA_ART.edificio} size={64} style={s.hero} />
+          {/* Una sola illustrazione: l'avvertenza quando c'è da rifare, se no la sede. */}
+          <Icon3D source={fixes.length > 0 ? FIX_ART : VITA_ART.edificio} size={64} style={s.hero} />
           <Text style={s.title}>{header.title}</Text>
           <Text style={s.subtitle}>{header.line}</Text>
 

@@ -11,12 +11,13 @@ import { queryKeys } from '../../hooks/queries/queryKeys';
 import { notificationEvents } from '../../services/notificationEvents';
 import { subscribePushIntent } from '../../services/pushNotifications';
 import { CLAY } from '../../theme/clay';
+import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
 import { DossierHomeCard } from './DossierParts';
 
-/** La campanella oro della web app: l'autoscuola ti ha scritto. */
-export const BELL_ART = require('../../../assets/web/menu/bell-gold.png');
+/** «Da sistemare»: l'avvertenza, non la campanella (la campanella vuol dire notifica). */
+export const FIX_ART = VITA_ART.avvertenza;
 
 /**
  * La card del fascicolo in home (flusso unico, 10/12/2026). Di solito è «Il
@@ -55,7 +56,7 @@ export const DossierFixCard = memo(function DossierFixCard({
     <ClaySurface testID="home-dossier-fix">
       {bare ? null : (
         <View style={s.head}>
-          <Icon3D source={BELL_ART} size={56} />
+          <Icon3D source={FIX_ART} size={56} />
           <View style={s.headText}>
             <Text style={s.title}>Da sistemare</Text>
             <Text style={s.line}>{one ? one.what : `${fixes.length} cose da rifare`}</Text>

@@ -21,6 +21,8 @@ export const VITA_ART = {
    * l'auto sta solo dove si parla di veicoli). Tolta dal PNG della web app
    * (1024 px), originale ritoccato in `plans/design-system/assets/`.
    */
+  /** «Da sistemare»: la segreteria ha rimandato indietro qualcosa (avvertenza, non la campanella delle notifiche). */
+  avvertenza: require('../../assets/vita/avvertenza.png') as ImageSourcePropType,
   edificio: require('../../assets/web/settings/sede-autoscuola.png') as ImageSourcePropType,
   /** Malattia: lo sfigmomanometro del web (impostazioni istruttori). */
   termometro: require('../../assets/web/settings/malattia-icon.png') as ImageSourcePropType,
