@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierFixes, extraRedos, fixCta, fixLine, fixNotice, fixNoteLine } from '../../src/fascicolo/redo';
+import { dossierFixes, extraRedos, fixCta, fixSentence } from '../../src/fascicolo/redo';
 
 const redo = (target: string, labels: string[], note: string | null = null, at = '2026-12-10T08:00:00.000Z', by: string | null = 'Anna') => ({
   target,
@@ -21,10 +21,8 @@ test('foto rimandata: il passo della foto, con motivi e nota', () => {
   assert.equal(fix.step, 'photo');
   assert.equal(fix.what, 'La foto');
   assert.equal(fix.reason, 'Il viso non si vede bene · Occhiali scuri o cappello');
-  assert.deepEqual(fixNotice(fix), {
-    title: 'Il viso non si vede bene · Occhiali scuri o cappello',
-    text: 'Senza occhiali da sole, grazie.',
-  });
+  // Una frase sola, di seguito: i motivi e poi la nota.
+  assert.equal(fixSentence(fix), 'Il viso non si vede bene. Occhiali scuri o cappello. Senza occhiali da sole, grazie.');
 });
 
 test('più voci rimandate: in fila nell\'ordine dei passi', () => {
@@ -39,13 +37,12 @@ test('più voci rimandate: in fila nell\'ordine dei passi', () => {
 test('solo la nota, senza motivi rapidi e senza nome', () => {
   const [fix] = dossierFixes([{ redo: [redo('health_card', [], 'Rifalla con più luce.', undefined, null)] }]);
   assert.equal(fix.step, 'tax');
-  assert.equal(fixLine(fix), 'Rifalla con più luce.');
-  assert.deepEqual(fixNotice(fix), { title: 'Rifalla con più luce.', text: null });
+  assert.equal(fixSentence(fix), 'Rifalla con più luce.');
 });
 
 test('senza nota: solo il motivo', () => {
   const [fix] = dossierFixes([{ redo: [redo('identity', ['È scaduto'])] }]);
-  assert.deepEqual(fixNotice(fix), { title: 'È scaduto', text: null });
+  assert.equal(fixSentence(fix), 'È scaduto.');
 });
 
 test('permesso di soggiorno rimandato: ha il suo passo, dopo il documento', () => {
@@ -70,7 +67,6 @@ test('documento in più dell\'autoscuola rimandato: il passo ha la sua chiave e 
 test('la CTA della card dice cosa si fa', () => {
   const photo = dossierFixes([{ redo: [redo('photo', ['Il viso non si vede bene'], 'Senza occhiali da sole, grazie.')] }]);
   assert.equal(fixCta(photo), 'Rifai la foto');
-  assert.equal(fixNoteLine(photo[0]), 'Senza occhiali da sole, grazie.');
   const two = dossierFixes([{ redo: [redo('photo', ['x']), redo('signature', ['y'])] }]);
   assert.equal(fixCta(two), 'Rifai la foto e la firma');
   assert.equal(fixCta(dossierFixes([{ redo: [redo('medical_certificate', ['x'])] }])), 'Sistema il certificato');
@@ -78,8 +74,8 @@ test('la CTA della card dice cosa si fa', () => {
     fixCta(dossierFixes([{ redo: [redo('photo', ['x']), redo('signature', ['y']), redo('identity', ['z'])] }])),
     'Sistema tutto',
   );
-  // Con la sola nota, la nota è già la riga del motivo: non si ripete.
-  assert.equal(fixNoteLine(dossierFixes([{ redo: [redo('photo', [], 'Rifalla.')] }])[0]), null);
+  // Né motivo né nota (non dovrebbe succedere): una frase lo dice lo stesso.
+  assert.equal(fixSentence(dossierFixes([{ redo: [redo('photo', [], null)] }])[0]), "L'autoscuola ti chiede di rifarla.");
 });
 
 test('REG-965: `extraDocuments` del fascicolo → solo quelli ancora da ricaricare, col nome dell\'autoscuola', () => {
@@ -91,6 +87,6 @@ test('REG-965: `extraDocuments` del fascicolo → solo quelli ancora da ricarica
   const [fix] = dossierFixes([], extra);
   assert.equal(fix.step, 'other:patente_b');
   assert.equal(fix.what, 'Patente B già posseduta');
-  assert.deepEqual(fixNotice(fix), { title: 'Non si legge', text: 'Rifalla con più luce' });
+  assert.equal(fixSentence(fix), 'Non si legge. Rifalla con più luce.');
   assert.deepEqual(extraRedos(undefined), []);
 });

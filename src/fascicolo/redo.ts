@@ -96,18 +96,22 @@ export function dossierFixes(
   return [...ENROLL_ORDER.filter((step) => byStep.has(step)).map((step) => byStep.get(step)!.fix), ...others];
 }
 
-/**
- * Il riquadro del motivo dentro il passo: cosa non va e, sotto, la nota della
- * segreteria così com'è. Niente «Anna, dall'autoscuola:» davanti (Tiziano,
- * 10/12: suona male): che lo chiede l'autoscuola lo dice già la schermata.
- */
-export function fixNotice(fix: DossierFix): { title: string; text: string | null } {
-  if (!fix.reason) return { title: fix.note ?? 'Da rifare', text: null };
-  return { title: fix.reason, text: fix.note };
-}
+const asSentence = (text: string) => {
+  const t = text.trim();
+  return /[.!?…]$/.test(t) ? t : `${t}.`;
+};
 
-/** La nota della segreteria sotto il motivo, nella card. Se c'è solo la nota è già la riga del motivo: non si ripete. */
-export const fixNoteLine = (fix: DossierFix) => (fix.note && fix.reason ? fix.note : null);
+/**
+ * La frase della segreteria, una sola, in tipografia: i motivi e sotto la nota,
+ * scritti di seguito come li direbbe una persona («L'immagine è tagliata. Il
+ * retro è tagliato in basso.»). Niente riquadri, niente titolo e sottotitolo,
+ * niente «Anna, dall'autoscuola:» davanti (Tiziano, 10/12). Sta nella card
+ * «Da sistemare» e nel passo, sotto la foto da rifare.
+ */
+export function fixSentence(fix: DossierFix): string {
+  const parts = [...fix.reason.split(' · '), fix.note ?? ''].map((p) => p.trim()).filter(Boolean);
+  return parts.length ? parts.map(asSentence).join(' ') : "L'autoscuola ti chiede di rifarla.";
+}
 
 const CTA_VERB: Partial<Record<EnrollStepKey, string>> = { medical: 'Sistema' };
 const CTA_WHAT: Record<EnrollStepKey, string> = {
@@ -133,9 +137,6 @@ export function fixCta(fixes: readonly DossierFix[]): string {
   }
   return 'Sistema tutto';
 }
-
-/** La riga della card in home sotto il nome della cosa: il motivo, o la nota se c'è solo quella. */
-export const fixLine = (fix: DossierFix) => fix.reason || fix.note || "L'autoscuola ti chiede di rifarla.";
 
 /** La riga del piccolo momento finale. */
 export const fixedLine = (count: number) =>

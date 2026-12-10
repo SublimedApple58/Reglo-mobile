@@ -25,20 +25,9 @@ import {
   firstOpenField,
 } from '../fascicolo/links';
 import { CLAY } from '../theme/clay';
-import type { StudentDossierItem, StudentDossierItemKey, StudentDossierExtraDocument } from '../types/regloApi';
+import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloApi';
 
 const TITLE = 'Il tuo fascicolo';
-
-/** Il motivo di un documento in più rimandato. */
-const extraRedoLine = (d: StudentDossierExtraDocument) =>
-  d.redo ? d.redo.reasons.map((x) => x.label).join(' · ') || d.redo.note || null : null;
-
-/** Il motivo di una voce rimandata, per esteso: i motivi rapidi, o la nota se c'è solo quella. */
-const redoLine = (item: StudentDossierItem) =>
-  (item.redo ?? [])
-    .map((r) => r.reasons.map((x) => x.label).join(' · ') || r.note || '')
-    .filter(Boolean)
-    .join(' · ') || "L'autoscuola ti chiede di rifarla";
 
 /**
  * «Il tuo fascicolo» (REG-862, anteprime m02–m03): titolo grande che collassa
@@ -83,8 +72,8 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   };
 
   // «Da sistemare» (REG-865): le voci rimandate dalla segreteria stanno in cima,
-  // nella card protagonista, e nell'elenco si distinguono (parola e punto in ambra,
-  // motivo per esteso). Il tocco apre i passi da rifare, in fila.
+  // nella card protagonista (con la frase della segreteria); nell'elenco hanno «Da rifare»
+  // in nero. Il tocco apre i passi da rifare, in fila.
   const extraDocuments = dossier?.extraDocuments ?? [];
   const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)) : []), [dossier]);
   const fix = useFixDossier();
@@ -126,10 +115,10 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
         key={item.key}
         onLayout={onRowLayout(item.key)}
         title={redoRowTitle(item)}
-        detail={rejected(item) ? redoLine(item) : item.detail}
+        // Il motivo sta nella card «Da sistemare» in cima: nella riga non si ripete.
+        detail={rejected(item) ? null : item.detail}
         value={rejected(item) ? 'Da rifare' : item.value}
-        strong={item.state === 'todo'}
-        attention={rejected(item)}
+        strong={item.state === 'todo' || rejected(item)}
         done={item.state === 'done'}
         highlighted={focus === item.key}
         onPress={rejected(item) && fixes.length > 0 ? fix : dossierItemOpens(item) ? () => open(item) : undefined}
@@ -208,10 +197,8 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
                       <DossierRow
                         key={d.requirement}
                         title={d.label}
-                        detail={d.state === 'todo' ? extraRedoLine(d) : null}
                         value={d.state === 'todo' ? 'Da rifare' : 'In verifica'}
                         strong={d.state === 'todo'}
-                        attention={d.state === 'todo'}
                         onPress={d.state === 'todo' ? fix : undefined}
                         testID={`dossier-row-${d.requirement}`}
                       />

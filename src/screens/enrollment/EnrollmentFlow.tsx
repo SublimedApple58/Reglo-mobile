@@ -23,7 +23,7 @@ import {
 } from '../../fascicolo/enrollment';
 import { enrollmentStore, useEnrollment } from '../../fascicolo/enrollmentStore';
 import { PERMIT_KEY, isExtraStep } from '../../fascicolo/extraDocument';
-import { dossierFixes, extraRedos, fixNotice, fixedLine } from '../../fascicolo/redo';
+import { dossierFixes, extraRedos, fixSentence, fixedLine } from '../../fascicolo/redo';
 import { ContractStep } from '../../fascicolo/steps/ContractStep';
 import { ExtraDocumentStep } from '../../fascicolo/steps/ExtraDocumentStep';
 import { GuardianStep } from '../../fascicolo/steps/GuardianStep';
@@ -197,7 +197,7 @@ function StepsRunner({
   const step = plan.steps[index];
   const notice = useMemo(() => {
     const fix = dossierFixes(items, extraRedo).find((f) => f.step === step);
-    return fix ? fixNotice(fix) : null;
+    return fix ? fixSentence(fix) : null;
   }, [extraRedo, items, step]);
 
   const flow = useMemo<DossierFlowValue>(

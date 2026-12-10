@@ -33,7 +33,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayButton, ClayIconButton, ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
-import { car34Art } from '../road/markerArt';
+import { VITA_ART } from '../theme/vitaArt';
 import { CLAY } from '../theme/clay';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
@@ -63,8 +63,8 @@ import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
 const KEYBOARD_GAP = 12;
 /** Curva vicina a quella della tastiera di iOS: parte svelta, si posa senza rimbalzo. */
 const KEYBOARD_EASING = Easing.bezier(0.2, 0.8, 0.2, 1);
-/** Auto del momento di pausa: quella della home allievo. */
-const MOMENT_ART = car34Art('rosso');
+/** Il momento di pausa: la stella. L'auto 3D sta solo dove si parla di veicoli (Tiziano, 10/12). */
+const MOMENT_ART = VITA_ART.stella;
 /** Barra in alto più la linea di avanzamento. */
 const BAR_H = 58;
 /** Senza fascia in alto il contenuto parte poco sotto la safe area. */
@@ -159,7 +159,7 @@ export function FlowShell({
 }: {
   /**
    * Flusso unico: il momento («Rieccoti», «Eccoti») con una scena sua, più viva
-   * dell'auto da sola. Assente = il momento di sempre (REG-819).
+   * dell'icona da sola. Assente = il momento di sempre (REG-819).
    */
   momentStage?: (moment: FlowMoment) => React.ReactNode;
   /** X in alto a destra su tutti i passi (flusso unico: «Continua dopo» / «Annulla la registrazione»). */
@@ -356,7 +356,7 @@ export function FlowShell({
                   ) : (
                     <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
                       <Animated.View entering={momentArtEntering}>
-                        <Icon3D source={momentArt} size={104} width={128} />
+                        <Icon3D source={momentArt} size={104} />
                       </Animated.View>
                       <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
                         {moment.title}

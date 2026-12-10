@@ -29,7 +29,7 @@ import {
 } from '../medicalCertificate';
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
-import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 import { CaptureFrame, RowValue, StepField, StepRow } from './StepParts';
 
 /**
@@ -263,6 +263,7 @@ export function MedicalCertificateStep() {
             testID="medical-protocol"
           />
         </View>
+        <RedoReason />
         <ClaySegmented
           options={DOCTOR_TYPES.map((t) => ({ value: t.value, label: t.label }))}
           value={draft.doctorType}

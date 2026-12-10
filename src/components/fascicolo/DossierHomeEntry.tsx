@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ClayButton, ClaySurface, Icon3D } from '../clay';
 import { useSession } from '../../context/SessionContext';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
-import { dossierFixes, extraRedos, fixCta, fixLine, fixNoteLine, type DossierFix } from '../../fascicolo/redo';
+import { dossierFixes, extraRedos, fixCta, fixSentence, type DossierFix } from '../../fascicolo/redo';
 import { useContinueDossier } from '../../fascicolo/useContinueDossier';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { notificationEvents } from '../../services/notificationEvents';
@@ -12,10 +12,10 @@ import { subscribePushIntent } from '../../services/pushNotifications';
 import { CLAY } from '../../theme/clay';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
-import { ATTENTION, DossierHomeCard } from './DossierParts';
+import { DossierHomeCard } from './DossierParts';
 
 /** La campanella oro della web app: l'autoscuola ti ha scritto. */
-const BELL_ART = require('../../../assets/web/menu/bell-gold.png');
+export const BELL_ART = require('../../../assets/web/menu/bell-gold.png');
 
 /**
  * La card del fascicolo in home (flusso unico, 10/12/2026). Di solito è «Il
@@ -33,32 +33,48 @@ export function useFixDossier() {
   }, [user?.id]);
 }
 
-export const DossierFixCard = memo(function DossierFixCard({ fixes, onFix }: { fixes: DossierFix[]; onFix: () => void }) {
+/**
+ * La card «Da sistemare»: per ogni cosa rimandata il nome e la frase della
+ * segreteria, in tipografia, poi la CTA. Niente fili colorati, barrette o
+ * titoli doppi (Tiziano, 10/12). `bare` = sta in una schermata che dice già
+ * «Una cosa da sistemare» (l'attesa): niente testata, il nome della cosa è il
+ * titolo della card.
+ */
+export const DossierFixCard = memo(function DossierFixCard({
+  fixes,
+  onFix,
+  bare = false,
+}: {
+  fixes: DossierFix[];
+  onFix: () => void;
+  bare?: boolean;
+}) {
+  const one = fixes.length === 1 ? fixes[0] : null;
   return (
-    <ClaySurface style={s.card} testID="home-dossier-fix">
-      <View style={s.head}>
-        <Icon3D source={BELL_ART} size={56} />
-        <View style={s.headText}>
-          <Text style={s.title}>Da sistemare</Text>
-          <Text style={s.line}>
-            {fixes.length > 1 ? "L'autoscuola ti ha rimandato indietro alcune cose" : "L'autoscuola ti ha rimandato indietro una cosa"}
-          </Text>
+    <ClaySurface testID="home-dossier-fix">
+      {bare ? null : (
+        <View style={s.head}>
+          <Icon3D source={BELL_ART} size={56} />
+          <View style={s.headText}>
+            <Text style={s.title}>Da sistemare</Text>
+            <Text style={s.line}>{one ? one.what : `${fixes.length} cose da rifare`}</Text>
+          </View>
         </View>
-      </View>
-      <View style={s.list}>
-        {fixes.map((fix) => {
-          const note = fixNoteLine(fix);
-          return (
-            <View key={fix.step} style={s.row} testID={`home-dossier-fix-${fix.step}`}>
-              <View style={s.mark} />
-              <View style={s.rowText}>
-                <Text style={s.what}>{fix.what}</Text>
-                <Text style={s.why}>{fixLine(fix)}</Text>
-                {note ? <Text style={s.note}>{note}</Text> : null}
-              </View>
+      )}
+      <View style={[s.list, bare && s.listBare]}>
+        {one ? (
+          <View style={s.item} testID={`home-dossier-fix-${one.step}`}>
+            {bare ? <Text style={s.title}>{one.what}</Text> : null}
+            <Text style={s.why}>{fixSentence(one)}</Text>
+          </View>
+        ) : (
+          fixes.map((fix, i) => (
+            <View key={fix.step} style={[s.item, i > 0 && s.itemNext]} testID={`home-dossier-fix-${fix.step}`}>
+              <Text style={s.what}>{fix.what}</Text>
+              <Text style={s.why}>{fixSentence(fix)}</Text>
             </View>
-          );
-        })}
+          ))
+        )}
       </View>
       <ClayButton title={fixCta(fixes)} onPress={onFix} testID="home-dossier-fix-cta" />
     </ClaySurface>
@@ -129,16 +145,13 @@ export function DossierRedoPush() {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headText: { flex: 1, minWidth: 0 },
-  title: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, color: CLAY.ink },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.4, color: CLAY.ink },
   line: { fontSize: 15, lineHeight: 20, color: CLAY.ink3, marginTop: 3 },
-  // Il filo d'ambra dice «guarda qui» senza allarmare: niente fondi colorati.
-  card: { boxShadow: `0px 0px 0px 1.5px ${ATTENTION.ring}, 0px 10px 24px -14px rgba(17,17,17,0.28)` },
-  list: { marginTop: 18, marginBottom: 20, gap: 16 },
-  row: { flexDirection: 'row', gap: 12 },
-  // Una tacca d'ambra a sinistra di ogni cosa da rifare.
-  mark: { width: 3, borderRadius: 2, backgroundColor: ATTENTION.mark, alignSelf: 'stretch' },
-  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  list: { marginTop: 18, marginBottom: 20 },
+  listBare: { marginTop: 0 },
+  item: { gap: 4 },
+  // Più cose: un filo sottile fra l'una e l'altra.
+  itemNext: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.14)' },
   what: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  why: { fontSize: 16, lineHeight: 22, color: CLAY.ink },
-  note: { fontSize: 15, lineHeight: 21, color: CLAY.ink3 },
+  why: { fontSize: 16, lineHeight: 22, color: CLAY.ink2 },
 });

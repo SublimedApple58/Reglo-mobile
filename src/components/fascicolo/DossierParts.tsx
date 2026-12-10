@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useState } from 'react';
 import { ImageSourcePropType, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, Keyframe, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { ClayButton, ClaySurface, Icon3D, markClayRow } from '../clay';
 import type { ClayRowPosition } from '../clay';
@@ -11,8 +11,7 @@ import type { StudentDossierItemKey } from '../../types/regloApi';
 /**
  * Pezzi del fascicolo (REG-862), riprodotti 1:1 dalle anteprime approvate
  * REG-844 (`plans/gestionale/anteprime-approvate/reg-844/app.html`):
- * card della home (m01), card protagonista e righe della schermata (m02–m03),
- * momento finale (m13).
+ * card della home (m01), card protagonista e righe della schermata (m02–m03).
  */
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
@@ -56,6 +55,7 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   onContinue,
   waiting = null,
   line,
+  art = true,
 }: {
   done: number;
   total: number;
@@ -68,11 +68,13 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   waiting?: string | null;
   /** «In attesa di conferma»: la riga dice cosa resta da fare, per nome («Da fare: Certificato medico»). */
   line?: string;
+  /** `false` dove la cartellina è già l'illustrazione della schermata («In attesa di conferma»): non si ripete. */
+  art?: boolean;
 }) {
   return (
     <ClaySurface testID="home-dossier-card">
       <View style={s.head}>
-        <Icon3D source={VITA_ART.cartellina} size={64} />
+        {art ? <Icon3D source={VITA_ART.cartellina} size={64} /> : null}
         <View style={s.headText}>
           <Text style={s.cardTitle}>Il tuo fascicolo</Text>
           <Text style={s.cardLine}>{line ?? (waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total))}</Text>
@@ -138,19 +140,11 @@ function Tick() {
   );
 }
 
-/**
- * «Da sistemare» (REG-865): l'unico colore di attenzione del fascicolo, sobrio.
- * Ambra scura per la parola (5:1 sul bianco), ambra per il punto e il filo.
- * Mai un fondo colorato, mai una pillola.
- */
-export const ATTENTION = { text: '#B45309', mark: '#F59E0B', ring: 'rgba(245,158,11,0.55)' } as const;
-
 function DossierRowBase({
   title,
   detail,
   value,
   strong,
-  attention,
   done,
   onPress,
   highlighted,
@@ -163,10 +157,8 @@ function DossierRowBase({
   title: string;
   detail?: string | null;
   value?: string | null;
-  /** Parola a destra in nero 600 («Da firmare»). */
+  /** Parola a destra in nero 600 («Da firmare», «Da rifare»). */
   strong?: boolean;
-  /** Voce rimandata dalla segreteria: punto e parola in ambra, motivo per esteso su due righe. */
-  attention?: boolean;
   done?: boolean;
   /** Senza: la riga non si tocca e non ha freccia (voce senza schermata). */
   onPress?: () => void;
@@ -194,14 +186,13 @@ function DossierRowBase({
           {title}
         </Text>
         {detail ? (
-          <Text style={[s.rowDetail, attention && s.rowDetailAttention]} numberOfLines={attention ? 2 : 1}>
+          <Text style={s.rowDetail} numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
       </View>
-      {attention ? <View style={s.attentionDot} /> : null}
       {value ? (
-        <Text style={[s.rowValue, strong && s.rowValueStrong, attention && s.rowValueAttention]}>{value}</Text>
+        <Text style={[s.rowValue, strong && s.rowValueStrong]}>{value}</Text>
       ) : null}
       {done ? <Tick /> : onPress ? <Chevron /> : null}
     </>
@@ -248,29 +239,6 @@ export function DossierSectionTitle({ children }: { children: string }) {
   return <Text style={s.sec}>{children}</Text>;
 }
 
-// ── Momento finale (m13), pronto: si aggancia alla fine dei passi ────────────
-const CAR_ART = require('../../../assets/road/cars/auto-34-rosso.png');
-
-/** «pop» dell'anteprima: 300 ms, da 0.86 e trasparente, senza rimbalzo. */
-const MOMENT_POP = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.86 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE },
-})
-  .duration(300)
-  .reduceMotion(ReduceMotion.Never);
-
-export function DossierDoneMoment({ name, line }: { name?: string | null; line: string }) {
-  return (
-    <View style={s.moment} testID="dossier-done">
-      <Animated.View entering={MOMENT_POP}>
-        <Icon3D source={CAR_ART} size={104} width={128} />
-      </Animated.View>
-      <Text style={s.momentTitle}>{name ? `Fatto, ${name}` : 'Fatto'}</Text>
-      <Text style={s.momentLine}>{line}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headText: { flex: 1, minWidth: 0 },
@@ -292,11 +260,5 @@ const s = StyleSheet.create({
   rowDetail: { fontSize: 14.5, lineHeight: 19, color: CLAY.ink3, marginTop: 2 },
   rowValue: { fontSize: 16, color: CLAY.ink3, textAlign: 'right' },
   rowValueStrong: { color: CLAY.ink, fontWeight: '600' },
-  rowValueAttention: { color: ATTENTION.text, fontWeight: '600' },
-  rowDetailAttention: { color: CLAY.ink2 },
-  attentionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ATTENTION.mark, marginRight: -6 },
   sec: { fontSize: 17, fontWeight: '600', color: CLAY.ink, marginTop: 6, marginHorizontal: 2, marginBottom: -6 },
-  moment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 80 },
-  momentTitle: { fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.8, color: CLAY.ink, marginTop: 22, textAlign: 'center' },
-  momentLine: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
 });

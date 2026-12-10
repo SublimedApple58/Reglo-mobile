@@ -46,16 +46,35 @@ export function CardThumb() {
   );
 }
 
+/** La freccia «rifai» (firma, foto, facce di un documento rimandato). */
+export function RedoGlyph({ size = 18 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M4 12a8 8 0 108-8 8.6 8.6 0 00-5.7 2.3L4 8.5M4 4v4.5h4.5"
+        stroke={CLAY.ink}
+        strokeWidth={2.2}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 /**
  * m07: una faccia del documento. Vuota = card bianca in rilievo col «+»;
  * fotografata = la miniatura vera della foto, con la spunta nera; mentre si
  * legge (o la foto sta arrivando), skeleton. Mai un'icona o un disegno come
  * segnaposto (Tiziano, 10/12).
+ * `redo` = la foto è quella rimandata dalla segreteria: niente spunta (non è
+ * a posto), al suo posto il tondo bianco con la freccia «rifai».
  */
 export function DocSlot({
   label,
   image,
   done,
+  redo,
   reading,
   onPress,
   testID,
@@ -63,6 +82,7 @@ export function DocSlot({
   label: string;
   image?: string | null;
   done: boolean;
+  redo?: boolean;
   reading?: boolean;
   onPress?: () => void;
   testID?: string;
@@ -73,7 +93,7 @@ export function DocSlot({
         onPress={onPress}
         disabled={!onPress || reading}
         accessibilityRole="button"
-        accessibilityLabel={done ? `${label}, fotografato. Rifai la foto` : `Fotografa ${label.toLowerCase()}`}
+        accessibilityLabel={done ? (redo ? `${label}, da rifare. Rifai la foto` : `${label}, fotografato. Rifai la foto`) : `Fotografa ${label.toLowerCase()}`}
         style={({ pressed }) => [pressed && s.slotPressed]}
         testID={testID}
       >
@@ -89,11 +109,17 @@ export function DocSlot({
             ) : (
               <SkeletonBlock radius={18} style={s.skFill} />
             )}
-            <View style={s.ok}>
-              <Svg width={14} height={14} viewBox="0 0 24 24">
-                <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </Svg>
-            </View>
+            {redo ? (
+              <View style={[s.mark, s.redo, CLAY_SHADOW.raiseSm]}>
+                <RedoGlyph size={15} />
+              </View>
+            ) : (
+              <View style={[s.mark, s.ok]}>
+                <Svg width={14} height={14} viewBox="0 0 24 24">
+                  <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </Svg>
+              </View>
+            )}
           </View>
         ) : (
           <View style={[s.slotBox, s.slotEmpty, CLAY_SHADOW.raise]}>
@@ -313,16 +339,10 @@ const s = StyleSheet.create({
   slotEmpty: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   slotPressed: { transform: [{ scale: 0.98 }] },
   slotCap: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginTop: 8, marginLeft: 4 },
+  mark: { position: 'absolute', right: 10, bottom: 10, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  redo: { backgroundColor: '#FFFFFF' },
   ok: {
-    position: 'absolute',
-    right: 10,
-    bottom: 10,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
     backgroundColor: '#1E1E1E',
-    alignItems: 'center',
-    justifyContent: 'center',
     boxShadow: '0px 10px 20px -8px rgba(0,0,0,0.45), inset 0px 2px 3px rgba(255,255,255,0.25), inset 0px -4px 8px rgba(0,0,0,0.6)',
   },
   docPhoto: { position: 'absolute', left: '9%', top: '22%', width: '24%', height: '52%', borderRadius: 8 },

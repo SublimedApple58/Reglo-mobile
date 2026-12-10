@@ -76,7 +76,7 @@ export const heroEntering = () => {
   };
 };
 
-/** Momento di pausa: l'auto cresce da 0,92 in dissolvenza. */
+/** Momento di pausa: l'icona cresce da 0,92 in dissolvenza. */
 export const momentArtEntering = () => {
   'worklet';
   const t = { duration: FLOW.momentArtMs, easing: FLOW_EASE, reduceMotion: never };

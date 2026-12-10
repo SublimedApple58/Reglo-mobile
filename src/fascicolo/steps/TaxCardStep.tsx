@@ -29,7 +29,7 @@ import {
   type TaxCardDraft,
 } from '../taxCard';
 import { useDossierExit } from '../dossierFlow';
-import { DossierStep, DossierStepShell, useStepDirection, type StepCta } from './DossierStepShell';
+import { DossierStep, DossierStepShell, useStepDirection, RedoReason, type StepCta } from './DossierStepShell';
 import { CaptureFrame, CardThumb, RowChevron, RowValue, SkeletonRows, StepRow } from './StepParts';
 
 /**
@@ -205,6 +205,7 @@ export function TaxCardStep() {
         testID="tax-card-intro"
       >
         <CaptureFrame />
+        <RedoReason />
       </DossierStep>
     );
   } else if (phase === 'reading') {

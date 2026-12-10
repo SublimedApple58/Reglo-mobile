@@ -30,7 +30,7 @@ import {
 } from '../extraDocument';
 import { shownNumber } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 import { DocSlot, RowValue, StepRow } from './StepParts';
 
 /**
@@ -246,6 +246,7 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
                 label={twoSided ? SIDE_LABEL[sd] : 'Documento'}
                 image={draft[sd]?.uri ?? draft[sd]?.url ?? null}
                 done={Boolean(draft[sd])}
+                redo={redo && !draft[sd]?.uri}
                 reading={shooting === sd}
                 onPress={busy ? undefined : () => photograph(sd)}
                 testID={`extra-document-slot-${sd}`}
@@ -254,6 +255,7 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
             {twoSided ? null : <View style={s.slotSpacer} />}
           </View>
         )}
+        <RedoReason />
         {showRows ? (
           <Animated.View entering={ROWS_IN}>
             <DossierList>

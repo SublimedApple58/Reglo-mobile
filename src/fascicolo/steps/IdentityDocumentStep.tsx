@@ -35,7 +35,7 @@ import {
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
-import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
 import { DocSlot, RowValue, StepRow } from './StepParts';
 
 /**
@@ -275,6 +275,8 @@ export function IdentityDocumentStep() {
               label={SIDE_LABEL[draft.type][sd]}
               image={draft[sd]?.uri ?? draft[sd]?.url ?? null}
               done={Boolean(draft[sd])}
+              // Rimandato: la foto di prima non è a posto finché non la rifai.
+              redo={redo && !draft[sd]?.uri}
               reading={reading(sd)}
               onPress={busy ? undefined : () => photograph(sd)}
               testID={`identity-slot-${sd}`}
@@ -282,6 +284,7 @@ export function IdentityDocumentStep() {
           ))}
           {draft.type === 'passport' ? <View style={s.slotSpacer} /> : null}
         </View>
+        <RedoReason />
         {showRows ? (
           <Animated.View entering={ROWS_IN}>
             <DossierList>

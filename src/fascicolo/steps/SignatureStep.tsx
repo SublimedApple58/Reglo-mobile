@@ -2,34 +2,19 @@ import React, { useRef } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import Svg, { Path } from 'react-native-svg';
 import { ClayIconButton } from '../../components/clay';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
-import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
+import { RedoGlyph } from './StepParts';
 
 /**
  * Flusso unico (10/12/2026) — «La tua firma»: la card della firma di m09
  * (REG-856), da sola nella sua schermata. Il tocco apre il pad di sempre, che
  * salva da solo; «Continua» va al passo dopo.
  */
-function RedoGlyph() {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24">
-      <Path
-        d="M4 12a8 8 0 108-8 8.6 8.6 0 00-5.7 2.3L4 8.5M4 4v4.5h4.5"
-        stroke={CLAY.ink}
-        strokeWidth={2.2}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
 export function SignatureStep() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -82,6 +67,7 @@ export function SignatureStep() {
             testID="signature-pad-redo"
           />
         </Pressable>
+        <RedoReason />
       </DossierStep>
     </DossierStepShell>
   );

@@ -30,10 +30,10 @@ export type DossierFlowValue = {
   /** La X: «Continua dopo». */
   close: () => void;
   /**
-   * «Da sistemare» (REG-865): il motivo per cui la segreteria ha rimandato
-   * questo passo. Il guscio lo mostra in cima alla prima schermata del passo.
+   * «Da sistemare» (REG-865): la frase della segreteria per questo passo
+   * (`fixSentence`). Il passo la mostra sotto la foto da rifare (`RedoReason`).
    */
-  notice?: { title: string; text: string | null } | null;
+  notice?: string | null;
   /** I fogli del passo, registrati nello stack del percorso. */
   sheet: (name: DossierSheet) => Href;
 };

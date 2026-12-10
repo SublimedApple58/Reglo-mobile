@@ -22,14 +22,14 @@ import { VITA_ART } from '../../theme/vitaArt';
  * dissolvenza e scala corta, e «Riduci movimento» non spegne niente.
  *
  * Ordine di Tiziano del 10/12: l'auto 3D rossa con la «L» qui NON si usa (sta
- * solo dove si parla di veicoli). Il protagonista è la sede dell'autoscuola
- * (benvenuto) o il fascicolo (rientro, chiusure), con le icone calde attorno.
+ * solo dove si parla di veicoli). Il protagonista è la tessera (benvenuto) o
+ * il fascicolo (rientro, chiusure), con le icone calde attorno.
  */
 
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const NEVER = ReduceMotion.Never;
 
-/** I colori caldi delle icone 3D (auto rossa, stella e trofeo arancio, spunta verde). */
+/** I colori caldi delle icone 3D (certificato rosso, stella e trofeo arancio, spunta verde). */
 const CONFETTI = ['#F59E0B', '#EF5B3C', '#FACC15', '#35B36B', '#F59E0B', '#EF5B3C', '#F7B955'];
 
 /** Numeri uguali a ogni apertura (niente salti fra un render e l'altro). */
@@ -195,17 +195,17 @@ export function ResumeMoment({ title, line }: { title: string; line?: string | n
   );
 }
 
-/** «Eccoti, Sara»: la sede della tua autoscuola e i primi compagni di viaggio. */
+/** «Eccoti, Sara»: la tua tessera al centro (lo stesso «Ciao Sara» del primo accesso) e quello che si prepara attorno. */
 export function WelcomeMoment({ name, line }: { name?: string | null; line: string }) {
   return (
     <View style={s.moment} testID="enrollment-welcome">
       <Stage
-        hero={VITA_ART.edificio}
-        heroSize={190}
+        hero={VITA_ART.tessera}
+        heroSize={150}
         around={[
-          { source: VITA_ART.stella, size: 56, left: 0, top: 6, rotate: '-12deg', delay: 260 },
-          { source: VITA_ART.cartellina, size: 58, left: STAGE - 58, top: -4, rotate: '10deg', delay: 340 },
-          { source: VITA_ART.tessera, size: 52, left: STAGE - 50, top: STAGE - 70, rotate: '-6deg', delay: 420 },
+          { source: VITA_ART.stella, size: 56, left: 4, top: 10, rotate: '-12deg', delay: 260 },
+          { source: VITA_ART.cartellina, size: 58, left: STAGE - 62, top: 2, rotate: '10deg', delay: 340 },
+          { source: VITA_ART.certificato, size: 52, left: STAGE - 58, top: STAGE - 78, rotate: '-6deg', delay: 420 },
         ]}
       />
       <Rise delay={240}>

@@ -405,7 +405,7 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 |---|---|---|---|
 | `VITA_ART.calendario` (Blocca, card fantasma, «Oggi», Il mio gruppo) · data in `booking-flow` | `web/nav/agenda-3d` 52 pt | `nav/agenda-3d.png` | sorgente 295 px `dashboard/images/icon-agenda.png` (stessa immagine), margine vuoto tolto |
 | `VITA_ART.campanella` (avviso home istruttore) | `web/menu/bell-3d` 30 pt | `menu/bell-3d.png` | margine vuoto tolto |
-| `VITA_ART.edificio` (Teoria) · `drive/sede-mancante` · `StudentSettingsSheet` | `web/settings/sede-autoscuola` 96 pt | `settings/sede-autoscuola.png` | |
+| `VITA_ART.edificio` (Teoria) · `drive/sede-mancante` · `StudentSettingsSheet` | `web/settings/sede-autoscuola` 96 pt | `settings/sede-autoscuola.png` | nell'app SENZA l'auto parcheggiata (10/12/2026) |
 | `VITA_ART.termometro` (Malattia) | `web/settings/malattia-icon` 84 pt | `settings/malattia-icon.png` | idem, fondo reso trasparente |
 | `MORALE_ART.aeroplanino` (notifiche vuote) | `web/settings/notifica-inviata` 84 pt | `settings/notifica-inviata.png` | fondo bianco: solo su fondo bianco (`ClayEmpty`) |
 | `ROAD_ASSETS.road` (emblema Road) | `web/nav/road-3d` 46 pt | `nav/road-3d.png` | |
@@ -692,11 +692,22 @@ un'altra sezione c'è il rimando.
   parlano di un'auto. Lì, se serve un'illustrazione, se ne sceglie una 3D
   colorata e adatta al contesto tra quelle che ci sono già nell'app o nella web
   app (la sede dell'autoscuola `VITA_ART.edificio`, il fascicolo
-  `cartellina`, la stella, il trofeo, la campanella oro…); altrimenti meno
-  decorazione. Il flusso unico (`Celebration.tsx`, `WaitingRoom.tsx`) è già
-  allineato. Resta da allineare il momento di pausa del percorso unico di
-  REG-819 (`FlowShell`, «Ci siamo quasi» / «Eccoti» a modulo spento), che usa
-  ancora l'auto: lo vedono anche le autoscuole senza modulo, serve l'ok.
+  `cartellina`, la tessera, la stella, il trofeo, la campanella oro…);
+  altrimenti meno decorazione. Vale anche per le auto dentro un'altra
+  illustrazione: dalla sede 3D dell'app l'auto parcheggiata è stata tolta
+  (10/12/2026, originale ritoccato in `plans/design-system/assets/`; la web
+  app ha ancora quella con l'auto). Allineati: il flusso unico
+  (`Celebration.tsx`, `WaitingRoom.tsx`) e il momento di pausa del percorso
+  unico (`FlowShell`: la stella).
+- **Una sola cosa protagonista, niente testi doppi** (Tiziano, 10/12/2026):
+  in una schermata UNA card grande con la cosa da fare e la sua CTA; il resto
+  sono righe semplici. Lo stesso titolo non compare due volte (titolo della
+  schermata, della card, della sezione). Una sola illustrazione, senza icone
+  messe a decorare ai lati.
+- **Il motivo di una cosa rimandata fa parte della schermata**: la frase in
+  tipografia vicino a ciò che va rifatto (sotto la foto). Mai un riquadro
+  colorato con la barretta, mai titolo più sottotitolo. Nessun colore di
+  attenzione: «Da rifare» è in nero, come tutto ciò che è da fare.
 
 ---
 

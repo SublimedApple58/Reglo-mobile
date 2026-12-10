@@ -51,8 +51,23 @@ export type StepCta = {
   testID?: string;
 };
 
-/** «Da sistemare»: il motivo si mostra solo sulla prima schermata del passo, non a ogni fase. */
-const NoticeCtx = createContext<{ title: string; text: string | null } | null>(null);
+/** «Da sistemare»: la frase della segreteria si mostra solo sulla prima schermata del passo, non a ogni fase. */
+const NoticeCtx = createContext<string | null>(null);
+
+/**
+ * Il motivo per cui la segreteria ha rimandato il passo: la sua frase, in
+ * tipografia, messa dal passo sotto la foto da rifare. Niente riquadri,
+ * barrette o titoli (Tiziano, 10/12): fa parte del passo.
+ */
+export function RedoReason({ style }: { style?: object }) {
+  const reason = useContext(NoticeCtx);
+  if (!reason) return null;
+  return (
+    <Text style={[s.reason, style]} accessibilityRole="alert" testID="dossier-step-reason">
+      {reason}
+    </Text>
+  );
+}
 
 export function useStepDirection() {
   // Nel percorso unico il passo può arrivare anche da «indietro».
@@ -260,7 +275,6 @@ export function DossierStep({
   error?: string | null;
   testID?: string;
 }) {
-  const notice = useContext(NoticeCtx);
   const ref = useRef<ScrollView>(null);
   const titleY = useRef(0);
   const toTitle = revealTo === "title";
@@ -291,15 +305,6 @@ export function DossierStep({
       showsVerticalScrollIndicator={false}
       testID={testID}
     >
-      {notice ? (
-        <View style={s.notice} accessibilityRole="alert" testID="dossier-step-notice">
-          <View style={s.noticeMark} />
-          <View style={s.noticeBody}>
-            <Text style={s.noticeTitle}>{notice.title}</Text>
-            {notice.text ? <Text style={s.noticeText}>{notice.text}</Text> : null}
-          </View>
-        </View>
-      ) : null}
       {hero ? (
         <Animated.View entering={heroEntering} style={s.hero}>
           {hero}
@@ -361,22 +366,8 @@ const s = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   hero: { marginBottom: 18, alignSelf: "flex-start" },
-  // Il motivo della segreteria, ben visibile in cima: bianco, filo e tacca d'ambra (l'unico
-  // colore di attenzione del fascicolo, vedi `ATTENTION` in DossierParts). Chiaro, non allarmante.
-  notice: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 22,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    boxShadow: "0px 0px 0px 1.5px rgba(245,158,11,0.55), 0px 8px 18px -10px rgba(17,17,17,0.22)",
-  },
-  noticeMark: { width: 3, borderRadius: 2, backgroundColor: "#F59E0B", alignSelf: "stretch" },
-  noticeBody: { flex: 1, minWidth: 0, gap: 4 },
-  noticeTitle: { fontSize: 18, lineHeight: 24, fontWeight: "600", color: CLAY.ink, letterSpacing: -0.3 },
-  noticeText: { fontSize: 16, lineHeight: 22, color: CLAY.ink2 },
+  // La frase della segreteria: nera e un filo più grande del testo di servizio, così si nota senza riquadri.
+  reason: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: CLAY.ink, letterSpacing: -0.2, marginTop: -4, marginHorizontal: 4 },
   title: {
     fontSize: 30,
     lineHeight: 36,

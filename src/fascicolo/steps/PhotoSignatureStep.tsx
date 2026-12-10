@@ -3,12 +3,12 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Path } from 'react-native-svg';
 import { ClayIconButton } from '../../components/clay';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { RedoGlyph } from './StepParts';
 
 /**
  * REG-856 — foto e firma (anteprima m09): la foto del viso nel cerchio e la
@@ -22,22 +22,6 @@ import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepSh
 const PROGRESS = 0.56;
 const PHOTO_ROUTE = '/(tabs)/home/fascicolo-foto' as const;
 const SIGNATURE_ROUTE = '/(tabs)/home/fascicolo-firma' as const;
-
-/** La freccia «rifai» dell'anteprima. */
-function RedoGlyph() {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24">
-      <Path
-        d="M4 12a8 8 0 108-8 8.6 8.6 0 00-5.7 2.3L4 8.5M4 4v4.5h4.5"
-        stroke={CLAY.ink}
-        strokeWidth={2.2}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
 
 /** Il viso disegnato (m09) finché la foto non c'è. */
 function FaceDrawing() {

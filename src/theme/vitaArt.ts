@@ -16,6 +16,11 @@ export const VITA_ART = {
    */
   volante: require('../../assets/vita/volante.png') as ImageSourcePropType,
   esame: require('../../assets/vita/esame.png') as ImageSourcePropType,
+  /**
+   * La sede 3D della web app SENZA l'auto parcheggiata nel cortile (10/12/2026:
+   * l'auto sta solo dove si parla di veicoli). Tolta dal PNG della web app
+   * (1024 px), originale ritoccato in `plans/design-system/assets/`.
+   */
   edificio: require('../../assets/web/settings/sede-autoscuola.png') as ImageSourcePropType,
   /** Malattia: lo sfigmomanometro del web (impostazioni istruttori). */
   termometro: require('../../assets/web/settings/malattia-icon.png') as ImageSourcePropType,

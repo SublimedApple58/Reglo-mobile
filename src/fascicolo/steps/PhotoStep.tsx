@@ -16,7 +16,7 @@ import { invalidateUserPhoto } from '../../services/userPhotos';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import * as Haptics from '../../utils/haptics';
 import { useDossierExit } from '../dossierFlow';
-import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 
 /**
  * Flusso unico (10/12/2026) — «La tua foto». La foto del profilo È la
@@ -144,6 +144,7 @@ export function PhotoStep() {
                 {current ? <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <FaceDrawing />}
               </View>
             </View>
+            <RedoReason style={s.reason} />
             <View style={s.rules}>
               {RULES.map((rule) => (
                 <View key={rule} style={s.rule}>
@@ -253,6 +254,7 @@ const s = StyleSheet.create({
   clip: { ...StyleSheet.absoluteFillObject, borderRadius: 26, overflow: 'hidden' },
   faceHead: { position: 'absolute', width: 70, height: 70, borderRadius: 35, left: (FRAME_W - 70) / 2, top: 46, backgroundColor: '#E8DCCD' },
   faceBody: { position: 'absolute', width: 150, height: 150, borderRadius: 75, left: (FRAME_W - 150) / 2, top: 124, backgroundColor: '#CBB9A3' },
+  reason: { textAlign: 'center', marginTop: 0 },
   rules: { gap: 12, marginTop: 6 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 24 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: CLAY.ink },

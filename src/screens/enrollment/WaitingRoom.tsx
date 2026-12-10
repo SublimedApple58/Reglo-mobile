@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -7,12 +7,11 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { ClaySurface, Icon3D } from '../../components/clay';
-import { DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
+import { Icon3D } from '../../components/clay';
+import { BELL_ART, DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
 import { DossierHomeCard, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import type { WaitingStage } from '../../fascicolo/enrollment';
 import { redoRowTitle, type DossierFix } from '../../fascicolo/redo';
@@ -24,62 +23,38 @@ import { OnboardingExit } from '../onboarding/OnboardingExit';
 /**
  * «In attesa di conferma» (10/12/2026, REG-865) — con il modulo Gestionale
  * acceso, finita la registrazione l'allievo NON entra nella home finché la
- * segreteria non approva il fascicolo. Aspetta qui: una schermata calda e
- * viva che dice a che punto è (tu → l'autoscuola controlla → ti dà il via),
- * mostra lo stato di ogni voce e, se qualcosa è tornato indietro o manca, lo
- * mette in cima con la sua CTA («Rifai la foto», «Continua»).
- * All'approvazione arriva la festa e si entra nella home (`EnrollmentFlow`).
+ * segreteria non approva il fascicolo. Aspetta qui.
+ *
+ * Gerarchia (Tiziano, 10/12): UNA cosa principale in card grande, quando c'è
+ * qualcosa da fare («Il tuo fascicolo · Continua» oppure la cosa da rifare con
+ * la sua CTA). I tre momenti (tu → l'autoscuola controlla → ti dà il via) sono
+ * righe semplici, non una seconda card. Niente testi doppi: quello che dice il
+ * titolo non lo ripetono card, righe e sezioni. Una sola illustrazione in
+ * cima, senza decorazioni ai lati e senza auto (l'auto sta solo dove si parla
+ * di veicoli). All'approvazione arriva la festa e si entra nella home
+ * (`EnrollmentFlow`).
  */
 
 const NEVER = ReduceMotion.Never;
 const BREATH = Easing.inOut(Easing.sin);
 
-/** Un respiro lento, in loop: la sede e le icone galleggiano appena. Niente rimbalzi. */
-function useBreath(durationMs: number) {
+/** L'illustrazione in cima, una sola: galleggia appena, in loop. Niente rimbalzi. */
+function Hero({ art }: { art: ImageSourcePropType }) {
   const p = useSharedValue(0);
   useEffect(() => {
-    p.value = withRepeat(withTiming(1, { duration: durationMs, easing: BREATH, reduceMotion: NEVER }), -1, true);
-  }, [p, durationMs]);
-  return p;
-}
-
-function Floating({
-  breath,
-  lift,
-  style,
-  children,
-}: {
-  breath: SharedValue<number>;
-  lift: number;
-  style?: object;
-  children: React.ReactNode;
-}) {
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: -lift * breath.value }] }));
-  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
-}
-
-/** La scena in alto: la sede dell'autoscuola (è lei che controlla), l'orologio, il fascicolo. Niente auto: qui non si parla di veicoli. */
-function WaitingScene() {
-  const slow = useBreath(2800);
-  const slower = useBreath(3600);
+    p.value = withRepeat(withTiming(1, { duration: 3200, easing: BREATH, reduceMotion: NEVER }), -1, true);
+  }, [p]);
+  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * p.value }] }));
   return (
-    <View style={s.scene} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Floating breath={slower} lift={7} style={[s.sceneSide, s.sceneClock]}>
-        <Icon3D source={VITA_ART.orologio} size={64} />
-      </Floating>
-      <Floating breath={slow} lift={5}>
-        <Icon3D source={VITA_ART.edificio} size={156} />
-      </Floating>
-      <Floating breath={slower} lift={6} style={[s.sceneSide, s.sceneFolder]}>
-        <Icon3D source={VITA_ART.cartellina} size={58} />
-      </Floating>
-    </View>
+    <Animated.View style={[s.hero, anim]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Icon3D source={art} size={80} />
+    </Animated.View>
   );
 }
 
-// ── La linea dei tre momenti ────────────────────────────────────────────────
+// ── I tre momenti, a righe ──────────────────────────────────────────────────
 
-type Moment = { key: string; title: string; detail: string; state: 'done' | 'now' | 'next' };
+type Moment = { key: string; title: string; detail?: string | null; state: 'done' | 'now' | 'next' };
 
 /** Il punto del momento in corso: un anello che si allarga e svanisce, piano. */
 function LiveDot() {
@@ -98,30 +73,31 @@ function LiveDot() {
 
 function DoneMark() {
   return (
-    <View style={[s.mark, s.doneMark]}>
-      <Svg width={12} height={12} viewBox="0 0 24 24">
-        <Path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="#FFFFFF" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" />
+    <View style={s.mark}>
+      <Svg width={18} height={18} viewBox="0 0 24 24">
+        <Path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke={CLAY.ink} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </View>
   );
 }
 
-function Timeline({ moments }: { moments: Moment[] }) {
+/** Righe semplici sulla pagina: niente card attorno (la card è una sola, quella con la cosa da fare). */
+function Moments({ moments }: { moments: Moment[] }) {
   return (
-    <ClaySurface testID="waiting-timeline">
+    <View style={s.moments} testID="waiting-timeline">
       {moments.map((m, i) => (
         <View key={m.key} style={s.moment} testID={`waiting-moment-${m.key}`}>
           <View style={s.rail}>
             {m.state === 'done' ? <DoneMark /> : m.state === 'now' ? <LiveDot /> : <View style={[s.mark, s.nextMark]} />}
-            {i < moments.length - 1 ? <View style={[s.link, m.state === 'done' && s.linkDone]} /> : null}
+            {i < moments.length - 1 ? <View style={s.link} /> : null}
           </View>
           <View style={[s.momentText, i < moments.length - 1 && s.momentGap]}>
-            <Text style={[s.momentTitle, m.state === 'next' && s.momentTitleNext]}>{m.title}</Text>
-            <Text style={s.momentDetail}>{m.detail}</Text>
+            <Text style={[s.momentTitle, m.state === 'now' && s.momentTitleNow, m.state === 'next' && s.momentTitleNext]}>{m.title}</Text>
+            {m.detail ? <Text style={s.momentDetail}>{m.detail}</Text> : null}
           </View>
         </View>
       ))}
-    </ClaySurface>
+    </View>
   );
 }
 
@@ -133,27 +109,25 @@ const todoName = (item: StudentDossierItem) => {
     : item.title;
 };
 
-const count = (n: number) => (n === 1 ? 'Manca una cosa.' : `Mancano ${n} cose.`);
-
-function momentsFor(stage: WaitingStage, school: string, left: number, guardianWaiting: boolean): Moment[] {
-  const checks: Moment = {
-    key: 'school',
-    title: `${school} lo controlla`,
-    detail: guardianWaiting ? 'Aspetta anche la firma del tuo genitore.' : 'Guarda documenti, foto e firma.',
-    state: stage === 'review' ? 'now' : 'next',
-  };
-  const go: Moment = { key: 'go', title: 'Ti dà il via', detail: "Ti arriva una notifica ed entri nell'app.", state: 'next' };
+function momentsFor(stage: WaitingStage, school: string, guardianWaiting: boolean): Moment[] {
+  const go: Moment = { key: 'go', title: "Ti dà il via ed entri nell'app", state: 'next' };
   if (stage === 'fix') {
-    return [
-      { key: 'you', title: 'Sistema quello che è tornato indietro', detail: 'Poi torna in verifica da solo.', state: 'now' },
-      { ...checks, title: `${school} ricontrolla` },
-      go,
-    ];
+    return [{ key: 'you', title: 'Tocca a te', state: 'now' }, { key: 'school', title: `${school} ricontrolla`, state: 'next' }, go];
   }
   if (stage === 'complete') {
-    return [{ key: 'you', title: 'Completa il fascicolo', detail: count(left), state: 'now' }, checks, go];
+    return [{ key: 'you', title: 'Completa il fascicolo', state: 'now' }, { key: 'school', title: `${school} lo controlla`, state: 'next' }, go];
   }
-  return [{ key: 'you', title: 'Hai inviato il fascicolo', detail: 'La tua parte è fatta.', state: 'done' }, checks, go];
+  return [
+    { key: 'you', title: 'Hai inviato il fascicolo', state: 'done' },
+    {
+      key: 'school',
+      title: `${school} lo controlla`,
+      // Solo quello che il titolo non dice già.
+      detail: guardianWaiting ? 'Aspetta anche la firma del tuo genitore.' : null,
+      state: 'now',
+    },
+    go,
+  ];
 }
 
 export function WaitingRoom({
@@ -186,88 +160,99 @@ export function WaitingRoom({
 }) {
   const insets = useSafeAreaInsets();
   const who = school?.trim() || "L'autoscuola";
-  const left = items.filter((i) => i.state === 'todo').length;
   const guardianWaiting = items.some((i) => i.key === 'guardian' && i.state === 'waiting');
-  const moments = useMemo(() => momentsFor(stage, who, left, guardianWaiting), [stage, who, left, guardianWaiting]);
+  const moments = useMemo(() => momentsFor(stage, who, guardianWaiting), [stage, who, guardianWaiting]);
 
+  const many = fixes.length > 1;
   const title =
-    stage === 'fix' ? (fixes.length > 1 ? 'Alcune cose da sistemare' : 'Una cosa da sistemare') : stage === 'complete' ? (name ? `Ti manca poco, ${name}` : 'Ti manca poco') : 'In attesa di conferma';
+    stage === 'fix' ? (many ? 'Alcune cose da sistemare' : 'Una cosa da sistemare') : stage === 'complete' ? (name ? `Ti manca poco, ${name}` : 'Ti manca poco') : 'In attesa di conferma';
+  // Una riga sola, e solo quello che il resto della schermata non dice.
   const subtitle =
     stage === 'fix'
-      ? 'Appena la sistemi il fascicolo torna in verifica.'
+      ? `${who} ti chiede di ${many ? 'rifarle' : 'rifarla'}.`
       : stage === 'complete'
-        ? `Finisci il fascicolo: poi lo guarda ${who} e ti dà il via.`
-        : `${who} sta guardando il tuo fascicolo. Appena ti dà il via entri nell'app.`;
+        ? null
+        : 'La tua parte è fatta. Ti avvisiamo con una notifica.';
+  const art = stage === 'fix' ? BELL_ART : stage === 'complete' ? VITA_ART.cartellina : VITA_ART.orologio;
 
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
-  const redoLine = (item: StudentDossierItem) =>
-    (item.redo ?? [])
-      .map((r) => r.reasons.map((x) => x.label).join(' · ') || r.note || '')
-      .filter(Boolean)
-      .join(' · ') || null;
+  // Prima quello che tocca all'allievo (le cose rimandate in cima), poi quello che ha già fatto:
+  // anche le voci «In verifica» o in attesa del genitore, che la sua parte l'hanno avuta.
+  const open = items.filter((i) => i.state === 'todo').sort((a, b) => Number(rejected(b)) - Number(rejected(a)));
+  const closed = items.filter((i) => i.state !== 'todo');
+  const extraOpen = extraDocuments.filter((d) => d.state === 'todo');
+  const extraClosed = extraDocuments.filter((d) => d.state !== 'todo');
+  const row = (item: StudentDossierItem) => (
+    <DossierRow
+      key={item.key}
+      title={rejected(item) ? redoRowTitle(item) : item.state === 'todo' ? todoName(item) : item.title}
+      // Il motivo sta nella card in cima: nella riga non si ripete.
+      detail={rejected(item) ? null : item.detail}
+      value={rejected(item) ? 'Da rifare' : item.state === 'done' ? null : (item.value ?? (item.state === 'todo' ? 'Da fare' : null))}
+      strong={item.state === 'todo' || rejected(item)}
+      done={item.state === 'done'}
+      onPress={rejected(item) && fixes.length > 0 ? onFix : item.state === 'todo' && stage === 'complete' ? onContinue : undefined}
+      testID={`waiting-row-${item.key}`}
+    />
+  );
 
   return (
     <View style={s.root}>
-    <ScrollView
-      style={s.root}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
-      showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}
-      testID="waiting-room"
-    >
-      <WaitingScene />
-      <Text style={s.title} accessibilityRole="header">
-        {title}
-      </Text>
-      <Text style={s.subtitle}>{subtitle}</Text>
+      <ScrollView
+        style={s.root}
+        contentContainerStyle={[s.content, { paddingTop: insets.top + 20, paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}
+        testID="waiting-room"
+      >
+        <Hero art={art} />
+        <Text style={s.title} accessibilityRole="header">
+          {title}
+        </Text>
+        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
 
-      <View style={s.body}>
-        {stage === 'fix' ? <DossierFixCard fixes={fixes} onFix={onFix} /> : null}
-        {stage === 'complete' ? (
-          <DossierHomeCard
-            done={done}
-            total={total}
-            onContinue={onContinue}
-            line={`Da fare: ${items.filter((i) => i.state === 'todo').map(todoName).join(', ')}`}
-          />
-        ) : null}
+        <View style={s.body}>
+          {/* La sola card della schermata: la cosa da fare, con la sua CTA. In verifica non c'è niente da fare: nessuna card. */}
+          {stage === 'fix' ? <DossierFixCard fixes={fixes} onFix={onFix} bare /> : null}
+          {stage === 'complete' ? <DossierHomeCard done={done} total={total} onContinue={onContinue} art={false} /> : null}
 
-        <Timeline moments={moments} />
+          <Moments moments={moments} />
 
-        <DossierSectionTitle>Il tuo fascicolo</DossierSectionTitle>
-        <DossierList>
-          {items.map((item) => (
-            <DossierRow
-              key={item.key}
-              title={redoRowTitle(item)}
-              detail={rejected(item) ? redoLine(item) : item.detail}
-              value={rejected(item) ? 'Da rifare' : item.state === 'done' ? null : (item.value ?? (item.state === 'todo' ? 'Da fare' : null))}
-              strong={item.state === 'todo'}
-              attention={rejected(item)}
-              done={item.state === 'done'}
-              onPress={rejected(item) && fixes.length > 0 ? onFix : item.state === 'todo' && stage === 'complete' ? onContinue : undefined}
-              testID={`waiting-row-${item.key}`}
-            />
-          ))}
-          {extraDocuments.map((d) => (
-            <DossierRow
-              key={d.requirement}
-              title={d.label}
-              detail={d.state === 'todo' && d.redo ? d.redo.reasons.map((x) => x.label).join(' · ') || d.redo.note || null : null}
-              value={d.state === 'todo' ? 'Da rifare' : 'In verifica'}
-              strong={d.state === 'todo'}
-              attention={d.state === 'todo'}
-              onPress={d.state === 'todo' && fixes.length > 0 ? onFix : undefined}
-              testID={`waiting-row-${d.requirement}`}
-            />
-          ))}
-        </DossierList>
+          {open.length || extraOpen.length ? (
+            <>
+              <DossierSectionTitle>Da fare</DossierSectionTitle>
+              <DossierList>
+                {open.map(row)}
+                {extraOpen.map((d) => (
+                  <DossierRow
+                    key={d.requirement}
+                    title={d.label}
+                    value="Da rifare"
+                    strong
+                    onPress={fixes.length > 0 ? onFix : undefined}
+                    testID={`waiting-row-${d.requirement}`}
+                  />
+                ))}
+              </DossierList>
+            </>
+          ) : null}
+          {closed.length || extraClosed.length ? (
+            <>
+              <DossierSectionTitle>Fatti</DossierSectionTitle>
+              <DossierList>
+                {closed.map(row)}
+                {extraClosed.map((d) => (
+                  <DossierRow key={d.requirement} title={d.label} value="In verifica" testID={`waiting-row-${d.requirement}`} />
+                ))}
+              </DossierList>
+            </>
+          ) : null}
 
-        <View style={s.exit}>
-          <OnboardingExit />
+          <View style={s.exit}>
+            <OnboardingExit />
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
       {/* Sotto l'ora e la batteria il contenuto che scorre non si deve vedere. */}
       <View style={[s.statusCover, { height: insets.top }]} pointerEvents="none" />
     </View>
@@ -279,26 +264,23 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingHorizontal: 20 },
   statusCover: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: '#FFFFFF' },
-  scene: { height: 176, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  sceneSide: { position: 'absolute' },
-  sceneClock: { left: 26, top: 22, transform: [{ rotate: '-8deg' }] },
-  sceneFolder: { right: 30, top: 14, transform: [{ rotate: '9deg' }] },
+  hero: { alignSelf: 'flex-start', marginLeft: 2, marginBottom: 16 },
   title: { fontSize: 32, lineHeight: 38, fontWeight: '600', letterSpacing: -0.9, color: CLAY.ink, paddingHorizontal: 4 },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, paddingHorizontal: 4 },
   body: { marginTop: 24, gap: 20 },
+  moments: { paddingHorizontal: 6, paddingVertical: 4 },
   moment: { flexDirection: 'row', gap: 14 },
   rail: { width: MARK, alignItems: 'center' },
   mark: { width: MARK, height: MARK, borderRadius: MARK / 2, alignItems: 'center', justifyContent: 'center' },
-  doneMark: { backgroundColor: CLAY.ink },
   nextMark: { borderWidth: 2, borderColor: 'rgba(17,17,17,0.16)', width: 14, height: 14, borderRadius: 7, marginVertical: 4 },
   liveDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: CLAY.ink },
   liveRing: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: CLAY.ink },
-  link: { flex: 1, width: 2, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.10)', marginVertical: 4, minHeight: 18 },
-  linkDone: { backgroundColor: CLAY.ink },
+  link: { flex: 1, width: 2, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.10)', marginVertical: 3, minHeight: 12 },
   momentText: { flex: 1, minWidth: 0 },
-  momentGap: { paddingBottom: 18 },
-  momentTitle: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  momentTitleNext: { color: CLAY.ink3, fontWeight: '500' },
+  momentGap: { paddingBottom: 14 },
+  momentTitle: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.3 },
+  momentTitleNow: { fontWeight: '600' },
+  momentTitleNext: { color: CLAY.ink3 },
   momentDetail: { fontSize: 15, lineHeight: 20, color: CLAY.ink3, marginTop: 2 },
   exit: { marginTop: 8 },
 });
