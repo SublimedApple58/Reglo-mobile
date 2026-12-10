@@ -5,6 +5,7 @@ import { AppState, InteractionManager, Platform } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { DossierRedoPush } from '../src/components/fascicolo/DossierHomeEntry';
 import { useEnrollment } from '../src/fascicolo/enrollmentStore';
+import { useMyDossier } from '../src/hooks/queries/useMyDossier';
 import { loadFlowDraft } from '../src/flow/draft';
 import { SIGNUP_DRAFT_KEY, type StoredSignup } from '../src/screens/signup/SignupContext';
 import { StyleSheet } from 'react-native';
@@ -100,7 +101,15 @@ const AuthGate = () => {
   // «Continua dopo». Il segno vale solo per l'utente che l'ha acceso.
   const enrollment = useEnrollment();
   const student = isStudentRole(autoscuolaRole);
-  const enrolling = student && enrollment.marker !== null && enrollment.marker.userId === user?.id;
+  // REG-865, il cancello: finché la segreteria non approva il fascicolo
+  // (`gate: pending_review`) l'allievo resta in `app/iscrizione`, su «In attesa
+  // di conferma», e non entra nella home. Vale solo per chi si registra
+  // dall'app col modulo Gestionale acceso: per tutti gli altri il fascicolo
+  // dice `approved` (o non ha il campo, o è spento) e non cambia niente.
+  const dossierQuery = useMyDossier();
+  const gated = student && dossierQuery.data?.enabled === true && dossierQuery.data.gate === 'pending_review';
+  const marked = student && enrollment.marker !== null && enrollment.marker.userId === user?.id;
+  const enrolling = marked || gated;
   // REG-802: allievo con step da completare (primo accesso normale, cellulare, disponibilità).
   const needsOnboarding = Boolean(onboarding?.steps.length);
   const segments = useSegments();
@@ -236,6 +245,16 @@ const AuthGate = () => {
   const settings = useAutoscuolaSettings();
   const [veilTimedOut, setVeilTimedOut] = useState(false);
   const waitSettings = status === 'ready' && isInstructor(autoscuolaRole) && settings.data === undefined && !veilTimedOut;
+  // Il cancello si conosce dal fascicolo: su un telefono nuovo (niente in
+  // cache, nessun segno) il velo resta finché non arriva, così chi è in attesa
+  // non vede la home nemmeno per un attimo. Stesso limite di 1,5 s; dalla
+  // seconda apertura il fascicolo è in cache e non si aspetta niente.
+  const [root0] = segments as unknown as string[];
+  const waitGate =
+    status === 'ready' &&
+    student &&
+    !needsOnboarding &&
+    ((dossierQuery.data === undefined && !marked && !veilTimedOut) || (enrolling && root0 !== 'iscrizione'));
   useEffect(() => {
     if (status !== 'ready') return;
     const t = setTimeout(() => setVeilTimedOut(true), 1500);
@@ -260,7 +279,7 @@ const AuthGate = () => {
           <NoticeHost />
         </>
       ) : null}
-      {status === 'loading' || waitSettings ? (
+      {status === 'loading' || waitSettings || waitGate ? (
         <Animated.View style={StyleSheet.absoluteFill} exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}>
           <LoadingScreen />
         </Animated.View>

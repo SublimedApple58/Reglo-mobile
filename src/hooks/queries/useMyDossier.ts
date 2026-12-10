@@ -10,7 +10,7 @@ import { queryKeys, STALE_TIMES } from './queryKeys';
  * backend che non ha ancora la route) la risposta è `enabled: false` e l'app
  * resta com'era: nessuna card, nessuna schermata.
  */
-export const useMyDossier = () => {
+export const useMyDossier = (options?: { /** «In attesa di conferma»: si rilegge da solo ogni tanto. */ refetchInterval?: number | false }) => {
   const { activeCompanyId, autoscuolaRole } = useSession();
   const isStudent = isStudentRole(autoscuolaRole);
 
@@ -28,6 +28,7 @@ export const useMyDossier = () => {
     staleTime: STALE_TIMES.studentDossier,
     // Al ritorno sulla home (dopo foto o firma) il conteggio si aggiorna.
     refetchOnMount: 'always',
+    refetchInterval: options?.refetchInterval ?? false,
   });
 };
 

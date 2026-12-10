@@ -3,14 +3,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Flusso unico (10/12/2026) — il segno «iscrizione in corso». Finché c'è,
- * l'app porta l'allievo nel secondo tempo della registrazione (`app/iscrizione`)
- * invece che alla home: così chi chiude l'app a metà riparte da dove era.
+ * l'app tiene l'allievo fuori dalle tab, in `app/iscrizione`: lì fa i passi dei
+ * documenti e, col cancello di REG-865, aspetta che la segreteria approvi il
+ * fascicolo («In attesa di conferma»).
  *
- * Sul telefono resta SOLO questo segno (di chi è e quanti passi di «Chi sei»
- * ha già fatto, per la linea): i dati e le foto dei documenti stanno sul
- * server, salvati passo per passo. Lo accendono la registrazione, il primo
- * accesso e «Continua» della card in home; lo spengono «Continua dopo» e la
- * fine del percorso.
+ * Sul telefono resta SOLO questo segno (di chi è, quanti passi di «Chi sei» ha
+ * fatto per la linea, se sta aspettando l'approvazione, se ha scelto
+ * «Continua dopo»): i dati e le foto dei documenti stanno sul server, salvati
+ * passo per passo. Lo accendono la registrazione, il primo accesso, la card
+ * in home e il cancello; lo spengono l'ingresso nella home e l'uscita dal
+ * percorso di chi non ha il cancello.
  */
 const KEY = 'reglo.enrollment.v1';
 
@@ -18,6 +20,13 @@ export type EnrollmentMarker = {
   userId: string;
   /** Passi di «Chi sei» già fatti: la linea del secondo tempo parte da qui. */
   offset: number;
+  /**
+   * Ha visto «In attesa di conferma»: quando il fascicolo viene approvato gli
+   * spetta la festa, anche se nel frattempo ha chiuso l'app.
+   */
+  awaiting?: boolean;
+  /** Ha scelto «Continua dopo» (o «Più tardi»): alla riapertura non si riparte dai passi da soli. */
+  paused?: boolean;
   /** Appena creato l'account: si apre con il benvenuto, non con «Rieccoti». Mai salvato. */
   fresh?: boolean;
   /** Aperto dalla card in home: dritti al passo, senza «Rieccoti». Mai salvato. */
@@ -35,14 +44,25 @@ const set = (next: State) => {
   listeners.forEach((fn) => fn());
 };
 
+const save = (marker: EnrollmentMarker) =>
+  AsyncStorage.setItem(
+    KEY,
+    JSON.stringify({ userId: marker.userId, offset: marker.offset, awaiting: marker.awaiting === true, paused: marker.paused === true }),
+  ).catch(() => undefined);
+
 let hydrating: Promise<void> | null = null;
 const hydrate = () => {
   hydrating ??= AsyncStorage.getItem(KEY)
     .then((raw) => {
       const parsed = raw ? (JSON.parse(raw) as Partial<EnrollmentMarker>) : null;
-      const marker =
+      const marker: EnrollmentMarker | null =
         parsed && typeof parsed.userId === 'string'
-          ? { userId: parsed.userId, offset: typeof parsed.offset === 'number' ? parsed.offset : 0 }
+          ? {
+              userId: parsed.userId,
+              offset: typeof parsed.offset === 'number' ? parsed.offset : 0,
+              awaiting: parsed.awaiting === true,
+              paused: parsed.paused === true,
+            }
           : null;
       // Un segno acceso mentre si leggeva vince su quello salvato.
       set({ ready: true, marker: state.marker ?? marker });
@@ -61,16 +81,29 @@ export const enrollmentStore = {
     };
   },
   ready: hydrate,
-  /** Accende il segno (e lo salva: vale anche dopo aver chiuso l'app). */
+  /**
+   * Accende il segno (e lo salva: vale anche dopo aver chiuso l'app). Per lo
+   * stesso allievo tiene quello che già si sapeva (la linea, l'attesa).
+   */
   start(marker: EnrollmentMarker) {
-    set({ ready: true, marker });
-    return AsyncStorage.setItem(KEY, JSON.stringify({ userId: marker.userId, offset: marker.offset })).catch(() => undefined);
+    const prev = state.marker?.userId === marker.userId ? state.marker : null;
+    const next: EnrollmentMarker = {
+      ...marker,
+      offset: marker.offset || prev?.offset || 0,
+      awaiting: marker.awaiting ?? prev?.awaiting,
+      paused: marker.paused ?? prev?.paused,
+    };
+    set({ ready: true, marker: next });
+    return save(next);
   },
-  /** Il benvenuto è stato visto: da qui in poi un rientro è un rientro. */
-  seen() {
-    if (state.marker?.fresh) set({ ...state, marker: { ...state.marker, fresh: false } });
+  /** Aggiorna il segno che c'è (attesa, pausa, modalità già consumate). */
+  patch(patch: Partial<Omit<EnrollmentMarker, 'userId'>>) {
+    if (!state.marker) return Promise.resolve();
+    const next = { ...state.marker, ...patch };
+    set({ ...state, marker: next });
+    return save(next);
   },
-  /** Spegne il segno: «Continua dopo», percorso finito, uscita dall'account. */
+  /** Spegne il segno: si entra nella home. */
   stop() {
     if (state.marker) set({ ...state, marker: null });
     return AsyncStorage.removeItem(KEY).catch(() => undefined);

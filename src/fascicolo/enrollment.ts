@@ -120,3 +120,51 @@ export function welcomeLine(steps: number): string {
   if (steps <= 3) return 'Ancora pochi passi e hai finito.';
   return 'Ora i tuoi documenti: pochi minuti e hai finito.';
 }
+
+// ── Il cancello (REG-865): «In attesa di conferma» ───────────────────────────
+
+/** Dove si apre `app/iscrizione`. */
+export type EnrollmentOpening =
+  | 'leave' // niente da fare qui: si entra nella home
+  | 'welcome' // appena creato l'account
+  | 'steps' // dritti ai passi (card in home)
+  | 'fix' // solo i passi rimandati dalla segreteria
+  | 'resume' // app chiusa a metà: «Rieccoti» e poi i passi
+  | 'waiting' // «In attesa di conferma»
+  | 'approved'; // la segreteria ha approvato mentre aspettava: la festa
+
+/**
+ * Dove aprire il percorso, dal fascicolo fresco e dal segno sul telefono.
+ * Col cancello chiuso (`pending`) non si esce mai verso la home: finiti i
+ * passi (o messi in pausa) si aspetta lì.
+ */
+export function enrollmentOpening(input: {
+  enabled: boolean;
+  /** `gate === 'pending_review'`. Server senza il campo = mai in attesa. */
+  pending: boolean;
+  /** Passi che toccano ancora all'allievo. */
+  steps: number;
+  /** Voci rimandate dalla segreteria. */
+  fixes: number;
+  marker: { fresh?: boolean; quiet?: boolean; fix?: boolean; awaiting?: boolean; paused?: boolean } | null;
+}): EnrollmentOpening {
+  const { marker } = input;
+  if (!input.enabled) return 'leave';
+  if (marker?.fix && input.fixes > 0) return 'fix';
+  if (marker?.fresh && input.steps > 0) return 'welcome';
+  if (marker?.quiet && input.steps > 0) return 'steps';
+  if (!input.pending) {
+    // Aspettava l'approvazione ed è arrivata (anche ad app chiusa): la festa.
+    if (marker?.awaiting) return 'approved';
+    // Chi non ha il cancello e ha chiuso l'app a metà dei passi riparte da lì.
+    return marker && !marker.paused && !marker.quiet && !marker.fix && input.steps > 0 ? 'resume' : 'leave';
+  }
+  // Cancello chiuso. App chiusa a metà dei passi (senza «Continua dopo»): si riparte da lì.
+  if (marker && !marker.paused && !marker.awaiting && input.steps > 0) return 'resume';
+  return 'waiting';
+}
+
+/** A che punto è l'attesa, per la schermata «In attesa di conferma». */
+export type WaitingStage = 'fix' | 'complete' | 'review';
+export const waitingStage = (steps: number, fixes: number): WaitingStage =>
+  fixes > 0 ? 'fix' : steps > 0 ? 'complete' : 'review';

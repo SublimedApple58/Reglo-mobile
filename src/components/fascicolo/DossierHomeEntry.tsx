@@ -87,10 +87,12 @@ export function DossierHomeEntry({ dossier }: { dossier: { done: number; total: 
 }
 
 /**
- * Push «Una cosa da rifare» (`data.kind = fascicolo_redo`): il fascicolo si
- * rilegge subito, così in home compare «Da sistemare»; il tocco sulla notifica
- * apre direttamente i passi da rifare. Senza interfaccia: sta accanto alle
- * schermate, nel layout principale.
+ * Le push del fascicolo (REG-865). «Una cosa da rifare» (`fascicolo_redo`): il
+ * fascicolo si rilegge subito, così compare «Da sistemare» (in attesa di
+ * conferma o in home), e il tocco sulla notifica apre direttamente i passi da
+ * rifare. «Fascicolo approvato» (`fascicolo_approved`) e il cambio di fase: si
+ * rilegge il cancello. Senza interfaccia: sta accanto alle schermate, nel
+ * layout principale.
  */
 export function DossierRedoPush() {
   const queryClient = useQueryClient();
@@ -100,6 +102,11 @@ export function DossierRedoPush() {
   useEffect(() => {
     if (!student || !userId) return;
     return subscribePushIntent((intent, _data, tapped) => {
+      // «Fascicolo approvato» (o il cambio di fase che lo approva): il cancello si rilegge e si entra nella home.
+      if (intent === 'fascicolo_approved' || intent === 'student_phase_change') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+        return;
+      }
       if (intent !== 'fascicolo_redo') return;
       void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
       if (tapped) void enrollmentStore.start({ userId, offset: 0, fix: true });

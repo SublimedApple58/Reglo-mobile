@@ -100,7 +100,22 @@ export type StudentDossierRedo = {
 
 export type StudentDossierPayload =
   | { enabled: false }
-  | { enabled: true; done: number; total: number; complete: boolean; items: StudentDossierItem[] };
+  | {
+      enabled: true;
+      done: number;
+      total: number;
+      complete: boolean;
+      items: StudentDossierItem[];
+      /**
+       * REG-865 — il cancello: `pending_review` = la segreteria non ha ancora
+       * approvato il fascicolo, l'allievo resta su «In attesa di conferma» e non
+       * entra nella home. `approved` (o assente, server precedenti) = entra.
+       * Vale solo per chi si registra dall'app col modulo Gestionale acceso:
+       * chi era iscritto prima è sempre `approved`.
+       */
+      gate?: 'pending_review' | 'approved';
+      approvedAt?: string | null;
+    };
 
 export type StudentPhasePayload = {
   phase: AutoscuolaStudentPhase;

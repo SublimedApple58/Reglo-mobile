@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierStepCount, enrollmentPlan, enrollmentProgress, isMinor } from '../../src/fascicolo/enrollment';
+import { dossierStepCount, enrollmentOpening, enrollmentPlan, enrollmentProgress, isMinor, waitingStage } from '../../src/fascicolo/enrollment';
 import { buildSteps } from '../../src/flow/steps';
 
 type Issue = { code: string; severity: 'error' | 'review' | 'notice'; field: string | null; message: string };
@@ -114,4 +114,49 @@ test('REG-961: a modulo spento i passi della registrazione sono quelli di sempre
   assert.deepEqual(steps, [
     'code', 'school', 'name', 'email', 'phone', 'password', 'birth', 'license', 'transmission', 'availability', 'confirm',
   ]);
+});
+
+const open = (o: Partial<Parameters<typeof enrollmentOpening>[0]>) =>
+  enrollmentOpening({ enabled: true, pending: true, steps: 0, fixes: 0, marker: null, ...o });
+
+test('cancello: appena registrato il benvenuto, finiti i passi si aspetta', () => {
+  assert.equal(open({ steps: 7, marker: { fresh: true } }), 'welcome');
+  assert.equal(open({ steps: 0, marker: { awaiting: true } }), 'waiting');
+});
+
+test('cancello: app chiusa a metà dei passi → si riparte da lì; dopo «Continua dopo» si aspetta', () => {
+  assert.equal(open({ steps: 4, marker: {} }), 'resume');
+  assert.equal(open({ steps: 4, marker: { paused: true } }), 'waiting');
+  // Rimandato solo il certificato («Più tardi») e già passato dall'attesa: niente passi che ripartono da soli.
+  assert.equal(open({ steps: 1, marker: { awaiting: true } }), 'waiting');
+});
+
+test('cancello: telefono nuovo (nessun segno) → si aspetta lì, mai la home', () => {
+  assert.equal(open({ steps: 0 }), 'waiting');
+  assert.equal(open({ steps: 3 }), 'waiting');
+});
+
+test('cancello: voce rimandata aperta dalla card o dalla notifica', () => {
+  assert.equal(open({ fixes: 1, marker: { fix: true, awaiting: true } }), 'fix');
+  // Già rifatta nel frattempo: si torna ad aspettare.
+  assert.equal(open({ fixes: 0, marker: { fix: true, awaiting: true } }), 'waiting');
+});
+
+test('approvato mentre aspettava: la festa; approvato e mai in attesa: la home', () => {
+  assert.equal(open({ pending: false, marker: { awaiting: true } }), 'approved');
+  assert.equal(open({ pending: false, marker: null }), 'leave');
+});
+
+test('senza cancello (iscritto prima del modulo, o server precedente): com\'era', () => {
+  assert.equal(open({ pending: false, steps: 3, marker: { quiet: true } }), 'steps');
+  assert.equal(open({ pending: false, steps: 3, marker: {} }), 'resume');
+  assert.equal(open({ pending: false, steps: 3, marker: { paused: true } }), 'leave');
+  assert.equal(open({ pending: false, steps: 0, marker: {} }), 'leave');
+  assert.equal(open({ enabled: false, marker: { fresh: true } }), 'leave');
+});
+
+test('stadio dell\'attesa: prima le voci rimandate, poi quello che manca, poi la verifica', () => {
+  assert.equal(waitingStage(2, 1), 'fix');
+  assert.equal(waitingStage(2, 0), 'complete');
+  assert.equal(waitingStage(0, 0), 'review');
 });

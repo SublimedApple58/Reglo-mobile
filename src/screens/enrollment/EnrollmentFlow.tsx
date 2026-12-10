@@ -12,8 +12,10 @@ import { useSession } from '../../context/SessionContext';
 import { DossierFlowProvider, type DossierFlowValue, type DossierSheet } from '../../fascicolo/dossierFlow';
 import { doneMomentLine, firstWord, studentOpenCount } from '../../fascicolo/doneMoment';
 import {
+  enrollmentOpening,
   enrollmentPlan,
   enrollmentProgress,
+  waitingStage,
   welcomeLine,
   type EnrollStepKey,
   type EnrollmentPlan,
@@ -36,31 +38,47 @@ import { regloApi } from '../../services/regloApi';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItem } from '../../types/regloApi';
 import * as Haptics from '../../utils/haptics';
+import { WaitingRoom } from './WaitingRoom';
 
 /**
- * Flusso unico (10/12/2026) — il secondo tempo della registrazione: «I tuoi
- * documenti». Col modulo Gestionale acceso, dopo «Tutto giusto?» (o dopo il
- * primo accesso) l'allievo resta nello stesso percorso: i passi del fascicolo
- * uno dopo l'altro, la stessa linea di avanzamento, il benvenuto all'inizio e
- * la festa alla fine.
+ * Flusso unico (10/12/2026) — tutto quello che l'allievo fa fuori dalle tab
+ * dopo «Tutto giusto?» (o dopo il primo accesso), col modulo Gestionale acceso:
+ *
+ *   benvenuto → i passi dei documenti, in fila sulla stessa linea →
+ *   «In attesa di conferma» (REG-865: niente home finché la segreteria non
+ *   approva; da lì si sistemano anche le voci rimandate) → la festa
+ *   all'approvazione → la home.
  *
  * - I passi li decide il fascicolo del server (`enrollmentPlan`): quelli già
  *   salvati non si rifanno. È così che funziona la ripresa: ogni passo salva
  *   subito, e riaprendo l'app (o da un altro telefono) si riparte dal primo
  *   che manca.
- * - Si sta qui finché c'è il segno «iscrizione in corso» (`enrollmentStore`):
- *   lo spengono «Continua dopo» e la fine. È l'AuthGate a portare qui e a
- *   riportare alla home.
+ * - Si sta qui finché c'è il segno «iscrizione in corso» (`enrollmentStore`) o
+ *   il cancello è chiuso (`gate: pending_review`): è l'AuthGate a portare qui
+ *   e a riportare alla home.
+ * - Chi non ha il cancello (iscritto prima del modulo, o server precedente)
+ *   entra qui solo dalla card in home e torna alla home appena finisce.
  * Vedi docs/features/flusso-unico.md.
  */
 
-type Scene = 'loading' | 'welcome' | 'resume' | 'steps' | 'done' | 'fixed';
+type Scene =
+  | 'loading'
+  | 'welcome' // «Eccoti, Sara»
+  | 'resume' // «Rieccoti, Sara»
+  | 'steps'
+  | 'sent' // passi finiti col cancello chiuso: «Inviato», poi si aspetta
+  | 'waiting' // «In attesa di conferma»
+  | 'fixed' // voce rimandata rifatta: «Sistemato»
+  | 'approved' // la segreteria ha approvato: la festa vera
+  | 'done'; // senza cancello: «Fatto», poi la home
 
 const SCENE_IN = FadeIn.duration(260).reduceMotion(ReduceMotion.Never);
 const SCENE_OUT = FadeOut.duration(180).reduceMotion(ReduceMotion.Never);
 const RESUME_MS = 1700;
-/** «Sistemato»: un momento piccolo, poi si torna alla home da soli. */
-const FIXED_MS = 2200;
+/** I momenti piccoli («Inviato», «Sistemato») se ne vanno da soli. */
+const SMALL_MS = 2200;
+/** In attesa il fascicolo si rilegge da solo: l'approvazione arriva anche senza la notifica. */
+const WAITING_POLL_MS = 20_000;
 
 const sheet = (name: DossierSheet) => `/iscrizione/${name}` as Href;
 
@@ -85,143 +103,56 @@ function StepFor({ step }: { step: EnrollStepKey }) {
   }
 }
 
-/** Cosa dire alla fine: festa se all'allievo non resta niente, altrimenti cosa manca. */
-function closing(items: readonly StudentDossierItem[], name: string | null, guardian: string | null) {
-  const open = items.filter((i) => i.state === 'todo');
-  if (open.length === 0) {
-    return { party: true, title: name ? `Fatto, ${name}` : 'Fatto', line: doneMomentLine(items, guardian) };
-  }
-  const onlyMedical = open.every((i) => i.key === 'medical_certificate');
-  return {
-    party: false,
-    title: name ? `A posto così, ${name}` : 'A posto così',
-    line: onlyMedical
-      ? 'Ti manca solo il certificato medico: lo aggiungi dalla home quando ce l\'hai.'
-      : 'Quello che manca lo trovi nella home, in «Il tuo fascicolo».',
-  };
-}
+// ── I passi in fila ─────────────────────────────────────────────────────────
 
-export function EnrollmentFlow() {
-  const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
-  const { user, activeCompanyId } = useSession();
-  const { marker } = useEnrollment();
-  const dossier = useMyDossier();
-  const name = firstWord(user?.name);
-
-  const [scene, setScene] = useState<Scene>('loading');
-  const [plan, setPlan] = useState<EnrollmentPlan | null>(null);
+/**
+ * Una corsa di passi: il contenuto esce, il guscio resta, la linea continua.
+ * Si monta a ogni corsa (dal benvenuto, dalla ripresa, da «Continua», da «Da
+ * sistemare») e chiama `onEnd` quando l'ultimo passo è fatto.
+ */
+function StepsRunner({
+  plan,
+  offset,
+  items,
+  onEnd,
+  onPause,
+}: {
+  plan: EnrollmentPlan;
+  /** Passi di «Chi sei» già fatti (0 per «Da sistemare» e per la card in home). */
+  offset: number;
+  /** Il fascicolo all'apertura della corsa: da qui i motivi delle voci rimandate. */
+  items: readonly StudentDossierItem[];
+  onEnd: () => void;
+  /** La X: chiede e, se confermato, ferma la corsa. */
+  onPause: () => void;
+}) {
+  const total = plan.steps.length;
   const [index, setIndex] = useState(0);
   const [enterDirection, setEnterDirection] = useState<1 | -1>(1);
-  const [end, setEnd] = useState<ReturnType<typeof closing> | null>(null);
-  const offset = marker?.offset ?? 0;
-  const opening = useRef(marker?.fresh ? 'welcome' : marker?.quiet || marker?.fix ? 'steps' : 'resume');
-  // «Da sistemare» (REG-865): solo i passi che la segreteria ha rimandato, in fila.
-  const fixing = useRef(marker?.fix === true);
-
-  const fresh = dossier.isFetchedAfterMount ? dossier.data : undefined;
-  const items = useMemo(() => (fresh && fresh.enabled ? fresh.items : []), [fresh]);
-
-  /** Fuori dal percorso: si spegne il segno e l'AuthGate porta alla home. */
-  const leaveFlow = useCallback(
-    (openCount?: number) => {
-      // La home non deve rifare il suo momento finale per quello che è successo qui.
-      if (activeCompanyId && openCount !== undefined) noteDossierOpenCount(activeCompanyId, openCount);
-      void enrollmentStore.stop();
-    },
-    [activeCompanyId],
-  );
-
-  // I passi si decidono una volta, all'apertura, sul fascicolo fresco.
-  useEffect(() => {
-    if (plan || !fresh) return;
-    if (!fresh.enabled) {
-      leaveFlow();
-      return;
-    }
-    const fixes = dossierFixes(fresh.items);
-    if (fixing.current && fixes.length === 0) fixing.current = false;
-    const next = fixing.current ? { steps: fixes.map((f) => f.step), doneBefore: 0 } : enrollmentPlan(fresh.items);
-    if (next.steps.length === 0) {
-      leaveFlow(studentOpenCount(fresh.items));
-      return;
-    }
-    setPlan(next);
-    setScene(opening.current as Scene);
-  }, [fresh, plan, leaveFlow]);
-
-  // «Rieccoti» se ne va da solo (un tocco lo accorcia).
-  useEffect(() => {
-    if (scene !== 'resume') return;
-    const t = setTimeout(() => setScene('steps'), RESUME_MS);
-    return () => clearTimeout(t);
-  }, [scene]);
-
-  // «Sistemato» si chiude da solo.
-  useEffect(() => {
-    if (scene !== 'fixed') return;
-    const t = setTimeout(() => leaveFlow(), FIXED_MS);
-    return () => clearTimeout(t);
-  }, [scene, leaveFlow]);
-
-  useEffect(() => {
-    if (scene === 'welcome' || scene === 'done' || scene === 'fixed') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    }
-  }, [scene]);
-
-  // ── Da un passo all'altro: il contenuto esce, il guscio resta, la linea continua ──
-  const total = plan?.steps.length ?? 0;
   const progressAt = useCallback(
-    (i: number) => enrollmentProgress({ offset, doneBefore: plan?.doneBefore ?? 0, total, index: i }),
-    [offset, plan, total],
+    (i: number) => enrollmentProgress({ offset, doneBefore: plan.doneBefore, total, index: i }),
+    [offset, plan.doneBefore, total],
   );
   const leaving = useSharedValue(0);
   const leaveDirection = useSharedValue(1);
-  const fromProgress = useRef(0);
+  // La linea del primo passo parte da dove era arrivata prima.
+  const before = offset + plan.doneBefore;
+  const fromProgress = useRef(before / Math.max(before + total, 1));
   const moving = useRef(false);
   const indexRef = useRef(0);
   indexRef.current = index;
-
-  // La linea del primo passo parte da dove era arrivata «Chi sei».
-  if (plan && fromProgress.current === 0) {
-    const before = offset + plan.doneBefore;
-    fromProgress.current = before / Math.max(before + total, 1);
-  }
-
-  const finish = useCallback(async () => {
-    const latest = await dossier.refetch().catch(() => null);
-    const data = latest?.data && latest.data.enabled ? latest.data.items : items;
-    let guardian: string | null = null;
-    if (data.some((i) => i.key === 'guardian' && i.state === 'waiting')) {
-      const g = await queryClient
-        .fetchQuery({ queryKey: ['student-guardian', activeCompanyId], queryFn: () => regloApi.getMyGuardian(), staleTime: 60_000 })
-        .catch(() => null);
-      guardian = firstWord(g?.guardian?.name);
-    }
-    if (activeCompanyId) noteDossierOpenCount(activeCompanyId, studentOpenCount(data));
-    // Una voce rimandata e rifatta non è la fine dell'iscrizione: niente festa intera.
-    if (fixing.current) {
-      // Rimandati gli stessi dati di prima la richiesta resta aperta: niente «Sistemato», la card in home lo dice.
-      if (dossierFixes(data).length > 0) leaveFlow(studentOpenCount(data));
-      else setScene('fixed');
-      return;
-    }
-    setEnd(closing(data, name, guardian));
-    setScene('done');
-  }, [activeCompanyId, dossier, items, leaveFlow, name, queryClient]);
 
   const commit = useCallback(
     (to: number, dir: 1 | -1) => {
       fromProgress.current = progressAt(indexRef.current);
       if (to >= total) {
-        void finish();
+        onEnd();
         return;
       }
       setEnterDirection(dir);
       setIndex(to);
     },
-    [finish, progressAt, total],
+    [onEnd, progressAt, total],
   );
 
   // Il passo nuovo è montato: il contenuto torna visibile (ed entra con la sua animazione).
@@ -242,33 +173,22 @@ export function EnrollmentFlow() {
     [commit, leaveDirection, leaving],
   );
 
-  const pause = useCallback(() => {
-    Alert.alert('Vuoi fermarti qui?', 'Quello che hai fatto è salvato. Riparti da questo passo quando vuoi, dalla home.', [
-      { text: 'Resta', style: 'cancel' },
-      { text: 'Continua dopo', onPress: () => leaveFlow(studentOpenCount(items) || 1) },
-    ]);
-  }, [items, leaveFlow]);
-
   // Android: il tasto indietro non esce dal percorso senza chiedere.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (scene === 'steps') {
-        if (indexRef.current > 0) move(indexRef.current - 1, -1);
-        else pause();
-      }
+      if (indexRef.current > 0) move(indexRef.current - 1, -1);
+      else onPause();
       return true;
     });
     return () => sub.remove();
-  }, [move, pause, scene]);
+  }, [move, onPause]);
 
-  // Il motivo della segreteria per il passo a schermo (anche fuori da «Da sistemare», se la voce è rimandata).
-  const stepKey = plan?.steps[index];
+  // Il motivo della segreteria per il passo a schermo, se la voce è stata rimandata.
+  const step = plan.steps[index];
   const notice = useMemo(() => {
-    const fix = dossierFixes(items).find((f) => f.step === stepKey);
+    const fix = dossierFixes(items).find((f) => f.step === step);
     return fix ? fixNotice(fix) : null;
-    // Il motivo è quello dell'apertura del passo: rifatta la voce il fascicolo si aggiorna, ma il passo sta uscendo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepKey, plan]);
+  }, [items, step]);
 
   const flow = useMemo<DossierFlowValue>(
     () => ({
@@ -281,14 +201,219 @@ export function EnrollmentFlow() {
       done: () => move(indexRef.current + 1, 1),
       later: () => move(indexRef.current + 1, 1),
       back: index > 0 ? () => move(indexRef.current - 1, -1) : undefined,
-      close: pause,
+      close: onPause,
       sheet,
     }),
-    [enterDirection, index, leaveDirection, leaving, move, notice, pause, progressAt],
+    [enterDirection, index, leaveDirection, leaving, move, notice, onPause, progressAt],
   );
 
+  if (!step) return null;
+  return (
+    <DossierFlowProvider value={flow}>
+      <StepFor key={step} step={step} />
+    </DossierFlowProvider>
+  );
+}
+
+// ── Il centro ───────────────────────────────────────────────────────────────
+
+/** Senza cancello, alla fine dei passi: festa se all'allievo non resta niente, altrimenti cosa manca. */
+function closing(items: readonly StudentDossierItem[], name: string | null, guardian: string | null) {
+  const open = items.filter((i) => i.state === 'todo');
+  if (open.length === 0) {
+    return { party: true, title: name ? `Fatto, ${name}` : 'Fatto', line: doneMomentLine(items, guardian) };
+  }
+  const onlyMedical = open.every((i) => i.key === 'medical_certificate');
+  return {
+    party: false,
+    title: name ? `A posto così, ${name}` : 'A posto così',
+    line: onlyMedical
+      ? "Ti manca solo il certificato medico: lo aggiungi dalla home quando ce l'hai."
+      : 'Quello che manca lo trovi nella home, in «Il tuo fascicolo».',
+  };
+}
+
+type Run = { id: number; plan: EnrollmentPlan; offset: number; fixing: boolean; items: readonly StudentDossierItem[] };
+
+export function EnrollmentFlow() {
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const { user, activeCompanyId, companies } = useSession();
+  const { marker } = useEnrollment();
+  const name = firstWord(user?.name);
+  const school = companies.find((c) => c.id === activeCompanyId)?.name ?? null;
+
+  const [scene, setScene] = useState<Scene>('loading');
+  const [run, setRun] = useState<Run | null>(null);
+  const [end, setEnd] = useState<ReturnType<typeof closing> | null>(null);
+  const [fixedCount, setFixedCount] = useState(1);
+  const [refreshing, setRefreshing] = useState(false);
+  const runId = useRef(0);
+
+  const dossier = useMyDossier({ refetchInterval: scene === 'waiting' ? WAITING_POLL_MS : false });
+  const fresh = dossier.isFetchedAfterMount ? dossier.data : undefined;
+  const live = fresh && fresh.enabled ? fresh : null;
+  const items = useMemo(() => live?.items ?? [], [live]);
+  const pending = live?.gate === 'pending_review';
+  const plan = useMemo(() => enrollmentPlan(items), [items]);
+  const fixes = useMemo(() => dossierFixes(items), [items]);
+
+  /** Si entra nella home: si spegne il segno e l'AuthGate fa il resto. */
+  const leaveFlow = useCallback(
+    (openCount?: number) => {
+      // La home non deve rifare il suo momento finale per quello che è successo qui.
+      if (activeCompanyId && openCount !== undefined) noteDossierOpenCount(activeCompanyId, openCount);
+      void enrollmentStore.stop();
+    },
+    [activeCompanyId],
+  );
+
+  /** Si resta ad aspettare (cancello chiuso): il segno ricorda l'attesa, per la festa. */
+  const toWaiting = useCallback(() => {
+    if (user?.id) {
+      void enrollmentStore.start({ userId: user.id, offset: marker?.offset ?? 0, awaiting: true, paused: true, fresh: false, quiet: false, fix: false });
+    }
+    setScene('waiting');
+  }, [marker?.offset, user?.id]);
+
+  const startRun = useCallback(
+    (fixing: boolean, offset = 0) => {
+      const next = fixing ? { steps: dossierFixes(items).map((f) => f.step), doneBefore: 0 } : enrollmentPlan(items);
+      if (next.steps.length === 0) return false;
+      runId.current += 1;
+      setRun({ id: runId.current, plan: next, offset: fixing ? 0 : offset, fixing, items });
+      return true;
+    },
+    [items],
+  );
+
+  // ── Apertura: si decide una volta, sul fascicolo fresco ──
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || !fresh) return;
+    opened.current = true;
+    const where = enrollmentOpening({
+      enabled: fresh.enabled,
+      pending: fresh.enabled && fresh.gate === 'pending_review',
+      steps: plan.steps.length,
+      fixes: fixes.length,
+      marker,
+    });
+    const offset = marker?.offset ?? 0;
+    if (where === 'leave') leaveFlow(fresh.enabled ? studentOpenCount(fresh.items) : undefined);
+    else if (where === 'waiting') toWaiting();
+    else if (where === 'approved') setScene('approved');
+    else if (where === 'fix') {
+      startRun(true);
+      setScene('steps');
+    } else {
+      // welcome | steps | resume: i passi che mancano, con la linea che continua.
+      startRun(false, offset);
+      setScene(where);
+    }
+    // Le modalità «una volta sola» sono consumate: un rientro è un rientro.
+    if (marker && (marker.fresh || marker.quiet || marker.fix)) void enrollmentStore.patch({ fresh: false, quiet: false, fix: false });
+  }, [fresh, fixes.length, leaveFlow, marker, plan.steps.length, startRun, toWaiting]);
+
+  // ── In attesa: quello che cambia sul server ──
+  useEffect(() => {
+    if (!opened.current || !live) return;
+    // La segreteria ha approvato: la festa (anche se era a metà di un passo da rifare, ormai non serve).
+    if (!pending && (scene === 'waiting' || scene === 'sent' || scene === 'fixed') && marker?.awaiting) setScene('approved');
+  }, [live, marker?.awaiting, pending, scene]);
+
+  // Tocco sulla notifica «Una cosa da rifare» mentre si aspetta: si aprono i passi da rifare.
+  useEffect(() => {
+    if (!marker?.fix || !opened.current) return;
+    void enrollmentStore.patch({ fix: false });
+    if (scene === 'waiting' && startRun(true)) setScene('steps');
+  }, [marker?.fix, scene, startRun]);
+
+  // I momenti che se ne vanno da soli (un tocco li accorcia).
+  const afterSmall = useCallback(() => {
+    if (pending) toWaiting();
+    else leaveFlow();
+  }, [leaveFlow, pending, toWaiting]);
+  useEffect(() => {
+    if (scene === 'resume') {
+      const t = setTimeout(() => setScene('steps'), RESUME_MS);
+      return () => clearTimeout(t);
+    }
+    if (scene === 'sent' || scene === 'fixed') {
+      const t = setTimeout(afterSmall, SMALL_MS);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [afterSmall, scene]);
+
+  useEffect(() => {
+    if (scene === 'welcome' || scene === 'done' || scene === 'fixed' || scene === 'sent' || scene === 'approved') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    }
+  }, [scene]);
+
+  // ── Fine di una corsa di passi ──
+  const finishRun = useCallback(async () => {
+    const latest = await dossier.refetch().catch(() => null);
+    const data = latest?.data && latest.data.enabled ? latest.data : live;
+    const now = data?.items ?? items;
+    const stillPending = data ? data.gate === 'pending_review' : pending;
+    if (activeCompanyId) noteDossierOpenCount(activeCompanyId, studentOpenCount(now));
+
+    if (run?.fixing) {
+      // Rimandati gli stessi dati di prima la richiesta resta aperta: niente «Sistemato».
+      if (dossierFixes(now).length > 0) {
+        if (stillPending) toWaiting();
+        else leaveFlow(studentOpenCount(now));
+        return;
+      }
+      setFixedCount(run.plan.steps.length);
+      setScene('fixed');
+      return;
+    }
+    if (stillPending) {
+      // Col cancello la festa arriva all'approvazione: qui si dice solo che è partito, poi si aspetta.
+      if (studentOpenCount(now) === 0) setScene('sent');
+      else toWaiting();
+      return;
+    }
+    let guardian: string | null = null;
+    if (now.some((i) => i.key === 'guardian' && i.state === 'waiting')) {
+      const g = await queryClient
+        .fetchQuery({ queryKey: ['student-guardian', activeCompanyId], queryFn: () => regloApi.getMyGuardian(), staleTime: 60_000 })
+        .catch(() => null);
+      guardian = firstWord(g?.guardian?.name);
+    }
+    setEnd(closing(now, name, guardian));
+    setScene('done');
+  }, [activeCompanyId, dossier, items, leaveFlow, live, name, pending, queryClient, run, toWaiting]);
+
+  const pause = useCallback(() => {
+    Alert.alert(
+      'Vuoi fermarti qui?',
+      pending
+        ? 'Quello che hai fatto è salvato. Riparti da questo passo quando vuoi.'
+        : 'Quello che hai fatto è salvato. Riparti da questo passo quando vuoi, dalla home.',
+      [
+        { text: 'Resta', style: 'cancel' },
+        {
+          text: 'Continua dopo',
+          onPress: () => {
+            if (pending) toWaiting();
+            else leaveFlow(studentOpenCount(items) || 1);
+          },
+        },
+      ],
+    );
+  }, [items, leaveFlow, pending, toWaiting]);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await dossier.refetch().catch(() => null);
+    setRefreshing(false);
+  }, [dossier]);
+
   const bottom = Math.max(insets.bottom, 16) + 8;
-  const step = plan?.steps[index];
 
   return (
     <View style={s.root}>
@@ -305,48 +430,82 @@ export function EnrollmentFlow() {
         </View>
       ) : null}
 
-      {scene === 'welcome' && plan ? (
+      {scene === 'welcome' && run ? (
         <Animated.View key="welcome" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <WelcomeMoment name={name} line={welcomeLine(plan.steps.length)} />
+          <WelcomeMoment name={name} line={welcomeLine(run.plan.steps.length)} />
           <Confetti count={26} delayMs={260} />
           <View style={s.cta}>
-            <ClayButton
-              title="Andiamo"
-              onPress={() => {
-                enrollmentStore.seen();
-                setScene('steps');
-              }}
-              testID="enrollment-welcome-cta"
-            />
+            <ClayButton title="Andiamo" onPress={() => setScene('steps')} testID="enrollment-welcome-cta" />
           </View>
         </Animated.View>
       ) : null}
 
-      {scene === 'resume' && plan ? (
+      {scene === 'resume' && run ? (
         <Animated.View key="resume" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
           <Pressable style={s.fill} onPress={() => setScene('steps')} accessibilityRole="button" testID="enrollment-resume">
-            <CalmMoment title={name ? `Rieccoti, ${name}` : 'Rieccoti'} line={remainingLabel(plan.steps.length)} />
+            <CalmMoment title={name ? `Rieccoti, ${name}` : 'Rieccoti'} line={remainingLabel(run.plan.steps.length)} />
           </Pressable>
         </Animated.View>
       ) : null}
 
-      {scene === 'steps' && plan && step ? (
-        <Animated.View key="steps" entering={SCENE_IN} style={s.fill}>
-          <DossierFlowProvider value={flow}>
-            <StepFor key={step} step={step} />
-          </DossierFlowProvider>
+      {scene === 'steps' && run ? (
+        <Animated.View key={`steps-${run.id}`} entering={SCENE_IN} style={s.fill}>
+          <StepsRunner plan={run.plan} offset={run.offset} items={run.items} onEnd={() => void finishRun()} onPause={pause} />
+        </Animated.View>
+      ) : null}
+
+      {scene === 'sent' ? (
+        <Animated.View key="sent" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
+          <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-sent">
+            <CalmMoment
+              art={VITA_ART.cartellina}
+              title={name ? `Inviato, ${name}` : 'Inviato'}
+              line={school ? `Ora lo guarda ${school}.` : "Ora lo guarda l'autoscuola."}
+            />
+          </Pressable>
         </Animated.View>
       ) : null}
 
       {scene === 'fixed' ? (
-        <Animated.View key="fixed" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <Pressable style={s.fill} onPress={() => leaveFlow()} accessibilityRole="button" testID="enrollment-fixed">
-            <CalmMoment
-              art={VITA_ART.cartellina}
-              title={name ? `Sistemato, ${name}` : 'Sistemato'}
-              line={fixedLine(total)}
-            />
+        <Animated.View key="fixed" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
+          <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-fixed">
+            <CalmMoment art={VITA_ART.cartellina} title={name ? `Sistemato, ${name}` : 'Sistemato'} line={fixedLine(fixedCount)} />
           </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {scene === 'waiting' && live ? (
+        <Animated.View key="waiting" entering={SCENE_IN} style={s.fill}>
+          <WaitingRoom
+            name={name}
+            school={school}
+            items={items}
+            done={live.done}
+            total={live.total}
+            stage={waitingStage(plan.steps.length, fixes.length)}
+            fixes={fixes}
+            onFix={() => {
+              if (startRun(true)) setScene('steps');
+            }}
+            onContinue={() => {
+              if (startRun(false, marker?.offset ?? 0)) setScene('steps');
+            }}
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+          />
+        </Animated.View>
+      ) : null}
+
+      {scene === 'approved' ? (
+        <Animated.View key="approved" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
+          <DoneMoment
+            title={name ? `Ci siamo, ${name}!` : 'Ci siamo!'}
+            line={school ? `${school} ha approvato il tuo fascicolo. Si parte.` : 'Il tuo fascicolo è approvato. Si parte.'}
+          />
+          <Confetti />
+          <View style={s.cta}>
+            <ClayButton title="Entra" onPress={() => leaveFlow(0)} testID="enrollment-approved-cta" />
+          </View>
         </Animated.View>
       ) : null}
 
