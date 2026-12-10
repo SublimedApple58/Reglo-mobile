@@ -66,6 +66,12 @@ const errorText = (e: unknown) => {
   return payload?.error ?? (e instanceof Error && e.message ? e.message : 'Non siamo riusciti a salvare. Riprova.');
 };
 
+/** Una foto già fatta, dalla libreria del telefono. */
+async function pickPhoto(): Promise<string | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+  return picked.canceled ? null : (picked.assets[0]?.uri ?? null);
+}
+
 /** Una foto del documento: lo scanner di sistema; senza, la fotocamera; senza nemmeno quella, la libreria. */
 async function takePhoto(): Promise<string | null> {
   if (isDocumentScannerAvailable()) {
@@ -81,8 +87,7 @@ async function takePhoto(): Promise<string | null> {
   } catch {
     // Nessuna fotocamera (simulatore): si passa alla libreria.
   }
-  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-  return picked.canceled ? null : (picked.assets[0]?.uri ?? null);
+  return pickPhoto();
 }
 
 export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppure `other:<chiave>`. */ requirement: string }) {
@@ -126,16 +131,20 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
     setDraft((d) => ({ ...d, ...patch }));
   };
 
-  const photograph = async (side: ExtraSide) => {
+  const photograph = async (side: ExtraSide, from: 'camera' | 'library' = 'camera') => {
     Keyboard.dismiss();
     setDateOpen(false);
     setError(null);
     setShooting(side);
     try {
-      const uri = await takePhoto();
+      const uri = await (from === 'library' ? pickPhoto() : takePhoto());
       if (uri) change({ [side]: { uri } } as Partial<ExtraDraft>);
     } catch {
-      setError('Non siamo riusciti ad aprire la fotocamera. Riprova.');
+      setError(
+        from === 'library'
+          ? 'Non siamo riusciti ad aprire la libreria. Riprova.'
+          : 'Non siamo riusciti ad aprire la fotocamera. Riprova, oppure scegli la foto dalla libreria.',
+      );
     } finally {
       setShooting(null);
     }
@@ -202,6 +211,12 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
         disabled: !side && !ready,
         testID: 'extra-document-cta',
       }}
+      // Chi il documento l'ha già fotografato lo prende dalla libreria.
+      secondary={
+        side && !saving
+          ? { title: 'Scegli dalla libreria', onPress: () => photograph(side, 'library'), disabled: busy, testID: 'extra-document-library' }
+          : null
+      }
     >
       <DossierStep
         title={title}

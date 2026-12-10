@@ -48,8 +48,9 @@ export function CardThumb() {
 
 /**
  * m07: una faccia del documento. Vuota = card bianca in rilievo col «+»;
- * fotografata = la foto (o il disegno, se la foto non c'è ancora) con la
- * spunta nera; mentre si legge, skeleton.
+ * fotografata = la miniatura vera della foto, con la spunta nera; mentre si
+ * legge (o la foto sta arrivando), skeleton. Mai un'icona o un disegno come
+ * segnaposto (Tiziano, 10/12).
  */
 export function DocSlot({
   label,
@@ -82,7 +83,12 @@ export function DocSlot({
           </View>
         ) : done ? (
           <View style={[s.slotBox, s.slotDoc, CLAY_SHADOW.raise]}>
-            {image ? <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, s.slotImage]} resizeMode="cover" /> : <DocDrawing radius={18} />}
+            {/* Sempre la foto vera, ritagliata nel formato del documento. Se l'indirizzo non è ancora arrivato si aspetta: mai un disegno al suo posto. */}
+            {image ? (
+              <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, s.slotImage]} resizeMode="cover" />
+            ) : (
+              <SkeletonBlock radius={18} style={s.skFill} />
+            )}
             <View style={s.ok}>
               <Svg width={14} height={14} viewBox="0 0 24 24">
                 <Path d="M5 12.5l4.5 4.5L19 7.5" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />

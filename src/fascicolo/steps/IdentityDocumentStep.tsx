@@ -158,6 +158,15 @@ export function IdentityDocumentStep() {
     setDraft((d) => applyReading({ ...d, [side]: { uri: page.uri } }, reading));
   };
 
+  const pick = async (target: Side) => {
+    Keyboard.dismiss();
+    setDateOpen(false);
+    setError(null);
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 }).catch(() => null);
+    const uri = picked && !picked.canceled ? picked.assets[0]?.uri : null;
+    if (uri) change({ [target]: { uri } } as Partial<IdentityDraft>);
+  };
+
   const save = async () => {
     Keyboard.dismiss();
     setDateOpen(false);
@@ -233,6 +242,8 @@ export function IdentityDocumentStep() {
         disabled: !side && (!identityComplete(draft) || (redo && !identityChanged(draft, saved))),
         testID: 'identity-cta',
       }}
+      // Chi il documento l'ha già fotografato lo prende dalla libreria (numero e scadenza a mano).
+      secondary={side && !busy ? { title: 'Scegli dalla libreria', onPress: () => void pick(side), testID: 'identity-library' } : null}
     >
       <DossierStep title="Il tuo documento" subtitle="Davanti e dietro, senza riflessi." error={error} testID="identity-step">
         <ClaySegmented

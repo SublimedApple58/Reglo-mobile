@@ -125,6 +125,14 @@ function Timeline({ moments }: { moments: Moment[] }) {
   );
 }
 
+/** Il nome di quello che manca: se del documento d'identità manca solo il permesso di soggiorno, si dice quello. */
+const todoName = (item: StudentDossierItem) => {
+  const open = item.issues.filter((i) => i.severity !== 'notice');
+  return item.key === 'identity_document' && open.length > 0 && open.every((i) => i.field === 'residencePermit')
+    ? 'Permesso di soggiorno'
+    : item.title;
+};
+
 const count = (n: number) => (n === 1 ? 'Manca una cosa.' : `Mancano ${n} cose.`);
 
 function momentsFor(stage: WaitingStage, school: string, left: number, guardianWaiting: boolean): Moment[] {
@@ -217,7 +225,7 @@ export function WaitingRoom({
             done={done}
             total={total}
             onContinue={onContinue}
-            line={`Da fare: ${items.filter((i) => i.state === 'todo').map((i) => i.title).join(', ')}`}
+            line={`Da fare: ${items.filter((i) => i.state === 'todo').map(todoName).join(', ')}`}
           />
         ) : null}
 

@@ -78,19 +78,18 @@ export function dossierFixes(
   return [...ENROLL_ORDER.filter((step) => byStep.has(step)).map((step) => byStep.get(step)!.fix), ...others];
 }
 
-/** Il riquadro del motivo dentro il passo: cosa non va, e la nota di chi l'ha chiesto. */
+/**
+ * Il riquadro del motivo dentro il passo: cosa non va e, sotto, la nota della
+ * segreteria così com'è. Niente «Anna, dall'autoscuola:» davanti (Tiziano,
+ * 10/12: suona male): che lo chiede l'autoscuola lo dice già la schermata.
+ */
 export function fixNotice(fix: DossierFix): { title: string; text: string | null } {
-  const who = fix.requestedBy ? `${fix.requestedBy}, dall'autoscuola` : "Dall'autoscuola";
-  if (!fix.reason) return { title: 'Da rifare', text: fix.note ? `${who}: ${fix.note}` : `Te lo chiede ${fix.requestedBy ? `${fix.requestedBy}, dall'autoscuola` : "l'autoscuola"}.` };
-  return {
-    title: fix.reason,
-    text: fix.note ? `${who}: ${fix.note}` : `Te lo chiede ${fix.requestedBy ? `${fix.requestedBy}, dall'autoscuola` : "l'autoscuola"}.`,
-  };
+  if (!fix.reason) return { title: fix.note ?? 'Da rifare', text: null };
+  return { title: fix.reason, text: fix.note };
 }
 
-/** La nota di chi l'ha chiesto, com'è scritta: «Anna: «Senza occhiali da sole, grazie.»». */
-export const fixNoteLine = (fix: DossierFix) =>
-  fix.note && fix.reason ? `${fix.requestedBy ?? "L'autoscuola"}: «${fix.note}»` : null;
+/** La nota della segreteria sotto il motivo, nella card. Se c'è solo la nota è già la riga del motivo: non si ripete. */
+export const fixNoteLine = (fix: DossierFix) => (fix.note && fix.reason ? fix.note : null);
 
 const CTA_VERB: Partial<Record<EnrollStepKey, string>> = { medical: 'Sistema' };
 const CTA_WHAT: Record<EnrollStepKey, string> = {

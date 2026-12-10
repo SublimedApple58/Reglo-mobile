@@ -23,7 +23,7 @@ test('foto rimandata: il passo della foto, con motivi e nota', () => {
   assert.equal(fix.reason, 'Il viso non si vede bene · Occhiali scuri o cappello');
   assert.deepEqual(fixNotice(fix), {
     title: 'Il viso non si vede bene · Occhiali scuri o cappello',
-    text: "Anna, dall'autoscuola: Senza occhiali da sole, grazie.",
+    text: 'Senza occhiali da sole, grazie.',
   });
 });
 
@@ -40,12 +40,12 @@ test('solo la nota, senza motivi rapidi e senza nome', () => {
   const [fix] = dossierFixes([{ redo: [redo('health_card', [], 'Rifalla con più luce.', undefined, null)] }]);
   assert.equal(fix.step, 'tax');
   assert.equal(fixLine(fix), 'Rifalla con più luce.');
-  assert.deepEqual(fixNotice(fix), { title: 'Da rifare', text: "Dall'autoscuola: Rifalla con più luce." });
+  assert.deepEqual(fixNotice(fix), { title: 'Rifalla con più luce.', text: null });
 });
 
-test('senza nota: chi lo chiede', () => {
+test('senza nota: solo il motivo', () => {
   const [fix] = dossierFixes([{ redo: [redo('identity', ['È scaduto'])] }]);
-  assert.equal(fixNotice(fix).text, "Te lo chiede Anna, dall'autoscuola.");
+  assert.deepEqual(fixNotice(fix), { title: 'È scaduto', text: null });
 });
 
 test('permesso di soggiorno rimandato: ha il suo passo, dopo il documento', () => {
@@ -70,7 +70,7 @@ test('documento in più dell\'autoscuola rimandato: il passo ha la sua chiave e 
 test('la CTA della card dice cosa si fa', () => {
   const photo = dossierFixes([{ redo: [redo('photo', ['Il viso non si vede bene'], 'Senza occhiali da sole, grazie.')] }]);
   assert.equal(fixCta(photo), 'Rifai la foto');
-  assert.equal(fixNoteLine(photo[0]), 'Anna: «Senza occhiali da sole, grazie.»');
+  assert.equal(fixNoteLine(photo[0]), 'Senza occhiali da sole, grazie.');
   const two = dossierFixes([{ redo: [redo('photo', ['x']), redo('signature', ['y'])] }]);
   assert.equal(fixCta(two), 'Rifai la foto e la firma');
   assert.equal(fixCta(dossierFixes([{ redo: [redo('medical_certificate', ['x'])] }])), 'Sistema il certificato');
