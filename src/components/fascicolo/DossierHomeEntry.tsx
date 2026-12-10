@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClayButton, ClaySurface, Icon3D } from '../clay';
 import { useSession } from '../../context/SessionContext';
+import { studentProgress } from '../../fascicolo/doneMoment';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { dossierFixes, extraRedos, fixCta, fixSentence, type DossierFix } from '../../fascicolo/redo';
 import { useContinueDossier } from '../../fascicolo/useContinueDossier';
@@ -83,8 +84,11 @@ export const DossierFixCard = memo(function DossierFixCard({
 
 export function DossierHomeEntry({
   dossier,
+  bare = false,
 }: {
-  dossier: { done: number; total: number; items: StudentDossierItem[]; extraDocuments?: StudentDossierExtraDocument[] };
+  dossier: { items: StudentDossierItem[]; extraDocuments?: StudentDossierExtraDocument[] };
+  /** La schermata dice già «Una cosa da sistemare» nel titolo: la card non lo ripete. */
+  bare?: boolean;
 }) {
   const continueDossier = useContinueDossier();
   const fix = useFixDossier();
@@ -92,12 +96,13 @@ export function DossierHomeEntry({
     () => dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)),
     [dossier.items, dossier.extraDocuments],
   );
+  const progress = studentProgress(dossier.items);
   return fixes.length > 0 ? (
-    <DossierFixCard fixes={fixes} onFix={fix} />
+    <DossierFixCard fixes={fixes} onFix={fix} bare={bare} />
   ) : (
     <DossierHomeCard
-      done={dossier.done}
-      total={dossier.total}
+      done={progress.done}
+      total={progress.total}
       onContinue={continueDossier}
       waiting={
         dossier.items.some((i) => i.state === 'todo')

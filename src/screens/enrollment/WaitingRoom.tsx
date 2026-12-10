@@ -13,6 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon3D } from '../../components/clay';
 import { BELL_ART, DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
 import { DossierHomeCard, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
+import { studentProgress } from '../../fascicolo/doneMoment';
 import type { WaitingStage } from '../../fascicolo/enrollment';
 import { redoRowTitle, type DossierFix } from '../../fascicolo/redo';
 import { CLAY } from '../../theme/clay';
@@ -135,8 +136,6 @@ export function WaitingRoom({
   school,
   items,
   extraDocuments = [],
-  done,
-  total,
   stage,
   fixes,
   onFix,
@@ -149,8 +148,6 @@ export function WaitingRoom({
   items: readonly StudentDossierItem[];
   /** REG-965: i documenti in più rimandati o in verifica. */
   extraDocuments?: readonly StudentDossierExtraDocument[];
-  done: number;
-  total: number;
   stage: WaitingStage;
   fixes: DossierFix[];
   onFix: () => void;
@@ -176,6 +173,7 @@ export function WaitingRoom({
   const art = stage === 'fix' ? BELL_ART : stage === 'complete' ? VITA_ART.cartellina : VITA_ART.orologio;
 
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
+  const progress = studentProgress(items);
   // Prima quello che tocca all'allievo (le cose rimandate in cima), poi quello che ha già fatto:
   // anche le voci «In verifica» o in attesa del genitore, che la sua parte l'hanno avuta.
   const open = items.filter((i) => i.state === 'todo').sort((a, b) => Number(rejected(b)) - Number(rejected(a)));
@@ -214,7 +212,7 @@ export function WaitingRoom({
         <View style={s.body}>
           {/* La sola card della schermata: la cosa da fare, con la sua CTA. In verifica non c'è niente da fare: nessuna card. */}
           {stage === 'fix' ? <DossierFixCard fixes={fixes} onFix={onFix} bare /> : null}
-          {stage === 'complete' ? <DossierHomeCard done={done} total={total} onContinue={onContinue} art={false} /> : null}
+          {stage === 'complete' ? <DossierHomeCard done={progress.done} total={progress.total} onContinue={onContinue} art={false} /> : null}
 
           <Moments moments={moments} />
 

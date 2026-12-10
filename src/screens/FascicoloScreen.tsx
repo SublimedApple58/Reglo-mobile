@@ -14,6 +14,7 @@ import {
   DossierSectionTitle,
 } from '../components/fascicolo/DossierParts';
 import { DossierFixCard, useFixDossier } from '../components/fascicolo/DossierHomeEntry';
+import { studentProgress } from '../fascicolo/doneMoment';
 import { dossierFixes, extraRedos, redoRowTitle } from '../fascicolo/redo';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
@@ -82,10 +83,15 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   const heroIsPermit = hero?.key === 'identity_document' && firstOpenField(hero) === 'residencePermit';
   const todo = dossier
     ? dossier.items
-        .filter((i) => i.state !== 'done' && i.key !== hero?.key)
+        .filter((i) => i.state === 'todo' && i.key !== hero?.key)
         .sort((a, b) => Number(rejected(b)) - Number(rejected(a)))
     : [];
-  const done = dossier ? dossier.items.filter((i) => i.state === 'done') : [];
+  // «Fatti» = la parte dell'allievo è fatta, anche se la segreteria la sta guardando
+  // («In verifica») o aspetta il genitore: come in «In attesa di conferma» e nel conto in cima.
+  const done = dossier ? dossier.items.filter((i) => i.state !== 'todo') : [];
+  const extraOpen = extraDocuments.filter((d) => d.state === 'todo');
+  const extraClosed = extraDocuments.filter((d) => d.state !== 'todo');
+  const progress = dossier ? studentProgress(dossier.items) : null;
 
   // REG-877: posizioni per scorrere fino alla voce del link (corpo → sezione → riga).
   const pos = useRef<{ body?: number; section: Partial<Record<StudentDossierItemKey, number>>; viewH?: number; contentH?: number }>({
@@ -153,7 +159,7 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
           </Text>
           {dossier ? (
             <Animated.Text entering={DOSSIER_FADE} style={s.subtitle}>
-              {`${dossier.done} di ${dossier.total} · all'autoscuola arriva da solo`}
+              {`${progress!.done} di ${progress!.total} · all'autoscuola arriva da solo`}
             </Animated.Text>
           ) : (
             <SkeletonBlock width="62%" height={15} radius={7} style={s.subtitleSk} />
@@ -186,20 +192,20 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
               />
             ) : null}
 
-            {todo.length || extraDocuments.length ? (
+            {todo.length || extraOpen.length ? (
               <>
                 <DossierSectionTitle>Da fare</DossierSectionTitle>
                 <View onLayout={onSectionLayout(todo.map((i) => i.key))}>
                   <DossierList>
                     {todo.map(row)}
-                    {/* REG-965: i documenti in più rimandati (o ricaricati e in verifica). */}
-                    {extraDocuments.map((d) => (
+                    {/* REG-965: i documenti in più rimandati. */}
+                    {extraOpen.map((d) => (
                       <DossierRow
                         key={d.requirement}
                         title={d.label}
-                        value={d.state === 'todo' ? 'Da rifare' : 'In verifica'}
-                        strong={d.state === 'todo'}
-                        onPress={d.state === 'todo' ? fix : undefined}
+                        value="Da rifare"
+                        strong
+                        onPress={fix}
                         testID={`dossier-row-${d.requirement}`}
                       />
                     ))}
@@ -208,11 +214,17 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
               </>
             ) : null}
 
-            {done.length ? (
+            {done.length || extraClosed.length ? (
               <>
                 <DossierSectionTitle>Fatti</DossierSectionTitle>
                 <View onLayout={onSectionLayout(done.map((i) => i.key))}>
-                  <DossierList>{done.map(row)}</DossierList>
+                  <DossierList>
+                    {done.map(row)}
+                    {/* Ricaricati: li guarda la segreteria. */}
+                    {extraClosed.map((d) => (
+                      <DossierRow key={d.requirement} title={d.label} value="In verifica" testID={`dossier-row-${d.requirement}`} />
+                    ))}
+                  </DossierList>
                 </View>
               </>
             ) : null}

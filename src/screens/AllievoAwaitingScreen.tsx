@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
@@ -11,7 +11,8 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 import { OnboardingExit } from './onboarding/OnboardingExit';
 import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
-import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
+import { BELL_ART, DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
+import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { DOSSIER_FADE, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
@@ -27,7 +28,8 @@ const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
  * l'unica piena, le altre sono tenui. Nessuna CTA: tocca all'autoscuola.
  */
 const STEPS = [
-  { key: 'AWAITING', title: 'In attesa', now: 'Sei qui: stiamo attivando il tuo accesso', later: '', art: VITA_ART.orologio },
+  // «Iscrizione», non «In attesa»: accanto a «Sei dei nostri» la parola attesa contraddiceva il titolo.
+  { key: 'AWAITING', title: 'Iscrizione', now: 'Sei qui', later: '', art: VITA_ART.orologio },
   { key: 'TEORIA', title: 'Teoria', now: '', later: "Quiz e lezioni per l'esame di teoria", art: NOTES_ART },
   { key: 'PRATICA', title: 'Foglio rosa', now: '', later: 'Cominci le guide', art: VITA_ART.volante },
   { key: 'PATENTATO', title: 'Patente', now: '', later: "L'esame di guida, e ci sei", art: VITA_ART.esame },
@@ -47,6 +49,33 @@ export const AllievoAwaitingScreen: React.FC = () => {
   // aspetta più una conferma (quella era «In attesa di conferma», prima della
   // home): aspetta che l'autoscuola lo metta in teoria o alle guide.
   const approved = dossierQuery.data?.enabled === true && dossierQuery.data.gate === 'approved' && Boolean(dossierQuery.data.approvedAt);
+  // Una cosa rimandata (anche dopo l'approvazione, o un documento in più) è la
+  // protagonista: il titolo parla di quella, mai di «approvato» (Tiziano, 10/12).
+  const fixes = useMemo(
+    () => (dossier ? dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)) : []),
+    [dossier],
+  );
+  const who = school ?? 'La tua autoscuola';
+  const many = fixes.length > 1;
+  const header =
+    fixes.length > 0
+      ? { title: many ? 'Alcune cose da sistemare' : 'Una cosa da sistemare', line: `${who} ti chiede di ${many ? 'rifarle' : 'rifarla'}.` }
+      : approved
+        ? {
+            title: firstName ? `Sei dei nostri, ${firstName}` : 'Sei dei nostri',
+            // Fascicolo riaperto e ricaricato (in verifica): «approvato» non si dice, la card dice cosa succede.
+            line: `${dossier ? '' : 'Il tuo fascicolo è approvato. '}${who} ti dice presto da dove cominci: teoria o guide.`,
+          }
+        : {
+            title: firstName ? `Ci siamo quasi, ${firstName}` : 'Ci siamo quasi',
+            line: !dossier
+              ? `${who} deve solo attivare il tuo accesso. Ti avvisiamo appena è pronto.`
+              : dossier.items.some((i) => i.state === 'todo')
+                ? 'Prima tocca a te: completa il fascicolo.'
+                : 'La tua parte è fatta. Ti avvisiamo appena si comincia.',
+          };
+  // Il percorso: «Sei qui» e basta, finché c'è qualcosa in sospeso; «tra poco si comincia» solo a fascicolo approvato e chiuso.
+  const hereLine = approved && fixes.length === 0 && !dossier ? 'Sei qui: tra poco si comincia' : 'Sei qui';
 
   return (
     <View style={s.root}>
@@ -56,29 +85,16 @@ export const AllievoAwaitingScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={fadeIn}>
-          <Icon3D source={VITA_ART.edificio} size={64} style={s.hero} />
-          {approved ? (
-            <>
-              <Text style={s.title}>{firstName ? `Sei dei nostri, ${firstName}` : 'Sei dei nostri'}</Text>
-              <Text style={s.subtitle}>
-                Il tuo fascicolo è approvato. {school ?? 'La tua autoscuola'} ti dice presto da dove cominci: teoria o guide.
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={s.title}>{firstName ? `Ci siamo quasi, ${firstName}` : 'Ci siamo quasi'}</Text>
-              <Text style={s.subtitle}>
-                {school ? `${school} deve solo attivare il tuo accesso.` : 'La tua autoscuola deve solo attivare il tuo accesso.'}{' '}
-                Ti avvisiamo appena è pronto.
-              </Text>
-            </>
-          )}
+          {/* Una sola illustrazione: la campanella quando c'è da rifare, se no la sede. */}
+          <Icon3D source={fixes.length > 0 ? BELL_ART : VITA_ART.edificio} size={64} style={s.hero} />
+          <Text style={s.title}>{header.title}</Text>
+          <Text style={s.subtitle}>{header.line}</Text>
 
           {dossier ? (
             <Animated.View entering={DOSSIER_FADE} style={s.dossier}>
-              <DossierHomeEntry dossier={dossier} />
-              {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo: la card non serve più. */}
-              {dossier.gate === 'approved' && dossier.approvedAt ? null : (
+              <DossierHomeEntry dossier={dossier} bare />
+              {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo; con una cosa da rifare la card è una sola. */}
+              {approved || fixes.length > 0 ? null : (
                 <View style={s.schoolRow}>
                   <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
                 </View>
@@ -93,7 +109,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
                 key={step.key}
                 leading={<Icon3D source={step.art} size={40} width={48} />}
                 title={step.title}
-                subtitle={i === 0 ? (approved ? 'Sei qui: tra poco si comincia' : step.now) : step.later}
+                subtitle={i === 0 ? hereLine : step.later}
                 dimmed={i !== 0}
                 chevron={false}
               />

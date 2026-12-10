@@ -12,6 +12,17 @@ export const studentOpenCount = (items: readonly Pick<StudentDossierItem, 'state
   items.filter((i) => i.state === 'todo').length;
 
 /**
+ * Il conto che vede l'allievo, uguale in home, «In attesa di conferma» e
+ * fascicolo: fatto = la sua parte è fatta (anche se la segreteria la sta
+ * guardando o aspetta il genitore), manca = tocca ancora a lui. Così «4 di 7 ·
+ * mancano 3» corrisponde sempre alle righe di «Da fare» e «Fatti».
+ */
+export const studentProgress = (items: readonly Pick<StudentDossierItem, 'state'>[]) => {
+  const left = studentOpenCount(items);
+  return { done: items.length - left, total: items.length, left };
+};
+
+/**
  * Scatta solo nel passaggio da «qualcosa da fare» a «niente»: chi riapre un
  * fascicolo già finito non lo rivede.
  */

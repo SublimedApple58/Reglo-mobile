@@ -510,8 +510,6 @@ export function EnrollmentFlow() {
             school={school}
             items={items}
             extraDocuments={extraDocuments}
-            done={live.done}
-            total={live.total}
             stage={waitingStage(plan.steps.length, fixes.length)}
             fixes={fixes}
             onFix={() => {
