@@ -178,7 +178,9 @@ export function WelcomeMoment({ name, line }: { name?: string | null; line: stri
         <Text style={s.title}>{name ? `Eccoti, ${name}` : 'Eccoti'}</Text>
       </Rise>
       <Rise delay={320}>
-        <Text style={s.line}>{line}</Text>
+        <Text style={s.line} lineBreakStrategyIOS="push-out">
+          {line}
+        </Text>
       </Rise>
     </View>
   );
@@ -201,18 +203,20 @@ export function DoneMoment({ title, line }: { title: string; line: string }) {
         <Text style={s.title}>{title}</Text>
       </Rise>
       <Rise delay={320}>
-        <Text style={s.line}>{line}</Text>
+        <Text style={s.line} lineBreakStrategyIOS="push-out">
+          {line}
+        </Text>
       </Rise>
     </View>
   );
 }
 
 /** Rientro o chiusura senza festa («Rieccoti», «A posto così»): l'auto e due righe. */
-export function CalmMoment({ title, line }: { title: string; line?: string | null }) {
+export function CalmMoment({ title, line, art }: { title: string; line?: string | null; art?: ImageSourcePropType }) {
   return (
     <View style={s.moment} testID="enrollment-calm">
       <Pop delay={40} from={0.9}>
-        <Icon3D source={car34Art('rosso')} size={120} width={148} />
+        {art ? <Icon3D source={art} size={112} /> : <Icon3D source={car34Art('rosso')} size={120} width={148} />}
       </Pop>
       <Rise delay={200}>
         <Text style={[s.title, s.calmTitle]}>{title}</Text>

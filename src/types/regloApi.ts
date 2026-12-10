@@ -76,6 +76,26 @@ export type StudentDossierItem = {
   /** I campi della voce: destinazioni dei link diretti `/home/fascicolo/<voce>?campo=<campo>`. */
   fields: string[];
   issues: Array<{ code: string; severity: "error" | "review" | "notice"; field: string | null; message: string }>;
+  /**
+   * REG-865 — «Chiedi di rifare»: le richieste aperte della segreteria su questa
+   * voce (lista vuota se non c'è niente da rifare; assente sui server precedenti).
+   * Si chiudono da sole quando l'allievo rifà la voce con le API di sempre.
+   */
+  redo?: StudentDossierRedo[];
+};
+
+export type StudentDossierRedo = {
+  /** La voce rimandata: `photo`, `signature`, `identity`, `residence_permit`, `health_card`, `medical_certificate`. */
+  target: string;
+  field: string | null;
+  /** I motivi rapidi, già scritti in italiano. Può essere vuota (solo la nota). */
+  reasons: Array<{ code: string; label: string }>;
+  note: string | null;
+  /** La frase pronta («Foto da rifare: il viso non si vede bene. …»). */
+  message: string;
+  requestedAt: string;
+  /** Nome di battesimo di chi l'ha chiesto. */
+  requestedBy: string | null;
 };
 
 export type StudentDossierPayload =

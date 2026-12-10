@@ -3,6 +3,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, InteractionManager, Platform } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
+import { DossierRedoPush } from '../src/components/fascicolo/DossierHomeEntry';
 import { useEnrollment } from '../src/fascicolo/enrollmentStore';
 import { loadFlowDraft } from '../src/flow/draft';
 import { SIGNUP_DRAFT_KEY, type StoredSignup } from '../src/screens/signup/SignupContext';
@@ -253,6 +254,7 @@ const AuthGate = () => {
       ) : status !== 'loading' ? (
         <>
           <Slot />
+          <DossierRedoPush />
           <RoadController />
           <BookingSuccessHost />
           <NoticeHost />

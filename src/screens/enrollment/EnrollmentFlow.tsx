@@ -19,6 +19,7 @@ import {
   type EnrollmentPlan,
 } from '../../fascicolo/enrollment';
 import { enrollmentStore, useEnrollment } from '../../fascicolo/enrollmentStore';
+import { dossierFixes, fixNotice, fixedLine } from '../../fascicolo/redo';
 import { ContractStep } from '../../fascicolo/steps/ContractStep';
 import { GuardianStep } from '../../fascicolo/steps/GuardianStep';
 import { IdentityDocumentStep } from '../../fascicolo/steps/IdentityDocumentStep';
@@ -32,7 +33,7 @@ import { FLOW, flowTiming } from '../../flow/motion';
 import { remainingLabel } from '../../flow/steps';
 import { useMyDossier } from '../../hooks/queries/useMyDossier';
 import { regloApi } from '../../services/regloApi';
-import { CLAY } from '../../theme/clay';
+import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItem } from '../../types/regloApi';
 import * as Haptics from '../../utils/haptics';
 
@@ -53,15 +54,17 @@ import * as Haptics from '../../utils/haptics';
  * Vedi docs/features/flusso-unico.md.
  */
 
-type Scene = 'loading' | 'welcome' | 'resume' | 'steps' | 'done';
+type Scene = 'loading' | 'welcome' | 'resume' | 'steps' | 'done' | 'fixed';
 
 const SCENE_IN = FadeIn.duration(260).reduceMotion(ReduceMotion.Never);
 const SCENE_OUT = FadeOut.duration(180).reduceMotion(ReduceMotion.Never);
 const RESUME_MS = 1700;
+/** «Sistemato»: un momento piccolo, poi si torna alla home da soli. */
+const FIXED_MS = 2200;
 
 const sheet = (name: DossierSheet) => `/iscrizione/${name}` as Href;
 
-function StepFor({ step, items }: { step: EnrollStepKey; items: readonly StudentDossierItem[] }) {
+function StepFor({ step }: { step: EnrollStepKey }) {
   switch (step) {
     case 'tax':
       return <TaxCardStep />;
@@ -70,11 +73,7 @@ function StepFor({ step, items }: { step: EnrollStepKey; items: readonly Student
     case 'residence':
       return <ResidenceStep />;
     case 'photo':
-      return (
-        <PhotoStep
-          redo={items.some((i) => i.key === 'photo_signature' && i.issues.some((issue) => issue.code === 'photo_redo'))}
-        />
-      );
+      return <PhotoStep />;
     case 'signature':
       return <SignatureStep />;
     case 'medical':
@@ -116,7 +115,9 @@ export function EnrollmentFlow() {
   const [enterDirection, setEnterDirection] = useState<1 | -1>(1);
   const [end, setEnd] = useState<ReturnType<typeof closing> | null>(null);
   const offset = marker?.offset ?? 0;
-  const opening = useRef(marker?.fresh ? 'welcome' : marker?.quiet ? 'steps' : 'resume');
+  const opening = useRef(marker?.fresh ? 'welcome' : marker?.quiet || marker?.fix ? 'steps' : 'resume');
+  // «Da sistemare» (REG-865): solo i passi che la segreteria ha rimandato, in fila.
+  const fixing = useRef(marker?.fix === true);
 
   const fresh = dossier.isFetchedAfterMount ? dossier.data : undefined;
   const items = useMemo(() => (fresh && fresh.enabled ? fresh.items : []), [fresh]);
@@ -138,7 +139,9 @@ export function EnrollmentFlow() {
       leaveFlow();
       return;
     }
-    const next = enrollmentPlan(fresh.items);
+    const fixes = dossierFixes(fresh.items);
+    if (fixing.current && fixes.length === 0) fixing.current = false;
+    const next = fixing.current ? { steps: fixes.map((f) => f.step), doneBefore: 0 } : enrollmentPlan(fresh.items);
     if (next.steps.length === 0) {
       leaveFlow(studentOpenCount(fresh.items));
       return;
@@ -154,8 +157,15 @@ export function EnrollmentFlow() {
     return () => clearTimeout(t);
   }, [scene]);
 
+  // «Sistemato» si chiude da solo.
   useEffect(() => {
-    if (scene === 'welcome' || scene === 'done') {
+    if (scene !== 'fixed') return;
+    const t = setTimeout(() => leaveFlow(), FIXED_MS);
+    return () => clearTimeout(t);
+  }, [scene, leaveFlow]);
+
+  useEffect(() => {
+    if (scene === 'welcome' || scene === 'done' || scene === 'fixed') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     }
   }, [scene]);
@@ -190,6 +200,11 @@ export function EnrollmentFlow() {
       guardian = firstWord(g?.guardian?.name);
     }
     if (activeCompanyId) noteDossierOpenCount(activeCompanyId, studentOpenCount(data));
+    // Una voce rimandata e rifatta non è la fine dell'iscrizione: niente festa intera.
+    if (fixing.current) {
+      setScene('fixed');
+      return;
+    }
     setEnd(closing(data, name, guardian));
     setScene('done');
   }, [activeCompanyId, dossier, items, name, queryClient]);
@@ -244,8 +259,18 @@ export function EnrollmentFlow() {
     return () => sub.remove();
   }, [move, pause, scene]);
 
+  // Il motivo della segreteria per il passo a schermo (anche fuori da «Da sistemare», se la voce è rimandata).
+  const stepKey = plan?.steps[index];
+  const notice = useMemo(() => {
+    const fix = dossierFixes(items).find((f) => f.step === stepKey);
+    return fix ? fixNotice(fix) : null;
+    // Il motivo è quello dell'apertura del passo: rifatta la voce il fascicolo si aggiorna, ma il passo sta uscendo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepKey, plan]);
+
   const flow = useMemo<DossierFlowValue>(
     () => ({
+      notice,
       progress: progressAt(index),
       fromProgress: fromProgress.current,
       enterDirection,
@@ -257,7 +282,7 @@ export function EnrollmentFlow() {
       close: pause,
       sheet,
     }),
-    [enterDirection, index, leaveDirection, leaving, move, pause, progressAt],
+    [enterDirection, index, leaveDirection, leaving, move, notice, pause, progressAt],
   );
 
   const bottom = Math.max(insets.bottom, 16) + 8;
@@ -306,8 +331,20 @@ export function EnrollmentFlow() {
       {scene === 'steps' && plan && step ? (
         <Animated.View key="steps" entering={SCENE_IN} style={s.fill}>
           <DossierFlowProvider value={flow}>
-            <StepFor key={step} step={step} items={items} />
+            <StepFor key={step} step={step} />
           </DossierFlowProvider>
+        </Animated.View>
+      ) : null}
+
+      {scene === 'fixed' ? (
+        <Animated.View key="fixed" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
+          <Pressable style={s.fill} onPress={() => leaveFlow()} accessibilityRole="button" testID="enrollment-fixed">
+            <CalmMoment
+              art={VITA_ART.cartellina}
+              title={name ? `Sistemato, ${name}` : 'Sistemato'}
+              line={fixedLine(total)}
+            />
+          </Pressable>
         </Animated.View>
       ) : null}
 

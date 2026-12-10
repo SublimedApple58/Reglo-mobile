@@ -23,8 +23,8 @@ import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepSh
  * fototessera (il server ne ritaglia la variante 33 × 40 mm per il Portale):
  * se ne chiede una sola, in un passo suo, con la sagoma del viso e tre regole
  * in chiaro. Se è adatta lo decide la segreteria dalla web app (rotta
- * `photo-check`): nell'app la voce resta «In verifica», e torna qui se la
- * segreteria chiede di rifarla. Niente AI, niente controlli sul telefono.
+ * REG-865): nell'app la voce resta «In verifica», e torna qui se la
+ * segreteria chiede di rifarla («Da sistemare», col motivo in cima). Niente AI, niente controlli sul telefono.
  */
 
 type Phase = 'intro' | 'review';
@@ -53,7 +53,7 @@ function FaceDrawing() {
   );
 }
 
-export function PhotoStep({ redo = false }: { redo?: boolean }) {
+export function PhotoStep() {
   const queryClient = useQueryClient();
   const { user, activeCompanyId, refreshMe } = useSession();
   const direction = useStepDirection();
@@ -136,16 +136,12 @@ export function PhotoStep({ redo = false }: { redo?: boolean }) {
         {phase === 'intro' ? (
           <DossierStep
             title="La tua foto"
-            subtitle={
-              redo
-                ? "L'autoscuola ti chiede di rifarla: così com'è non va bene per la patente."
-                : 'Una sola: va sulla patente e sul tuo profilo.'
-            }
+            subtitle="Una sola: va sulla patente e sul tuo profilo."
             testID="photo-step"
           >
             <View style={[s.frame, CLAY_SHADOW.raise]}>
               <View style={s.clip}>
-                {current && !redo ? <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <FaceDrawing />}
+                {current ? <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <FaceDrawing />}
               </View>
             </View>
             <View style={s.rules}>

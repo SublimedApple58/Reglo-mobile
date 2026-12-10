@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { createContext, useContext, useEffect, useRef } from "react";
 import {
   Keyboard,
   Platform,
@@ -51,6 +51,9 @@ export type StepCta = {
   testID?: string;
 };
 
+/** «Da sistemare»: il motivo si mostra solo sulla prima schermata del passo, non a ogni fase. */
+const NoticeCtx = createContext<{ title: string; text: string | null } | null>(null);
+
 export function useStepDirection() {
   // Nel percorso unico il passo può arrivare anche da «indietro».
   const flow = useDossierFlow();
@@ -90,6 +93,8 @@ export function DossierStepShell({
     fill.value = withTiming(line, flowTiming(FLOW.barMs));
   }, [fill, line]);
   // Uscita verso il passo dopo: il contenuto scorre via come fra due schermate dello stesso passo.
+  const firstKey = useRef(stepKey);
+  const notice = flow?.notice && stepKey === firstKey.current ? flow.notice : null;
   const leaving = flow?.leaving;
   const leaveStyle = useAnimatedStyle(() => {
     const t = leaving ? leaving.value : 0;
@@ -174,7 +179,7 @@ export function DossierStepShell({
           exiting={stageExiting(direction)}
           style={s.layer}
         >
-          {children}
+          <NoticeCtx.Provider value={notice}>{children}</NoticeCtx.Provider>
         </Animated.View>
       </Animated.View>
 
@@ -255,6 +260,7 @@ export function DossierStep({
   error?: string | null;
   testID?: string;
 }) {
+  const notice = useContext(NoticeCtx);
   const ref = useRef<ScrollView>(null);
   const titleY = useRef(0);
   const toTitle = revealTo === "title";
@@ -285,6 +291,12 @@ export function DossierStep({
       showsVerticalScrollIndicator={false}
       testID={testID}
     >
+      {notice ? (
+        <View style={s.notice} accessibilityRole="alert" testID="dossier-step-notice">
+          <Text style={s.noticeTitle}>{notice.title}</Text>
+          {notice.text ? <Text style={s.noticeText}>{notice.text}</Text> : null}
+        </View>
+      ) : null}
       {hero ? (
         <Animated.View entering={heroEntering} style={s.hero}>
           {hero}
@@ -346,6 +358,21 @@ const s = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   hero: { marginBottom: 18, alignSelf: "flex-start" },
+  // Il motivo della segreteria: sobrio, bianco, con il solo filo di contorno e una tacca nera.
+  notice: {
+    marginBottom: 22,
+    paddingVertical: 14,
+    paddingLeft: 18,
+    paddingRight: 16,
+    borderRadius: 18,
+    backgroundColor: "#FFFFFF",
+    borderLeftWidth: 3,
+    borderLeftColor: CLAY.ink,
+    boxShadow: "0px 0px 0px 1px rgba(17,17,17,0.08), 0px 6px 14px -8px rgba(17,17,17,0.18)",
+    gap: 4,
+  },
+  noticeTitle: { fontSize: 16, lineHeight: 22, fontWeight: "600", color: CLAY.ink, letterSpacing: -0.2 },
+  noticeText: { fontSize: 15, lineHeight: 21, color: CLAY.ink3 },
   title: {
     fontSize: 30,
     lineHeight: 36,

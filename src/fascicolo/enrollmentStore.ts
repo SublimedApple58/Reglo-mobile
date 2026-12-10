@@ -22,6 +22,8 @@ export type EnrollmentMarker = {
   fresh?: boolean;
   /** Aperto dalla card in home: dritti al passo, senza «Rieccoti». Mai salvato. */
   quiet?: boolean;
+  /** «Da sistemare»: solo i passi rimandati dalla segreteria, in fila. Mai salvato. */
+  fix?: boolean;
 };
 
 type State = { ready: boolean; marker: EnrollmentMarker | null };
