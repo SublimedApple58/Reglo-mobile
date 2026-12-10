@@ -83,13 +83,13 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   const heroIsPermit = hero?.key === 'identity_document' && firstOpenField(hero) === 'residencePermit';
   const todo = dossier
     ? dossier.items
-        .filter((i) => i.state === 'todo' && i.key !== hero?.key)
-        .sort((a, b) => Number(rejected(b)) - Number(rejected(a)))
+        // Le voci rimandate stanno già nella card «Da sistemare»: niente riga doppia.
+        .filter((i) => i.state === 'todo' && i.key !== hero?.key && !rejected(i))
     : [];
   // «Fatti» = la parte dell'allievo è fatta, anche se la segreteria la sta guardando
   // («In verifica») o aspetta il genitore: come in «In attesa di conferma» e nel conto in cima.
   const done = dossier ? dossier.items.filter((i) => i.state !== 'todo') : [];
-  const extraOpen = extraDocuments.filter((d) => d.state === 'todo');
+  const extraOpen = extraDocuments.filter((d) => d.state === 'todo' && !d.redo);
   const extraClosed = extraDocuments.filter((d) => d.state !== 'todo');
   const progress = dossier ? studentProgress(dossier.items) : null;
 

@@ -57,3 +57,10 @@ Fotocamera frontale con l'ovale e scanner dei documenti (sul simulatore non ci s
 - **Dati freschi nei passi con foto**: documento, permesso/documenti in più e certificato partono dalla cache e si riallineano alla risposta fresca del server (`refetchOnMount: 'always'`), a meno che l'allievo abbia già cambiato qualcosa. Gli indirizzi delle foto durano 5 minuti e la cache può essere quella di prima di un rimando.
 - **Riga rimandata**: se nella voce del documento è stato rimandato solo il permesso, la riga si chiama «Permesso di soggiorno» (`redoRowTitle`).
 - **Auto rossa**: non compare più in nessuna schermata del flusso (regola in `docs/design-system.md` §0.13). Resta solo nel momento di pausa della registrazione a modulo spento (`FlowShell` REG-819), in attesa di un ok.
+
+## Stati coerenti (10/12 sera)
+- Un solo conto ovunque (`studentProgress`): «In verifica» e «aspetta il genitore» contano come fatti, quindi «mancano N» = le righe di «Da fare».
+- «Da fare» = solo ciò che tocca all'allievo; «In verifica» sta in «Fatti» (fascicolo e attesa). Le voci rimandate stanno solo nella card «Da sistemare», mai anche come riga.
+- Attesa con cancello approvato e qualcosa da rifare: titolo «Una cosa da sistemare», campanella, card senza testata, niente «approvato». «Il tuo fascicolo è approvato» solo a fascicolo chiuso.
+- Senza cancello: «Prima tocca a te» se resta qualcosa, «La tua parte è fatta» se no. Primo passo del percorso = «Iscrizione».
+- Dall'attesa approvata il fascicolo non ha una riga d'ingresso: lo apre la card o la notifica.
