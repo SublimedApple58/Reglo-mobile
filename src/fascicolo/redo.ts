@@ -78,4 +78,4 @@ export const fixLine = (fix: DossierFix) => fix.reason || fix.note || "L'autoscu
 
 /** La riga del piccolo momento finale. */
 export const fixedLine = (count: number) =>
-  count > 1 ? "Tutto rimandato all'autoscuola, che ricontrolla." : "L'autoscuola lo ricontrolla.";
+  count > 1 ? "L'autoscuola ricontrolla tutto." : "L'autoscuola lo ricontrolla.";

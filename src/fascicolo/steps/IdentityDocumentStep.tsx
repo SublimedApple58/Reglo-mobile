@@ -33,6 +33,7 @@ import {
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit } from '../dossierFlow';
+import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { DocSlot, RowValue, StepRow } from './StepParts';
 
@@ -65,7 +66,8 @@ const errorText = (e: unknown) => {
 export function IdentityDocumentStep() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { activeCompanyId } = useSession();
+  const { activeCompanyId, user } = useSession();
+  const userId = user?.id ?? null;
   const direction = useStepDirection();
   const exit = useDossierExit();
   const scanner = useDocumentReading();
@@ -87,7 +89,29 @@ export function IdentityDocumentStep() {
     if (seeded.current || !documents.data) return;
     seeded.current = true;
     setDraft(saved);
-  }, [documents.data, saved]);
+    // Flusso unico: foto già scattate e non ancora salvate (app chiusa a metà) tornano com'erano.
+    if (!userId) return;
+    void loadIdentityDraft(userId).then((local) => {
+      if (!local) return;
+      setDirty(true);
+      setDraft((d) => ({
+        ...d,
+        type: local.type,
+        number: local.number || d.number,
+        expiresAt: local.expiresAt ?? d.expiresAt,
+        // Una faccia rifatta in locale vince su quella del server; l'altra resta quella salvata, se il tipo è lo stesso.
+        front: local.front ? { uri: local.front } : local.type === d.type ? d.front : null,
+        back: local.back ? { uri: local.back } : local.type === d.type ? d.back : null,
+      }));
+    });
+  }, [documents.data, saved, userId]);
+
+  // Ogni modifica si tiene sul telefono (con un filo di ritardo) finché non si salva.
+  useEffect(() => {
+    if (!dirty || !userId) return;
+    const t = setTimeout(() => void saveIdentityDraft(userId, draft), 300);
+    return () => clearTimeout(t);
+  }, [dirty, draft, userId]);
 
   const [readingSide, setReadingSide] = useState<Side | null>(null);
   const readings = useRef<Partial<Record<Side, DocumentReading>>>({});
@@ -146,6 +170,9 @@ export function IdentityDocumentStep() {
         ? Object.fromEntries(Object.entries(readings.current).map(([k, r]) => [k, r?.fields ?? null]))
         : undefined;
       await regloApi.putMyDocument(REQUIREMENT, identityPatch(draft, keys, readData));
+      // Salvato sul server: le foto sul telefono non servono più.
+      setDirty(false);
+      if (userId) await clearIdentityDraft(userId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['student-documents', activeCompanyId] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) }),
@@ -162,7 +189,15 @@ export function IdentityDocumentStep() {
     if (dirty && !saving) {
       Alert.alert('Vuoi uscire senza salvare?', undefined, [
         { text: 'Annulla', style: 'cancel' },
-        { text: 'Esci', style: 'destructive', onPress: go },
+        {
+          text: 'Esci',
+          style: 'destructive',
+          onPress: () => {
+            // Uscita senza salvare, scelta dall'allievo: le foto tenute sul telefono si buttano.
+            if (userId) void clearIdentityDraft(userId);
+            go();
+          },
+        },
       ]);
       return;
     }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,7 +7,7 @@ import { ClayIconButton } from '../../components/clay';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
-import { useDossierExit } from '../dossierFlow';
+import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 
 /**
@@ -37,6 +37,13 @@ export function SignatureStep() {
   const direction = useStepDirection();
   const exit = useDossierExit();
   const signature = user?.signatureUrl ?? null;
+  // «Da sistemare»: la firma c'è già, ma la segreteria la vuole nuova. Si va
+  // avanti solo dopo averla rifatta (l'indirizzo firmato cambia a ogni lettura:
+  // conta il file, cioè la parte prima del «?»).
+  const redo = Boolean(useDossierFlow()?.notice);
+  const file = (url: string | null) => url?.split('?')[0] ?? null;
+  const before = useRef(file(signature));
+  const ready = Boolean(signature) && !(redo && file(signature) === before.current);
 
   const openPad = () => router.push(exit.sheet('firma'));
   const next = async () => {
@@ -51,7 +58,11 @@ export function SignatureStep() {
       progress={0.6}
       onBack={exit.leave}
       onClose={exit.close}
-      cta={signature ? { title: 'Continua', onPress: next, testID: 'signature-cta' } : { title: 'Firma', onPress: openPad, testID: 'signature-cta' }}
+      cta={
+        ready
+          ? { title: 'Continua', onPress: next, testID: 'signature-cta' }
+          : { title: signature ? 'Rifai la firma' : 'Firma', onPress: openPad, testID: 'signature-cta' }
+      }
     >
       <DossierStep title="La tua firma" subtitle="Col dito, come la faresti sulla carta. Va sulla patente." testID="signature-step">
         <Pressable

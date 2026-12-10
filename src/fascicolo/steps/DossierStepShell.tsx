@@ -358,16 +358,13 @@ const s = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   hero: { marginBottom: 18, alignSelf: "flex-start" },
-  // Il motivo della segreteria: sobrio, bianco, con il solo filo di contorno e una tacca nera.
+  // Il motivo della segreteria: sobrio, bianco, con il solo filo di contorno.
   notice: {
     marginBottom: 22,
     paddingVertical: 14,
-    paddingLeft: 18,
-    paddingRight: 16,
+    paddingHorizontal: 18,
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
-    borderLeftWidth: 3,
-    borderLeftColor: CLAY.ink,
     boxShadow: "0px 0px 0px 1px rgba(17,17,17,0.08), 0px 6px 14px -8px rgba(17,17,17,0.18)",
     gap: 4,
   },

@@ -202,12 +202,14 @@ export function EnrollmentFlow() {
     if (activeCompanyId) noteDossierOpenCount(activeCompanyId, studentOpenCount(data));
     // Una voce rimandata e rifatta non è la fine dell'iscrizione: niente festa intera.
     if (fixing.current) {
-      setScene('fixed');
+      // Rimandati gli stessi dati di prima la richiesta resta aperta: niente «Sistemato», la card in home lo dice.
+      if (dossierFixes(data).length > 0) leaveFlow(studentOpenCount(data));
+      else setScene('fixed');
       return;
     }
     setEnd(closing(data, name, guardian));
     setScene('done');
-  }, [activeCompanyId, dossier, items, name, queryClient]);
+  }, [activeCompanyId, dossier, items, leaveFlow, name, queryClient]);
 
   const commit = useCallback(
     (to: number, dir: 1 | -1) => {
