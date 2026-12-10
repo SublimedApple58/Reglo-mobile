@@ -370,3 +370,12 @@ When `../reglo/` backend changes:
 - ← **Fascicolo in app** (REG-853 tessera, REG-854 documento): usano `useDocumentReading` e `readingRows` per m05–m07.
 - Fotocamera: lo scanner di sistema non usa `expo-camera`; il permesso fotocamera di iOS è già in `app.json`.
 
+
+## Flusso unico (10/12/2026) — `docs/features/flusso-unico.md`
+
+- **AuthGate** (`app/_layout.tsx`): nuovo ramo «iscrizione» dopo l'onboarding; legge `useMyDossier` (cancello) e `enrollmentStore`. Toccare l'ordine dei rami = riprovare registrazione, onboarding e home allievo.
+- **Registrazione / Primo accesso / Onboarding** (`SignupSteps`, `FirstAccessSteps`, `SessionFlow`): a fine percorso accendono `enrollmentStore` se il modulo è acceso. `FlowProvider.tailSteps` allunga la linea; `FlowShell.onClose` è la X.
+- **Passi del fascicolo** (`src/fascicolo/steps/*`): usati sia da soli (`home/fascicolo-*`) sia in fila (`EnrollmentFlow`). Le uscite passano da `useDossierExit`: mai `router.back()` diretto.
+- **Home allievo** (`AllievoHomeScreen`, `AllievoTheoryHomeScreen`, `AllievoAwaitingScreen`): la card è `DossierHomeEntry` («Il tuo fascicolo» oppure «Da sistemare»).
+- **«Il tuo fascicolo»** (`FascicoloScreen`): voci rimandate in cima e distinte; il tocco apre i passi da rifare.
+- **Backend**: `gestionale` nel codice di invito e nel primo accesso; `redo`, `gate`, `approvedAt` nel fascicolo (REG-865).

@@ -62,9 +62,12 @@ export const AllievoAwaitingScreen: React.FC = () => {
           {dossier ? (
             <Animated.View entering={DOSSIER_FADE} style={s.dossier}>
               <DossierHomeEntry dossier={dossier} />
-              <View style={s.schoolRow}>
-                <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
-              </View>
+              {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo: la card non serve più. */}
+              {dossier.gate === 'approved' && dossier.approvedAt ? null : (
+                <View style={s.schoolRow}>
+                  <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
+                </View>
+              )}
             </Animated.View>
           ) : null}
 

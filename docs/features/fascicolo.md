@@ -1,5 +1,7 @@
 # Il tuo fascicolo — card in home e schermata (REG-862, REG-877)
 
+> Dal 10/12/2026 i passi stanno anche in fila dentro la registrazione, con l'attesa della conferma e le voci rimandate: vedi [flusso-unico.md](flusso-unico.md).
+
 Gestionale Fase 1, T-1.20 (card «Il tuo fascicolo: 5 di 8» + cosa manca) e
 T-1.37 (link diretto a ogni campo). Fonte di verità: anteprime approvate
 REG-844, `plans/gestionale/anteprime-approvate/reg-844/` (m01, m02–m03, m13),

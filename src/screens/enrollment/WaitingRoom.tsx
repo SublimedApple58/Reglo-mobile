@@ -181,10 +181,10 @@ export function WaitingRoom({
   const moments = useMemo(() => momentsFor(stage, who, left, guardianWaiting), [stage, who, left, guardianWaiting]);
 
   const title =
-    stage === 'fix' ? 'Una cosa da sistemare' : stage === 'complete' ? (name ? `Ti manca poco, ${name}` : 'Ti manca poco') : 'In attesa di conferma';
+    stage === 'fix' ? (fixes.length > 1 ? 'Alcune cose da sistemare' : 'Una cosa da sistemare') : stage === 'complete' ? (name ? `Ti manca poco, ${name}` : 'Ti manca poco') : 'In attesa di conferma';
   const subtitle =
     stage === 'fix'
-      ? `${who} ti ha rimandato indietro qualcosa. Sistemalo e torna in verifica.`
+      ? 'Appena la sistemi il fascicolo torna in verifica.'
       : stage === 'complete'
         ? `Finisci il fascicolo: poi lo guarda ${who} e ti dà il via.`
         : `${who} sta guardando il tuo fascicolo. Appena ti dà il via entri nell'app.`;
@@ -197,6 +197,7 @@ export function WaitingRoom({
       .join(' · ') || null;
 
   return (
+    <View style={s.root}>
     <ScrollView
       style={s.root}
       contentContainerStyle={[s.content, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
@@ -212,7 +213,14 @@ export function WaitingRoom({
 
       <View style={s.body}>
         {stage === 'fix' ? <DossierFixCard fixes={fixes} onFix={onFix} /> : null}
-        {stage === 'complete' ? <DossierHomeCard done={done} total={total} onContinue={onContinue} /> : null}
+        {stage === 'complete' ? (
+          <DossierHomeCard
+            done={done}
+            total={total}
+            onContinue={onContinue}
+            line={`Da fare: ${items.filter((i) => i.state === 'todo').map((i) => i.title).join(', ')}`}
+          />
+        ) : null}
 
         <Timeline moments={moments} />
 
@@ -238,6 +246,9 @@ export function WaitingRoom({
         </View>
       </View>
     </ScrollView>
+      {/* Sotto l'ora e la batteria il contenuto che scorre non si deve vedere. */}
+      <View style={[s.statusCover, { height: insets.top }]} pointerEvents="none" />
+    </View>
   );
 }
 
@@ -245,6 +256,7 @@ const MARK = 22;
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingHorizontal: 20 },
+  statusCover: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: '#FFFFFF' },
   scene: { height: 176, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   sceneSide: { position: 'absolute' },
   sceneClock: { left: 26, top: 22, transform: [{ rotate: '-8deg' }] },

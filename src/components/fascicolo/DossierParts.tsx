@@ -55,6 +55,7 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   total,
   onContinue,
   waiting = null,
+  line,
 }: {
   done: number;
   total: number;
@@ -65,6 +66,8 @@ export const DossierHomeCard = memo(function DossierHomeCard({
    * cose» ma cosa si aspetta («in verifica», «aspetta il genitore»).
    */
   waiting?: string | null;
+  /** «In attesa di conferma»: la riga dice cosa resta da fare, per nome («Da fare: Certificato medico»). */
+  line?: string;
 }) {
   return (
     <ClaySurface testID="home-dossier-card">
@@ -72,7 +75,7 @@ export const DossierHomeCard = memo(function DossierHomeCard({
         <Icon3D source={VITA_ART.cartellina} size={64} />
         <View style={s.headText}>
           <Text style={s.cardTitle}>Il tuo fascicolo</Text>
-          <Text style={s.cardLine}>{waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total)}</Text>
+          <Text style={s.cardLine}>{line ?? (waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total))}</Text>
         </View>
       </View>
       <Ticks done={done} total={total} />
