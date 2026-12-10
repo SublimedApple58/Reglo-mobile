@@ -685,6 +685,18 @@ un'altra sezione c'è il rimando.
   una sola ombra. Schermate grandi in sezioni `memo`. Nessun fetch al tocco.
 - **Selettori segmentati** (`ClaySegmented`) trascinabili, con haptic leggero
   a ogni cambio di voce (§0.7).
+- **L'auto 3D rossa con la «L» (`car34Art`) si usa SOLO dove si parla di
+  veicoli** (guide, Road, veicoli, la copertina della home). Ordine fisso di
+  Tiziano del 10/12/2026: non gli piace come decorazione. Mai in benvenuti,
+  «Rieccoti», attese, «Da sistemare», momenti finali o altre schermate che non
+  parlano di un'auto. Lì, se serve un'illustrazione, se ne sceglie una 3D
+  colorata e adatta al contesto tra quelle che ci sono già nell'app o nella web
+  app (la sede dell'autoscuola `VITA_ART.edificio`, il fascicolo
+  `cartellina`, la stella, il trofeo, la campanella oro…); altrimenti meno
+  decorazione. Il flusso unico (`Celebration.tsx`, `WaitingRoom.tsx`) è già
+  allineato. Resta da allineare il momento di pausa del percorso unico di
+  REG-819 (`FlowShell`, «Ci siamo quasi» / «Eccoti» a modulo spento), che usa
+  ancora l'auto: lo vedono anche le autoscuole senza modulo, serve l'ok.
 
 ---
 

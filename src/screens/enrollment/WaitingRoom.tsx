@@ -16,7 +16,6 @@ import { DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
 import { DossierHomeCard, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import type { WaitingStage } from '../../fascicolo/enrollment';
 import type { DossierFix } from '../../fascicolo/redo';
-import { car34Art } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItem } from '../../types/regloApi';
@@ -35,7 +34,7 @@ import { OnboardingExit } from '../onboarding/OnboardingExit';
 const NEVER = ReduceMotion.Never;
 const BREATH = Easing.inOut(Easing.sin);
 
-/** Un respiro lento, in loop: l'auto e le icone galleggiano appena. Niente rimbalzi. */
+/** Un respiro lento, in loop: la sede e le icone galleggiano appena. Niente rimbalzi. */
 function useBreath(durationMs: number) {
   const p = useSharedValue(0);
   useEffect(() => {
@@ -59,7 +58,7 @@ function Floating({
   return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }
 
-/** La scena in alto: l'auto della scuola guida che aspetta, l'orologio, il fascicolo. */
+/** La scena in alto: la sede dell'autoscuola (è lei che controlla), l'orologio, il fascicolo. Niente auto: qui non si parla di veicoli. */
 function WaitingScene() {
   const slow = useBreath(2800);
   const slower = useBreath(3600);
@@ -69,7 +68,7 @@ function WaitingScene() {
         <Icon3D source={VITA_ART.orologio} size={64} />
       </Floating>
       <Floating breath={slow} lift={5}>
-        <Icon3D source={car34Art('rosso')} size={128} width={158} />
+        <Icon3D source={VITA_ART.edificio} size={156} />
       </Floating>
       <Floating breath={slower} lift={6} style={[s.sceneSide, s.sceneFolder]}>
         <Icon3D source={VITA_ART.cartellina} size={58} />

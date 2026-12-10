@@ -10,7 +10,6 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { Icon3D } from '../clay';
-import { car34Art } from '../../road/markerArt';
 import { CLAY } from '../../theme/clay';
 import { MORALE_ART } from '../../theme/moraleArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -21,6 +20,10 @@ import { VITA_ART } from '../../theme/vitaArt';
  * Tiziano: qui l'app è viva e giocosa (icone 3D calde, coriandoli una volta
  * sola), mentre i passi seri restano sobri. Niente rimbalzi: tutto entra in
  * dissolvenza e scala corta, e «Riduci movimento» non spegne niente.
+ *
+ * Ordine di Tiziano del 10/12: l'auto 3D rossa con la «L» qui NON si usa (sta
+ * solo dove si parla di veicoli). Il protagonista è la sede dell'autoscuola
+ * (benvenuto) o il fascicolo (rientro, chiusure), con le icone calde attorno.
  */
 
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
@@ -162,21 +165,20 @@ function Stage({
 }
 
 /**
- * «Rieccoti, Sara»: il rientro di chi aveva lasciato a metà. Stessa scena del
- * benvenuto (l'auto e i compagni di viaggio), senza coriandoli: non è un
+ * «Rieccoti, Sara»: il rientro di chi aveva lasciato a metà. Il fascicolo al
+ * centro con l'orologio, la stella e la tessera attorno, senza coriandoli: non è un
  * traguardo, è un «bentornato». Richiesta di Tiziano del 10/12: non asettico.
  */
 export function ResumeMoment({ title, line }: { title: string; line?: string | null }) {
   return (
     <View style={s.moment} testID="enrollment-resume-moment">
       <Stage
-        hero={car34Art('rosso')}
+        hero={VITA_ART.cartellina}
         heroSize={150}
-        heroWidth={184}
         around={[
-          { source: VITA_ART.orologio, size: 60, left: 6, top: 8, rotate: '-10deg', delay: 240 },
-          { source: VITA_ART.cartellina, size: 60, left: STAGE - 72, top: 2, rotate: '10deg', delay: 320 },
-          { source: VITA_ART.stella, size: 50, left: STAGE - 60, top: STAGE - 80, rotate: '8deg', delay: 400 },
+          { source: VITA_ART.orologio, size: 60, left: 4, top: 14, rotate: '-10deg', delay: 240 },
+          { source: VITA_ART.stella, size: 54, left: STAGE - 62, top: 6, rotate: '12deg', delay: 320 },
+          { source: VITA_ART.tessera, size: 56, left: STAGE - 62, top: STAGE - 84, rotate: '-6deg', delay: 400 },
         ]}
       />
       <Rise delay={220}>
@@ -193,18 +195,17 @@ export function ResumeMoment({ title, line }: { title: string; line?: string | n
   );
 }
 
-/** «Eccoti, Sara»: l'auto della scuola guida e i primi compagni di viaggio. */
+/** «Eccoti, Sara»: la sede della tua autoscuola e i primi compagni di viaggio. */
 export function WelcomeMoment({ name, line }: { name?: string | null; line: string }) {
   return (
     <View style={s.moment} testID="enrollment-welcome">
       <Stage
-        hero={car34Art('rosso')}
-        heroSize={150}
-        heroWidth={184}
+        hero={VITA_ART.edificio}
+        heroSize={190}
         around={[
-          { source: VITA_ART.stella, size: 58, left: 8, top: 10, rotate: '-12deg', delay: 260 },
-          { source: VITA_ART.cartellina, size: 62, left: STAGE - 74, top: 0, rotate: '10deg', delay: 340 },
-          { source: VITA_ART.tessera, size: 56, left: STAGE - 64, top: STAGE - 86, rotate: '-6deg', delay: 420 },
+          { source: VITA_ART.stella, size: 56, left: 0, top: 6, rotate: '-12deg', delay: 260 },
+          { source: VITA_ART.cartellina, size: 58, left: STAGE - 58, top: -4, rotate: '10deg', delay: 340 },
+          { source: VITA_ART.tessera, size: 52, left: STAGE - 50, top: STAGE - 70, rotate: '-6deg', delay: 420 },
         ]}
       />
       <Rise delay={240}>
@@ -244,12 +245,12 @@ export function DoneMoment({ title, line }: { title: string; line: string }) {
   );
 }
 
-/** Rientro o chiusura senza festa («Rieccoti», «A posto così»): l'auto e due righe. */
+/** Chiusura senza festa («Inviato», «Sistemato», «A posto così»): il fascicolo e due righe. */
 export function CalmMoment({ title, line, art }: { title: string; line?: string | null; art?: ImageSourcePropType }) {
   return (
     <View style={s.moment} testID="enrollment-calm">
       <Pop delay={40} from={0.9}>
-        {art ? <Icon3D source={art} size={112} /> : <Icon3D source={car34Art('rosso')} size={120} width={148} />}
+        <Icon3D source={art ?? VITA_ART.cartellina} size={112} />
       </Pop>
       <Rise delay={200}>
         <Text style={[s.title, s.calmTitle]}>{title}</Text>
