@@ -149,3 +149,7 @@ schermi istruttore. Il kind `proposal` non esiste più (né drawer né handler).
 ## Connected features
 - **ALL features** — NotificationOverlay routes intents to all screens
 - **Backend** — recovery endpoint, push token management
+
+## REG-865/866 — notifiche del fascicolo (10/12/2026)
+
+`fascicolo_redo` e `fascicolo_approved`: tipi in `src/types/notifications.ts` (`DossierRedoData`, `DossierApprovedData`), titolo e sottotitolo in `NotificationInboxScreen`, tocco su `fascicolo_redo` → `useFixDossier()` (passi da rifare). La push la ascolta `DossierRedoPush` (`components/fascicolo/DossierHomeEntry.tsx`), non `NotificationOverlay`: rilegge il fascicolo e chiede il recupero dell'elenco dal server. Vedi [flusso-unico.md](flusso-unico.md).

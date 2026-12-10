@@ -45,3 +45,10 @@ Stesso percorso dopo il **Primo accesso** col telefono e dopo il primo ingresso 
 ## Da provare su un telefono vero
 
 Fotocamera frontale con l'ovale e scanner dei documenti (sul simulatore non ci sono), foto del documento tenute a metà, tocco sulla push ad app chiusa, Primo accesso col telefono, Android.
+
+## Giro del 10/12 pomeriggio (decisioni di Tiziano dopo la build 33/30)
+
+- **«Salva» del passo rimandato**: nei passi con dati già salvati (documento d'identità, certificato medico, permesso e documenti in più) «Salva» si accende solo se è cambiato qualcosa (`identityChanged`, `medicalChanged`, `extraChanged`): rimandare gli stessi dati non chiuderebbe la richiesta sul server. Vale solo quando il passo è stato rimandato (`flow.notice`).
+- **Permesso di soggiorno e documenti in più** (`ExtraDocumentStep`, `src/fascicolo/extraDocument.ts`): passo di caricamento vero, disegnato come il documento d'identità. Il permesso (`residence_permit`: davanti, dietro, numero, scadenza) entra nel percorso dopo il documento quando il fascicolo lo chiede (voce `identity_document`, campo `residencePermit`), si apre anche da solo (`home/fascicolo-permesso`) e si rifà da «Da sistemare». I documenti in più (`other:<chiave>`) hanno il passo con la loro chiave (`EnrollStep`), solo foto; arrivano da `extraRedo` del fascicolo (da aggiungere sul server: oggi le richieste su `other:*` non sono esposte all'app).
+- **Elenco notifiche**: `fascicolo_redo` («Una cosa da rifare», sottotitolo = `data.message`, il tocco apre i passi da rifare) e `fascicolo_approved` («Fascicolo approvato»). L'app li dichiara in `supports` e, all'arrivo della push, rilegge l'elenco dal server (`notificationEvents.requestRefresh`): la riga arriva dal recupero di `GET /api/autoscuole/notifications`, col suo id.
+- **Approvare con voci aperte non è possibile** (lo impedisce il web): la card «Il tuo fascicolo · Continua» dopo l'approvazione resta nel codice ma non dovrebbe più comparire.
