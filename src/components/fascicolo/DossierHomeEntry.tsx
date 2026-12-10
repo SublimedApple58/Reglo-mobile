@@ -7,6 +7,7 @@ import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { dossierFixes, fixCta, fixLine, fixNoteLine, type DossierFix } from '../../fascicolo/redo';
 import { useContinueDossier } from '../../fascicolo/useContinueDossier';
 import { queryKeys } from '../../hooks/queries/queryKeys';
+import { notificationEvents } from '../../services/notificationEvents';
 import { subscribePushIntent } from '../../services/pushNotifications';
 import { CLAY } from '../../theme/clay';
 import type { StudentDossierItem, StudentDossierRedo } from '../../types/regloApi';
@@ -109,10 +110,13 @@ export function DossierRedoPush() {
       // «Fascicolo approvato» (o il cambio di fase che lo approva): il cancello si rilegge e si entra nella home.
       if (intent === 'fascicolo_approved' || intent === 'student_phase_change') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+        // L'elenco notifiche si rilegge dal server: la riga arriva da lì.
+        if (intent === 'fascicolo_approved') notificationEvents.requestRefresh();
         return;
       }
       if (intent !== 'fascicolo_redo') return;
       void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+      notificationEvents.requestRefresh();
       if (tapped) void enrollmentStore.start({ userId, offset: 0, fix: true });
     });
   }, [activeCompanyId, queryClient, student, userId]);

@@ -9,6 +9,7 @@ import { ClayLargeTitle, ClayLargeTitleScroll, ClayNavBar, useLargeTitleScroll }
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { notificationEvents } from '../services/notificationEvents';
+import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
 import {
   loadInbox,
   saveInbox,
@@ -70,6 +71,10 @@ const getTitle = (item: PersistedNotification): string => {
         : `Esame teoria fra ${item.data.offsetDays} giorni`;
     case 'theory_quiz_inactivity':
       return 'Riprendi lo studio';
+    case 'fascicolo_redo':
+      return 'Una cosa da rifare';
+    case 'fascicolo_approved':
+      return 'Fascicolo approvato';
     case 'license_path_started':
       return item.data.licenseCategory
         ? `Nuovo percorso: ${pathNoun(String(item.data.licenseCategory))}`
@@ -157,6 +162,13 @@ const getSubtitle = (item: PersistedNotification): string => {
         : 'Continua a esercitarti';
     case 'theory_quiz_inactivity':
       return `Sono ${item.data.inactiveDays} giorni che non studi`;
+    case 'fascicolo_redo':
+      // La frase pronta del server («Foto da rifare: il viso non si vede bene. …»).
+      return typeof item.data?.message === 'string' && item.data.message.trim()
+        ? item.data.message.trim()
+        : "L'autoscuola ti ha rimandato indietro una voce del fascicolo.";
+    case 'fascicolo_approved':
+      return "L'autoscuola ha approvato il tuo fascicolo.";
     case 'license_path_started':
       return "L'autoscuola ha avviato il tuo nuovo percorso. Puoi prenotare le guide.";
     case 'student_phase_change':
@@ -399,6 +411,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
     }, 1500);
   }, [reload]);
 
+  const fixDossier = useFixDossier();
   const handleTap = useCallback(
     async (item: PersistedNotification) => {
       const updated = storeMarkRead(itemsRef.current, item.id);
@@ -412,6 +425,13 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       // REG-786: gli scambi hanno la loro tab.
       if (isSwapRelated(item.kind)) {
         router.navigate('/(tabs)/swaps');
+        return;
+      }
+
+      // REG-865: «Una cosa da rifare» apre i passi rimandati, in fila (se nel
+      // frattempo è stato tutto rifatto il percorso si richiude da solo).
+      if (item.kind === 'fascicolo_redo') {
+        fixDossier();
         return;
       }
 
@@ -440,7 +460,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
         }, 350);
       }
     },
-    [router, updateItems, asTab],
+    [router, updateItems, asTab, fixDossier],
   );
 
   const handleDismiss = useCallback(

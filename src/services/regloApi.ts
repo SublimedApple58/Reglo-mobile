@@ -663,7 +663,8 @@ export const createRegloApi = (baseUrl?: string) => {
         // manda `appointment_created` solo a chi lo dichiara: una build
         // vecchia lo mostrerebbe come una riga vuota e non letta.
         // REG-742: più kind separati da virgola (i params non ripetono la chiave).
-        params: { limit: String(limit), supports: 'appointment_created,student_booked,lesson_edited_by_colleague' },
+        // REG-865/866: «Una cosa da rifare» e «Fascicolo approvato» (flusso unico, 10/12).
+        params: { limit: String(limit), supports: 'appointment_created,student_booked,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved' },
       }),
 
     getOverview: async () => client.request<AutoscuolaOverview>('/api/autoscuole/overview'),

@@ -151,7 +151,25 @@ export type ExamReadyNudgeData = {
   count: number;
 };
 
+/**
+ * REG-865 — la segreteria ha rimandato indietro una voce del fascicolo
+ * («Una cosa da rifare»). `message` è la frase pronta («Foto da rifare: il
+ * viso non si vede bene. …»); `target` la voce rimandata. Il tocco apre i
+ * passi da rifare.
+ */
+export type DossierRedoData = {
+  item?: string | null;
+  field?: string | null;
+  target?: string | null;
+  message?: string | null;
+};
+
+/** REG-866 — la segreteria ha approvato il fascicolo: si entra nella home. */
+export type DossierApprovedData = Record<string, unknown>;
+
 export type NotificationItem =
+  | { kind: 'fascicolo_redo'; id: string; data: DossierRedoData }
+  | { kind: 'fascicolo_approved'; id: string; data: DossierApprovedData }
   | { kind: 'waitlist'; id: string; data: AutoscuolaWaitlistOfferWithSlot }
   | { kind: 'group_lesson_invite'; id: string; data: GroupLessonInvite }
   | { kind: 'swap'; id: string; data: AutoscuolaSwapOfferWithDetails }
