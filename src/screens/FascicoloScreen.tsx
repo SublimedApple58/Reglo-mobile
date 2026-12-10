@@ -14,7 +14,7 @@ import {
   DossierSectionTitle,
 } from '../components/fascicolo/DossierParts';
 import { DossierFixCard, useFixDossier } from '../components/fascicolo/DossierHomeEntry';
-import { dossierFixes } from '../fascicolo/redo';
+import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import {
@@ -25,9 +25,13 @@ import {
   firstOpenField,
 } from '../fascicolo/links';
 import { CLAY } from '../theme/clay';
-import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloApi';
+import type { StudentDossierItem, StudentDossierItemKey, StudentDossierExtraDocument } from '../types/regloApi';
 
 const TITLE = 'Il tuo fascicolo';
+
+/** Il motivo di un documento in più rimandato. */
+const extraRedoLine = (d: StudentDossierExtraDocument) =>
+  d.redo ? d.redo.reasons.map((x) => x.label).join(' · ') || d.redo.note || null : null;
 
 /** Il motivo di una voce rimandata, per esteso: i motivi rapidi, o la nota se c'è solo quella. */
 const redoLine = (item: StudentDossierItem) =>
@@ -81,7 +85,8 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   // «Da sistemare» (REG-865): le voci rimandate dalla segreteria stanno in cima,
   // nella card protagonista, e nell'elenco si distinguono (parola e punto in ambra,
   // motivo per esteso). Il tocco apre i passi da rifare, in fila.
-  const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items, dossier.extraRedo) : []), [dossier]);
+  const extraDocuments = dossier?.extraDocuments ?? [];
+  const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)) : []), [dossier]);
   const fix = useFixDossier();
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
   const hero = dossier && fixes.length === 0 ? dossierHero(dossier.items) : null;
@@ -192,11 +197,26 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
               />
             ) : null}
 
-            {todo.length ? (
+            {todo.length || extraDocuments.length ? (
               <>
                 <DossierSectionTitle>Da fare</DossierSectionTitle>
                 <View onLayout={onSectionLayout(todo.map((i) => i.key))}>
-                  <DossierList>{todo.map(row)}</DossierList>
+                  <DossierList>
+                    {todo.map(row)}
+                    {/* REG-965: i documenti in più rimandati (o ricaricati e in verifica). */}
+                    {extraDocuments.map((d) => (
+                      <DossierRow
+                        key={d.requirement}
+                        title={d.label}
+                        detail={d.state === 'todo' ? extraRedoLine(d) : null}
+                        value={d.state === 'todo' ? 'Da rifare' : 'In verifica'}
+                        strong={d.state === 'todo'}
+                        attention={d.state === 'todo'}
+                        onPress={d.state === 'todo' ? fix : undefined}
+                        testID={`dossier-row-${d.requirement}`}
+                      />
+                    ))}
+                  </DossierList>
                 </View>
               </>
             ) : null}

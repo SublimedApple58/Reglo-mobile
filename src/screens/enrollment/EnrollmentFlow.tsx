@@ -23,7 +23,7 @@ import {
 } from '../../fascicolo/enrollment';
 import { enrollmentStore, useEnrollment } from '../../fascicolo/enrollmentStore';
 import { PERMIT_KEY, isExtraStep } from '../../fascicolo/extraDocument';
-import { dossierFixes, fixNotice, fixedLine } from '../../fascicolo/redo';
+import { dossierFixes, extraRedos, fixNotice, fixedLine } from '../../fascicolo/redo';
 import { ContractStep } from '../../fascicolo/steps/ContractStep';
 import { ExtraDocumentStep } from '../../fascicolo/steps/ExtraDocumentStep';
 import { GuardianStep } from '../../fascicolo/steps/GuardianStep';
@@ -273,7 +273,8 @@ export function EnrollmentFlow() {
   const items = useMemo(() => live?.items ?? [], [live]);
   const pending = live?.gate === 'pending_review';
   const plan = useMemo(() => enrollmentPlan(items), [items]);
-  const extraRedo = useMemo(() => live?.extraRedo ?? [], [live]);
+  const extraDocuments = useMemo(() => live?.extraDocuments ?? [], [live]);
+  const extraRedo = useMemo(() => extraRedos(extraDocuments), [extraDocuments]);
   const fixes = useMemo(() => dossierFixes(items, extraRedo), [items, extraRedo]);
 
   /** Si entra nella home: si spegne il segno e l'AuthGate fa il resto. */
@@ -380,7 +381,7 @@ export function EnrollmentFlow() {
 
     if (run?.fixing) {
       // Rimandati gli stessi dati di prima la richiesta resta aperta: niente «Sistemato».
-      if (dossierFixes(now, data?.extraRedo ?? []).length > 0) {
+      if (dossierFixes(now, extraRedos(data?.extraDocuments)).length > 0) {
         if (stillPending) toWaiting();
         else leaveFlow(studentOpenCount(now));
         return;
@@ -508,6 +509,7 @@ export function EnrollmentFlow() {
             name={name}
             school={school}
             items={items}
+            extraDocuments={extraDocuments}
             done={live.done}
             total={live.total}
             stage={waitingStage(plan.steps.length, fixes.length)}

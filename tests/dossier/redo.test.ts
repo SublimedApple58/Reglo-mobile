@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierFixes, fixCta, fixLine, fixNotice, fixNoteLine } from '../../src/fascicolo/redo';
+import { dossierFixes, extraRedos, fixCta, fixLine, fixNotice, fixNoteLine } from '../../src/fascicolo/redo';
 
 const redo = (target: string, labels: string[], note: string | null = null, at = '2026-12-10T08:00:00.000Z', by: string | null = 'Anna') => ({
   target,
@@ -80,4 +80,17 @@ test('la CTA della card dice cosa si fa', () => {
   );
   // Con la sola nota, la nota è già la riga del motivo: non si ripete.
   assert.equal(fixNoteLine(dossierFixes([{ redo: [redo('photo', [], 'Rifalla.')] }])[0]), null);
+});
+
+test('REG-965: `extraDocuments` del fascicolo → solo quelli ancora da ricaricare, col nome dell\'autoscuola', () => {
+  const extra = extraRedos([
+    { requirement: 'other:patente_b', label: 'Patente B già posseduta', state: 'todo', redo: redo('other:patente_b', ['Non si legge'], 'Rifalla con più luce') },
+    { requirement: 'other:cqc', label: 'CQC', state: 'review', redo: null },
+  ]);
+  assert.equal(extra.length, 1);
+  const [fix] = dossierFixes([], extra);
+  assert.equal(fix.step, 'other:patente_b');
+  assert.equal(fix.what, 'Patente B già posseduta');
+  assert.deepEqual(fixNotice(fix), { title: 'Non si legge', text: 'Rifalla con più luce' });
+  assert.deepEqual(extraRedos(undefined), []);
 });

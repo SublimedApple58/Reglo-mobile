@@ -118,12 +118,22 @@ export type StudentDossierPayload =
       gate?: 'pending_review' | 'approved';
       approvedAt?: string | null;
       /**
-       * Le richieste di rifare i documenti in più dell'autoscuola
-       * (`target: "other:<chiave>"`, con `label` = come li chiama l'autoscuola):
-       * non hanno una voce in `items`. Assente sui server che non le espongono.
+       * REG-965 — i documenti in più dell'autoscuola (`other:<chiave>`) che la
+       * segreteria ha rimandato indietro: `todo` = da ricaricare (con `redo`),
+       * `review` = ricaricato, lo sta guardando. Non sono voci del semaforo.
+       * Lista vuota se non ce ne sono; assente sui server precedenti.
        */
-      extraRedo?: StudentDossierRedo[];
+      extraDocuments?: StudentDossierExtraDocument[];
     };
+
+export type StudentDossierExtraDocument = {
+  /** `other:<chiave>`: la voce di `GET /api/students/me/documents`. */
+  requirement: string;
+  /** Come lo chiama l'autoscuola («Patente B già posseduta»). */
+  label: string;
+  state: 'todo' | 'review';
+  redo: StudentDossierRedo | null;
+};
 
 export type StudentPhasePayload = {
   phase: AutoscuolaStudentPhase;

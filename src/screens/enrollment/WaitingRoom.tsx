@@ -18,7 +18,7 @@ import type { WaitingStage } from '../../fascicolo/enrollment';
 import type { DossierFix } from '../../fascicolo/redo';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
-import type { StudentDossierItem } from '../../types/regloApi';
+import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 import { OnboardingExit } from '../onboarding/OnboardingExit';
 
 /**
@@ -160,6 +160,7 @@ export function WaitingRoom({
   name,
   school,
   items,
+  extraDocuments = [],
   done,
   total,
   stage,
@@ -172,6 +173,8 @@ export function WaitingRoom({
   name: string | null;
   school: string | null;
   items: readonly StudentDossierItem[];
+  /** REG-965: i documenti in più rimandati o in verifica. */
+  extraDocuments?: readonly StudentDossierExtraDocument[];
   done: number;
   total: number;
   stage: WaitingStage;
@@ -244,6 +247,18 @@ export function WaitingRoom({
               done={item.state === 'done'}
               onPress={rejected(item) && fixes.length > 0 ? onFix : item.state === 'todo' && stage === 'complete' ? onContinue : undefined}
               testID={`waiting-row-${item.key}`}
+            />
+          ))}
+          {extraDocuments.map((d) => (
+            <DossierRow
+              key={d.requirement}
+              title={d.label}
+              detail={d.state === 'todo' && d.redo ? d.redo.reasons.map((x) => x.label).join(' · ') || d.redo.note || null : null}
+              value={d.state === 'todo' ? 'Da rifare' : 'In verifica'}
+              strong={d.state === 'todo'}
+              attention={d.state === 'todo'}
+              onPress={d.state === 'todo' && fixes.length > 0 ? onFix : undefined}
+              testID={`waiting-row-${d.requirement}`}
             />
           ))}
         </DossierList>

@@ -158,14 +158,17 @@ export type ExamReadyNudgeData = {
  * passi da rifare.
  */
 export type DossierRedoData = {
+  redoId?: string | null;
+  /** Per un documento in più `item` e `field` sono null e conta `target` (`other:<chiave>`). */
   item?: string | null;
   field?: string | null;
   target?: string | null;
   message?: string | null;
+  requestedAt?: string | null;
 };
 
 /** REG-866 — la segreteria ha approvato il fascicolo: si entra nella home. */
-export type DossierApprovedData = Record<string, unknown>;
+export type DossierApprovedData = { companyId?: string | null; approvedAt?: string | null };
 
 export type NotificationItem =
   | { kind: 'fascicolo_redo'; id: string; data: DossierRedoData }

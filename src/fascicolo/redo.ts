@@ -1,4 +1,4 @@
-import type { StudentDossierItem, StudentDossierRedo } from '../types/regloApi';
+import type { StudentDossierExtraDocument, StudentDossierItem, StudentDossierRedo } from '../types/regloApi';
 import { ENROLL_ORDER, type EnrollStep, type EnrollStepKey } from './enrollment';
 
 /**
@@ -53,6 +53,15 @@ const toFix = (step: EnrollStep, redo: StudentDossierRedo): DossierFix => ({
   note: redo.note?.trim() || null,
   requestedBy: redo.requestedBy?.trim() || null,
 });
+
+/**
+ * Le richieste aperte sui documenti in più (REG-965, `extraDocuments` del
+ * fascicolo): solo quelli ancora da ricaricare, col nome dato dall'autoscuola.
+ */
+export const extraRedos = (extra: readonly StudentDossierExtraDocument[] | null | undefined): StudentDossierRedo[] =>
+  (extra ?? [])
+    .filter((d) => d.state === 'todo' && d.redo)
+    .map((d) => ({ ...d.redo!, target: d.redo!.target || d.requirement, label: d.label }));
 
 /**
  * Le cose da sistemare, nell'ordine dei passi. Una per passo (la richiesta più
