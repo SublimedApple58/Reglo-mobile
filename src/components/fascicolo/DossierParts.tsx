@@ -54,10 +54,17 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   done,
   total,
   onContinue,
+  waiting = null,
 }: {
   done: number;
   total: number;
   onContinue: () => void;
+  /**
+   * Flusso unico: all'allievo non resta niente da fare, il resto lo guarda
+   * l'autoscuola (o aspetta il genitore). La card non dice più «mancano N
+   * cose» ma cosa si aspetta («in verifica», «aspetta il genitore»).
+   */
+  waiting?: string | null;
 }) {
   return (
     <ClaySurface testID="home-dossier-card">
@@ -65,11 +72,11 @@ export const DossierHomeCard = memo(function DossierHomeCard({
         <Icon3D source={VITA_ART.cartellina} size={64} />
         <View style={s.headText}>
           <Text style={s.cardTitle}>Il tuo fascicolo</Text>
-          <Text style={s.cardLine}>{missingLine(done, total)}</Text>
+          <Text style={s.cardLine}>{waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total)}</Text>
         </View>
       </View>
       <Ticks done={done} total={total} />
-      <ClayButton title="Continua" compact onPress={onContinue} testID="home-dossier-continue" />
+      <ClayButton title={waiting ? 'Vedi' : 'Continua'} compact onPress={onContinue} testID="home-dossier-continue" />
     </ClaySurface>
   );
 });
@@ -128,11 +135,19 @@ function Tick() {
   );
 }
 
+/**
+ * «Da sistemare» (REG-865): l'unico colore di attenzione del fascicolo, sobrio.
+ * Ambra scura per la parola (5:1 sul bianco), ambra per il punto e il filo.
+ * Mai un fondo colorato, mai una pillola.
+ */
+export const ATTENTION = { text: '#B45309', mark: '#F59E0B', ring: 'rgba(245,158,11,0.55)' } as const;
+
 function DossierRowBase({
   title,
   detail,
   value,
   strong,
+  attention,
   done,
   onPress,
   highlighted,
@@ -147,6 +162,8 @@ function DossierRowBase({
   value?: string | null;
   /** Parola a destra in nero 600 («Da firmare»). */
   strong?: boolean;
+  /** Voce rimandata dalla segreteria: punto e parola in ambra, motivo per esteso su due righe. */
+  attention?: boolean;
   done?: boolean;
   /** Senza: la riga non si tocca e non ha freccia (voce senza schermata). */
   onPress?: () => void;
@@ -174,12 +191,15 @@ function DossierRowBase({
           {title}
         </Text>
         {detail ? (
-          <Text style={s.rowDetail} numberOfLines={1}>
+          <Text style={[s.rowDetail, attention && s.rowDetailAttention]} numberOfLines={attention ? 2 : 1}>
             {detail}
           </Text>
         ) : null}
       </View>
-      {value ? <Text style={[s.rowValue, strong && s.rowValueStrong]}>{value}</Text> : null}
+      {attention ? <View style={s.attentionDot} /> : null}
+      {value ? (
+        <Text style={[s.rowValue, strong && s.rowValueStrong, attention && s.rowValueAttention]}>{value}</Text>
+      ) : null}
       {done ? <Tick /> : onPress ? <Chevron /> : null}
     </>
   );
@@ -269,6 +289,9 @@ const s = StyleSheet.create({
   rowDetail: { fontSize: 14.5, lineHeight: 19, color: CLAY.ink3, marginTop: 2 },
   rowValue: { fontSize: 16, color: CLAY.ink3, textAlign: 'right' },
   rowValueStrong: { color: CLAY.ink, fontWeight: '600' },
+  rowValueAttention: { color: ATTENTION.text, fontWeight: '600' },
+  rowDetailAttention: { color: CLAY.ink2 },
+  attentionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ATTENTION.mark, marginRight: -6 },
   sec: { fontSize: 17, fontWeight: '600', color: CLAY.ink, marginTop: 6, marginHorizontal: 2, marginBottom: -6 },
   moment: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 80 },
   momentTitle: { fontSize: 30, lineHeight: 36, fontWeight: '600', letterSpacing: -0.8, color: CLAY.ink, marginTop: 22, textAlign: 'center' },

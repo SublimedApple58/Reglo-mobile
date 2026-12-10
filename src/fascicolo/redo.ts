@@ -73,6 +73,32 @@ export function fixNotice(fix: DossierFix): { title: string; text: string | null
   };
 }
 
+/** La nota di chi l'ha chiesto, com'è scritta: «Anna: «Senza occhiali da sole, grazie.»». */
+export const fixNoteLine = (fix: DossierFix) =>
+  fix.note && fix.reason ? `${fix.requestedBy ?? "L'autoscuola"}: «${fix.note}»` : null;
+
+const CTA_VERB: Partial<Record<EnrollStepKey, string>> = { medical: 'Sistema' };
+const CTA_WHAT: Record<EnrollStepKey, string> = {
+  tax: 'la tessera',
+  document: 'il documento',
+  residence: 'la residenza',
+  photo: 'la foto',
+  signature: 'la firma',
+  medical: 'il certificato',
+  guardian: 'il genitore',
+  contract: 'il contratto',
+};
+
+/** La CTA della card: dice cosa si fa («Rifai la foto», «Rifai la foto e la firma»). */
+export function fixCta(fixes: readonly DossierFix[]): string {
+  const verb = (f: DossierFix) => CTA_VERB[f.step] ?? 'Rifai';
+  if (fixes.length === 1) return `${verb(fixes[0])} ${CTA_WHAT[fixes[0].step]}`;
+  if (fixes.length === 2 && verb(fixes[0]) === verb(fixes[1])) {
+    return `${verb(fixes[0])} ${CTA_WHAT[fixes[0].step]} e ${CTA_WHAT[fixes[1].step]}`;
+  }
+  return 'Sistema tutto';
+}
+
 /** La riga della card in home sotto il nome della cosa: il motivo, o la nota se c'è solo quella. */
 export const fixLine = (fix: DossierFix) => fix.reason || fix.note || "L'autoscuola ti chiede di rifarla.";
 

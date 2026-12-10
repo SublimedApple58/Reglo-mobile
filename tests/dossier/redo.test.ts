@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierFixes, fixLine, fixNotice } from '../../src/fascicolo/redo';
+import { dossierFixes, fixCta, fixLine, fixNotice, fixNoteLine } from '../../src/fascicolo/redo';
 
 const redo = (target: string, labels: string[], note: string | null = null, at = '2026-12-10T08:00:00.000Z', by: string | null = 'Anna') => ({
   target,
@@ -50,4 +50,19 @@ test('senza nota: chi lo chiede', () => {
 
 test('permesso di soggiorno e documenti in più: non hanno un passo, non entrano nella fila', () => {
   assert.deepEqual(dossierFixes([{ redo: [redo('residence_permit', ['Non si legge']), redo('other:patente_b', ['Non si legge'])] }]), []);
+});
+
+test('la CTA della card dice cosa si fa', () => {
+  const photo = dossierFixes([{ redo: [redo('photo', ['Il viso non si vede bene'], 'Senza occhiali da sole, grazie.')] }]);
+  assert.equal(fixCta(photo), 'Rifai la foto');
+  assert.equal(fixNoteLine(photo[0]), 'Anna: «Senza occhiali da sole, grazie.»');
+  const two = dossierFixes([{ redo: [redo('photo', ['x']), redo('signature', ['y'])] }]);
+  assert.equal(fixCta(two), 'Rifai la foto e la firma');
+  assert.equal(fixCta(dossierFixes([{ redo: [redo('medical_certificate', ['x'])] }])), 'Sistema il certificato');
+  assert.equal(
+    fixCta(dossierFixes([{ redo: [redo('photo', ['x']), redo('signature', ['y']), redo('identity', ['z'])] }])),
+    'Sistema tutto',
+  );
+  // Con la sola nota, la nota è già la riga del motivo: non si ripete.
+  assert.equal(fixNoteLine(dossierFixes([{ redo: [redo('photo', [], 'Rifalla.')] }])[0]), null);
 });

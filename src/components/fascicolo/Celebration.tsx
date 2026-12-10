@@ -27,7 +27,7 @@ const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const NEVER = ReduceMotion.Never;
 
 /** I colori caldi delle icone 3D (auto rossa, stella e trofeo arancio, spunta verde). */
-const CONFETTI = ['#F59E0B', '#EF5B3C', '#FACC15', '#35B36B', '#F59E0B', '#EF5B3C', '#111111'];
+const CONFETTI = ['#F59E0B', '#EF5B3C', '#FACC15', '#35B36B', '#F59E0B', '#EF5B3C', '#F7B955'];
 
 /** Numeri uguali a ogni apertura (niente salti fra un render e l'altro). */
 const seeded = (seed: number) => {
@@ -69,6 +69,7 @@ export function Confetti({ count = 34, delayMs = 120 }: { count?: number; delayM
   const { width, height } = useWindowDimensions();
   const progress = useSharedValue(0);
   useEffect(() => {
+    progress.value = 0;
     progress.value = withDelay(delayMs, withTiming(1, { duration: 2200, easing: Easing.out(Easing.quad), reduceMotion: NEVER }));
   }, [progress, delayMs]);
   const pieces = useMemo<Piece[]>(() => {

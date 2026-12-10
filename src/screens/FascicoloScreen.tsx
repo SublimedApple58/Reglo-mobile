@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -13,6 +13,8 @@ import {
   DossierRow,
   DossierSectionTitle,
 } from '../components/fascicolo/DossierParts';
+import { DossierFixCard, useFixDossier } from '../components/fascicolo/DossierHomeEntry';
+import { dossierFixes } from '../fascicolo/redo';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import {
@@ -26,6 +28,13 @@ import { CLAY } from '../theme/clay';
 import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloApi';
 
 const TITLE = 'Il tuo fascicolo';
+
+/** Il motivo di una voce rimandata, per esteso: i motivi rapidi, o la nota se c'è solo quella. */
+const redoLine = (item: StudentDossierItem) =>
+  (item.redo ?? [])
+    .map((r) => r.reasons.map((x) => x.label).join(' · ') || r.note || '')
+    .filter(Boolean)
+    .join(' · ') || "L'autoscuola ti chiede di rifarla";
 
 /**
  * «Il tuo fascicolo» (REG-862, anteprime m02–m03): titolo grande che collassa
@@ -69,8 +78,18 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
     setRefreshing(false);
   };
 
-  const hero = dossier ? dossierHero(dossier.items) : null;
-  const todo = dossier ? dossier.items.filter((i) => i.state !== 'done' && i.key !== hero?.key) : [];
+  // «Da sistemare» (REG-865): le voci rimandate dalla segreteria stanno in cima,
+  // nella card protagonista, e nell'elenco si distinguono (parola e punto in ambra,
+  // motivo per esteso). Il tocco apre i passi da rifare, in fila.
+  const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items) : []), [dossier]);
+  const fix = useFixDossier();
+  const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
+  const hero = dossier && fixes.length === 0 ? dossierHero(dossier.items) : null;
+  const todo = dossier
+    ? dossier.items
+        .filter((i) => i.state !== 'done' && i.key !== hero?.key)
+        .sort((a, b) => Number(rejected(b)) - Number(rejected(a)))
+    : [];
   const done = dossier ? dossier.items.filter((i) => i.state === 'done') : [];
 
   // REG-877: posizioni per scorrere fino alla voce del link (corpo → sezione → riga).
@@ -101,12 +120,13 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
         key={item.key}
         onLayout={onRowLayout(item.key)}
         title={item.title}
-        detail={item.detail}
-        value={item.value}
+        detail={rejected(item) ? redoLine(item) : item.detail}
+        value={rejected(item) ? 'Da rifare' : item.value}
         strong={item.state === 'todo'}
+        attention={rejected(item)}
         done={item.state === 'done'}
         highlighted={focus === item.key}
-        onPress={dossierItemOpens(item) ? () => open(item) : undefined}
+        onPress={rejected(item) && fixes.length > 0 ? fix : dossierItemOpens(item) ? () => open(item) : undefined}
         testID={`dossier-row-${item.key}`}
       />
   );
@@ -160,6 +180,7 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
               tryScroll();
             }}
           >
+            {fixes.length > 0 ? <DossierFixCard fixes={fixes} onFix={fix} /> : null}
             {hero ? (
               <DossierHeroCard
                 art={DOSSIER_ART[hero.key]}

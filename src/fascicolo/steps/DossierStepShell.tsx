@@ -293,8 +293,11 @@ export function DossierStep({
     >
       {notice ? (
         <View style={s.notice} accessibilityRole="alert" testID="dossier-step-notice">
-          <Text style={s.noticeTitle}>{notice.title}</Text>
-          {notice.text ? <Text style={s.noticeText}>{notice.text}</Text> : null}
+          <View style={s.noticeMark} />
+          <View style={s.noticeBody}>
+            <Text style={s.noticeTitle}>{notice.title}</Text>
+            {notice.text ? <Text style={s.noticeText}>{notice.text}</Text> : null}
+          </View>
         </View>
       ) : null}
       {hero ? (
@@ -358,18 +361,22 @@ const s = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   hero: { marginBottom: 18, alignSelf: "flex-start" },
-  // Il motivo della segreteria: sobrio, bianco, con il solo filo di contorno.
+  // Il motivo della segreteria, ben visibile in cima: bianco, filo e tacca d'ambra (l'unico
+  // colore di attenzione del fascicolo, vedi `ATTENTION` in DossierParts). Chiaro, non allarmante.
   notice: {
+    flexDirection: "row",
+    gap: 12,
     marginBottom: 22,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 18,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     backgroundColor: "#FFFFFF",
-    boxShadow: "0px 0px 0px 1px rgba(17,17,17,0.08), 0px 6px 14px -8px rgba(17,17,17,0.18)",
-    gap: 4,
+    boxShadow: "0px 0px 0px 1.5px rgba(245,158,11,0.55), 0px 8px 18px -10px rgba(17,17,17,0.22)",
   },
-  noticeTitle: { fontSize: 16, lineHeight: 22, fontWeight: "600", color: CLAY.ink, letterSpacing: -0.2 },
-  noticeText: { fontSize: 15, lineHeight: 21, color: CLAY.ink3 },
+  noticeMark: { width: 3, borderRadius: 2, backgroundColor: "#F59E0B", alignSelf: "stretch" },
+  noticeBody: { flex: 1, minWidth: 0, gap: 4 },
+  noticeTitle: { fontSize: 18, lineHeight: 24, fontWeight: "600", color: CLAY.ink, letterSpacing: -0.3 },
+  noticeText: { fontSize: 16, lineHeight: 22, color: CLAY.ink2 },
   title: {
     fontSize: 30,
     lineHeight: 36,
