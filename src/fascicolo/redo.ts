@@ -55,6 +55,15 @@ const toFix = (step: EnrollStep, redo: StudentDossierRedo): DossierFix => ({
 });
 
 /**
+ * Il titolo della riga di una voce rimandata: se nella voce del documento
+ * d'identità è stato rimandato solo il permesso di soggiorno, la riga si chiama così.
+ */
+export const redoRowTitle = (item: Pick<StudentDossierItem, 'title' | 'redo'>) => {
+  const targets = (item.redo ?? []).map((r) => r.target);
+  return targets.length > 0 && targets.every((t) => t === 'residence_permit') ? 'Permesso di soggiorno' : item.title;
+};
+
+/**
  * Le richieste aperte sui documenti in più (REG-965, `extraDocuments` del
  * fascicolo): solo quelli ancora da ricaricare, col nome dato dall'autoscuola.
  */

@@ -14,7 +14,7 @@ import {
   DossierSectionTitle,
 } from '../components/fascicolo/DossierParts';
 import { DossierFixCard, useFixDossier } from '../components/fascicolo/DossierHomeEntry';
-import { dossierFixes, extraRedos } from '../fascicolo/redo';
+import { dossierFixes, extraRedos, redoRowTitle } from '../fascicolo/redo';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import {
@@ -125,7 +125,7 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
       <DossierRow
         key={item.key}
         onLayout={onRowLayout(item.key)}
-        title={item.title}
+        title={redoRowTitle(item)}
         detail={rejected(item) ? redoLine(item) : item.detail}
         value={rejected(item) ? 'Da rifare' : item.value}
         strong={item.state === 'todo'}

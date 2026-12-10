@@ -15,7 +15,7 @@ import { ClaySurface, Icon3D } from '../../components/clay';
 import { DossierFixCard } from '../../components/fascicolo/DossierHomeEntry';
 import { DossierHomeCard, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import type { WaitingStage } from '../../fascicolo/enrollment';
-import type { DossierFix } from '../../fascicolo/redo';
+import { redoRowTitle, type DossierFix } from '../../fascicolo/redo';
 import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
@@ -239,7 +239,7 @@ export function WaitingRoom({
           {items.map((item) => (
             <DossierRow
               key={item.key}
-              title={item.title}
+              title={redoRowTitle(item)}
               detail={rejected(item) ? redoLine(item) : item.detail}
               value={rejected(item) ? 'Da rifare' : item.state === 'done' ? null : (item.value ?? (item.state === 'todo' ? 'Da fare' : null))}
               strong={item.state === 'todo'}
