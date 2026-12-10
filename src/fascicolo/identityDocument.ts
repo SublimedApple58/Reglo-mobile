@@ -89,6 +89,22 @@ export const nextSide = (d: IdentityDraft): Side | null => sidesFor(d.type).find
 export const identityComplete = (d: IdentityDraft) =>
   nextSide(d) === null && d.number.replace(/\s+/g, '').length >= 5 && Boolean(d.expiresAt);
 
+/**
+ * È cambiato qualcosa rispetto al documento salvato? Serve nel passo rimandato
+ * dalla segreteria («Da sistemare»): rimandare gli stessi identici dati non
+ * chiude la richiesta, quindi «Salva» si accende solo con una foto nuova, o con
+ * tipo, numero o scadenza diversi.
+ */
+export function identityChanged(d: IdentityDraft, saved: IdentityDraft): boolean {
+  const clean = (n: string) => n.replace(/\s+/g, '').toUpperCase();
+  return (
+    Boolean(d.front?.uri || d.back?.uri) ||
+    d.type !== saved.type ||
+    clean(d.number) !== clean(saved.number) ||
+    (d.expiresAt ?? null) !== (saved.expiresAt ?? null)
+  );
+}
+
 /** Testo della CTA (m07: «Fotografa il retro»). */
 export function identityCta(d: IdentityDraft): string {
   const side = nextSide(d);

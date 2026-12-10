@@ -49,8 +49,10 @@ export function dossierScreenFor(key: StudentDossierItemKey, field?: string | nu
   if (key === 'tax_code' || (key === 'personal_data' && field !== 'citizenship')) return '/(tabs)/home/fascicolo-tessera' as Href;
   // REG-855: residenza e cittadinanza.
   if (key === 'residence' || (key === 'personal_data' && field === 'citizenship')) return '/(tabs)/home/fascicolo-residenza' as Href;
-  // REG-854: documento d'identità (il permesso di soggiorno ha il suo passo).
-  if (key === 'identity_document' && field !== 'residencePermit') return '/(tabs)/home/fascicolo-documento' as Href;
+  // REG-854: documento d'identità; il permesso di soggiorno ha il suo passo (10/12).
+  if (key === 'identity_document') {
+    return (field === 'residencePermit' ? '/(tabs)/home/fascicolo-permesso' : '/(tabs)/home/fascicolo-documento') as Href;
+  }
   // REG-856: foto e firma nel loro passo (che apre le schermate di sempre).
   if (key === 'photo_signature') return '/(tabs)/home/fascicolo-foto-firma' as Href;
   // REG-857: certificato medico (si può rimandare).

@@ -49,6 +49,13 @@ export const medicalComplete = (d: MedicalDraft, today: string) =>
   Boolean(d.receipt) && protocolValid(d.protocol) && !!d.visitAt && d.visitAt <= today;
 
 /** Il PUT di «Salva». */
+/** È cambiato qualcosa rispetto al certificato salvato? («Salva» del passo rimandato, come `identityChanged`.) */
+export const medicalChanged = (d: MedicalDraft, saved: MedicalDraft) =>
+  Boolean(d.receipt?.uri) ||
+  normalizeProtocol(d.protocol) !== normalizeProtocol(saved.protocol) ||
+  (d.visitAt ?? null) !== (saved.visitAt ?? null) ||
+  d.doctorType !== saved.doctorType;
+
 export const medicalPatch = (d: MedicalDraft, caseId?: string | null) => ({
   ...(caseId ? { caseId } : {}),
   protocol: normalizeProtocol(d.protocol),

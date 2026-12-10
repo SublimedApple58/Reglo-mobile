@@ -1,5 +1,5 @@
 import type { StudentDossierItem, StudentDossierRedo } from '../types/regloApi';
-import { ENROLL_ORDER, type EnrollStepKey } from './enrollment';
+import { ENROLL_ORDER, type EnrollStep, type EnrollStepKey } from './enrollment';
 
 /**
  * «Da sistemare» (10/12/2026, REG-865) — la segreteria rimanda indietro una
@@ -10,11 +10,12 @@ import { ENROLL_ORDER, type EnrollStepKey } from './enrollment';
  * File puro: `npm run test:dossier`.
  */
 
-/** La voce rimandata → il passo che la rifà. Il permesso di soggiorno non ha ancora un passo suo. */
+/** La voce rimandata → il passo che la rifà. I documenti in più (`other:<chiave>`) hanno il passo con la loro chiave. */
 const STEP_OF: Record<string, EnrollStepKey> = {
   photo: 'photo',
   signature: 'signature',
   identity: 'document',
+  residence_permit: 'permit',
   health_card: 'tax',
   medical_certificate: 'medical',
 };
@@ -23,6 +24,7 @@ const STEP_OF: Record<string, EnrollStepKey> = {
 const WHAT: Record<EnrollStepKey, string> = {
   tax: 'La tessera sanitaria',
   document: "Il documento d'identità",
+  permit: 'Il permesso di soggiorno',
   residence: 'La residenza',
   photo: 'La foto',
   signature: 'La firma',
@@ -32,7 +34,7 @@ const WHAT: Record<EnrollStepKey, string> = {
 };
 
 export type DossierFix = {
-  step: EnrollStepKey;
+  step: EnrollStep;
   /** «La foto» */
   what: string;
   /** «Il viso non si vede bene · Occhiali scuri o cappello»; vuoto se c'è solo la nota. */
@@ -41,26 +43,39 @@ export type DossierFix = {
   requestedBy: string | null;
 };
 
-const toFix = (step: EnrollStepKey, redo: StudentDossierRedo): DossierFix => ({
+const isOther = (step: string): step is `other:${string}` => /^other:[a-z0-9_]{2,40}$/.test(step);
+
+const toFix = (step: EnrollStep, redo: StudentDossierRedo): DossierFix => ({
   step,
-  what: WHAT[step],
+  // I documenti in più si chiamano come li ha chiamati l'autoscuola.
+  what: isOther(step) ? redo.label?.trim() || 'Il documento' : WHAT[step],
   reason: redo.reasons.map((r) => r.label.trim()).filter(Boolean).join(' · '),
   note: redo.note?.trim() || null,
   requestedBy: redo.requestedBy?.trim() || null,
 });
 
-/** Le cose da sistemare, nell'ordine dei passi. Una per passo (la richiesta più recente). */
-export function dossierFixes(items: readonly Pick<StudentDossierItem, 'redo'>[]): DossierFix[] {
-  const byStep = new Map<EnrollStepKey, { fix: DossierFix; at: string }>();
-  for (const item of items) {
-    for (const redo of item.redo ?? []) {
-      const step = STEP_OF[redo.target];
-      if (!step) continue;
-      const seen = byStep.get(step);
-      if (!seen || redo.requestedAt > seen.at) byStep.set(step, { fix: toFix(step, redo), at: redo.requestedAt });
-    }
+/**
+ * Le cose da sistemare, nell'ordine dei passi. Una per passo (la richiesta più
+ * recente). `extra` = le richieste sui documenti in più (`other:<chiave>`),
+ * che non hanno una voce nel fascicolo: vanno in fondo, nell'ordine di arrivo.
+ */
+export function dossierFixes(
+  items: readonly Pick<StudentDossierItem, 'redo'>[],
+  extra: readonly StudentDossierRedo[] = [],
+): DossierFix[] {
+  const byStep = new Map<EnrollStep, { fix: DossierFix; at: string }>();
+  const all = [...items.flatMap((item) => item.redo ?? []), ...extra];
+  for (const redo of all) {
+    const step: EnrollStep | undefined = isOther(redo.target) ? redo.target : STEP_OF[redo.target];
+    if (!step) continue;
+    const seen = byStep.get(step);
+    if (!seen || redo.requestedAt > seen.at) byStep.set(step, { fix: toFix(step, redo), at: redo.requestedAt });
   }
-  return ENROLL_ORDER.filter((step) => byStep.has(step)).map((step) => byStep.get(step)!.fix);
+  const others = [...byStep.entries()]
+    .filter(([step]) => isOther(step))
+    .sort((a, b) => a[1].at.localeCompare(b[1].at))
+    .map(([, v]) => v.fix);
+  return [...ENROLL_ORDER.filter((step) => byStep.has(step)).map((step) => byStep.get(step)!.fix), ...others];
 }
 
 /** Il riquadro del motivo dentro il passo: cosa non va, e la nota di chi l'ha chiesto. */
@@ -81,6 +96,7 @@ const CTA_VERB: Partial<Record<EnrollStepKey, string>> = { medical: 'Sistema' };
 const CTA_WHAT: Record<EnrollStepKey, string> = {
   tax: 'la tessera',
   document: 'il documento',
+  permit: 'il permesso',
   residence: 'la residenza',
   photo: 'la foto',
   signature: 'la firma',
@@ -91,10 +107,12 @@ const CTA_WHAT: Record<EnrollStepKey, string> = {
 
 /** La CTA della card: dice cosa si fa («Rifai la foto», «Rifai la foto e la firma»). */
 export function fixCta(fixes: readonly DossierFix[]): string {
-  const verb = (f: DossierFix) => CTA_VERB[f.step] ?? 'Rifai';
-  if (fixes.length === 1) return `${verb(fixes[0])} ${CTA_WHAT[fixes[0].step]}`;
-  if (fixes.length === 2 && verb(fixes[0]) === verb(fixes[1])) {
-    return `${verb(fixes[0])} ${CTA_WHAT[fixes[0].step]} e ${CTA_WHAT[fixes[1].step]}`;
+  const verb = (f: DossierFix) => (isOther(f.step) ? 'Rifai' : (CTA_VERB[f.step] ?? 'Rifai'));
+  // Un documento in più ha un nome suo, spesso lungo: nella CTA è «il documento».
+  const what = (f: DossierFix) => (isOther(f.step) ? 'il documento' : CTA_WHAT[f.step]);
+  if (fixes.length === 1) return `${verb(fixes[0])} ${what(fixes[0])}`;
+  if (fixes.length === 2 && verb(fixes[0]) === verb(fixes[1]) && what(fixes[0]) !== what(fixes[1])) {
+    return `${verb(fixes[0])} ${what(fixes[0])} e ${what(fixes[1])}`;
   }
   return 'Sistema tutto';
 }

@@ -25,6 +25,7 @@ export default function HomeLayout() {
       <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-luogo" options={SCROLL_SHEET} />
       <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+      <Stack.Screen name="fascicolo-permesso" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-residenza" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-foto-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-certificato" options={{ presentation: 'fullScreenModal', headerShown: false }} />

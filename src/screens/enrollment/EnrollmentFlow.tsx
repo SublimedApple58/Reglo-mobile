@@ -18,12 +18,14 @@ import {
   resumeFromLine,
   waitingStage,
   welcomeLine,
-  type EnrollStepKey,
+  type EnrollStep,
   type EnrollmentPlan,
 } from '../../fascicolo/enrollment';
 import { enrollmentStore, useEnrollment } from '../../fascicolo/enrollmentStore';
+import { PERMIT_KEY, isExtraStep } from '../../fascicolo/extraDocument';
 import { dossierFixes, fixNotice, fixedLine } from '../../fascicolo/redo';
 import { ContractStep } from '../../fascicolo/steps/ContractStep';
+import { ExtraDocumentStep } from '../../fascicolo/steps/ExtraDocumentStep';
 import { GuardianStep } from '../../fascicolo/steps/GuardianStep';
 import { IdentityDocumentStep } from '../../fascicolo/steps/IdentityDocumentStep';
 import { MedicalCertificateStep } from '../../fascicolo/steps/MedicalCertificateStep';
@@ -37,7 +39,7 @@ import { remainingLabel } from '../../flow/steps';
 import { useMyDossier } from '../../hooks/queries/useMyDossier';
 import { regloApi } from '../../services/regloApi';
 import { VITA_ART } from '../../theme/vitaArt';
-import type { StudentDossierItem } from '../../types/regloApi';
+import type { StudentDossierItem, StudentDossierRedo } from '../../types/regloApi';
 import * as Haptics from '../../utils/haptics';
 import { WaitingRoom } from './WaitingRoom';
 
@@ -83,12 +85,16 @@ const WAITING_POLL_MS = 20_000;
 
 const sheet = (name: DossierSheet) => `/iscrizione/${name}` as Href;
 
-function StepFor({ step }: { step: EnrollStepKey }) {
+function StepFor({ step }: { step: EnrollStep }) {
+  // I documenti in più dell'autoscuola (`other:<chiave>`): il passo di caricamento generico.
+  if (isExtraStep(step)) return <ExtraDocumentStep requirement={step} />;
   switch (step) {
     case 'tax':
       return <TaxCardStep />;
     case 'document':
       return <IdentityDocumentStep />;
+    case 'permit':
+      return <ExtraDocumentStep requirement={PERMIT_KEY} />;
     case 'residence':
       return <ResidenceStep />;
     case 'photo':
@@ -115,9 +121,12 @@ function StepsRunner({
   plan,
   offset,
   items,
+  extraRedo,
   onEnd,
   onPause,
 }: {
+  /** Le richieste sui documenti in più, all'apertura della corsa. */
+  extraRedo: readonly StudentDossierRedo[];
   plan: EnrollmentPlan;
   /** Passi di «Chi sei» già fatti (0 per «Da sistemare» e per la card in home). */
   offset: number;
@@ -187,9 +196,9 @@ function StepsRunner({
   // Il motivo della segreteria per il passo a schermo, se la voce è stata rimandata.
   const step = plan.steps[index];
   const notice = useMemo(() => {
-    const fix = dossierFixes(items).find((f) => f.step === step);
+    const fix = dossierFixes(items, extraRedo).find((f) => f.step === step);
     return fix ? fixNotice(fix) : null;
-  }, [items, step]);
+  }, [extraRedo, items, step]);
 
   const flow = useMemo<DossierFlowValue>(
     () => ({
@@ -234,7 +243,14 @@ function closing(items: readonly StudentDossierItem[], name: string | null, guar
   };
 }
 
-type Run = { id: number; plan: EnrollmentPlan; offset: number; fixing: boolean; items: readonly StudentDossierItem[] };
+type Run = {
+  id: number;
+  plan: EnrollmentPlan;
+  offset: number;
+  fixing: boolean;
+  items: readonly StudentDossierItem[];
+  extraRedo: readonly StudentDossierRedo[];
+};
 
 export function EnrollmentFlow() {
   const insets = useSafeAreaInsets();
@@ -257,7 +273,8 @@ export function EnrollmentFlow() {
   const items = useMemo(() => live?.items ?? [], [live]);
   const pending = live?.gate === 'pending_review';
   const plan = useMemo(() => enrollmentPlan(items), [items]);
-  const fixes = useMemo(() => dossierFixes(items), [items]);
+  const extraRedo = useMemo(() => live?.extraRedo ?? [], [live]);
+  const fixes = useMemo(() => dossierFixes(items, extraRedo), [items, extraRedo]);
 
   /** Si entra nella home: si spegne il segno e l'AuthGate fa il resto. */
   const leaveFlow = useCallback(
@@ -279,13 +296,13 @@ export function EnrollmentFlow() {
 
   const startRun = useCallback(
     (fixing: boolean, offset = 0) => {
-      const next = fixing ? { steps: dossierFixes(items).map((f) => f.step), doneBefore: 0 } : enrollmentPlan(items);
+      const next = fixing ? { steps: dossierFixes(items, extraRedo).map((f) => f.step), doneBefore: 0 } : enrollmentPlan(items);
       if (next.steps.length === 0) return false;
       runId.current += 1;
-      setRun({ id: runId.current, plan: next, offset: fixing ? 0 : offset, fixing, items });
+      setRun({ id: runId.current, plan: next, offset: fixing ? 0 : offset, fixing, items, extraRedo });
       return true;
     },
-    [items],
+    [extraRedo, items],
   );
 
   // ── Apertura: si decide una volta, sul fascicolo fresco ──
@@ -363,7 +380,7 @@ export function EnrollmentFlow() {
 
     if (run?.fixing) {
       // Rimandati gli stessi dati di prima la richiesta resta aperta: niente «Sistemato».
-      if (dossierFixes(now).length > 0) {
+      if (dossierFixes(now, data?.extraRedo ?? []).length > 0) {
         if (stillPending) toWaiting();
         else leaveFlow(studentOpenCount(now));
         return;
@@ -454,7 +471,14 @@ export function EnrollmentFlow() {
 
       {scene === 'steps' && run ? (
         <Animated.View key={`steps-${run.id}`} entering={SCENE_IN} style={s.fill}>
-          <StepsRunner plan={run.plan} offset={run.offset} items={run.items} onEnd={() => void finishRun()} onPause={pause} />
+          <StepsRunner
+            plan={run.plan}
+            offset={run.offset}
+            items={run.items}
+            extraRedo={run.extraRedo}
+            onEnd={() => void finishRun()}
+            onPause={pause}
+          />
         </Animated.View>
       ) : null}
 

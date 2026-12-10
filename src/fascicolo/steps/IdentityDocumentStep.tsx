@@ -16,6 +16,7 @@ import { regloApi } from '../../services/regloApi';
 import { CLAY } from '../../theme/clay';
 import type { DocumentReading, IdentityDocumentType } from '../../types/regloApi';
 import {
+  identityChanged,
   EMPTY_IDENTITY,
   IDENTITY_TYPES,
   READING_KIND,
@@ -32,7 +33,7 @@ import {
   type Side,
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { useDossierExit } from '../dossierFlow';
+import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { DocSlot, RowValue, StepRow } from './StepParts';
@@ -70,6 +71,8 @@ export function IdentityDocumentStep() {
   const userId = user?.id ?? null;
   const direction = useStepDirection();
   const exit = useDossierExit();
+  // Rimandato dalla segreteria («Da sistemare»): «Salva» si accende solo se è cambiato qualcosa.
+  const redo = Boolean(useDossierFlow()?.notice);
   const scanner = useDocumentReading();
 
   const documents = useQuery({
@@ -227,7 +230,7 @@ export function IdentityDocumentStep() {
         title: identityCta(draft),
         onPress: () => (side ? photograph(side) : save()),
         loading: busy,
-        disabled: !side && !identityComplete(draft),
+        disabled: !side && (!identityComplete(draft) || (redo && !identityChanged(draft, saved))),
         testID: 'identity-cta',
       }}
     >

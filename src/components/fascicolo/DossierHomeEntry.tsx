@@ -9,7 +9,7 @@ import { useContinueDossier } from '../../fascicolo/useContinueDossier';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { subscribePushIntent } from '../../services/pushNotifications';
 import { CLAY } from '../../theme/clay';
-import type { StudentDossierItem } from '../../types/regloApi';
+import type { StudentDossierItem, StudentDossierRedo } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
 import { ATTENTION, DossierHomeCard } from './DossierParts';
 
@@ -64,10 +64,14 @@ export const DossierFixCard = memo(function DossierFixCard({ fixes, onFix }: { f
   );
 });
 
-export function DossierHomeEntry({ dossier }: { dossier: { done: number; total: number; items: StudentDossierItem[] } }) {
+export function DossierHomeEntry({
+  dossier,
+}: {
+  dossier: { done: number; total: number; items: StudentDossierItem[]; extraRedo?: StudentDossierRedo[] };
+}) {
   const continueDossier = useContinueDossier();
   const fix = useFixDossier();
-  const fixes = useMemo(() => dossierFixes(dossier.items), [dossier.items]);
+  const fixes = useMemo(() => dossierFixes(dossier.items, dossier.extraRedo), [dossier.items, dossier.extraRedo]);
   return fixes.length > 0 ? (
     <DossierFixCard fixes={fixes} onFix={fix} />
   ) : (

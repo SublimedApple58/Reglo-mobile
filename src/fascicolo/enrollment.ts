@@ -14,6 +14,7 @@ import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloAp
 export type EnrollStepKey =
   | 'tax' // tessera sanitaria e codice fiscale
   | 'document' // documento d'identità
+  | 'permit' // permesso di soggiorno (solo se serve: cittadini extra-UE)
   | 'residence' // residenza e cittadinanza
   | 'photo' // la tua foto (profilo = fototessera)
   | 'signature' // la tua firma
@@ -21,9 +22,17 @@ export type EnrollStepKey =
   | 'guardian' // genitore, solo minorenni
   | 'contract'; // contratto e privacy
 
+/**
+ * Un passo del percorso: quelli fissi, più i documenti in più chiesti
+ * dall'autoscuola (`other:<chiave>`), che entrano solo quando la segreteria li
+ * rimanda indietro («Da sistemare»).
+ */
+export type EnrollStep = EnrollStepKey | `other:${string}`;
+
 export const ENROLL_ORDER: readonly EnrollStepKey[] = [
   'tax',
   'document',
+  'permit',
   'residence',
   'photo',
   'signature',
@@ -56,6 +65,11 @@ function due(items: readonly Item[], step: EnrollStepKey): boolean {
       // Il permesso di soggiorno non ha ancora il suo passo: da solo non apre questo.
       return todo(doc) && (fields.length === 0 || fields.some((f) => f !== 'residencePermit'));
     }
+    case 'permit': {
+      // Sta nella voce del documento d'identità, col suo campo.
+      const doc = find(items, 'identity_document');
+      return todo(doc) && open(doc).some((i) => i.field === 'residencePermit');
+    }
     case 'residence':
       return todo(find(items, 'residence')) || citizenshipOpen;
     case 'photo':
@@ -71,12 +85,17 @@ function due(items: readonly Item[], step: EnrollStepKey): boolean {
   }
 }
 
-/** I passi che valgono per questo allievo (il genitore c'è solo per i minorenni). */
-const applies = (items: readonly Item[], step: EnrollStepKey) => step !== 'guardian' || find(items, 'guardian') !== null;
+/**
+ * I passi che valgono per questo allievo: il genitore c'è solo per i
+ * minorenni; il permesso di soggiorno solo quando il fascicolo lo chiede
+ * (finché non è da fare non si sa se serve, quindi non conta nella linea).
+ */
+const applies = (items: readonly Item[], step: EnrollStepKey) =>
+  step === 'guardian' ? find(items, 'guardian') !== null : step === 'permit' ? due(items, 'permit') : true;
 
 export type EnrollmentPlan = {
   /** I passi da fare, nell'ordine. */
-  steps: EnrollStepKey[];
+  steps: EnrollStep[];
   /** Quanti passi dei documenti sono già fatti (la linea parte da lì). */
   doneBefore: number;
 };
@@ -92,7 +111,8 @@ export function enrollmentPlan(items: readonly Item[]): EnrollmentPlan {
  * fascicolo ancora non esiste. Finché non si sa l'età si conta il percorso più
  * lungo: la linea può solo accorciarsi.
  */
-export const dossierStepCount = (minor: boolean | null) => ENROLL_ORDER.length - (minor === false ? 1 : 0);
+export const dossierStepCount = (minor: boolean | null) =>
+  ENROLL_ORDER.filter((step) => step !== 'permit').length - (minor === false ? 1 : 0);
 
 /** Minorenne oggi? `null` = data non ancora scritta. */
 export function isMinor(birthDate: string | null | undefined, today: Date = new Date()): boolean | null {
@@ -117,6 +137,7 @@ export function enrollmentProgress(input: { offset: number; doneBefore: number; 
 const RESUME_FROM: Record<EnrollStepKey, string> = {
   tax: 'dalla tessera sanitaria',
   document: 'dal documento',
+  permit: 'dal permesso di soggiorno',
   residence: 'dalla residenza',
   photo: 'dalla foto',
   signature: 'dalla firma',
@@ -126,7 +147,8 @@ const RESUME_FROM: Record<EnrollStepKey, string> = {
 };
 
 /** La riga di «Rieccoti»: da dove si riparte («Ripartiamo dalla foto.»). */
-export const resumeFromLine = (steps: readonly EnrollStepKey[]) => (steps.length ? `Ripartiamo ${RESUME_FROM[steps[0]]}.` : '');
+export const resumeFromLine = (steps: readonly EnrollStep[]) =>
+  steps.length ? `Ripartiamo ${RESUME_FROM[steps[0] as EnrollStepKey] ?? 'dal documento'}.` : '';
 
 /** La riga del benvenuto: quanto manca, detto semplice. */
 export function welcomeLine(steps: number): string {

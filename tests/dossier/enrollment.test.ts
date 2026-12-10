@@ -166,3 +166,20 @@ test('«Rieccoti»: dice da dove si riparte', () => {
   assert.equal(resumeFromLine(['photo']), 'Ripartiamo dalla foto.');
   assert.equal(resumeFromLine([]), '');
 });
+
+test('permesso di soggiorno: entra dopo il documento solo quando il fascicolo lo chiede', () => {
+  const withPermit = fresh.map((i) =>
+    i.key === 'identity_document' ? item('identity_document', 'todo', ['identityDocument', 'residencePermit']) : i,
+  );
+  assert.deepEqual(enrollmentPlan(withPermit).steps.slice(0, 3), ['tax', 'document', 'permit']);
+  // Documento fatto, manca solo il permesso: si apre il passo del permesso, non quello del documento.
+  const onlyPermit = fresh.map((i) => (i.key === 'identity_document' ? item('identity_document', 'todo', ['residencePermit']) : i));
+  const plan = enrollmentPlan(onlyPermit);
+  assert.equal(plan.steps.includes('document'), false);
+  assert.equal(plan.steps.includes('permit'), true);
+  // Chi non ne ha bisogno non lo vede e la linea non lo conta.
+  assert.equal(enrollmentPlan(fresh).steps.includes('permit'), false);
+  assert.equal(dossierStepCount(false), 7);
+  assert.equal(resumeFromLine(['permit']), 'Ripartiamo dal permesso di soggiorno.');
+  assert.equal(resumeFromLine(['other:patente_b']), 'Ripartiamo dal documento.');
+});

@@ -48,8 +48,23 @@ test('senza nota: chi lo chiede', () => {
   assert.equal(fixNotice(fix).text, "Te lo chiede Anna, dall'autoscuola.");
 });
 
-test('permesso di soggiorno e documenti in più: non hanno un passo, non entrano nella fila', () => {
-  assert.deepEqual(dossierFixes([{ redo: [redo('residence_permit', ['Non si legge']), redo('other:patente_b', ['Non si legge'])] }]), []);
+test('permesso di soggiorno rimandato: ha il suo passo, dopo il documento', () => {
+  const fixes = dossierFixes([{ redo: [redo('residence_permit', ['La scadenza è passata']), redo('identity', ['Manca il retro'])] }]);
+  assert.deepEqual(fixes.map((f) => f.step), ['document', 'permit']);
+  assert.equal(fixes[1].what, 'Il permesso di soggiorno');
+  assert.equal(fixCta([fixes[1]]), 'Rifai il permesso');
+});
+
+test('documento in più dell\'autoscuola rimandato: il passo ha la sua chiave e il nome dato dall\'autoscuola', () => {
+  const extra = [{ ...redo('other:patente_b', ['Non si legge'], 'Rifalla con più luce.'), label: 'Patente B già posseduta' }];
+  const fixes = dossierFixes([{ redo: [redo('photo', ['La foto è sfocata o scura'])] }], extra);
+  assert.deepEqual(fixes.map((f) => f.step), ['photo', 'other:patente_b']);
+  assert.equal(fixes[1].what, 'Patente B già posseduta');
+  assert.equal(fixCta([fixes[1]]), 'Rifai il documento');
+  // Senza il nome (server che non lo manda) resta leggibile.
+  assert.equal(dossierFixes([], [redo('other:patente_b', ['Non si legge'])])[0].what, 'Il documento');
+  // Una chiave che non è di un documento in più non entra.
+  assert.deepEqual(dossierFixes([], [redo('qualcosa', ['x'])]), []);
 });
 
 test('la CTA della card dice cosa si fa', () => {

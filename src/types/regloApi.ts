@@ -96,6 +96,8 @@ export type StudentDossierRedo = {
   requestedAt: string;
   /** Nome di battesimo di chi l'ha chiesto. */
   requestedBy: string | null;
+  /** Solo per i documenti in più (`other:<chiave>`): il nome dato dall'autoscuola. */
+  label?: string | null;
 };
 
 export type StudentDossierPayload =
@@ -115,6 +117,12 @@ export type StudentDossierPayload =
        */
       gate?: 'pending_review' | 'approved';
       approvedAt?: string | null;
+      /**
+       * Le richieste di rifare i documenti in più dell'autoscuola
+       * (`target: "other:<chiave>"`, con `label` = come li chiama l'autoscuola):
+       * non hanno una voce in `items`. Assente sui server che non le espongono.
+       */
+      extraRedo?: StudentDossierRedo[];
     };
 
 export type StudentPhasePayload = {

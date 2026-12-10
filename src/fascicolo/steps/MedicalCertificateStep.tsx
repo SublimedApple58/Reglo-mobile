@@ -17,6 +17,7 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { MedicalDoctorType } from '../../types/regloApi';
 import {
+  medicalChanged,
   DOCTOR_TYPES,
   EMPTY_MEDICAL,
   draftFromServer,
@@ -27,7 +28,7 @@ import {
   type MedicalDraft,
 } from '../medicalCertificate';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { useDossierExit } from '../dossierFlow';
+import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { CaptureFrame, RowValue, StepField, StepRow } from './StepParts';
 
@@ -64,6 +65,7 @@ export function MedicalCertificateStep() {
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
   const exit = useDossierExit();
+  const redo = Boolean(useDossierFlow()?.notice);
 
   const certificate = useQuery({
     queryKey: ['medical-certificate', activeCompanyId],
@@ -216,7 +218,8 @@ export function MedicalCertificateStep() {
         title: 'Salva',
         onPress: save,
         loading: saving,
-        disabled: !medicalComplete(draft, today),
+        // Rimandato dalla segreteria: rimandare gli stessi dati non chiuderebbe la richiesta.
+        disabled: !medicalComplete(draft, today) || (redo && !medicalChanged(draft, saved)),
         testID: 'medical-cta',
       }}
     >

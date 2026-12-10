@@ -81,10 +81,11 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   // «Da sistemare» (REG-865): le voci rimandate dalla segreteria stanno in cima,
   // nella card protagonista, e nell'elenco si distinguono (parola e punto in ambra,
   // motivo per esteso). Il tocco apre i passi da rifare, in fila.
-  const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items) : []), [dossier]);
+  const fixes = useMemo(() => (dossier ? dossierFixes(dossier.items, dossier.extraRedo) : []), [dossier]);
   const fix = useFixDossier();
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
   const hero = dossier && fixes.length === 0 ? dossierHero(dossier.items) : null;
+  const heroIsPermit = hero?.key === 'identity_document' && firstOpenField(hero) === 'residencePermit';
   const todo = dossier
     ? dossier.items
         .filter((i) => i.state !== 'done' && i.key !== hero?.key)
@@ -184,8 +185,9 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
             {hero ? (
               <DossierHeroCard
                 art={DOSSIER_ART[hero.key]}
-                title={DOSSIER_HERO_COPY[hero.key].title}
-                line={DOSSIER_HERO_COPY[hero.key].line}
+                // Documento fatto, manca il permesso di soggiorno: la card lo dice.
+                title={heroIsPermit ? 'Il permesso di soggiorno' : DOSSIER_HERO_COPY[hero.key].title}
+                line={heroIsPermit ? 'Fotografa il davanti e il dietro' : DOSSIER_HERO_COPY[hero.key].line}
                 onStart={() => open(hero)}
               />
             ) : null}
