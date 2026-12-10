@@ -93,7 +93,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
                 key={step.key}
                 leading={<Icon3D source={step.art} size={40} width={48} />}
                 title={step.title}
-                subtitle={i === 0 ? (approved ? "Sei qui: l'autoscuola sceglie da dove parti" : step.now) : step.later}
+                subtitle={i === 0 ? (approved ? 'Sei qui: tra poco si comincia' : step.now) : step.later}
                 dimmed={i !== 0}
                 chevron={false}
               />
