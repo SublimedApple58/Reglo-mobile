@@ -79,7 +79,11 @@ export function IdentityDocumentStep() {
     queryKey: ['student-documents', activeCompanyId],
     queryFn: () => regloApi.getMyDocuments(),
     enabled: !!activeCompanyId,
+    // Si parte sempre dalla risposta fresca: gli indirizzi delle foto durano 5 minuti
+    // e i dati in cache possono essere quelli di prima di un rimando della segreteria.
+    refetchOnMount: 'always',
   });
+  const fresh = documents.isFetchedAfterMount;
   const saved = useMemo(
     () => draftFromDocument(documents.data?.items.find((i) => i.requirement.key === REQUIREMENT)),
     [documents.data],
@@ -89,9 +93,16 @@ export function IdentityDocumentStep() {
   const [dirty, setDirty] = useState(false);
   const seeded = useRef(false);
   useEffect(() => {
+    // Prima quello che c'è in cache (niente attesa), poi la risposta fresca: se
+    // l'allievo nel frattempo ha già cambiato qualcosa, vince quello che ha fatto.
     if (seeded.current || !documents.data) return;
-    seeded.current = true;
+    if (dirty) {
+      if (fresh) seeded.current = true;
+      return;
+    }
     setDraft(saved);
+    if (!fresh) return;
+    seeded.current = true;
     // Flusso unico: foto già scattate e non ancora salvate (app chiusa a metà) tornano com'erano.
     if (!userId) return;
     void loadIdentityDraft(userId).then((local) => {
@@ -107,7 +118,9 @@ export function IdentityDocumentStep() {
         back: local.back ? { uri: local.back } : local.type === d.type ? d.back : null,
       }));
     });
-  }, [documents.data, saved, userId]);
+    // `dirty` si legge al momento: non deve far ripartire la semina.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documents.data, fresh, saved, userId]);
 
   // Ogni modifica si tiene sul telefono (con un filo di ritardo) finché non si salva.
   useEffect(() => {

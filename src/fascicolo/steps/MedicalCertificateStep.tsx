@@ -71,11 +71,14 @@ export function MedicalCertificateStep() {
     queryKey: ['medical-certificate', activeCompanyId],
     queryFn: () => regloApi.getMyMedicalCertificate(),
     enabled: !!activeCompanyId,
+    refetchOnMount: 'always',
   });
   const documents = useQuery({
     queryKey: ['student-documents', activeCompanyId],
     queryFn: () => regloApi.getMyDocuments(),
     enabled: !!activeCompanyId,
+    // Gli indirizzi delle foto durano 5 minuti: si rilegge sempre.
+    refetchOnMount: 'always',
   });
   const history = useQuery({
     queryKey: ['medical-history', activeCompanyId],
@@ -97,10 +100,17 @@ export function MedicalCertificateStep() {
   const [dirty, setDirty] = useState(false);
   const seeded = useRef(false);
   useEffect(() => {
+    // Prima la cache, poi la risposta fresca; se l'allievo ha già cambiato qualcosa vince lui.
     if (seeded.current || !certificate.data || !documents.data) return;
-    seeded.current = true;
+    const fresh = certificate.isFetchedAfterMount && documents.isFetchedAfterMount;
+    if (dirty) {
+      if (fresh) seeded.current = true;
+      return;
+    }
     setDraft(saved);
-  }, [certificate.data, documents.data, saved]);
+    if (fresh) seeded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [certificate.data, certificate.isFetchedAfterMount, documents.data, documents.isFetchedAfterMount, saved]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

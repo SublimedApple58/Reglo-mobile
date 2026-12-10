@@ -103,7 +103,10 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
     queryKey: ['student-documents', activeCompanyId],
     queryFn: () => regloApi.getMyDocuments(),
     enabled: !!activeCompanyId,
+    // Sempre la risposta fresca: gli indirizzi delle foto durano 5 minuti.
+    refetchOnMount: 'always',
   });
+  const fresh = documents.isFetchedAfterMount;
   const item = documents.data?.items.find((i) => i.requirement.key === requirement) ?? null;
   const twoSided = item?.requirement.twoSided ?? requirement === PERMIT_KEY;
   const title = item?.requirement.label ?? (requirement === PERMIT_KEY ? 'Permesso di soggiorno' : 'Il documento');
@@ -113,10 +116,16 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
   const [dirty, setDirty] = useState(false);
   const seeded = useRef(false);
   useEffect(() => {
+    // Prima la cache, poi la risposta fresca; se l'allievo ha già cambiato qualcosa vince lui.
     if (seeded.current || !documents.data) return;
-    seeded.current = true;
+    if (dirty) {
+      if (fresh) seeded.current = true;
+      return;
+    }
     setDraft(saved);
-  }, [documents.data, saved]);
+    if (fresh) seeded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documents.data, fresh, saved]);
 
   const [shooting, setShooting] = useState<ExtraSide | null>(null);
   const [saving, setSaving] = useState(false);
