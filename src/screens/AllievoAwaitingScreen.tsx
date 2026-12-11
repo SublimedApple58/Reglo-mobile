@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayList, ClayListRow, Icon3D } from '../components/clay';
+import { ClayList, ClayListRow, ClayPressable, Icon3D } from '../components/clay';
+import { SessionFace } from '../components/ClayAccountParts';
 import { useSession } from '../context/SessionContext';
 import { CLAY } from '../theme/clay';
 import { VITA_ART } from '../theme/vitaArt';
@@ -85,8 +86,22 @@ export const AllievoAwaitingScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View entering={fadeIn}>
-          {/* Una sola illustrazione: l'avvertenza quando c'è da rifare, se no la sede. */}
-          <Icon3D source={fixes.length > 0 ? FIX_ART : VITA_ART.edificio} size={64} style={s.hero} />
+          {/* REG-966: in attesa non c'è la tab Profilo; il volto in alto a
+              destra (come l'account di iOS) apre lo stesso profilo. */}
+          <View style={s.heroRow}>
+            {/* Una sola illustrazione: l'avvertenza quando c'è da rifare, se no la sede. */}
+            <Icon3D source={fixes.length > 0 ? FIX_ART : VITA_ART.edificio} size={64} />
+            <ClayPressable
+              kind="small"
+              onPress={() => router.push('/(tabs)/home/profilo')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Il tuo profilo"
+              testID="awaiting-profile"
+            >
+              <SessionFace user={user} size={36} />
+            </ClayPressable>
+          </View>
           <Text style={s.title}>{header.title}</Text>
           <Text style={s.subtitle}>{header.line}</Text>
 
@@ -128,7 +143,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 24 },
-  hero: { marginBottom: 18 },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
   section: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2, marginTop: 34, marginBottom: 12, paddingHorizontal: 2 },

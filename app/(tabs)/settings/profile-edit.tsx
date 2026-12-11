@@ -8,6 +8,7 @@ import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
 import { WhatsAppAlertsRow } from '../../../src/components/WhatsAppAlertsRow';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
+import { useProfileRoutes } from '../../../src/components/StudentProfileParts';
 
 /**
  * «Modifica profilo» allievo — REG-966: il form sheet unico (FORM_SHEET +
@@ -18,6 +19,7 @@ import { regloApi } from '../../../src/services/regloApi';
 export default function ProfileEditScreen() {
   const router = useRouter();
   const { user, refreshMe } = useSession();
+  const routes = useProfileRoutes();
 
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -92,7 +94,7 @@ export default function ProfileEditScreen() {
             }
             title="Firma"
             subtitle={user?.signatureUrl ? 'Tocca per rifarla' : 'Apponi la tua firma con il dito'}
-            onPress={() => router.push('/(tabs)/settings/signature')}
+            onPress={() => router.push(routes.signature as never)}
             testID="profile-edit-signature"
           />
         </ClayList>

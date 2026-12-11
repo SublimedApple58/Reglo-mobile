@@ -17,7 +17,7 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { ClayList, ClayListRow, ClaySection, Icon3D } from '../components/clay';
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
 import { AppVersionFooter, CLAY_DANGER, ClayTextRow } from '../components/ClayAccountParts';
-import { ProfileDossier, ProfileHero } from '../components/StudentProfileParts';
+import { ProfileDossier, ProfileHero, useProfileRoutes } from '../components/StudentProfileParts';
 import { CLAY } from '../theme/clay';
 import { softStagger } from '../utils/motion';
 import { useSession } from '../context/SessionContext';
@@ -55,8 +55,14 @@ const findLinkedStudent = (
 
 
 
-export const SettingsScreen = () => {
+/**
+ * `awaiting` (REG-966 fase 3): il profilo aperto dal volto della home in
+ * attesa, pagina spinta nello stack della Home. Ha la freccia indietro e non
+ * mostra ciò che in attesa non serve: guide, disponibilità, QR dell'istruttore.
+ */
+export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}) => {
   const router = useRouter();
+  const profileRoutes = useProfileRoutes();
   const { user, companies, activeCompanyId, refreshMe, signOut, autoscuolaRole } = useSession();
   // REG-802: disponibilità a fasce (riga «Disponibilità» e la sua pagina, già piena all'apertura).
   const availabilityQ = useMyStudentAvailability();
@@ -304,9 +310,9 @@ export const SettingsScreen = () => {
   /* ─── Student render ─────────────────────────────────────────────── */
   // REG-786: in pratica le guide stanno nella tab Guide; qui restano per le altre fasi.
   const { phase: studentPhase } = useStudentPhase();
-  const showLessonsRow = studentPhase !== 'PRATICA';
+  const showLessonsRow = !awaiting && studentPhase !== 'PRATICA';
 
-  const openProfileEdit = useCallback(() => router.push('/(tabs)/settings/profile-edit'), [router]);
+  const openProfileEdit = useCallback(() => router.push(profileRoutes.edit as never), [router, profileRoutes.edit]);
 
   // REG-966: pagina profilo. Testata «chi sei» (volto grande, nome,
   // autoscuola), poi il fascicolo secondo lo stato (l'unica card), poi righe
@@ -336,7 +342,7 @@ export const SettingsScreen = () => {
             <ClayListRow
               title="Firma"
               subtitle={user?.signatureUrl ? 'Salvata' : 'Da aggiungere'}
-              onPress={() => router.push('/(tabs)/settings/signature')}
+              onPress={() => router.push(profileRoutes.signature as never)}
               testID="profile-signature"
             />
           </ClayList>
@@ -349,26 +355,31 @@ export const SettingsScreen = () => {
             {showLessonsRow ? (
               <ClayListRow title="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} />
             ) : null}
-            <ClayListRow
-              title="Disponibilità"
-              subtitle={
-                availabilityQ.isLoading ? (
-                  <SkeletonBlock width={130} height={11} radius={6} />
-                ) : (
-                  summaryText(payloadRanges(availabilityQ.data), availabilityQ.data?.bands ?? DEFAULT_BANDS) ??
-                  'Non ancora indicate'
-                )
-              }
-              onPress={() => router.push('/(tabs)/settings/availability')}
-              testID="profile-availability"
-            />
+            {/* REG-966: in attesa non si prenota né ci si associa all'istruttore. */}
+            {awaiting ? null : (
+              <ClayListRow
+                title="Disponibilità"
+                subtitle={
+                  availabilityQ.isLoading ? (
+                    <SkeletonBlock width={130} height={11} radius={6} />
+                  ) : (
+                    summaryText(payloadRanges(availabilityQ.data), availabilityQ.data?.bands ?? DEFAULT_BANDS) ??
+                    'Non ancora indicate'
+                  )
+                }
+                onPress={() => router.push('/(tabs)/settings/availability')}
+                testID="profile-availability"
+              />
+            )}
             {/* REG-451: "Scansiona QR" — associazione all'istruttore dalla sua card (la card stampata dice "tab Profilo → Scansiona QR") */}
-            <ClayListRow
-              title="Scansiona QR"
-              subtitle="Associati al tuo istruttore"
-              onPress={() => router.push('/(tabs)/settings/associa-istruttore')}
-              testID="profile-scan-qr"
-            />
+            {awaiting ? null : (
+              <ClayListRow
+                title="Scansiona QR"
+                subtitle="Associati al tuo istruttore"
+                onPress={() => router.push('/(tabs)/settings/associa-istruttore')}
+                testID="profile-scan-qr"
+              />
+            )}
             <ClayListRow
               title="Notifiche"
               subtitle={notificationsEnabled ? 'Attive' : 'Disattivate'}
@@ -475,7 +486,12 @@ export const SettingsScreen = () => {
 
       {isStudent(autoscuolaRole) ? (
         // REG-966: barra nativa a titolo grande che si richiude scorrendo.
-        <ClayLargeTitleScroll title="Profilo" contentContainerStyle={styles.content} refreshControl={refreshControl}>
+        <ClayLargeTitleScroll
+          title="Profilo"
+          onBack={awaiting ? () => router.back() : undefined}
+          contentContainerStyle={styles.content}
+          refreshControl={refreshControl}
+        >
           {renderStudentContent()}
         </ClayLargeTitleScroll>
       ) : (

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { ClayList, ClayListRow, ClayPressable, Icon3D } from './clay';
 import { SessionFace } from './ClayAccountParts';
 import { DossierHomeEntry } from './fascicolo/DossierHomeEntry';
@@ -9,6 +9,20 @@ import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { CLAY } from '../theme/clay';
 import { VITA_ART } from '../theme/vitaArt';
 import type { UserPublic } from '../types/regloApi';
+
+/**
+ * REG-966 fase 3 — il profilo si apre da due stack: la tab Profilo
+ * (`settings/`) e, per chi è in attesa e non ha quella tab, lo stack della
+ * Home (`home/profilo`). Le pagine figlie (Modifica profilo, Firma) stanno
+ * nello stesso stack da cui si è partiti.
+ */
+export function useProfileRoutes() {
+  const segments = useSegments() as string[];
+  const inHome = segments[1] === 'home';
+  return inHome
+    ? { edit: '/(tabs)/home/profile-edit', signature: '/(tabs)/home/fascicolo-firma' }
+    : { edit: '/(tabs)/settings/profile-edit', signature: '/(tabs)/settings/signature' };
+}
 
 /**
  * REG-966 — profilo allievo. Testata «chi sei»: volto grande, nome e
