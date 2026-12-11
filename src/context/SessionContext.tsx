@@ -279,18 +279,22 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
         payload.autoscuolaRole ??
         null;
       let onboarding: StudentOnboarding | null = null;
+      // REG-966: l'utente di `/me` porta la foto (prima si teneva solo
+      // l'onboarding e il profilo restava col cerchio vuoto fino alla rilettura).
+      let user = payload.user;
       if (isStudent(role)) {
         onboarding = await regloApi
           .me()
           .then((me) => {
             lastMeAt.current = Date.now();
+            if (me.user) user = { ...payload.user, ...me.user };
             return resolveOnboarding(me, role);
           })
           // Senza `/me` vale la regola del vecchio PhoneGate (solo il cellulare).
           .catch(() => resolveOnboarding({ user: payload.user }, role));
       }
       setAuthenticated({
-        user: payload.user,
+        user,
         companies: payload.companies,
         activeCompanyId: payload.activeCompanyId,
         autoscuolaRole: payload.autoscuolaRole ?? null,

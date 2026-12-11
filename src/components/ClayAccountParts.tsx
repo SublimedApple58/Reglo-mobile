@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
@@ -6,6 +6,7 @@ import { Avatar, CLAY_ROW_PRESSED, ClaySurface, clayRowPadding, markClayRow } fr
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
 import { currentAppVersion } from '../config/forceUpdate';
 import type { UserPublic } from '../types/regloApi';
+import { useSession } from '../context/SessionContext';
 import { FadeImage } from './FadeImage';
 
 /** Rosso clay: solo testo di azioni distruttive o errori (guida REG-639). */
@@ -32,13 +33,7 @@ export function ProfileSummaryCard({
   const size = 60;
   return (
     <ClaySurface onPress={onPress} style={s.card} testID={testID} accessibilityLabel={`${name}, modifica profilo`}>
-      {user?.photoUrl ? (
-        <View style={[s.photoWrap, CLAY_SHADOW.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
-          <FadeImage source={{ uri: user.photoUrl }} style={{ width: size, height: size, borderRadius: size / 2 }} />
-        </View>
-      ) : (
-        <Avatar userId={user?.id} name={name} size={size} />
-      )}
+      <SessionFace user={user} size={size} />
       <View style={s.main}>
         <Text style={s.name} numberOfLines={1}>
           {name}
@@ -51,6 +46,31 @@ export function ProfileSummaryCard({
       </View>
       <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
     </ClaySurface>
+  );
+}
+
+/**
+ * Il volto della sessione (REG-966): la foto di `user.photoUrl` in
+ * dissolvenza sopra lo skeleton; se non si carica, `/me` si rilegge UNA volta
+ * (link nuovo) e intanto ci sono le iniziali, mai un cerchio vuoto.
+ */
+export function SessionFace({ user, size }: { user: UserPublic | null; size: number }) {
+  const { refreshMe } = useSession();
+  const url = user?.photoUrl ?? null;
+  const [failed, setFailed] = useState<string | null>(null);
+  const retried = useRef(false);
+  useEffect(() => {
+    if (!failed || retried.current) return;
+    retried.current = true;
+    void refreshMe().catch(() => undefined);
+  }, [failed, refreshMe]);
+  const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Account';
+  if (!url || failed === url) return <Avatar userId={user?.id} name={name} size={size} />;
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  return (
+    <View style={[s.photoWrap, CLAY_SHADOW.avatar, round]}>
+      <FadeImage source={{ uri: url }} style={round} onError={() => setFailed(url)} />
+    </View>
   );
 }
 

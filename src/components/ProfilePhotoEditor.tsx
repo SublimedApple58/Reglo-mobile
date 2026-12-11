@@ -24,6 +24,8 @@ import { FadeImage } from './FadeImage';
 export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
   const { user, refreshMe } = useSession();
   const [uploading, setUploading] = useState(false);
+  // Foto che non si carica → iniziali, mai un cerchio vuoto (REG-966).
+  const [failed, setFailed] = useState<string | null>(null);
 
   const initials = useMemo(() => {
     const source = (user?.name ?? user?.email ?? 'U').trim();
@@ -92,8 +94,8 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
   return (
     <View style={s.block}>
       <Pressable onPress={handlePress} style={s.wrap}>
-        {user?.photoUrl ? (
-          <FadeImage source={{ uri: user.photoUrl }} style={circle} />
+        {user?.photoUrl && failed !== user.photoUrl ? (
+          <FadeImage source={{ uri: user.photoUrl }} style={circle} onError={() => setFailed(user.photoUrl ?? null)} />
         ) : (
           <View style={[circle, s.fallback]}>
             <Text style={s.initials}>{initials}</Text>
