@@ -22,6 +22,8 @@ export default function EnrollmentLayout() {
       <Stack.Screen name="luogo" options={SCROLL_SHEET} />
       {/* Il testo di contratto e informativa. */}
       <Stack.Screen name="contratto-testo" options={FORM_SHEET} />
+      {/* «Vedi il fascicolo» dall'attesa (piano 008, tavola 9). */}
+      <Stack.Screen name="fascicolo" options={FORM_SHEET} />
       {/* Il pad della firma, a tutto schermo. */}
       <Stack.Screen name="firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
     </Stack>

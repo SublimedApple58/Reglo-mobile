@@ -258,7 +258,9 @@ export function EnrollmentFlow() {
   const { user, activeCompanyId, companies } = useSession();
   const { marker } = useEnrollment();
   const name = firstWord(user?.name);
-  const school = companies.find((c) => c.id === activeCompanyId)?.name ?? null;
+  const company = companies.find((c) => c.id === activeCompanyId);
+  const school = company?.name ?? null;
+  const schoolLogoUrl = company?.logoUrl ?? null;
 
   const [scene, setScene] = useState<Scene>('loading');
   const [run, setRun] = useState<Run | null>(null);
@@ -508,8 +510,9 @@ export function EnrollmentFlow() {
           <WaitingRoom
             name={name}
             school={school}
+            schoolLogoUrl={schoolLogoUrl}
             items={items}
-            extraDocuments={extraDocuments}
+            steps={plan.steps}
             stage={waitingStage(plan.steps.length, fixes.length)}
             fixes={fixes}
             onFix={() => {
