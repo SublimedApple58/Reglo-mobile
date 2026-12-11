@@ -78,7 +78,17 @@ export const EXAM_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? INK : null, wash:
 export const GROUP_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? '#2FA36B' : null, wash: mixWithWhite('#2FA36B', AGENDA_BLOCK_BAR ? 0.9 : 0.8), text: INK, sub: SUB, ring: null, muted: false, glow: rgba('#2FA36B', 0.34) };
 export const GROUP_MOTO_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? '#F5A524' : null, wash: mixWithWhite('#F5A524', AGENDA_BLOCK_BAR ? 0.88 : 0.78), text: INK, sub: SUB, ring: null, muted: false, glow: rgba('#F5A524', 0.38) };
 
-/** Etichetta dei blocchi istruttore: la pausa tra guide (REG-484) si legge «Pausa». */
+/** Codici di sistema dei blocchi istruttore: hanno un'etichetta propria. */
+const BLOCK_REASON_CODES = new Set(['sick_leave', 'ferie', 'theory_lesson', 'lesson_buffer']);
+
+/**
+ * Etichetta dei blocchi istruttore. La pausa tra guide (REG-484) si legge
+ * «Pausa»; un blocco generico mostra il titolo scritto da chi l'ha creato
+ * (`reason`, come sul web), altrimenti l'etichetta del tipo («Bloccato»).
+ */
 export function blockLabel(reason: string | null | undefined, short: string): string {
-  return reason === 'lesson_buffer' ? 'Pausa' : short;
+  if (reason === 'lesson_buffer') return 'Pausa';
+  const title = (reason ?? '').trim();
+  if (title && !BLOCK_REASON_CODES.has(title)) return title;
+  return short;
 }

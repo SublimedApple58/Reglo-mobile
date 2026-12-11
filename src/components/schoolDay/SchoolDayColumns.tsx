@@ -23,6 +23,7 @@ import { AUTOMATIC_MARKER_WIDTH, resolveAgendaColorConfig, type AgendaColorConfi
 import { EXAM_LOOK, GROUP_LOOK, GROUP_MOTO_LOOK, NO_SHOW_INK, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
 import { agendaVehicleLabel, showVehicleOnBlocks } from '../../utils/agendaVehicle';
 import { BLOCK_PRESENTATION, blockKindOf, isExamPlaceholder } from '../../utils/weeklyAgenda';
+import { BlockTitle } from '../agenda/BlockTitle';
 import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } from '../../utils/agendaLanes';
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
 import { useTabBarOverlap } from '../tabBarSpace';
@@ -270,6 +271,10 @@ const SchoolColumn = React.memo(function SchoolColumn({
         const [sm, em] = blockSpan(block, date);
         const theory = blockKindOf(block.reason) === 'theory';
         const height = Math.max(yOf(em) - yOf(sm) - 3, 22);
+        const short = BLOCK_PRESENTATION[blockKindOf(block.reason)].short;
+        const label = blockLabel(block.reason, short);
+        // Titolo scritto a mano: a capo tra parole, al posto dell'orario.
+        const titled = blockKindOf(block.reason) === 'generic' && label !== short && height >= 30;
         return (
           <Pressable
             key={`b-${block.id}`}
@@ -277,8 +282,12 @@ const SchoolColumn = React.memo(function SchoolColumn({
             disabled={!onPressBlock}
             style={[s.block, theory && s.blockSolid, { top: yOf(sm) + 1.5, height, left: b.left, width: b.width }]}
           >
-            <Text style={s.blockName} numberOfLines={1}>{blockLabel(block.reason, BLOCK_PRESENTATION[blockKindOf(block.reason)].short)}</Text>
-            {height >= 40 ? (
+            {titled ? (
+              <BlockTitle title={label} style={s.blockName} width={b.width - 14 - 2} height={height - 8 - 2} />
+            ) : (
+              <Text style={s.blockName} numberOfLines={1}>{label}</Text>
+            )}
+            {height >= 40 && !titled ? (
               <Text style={s.blockTime} numberOfLines={1}>{fmtMin(sm)} – {fmtMin(em)}</Text>
             ) : null}
           </Pressable>
