@@ -78,3 +78,7 @@ Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passan
 - Riepilogo («Tutto giusto?»): senza il passo non c'è la settimana e la registrazione non manda né `availability` né `availabilityLater`.
 - Primo accesso e sessione aperta non cambiano nell'app: decide già il server (`availability.due`, `onboarding.steps`). Se l'allievo passa a un percorso che prenota, il passo ricompare alla prossima apertura (`/me`).
 - Test: `npm run test:flow` (blocco REG-837).
+
+## Percorso «caldo» (piano 008, 11/12/2026)
+
+Solo per le autoscuole col modulo Gestionale (`school.gestionale`, da `student-register/check`): `SignupFlow` accende `FlowWarm` (`src/flow/warm.tsx`) e i passi mostrano un oggetto 3D grande con alone ambra (`WarmArt`, misure in `WARM_SIZE`), titoli più grandi, il campo `WarmField` (risposta 30 pt sottolineata) e il logo vero dell'autoscuola dove si nomina («Autoscuola trovata», «Tutto giusto?»). Senza modulo, e nel Primo accesso, i passi restano quelli di prima. Benvenuto «Tre promesse» e «Eccoti» non sono implementati (prima del codice l'autoscuola non si conosce; «Eccoti» in attesa di voto).

@@ -166,7 +166,7 @@ export function WaitingDossierRows({
   return (
     <View style={s.rows}>
       {open.length || extraOpen.length ? (
-        <View>
+        <View style={s.section}>
           <DossierSectionTitle>Da fare</DossierSectionTitle>
           <DossierList>
             {open.map(row)}
@@ -177,7 +177,7 @@ export function WaitingDossierRows({
         </View>
       ) : null}
       {closed.length || extraClosed.length ? (
-        <View>
+        <View style={s.section}>
           <DossierSectionTitle>Fatti</DossierSectionTitle>
           <DossierList>
             {closed.map(row)}
@@ -288,7 +288,7 @@ export function WaitingRoom({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   nav: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20, zIndex: 3 },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 40 },
+  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 8 },
   center: { alignItems: 'center' },
   title: {
     fontSize: 36,
@@ -303,5 +303,6 @@ const s = StyleSheet.create({
   line: { flexShrink: 1, fontSize: 17, lineHeight: 23, color: CLAY.ink3 },
   lineStrong: { color: CLAY.ink, fontWeight: '500' },
   foot: { paddingHorizontal: 20, gap: 10 },
-  rows: { gap: 20 },
+  rows: { gap: 24 },
+  section: { gap: 16 },
 });

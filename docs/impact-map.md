@@ -372,6 +372,7 @@ When `../reglo/` backend changes:
 
 ## Flusso unico (10/12/2026) — `docs/features/flusso-unico.md`
 
+- **Percorso caldo (piano 008)**: `FlowWarm` (`src/flow/warm.tsx`) cambia l'aspetto dei passi del catalogo `SignupSteps` e dei passi del fascicolo solo col modulo Gestionale; `WaitingRoom` usa `WarmArt` e `SchoolLogo`. Toccare `warm.tsx` cambia registrazione, fascicolo e attesa insieme.
 - **AuthGate** (`app/_layout.tsx`): nuovo ramo «iscrizione» dopo l'onboarding; legge `useMyDossier` (cancello) e `enrollmentStore`. Toccare l'ordine dei rami = riprovare registrazione, onboarding e home allievo.
 - **Registrazione / Primo accesso / Onboarding** (`SignupSteps`, `FirstAccessSteps`, `SessionFlow`): a fine percorso accendono `enrollmentStore` se il modulo è acceso. `FlowProvider.tailSteps` allunga la linea; `FlowShell.onClose` è la X.
 - **Passi del fascicolo** (`src/fascicolo/steps/*`): usati sia da soli (`home/fascicolo-*`) sia in fila (`EnrollmentFlow`). Le uscite passano da `useDossierExit`: mai `router.back()` diretto.
