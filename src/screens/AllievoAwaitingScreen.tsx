@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { DOSSIER_FADE, DossierSchoolCard } from '../components/fascicolo/DossierParts';
+import { DossierDoneRow, WARM_HOME_COVER, WarmGreeting, WarmPathCard } from './allievoHome/WarmHome';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
 
@@ -40,7 +42,9 @@ export const AllievoAwaitingScreen: React.FC = () => {
   const { user, companies, activeCompanyId } = useSession();
   const insets = useSafeAreaInsets();
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
-  const school = companies.find((c) => c.id === activeCompanyId)?.name;
+  const company = companies.find((c) => c.id === activeCompanyId);
+  const school = company?.name;
+  const { width } = useWindowDimensions();
   const router = useRouter();
   // REG-862: con il modulo «Gestionale» acceso, il fascicolo da completare è la
   // cosa da fare mentre si aspetta il via (anteprima m01). Spento: com'era.
@@ -77,6 +81,64 @@ export const AllievoAwaitingScreen: React.FC = () => {
           };
   // Il percorso: «Sei qui» e basta, finché c'è qualcosa in sospeso; «tra poco si comincia» solo a fascicolo approvato e chiuso.
   const hereLine = approved && fixes.length === 0 && !dossier ? 'Sei qui: tra poco si comincia' : 'Sei qui';
+  // Piano 008, tavola 10 (approvata 11/12/2026): fascicolo approvato e chiuso,
+  // niente da rifare → la home «calda» al posto di «Sei dei nostri». Solo col
+  // modulo Gestionale (`approved` lo richiede); senza, la schermata è com'era.
+  const warm = approved && !dossier && fixes.length === 0;
+
+  if (warm) {
+    // Copertina della tavola: 270 alta, `cover` a 50% 40% (il JPG è quadrato), sfuma nel bianco da 170 a 280.
+    const coverTop = -(width - COVER_H) * 0.4;
+    return (
+      <View style={s.root}>
+        <StatusBar style="dark" />
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+          showsVerticalScrollIndicator={false}
+          testID="awaiting-warm-home"
+        >
+          <View style={s.cover} pointerEvents="none">
+            <Image
+              source={WARM_HOME_COVER}
+              style={{ position: 'absolute', left: 0, top: coverTop, width, height: width }}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+            />
+          </View>
+          <LinearGradient
+            pointerEvents="none"
+            colors={['rgba(255,255,255,0)', '#FFFFFF', '#FFFFFF']}
+            locations={[0, 0.85, 1]}
+            style={s.coverFade}
+          />
+          <Animated.View entering={fadeIn} style={[s.warmContent, { paddingTop: insets.top + 4 }]}>
+            <View style={s.faceRow}>
+              <ClayPressable
+                kind="small"
+                onPress={() => router.push('/(tabs)/home/profilo')}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Il tuo profilo"
+                testID="awaiting-profile"
+              >
+                <View style={s.face}>
+                  <SessionFace user={user} size={44} />
+                </View>
+              </ClayPressable>
+            </View>
+            <View style={s.warmGreet}>
+              <WarmGreeting name={firstName} school={school ?? null} logoUrl={company?.logoUrl ?? null} />
+            </View>
+            <WarmPathCard phase="AWAITING" />
+            <DossierDoneRow onPress={() => router.push('/(tabs)/home/fascicolo')} />
+            <View style={s.exit}>
+              <OnboardingExit />
+            </View>
+          </Animated.View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={s.root}>
@@ -140,7 +202,15 @@ export const AllievoAwaitingScreen: React.FC = () => {
   );
 };
 
+const COVER_H = 270;
+
 const s = StyleSheet.create({
+  cover: { position: 'absolute', left: 0, right: 0, top: 0, height: COVER_H, overflow: 'hidden' },
+  coverFade: { position: 'absolute', left: 0, right: 0, top: 170, height: 110 },
+  warmContent: { paddingHorizontal: 24 },
+  faceRow: { flexDirection: 'row', justifyContent: 'flex-end', marginRight: -4 },
+  face: { borderRadius: 22, boxShadow: '0 0 0 2px #FFFFFF, 0 4px 10px -4px rgba(0,0,0,0.35)' },
+  warmGreet: { marginTop: 130, marginHorizontal: -4 },
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 24 },
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 },

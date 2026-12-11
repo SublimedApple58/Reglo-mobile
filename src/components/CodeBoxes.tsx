@@ -19,19 +19,21 @@ export const CodeBoxes = forwardRef<
     onSubmit?: () => void;
     editable?: boolean;
     testID?: string;
+    /** Piano 008, tavola 1: caselle 64 alte, raggio 18, cifre 600/32, anello nero di 2 pt. */
+    big?: boolean;
   }
->(function CodeBoxes({ value, onChange, length = 6, focused, onFocusChange, onSubmit, editable = true, testID }, ref) {
+>(function CodeBoxes({ value, onChange, length = 6, focused, onFocusChange, onSubmit, editable = true, testID, big }, ref) {
   const chars = value.slice(0, length).split('');
   const active = focused ? Math.min(chars.length, length - 1) : -1;
   return (
     <Pressable
-      style={s.row}
+      style={[s.row, big && s.rowBig]}
       onPress={() => (ref as React.RefObject<TextInput | null>)?.current?.focus()}
       accessible={false}
     >
       {Array.from({ length }, (_, i) => (
-        <View key={i} style={[s.box, CLAY_SHADOW.sink, i === active && s.boxActive]}>
-          <Text style={s.char}>{chars[i] ?? ''}</Text>
+        <View key={i} style={[s.box, big && s.boxBig, CLAY_SHADOW.sink, i === active && (big ? s.boxActiveBig : s.boxActive)]}>
+          <Text style={[s.char, big && s.charBig]}>{chars[i] ?? ''}</Text>
         </View>
       ))}
       <TextInput
@@ -72,6 +74,10 @@ const s = StyleSheet.create({
     borderColor: 'transparent',
   },
   boxActive: { borderColor: CLAY.ink },
+  rowBig: { marginHorizontal: -4 },
+  boxBig: { height: 64, borderRadius: 18, borderWidth: 2 },
+  boxActiveBig: { borderColor: CLAY.ink },
+  charBig: { fontSize: 32, lineHeight: 38 },
   char: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: 0 },
   // Sopra le caselle, invisibile: prende il tocco e la tastiera.
   input: { ...StyleSheet.absoluteFillObject, opacity: 0.011, color: 'transparent' },

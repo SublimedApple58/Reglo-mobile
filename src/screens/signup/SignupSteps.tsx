@@ -30,7 +30,6 @@ import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/First
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
 import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, type LicenseDraft, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
 
-const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 const CAR_ART = car34Art('rosso');
 const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
 
@@ -59,6 +58,7 @@ export function BelowLink({ text, action, onPress, testID }: { text?: string; ac
 
 /** 1 · Il codice di invito: si controlla subito, così si vede a chi ci si iscrive. */
 export function SignupCodeStep() {
+  const router = useRouter();
   const { draft, update, next } = useSignup();
   const { setSchool, arriving } = useSignupSchool();
   const ref = useRef<TextInput>(null);
@@ -85,9 +85,22 @@ export function SignupCodeStep() {
 
   return (
     <FlowStep
-      hero={<Icon3D source={KEY_ART} size={64} />}
-      title="Il tuo codice di invito"
-      subtitle="Te lo dà la tua autoscuola o il tuo istruttore. Sono 6 lettere e numeri."
+      // Piano 008, tavola 1 (Tiziano 11/12/2026): uguale per TUTTE le autoscuole, col biglietto
+      // grande e il primo accesso come secondario («Mi ha già iscritto l'autoscuola»).
+      alwaysWarm
+      art="biglietto"
+      artSize={140}
+      title={"Hai il codice\ndell'autoscuola?"}
+      subtitle="Te lo danno in segreteria."
+      below={
+        <ClayButton
+          title="Mi ha già iscritto l'autoscuola"
+          variant="secondary"
+          onPress={() => router.push('/(auth)/first-access')}
+          testID="signup-first-access"
+        />
+      }
+      belowKey="first-access"
       ctaDisabled={!complete}
       loading={loading}
       onCta={submit}
@@ -106,6 +119,7 @@ export function SignupCodeStep() {
         onSubmit={submit}
         editable={!loading}
         testID="signup-code"
+        big
       />
     </FlowStep>
   );

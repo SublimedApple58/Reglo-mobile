@@ -68,7 +68,7 @@ function ConfettiPiece({ piece, progress, height }: { piece: Piece; progress: Sh
 }
 
 /** Coriandoli: una caduta sola, poi spariscono. Non intercettano i tocchi. */
-export function Confetti({ count = 34, delayMs = 120 }: { count?: number; delayMs?: number }) {
+export function Confetti({ count = 34, delayMs = 120, colors = CONFETTI }: { count?: number; delayMs?: number; colors?: readonly string[] }) {
   const { width, height } = useWindowDimensions();
   const progress = useSharedValue(0);
   useEffect(() => {
@@ -88,11 +88,11 @@ export function Confetti({ count = 34, delayMs = 120 }: { count?: number; delayM
         spin: (rnd() - 0.5) * 720,
         w,
         h: round ? w : 10 + rnd() * 8,
-        color: CONFETTI[i % CONFETTI.length],
+        color: colors[i % colors.length],
         round,
       };
     });
-  }, [count, width]);
+  }, [count, width, colors]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="confetti">
       {pieces.map((piece, i) => (
@@ -103,7 +103,7 @@ export function Confetti({ count = 34, delayMs = 120 }: { count?: number; delayM
 }
 
 /** Un'icona che entra: dissolvenza e scala corta, senza rimbalzo. */
-function Pop({
+export function Pop({
   delay,
   from = 0.86,
   duration = 300,
@@ -125,7 +125,7 @@ function Pop({
 }
 
 /** Una riga che sale di poco in dissolvenza. */
-function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
+export function Rise({ delay, children }: { delay: number; children: React.ReactNode }) {
   const p = useSharedValue(0);
   useEffect(() => {
     p.value = withDelay(delay, withTiming(1, { duration: 280, easing: EASE, reduceMotion: NEVER }));

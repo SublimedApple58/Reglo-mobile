@@ -6,7 +6,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeOut, ReduceMotion, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayButton } from '../../components/clay';
-import { CalmMoment, Confetti, DoneMoment, ResumeMoment, WelcomeMoment } from '../../components/fascicolo/Celebration';
+import { CalmMoment, Confetti, DoneMoment, ResumeMoment } from '../../components/fascicolo/Celebration';
+import { CiSiamoMoment, EccotiMoment } from '../../components/fascicolo/WarmMoments';
 import { SkeletonBlock } from '../../components/Skeleton';
 import { useSession } from '../../context/SessionContext';
 import { DossierFlowProvider, type DossierFlowValue, type DossierSheet } from '../../fascicolo/dossierFlow';
@@ -463,8 +464,15 @@ export function EnrollmentFlow() {
 
       {scene === 'welcome' && run ? (
         <Animated.View key="welcome" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <WelcomeMoment name={name} line={welcomeLine(run.plan.steps.length)} />
-          <Confetti count={26} delayMs={260} />
+          {/* Piano 008, tavola 5: «Eccoti» a pagina piena, col fondo caldo. */}
+          <EccotiMoment
+            name={name}
+            school={school}
+            schoolLogoUrl={schoolLogoUrl}
+            line={welcomeLine(run.plan.steps.length)}
+            topInset={insets.top}
+          />
+          <View style={s.fill} pointerEvents="none" />
           <View style={s.cta}>
             <ClayButton title="Andiamo" onPress={() => setScene('steps')} testID="enrollment-welcome-cta" />
           </View>
@@ -539,11 +547,9 @@ export function EnrollmentFlow() {
 
       {scene === 'approved' ? (
         <Animated.View key="approved" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <DoneMoment
-            title={name ? `Ci siamo, ${name}!` : 'Ci siamo!'}
-            line={school ? `${school} ha approvato il tuo fascicolo. Si parte.` : 'Il tuo fascicolo è approvato. Si parte.'}
-          />
-          <Confetti />
+          {/* Piano 008, tavola 10: le chiavi grandi, la riga col logo dell'autoscuola. */}
+          <CiSiamoMoment name={name} school={school} schoolLogoUrl={schoolLogoUrl} topInset={insets.top} />
+          <View style={s.fill} pointerEvents="none" />
           <View style={s.cta}>
             <ClayButton title="Entra" onPress={() => leaveFlow(0)} testID="enrollment-approved-cta" />
           </View>

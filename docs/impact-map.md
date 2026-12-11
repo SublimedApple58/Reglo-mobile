@@ -270,7 +270,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 
 ### Primo accesso (allievo creato col telefono)
 - → **Session & Auth**: `firstAccessComplete` restituisce `AuthPayload` come il login → `applyAuthPayload`; se cambia la shape di `AuthPayload` aggiorna login, reset e primo accesso insieme.
-- → **LoginScreen / AuthWelcomeScreen**: punti d'ingresso «Primo accesso»; il login riconosce `code: "ACTIVATION_REQUIRED"` e apre il flusso col numero.
+- → **LoginScreen / passo del codice** (`SignupSteps`, «Mi ha già iscritto l'autoscuola»; dal piano 008 non più `AuthWelcomeScreen`): punti d'ingresso «Primo accesso»; il login riconosce `code: "ACTIVATION_REQUIRED"` e apre il flusso col numero.
 - → **AuthGate** (`app/_layout.tsx`): `first-access`, `country-picker` e `student-day` in `allowedAuthLeaves`.
 - → **Percorso unico / Registrazione** (REG-819): il Primo accesso gira su `src/flow` (`FirstAccessFlow`) e monta i passi del catalogo di `SignupSteps.tsx` (nome, email, password, data di nascita, disponibilità). Toccare quei passi, `FlowShell` o `buildSteps` cambia registrazione E Primo accesso.
 - → **PhoneField** (`src/components/PhoneField.tsx`, condiviso): Primo accesso, `LoginScreen`, `PasswordResetScreen`; apre `(auth)/country-picker`. Cambiarlo tocca tutti e tre.
@@ -386,3 +386,8 @@ When `../reglo/` backend changes:
 - → **Avvisi WhatsApp**: la riga del Profilo usa `useWhatsAppAlerts` (stessa logica di `WhatsAppAlertsRow`).
 - → **Profilo in attesa**: `AllievoAwaitingScreen` (volto in alto a destra) → `home/profilo`; `useProfileRoutes()` tiene le pagine figlie nello stack di partenza: una rotta nuova del profilo va aggiunta sia in `settings/` sia in `home/`.
 - ← **Backend** `/api/mobile/me` e login (`firstName`/`lastName`), `/api/mobile/profile` (nome e cognome separati), `reglo/lib/user-name.ts`.
+
+## Percorso caldo, momenti e home calda (piano 008, 11/12/2026)
+- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi di `SignupSteps`/fascicolo, `AuthWelcomeScreen`, `WarmMoments`.
+- `src/components/fascicolo/WarmMoments.tsx` (`EccotiMoment`, `CiSiamoMoment`) → `EnrollmentFlow` (solo modulo Gestionale); usa `Confetti`/`Pop`/`Rise` di `Celebration.tsx`.
+- `src/screens/allievoHome/WarmHome.tsx` → `AllievoAwaitingScreen` (fascicolo approvato, nessuna voce da rifare); dipende da `useMyDossier` (`enabled:false` a modulo spento = home di sempre).

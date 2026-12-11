@@ -154,7 +154,7 @@ export const resumeFromLine = (steps: readonly EnrollStep[]) =>
 export function welcomeLine(steps: number): string {
   if (steps <= 1) return 'Manca un ultimo passo.';
   if (steps <= 3) return 'Ancora pochi passi e hai finito.';
-  return 'Ora i tuoi documenti: pochi minuti e hai finito.';
+  return 'Mancano i documenti: cinque minuti.';
 }
 
 // ── Il cancello (REG-865): «In attesa di conferma» ───────────────────────────

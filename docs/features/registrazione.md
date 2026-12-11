@@ -81,4 +81,12 @@ Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passan
 
 ## Percorso «caldo» (piano 008, 11/12/2026)
 
-Solo per le autoscuole col modulo Gestionale (`school.gestionale`, da `student-register/check`): `SignupFlow` accende `FlowWarm` (`src/flow/warm.tsx`) e i passi mostrano un oggetto 3D grande con alone ambra (`WarmArt`, misure in `WARM_SIZE`), titoli più grandi, il campo `WarmField` (risposta 30 pt sottolineata) e il logo vero dell'autoscuola dove si nomina («Autoscuola trovata», «Tutto giusto?»). Senza modulo, e nel Primo accesso, i passi restano quelli di prima. Benvenuto «Tre promesse» e «Eccoti» non sono implementati (prima del codice l'autoscuola non si conosce; «Eccoti» in attesa di voto).
+Solo per le autoscuole col modulo Gestionale (`school.gestionale`, da `student-register/check`): `SignupFlow` accende `FlowWarm` (`src/flow/warm.tsx`) e i passi mostrano un oggetto 3D grande con alone ambra (`WarmArt`, misure in `WARM_SIZE`), titoli più grandi, il campo `WarmField` (risposta 30 pt sottolineata) e il logo vero dell'autoscuola dove si nomina («Autoscuola trovata», «Tutto giusto?»). Senza modulo, e nel Primo accesso, i passi restano quelli di prima. 
+
+**Per TUTTE le autoscuole** (verdetto 4 di Tiziano, 11/12/2026):
+- **Benvenuto B «Tre promesse»** (`AuthWelcomeScreen`): logo Reglo in alto a sinistra, tre pagine che scorrono da sole ogni 4,5 s finché non le tocchi (chiavi «Dalla prima guida alla patente», agenda, volante) con l'alone ambra fermo dietro, puntini, in fondo «Accedi» (secondario) e «Inizia» affiancati. «Primo accesso» non sta più qui.
+- **Passo del codice** (`alwaysWarm`): sempre nello stile caldo (chiave 3D grande, titolo grande), intestazione semplice (l'autoscuola non si conosce ancora); sotto le caselle il secondario `ClayButton variant="secondary"` «Mi ha già iscritto l'autoscuola» (`signup-first-access`) → `(auth)/first-access`.
+
+**Solo col modulo** (montati da `EnrollmentFlow` / home in attesa): «Eccoti, Sara!» a pagina piena (`EccotiMoment` in `src/components/fascicolo/WarmMoments.tsx`: fondo caldo, raggiera, sparacoriandoli, logo «ti dà il benvenuto»), «Ci siamo, Sara!» (`CiSiamoMoment`, chiavi con alone) e la home calda dopo l'approvazione (vedi [flusso-unico.md](flusso-unico.md)).
+
+Verifica 11/12 su staging con un'autoscuola senza modulo: dopo il benvenuto e il codice, «Autoscuola trovata», i passi, «Tutto giusto?» e la home sono quelli di sempre.

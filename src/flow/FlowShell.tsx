@@ -444,6 +444,8 @@ export function FlowStep({
   art,
   warmTitle,
   warmSubtitle,
+  artSize,
+  alwaysWarm,
 }: {
   /** Icona 3D sopra il titolo (64 pt). */
   hero?: React.ReactNode;
@@ -457,6 +459,10 @@ export function FlowStep({
   art?: WarmArtName;
   warmTitle?: string;
   warmSubtitle?: string | null;
+  /** Lato dell'oggetto caldo, se diverso da `WARM_SIZE`. */
+  artSize?: number;
+  /** Caldo anche senza modulo: il passo del codice (piano 008, vale per tutte le autoscuole). */
+  alwaysWarm?: boolean;
   children?: React.ReactNode;
   /** Predefinito: va al passo dopo. */
   onCta?: () => void;
@@ -471,7 +477,7 @@ export function FlowStep({
   const more = useScrollMore();
   const active = useContext(FlowActive);
   const bare = useContext(FlowBare);
-  const warm = useFlowWarm() && !!art;
+  const warm = (useFlowWarm() || !!alwaysWarm) && !!art;
   if (warm) {
     title = warmTitle ?? title;
     subtitle = warmSubtitle === undefined ? subtitle : (warmSubtitle ?? undefined);
@@ -515,7 +521,7 @@ export function FlowStep({
       >
         {warm && art ? (
           <Animated.View entering={heroEntering} style={s.heroWarm}>
-            <WarmArt name={art} />
+            <WarmArt name={art} size={artSize} />
           </Animated.View>
         ) : hero ? (
           <Animated.View entering={heroEntering} style={s.hero}>

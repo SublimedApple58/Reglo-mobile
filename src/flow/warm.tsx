@@ -90,16 +90,30 @@ export function WarmGlow({ size }: { size: number }) {
  * L'oggetto del passo, ritagliato: occupa in pagina solo la sua altezza,
  * l'alone gli sta dietro centrato senza spostare niente.
  */
-export function WarmArt({ name, size, glow = true, rotate = 0 }: { name: WarmArtName; size?: number; glow?: boolean; rotate?: number }) {
+export function WarmArt({
+  name,
+  size,
+  glow = true,
+  glowSize,
+  rotate = 0,
+}: {
+  name: WarmArtName;
+  size?: number;
+  glow?: boolean;
+  /** Lato dell'alone, se diverso dall'icona (momenti a pagina piena: `big()` dell'anteprima = 0,95 × lato del PNG originale). */
+  glowSize?: number;
+  rotate?: number;
+}) {
   const art = WARM_ART[name];
   const side = size ?? WARM_SIZE[name] ?? 120;
+  const halo = glowSize ?? side;
   const w = Math.round(side * art.w);
   const h = Math.round(side * art.h);
   return (
     <View style={{ width: w, height: h }}>
       {glow ? (
-        <View style={[st.glow, { left: w / 2 - side, top: h / 2 - side }]} pointerEvents="none">
-          <WarmGlow size={side} />
+        <View style={[st.glow, { left: w / 2 - halo, top: h / 2 - halo }]} pointerEvents="none">
+          <WarmGlow size={halo} />
         </View>
       ) : null}
       <Icon3D source={art.source} size={h} width={w} style={rotate ? { transform: [{ rotate: `${rotate}deg` }] } : undefined} />
