@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { Icon3D } from '../../components/clay';
+import { ClayButton, Icon3D } from '../../components/clay';
 import { FadeImage } from '../../components/FadeImage';
 import { initialsOf } from '../../road/format';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
@@ -152,10 +152,24 @@ export function SignupSchoolStep() {
       ? `Sede di ${school.locationName}`
       : 'È la tua autoscuola?';
 
+  // Piano 008, tavola 1 (solo col modulo Gestionale): «Sì, è la mia» e un bottone
+  // secondario vero «Ho un altro codice»; sotto il nome la domanda in una riga a sé.
+  const warm = school?.gestionale === true;
+  const warmDetail = instructor
+    ? `Il tuo istruttore · ${companyName}`
+    : school?.locationName
+      ? `Sede di ${school.locationName}`
+      : null;
+  const question = instructor ? 'È il tuo istruttore?' : 'È la tua autoscuola?';
+
   useFlowChrome({
-    cta: 'Sì, continua',
+    cta: warm ? (instructor ? 'Sì, è il mio' : 'Sì, è la mia') : 'Sì, continua',
     onCta: () => next(),
-    below: (
+    below: warm ? (
+      <View style={s.secondary}>
+        <ClayButton variant="secondary" title="Ho un altro codice" onPress={back} testID="signup-change-code" />
+      </View>
+    ) : (
       <BelowLink
         text={instructor ? 'Non è il tuo istruttore?' : 'Non è lei?'}
         action="Cambia codice"
@@ -163,7 +177,7 @@ export function SignupSchoolStep() {
         testID="signup-change-code"
       />
     ),
-    belowKey: instructor ? 'instructor' : 'school',
+    belowKey: `${warm ? 'warm-' : ''}${instructor ? 'instructor' : 'school'}`,
   });
 
   const heroH = Math.round(winH * HERO_RATIO);
@@ -210,13 +224,24 @@ export function SignupSchoolStep() {
         )}
       </Animated.View>
 
-      <View style={s.texts}>
-        <Animated.Text style={[s.title, titleIn]} numberOfLines={3} testID="signup-school-name">
+      <View style={[s.texts, warm && s.textsWarm]}>
+        <Animated.Text style={[s.title, warm && s.titleWarm, titleIn]} numberOfLines={3} testID="signup-school-name">
           {title}
         </Animated.Text>
-        <Animated.Text style={[s.detail, detailIn]} numberOfLines={2}>
-          {detail}
-        </Animated.Text>
+        {warm ? (
+          <Animated.View style={detailIn}>
+            {warmDetail ? (
+              <Text style={[s.detail, s.detailWarm]} numberOfLines={2}>
+                {warmDetail}
+              </Text>
+            ) : null}
+            <Text style={s.question}>{question}</Text>
+          </Animated.View>
+        ) : (
+          <Animated.Text style={[s.detail, detailIn]} numberOfLines={2}>
+            {detail}
+          </Animated.Text>
+        )}
       </View>
 
     </View>
@@ -271,6 +296,12 @@ const s = StyleSheet.create({
   },
   logoSmall: { width: 35, height: 35, borderRadius: 9 },
   texts: { paddingHorizontal: 28, marginTop: 26, alignItems: 'center' },
+  textsWarm: { marginTop: 30 },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8, textAlign: 'center' },
   detail: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
+  // Tavola 1: titolo 36, indirizzo 17 e la domanda 500 17 a 22 pt.
+  titleWarm: { fontSize: 36, lineHeight: 40, letterSpacing: -0.6 },
+  detailWarm: { fontSize: 17, lineHeight: 24 },
+  question: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink, marginTop: 22, textAlign: 'center' },
+  secondary: { marginTop: 10 },
 });

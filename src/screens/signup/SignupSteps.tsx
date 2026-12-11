@@ -20,7 +20,9 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { LicenseCategory, PreLoginAvailability, StudentRegisterInput, Transmission } from '../../types/regloApi';
 import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
-import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
+import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange, summaryText } from '../../utils/studentAvailability';
+import { SchoolMark } from '../../components/SchoolMark';
+import { initialsOf } from '../../road/format';
 import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
@@ -740,6 +742,9 @@ export function SignupAvailabilityStep({
     <FlowStep
       hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
+      art="agenda"
+      warmTitle="Quando puoi guidare?"
+      warmSubtitle={null}
       subtitle={
         required
           ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.'
@@ -786,6 +791,7 @@ export function SignupConfirmStep() {
   const { school } = useSignupSchool();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const warm = useFlowWarm();
 
   const days = draft.days ?? {};
   const hasDays = hasAnyRange(days);
@@ -845,6 +851,79 @@ export function SignupConfirmStep() {
       router.replace('/(auth)/login');
     }
   };
+
+  if (warm) {
+    const fullName = `${draft.firstName.trim()} ${draft.lastName.trim()}`;
+    const companyName = school?.company.name ?? 'La tua autoscuola';
+    const rows: { key: string; label: string; value: string; onPress: () => void }[] = [
+      ...(withLicense
+        ? [{
+            key: 'license',
+            label: 'Patente',
+            value: `${WARM_LICENSE[draft.licenseCategory!]?.code ?? draft.licenseCategory} · ${draft.transmission ? TRANSMISSION_COPY[draft.transmission].title.toLowerCase() : 'cambio da decidere'}`,
+            onPress: () => edit('license'),
+          }]
+        : []),
+      { key: 'birth', label: 'Nascita', value: draft.birthDate ? formatBirthDate(draft.birthDate) : '', onPress: () => edit('birth') },
+      { key: 'email', label: 'Email', value: draft.email.trim(), onPress: () => edit('email') },
+      { key: 'phone', label: 'Cellulare', value: formatPhone(phoneSubmitValue(draft.phone)), onPress: () => edit('phone') },
+      ...(has('availability')
+        ? [{
+            key: 'week',
+            label: 'Libera',
+            value: hasDays ? summaryText(days, school?.availability?.bands ?? DEFAULT_BANDS) ?? '' : 'Da scegliere',
+            onPress: () => edit('availability'),
+          }]
+        : []),
+    ];
+    return (
+      <FlowStep
+        title="Tutto giusto?"
+        art="timbro"
+        warmSubtitle={null}
+        cta="Crea il mio account"
+        loading={loading}
+        onCta={submit}
+        error={error}
+      >
+        <View style={[s.sumCard, CLAY_SHADOW.raise]}>
+          <Pressable
+            onPress={loading ? undefined : () => edit('name')}
+            style={({ pressed }) => [s.sumHead, pressed && s.pressedSoft]}
+            accessibilityRole="button"
+            testID="signup-confirm-name"
+          >
+            <View style={s.sumAvatar}>
+              <Text style={s.sumInitials}>{initialsOf(fullName)}</Text>
+            </View>
+            <View style={s.sumHeadText}>
+              <Text style={s.sumName} numberOfLines={1}>
+                {fullName}
+              </Text>
+              <Pressable onPress={loading ? undefined : () => goTo('code')} hitSlop={6} testID="signup-confirm-school">
+                <SchoolMark logoUrl={school?.company.logoUrl} name={companyName} />
+              </Pressable>
+            </View>
+          </Pressable>
+          {rows.map((r) => (
+            <Pressable
+              key={r.key}
+              onPress={loading ? undefined : r.onPress}
+              style={({ pressed }) => [s.sumRow, pressed && s.pressedSoft]}
+              accessibilityRole="button"
+              testID={`signup-confirm-${r.key}`}
+            >
+              <Text style={s.sumLabel}>{r.label}</Text>
+              <Text style={s.sumValue} numberOfLines={1}>
+                {r.value}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={CLAY.ink4} />
+            </Pressable>
+          ))}
+        </View>
+      </FlowStep>
+    );
+  }
 
   return (
     <FlowStep
@@ -962,5 +1041,15 @@ const s = StyleSheet.create({
   warmChoiceTitle: { fontSize: 22, lineHeight: 27, fontWeight: '600', color: CLAY.ink },
   warmChoiceSub: { fontSize: 16, lineHeight: 21, color: CLAY.ink3, marginTop: 4 },
   revealWarm: { position: 'absolute', right: 0, top: 0, height: 30, justifyContent: 'center' },
+  // Tavola 5: una card sola, testa con iniziali, nome e logo; righe etichetta 96 pt + valore.
+  sumCard: { borderRadius: 26, backgroundColor: '#FFFFFF', marginHorizontal: -4 },
+  sumHead: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18 },
+  sumAvatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#EDEDED', alignItems: 'center', justifyContent: 'center', ...CLAY_SHADOW.raiseSm },
+  sumInitials: { fontSize: 22, fontWeight: '600', color: CLAY.ink },
+  sumHeadText: { flex: 1, gap: 4 },
+  sumName: { fontSize: 24, lineHeight: 29, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
+  sumRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.08)' },
+  sumLabel: { width: 96, fontSize: 16, color: CLAY.ink3 },
+  sumValue: { flex: 1, fontSize: 17, color: CLAY.ink, marginRight: 8 },
   weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
 });
