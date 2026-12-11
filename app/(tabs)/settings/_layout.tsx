@@ -14,6 +14,10 @@ export default function SettingsLayout() {
       <Stack.Screen name="index" />
       {/* REG-966: il form sheet unico, come more/profile-edit. */}
       <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+      {/* REG-966: «I tuoi dati» e «Documenti» del Profilo allievo, pagine piene col titolo grande. */}
+      <Stack.Screen name="profilo-dati" />
+      <Stack.Screen name="profilo-documenti" />
+      <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
       {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
       {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
       <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />

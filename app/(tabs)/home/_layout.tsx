@@ -23,6 +23,8 @@ export default function HomeLayout() {
       {/* REG-966: il profilo dell'allievo in attesa (dal volto della home) e il suo «Modifica profilo». */}
       <Stack.Screen name="profilo" />
       <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+      <Stack.Screen name="profilo-dati" />
+      <Stack.Screen name="profilo-documenti" />
       <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
       <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />

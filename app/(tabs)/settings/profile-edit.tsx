@@ -1,43 +1,53 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayField, ClayList, ClayListRow } from '../../../src/components/clay';
-import { ProfilePhotoEditor } from '../../../src/components/ProfilePhotoEditor';
+import { ClayButton, ClayField } from '../../../src/components/clay';
 import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
-import { WhatsAppAlertsRow } from '../../../src/components/WhatsAppAlertsRow';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
-import { useProfileRoutes } from '../../../src/components/StudentProfileParts';
 
 /**
- * «Modifica profilo» allievo — REG-966: il form sheet unico (FORM_SHEET +
- * FormSheet), come quello di istruttore e titolare (`more/profile-edit`), più
- * la firma. «Salva» è spento finché non cambi nome o telefono; la foto e gli
- * avvisi WhatsApp si salvano da soli (hanno il loro caricamento).
+ * REG-966 — i contatti del Profilo allievo, uno alla volta in un form sheet
+ * piccolo con «Salva» (spento finché non cambi niente):
+ *   - `?campo=cellulare` (sempre);
+ *   - `?campo=nome`: nome e cognome, solo a modulo Gestionale spento (acceso,
+ *     il nome viene dall'anagrafica e il server rifiuta il cambio).
+ * Foto e avvisi WhatsApp stanno nella pagina del Profilo.
  */
 export default function ProfileEditScreen() {
   const router = useRouter();
+  const { campo } = useLocalSearchParams<{ campo?: string }>();
+  const isName = campo === 'nome';
   const { user, refreshMe } = useSession();
-  const routes = useProfileRoutes();
 
-  const [name, setName] = useState(user?.name ?? '');
+  const split = (() => {
+    if (user?.firstName || user?.lastName) return { first: user?.firstName ?? '', last: user?.lastName ?? '' };
+    const words = (user?.name ?? '').trim().split(/\s+/).filter(Boolean);
+    return { first: words.slice(0, 1).join(' '), last: words.slice(1).join(' ') };
+  })();
+
+  const [first, setFirst] = useState(split.first);
+  const [last, setLast] = useState(split.last);
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dirty = name.trim() !== (user?.name ?? '').trim() || phone.trim() !== (user?.phone ?? '').trim();
+  const dirty = isName
+    ? first.trim() !== split.first.trim() || last.trim() !== split.last.trim()
+    : phone.trim() !== (user?.phone ?? '').trim();
 
   const handleSave = async () => {
-    const trimmed = name.trim();
-    if (trimmed.length < 3) {
-      setError('Il nome è troppo corto');
+    if (isName && (!first.trim() || !last.trim())) {
+      setError('Scrivi nome e cognome.');
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      await regloApi.updateProfile({ name: trimmed, phone: phone.trim() });
+      await regloApi.updateProfile(
+        isName ? { firstName: first.trim(), lastName: last.trim() } : { phone: phone.trim() },
+      );
       await refreshMe();
       router.back();
     } catch (err) {
@@ -48,57 +58,56 @@ export default function ProfileEditScreen() {
 
   return (
     <FormSheet
-      title="Modifica profilo"
-      subtitle={user?.email ?? undefined}
+      title={isName ? 'Nome' : 'Cellulare'}
       busy={saving}
       dirty={dirty && !saving}
       testID="profile-edit-sheet"
-      cta={
-        <ClayButton
-          title="Salva"
-          onPress={handleSave}
-          loading={saving}
-          disabled={!dirty}
-          testID="profile-edit-save"
-        />
-      }
+      cta={<ClayButton title="Salva" onPress={handleSave} loading={saving} disabled={!dirty} testID="profile-edit-save" />}
     >
       <View style={s.body}>
-        <ProfilePhotoEditor />
-        <ClayField
-          label="Nome completo"
-          placeholder="Nome e cognome"
-          value={name}
-          onChangeText={(t) => { setName(t); setError(null); }}
-          autoComplete="name"
-          textContentType="name"
-          testID="profile-edit-name"
-        />
-        <ClayField
-          label="Numero di cellulare"
-          placeholder="Cellulare"
-          value={phone}
-          onChangeText={(t) => { setPhone(t); setError(null); }}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          testID="profile-edit-phone"
-        />
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        <ClayList>
-          <ClayListRow
-            leading={
-              user?.signatureUrl ? (
-                <Image source={{ uri: user.signatureUrl }} style={s.signature} resizeMode="contain" />
-              ) : undefined
-            }
-            title="Firma"
-            subtitle={user?.signatureUrl ? 'Tocca per rifarla' : 'Apponi la tua firma con il dito'}
-            onPress={() => router.push(routes.signature as never)}
-            testID="profile-edit-signature"
+        {isName ? (
+          <>
+            <ClayField
+              label="Nome"
+              placeholder="Nome"
+              value={first}
+              onChangeText={(t) => {
+                setFirst(t);
+                setError(null);
+              }}
+              autoComplete="given-name"
+              textContentType="givenName"
+              testID="profile-edit-first-name"
+            />
+            <ClayField
+              label="Cognome"
+              placeholder="Cognome"
+              value={last}
+              onChangeText={(t) => {
+                setLast(t);
+                setError(null);
+              }}
+              autoComplete="family-name"
+              textContentType="familyName"
+              testID="profile-edit-last-name"
+            />
+          </>
+        ) : (
+          <ClayField
+            label="Numero di cellulare"
+            placeholder="+39 333 000 0000"
+            value={phone}
+            onChangeText={(t) => {
+              setPhone(t);
+              setError(null);
+            }}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            testID="profile-edit-phone"
           />
-        </ClayList>
-        <WhatsAppAlertsRow />
+        )}
+        {error ? <Text style={s.error}>{error}</Text> : null}
       </View>
     </FormSheet>
   );
@@ -106,6 +115,5 @@ export default function ProfileEditScreen() {
 
 const s = StyleSheet.create({
   body: { gap: 18 },
-  signature: { width: 48, height: 28 },
   error: { fontSize: 14, lineHeight: 20, color: CLAY_DANGER, paddingHorizontal: 4 },
 });

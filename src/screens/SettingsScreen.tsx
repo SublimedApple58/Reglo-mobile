@@ -17,7 +17,10 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { ClayList, ClayListRow, ClaySection, Icon3D } from '../components/clay';
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
 import { AppVersionFooter, CLAY_DANGER, ClayTextRow } from '../components/ClayAccountParts';
-import { ProfileDossier, ProfileHero, useProfileRoutes } from '../components/StudentProfileParts';
+import { ProfileHero, useProfileRoutes } from '../components/StudentProfileParts';
+import { ProfileCard, ProfileRow, ProfileSection } from '../profile/ProfileList';
+import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
+import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { CLAY } from '../theme/clay';
 import { softStagger } from '../utils/motion';
 import { useSession } from '../context/SessionContext';
@@ -312,53 +315,95 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const { phase: studentPhase } = useStudentPhase();
   const showLessonsRow = !awaiting && studentPhase !== 'PRATICA';
 
-  const openProfileEdit = useCallback(() => router.push(profileRoutes.edit as never), [router, profileRoutes.edit]);
+  const profileData = useMyProfileData();
+  const whatsapp = useWhatsAppAlerts(isStudent(autoscuolaRole));
+  const openEdit = useCallback(
+    (campo: 'cellulare' | 'nome') => router.push({ pathname: profileRoutes.edit, params: { campo } } as never),
+    [router, profileRoutes.edit],
+  );
 
-  // REG-966: pagina profilo. Testata «chi sei» (volto grande, nome,
-  // autoscuola), poi il fascicolo secondo lo stato (l'unica card), poi righe
-  // calme: i tuoi dati, le preferenze, l'account.
+  // REG-966: pagina Profilo come le anteprime approvate (plans/gestionale/007,
+  // 03–07 e 14–15). Testata «chi sei» col bollino della fotocamera; col modulo
+  // Gestionale acceso la card «I tuoi dati / Documenti»; poi Contatti,
+  // Preferenze, Account. Il nome si cambia qui solo a modulo spento (acceso
+  // viene dall'anagrafica, lo cambia la segreteria).
   const renderStudentContent = () => (
     <>
       <Animated.View entering={softStagger(0)}>
-        <ProfileHero user={user} school={activeCompany?.name ?? null} onPress={openProfileEdit} />
+        <ProfileHero user={user} school={activeCompany?.name ?? null} />
       </Animated.View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <Animated.View entering={softStagger(1)} style={styles.dossier}>
-        <ProfileDossier />
-      </Animated.View>
+      {profileData.gestionale ? (
+        <Animated.View entering={softStagger(1)} style={styles.dossier}>
+          <ProfileCard>
+            <ProfileRow
+              key="dati"
+              label="I tuoi dati"
+              subtitle="Anagrafica, contratto, privacy"
+              onPress={() => router.push(profileRoutes.dati as never)}
+              testID="profile-data"
+            />
+            <ProfileRow
+              key="documenti"
+              label="Documenti"
+              subtitle={
+                profileData.loading ? (
+                  <SkeletonBlock width={120} height={11} radius={6} />
+                ) : (
+                  profileData.documentsRow.text
+                )
+              }
+              subtitleTodo={profileData.documentsRow.todo}
+              onPress={() => router.push(profileRoutes.documenti as never)}
+              testID="profile-documents"
+            />
+          </ProfileCard>
+        </Animated.View>
+      ) : null}
 
       <Animated.View entering={softStagger(2)}>
-        <ClaySection title="I tuoi dati">
-          <ClayList>
-            <ClayListRow
-              title="Cellulare"
-              subtitle={user?.phone?.trim() || 'Da aggiungere'}
-              onPress={openProfileEdit}
+        <ProfileSection title="Contatti">
+          <ProfileCard>
+            {profileData.gestionale || profileData.deciding ? null : (
+              <ProfileRow
+                key="nome"
+                label="Nome"
+                value={user?.name?.trim() || null}
+                onPress={() => openEdit('nome')}
+                testID="profile-name"
+              />
+            )}
+            <ProfileRow
+              key="cellulare"
+              label="Cellulare"
+              value={user?.phone?.trim() || 'Da aggiungere'}
+              onPress={() => openEdit('cellulare')}
               testID="profile-phone"
             />
-            {user?.email ? <ClayListRow title="Email" subtitle={user.email} testID="profile-email" /> : null}
-            <ClayListRow
-              title="Firma"
-              subtitle={user?.signatureUrl ? 'Salvata' : 'Da aggiungere'}
-              onPress={() => router.push(profileRoutes.signature as never)}
-              testID="profile-signature"
+            {user?.email ? <ProfileRow key="email" label="Email" value={user.email} testID="profile-email" /> : null}
+            <ProfileRow
+              key="whatsapp"
+              label="Avvisi su WhatsApp"
+              toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
+              testID="profile-whatsapp"
             />
-          </ClayList>
-        </ClaySection>
+          </ProfileCard>
+        </ProfileSection>
       </Animated.View>
 
       <Animated.View entering={softStagger(3)}>
-        <ClaySection title="Preferenze">
-          <ClayList>
+        <ProfileSection title="Preferenze">
+          <ProfileCard>
             {showLessonsRow ? (
-              <ClayListRow title="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} />
+              <ProfileRow key="guide" label="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} />
             ) : null}
             {/* REG-966: in attesa non si prenota né ci si associa all'istruttore. */}
             {awaiting ? null : (
-              <ClayListRow
-                title="Disponibilità"
+              <ProfileRow
+                key="disponibilita"
+                label="Disponibilità"
                 subtitle={
                   availabilityQ.isLoading ? (
                     <SkeletonBlock width={130} height={11} radius={6} />
@@ -371,31 +416,42 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
                 testID="profile-availability"
               />
             )}
-            {/* REG-451: "Scansiona QR" — associazione all'istruttore dalla sua card (la card stampata dice "tab Profilo → Scansiona QR") */}
+            {/* REG-451: "Scansiona QR" — la card stampata dice "tab Profilo → Scansiona QR" */}
             {awaiting ? null : (
-              <ClayListRow
-                title="Scansiona QR"
+              <ProfileRow
+                key="qr"
+                label="Scansiona QR"
                 subtitle="Associati al tuo istruttore"
                 onPress={() => router.push('/(tabs)/settings/associa-istruttore')}
                 testID="profile-scan-qr"
               />
             )}
-            <ClayListRow
-              title="Notifiche"
+            <ProfileRow
+              key="notifiche"
+              label="Notifiche"
               subtitle={notificationsEnabled ? 'Attive' : 'Disattivate'}
               onPress={handleNotificationsTap}
+              testID="profile-notifications"
             />
-          </ClayList>
-        </ClaySection>
+          </ProfileCard>
+        </ProfileSection>
       </Animated.View>
 
       <Animated.View entering={softStagger(4)}>
-        <ClaySection title="Account">
-          <ClayList>
-            <ClayTextRow title="Esci" onPress={handleSignOut} />
-            <ClayTextRow title="Elimina account" danger disabled={deletingAccount} onPress={handleDeleteAccount} />
-          </ClayList>
-        </ClaySection>
+        <ProfileSection title="Account">
+          <ProfileCard>
+            <ProfileRow key="esci" label="Esci" onPress={handleSignOut} noChevron testID="profile-sign-out" />
+            <ProfileRow
+              key="elimina"
+              label="Elimina account"
+              danger
+              noChevron
+              disabled={deletingAccount}
+              onPress={handleDeleteAccount}
+              testID="profile-delete-account"
+            />
+          </ProfileCard>
+        </ProfileSection>
         <AppVersionFooter />
       </Animated.View>
     </>
@@ -511,6 +567,6 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140 },
-  dossier: { marginTop: 28 },
+  dossier: { marginTop: 24 },
   error: { fontSize: 14, lineHeight: 20, color: CLAY_DANGER, marginTop: 14, paddingHorizontal: 4 },
 });
