@@ -68,7 +68,8 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const profileRoutes = useProfileRoutes();
   const { user, companies, activeCompanyId, refreshMe, signOut, autoscuolaRole } = useSession();
   // REG-802: disponibilità a fasce (riga «Disponibilità» e la sua pagina, già piena all'apertura).
-  const availabilityQ = useMyStudentAvailability();
+  // In attesa (REG-966) la riga Disponibilità non c'è: niente lettura.
+  const availabilityQ = useMyStudentAvailability(!awaiting);
 
   const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);

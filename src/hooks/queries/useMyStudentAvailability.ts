@@ -9,12 +9,12 @@ import { queryKeys, STALE_TIMES } from './queryKeys';
  * riga del Profilo). Letta dal Profilo all'apertura della tab, così la pagina
  * si apre già piena (§15: nessun fetch al tocco).
  */
-export const useMyStudentAvailability = () => {
+export const useMyStudentAvailability = (active = true) => {
   const { activeCompanyId, autoscuolaRole } = useSession();
   return useQuery({
     queryKey: queryKeys.studentAvailability(activeCompanyId),
     queryFn: () => regloApi.getMyAvailability(),
-    enabled: !!activeCompanyId && isStudent(autoscuolaRole),
+    enabled: active && !!activeCompanyId && isStudent(autoscuolaRole),
     staleTime: STALE_TIMES.availability,
   });
 };
