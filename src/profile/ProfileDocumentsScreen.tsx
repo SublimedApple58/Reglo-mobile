@@ -112,8 +112,9 @@ export function ProfileDocumentsScreen() {
                 {pair.length === 1 ? <View style={s.cell} /> : null}
               </View>
             ))}
+            {/* Nota a 22 dall'ultima riga: 18 li dà già il `gap` della griglia. */}
             {docs.length ? (
-              <ProfileNote top={22}>Tocca un documento per vederlo a tutto schermo.</ProfileNote>
+              <ProfileNote top={4}>Tocca un documento per vederlo a tutto schermo.</ProfileNote>
             ) : (
               <ProfileNote top={0}>Qui trovi i documenti che hai caricato.</ProfileNote>
             )}
