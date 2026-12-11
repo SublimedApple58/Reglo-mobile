@@ -33,9 +33,9 @@ export const WARM_ART = {
   agenda: { source: require('../../assets/icons3d-ai/agenda.png'), w: 0.769, h: 0.974 },
   certificato: { source: require('../../assets/icons3d-ai/certificato.png'), w: 0.688, h: 0.755 },
   contratto: { source: require('../../assets/icons3d-ai/contratto.png'), w: 0.969, h: 0.891 },
-  telefono: { source: require('../../assets/icons3d-ai/telefono.png'), w: 0.505, h: 0.979 },
-  busta: { source: require('../../assets/icons3d-ai/busta.png'), w: 0.958, h: 0.979 },
-  lucchetto: { source: require('../../assets/icons3d-ai/lucchetto.png'), w: 0.74, h: 0.979 },
+  telefono: { source: require('../../assets/icons3d-ai/telefono.png'), w: 0.767, h: 0.633 },
+  busta: { source: require('../../assets/icons3d-ai/busta.png'), w: 0.719, h: 0.611 },
+  lucchetto: { source: require('../../assets/icons3d-ai/lucchetto.png'), w: 0.478, h: 0.714 },
   chiavi: { source: require('../../assets/icons3d-ai/chiavi.png'), w: 0.568, h: 0.686 },
 } satisfies Record<string, { source: ImageSourcePropType; w: number; h: number }>;
 
