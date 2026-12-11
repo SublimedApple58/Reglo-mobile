@@ -37,6 +37,8 @@ export default function HomeLayout() {
       <Stack.Screen name="fascicolo-contratto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
       {/* m13: il momento finale, a dissolvenza (niente entrata dal basso). */}
+      {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
+      <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
       <Stack.Screen name="fascicolo-fatto" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 250, headerShown: false }} />
       <Stack.Screen name="availability-exception" options={FORM_SHEET} />
       <Stack.Screen name="publish-day" options={FORM_SHEET} />

@@ -226,6 +226,9 @@ export type CompanyMaintenance = {
 export type UserPublic = {
   id: Uuid;
   name: string | null;
+  /** REG-966: la fonte del nome (`name` = «Nome Cognome», derivato). Assenti sui server precedenti. */
+  firstName?: string | null;
+  lastName?: string | null;
   email: string;
   phone: string | null;
   role: string;
@@ -1262,7 +1265,12 @@ export type PasswordResetConfirmResult =
   | { autoLogin: false; message?: string };
 
 export type SelectCompanyInput = { companyId: Uuid };
-export type UpdateProfileInput = { name: string; phone?: string };
+/**
+ * REG-966: nome e cognome separati (modulo Gestionale spento); `name` resta per
+ * le app di istruttore e titolare. Col Gestionale acceso il server rifiuta il
+ * cambio del nome (403 `name_locked`): l'allievo manda solo `phone`.
+ */
+export type UpdateProfileInput = { name?: string; firstName?: string; lastName?: string; phone?: string };
 export type AutoscuolaSettings = {
   availabilityWeeks: number;
   studentReminderMinutes: 120 | 60 | 30 | 20 | 15;

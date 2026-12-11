@@ -15,6 +15,8 @@ export default function SettingsLayout() {
       {/* REG-966: il form sheet unico, come more/profile-edit. */}
       <Stack.Screen name="profile-edit" options={FORM_SHEET} />
       {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
+      {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
+      <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
       <Stack.Screen name="signature" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       {/* REG-451: associazione all'istruttore (QR / codice a mano), a tutto schermo come il prototipo */}
       <Stack.Screen name="associa-istruttore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
