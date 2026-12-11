@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { Avatar, CLAY_ROW_PRESSED, ClaySurface, clayRowPadding, markClayRow } from './clay';
+import { Avatar, CLAY_ROW_PRESSED, clayRowPadding, markClayRow } from './clay';
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
 import { currentAppVersion } from '../config/forceUpdate';
 import type { UserPublic } from '../types/regloApi';
@@ -11,43 +10,6 @@ import { FadeImage } from './FadeImage';
 
 /** Rosso clay: solo testo di azioni distruttive o errori (guida REG-639). */
 export const CLAY_DANGER = '#C13515';
-
-/**
- * Card profilo clay (tab «Tu» istruttore/titolare e «Profilo» allievo):
- * volto + nome + una riga grigia (ruolo · autoscuola) + chevron. Tocca →
- * modifica profilo. La foto è quella della sessione (`user.photoUrl`, si
- * aggiorna subito dopo il cambio); senza foto, l'`Avatar` clay a iniziali.
- */
-export function ProfileSummaryCard({
-  user,
-  detail,
-  onPress,
-  testID,
-}: {
-  user: UserPublic | null;
-  detail?: string | null;
-  onPress: () => void;
-  testID?: string;
-}) {
-  const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Account';
-  const size = 60;
-  return (
-    <ClaySurface onPress={onPress} style={s.card} testID={testID} accessibilityLabel={`${name}, modifica profilo`}>
-      <SessionFace user={user} size={size} />
-      <View style={s.main}>
-        <Text style={s.name} numberOfLines={1}>
-          {name}
-        </Text>
-        {detail ? (
-          <Text style={s.detail} numberOfLines={2}>
-            {detail}
-          </Text>
-        ) : null}
-      </View>
-      <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
-    </ClaySurface>
-  );
-}
 
 /**
  * Il volto della sessione (REG-966): la foto di `user.photoUrl` in
@@ -125,11 +87,7 @@ export function AppVersionFooter() {
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18, paddingHorizontal: 18 },
   photoWrap: { backgroundColor: CLAY.surface },
-  main: { flex: 1, minWidth: 0 },
-  name: { fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
-  detail: { fontSize: 14, lineHeight: 19, color: CLAY.ink3, marginTop: 2 },
 
   row: { paddingHorizontal: 18, minHeight: 52, justifyContent: 'center' },
   off: { opacity: 0.45 },

@@ -11,9 +11,9 @@ Questo è il design system **com'è oggi in produzione** (master `88c7b1a`, ulti
 OTA iOS 2.4.0 gruppo `6d38f144`). **Dove questa sezione e le successive sono in
 conflitto, vince questa**: le sezioni 1–14 sono più vecchie e descrivono anche
 componenti superati (badge, chip, BottomSheet con maniglia, gradienti navy).
-L'app istruttore/titolare è tutta allineata; nell'app allievo restano da
-allineare la testata delle schermate intere (`ClayPageHeader`) e «Le tue
-guide» (vedi `plans/reg-639-handoff.md`).
+L'app istruttore/titolare è tutta allineata; nell'app allievo resta da
+allineare «Le tue guide» (vedi `plans/reg-639-handoff.md`). `ClayPageHeader`
+non esiste più (tolto in REG-966, 11/12/2026).
 
 ### 0.0 Regole comuni a tutte le piattaforme Reglo
 
@@ -272,8 +272,8 @@ Disponibilità (`overlay`), Road (`overlay`). **L'Agenda tiene la sua testata
 fissa** (saluto + titolo + bottoni) perché sotto scorre la griglia: è in
 contrasto con la regola «testata nativa su ogni schermata» (§0.13), da
 allineare quando si ridisegna l'Agenda.
-`ClayPageHeader` (testata dentro lo scroll, che non collassa) resta **solo
-nell'app allievo**, in attesa del suo giro.
+`ClayPageHeader` (testata dentro lo scroll, che non collassa) è stato tolto
+(REG-966, 11/12/2026): il Profilo allievo usa il titolo grande nativo.
 
 **Copertina elastica** (REG-661, 30/10, `src/components/clay/StretchyCover.tsx`): per le pagine con mappa o illustrazione in alto (home Road, Punti critici, allievo: Home `home-quartiere`, Guide `guide-strada`; Passaguida non ha copertina dal 30/11/2026). Ricetta in §0.9 «Copertine e auto». Le illustrazioni di copertina riempiono tutto il quadro (niente diorama sul vuoto), colori caldi e verdi sbiaditi, soggetto in basso a sinistra/centro: in alto a destra c'è la campanella. La copertina sta dietro lo scroll; copertina e foglio scorrono insieme; tirando giù la copertina si allarga ancorata in alto (niente vuoto bianco), scorrendo su sale a metà velocità. Con poco contenuto la copertina riempie lo spazio, il foglio arriva alla tab bar e lo scroll si ferma dove finisce il contenuto. Solo transform guidati dallo scroll; cambi di altezza in 220 ms senza rimbalzo.
 
@@ -604,9 +604,8 @@ Fuori da `src/components/clay/`:
 | `SettingToggleRow` / `SettingValueRow` / `SettingCheckRow` / `SettingStepperRow` (`SettingsRows.tsx`) | righe da Impostazioni iOS (§0.7) |
 | `OptionsPickerSheet` (+ `optionsPickerStore`, rotte `select-options` / `select-options-long`) | picker condiviso con spunte nere |
 | `SFSymbol` (`SFSymbol.tsx`) | SF Symbol nativo + `SWIFT_UI` (caricamento sicuro di `@expo/ui`) |
-| `ClayAccountParts` | `ProfileSummaryCard`, `ClayTextRow` (`danger` = `CLAY_DANGER`), `AppVersionFooter` |
+| `ClayAccountParts` | `SessionFace`, `ClayTextRow` (`danger` = `CLAY_DANGER`), `AppVersionFooter` |
 | `AgendaTodayCard`, `MonthHoursCard`, `WeekStrip` | le card «vita» di Agenda, Tu, Disponibilità |
-| `ClayPageHeader` | SOLO app allievo, da sostituire con la testata di §0.5 |
 | Tab bar | NON clay: nativa iOS (Liquid Glass) + JS Android, set icone Reglo (§6.19) |
 
 
@@ -665,8 +664,7 @@ un'altra sezione c'è il rimando.
   in titolo piccolo allo scroll, barra fissa e opaca con linea sottile quando
   il contenuto le passa sotto, safe area rispettata, azioni come bottoni
   tondi fissi in alto a destra (§0.5). Le eccezioni di oggi (testata fissa
-  dell'Agenda, `ClayPageHeader` nell'app allievo) sono da allineare, non da
-  copiare.
+  dell'Agenda) sono da allineare, non da copiare.
 - **Fogli: sempre form sheet nativi** (`FORM_SHEET` + `<FormSheet>`, §13.2 e
   §13.2.1): altezza adattiva al contenuto, scorrono solo se sforano e lo
   scroll è quello del `FormSheet` stesso (mai una `ScrollView` interna
@@ -2460,8 +2458,7 @@ praticamente tutti quelli dell'app istruttore/titolare.**
   `notes/extras` (`TALL_SHEET`);
 - allievo: `home/lesson-detail`, `home/booking-flow`, `home/exam-detail`,
   `home/swap-detail`, `home/group-lesson-detail` (`TALL_SHEET`),
-  `home/all-lessons` (`SCROLL_SHEET`), `settings/profile-edit`,
-  `settings/availability` (`TALL_SHEET`), `settings/le-tue-guide`
+  `home/all-lessons` (`SCROLL_SHEET`), `settings/availability` (`TALL_SHEET`), `settings/le-tue-guide`
   (`SCROLL_SHEET`), `settings/time-picker` (`HUG_SHEET`);
 - componenti: `LessonsOverview`, `PaymentHistorySheet`.
 

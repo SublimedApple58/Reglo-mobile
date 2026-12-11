@@ -6,6 +6,8 @@
 
 ## Cosa fa
 
+> **Dal REG-966 (11/12/2026)** l'allievo cambia la foto dal bollino della fotocamera nella testata del Profilo (`src/profile/useProfilePhoto.ts`, stessa scelta nativa e stesso upload); il foglio `settings/profile-edit` non ha più foto né firma (solo `?campo=cellulare|nome`). La firma si fa e si rifà dal fascicolo; nel Profilo si vede nel visore dei Documenti. Vedi `student-profile.md`. Le righe qui sotto su `profile-edit` sono storiche.
+
 - **Foto profilo**: da `profile-edit`, riga "Foto profilo" → Alert con "Scatta una foto" / "Scegli dalla libreria" (`expo-image-picker`, `allowsEditing: false`, `quality: 1` — l'originale parte com'è, nessun adattamento). Upload multipart → `POST /api/mobile/profile/photo`. La foto diventa l'avatar (SettingsScreen mostra la foto al posto delle iniziali).
 - **Firma**: da `profile-edit`, riga "Firma" → route fullscreen `settings/signature` (`PAGE_SHEET`): pad touch con canvas a striscia larga (aspect 2.1), disegno via `PanResponder` + `react-native-svg`, Cancella/Conferma. Alla conferma invia i **tratti vettoriali** (`strokes` + dimensioni canvas + strokeWidth) a `POST /api/mobile/profile/signature`; il server rasterizza in PNG. Spinner → await → `refreshMe()` (niente optimistic).
 
@@ -14,11 +16,11 @@
 | File | Ruolo |
 |------|-------|
 | `src/components/ProfilePhotoEditor.tsx` | Avatar grande + pill "Modifica" con picker/upload/refresh (condiviso allievo + istruttore/titolare) |
-| `app/(tabs)/settings/profile-edit.tsx` | Profile-edit allievo: `ProfilePhotoEditor` + riga "Firma" (link al pad) |
+| `src/profile/useProfilePhoto.ts` | Allievo (REG-966): foto dal bollino della testata del Profilo |
 | `app/(tabs)/more/profile-edit.tsx` | Profile-edit istruttore/titolare: `ProfilePhotoEditor` (niente firma) |
-| `app/(tabs)/settings/signature.tsx` | Pad firma FULLSCREEN LANDSCAPE: app portrait-locked, UI ruotata 90° via transform (l'utente gira il telefono); tutta la superficie è il pad; "Annulla"+"Fatto" in alto a dx, "Cancella" a sx. Le coordinate PanResponder restano nello spazio locale → invio tratti invariato |
+| `app/(tabs)/settings/signature.tsx` | Pad firma (aperto dal fascicolo: `home/fascicolo-firma` e `iscrizione/firma` la riesportano) FULLSCREEN LANDSCAPE: app portrait-locked, UI ruotata 90° via transform (l'utente gira il telefono); tutta la superficie è il pad; "Annulla"+"Fatto" in alto a dx, "Cancella" a sx. Le coordinate PanResponder restano nello spazio locale → invio tratti invariato |
 | `app/(tabs)/settings/_layout.tsx` | Registra `signature` con `presentation: 'fullScreenModal'` (niente sheet/card) |
-| `src/screens/SettingsScreen.tsx` | Avatar profile card: foto se `user.photoUrl`, altrimenti iniziali |
+| `src/components/ClayAccountParts.tsx` (`SessionFace`) | Volto della sessione: foto se `user.photoUrl`, altrimenti iniziali |
 | `src/services/apiClient.ts` | Supporto `FormData` (multipart: niente Content-Type manuale, no JSON.stringify) |
 | `src/services/regloApi.ts` | `uploadProfilePhoto`, `uploadSignature` |
 | `src/types/regloApi.ts` | `UserPublic.photoUrl/signatureUrl` (solo da `/me`), `UploadMediaPayload`, `SignaturePoint/Stroke`, `UploadSignatureInput` |
@@ -33,7 +35,7 @@
 
 ## Connessioni
 
-- **Settings** (`features/settings.md`): la profile card e `profile-edit` sono di quella feature; qui si aggiungono le due righe media.
+- **Profilo allievo** (`features/student-profile.md`): testata con la foto, firma nel visore.
 - **Session** (`src/context/SessionContext.tsx`): `refreshMe()` dopo ogni upload aggiorna `user.photoUrl/signatureUrl` ovunque.
 - Il web scarica gli asset in variante originale/portale: vedi doc backend.
 

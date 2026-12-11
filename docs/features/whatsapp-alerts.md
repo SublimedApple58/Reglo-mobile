@@ -10,7 +10,7 @@ la parte di consenso.
 | File | Cosa fa |
 |------|---------|
 | `src/components/WhatsAppAlertsRow.tsx` | Riga «Avvisi su WhatsApp» con interruttore. Legge e scrive `/api/mobile/me/whatsapp`. Niente aggiornamento ottimistico: spinner → risposta → rilettura. |
-| `app/(tabs)/settings/profile-edit.tsx` | Profilo allievo: la riga sta sotto il cellulare. |
+| `src/profile/useWhatsAppAlerts.ts` | Profilo allievo (REG-966): la riga con l'interruttore sta nei Contatti della pagina, sotto l'email. |
 | `app/(tabs)/more/profile-edit.tsx` | Profilo istruttore/titolare: stessa riga. |
 | `src/screens/signup/SignupSteps.tsx` | Frase di consenso sotto il campo del cellulare (REG-812); `SignupContext.submit` manda `whatsappConsent: true` alla registrazione |
 | `src/services/regloApi.ts` | `getWhatsAppPreference`, `setWhatsAppPreference`. |

@@ -1,0 +1,78 @@
+# Profilo allievo (REG-966, dicembre 2026)
+
+## Cosa fa
+La tab **Profilo** dell'allievo è una pagina, non più un foglio: chi sei, cosa
+hai dato all'autoscuola (se il modulo Gestionale è acceso), i contatti, le
+preferenze e l'account. Si consulta; le poche modifiche (foto, nome, cellulare,
+avvisi WhatsApp) stanno dove l'anteprima approvata le prevede. Piano e anteprime:
+`plans/gestionale/007-profilo-allievo-bozza.md` (anteprime 03–15).
+
+## Com'è fatta
+- **Testata «chi sei»** (`ProfileHero`): volto grande col bollino della
+  fotocamera, nome, autoscuola. Volto e bollino cambiano la foto
+  (`useProfilePhoto`: scelta nativa Scatta/Libreria, carica, rilegge `/me`).
+- **Card «I tuoi dati» / «Documenti»**: solo col modulo Gestionale acceso
+  (`profileData.gestionale`). Sotto «Documenti» la prima cosa da rifare in nero
+  o quanti documenti ci sono.
+- **Contatti**: Nome (solo a modulo spento: acceso, il nome viene
+  dall'anagrafica e il server risponde 403 `name_locked`), Cellulare, Email,
+  «Avvisi su WhatsApp» con interruttore (`useWhatsAppAlerts`, niente
+  aggiornamento ottimistico).
+- **Preferenze**: Le tue guide (non in pratica), Disponibilità, Scansiona QR,
+  Notifiche. **Account**: Esci, Elimina account, poi la versione.
+- **I tuoi dati** (`profilo-dati`): anagrafica, residenza, contratto e
+  informativa privacy, in sola lettura (si cambiano dalla segreteria).
+- **Documenti** (`profilo-documenti`): miniature due per riga; un documento
+  rimandato indietro ha il velo e «Da rifare». Un tocco apre il **visore**.
+- **Visore** (`documento-visore`, `transparentModal` in dissolvenza): fondo
+  nero, facce Fronte/Retro scorrevoli, zoom a due dita o doppio tocco, chiusura
+  con la X o trascinando giù. Legge dalla cache, niente attese.
+- La tab bar resta visibile in tutte le pagine del profilo (decisione dell'11/12).
+
+## Profilo in attesa
+Chi è approvato ma in attesa ha solo la tab Home: il volto in alto a destra di
+`AllievoAwaitingScreen` apre `home/profilo` (`SettingsScreen awaiting`), con la
+freccia indietro e senza Le tue guide, Disponibilità e Scansiona QR (e senza
+leggere la disponibilità). Le pagine figlie stanno nello stack da cui si parte:
+`useProfileRoutes()` sceglie `settings/` o `home/`.
+
+## Dati
+`useMyProfileData` fa un solo caricamento: le letture del fascicolo
+(`personal-data`, `student-documents`, `medical-certificate`,
+`student-contract`) in parallelo, solo col modulo acceso, con le stesse chiavi
+dei passi del fascicolo. Skeleton finché non arrivano. Gli indirizzi delle
+immagini durano 5 minuti: si rileggono al ritorno in primo piano e quando
+un'immagine non si carica.
+
+## File
+| File | Ruolo |
+|------|-------|
+| `src/screens/SettingsScreen.tsx` (`renderStudentContent`) | la pagina Profilo |
+| `src/components/StudentProfileParts.tsx` | `ProfileHero`, `useProfileRoutes` |
+| `src/profile/ProfileList.tsx` | card, righe e sezioni con le misure dell'anteprima |
+| `src/profile/ProfileDataScreen.tsx` | «I tuoi dati» |
+| `src/profile/ProfileDocumentsScreen.tsx` | «Documenti» |
+| `src/profile/DocumentViewer.tsx` | visore a tutto schermo |
+| `src/profile/profileDocs.ts` | dai dati del fascicolo alle miniature e alle pagine del visore (puro) |
+| `src/profile/useProfilePhoto.ts`, `useWhatsAppAlerts.ts` | foto e interruttore WhatsApp |
+| `src/hooks/queries/useMyProfileData.ts` | il caricamento unico |
+| `app/(tabs)/settings/profile-edit.tsx` | foglio di un contatto: `?campo=cellulare` o `?campo=nome` (`FORM_SHEET` + `FormSheet`, Salva spento finché non cambi) |
+| `app/(tabs)/settings/{profilo-dati,profilo-documenti,documento-visore,fascicolo-contratto-testo}.tsx` | rotte nella tab Profilo |
+| `app/(tabs)/home/{profilo,profile-edit,profilo-dati,profilo-documenti,documento-visore,fascicolo-contratto-testo}.tsx` | le stesse nello stack Home (profilo in attesa) |
+
+Tolti in chiusura: `ProfileSummaryCard`, `ClayPageHeader`, `ProfileDossier`, il
+vecchio foglio «Modifica profilo» con foto, firma e WhatsApp. La firma si fa e
+si rifà solo dal fascicolo (`settings/signature`, riesportata da
+`home/fascicolo-firma` e `iscrizione/firma`); nel profilo si vede nel visore.
+
+## Backend
+`/api/mobile/me` e login danno `firstName`/`lastName`; `/api/mobile/profile`
+cambia nome e cognome separati (403 `name_locked` col Gestionale acceso).
+`User.name` deriva da nome e cognome (`reglo/lib/user-name.ts`).
+
+## Collegamenti
+- **Fascicolo** (`fascicolo.md`): stesse letture e stesse chiavi di cache; un
+  passo rifatto aggiorna subito il profilo.
+- **Foto e firma** (`student-photo-signature.md`), **Avvisi WhatsApp**
+  (`whatsapp-alerts.md`), **Le tue guide** (`guide-annullate.md`),
+  **Disponibilità** (`onboarding-allievo.md`), **QR** (`instructor-qr-link.md`).

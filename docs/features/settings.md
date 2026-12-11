@@ -6,7 +6,7 @@ Role-conditional settings screen + instructor cluster settings.
 ## Key files
 - `src/screens/SettingsScreen.tsx` — all-roles settings (`renderStudentContent` + `renderNonStudentContent`)
 - `src/screens/ClusterSettingsScreen.tsx` — instructor cluster config ("Il mio gruppo")
-- `app/(tabs)/settings/profile-edit.tsx` — profile-edit formSheet (student, settings tab)
+- `app/(tabs)/settings/profile-edit.tsx` — student: one contact per sheet (`?campo=cellulare|nome`). The whole student Profile is in `student-profile.md` (REG-966)
 - `app/(tabs)/more/profile-edit.tsx` — profile-edit formSheet (instructor/owner, "Altro" stack; bound to `settingsStore`)
 - `app/(tabs)/more/availability-mode.tsx` — Disponibilità mode formSheet (default/publication, local select → "Salva" persists)
 - `app/(tabs)/more/agenda-settings.tsx` — Agenda formSheet (owner: weeks + reminders)
@@ -16,14 +16,14 @@ Role-conditional settings screen + instructor cluster settings.
 
 > **REG-639 clay (notte 28/10/2026, commit `e1dfa57`) — stato attuale per
 > istruttore/titolare.** La tab **«Tu»** (`MoreScreen`, «Altro» per il
-> titolare puro): `ClayPageHeader` («Tu»), `ProfileSummaryCard` (volto + nome
-> + ruolo · autoscuola → `more/profile-edit`), sezione «Gestione» (Panoramica
+> titolare puro): testata «Tu» (da REG-966 `ClayPageHeader` e `ProfileSummaryCard`
+> non esistono più: vedi `MoreScreen`), sezione «Gestione» (Panoramica
 > istruttori solo per `INSTRUCTOR_OWNER`, Ore di guida, Veicoli, Luoghi guida,
 > Pagellino, Aspetto agenda — righe di solo testo, niente icone) e sezione
 > «Account» con **Impostazioni** + **«Esci»** (rosso, `ClayTextRow danger`,
 > `testID="more-sign-out"`), poi `AppVersionFooter`. **«Esci» è stato spostato
 > qui dalle Impostazioni dello staff.** `SettingsScreen.renderNonStudentContent`
-> ora ha: `ClayPageHeader` «Impostazioni» con indietro, sezione «Preferenze»
+> ora ha: testata «Impostazioni» con indietro, sezione «Preferenze»
 > (Disponibilità → `more/availability-mode` solo istruttori, Agenda →
 > `more/agenda-settings` solo titolari, Notifiche) e sezione «Account» con il
 > solo **«Elimina account»**. L'allievo invece tiene «Esci» + «Elimina account»
