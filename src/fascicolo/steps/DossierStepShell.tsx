@@ -29,7 +29,7 @@ import {
 } from "../../flow/motion";
 import { CLAY } from "../../theme/clay";
 import { useDossierFlow } from "../dossierFlow";
-import { WarmArt, type WarmArtName } from "../../flow/warm";
+import { WarmArt, WarmPhaseBar, WarmPhaseTitle, type WarmArtName } from "../../flow/warm";
 
 /**
  * I passi del fascicolo (REG-853…860), riprodotti 1:1 dalle anteprime REG-844
@@ -116,6 +116,12 @@ export function DossierStepShell({
     const t = leaving ? leaving.value : 0;
     return { opacity: 1 - t, transform: [{ translateX: -FLOW.shift * t * (flow ? flow.leaveDirection.value : 1) }] };
   });
+  // Piano 008: in fila nel percorso, l'intestazione a tre tratti con la fase.
+  const phase = flow?.phase;
+  const phaseFill = useSharedValue(phase ? phase.fromFill : 0);
+  useEffect(() => {
+    if (phase) phaseFill.value = withTiming(phase.fill, flowTiming(FLOW.barMs));
+  }, [phaseFill, phase]);
   const fillStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: fill.value }],
   }));
@@ -176,6 +182,7 @@ export function DossierStepShell({
               testID="dossier-step-back"
             />
           </Animated.View>
+          {phase ? <WarmPhaseTitle phase={phase.phase} /> : null}
           <ClayIconButton
             icon="close"
             accessibilityLabel="Chiudi"
@@ -183,9 +190,13 @@ export function DossierStepShell({
             testID="dossier-step-close"
           />
         </View>
-        <View style={s.track}>
-          <Animated.View style={[s.fill, fillStyle]} />
-        </View>
+        {phase ? (
+          <WarmPhaseBar phase={phase.phase} fill={phaseFill} />
+        ) : (
+          <View style={s.track}>
+            <Animated.View style={[s.fill, fillStyle]} />
+          </View>
+        )}
       </View>
 
       <Animated.View style={[s.stage, leaveStyle]}>

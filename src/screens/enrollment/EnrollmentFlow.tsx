@@ -15,6 +15,7 @@ import {
   enrollmentOpening,
   enrollmentPlan,
   enrollmentProgress,
+  enrollmentPhase,
   resumeFromLine,
   waitingStage,
   welcomeLine,
@@ -152,9 +153,13 @@ function StepsRunner({
   const indexRef = useRef(0);
   indexRef.current = index;
 
+  // Piano 008: fase e riempimento del tratto, per l'intestazione a tre tratti.
+  const phaseAt = useCallback((i: number) => enrollmentPhase(plan.steps, plan.steps[i]), [plan.steps]);
+  const fromPhase = useRef<{ phase: 1 | 2; fill: number } | null>(null);
   const commit = useCallback(
     (to: number, dir: 1 | -1) => {
       fromProgress.current = progressAt(indexRef.current);
+      fromPhase.current = phaseAt(indexRef.current);
       if (to >= total) {
         onEnd();
         return;
@@ -162,7 +167,7 @@ function StepsRunner({
       setEnterDirection(dir);
       setIndex(to);
     },
-    [onEnd, progressAt, total],
+    [onEnd, phaseAt, progressAt, total],
   );
 
   // Il passo nuovo è montato: il contenuto torna visibile (ed entra con la sua animazione).
@@ -204,6 +209,11 @@ function StepsRunner({
     () => ({
       notice,
       progress: progressAt(index),
+      phase: (() => {
+        const now = phaseAt(index);
+        const prev = fromPhase.current;
+        return { ...now, fromFill: prev && prev.phase === now.phase ? prev.fill : 0 };
+      })(),
       fromProgress: fromProgress.current,
       enterDirection,
       leaving,
@@ -214,7 +224,7 @@ function StepsRunner({
       close: onPause,
       sheet,
     }),
-    [enterDirection, index, leaveDirection, leaving, move, notice, onPause, progressAt],
+    [enterDirection, index, leaveDirection, leaving, move, notice, onPause, phaseAt, progressAt],
   );
 
   if (!step) return null;

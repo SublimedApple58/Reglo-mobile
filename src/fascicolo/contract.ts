@@ -37,6 +37,9 @@ export function parseContract(body: string): ContractBlock[] {
 /** La casella del passo (variante dell'allievo della casella approvata per il genitore). */
 export const STUDENT_CONSENT_TEXT = "Ho letto il contratto e l'informativa privacy e li accetto.";
 
+/** Piano 008, tavola 8: la casella accanto alla pagina del contratto. */
+export const STUDENT_CONSENT_TEXT_SHORT = 'Ho letto e accetto';
+
 /** Sottotitolo del passo: al minorenne si dice che firma la sua parte. */
 export const contractSubtitle = (minor: boolean) =>
   minor ? 'Leggilo e conferma: tu firmi la tua parte, il genitore la sua.' : 'Leggilo e conferma.';

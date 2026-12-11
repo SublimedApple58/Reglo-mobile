@@ -220,14 +220,19 @@ function DossierRowBase({
 export const DossierRow = markClayRow(DossierRowBase);
 
 /** Lista clay con le righe a filo (stesso ritaglio di `ClayList`, divisori a destra fino al bordo). */
-export function DossierList({ children }: { children: React.ReactNode }) {
+/**
+ * `data` (piano 008, tavole 6 e 8): dati letti da confermare — card larga
+ * 8 pt in più per lato (margine 16 invece di 24), etichette grigie 16 e
+ * valori neri 17, righe da 52.
+ */
+export function DossierList({ children, data }: { children: React.ReactNode; data?: boolean }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <ClaySurface padded={false}>
+    <ClaySurface padded={false} style={data ? s.wide : undefined}>
       <View style={s.clip}>
         {rows.map((row, i) =>
           React.isValidElement<ClayRowPosition>(row)
-            ? React.cloneElement(row, { divider: i > 0, first: i === 0, last: i === rows.length - 1 })
+            ? React.cloneElement(row, { divider: i > 0, first: i === 0, last: i === rows.length - 1, ...(data ? { tone: 'data' } : null) } as ClayRowPosition)
             : row,
         )}
       </View>
@@ -240,6 +245,7 @@ export function DossierSectionTitle({ children }: { children: string }) {
 }
 
 const s = StyleSheet.create({
+  wide: { marginHorizontal: -8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headText: { flex: 1, minWidth: 0 },
   cardTitle: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, color: CLAY.ink },

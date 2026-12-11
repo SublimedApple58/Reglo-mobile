@@ -14,7 +14,7 @@ import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import * as Haptics from '../../utils/haptics';
-import { contractSubtitle, STUDENT_CONSENT_TEXT } from '../contract';
+import { STUDENT_CONSENT_TEXT_SHORT } from '../contract';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
 import { RowChevron } from './StepParts';
@@ -48,7 +48,8 @@ const errorText = (e: unknown) => {
 export function ContractStep() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { activeCompanyId } = useSession();
+  const { activeCompanyId, companies, user } = useSession();
+  const school = companies.find((c) => c.id === activeCompanyId)?.name ?? null;
   const direction = useStepDirection();
   const exit = useDossierExit();
   const queryKey = contractQueryKey(activeCompanyId);
@@ -178,8 +179,13 @@ export function ContractStep() {
       onClose={exit.close}
       cta={{ title: 'Firma', onPress: sign, loading: busy, disabled: !accepted, testID: 'contract-cta' }}
     >
-      <DossierStep art="contratto" title="Ultima firma, promesso" subtitle={contractSubtitle(data.minor)} error={error} testID="contract-step">
-        {card}
+      <DossierStep art="contratto" title="Ultima firma, promesso" error={error} testID="contract-step">
+        <ContractPage
+          title={contract.docs[0]?.title ?? 'Contratto'}
+          who={[school, user?.name].filter(Boolean).join(' · ')}
+          count={contract.docs.length}
+          onPress={openText}
+        />
         <Pressable
           onPress={() => {
             Haptics.selectionAsync().catch(() => undefined);
@@ -189,15 +195,45 @@ export function ContractStep() {
           disabled={busy}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: accepted, disabled: busy }}
-          accessibilityLabel={STUDENT_CONSENT_TEXT}
+          accessibilityLabel={STUDENT_CONSENT_TEXT_SHORT}
           style={s.check}
           testID="contract-accept"
         >
           <CheckBox on={accepted} />
-          <Text style={s.checkTx}>{STUDENT_CONSENT_TEXT}</Text>
+          <Text style={s.checkTx}>{STUDENT_CONSENT_TEXT_SHORT}</Text>
         </Pressable>
       </DossierStep>
     </DossierStepShell>
+  );
+}
+
+// Tavola 8: le righe della pagina, [larghezza %, spazio sopra] come nell'anteprima (0 = riga vuota).
+const PAGE_LINES: [number, number][] = [
+  [100, 14], [94, 7], [98, 7], [70, 7], [0, 7], [100, 14], [96, 7], [90, 7],
+  [99, 7], [60, 7], [0, 14], [97, 7], [100, 7], [92, 7], [80, 7], [40, 14],
+];
+
+/**
+ * Piano 008, tavola 8 — la prima pagina del contratto vista dall'alto: titolo
+ * del primo documento, autoscuola · allievo, righe e «1 di N». Il tocco apre
+ * il testo (lo stesso foglio di prima).
+ */
+function ContractPage({ title, who, count, onPress }: { title: string; who: string; count: number; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.page, pressed && s.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${count} documenti. Leggi`}
+      testID="contract-open"
+    >
+      <Text style={s.pageTitle} numberOfLines={1}>{title.toUpperCase()}</Text>
+      {who ? <Text style={s.pageWho} numberOfLines={1}>{who}</Text> : null}
+      {PAGE_LINES.map(([w, mt], i) => (
+        <View key={i} style={[s.pageLine, { width: `${w}%`, marginTop: mt }]} />
+      ))}
+      <Text style={s.pageCount}>{`1 di ${count}`}</Text>
+    </Pressable>
   );
 }
 
@@ -247,6 +283,23 @@ function CheckBox({ on }: { on: boolean }) {
 }
 
 const s = StyleSheet.create({
+  page: {
+    height: 300,
+    marginTop: -2,
+    paddingVertical: 24,
+    paddingHorizontal: 22,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    boxShadow: [
+      { offsetX: 0, offsetY: 22, blurRadius: 40, spreadDistance: -20, color: 'rgba(0,0,0,0.4)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(0,0,0,0.07)' },
+    ],
+  },
+  pageTitle: { fontSize: 11, fontWeight: '600', letterSpacing: 0.2, color: CLAY.ink },
+  pageWho: { fontSize: 10, fontWeight: '500', color: CLAY.ink3, marginTop: 4 },
+  pageLine: { height: 5, borderRadius: 3, backgroundColor: 'rgba(17,17,17,0.1)' },
+  pageCount: { position: 'absolute', right: 16, bottom: 14, fontSize: 13, fontWeight: '600', color: CLAY.ink3 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

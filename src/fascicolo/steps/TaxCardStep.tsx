@@ -29,7 +29,8 @@ import {
 } from '../taxCard';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason, type StepCta } from './DossierStepShell';
-import { CardThumb, DashedFrame, RowChevron, RowValue, SkeletonRows, StepRow } from './StepParts';
+import { CardThumb, DashedFrame, RowChevron, RowValue, SkeletonRows, StepRow, TablePhoto } from './StepParts';
+import type { ScannedPage } from '../../../modules/document-scanner/src';
 
 /**
  * REG-853 — tessera sanitaria e codice fiscale (anteprime m04–m06):
@@ -86,6 +87,8 @@ export function TaxCardStep() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Tavola 6: la foto vera della tessera nella conferma. */
+  const [photo, setPhoto] = useState<ScannedPage | null>(null);
 
   // Il passo a schermo anche dentro le attese (`photograph` dura quanto lo scanner).
   const phaseRef = useRef<Phase>('intro');
@@ -136,6 +139,7 @@ export function TaxCardStep() {
       if (phaseRef.current === 'reading') openEdit('intro', base);
       return;
     }
+    setPhoto(scanner.lastPages.current[0] ?? null);
     const read = draftFromReading(reading, base);
     if (readingNextStep(reading) === 'manual') openEdit('intro', read);
     else {
@@ -214,15 +218,28 @@ export function TaxCardStep() {
       </DossierStep>
     );
   } else if (phase === 'confirm') {
-    const rows = taxCardRows(draft);
+    // Tavola 6: nome e cognome li sappiamo già dall'account (restano se la tessera dice altro).
+    const rows = taxCardRows(draft).filter(
+      (r) => !(r.key === 'firstName' && draft.firstName === base.firstName) && !(r.key === 'lastName' && draft.lastName === base.lastName),
+    );
     const complete = draftComplete(draft);
     cta = { title: complete ? 'Sì, è giusto' : 'Completa', onPress: save, loading: saving, testID: 'tax-card-confirm' };
-    secondary = { title: 'Correggi', onPress: () => openEdit('confirm', draft), testID: 'tax-card-correct' };
+    // Si corregge toccando la riga (tavola 6: una sola CTA sotto).
     content = (
-      <DossierStep title={draftComplete(draft) ? 'Letta! È tutto giusto?' : 'Sono giusti?'} subtitle={draftComplete(draft) ? null : 'Li abbiamo letti dalla tessera.'} error={error} testID="tax-card-rows">
-        <DossierList>
+      <DossierStep title={complete ? 'Letta! È tutto giusto?' : 'Sono giusti?'} subtitle={complete ? null : 'Li abbiamo letti dalla tessera.'} error={error} testID="tax-card-rows">
+        {photo ? (
+          <View style={s.photo}>
+            <TablePhoto
+              uri={photo.uri}
+              aspect={photo.width && photo.height ? photo.width / photo.height : 1.586}
+              onRedo={saving ? undefined : photograph}
+              testID="tax-card-photo"
+            />
+          </View>
+        ) : null}
+        <DossierList data>
           {rows.map((r) => (
-            <StepRow key={r.key} label={r.label} testID={`tax-card-row-${r.key}`}>
+            <StepRow key={r.key} label={r.label} onPress={() => openEdit('confirm', draft)} accessibilityLabel={`Correggi ${r.label}`} testID={`tax-card-row-${r.key}`}>
               <RowValue>{r.value}</RowValue>
             </StepRow>
           ))}
@@ -400,6 +417,8 @@ function TaxCardForm({
 
 const s = StyleSheet.create({
   readingTitle: { marginTop: 4 },
+  // Tavola 6: 24 sopra e sotto la foto (il corpo dà 28 e 18 di gap).
+  photo: { marginTop: -4, marginBottom: 6 },
   input: { flex: 1, fontSize: 16, color: CLAY.ink, textAlign: 'right', paddingVertical: 0 },
   wheel: { alignItems: 'center', paddingBottom: 8 },
 });

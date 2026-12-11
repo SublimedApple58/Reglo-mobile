@@ -80,6 +80,62 @@ export function CardThumb() {
   );
 }
 
+/**
+ * Piano 008, tavola 6 — la foto vera del documento, appena inclinata come un
+ * oggetto appoggiato sul tavolo (anteprima: raggio 16, ombra 0 18 30 -16
+ * rgba(0,0,0,.45) + filo 6%, -2°). `onRedo` = la pastiglia «Rifai» in basso a
+ * destra (bianca 92%, 32 di altezza, 600/14) che rifà lo scatto.
+ */
+export function TablePhoto({
+  uri,
+  aspect,
+  width,
+  radius = 16,
+  rotate = -2,
+  onRedo,
+  onPress,
+  small,
+  testID,
+}: {
+  uri: string;
+  /** larghezza / altezza della foto. */
+  aspect: number;
+  width?: number;
+  radius?: number;
+  rotate?: number;
+  onRedo?: () => void;
+  /** Tocco sulla foto (es. rifarla). */
+  onPress?: () => void;
+  /** Ombra più corta (la miniatura del retro, tavola 6: 0 8 16 -10 .4). */
+  small?: boolean;
+  testID?: string;
+}) {
+  const Box = onPress ? Pressable : View;
+  return (
+    <Box
+      onPress={onPress}
+      style={[s.table, small && s.tableSmall, width ? { width } : null, { borderRadius: radius, transform: [{ rotate: `${rotate}deg` }] }]}
+      testID={testID}
+      {...(onPress ? { accessibilityRole: 'button' as const } : null)}
+    >
+      <Image source={{ uri }} style={{ width: '100%', aspectRatio: aspect, borderRadius: radius }} resizeMode="cover" />
+      <View style={[StyleSheet.absoluteFill, s.tableEdge, { borderRadius: radius }]} pointerEvents="none" />
+      {onRedo ? (
+        <Pressable
+          onPress={onRedo}
+          hitSlop={8}
+          style={({ pressed }) => [s.redoChip, CLAY_SHADOW.raiseSm, pressed && s.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Rifai la foto"
+          testID={testID ? `${testID}-redo` : undefined}
+        >
+          <Text style={s.redoChipText}>Rifai</Text>
+        </Pressable>
+      ) : null}
+    </Box>
+  );
+}
+
 /** La freccia «rifai» (firma, foto, facce di un documento rimandato). */
 export function RedoGlyph({ size = 18 }: { size?: number }) {
   return (
@@ -176,7 +232,10 @@ export function RowChevron() {
   );
 }
 
-type Position = { divider?: boolean; first?: boolean; last?: boolean };
+type Position = { divider?: boolean; first?: boolean; last?: boolean; tone?: 'data' };
+
+/** `DossierList data`: i valori diventano neri 17 (tavole 6 e 8). */
+const DataTone = React.createContext(false);
 
 /**
  * Riga «etichetta · contenuto» (m06): 58 di altezza, 12/18 (16 in cima e in
@@ -191,6 +250,7 @@ export function StepRow({
   divider,
   first,
   last,
+  tone,
   testID,
   accessibilityLabel,
 }: {
@@ -201,14 +261,17 @@ export function StepRow({
   testID?: string;
   accessibilityLabel?: string;
 } & Position) {
-  const pad = { paddingTop: first ? 16 : 12, paddingBottom: last && !below ? 16 : 12 };
+  const data = tone === 'data';
+  const pad = data ? s.dataRow : { paddingTop: first ? 16 : 12, paddingBottom: last && !below ? 16 : 12 };
   const line = (
     <>
-      {divider ? <View style={s.divider} /> : null}
-      <Text style={s.label} numberOfLines={1}>
+      {divider ? <View style={[s.divider, data && s.dataDivider]} /> : null}
+      <Text style={[s.label, data && s.dataLabel]} numberOfLines={1}>
         {label}
       </Text>
-      <View style={s.right}>{children}</View>
+      <View style={s.right}>
+        <DataTone.Provider value={data}>{children}</DataTone.Provider>
+      </View>
     </>
   );
   return (
@@ -235,8 +298,9 @@ export function StepRow({
 
 /** Valore grigio a destra (m06). */
 export function RowValue({ children, placeholder }: { children?: string | null; placeholder?: string }) {
+  const data = React.useContext(DataTone);
   return (
-    <Text style={[s.value, !children && s.placeholder]} numberOfLines={1}>
+    <Text style={[s.value, data && s.dataValue, !children && s.placeholder]} numberOfLines={1}>
       {children || placeholder}
     </Text>
   );
@@ -381,6 +445,28 @@ const s = StyleSheet.create({
   slotBox: { aspectRatio: 1.586, borderRadius: 18 },
   slotDoc: { backgroundColor: '#EEEBE5' },
   slotImage: { borderRadius: 18 },
+  table: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000000',
+    // CSS 0 18 30 -16 .45: lo «spread» negativo in RN non c'è, quindi più tenue e più corta.
+    shadowOpacity: 0.26,
+    shadowRadius: 11,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 8,
+  },
+  tableSmall: { shadowOpacity: 0.22, shadowRadius: 6, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  tableEdge: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' },
+  redoChip: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    justifyContent: 'center',
+  },
+  redoChipText: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
   slotEmpty: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   slotPressed: { transform: [{ scale: 0.98 }] },
   slotCap: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginTop: 8, marginLeft: 4 },
@@ -399,5 +485,10 @@ const s = StyleSheet.create({
   right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
   value: { fontSize: 16, color: CLAY.ink3, textAlign: 'right', flexShrink: 1 },
   placeholder: { color: CLAY.ink4 },
+  // Tavole 6 e 8: righe 52, 12/20, filo da 20 a 20, etichetta grigia 16, valore nero 17.
+  dataRow: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 20 },
+  dataDivider: { left: 20, right: 20, height: 1, backgroundColor: 'rgba(17,17,17,0.08)' },
+  dataLabel: { fontSize: 16, fontWeight: '400', color: CLAY.ink3 },
+  dataValue: { fontSize: 17, color: CLAY.ink },
   skLeft: { flex: 1 },
 });

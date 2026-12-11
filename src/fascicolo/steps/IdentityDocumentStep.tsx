@@ -36,7 +36,7 @@ import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
 import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
-import { DocSlot, RowValue, StepRow } from './StepParts';
+import { DocSlot, RowValue, StepRow, TablePhoto } from './StepParts';
 
 /**
  * REG-854 — documento d'identità (anteprima m07): tipo sul segmentato, davanti
@@ -233,6 +233,8 @@ export function IdentityDocumentStep() {
   const busy = readingSide !== null || saving;
   const reading = (s: Side) => readingSide === s && scanner.phase === 'reading';
   const showRows = Boolean(draft.front || draft.number || draft.expiresAt);
+  // Tavola 6 «Documento»: fatte le foto, le foto vere appoggiate sul tavolo al posto delle caselle.
+  const photos = !side && !redo && sidesFor(draft.type).every((sd) => draft[sd]?.uri || draft[sd]?.url);
   const expiresValue = draft.expiresAt ? new Date(`${draft.expiresAt}T12:00:00`) : yearsFromNow(5);
 
   const onDate = (event: DateTimePickerEvent, date?: Date) => {
@@ -258,16 +260,35 @@ export function IdentityDocumentStep() {
       // Chi il documento l'ha già fotografato lo prende dalla libreria (numero e scadenza a mano).
       secondary={side && !busy ? { title: 'Scegli dalla libreria', onPress: () => void pick(side), testID: 'identity-library' } : null}
     >
-      <DossierStep title="Il tuo documento" subtitle="Davanti e dietro, senza riflessi." error={error} testID="identity-step">
+      <DossierStep title="Il tuo documento" subtitle={photos ? null : 'Davanti e dietro, senza riflessi.'} error={error} testID="identity-step">
         <ClaySegmented
           options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
           value={draft.type === 'paper_identity_card' ? 'identity_card' : draft.type}
           onChange={(v) => setType(v as IdentityDocumentType)}
-          height={46}
-          fontSize={14}
+          height={photos ? 40 : 46}
+          fontSize={photos ? 15 : 14}
+          // Tavola 6: 20 sotto il titolo e 4 di margine ai lati (il corpo ne dà 28 e 0).
+          style={photos ? s.typeTight : undefined}
           disabled={busy}
           testID="identity-type"
         />
+        {photos ? (
+          <Animated.View entering={ROWS_IN} style={s.photos}>
+            {sidesFor(draft.type).map((sd) => (
+              <TablePhoto
+                key={sd}
+                uri={(draft[sd]?.uri ?? draft[sd]?.url)!}
+                aspect={draft.type === 'passport' ? 1.42 : 1.586}
+                width={sd === 'front' ? 250 : 92}
+                radius={sd === 'front' ? 12 : 7}
+                rotate={sd === 'front' ? -2 : 3}
+                small={sd === 'back'}
+                onPress={busy ? undefined : () => photograph(sd)}
+                testID={`identity-photo-${sd}`}
+              />
+            ))}
+          </Animated.View>
+        ) : (
         <View style={s.slots}>
           {sidesFor(draft.type).map((sd) => (
             <DocSlot
@@ -284,14 +305,15 @@ export function IdentityDocumentStep() {
           ))}
           {draft.type === 'passport' ? <View style={s.slotSpacer} /> : null}
         </View>
+        )}
         <RedoReason />
         {showRows ? (
           <Animated.View entering={ROWS_IN}>
-            <DossierList>
+            <DossierList data={photos}>
               <StepRow label="Numero" onPress={() => numberRef.current?.focus()} testID="identity-row-number">
                 <TextInput
                   ref={numberRef}
-                  style={[s.input, numberFocused && s.inputFocused]}
+                  style={[s.input, (numberFocused || photos) && s.inputFocused, photos && s.inputData]}
                   value={numberFocused ? draft.number : shownNumber(draft.number)}
                   onChangeText={(v) => change({ number: v.toUpperCase() })}
                   onFocus={() => {
@@ -350,5 +372,9 @@ const s = StyleSheet.create({
   slotSpacer: { flex: 1 },
   input: { flex: 1, fontSize: 16, color: CLAY.ink3, textAlign: 'right', paddingVertical: 0 },
   inputFocused: { color: CLAY.ink },
+  inputData: { fontSize: 17 },
+  typeTight: { marginTop: -8, marginHorizontal: -4 },
+  // Tavola 6: 22 sotto il selettore (il corpo dà 18), fronte e retro in basso allineati.
+  photos: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 4, marginBottom: 6 },
   wheel: { alignItems: 'center', paddingBottom: 8 },
 });

@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from 'react';
-import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon3D } from '../components/clay';
 
@@ -45,9 +46,9 @@ export const WARM_SIZE: Partial<Record<WarmArtName, number>> = {
   biglietto: 120,
   cartellino: 132,
   torta: 132,
-  volante: 136,
+  volante: 112,
   leva: 136,
-  agenda: 120,
+  agenda: 86,
   timbro: 104,
   fotocamera: 120,
   polaroid: 112,
@@ -106,6 +107,48 @@ export function WarmArt({ name, size, glow = true, rotate = 0 }: { name: WarmArt
   );
 }
 
+/**
+ * Piano 008 — l'intestazione del percorso caldo: tre tratti, uno per fase
+ * (Account · Documenti · Firme e certificato), e il nome della fase al centro
+ * fra «indietro» e la X. Le fasi prima sono piene, quella in corso si riempie
+ * con `fill` (0–1 dentro la fase). Valori dell'anteprima: tratti 3 pt, 6 pt
+ * di spazio, grigio 10%, nome 600/16.
+ */
+export const WARM_PHASES = ['Account', 'Documenti', 'Firme e certificato'] as const;
+export type WarmPhase = 0 | 1 | 2;
+
+/** Il nome della fase, al centro della barra (sta sopra, non sposta i bottoni). */
+export function WarmPhaseTitle({ phase }: { phase: WarmPhase }) {
+  return (
+    <View style={st.titleWrap} pointerEvents="none">
+      <Text style={st.title} numberOfLines={1}>
+        {WARM_PHASES[phase]}
+      </Text>
+    </View>
+  );
+}
+
+export function WarmPhaseBar({ phase, fill }: { phase: WarmPhase; fill: SharedValue<number> }) {
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  return (
+    <View style={st.phases}>
+      {WARM_PHASES.map((name, i) => (
+        <View key={name} style={st.seg}>
+          {i < phase ? <View style={st.segFill} /> : i === phase ? <Animated.View style={[st.segFill, fillStyle]} /> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Altezza dei tratti (la linea semplice è 2). */
+export const WARM_BAR_H = 3;
+
 const st = StyleSheet.create({
   glow: { position: 'absolute' },
+  titleWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 72 },
+  title: { fontSize: 16, lineHeight: 20, fontWeight: '600', color: '#111111' },
+  phases: { flexDirection: 'row', gap: 6, marginHorizontal: 20, zIndex: 2 },
+  seg: { flex: 1, height: WARM_BAR_H, borderRadius: 2, backgroundColor: 'rgba(17,17,17,0.1)', overflow: 'hidden' },
+  segFill: { height: WARM_BAR_H, width: '100%', backgroundColor: '#111111', transformOrigin: 'left' },
 });

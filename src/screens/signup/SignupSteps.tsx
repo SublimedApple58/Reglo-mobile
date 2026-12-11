@@ -9,6 +9,7 @@ import { CodeBoxes } from '../../components/CodeBoxes';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
+import { WarmAvailabilityPicker } from '../../components/studentAvailability/WarmAvailabilityPicker';
 import { useSession } from '../../context/SessionContext';
 import { FlowStep, clearFlowDraft, useFlow, useFlowFocus, useFlowWarm } from '../../flow';
 import { Confetti } from '../../components/fascicolo/Celebration';
@@ -20,10 +21,11 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { LicenseCategory, PreLoginAvailability, StudentRegisterInput, Transmission } from '../../types/regloApi';
 import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
-import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange, summaryText } from '../../utils/studentAvailability';
+import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { SchoolMark } from '../../components/SchoolMark';
+import { RowChevron } from '../../fascicolo/steps/StepParts';
 import { initialsOf } from '../../road/format';
-import { preciseList } from '../../utils/studentGrid';
+import { bandSummaryText, preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
 import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, type LicenseDraft, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
@@ -581,11 +583,12 @@ export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
             <Pressable
               key={category}
               onPress={() => update({ licenseCategory: category })}
-              style={({ pressed }) => [s.warmRow, i > 0 && s.warmRowLine, pressed && s.pressedSoft]}
+              style={({ pressed }) => [s.warmRow, pressed && s.pressedSoft]}
               accessibilityRole="radio"
               accessibilityState={{ selected: draft.licenseCategory === category }}
               testID={`license-${category}`}
             >
+              {i > 0 ? <View style={s.warmRowLine} /> : null}
               <Text style={s.warmCode}>{WARM_LICENSE[category]?.code ?? category}</Text>
               <Text style={s.warmRowLabel}>{WARM_LICENSE[category]?.label ?? ''}</Text>
               <Check on={draft.licenseCategory === category} />
@@ -594,7 +597,11 @@ export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
         </View>
       </View>
     );
-    const cars = STUDENT_LICENSE_CATEGORIES.filter((c) => !isMotoLicenseCategory(c));
+    // Ordine della tavola: B, B1, AM (microcar).
+    const carOrder = Object.keys(WARM_LICENSE);
+    const cars = STUDENT_LICENSE_CATEGORIES.filter((c) => !isMotoLicenseCategory(c)).sort(
+      (a, b) => carOrder.indexOf(a) - carOrder.indexOf(b),
+    );
     const motos = STUDENT_LICENSE_CATEGORIES.filter((c) => isMotoLicenseCategory(c));
     return (
       <FlowStep
@@ -737,6 +744,33 @@ export function SignupAvailabilityStep({
   const days = draft.days ?? {};
   const bands = availability?.bands ?? DEFAULT_BANDS;
   const preciseCount = preciseList(days, bands).length;
+  const warm = useFlowWarm();
+
+  if (warm) {
+    // Piano 008, tavola 4: «Sempre», tre fasce coi giorni tondi, un solo «Continua» (vuoto = dopo).
+    const empty = !hasAnyRange(days);
+    return (
+      <FlowStep
+        title="Quando puoi fare guida?"
+        art="agenda"
+        warmTitle="Quando puoi guidare?"
+        warmSubtitle={required ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.' : null}
+        cta="Continua"
+        ctaDisabled={required && empty}
+        onCta={() => (empty ? next({ days: null }) : next())}
+        revealKey={preciseCount || undefined}
+      >
+        <WarmAvailabilityPicker
+          days={days}
+          bands={bands}
+          rules={availability?.rules ?? DEFAULT_RULES}
+          onChange={(nextDays) => update({ days: nextDays })}
+          sheetHref={DAY_HREF}
+          testPrefix={`${testPrefix}-availability`}
+        />
+      </FlowStep>
+    );
+  }
 
   return (
     <FlowStep
@@ -871,7 +905,7 @@ export function SignupConfirmStep() {
         ? [{
             key: 'week',
             label: 'Libera',
-            value: hasDays ? summaryText(days, school?.availability?.bands ?? DEFAULT_BANDS) ?? '' : 'Da scegliere',
+            value: hasDays ? bandSummaryText(days, school?.availability?.bands ?? DEFAULT_BANDS) ?? '' : 'Da scegliere',
             onPress: () => edit('availability'),
           }]
         : []),
@@ -917,7 +951,7 @@ export function SignupConfirmStep() {
               <Text style={s.sumValue} numberOfLines={1}>
                 {r.value}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color={CLAY.ink4} />
+              <RowChevron />
             </Pressable>
           ))}
         </View>
@@ -1030,8 +1064,9 @@ const s = StyleSheet.create({
   warmSection: { fontSize: 20, lineHeight: 24, fontWeight: '600', color: CLAY.ink, paddingHorizontal: 8, marginTop: 20, marginBottom: 10 },
   warmSectionFirst: { marginTop: 0, marginBottom: 12 },
   warmCard: { borderRadius: 26, backgroundColor: '#FFFFFF' },
-  warmRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20 },
-  warmRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.08)' },
+  warmRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 20 },
+  // Separatore rientrato di 20 ai due lati, come nella tavola.
+  warmRowLine: { position: 'absolute', top: 0, left: 20, right: 20, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.1)' },
   warmCode: { width: 46, fontSize: 20, fontWeight: '600', color: CLAY.ink },
   warmRowLabel: { flex: 1, fontSize: 17, color: CLAY.ink },
   warmChoices: { gap: 12, marginHorizontal: -4, marginTop: -2 },
@@ -1042,7 +1077,7 @@ const s = StyleSheet.create({
   warmChoiceSub: { fontSize: 16, lineHeight: 21, color: CLAY.ink3, marginTop: 4 },
   revealWarm: { position: 'absolute', right: 0, top: 0, height: 30, justifyContent: 'center' },
   // Tavola 5: una card sola, testa con iniziali, nome e logo; righe etichetta 96 pt + valore.
-  sumCard: { borderRadius: 26, backgroundColor: '#FFFFFF', marginHorizontal: -4 },
+  sumCard: { borderRadius: 26, backgroundColor: '#FFFFFF', marginHorizontal: -8 },
   sumHead: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18 },
   sumAvatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#EDEDED', alignItems: 'center', justifyContent: 'center', ...CLAY_SHADOW.raiseSm },
   sumInitials: { fontSize: 22, fontWeight: '600', color: CLAY.ink },
@@ -1050,6 +1085,6 @@ const s = StyleSheet.create({
   sumName: { fontSize: 24, lineHeight: 29, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
   sumRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.08)' },
   sumLabel: { width: 96, fontSize: 16, color: CLAY.ink3 },
-  sumValue: { flex: 1, fontSize: 17, color: CLAY.ink, marginRight: 8 },
+  sumValue: { flex: 1, fontSize: 17, color: CLAY.ink, marginRight: 0 },
   weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
 });

@@ -204,3 +204,23 @@ export function enrollmentOpening(input: {
 export type WaitingStage = 'fix' | 'complete' | 'review';
 export const waitingStage = (steps: number, fixes: number): WaitingStage =>
   fixes > 0 ? 'fix' : steps > 0 ? 'complete' : 'review';
+
+/**
+ * Piano 008 — la fase dell'intestazione a tre tratti (Documenti o Firme e
+ * certificato) e quanto è piena per il passo a schermo. Il passo sta a metà
+ * del suo tratto: «tessera» ~10%, «firma» ~90% (valori vicini all'anteprima).
+ */
+const PHASE_DOCS: readonly EnrollStepKey[] = ['tax', 'document', 'permit', 'residence', 'photo', 'signature'];
+const PHASE_SIGN: readonly EnrollStepKey[] = ['medical', 'guardian', 'contract'];
+
+export function enrollmentPhase(steps: readonly EnrollStep[], step: EnrollStep | undefined): { phase: 1 | 2; fill: number } {
+  const key = (step ?? 'tax') as EnrollStepKey;
+  const second = PHASE_SIGN.includes(key);
+  // Permesso e genitore contano solo se sono nel percorso di questo allievo.
+  const list = (second ? PHASE_SIGN : PHASE_DOCS).filter(
+    (k) => (k !== 'permit' && k !== 'guardian') || steps.includes(k),
+  );
+  const at = list.indexOf(key);
+  if (at < 0) return { phase: 1, fill: 0.5 };
+  return { phase: second ? 2 : 1, fill: (at + 0.5) / list.length };
+}

@@ -42,6 +42,7 @@ const HERO_VIDEO: number | null = require('../../../assets/signup/hero.mp4');
 
 /** Quota dell'altezza dello schermo presa dalla fascia. */
 const HERO_RATIO = 0.46;
+const HERO_RATIO_WARM = 0.48;
 const TILE = 124;
 // Sfumatura verso il bianco a più passi (curva morbida, non una rampa lineare che lascia la riga).
 const FADE = ['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0.88)', '#FFFFFF'] as const;
@@ -87,7 +88,7 @@ function useEnter({
   }));
 }
 
-function Hero({ height }: { height: number }) {
+function Hero({ height, warm }: { height: number; warm?: boolean }) {
   const [play, setPlay] = useState(false);
   const shown: SharedValue<number> = useSharedValue(0);
   // Il video parte a schermata arrivata, non durante il push.
@@ -115,6 +116,8 @@ function Hero({ height }: { height: number }) {
           />
         </Animated.View>
       ) : null}
+      {/* Piano 008, tavola 1: col percorso caldo la strada è «un filo più calda» (velo beige in moltiplica). */}
+      {warm ? <View style={s.warmTint} pointerEvents="none" /> : null}
       {/* Nessun bordo: il perimetro del video si scioglie nel bianco della pagina (REG-818). */}
       <LinearGradient colors={FADE_SOFT} locations={FADE_STOPS} style={s.fadeTop} pointerEvents="none" start={{ x: 0, y: 1 }} end={{ x: 0, y: 0 }} />
       <LinearGradient colors={FADE} locations={FADE_STOPS} style={s.fadeLeft} pointerEvents="none" start={{ x: 1, y: 0 }} end={{ x: 0, y: 0 }} />
@@ -180,7 +183,8 @@ export function SignupSchoolStep() {
     belowKey: `${warm ? 'warm-' : ''}${instructor ? 'instructor' : 'school'}`,
   });
 
-  const heroH = Math.round(winH * HERO_RATIO);
+  // Piano 008: la copertina dell'anteprima è un filo più alta (420 su 874).
+  const heroH = Math.round(winH * (warm ? HERO_RATIO_WARM : HERO_RATIO));
 
   const heroIn = useEnter(ENTER.hero);
   const tileIn = useEnter(ENTER.tile);
@@ -195,7 +199,7 @@ export function SignupSchoolStep() {
   return (
     <View style={s.root}>
       <Animated.View style={heroIn}>
-        <Hero height={heroH} />
+        <Hero height={heroH} warm={warm} />
       </Animated.View>
 
       <Animated.View style={[s.tileWrap, tileIn]}>
@@ -261,6 +265,7 @@ const s = StyleSheet.create({
   fadeRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '20%' },
   // Dimensioni esplicite: con il solo absoluteFill l'immagine del bundle restava a grandezza naturale.
   heroMedia: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  warmTint: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFF5E1', mixBlendMode: 'multiply' },
   // Nella zona sfumata in fondo alla fascia: metà sopra, metà sotto.
   tileWrap: { alignItems: 'center', marginTop: -TILE / 2 },
   tile: {

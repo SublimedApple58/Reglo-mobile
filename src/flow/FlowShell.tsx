@@ -46,7 +46,7 @@ import {
   stageExiting,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
-import { WarmArt, useFlowWarm, type WarmArtName } from './warm';
+import { WARM_BAR_H, WarmArt, WarmPhaseBar, WarmPhaseTitle, useFlowWarm, type WarmArtName } from './warm';
 
 /**
  * REG-819 — il guscio del percorso unico. Resta FERMO da un passo all'altro:
@@ -179,11 +179,15 @@ export function FlowShell({
   const { steps, step, index, progress, direction, moment, canGoBack, back, chrome, getChrome, skipMoment, keyboardHolder } = flow;
   const inMoment = moment !== null;
 
+  // Piano 008: col percorso caldo la linea diventa la fase «Account» (il primo
+  // dei tre tratti) e si riempie sui soli passi della registrazione.
+  const warm = useFlowWarm();
+  const line = warm && progress !== null ? (index + 1) / Math.max(steps.length, 1) : progress;
   // Linea di avanzamento: una sola per tutto il percorso, non si azzera mai.
-  const fill = useSharedValue(progress ?? 0);
+  const fill = useSharedValue(line ?? 0);
   useEffect(() => {
-    fill.value = withTiming(progress ?? 0, flowTiming(FLOW.barMs));
-  }, [fill, progress]);
+    fill.value = withTiming(line ?? 0, flowTiming(FLOW.barMs));
+  }, [fill, line]);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
 
   // Nel momento di pausa il guscio resta: «indietro», X e CTA dissolvono soltanto.
@@ -274,7 +278,7 @@ export function FlowShell({
   // niente da mostrare, quindi niente fascia vuota (il contenuto sale e, se
   // scorre, non viene tagliato a metà del bianco).
   const bare = progress === null && !canGoBack && !chrome?.onClose && !onClose;
-  const topH = bare ? 0 : BAR_H;
+  const topH = bare ? 0 : warm && progress !== null ? BAR_H - 2 + WARM_BAR_H : BAR_H;
   // Con «indietro» o la X ma senza linea di avanzamento: appena il contenuto
   // scorre compare una linea sottile al posto di quella di avanzamento, così
   // sparisce lì sotto invece di essere tagliato nel bianco. A riposo non c'è.
@@ -288,7 +292,14 @@ export function FlowShell({
   // Passi tenuti montati: dal primo arrivo in poi.
   const visited = useRef(new Set<FlowStepKey>());
   if (step && keepMounted.includes(step.key)) visited.current.add(step.key);
-  const bleedTop = step && bleed.includes(step.key) ? { top: -(insets.top + topH) } : null;
+  const onBleed = Boolean(step && bleed.includes(step.key));
+  const bleedTop = onBleed ? { top: -(insets.top + topH) } : null;
+  // Piano 008, tavola 1: sulla copertina («È la tua autoscuola?») solo indietro e X, senza fase né tratti.
+  const phaseOn = useSharedValue(onBleed ? 0 : 1);
+  useEffect(() => {
+    phaseOn.value = withTiming(onBleed ? 0 : 1, flowTiming(FLOW.chromeMs));
+  }, [phaseOn, onBleed]);
+  const phaseStyle = useAnimatedStyle(() => ({ opacity: phaseOn.value }));
   const entering = stageEntering(direction);
   const exiting = stageExiting(direction);
   const loading = busy;
@@ -313,6 +324,11 @@ export function FlowShell({
                 testID="flow-back"
               />
             </Animated.View>
+            {warm && progress !== null ? (
+              <Animated.View style={[StyleSheet.absoluteFill, phaseStyle]} pointerEvents="none">
+                <WarmPhaseTitle phase={0} />
+              </Animated.View>
+            ) : null}
             {chrome?.onClose || onClose ? (
               <Animated.View style={chromeStyle} pointerEvents={inMoment ? 'none' : 'auto'}>
                 <ClayIconButton
@@ -325,7 +341,11 @@ export function FlowShell({
             ) : null}
           </View>
         )}
-        {progress !== null ? (
+        {progress !== null && warm ? (
+          <Animated.View style={phaseStyle}>
+            <WarmPhaseBar phase={0} fill={fill} />
+          </Animated.View>
+        ) : progress !== null ? (
           <View style={s.track}>
             <Animated.View style={[s.fill, fillStyle]} />
           </View>

@@ -283,7 +283,7 @@ const s = StyleSheet.create({
   exHead: { position: 'absolute', width: 46, height: 46, borderRadius: 23, left: (EX_W - 46) / 2, top: 30, backgroundColor: '#E8DCCD' },
   exBody: { position: 'absolute', width: 96, height: 96, borderRadius: 48, left: (EX_W - 96) / 2, top: 82, backgroundColor: '#CBB9A3' },
   exShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)' },
-  exLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 10 },
+  exLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 10, textAlign: 'center' },
   exLabelOff: { color: CLAY.ink3 },
   camera: { flex: 1, backgroundColor: '#000000' },
   cameraTop: { position: 'absolute', right: 20 },

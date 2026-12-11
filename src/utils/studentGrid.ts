@@ -187,3 +187,22 @@ export function cellParts(
     }));
   return { full: false, parts };
 }
+
+/**
+ * Piano 008, tavola «Tutto giusto?» — la settimana in una riga, per fascia:
+ * «lun, mer, ven mattina e altri 3» (la prima fascia scelta coi suoi giorni,
+ * poi quanti altri momenti). Tutte le fasce tutti i giorni = «Sempre».
+ */
+export function bandSummaryText(days: StudentRangesByDay, bands: readonly StudentAvailabilityBand[]): string | null {
+  const total = momentsCount(days, bands);
+  if (!total) return null;
+  if (total === WEEK.length * bands.length && !preciseList(days, bands).length) return 'Sempre';
+  for (const band of bands) {
+    const list = WEEK.filter((d) => cellFull(days[d.key], band)).map((d) => d.short);
+    if (!list.length) continue;
+    const head = `${list.join(', ')} ${band.label.toLowerCase()}`;
+    const rest = total - list.length;
+    return rest ? `${head} e ${rest === 1 ? 'un altro' : `altri ${rest}`}` : head;
+  }
+  return `${total} ${total === 1 ? 'orario preciso' : 'orari precisi'}`;
+}

@@ -15,6 +15,11 @@ export type DossierFlowValue = {
   progress: number;
   /** Da dove parte la linea quando il passo entra (il valore del passo prima). */
   fromProgress: number;
+  /**
+   * Piano 008: l'intestazione a tre tratti (fase e riempimento del suo tratto).
+   * `fromFill` è da dove parte (il passo prima, 0 se la fase è appena iniziata).
+   */
+  phase?: { phase: 1 | 2; fill: number; fromFill: number };
   /** +1 si arriva andando avanti, −1 tornando indietro. */
   enterDirection: 1 | -1;
   /** 0 → 1 mentre il passo esce verso il prossimo: il guscio resta, il contenuto va via. */
