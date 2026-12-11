@@ -1,8 +1,8 @@
 export type InstrAvailabilityMode = 'default' | 'publication';
 
-// Published by SettingsScreen for instructor/owner so the dedicated formSheet
-// sub-pages in the "Altro" stack (more/availability-mode, more/agenda-settings)
-// can bind to the live state + handlers.
+// Pubblicato da «Tu» (MoreScreen → useStaffSettings, piano 008) per istruttore e
+// titolare: i fogli more/availability-mode e more/agenda-settings si legano a
+// stato e azioni vivi.
 export type InstructorSettingsStoreData = {
   // Disponibilità mode (instructor)
   availabilityMode: InstrAvailabilityMode;

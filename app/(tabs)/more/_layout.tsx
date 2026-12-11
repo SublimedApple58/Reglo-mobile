@@ -15,7 +15,6 @@ export default function MoreLayout() {
     // REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu».
     <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
       <Stack.Screen name="index" />
-      <Stack.Screen name="settings" />
       <Stack.Screen name="appearance" />
       <Stack.Screen name="instructor-hours" />
       <Stack.Screen name="locations" />
