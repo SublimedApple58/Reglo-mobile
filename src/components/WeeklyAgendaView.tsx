@@ -22,6 +22,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { asMotoLessonType, MOTO_LESSON_TYPE_ICON } from '../utils/motoLessonType';
 import * as Haptics from '../utils/haptics';
 import { isExamPlaceholder, BLOCK_PRESENTATION, blockKindOf } from '../utils/weeklyAgenda';
+import { BlockTitle } from './agenda/BlockTitle';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../types/regloApi';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { agendaVehicleLabel, showVehicleOnBlocks } from '../utils/agendaVehicle';
@@ -984,6 +985,10 @@ const WeekPage = React.memo(function WeekPage({
             const blockInitials = showInstructor ? instructorInitials(instructorDirectory[block.instructorId]?.name) : '';
             const baseLabel = blockLabel(block.reason, p.short);
             const label = blockInitials ? (box.narrow ? blockInitials : `${baseLabel} · ${blockInitials}`) : baseLabel;
+            // Un titolo scritto a mano (non «Bloccato» né un codice di sistema)
+            // va a capo tra parole e prende il posto dell'orario, che si legge
+            // già dalla griglia. Colonne strette: restano le iniziali.
+            const titled = bKind === 'generic' && baseLabel !== p.short && !box.narrow && height - 3 >= 20;
             // La lezione teorica è un evento (non un'assenza): rettangolo PIENO
             // indaco, niente bordo tratteggiato — come le guide/esami in griglia.
             const isTheory = bKind === 'theory';
@@ -997,13 +1002,21 @@ const WeekPage = React.memo(function WeekPage({
                   isTheory && styles.blockSolid,
                   box.narrow && styles.blockNarrow,
                   box.tiny && styles.innerTiny,
+                  titled && styles.blockTitled,
                   { top, height, left: box.left, width: box.width, backgroundColor: tint.bg, borderColor: isTheory ? tint.bg : tint.border },
                 ]}
               >
                 {/* Teorica: niente icona (in colonna stretta si sovrappone al titolo) */}
                 {/* Spazio utile = altezza − bordo (2×1.5). Sotto 13pt niente scritta
                     (resta il tratteggio), sotto 20pt carattere più piccolo. */}
-                {height - 3 >= 13 ? (
+                {titled ? (
+                  <BlockTitle
+                    title={label}
+                    style={StyleSheet.flatten([styles.blockName, { color: tint.text }])}
+                    width={box.width - 8 - 3}
+                    height={height - 3 - 4}
+                  />
+                ) : height - 3 >= 13 ? (
                   <Text
                     style={[styles.blockName, height - 3 < 20 && styles.blockNameSm, { color: tint.text }]}
                     numberOfLines={1}
@@ -1012,7 +1025,7 @@ const WeekPage = React.memo(function WeekPage({
                     {label}
                   </Text>
                 ) : null}
-                {height >= 36 && !box.narrow && (
+                {height >= 36 && !box.narrow && !titled && (
                   <Text style={[styles.blockTime, { color: tint.text }]} numberOfLines={1}>
                     {pad(bStart.getHours())}:{pad(bStart.getMinutes())}–{pad(bEnd.getHours())}:{pad(bEnd.getMinutes())}
                   </Text>
@@ -1363,6 +1376,8 @@ const styles = StyleSheet.create({
   blockSolid: { borderStyle: 'solid', borderWidth: 0, ...CLAY_SHADOW.raiseSm },
   blockName: { fontSize: 10, fontWeight: '600', lineHeight: 13 },
   blockNameSm: { fontSize: 8.5, lineHeight: 11 },
+  // Blocco con titolo: margini interni stretti, il titolo va a capo tra parole.
+  blockTitled: { paddingHorizontal: 4 },
   // Corsie affiancate (09/11/2026): meno margine interno, iniziali leggibili.
   innerNarrow: { paddingLeft: 3, paddingRight: 2 },
   blockNarrow: { paddingHorizontal: 2, alignItems: 'center' },
