@@ -223,9 +223,9 @@ export function GuardianStep() {
       }}
     >
       <DossierStep
-        hero={<Icon3D source={VITA_ART.busta} size={64} />}
-        title="Serve un genitore"
-        subtitle="Mandagli un link: firma dal telefono, senza scaricare niente."
+        art="telefono"
+        title={'Serve anche la firma\ndi un genitore'}
+        subtitle="Gli mandi un link: firma dal telefono, in un minuto."
         error={error}
         revealKey={focus ? 'name' : null}
         revealTo="title"

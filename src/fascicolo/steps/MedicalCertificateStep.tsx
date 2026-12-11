@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { ClaySegmented, Icon3D } from '../../components/clay';
+import { ClaySegmented } from '../../components/clay';
 import { DossierList } from '../../components/fascicolo/DossierParts';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
@@ -14,7 +14,6 @@ import { isDocumentScannerAvailable, scanDocumentPages } from '../../../modules/
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { CLAY, CLAY_SHADOW } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
 import type { MedicalDoctorType } from '../../types/regloApi';
 import {
   medicalChanged,
@@ -30,7 +29,7 @@ import {
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
-import { CaptureFrame, RowValue, StepField, StepRow } from './StepParts';
+import { DashedFrame, RowValue, StepField, StepRow } from './StepParts';
 
 /**
  * REG-857 — certificato medico (anteprima m10), si può rimandare. Niente AI:
@@ -200,17 +199,17 @@ export function MedicalCertificateStep() {
         progress={PROGRESS}
         onBack={exit.leave}
         onClose={exit.close}
-        cta={{ title: 'Fotografa la ricevuta', onPress: photograph, testID: 'medical-cta' }}
+        cta={{ title: 'Fotografa il certificato', onPress: photograph, testID: 'medical-cta' }}
         secondary={{ title: 'Più tardi', onPress: exit.later, testID: 'medical-later' }}
       >
         <DossierStep
-          hero={<Icon3D source={VITA_ART.certificato} size={64} />}
+          art="certificato"
           title="Il certificato medico"
-          subtitle="Fotografa la ricevuta che ti dà il medico. Se non ce l'hai ancora, ti ricordiamo noi."
+          subtitle="Te lo dà il medico dopo la visita."
           error={error}
           testID="medical-step"
         >
-          <CaptureFrame style={s.frame} />
+          <DashedFrame variant="sheet" />
         </DossierStep>
       </DossierStepShell>
     );
@@ -316,7 +315,6 @@ export function MedicalCertificateStep() {
 
 const THUMB_W = 96;
 const s = StyleSheet.create({
-  frame: { aspectRatio: 0.86, width: '62%', alignSelf: 'center' },
   protocolRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
   thumb: { width: THUMB_W, height: THUMB_W / 0.86, borderRadius: 16, backgroundColor: '#EEEBE5' },
   thumbImage: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },

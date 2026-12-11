@@ -35,21 +35,34 @@ const RATIO = 33 / 40;
 const FRAME_W = 168;
 const FRAME_H = Math.round(FRAME_W / RATIO);
 
-const RULES = ['Sfondo chiaro, senza ombre', 'Viso scoperto, sguardo dritto', 'Niente occhiali da sole né cappello'];
+/**
+ * Piano 008, tavola 7: al posto della sagoma e delle tre regole, tre esempi
+ * grandi affiancati. Il viso è quello disegnato (mai la foto di una persona
+ * vera presa altrove): giusto, in ombra, storto.
+ */
+const EXAMPLES = [
+  { key: 'ok', label: 'Così', good: true },
+  { key: 'shadow', label: 'Senza ombre', good: false },
+  { key: 'tilt', label: 'Dritta', good: false },
+] as const;
+const EX_W = 104;
+const EX_H = 130;
 
 const FADE = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
 
 const errorText = (e: unknown) =>
   e instanceof Error && e.message ? e.message : 'Non siamo riusciti a caricare la foto. Riprova.';
 
-/** Il viso disegnato finché la foto non c'è (lo stesso di m09, nel formato della fototessera). */
-function FaceDrawing() {
+function ExampleFace({ kind }: { kind: (typeof EXAMPLES)[number]['key'] }) {
   return (
-    <>
-      <LinearGradient colors={['#F4EFE8', '#ECE4D9']} style={StyleSheet.absoluteFill} />
-      <View style={s.faceBody} />
-      <View style={s.faceHead} />
-    </>
+    <View style={s.exClip}>
+      <View style={[StyleSheet.absoluteFill, kind === 'tilt' && s.exTilt]}>
+        <LinearGradient colors={['#F4EFE8', '#ECE4D9']} style={StyleSheet.absoluteFill} />
+        <View style={s.exBody} />
+        <View style={s.exHead} />
+      </View>
+      {kind === 'shadow' ? <View style={s.exShade} /> : null}
+    </View>
   );
 }
 
@@ -135,21 +148,24 @@ export function PhotoStep() {
       >
         {phase === 'intro' ? (
           <DossierStep
+            art="polaroid"
             title="La tua foto"
-            subtitle="Una sola: va sulla patente e sul tuo profilo."
+            subtitle="Come sulla patente: viso dritto, sfondo chiaro."
             testID="photo-step"
           >
-            <View style={[s.frame, CLAY_SHADOW.raise]}>
-              <View style={s.clip}>
-                {current ? <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <FaceDrawing />}
+            {current ? (
+              <View style={[s.frame, CLAY_SHADOW.raise]}>
+                <View style={s.clip}>
+                  <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                </View>
               </View>
-            </View>
+            ) : null}
             <RedoReason style={s.reason} />
-            <View style={s.rules}>
-              {RULES.map((rule) => (
-                <View key={rule} style={s.rule}>
-                  <View style={s.dot} />
-                  <Text style={s.ruleTx}>{rule}</Text>
+            <View style={s.examples}>
+              {EXAMPLES.map((e) => (
+                <View key={e.key} style={s.example}>
+                  <ExampleFace kind={e.key} />
+                  <Text style={[s.exLabel, !e.good && s.exLabelOff]}>{`${e.good ? '✓' : '✕'} ${e.label}`}</Text>
                 </View>
               ))}
             </View>
@@ -252,13 +268,23 @@ const s = StyleSheet.create({
   frame: { width: FRAME_W, height: FRAME_H, borderRadius: 26, backgroundColor: '#ECE4D9', alignSelf: 'center', marginTop: 2 },
   frameBig: { width: 220, height: Math.round(220 / RATIO), borderRadius: 30 },
   clip: { ...StyleSheet.absoluteFillObject, borderRadius: 26, overflow: 'hidden' },
-  faceHead: { position: 'absolute', width: 70, height: 70, borderRadius: 35, left: (FRAME_W - 70) / 2, top: 46, backgroundColor: '#E8DCCD' },
-  faceBody: { position: 'absolute', width: 150, height: 150, borderRadius: 75, left: (FRAME_W - 150) / 2, top: 124, backgroundColor: '#CBB9A3' },
   reason: { textAlign: 'center', marginTop: 0 },
-  rules: { gap: 12, marginTop: 6 },
-  rule: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 24 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: CLAY.ink },
-  ruleTx: { flex: 1, fontSize: 17, lineHeight: 23, color: CLAY.ink2, letterSpacing: -0.3 },
+  examples: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  example: { width: EX_W, alignItems: 'center' },
+  exClip: {
+    width: EX_W,
+    height: EX_H,
+    borderRadius: 18,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.06)',
+  },
+  exTilt: { transform: [{ rotate: '-14deg' }, { scale: 1.15 }] },
+  exHead: { position: 'absolute', width: 46, height: 46, borderRadius: 23, left: (EX_W - 46) / 2, top: 30, backgroundColor: '#E8DCCD' },
+  exBody: { position: 'absolute', width: 96, height: 96, borderRadius: 48, left: (EX_W - 96) / 2, top: 82, backgroundColor: '#CBB9A3' },
+  exShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)' },
+  exLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 10 },
+  exLabelOff: { color: CLAY.ink3 },
   camera: { flex: 1, backgroundColor: '#000000' },
   cameraTop: { position: 'absolute', right: 20 },
   cameraBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 22 },

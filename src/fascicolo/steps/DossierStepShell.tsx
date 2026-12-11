@@ -29,6 +29,7 @@ import {
 } from "../../flow/motion";
 import { CLAY } from "../../theme/clay";
 import { useDossierFlow } from "../dossierFlow";
+import { WarmArt, type WarmArtName } from "../../flow/warm";
 
 /**
  * I passi del fascicolo (REG-853…860), riprodotti 1:1 dalle anteprime REG-844
@@ -247,6 +248,7 @@ const ERROR_OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 
 /** Il contenuto di un passo: icona 3D (64), titolo 30, sottotitolo 16, corpo. */
 export function DossierStep({
+  art,
   hero,
   title,
   titleStyle,
@@ -266,6 +268,12 @@ export function DossierStep({
    * torna vuoto lo scroll torna in cima.
    */
   revealTo?: "end" | "title";
+  /**
+   * Piano 008, tavole 6–8: l'oggetto 3D grande con l'alone ambra, a sinistra,
+   * e il titolo a 32 pt. Il fascicolo esiste solo col modulo Gestionale,
+   * quindi qui il percorso «caldo» vale sempre.
+   */
+  art?: WarmArtName;
   hero?: React.ReactNode;
   title: string;
   /** m05: il titolo sta sotto la miniatura, a 22 pt. */
@@ -300,26 +308,30 @@ export function DossierStep({
     <ScrollView
       ref={ref}
       style={s.flex}
-      contentContainerStyle={s.content}
+      contentContainerStyle={[s.content, art && s.contentWarm]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       testID={testID}
     >
-      {hero ? (
+      {art ? (
+        <Animated.View entering={heroEntering} style={s.heroWarm}>
+          <WarmArt name={art} />
+        </Animated.View>
+      ) : hero ? (
         <Animated.View entering={heroEntering} style={s.hero}>
           {hero}
         </Animated.View>
       ) : null}
       <Text
-        style={[s.title, titleStyle]}
+        style={[s.title, art && s.titleWarm, titleStyle]}
         onLayout={(e) => {
           titleY.current = e.nativeEvent.layout.y;
         }}
       >
         {title}
       </Text>
-      {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
-      {children ? <View style={s.body}>{children}</View> : null}
+      {subtitle ? <Text style={[s.subtitle, art && s.subtitleWarm]}>{subtitle}</Text> : null}
+      {children ? <View style={[s.body, art && s.bodyWarm]}>{children}</View> : null}
       {error ? (
         <Animated.Text
           entering={ERROR_IN}
@@ -366,6 +378,12 @@ const s = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
   hero: { marginBottom: 18, alignSelf: "flex-start" },
+  // Piano 008: stessi valori del percorso caldo (`FlowShell`).
+  contentWarm: { paddingTop: 18 },
+  heroWarm: { marginBottom: 20, alignSelf: "flex-start" },
+  titleWarm: { fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
+  subtitleWarm: { fontSize: 17, lineHeight: 24 },
+  bodyWarm: { marginTop: 24 },
   // La frase della segreteria: nera e un filo più grande del testo di servizio, così si nota senza riquadri.
   reason: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: CLAY.ink, letterSpacing: -0.2, marginTop: -4, marginHorizontal: 4 },
   title: {

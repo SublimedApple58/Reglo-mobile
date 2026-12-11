@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { ClaySegmented, Icon3D } from '../../components/clay';
+import { ClaySegmented } from '../../components/clay';
 import { DossierList } from '../../components/fascicolo/DossierParts';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
@@ -15,7 +15,6 @@ import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { birthPlacePickerStore } from '../../stores/birthPlacePickerStore';
 import { CLAY } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
 import type { DocumentReading } from '../../types/regloApi';
 import {
   EMPTY_TAX_CARD,
@@ -30,7 +29,7 @@ import {
 } from '../taxCard';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason, type StepCta } from './DossierStepShell';
-import { CaptureFrame, CardThumb, RowChevron, RowValue, SkeletonRows, StepRow } from './StepParts';
+import { CardThumb, DashedFrame, RowChevron, RowValue, SkeletonRows, StepRow } from './StepParts';
 
 /**
  * REG-853 — tessera sanitaria e codice fiscale (anteprime m04–m06):
@@ -199,12 +198,11 @@ export function TaxCardStep() {
     secondary = { title: 'Scrivi i dati a mano', onPress: () => openEdit('intro', base), testID: 'tax-card-manual' };
     content = (
       <DossierStep
-        hero={<Icon3D source={VITA_ART.tessera} size={64} />}
-        title="Fotografa la tessera sanitaria"
-        subtitle="Leggiamo noi codice fiscale, data e luogo di nascita."
+        art="fotocamera"
+        title="Ora la tessera sanitaria"
         testID="tax-card-intro"
       >
-        <CaptureFrame />
+        <DashedFrame variant="card" label="Il fronte, qui dentro" />
         <RedoReason />
       </DossierStep>
     );
@@ -218,10 +216,10 @@ export function TaxCardStep() {
   } else if (phase === 'confirm') {
     const rows = taxCardRows(draft);
     const complete = draftComplete(draft);
-    cta = { title: complete ? 'Sono giusti' : 'Completa', onPress: save, loading: saving, testID: 'tax-card-confirm' };
+    cta = { title: complete ? 'Sì, è giusto' : 'Completa', onPress: save, loading: saving, testID: 'tax-card-confirm' };
     secondary = { title: 'Correggi', onPress: () => openEdit('confirm', draft), testID: 'tax-card-correct' };
     content = (
-      <DossierStep title="Sono giusti?" subtitle="Li abbiamo letti dalla tessera." error={error} testID="tax-card-rows">
+      <DossierStep title={draftComplete(draft) ? 'Letta! È tutto giusto?' : 'Sono giusti?'} subtitle={draftComplete(draft) ? null : 'Li abbiamo letti dalla tessera.'} error={error} testID="tax-card-rows">
         <DossierList>
           {rows.map((r) => (
             <StepRow key={r.key} label={r.label} testID={`tax-card-row-${r.key}`}>

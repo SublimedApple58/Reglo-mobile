@@ -24,6 +24,40 @@ export function CaptureFrame({ style }: { style?: object } = {}) {
   );
 }
 
+/**
+ * Piano 008, tavole 6 e 8 — il riquadro tratteggiato dove va il documento:
+ * `card` = la tessera (214 pt, righe e chip disegnati, la frase al centro),
+ * `sheet` = il certificato (300 pt, un foglio a righe col timbro).
+ */
+export function DashedFrame({ variant, label }: { variant: 'card' | 'sheet'; label?: string }) {
+  if (variant === 'card') {
+    return (
+      <View style={[s.dashed, s.dashedCard]} accessibilityElementsHidden>
+        <View style={[s.bar, { left: 22, top: 22, width: 120, opacity: 1 }]} />
+        <View style={[s.bar, s.barSoft, { left: 22, top: 44, width: 80 }]} />
+        <View style={[s.bar, { left: 22, top: 146, width: 200 }]} />
+        <View style={[s.bar, s.barSoft, { left: 22, top: 168, width: 150 }]} />
+        <View style={s.chip} />
+        {label ? (
+          <View style={s.dashedLabelWrap}>
+            <Text style={s.dashedLabel}>{label}</Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+  const widths = [260, 220, 250, 170, 230, 130];
+  return (
+    <View style={[s.dashed, s.dashedSheet]} accessibilityElementsHidden>
+      <View style={[s.bar, s.barStrong, { left: 24, top: 26, width: 110 }]} />
+      {widths.map((w, i) => (
+        <View key={i} style={[s.line, { top: 70 + i * 24, width: w }]} />
+      ))}
+      <View style={s.stamp} />
+    </View>
+  );
+}
+
 /** Il documento disegnato (foto e tre righe): miniatura di m05 e faccia fotografata di m07. */
 function DocDrawing({ radius }: { radius: number }) {
   return (
@@ -311,6 +345,17 @@ export function SuggestionRow({
 
 const CORNER = 34;
 const s = StyleSheet.create({
+  dashed: { borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(17,17,17,0.22)', backgroundColor: '#FAFAFA', marginTop: 2 },
+  dashedCard: { height: 214 },
+  dashedSheet: { height: 300 },
+  bar: { position: 'absolute', height: 12, borderRadius: 6, backgroundColor: 'rgba(17,17,17,0.08)' },
+  barSoft: { backgroundColor: 'rgba(17,17,17,0.06)' },
+  barStrong: { backgroundColor: 'rgba(17,17,17,0.10)' },
+  line: { position: 'absolute', left: 24, height: 9, borderRadius: 5, backgroundColor: 'rgba(17,17,17,0.06)', maxWidth: '86%' },
+  chip: { position: 'absolute', right: 22, top: 22, width: 44, height: 34, borderRadius: 7, backgroundColor: 'rgba(17,17,17,0.08)' },
+  stamp: { position: 'absolute', right: 24, bottom: 24, width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'rgba(17,17,17,0.10)' },
+  dashedLabelWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  dashedLabel: { fontSize: 17, fontWeight: '500', color: CLAY.ink3 },
   field: { gap: 8 },
   fieldLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginLeft: 4 },
   fieldBox: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },

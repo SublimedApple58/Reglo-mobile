@@ -178,7 +178,7 @@ export function ContractStep() {
       onClose={exit.close}
       cta={{ title: 'Firma', onPress: sign, loading: busy, disabled: !accepted, testID: 'contract-cta' }}
     >
-      <DossierStep title="Contratto e privacy" subtitle={contractSubtitle(data.minor)} error={error} testID="contract-step">
+      <DossierStep art="contratto" title="Ultima firma, promesso" subtitle={contractSubtitle(data.minor)} error={error} testID="contract-step">
         {card}
         <Pressable
           onPress={() => {

@@ -49,7 +49,7 @@ export function SignatureStep() {
           : { title: signature ? 'Rifai la firma' : 'Firma', onPress: openPad, testID: 'signature-cta' }
       }
     >
-      <DossierStep title="La tua firma" subtitle="Col dito, come la faresti sulla carta. Va sulla patente." testID="signature-step">
+      <DossierStep art="penna" title="La tua firma" subtitle="Finirà sulla tua patente." testID="signature-step">
         <Pressable
           onPress={openPad}
           style={[s.pad, CLAY_SHADOW.raise]}
