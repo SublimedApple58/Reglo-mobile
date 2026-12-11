@@ -5,7 +5,6 @@ import {
   Linking,
   Platform,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -13,19 +12,17 @@ import {
 import Animated from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonBlock } from '../components/Skeleton';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { ClayList, ClayListRow, ClaySection, Icon3D } from '../components/clay';
-import { ClayPageHeader } from '../components/ClayPageHeader';
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { AppVersionFooter, CLAY_DANGER, ClayTextRow, ProfileSummaryCard } from '../components/ClayAccountParts';
+import { AppVersionFooter, CLAY_DANGER, ClayTextRow } from '../components/ClayAccountParts';
+import { ProfileDossier, ProfileHero } from '../components/StudentProfileParts';
 import { CLAY } from '../theme/clay';
 import { softStagger } from '../utils/motion';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { AutoscuolaStudent } from '../types/regloApi';
-import { settingsStore } from '../stores/settingsStore';
 import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailability';
 import { DEFAULT_BANDS, payloadRanges, summaryText } from '../utils/studentAvailability';
 import { instructorSettingsStore } from '../stores/instructorSettingsStore';
@@ -60,14 +57,10 @@ const findLinkedStudent = (
 
 export const SettingsScreen = () => {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { user, companies, activeCompanyId, refreshMe, signOut, autoscuolaRole } = useSession();
   // REG-802: disponibilità a fasce (riga «Disponibilità» e la sua pagina, già piena all'apertura).
   const availabilityQ = useMyStudentAvailability();
 
-  const [name, setName] = useState(user?.name ?? '');
-  const [phone, setPhone] = useState(user?.phone ?? '');
-  const [saving, setSaving] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -92,11 +85,6 @@ export const SettingsScreen = () => {
     () => companies.find((item) => item.id === activeCompanyId) ?? null,
     [companies, activeCompanyId],
   );
-
-  useEffect(() => {
-    setName(user?.name ?? '');
-    setPhone(user?.phone ?? '');
-  }, [user]);
 
   // Check notification permission status
   const checkNotificationPermission = useCallback(async () => {
@@ -202,27 +190,6 @@ export const SettingsScreen = () => {
     loadSettings();
   }, [loadSettings]);
 
-  const handleSaveProfile = async () => {
-    const trimmed = name.trim();
-    if (trimmed.length < 3) {
-      setError('Nome troppo corto');
-      return;
-    }
-
-    setSaving(true);
-    setError(null);
-    setToast(null);
-    try {
-      await regloApi.updateProfile({ name: trimmed, phone: phone.trim() });
-      await refreshMe();
-      setToast({ text: 'Profilo aggiornato', tone: 'success' });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Errore aggiornando profilo');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleSignOut = async () => {
     await signOut();
   };
@@ -311,17 +278,6 @@ export const SettingsScreen = () => {
     }
   }, [loadSettings, refreshMe]);
 
-  /* \u2500\u2500\u2500 Student-specific render \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
-  // Publish edit state + handlers to the store so dedicated sub-pages
-  // (profile-edit, availability, payment) can bind to them. Published for
-  // every role: instructors/owners reach profile-edit from the "Altro" stack
-  // (more/profile-edit); availability/payment remain student-only routes.
-  useEffect(() => {
-    settingsStore.set({
-      name, phone, saving, setName, setPhone, onSaveProfile: handleSaveProfile,
-    });
-  });
-
   // Publish instructor/owner settings so the "Altro" formSheet sub-pages
   // (availability-mode, agenda-settings) can bind to live state.
   useEffect(() => {
@@ -350,26 +306,44 @@ export const SettingsScreen = () => {
   const { phase: studentPhase } = useStudentPhase();
   const showLessonsRow = studentPhase !== 'PRATICA';
 
+  const openProfileEdit = useCallback(() => router.push('/(tabs)/settings/profile-edit'), [router]);
+
+  // REG-966: pagina profilo. Testata «chi sei» (volto grande, nome,
+  // autoscuola), poi il fascicolo secondo lo stato (l'unica card), poi righe
+  // calme: i tuoi dati, le preferenze, l'account.
   const renderStudentContent = () => (
     <>
       <Animated.View entering={softStagger(0)}>
-        <ClayPageHeader title="Profilo" />
+        <ProfileHero user={user} school={activeCompany?.name ?? null} onPress={openProfileEdit} />
       </Animated.View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {/* Profile card -> opens profile-edit page. Name/email/company come from
-          the session, so they render instantly with no skeleton. */}
-      <Animated.View entering={softStagger(1)} style={styles.profile}>
-        <ProfileSummaryCard
-          user={user}
-          detail={[user?.email, activeCompany?.name ?? 'Autoscuola'].filter(Boolean).join(' · ')}
-          onPress={() => router.push('/(tabs)/settings/profile-edit')}
-          testID="profile-card"
-        />
+      <Animated.View entering={softStagger(1)} style={styles.dossier}>
+        <ProfileDossier />
       </Animated.View>
 
       <Animated.View entering={softStagger(2)}>
+        <ClaySection title="I tuoi dati">
+          <ClayList>
+            <ClayListRow
+              title="Cellulare"
+              subtitle={user?.phone?.trim() || 'Da aggiungere'}
+              onPress={openProfileEdit}
+              testID="profile-phone"
+            />
+            {user?.email ? <ClayListRow title="Email" subtitle={user.email} testID="profile-email" /> : null}
+            <ClayListRow
+              title="Firma"
+              subtitle={user?.signatureUrl ? 'Salvata' : 'Da aggiungere'}
+              onPress={() => router.push('/(tabs)/settings/signature')}
+              testID="profile-signature"
+            />
+          </ClayList>
+        </ClaySection>
+      </Animated.View>
+
+      <Animated.View entering={softStagger(3)}>
         <ClaySection title="Preferenze">
           <ClayList>
             {showLessonsRow ? (
@@ -404,7 +378,7 @@ export const SettingsScreen = () => {
         </ClaySection>
       </Animated.View>
 
-      <Animated.View entering={softStagger(3)}>
+      <Animated.View entering={softStagger(4)}>
         <ClaySection title="Account">
           <ClayList>
             <ClayTextRow title="Esci" onPress={handleSignOut} />
@@ -500,14 +474,10 @@ export const SettingsScreen = () => {
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
 
       {isStudent(autoscuolaRole) ? (
-        // App allievo: la barra a titolo grande arriva in un secondo giro.
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingTop: insets.top }]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={refreshControl}
-        >
+        // REG-966: barra nativa a titolo grande che si richiude scorrendo.
+        <ClayLargeTitleScroll title="Profilo" contentContainerStyle={styles.content} refreshControl={refreshControl}>
           {renderStudentContent()}
-        </ScrollView>
+        </ClayLargeTitleScroll>
       ) : (
         <ClayLargeTitleScroll
           title="Impostazioni"
@@ -525,6 +495,6 @@ export const SettingsScreen = () => {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140 },
-  profile: { marginTop: 20 },
+  dossier: { marginTop: 28 },
   error: { fontSize: 14, lineHeight: 20, color: CLAY_DANGER, marginTop: 14, paddingHorizontal: 4 },
 });

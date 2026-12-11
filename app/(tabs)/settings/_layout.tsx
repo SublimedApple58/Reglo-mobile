@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
-import { FORM_SHEET, TALL_SHEET, HUG_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
+import { FORM_SHEET, HUG_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
 
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
@@ -12,7 +12,8 @@ export default function SettingsLayout() {
   return (
     <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
       <Stack.Screen name="index" />
-      <Stack.Screen name="profile-edit" options={TALL_SHEET} />
+      {/* REG-966: il form sheet unico, come more/profile-edit. */}
+      <Stack.Screen name="profile-edit" options={FORM_SHEET} />
       {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
       <Stack.Screen name="signature" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       {/* REG-451: associazione all'istruttore (QR / codice a mano), a tutto schermo come il prototipo */}
