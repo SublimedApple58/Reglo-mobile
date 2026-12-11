@@ -6,3 +6,5 @@ export { FlowProvider, useFlow } from './FlowContext';
 export type { FlowChrome, FlowMoment } from './FlowContext';
 export { FlowShell, FlowStep, useFlowChrome, useFlowFocus } from './FlowShell';
 export { FLOW, FLOW_EASE } from './motion';
+export { FlowWarm, WARM_ART, WarmArt, WarmGlow, useFlowWarm } from './warm';
+export type { WarmArtName } from './warm';

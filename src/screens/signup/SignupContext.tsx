@@ -23,6 +23,8 @@ export type SignupDraft = {
   birthDate: string | null;
   licenseCategory: LicenseCategory | null;
   transmission: Transmission | null;
+  /** Piano 008: «Non lo so ancora» sul cambio (solo percorso caldo); al server non va il cambio. */
+  transmissionUnsure?: boolean;
   /** null = non scelte, o rimandate con «Configura in seguito». */
   days: StudentRangesByDay | null;
 };

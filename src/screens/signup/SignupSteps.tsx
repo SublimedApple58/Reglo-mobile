@@ -10,7 +10,9 @@ import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
-import { FlowStep, clearFlowDraft, useFlowFocus } from '../../flow';
+import { FlowStep, clearFlowDraft, useFlow, useFlowFocus, useFlowWarm } from '../../flow';
+import { Confetti } from '../../components/fascicolo/Celebration';
+import { WarmField } from './WarmField';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
@@ -22,7 +24,7 @@ import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAv
 import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
 import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
-import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
+import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, type LicenseDraft, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
 
 const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 const CAR_ART = car34Art('rosso');
@@ -140,18 +142,55 @@ export function SignupNameStep({
   useFlowFocus(focus ? firstRef : none);
   const ok = draft.firstName.trim().length > 0 && draft.lastName.trim().length > 1;
   const go = () => ok && next();
+  const warm = useFlowWarm();
 
   return (
     <FlowStep
       hero={<Icon3D source={VITA_ART.tessera} size={64} />}
       title={title}
       subtitle={subtitle}
+      art="cartellino"
+      warmTitle={'Piacere!\nCome ti chiami?'}
+      warmSubtitle={null}
       ctaDisabled={!ok}
       onCta={go}
       below={below}
       belowKey={below ? 'below' : ''}
     >
-      {/* Affiancati: con l'icona sopra e la tastiera aperta, in colonna il cognome finiva sotto la CTA. */}
+      {warm ? (
+        <View>
+          <WarmField
+            first
+            ref={firstRef}
+            placeholder="Nome"
+            value={draft.firstName}
+            onChangeText={(firstName) => update({ firstName })}
+            autoCapitalize="words"
+            autoCorrect={false}
+            textContentType="givenName"
+            autoComplete="given-name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => lastRef.current?.focus()}
+            testID={`${testPrefix}-first-name`}
+          />
+          <WarmField
+            ref={lastRef}
+            placeholder="Cognome"
+            value={draft.lastName}
+            onChangeText={(lastName) => update({ lastName })}
+            autoCapitalize="words"
+            autoCorrect={false}
+            textContentType="familyName"
+            autoComplete="family-name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={go}
+            testID={`${testPrefix}-last-name`}
+          />
+        </View>
+      ) : (
+      // Affiancati: con l'icona sopra e la tastiera aperta, in colonna il cognome finiva sotto la CTA.
       <View style={s.nameRow}>
         <ClayField
           ref={firstRef}
@@ -184,6 +223,7 @@ export function SignupNameStep({
           testID={`${testPrefix}-last-name`}
         />
       </View>
+      )}
     </FlowStep>
   );
 }
@@ -225,40 +265,48 @@ export function SignupEmailStep({ testPrefix = 'signup' }: Shared) {
     setTimeout(() => router.push('/(auth)/login-sheet'), 450);
   };
 
+  const warm = useFlowWarm();
+  const emailError = error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null);
+  const emailProps = {
+    value: draft.email,
+    onChangeText: (email: string) => {
+      update({ email });
+      if (error) setError(null);
+      if (taken) setTaken(false);
+    },
+    onBlur: () => setTouched(true),
+    placeholder: 'nome@email.it',
+    keyboardType: 'email-address' as const,
+    autoCapitalize: 'none' as const,
+    autoCorrect: false,
+    // Solo «email»: l'utente dell'account è il campo nascosto accanto alla password.
+    textContentType: 'emailAddress' as const,
+    autoComplete: 'email' as const,
+    returnKeyType: 'next' as const,
+    submitBehavior: 'submit' as const,
+    onSubmitEditing: submit,
+    testID: `${testPrefix}-email`,
+  };
+
   return (
     <FlowStep
       hero={<Icon3D source={VITA_ART.busta} size={64} />}
       title="La tua email"
       subtitle="Ti serve per recuperare la password e per ricevere le comunicazioni dell'autoscuola."
+      art="busta"
+      warmTitle={'Qual è la tua\nemail?'}
+      warmSubtitle="Per recuperare la password e per gli avvisi dell'autoscuola."
       ctaDisabled={!valid}
       loading={loading}
       onCta={submit}
       below={taken ? <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID={`${testPrefix}-to-login`} /> : undefined}
       belowKey={taken ? 'login' : ''}
     >
-      <ClayField
-        ref={ref}
-        label="Email"
-        value={draft.email}
-        onChangeText={(email) => {
-          update({ email });
-          if (error) setError(null);
-          if (taken) setTaken(false);
-        }}
-        onBlur={() => setTouched(true)}
-        placeholder="nome@email.it"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        // Solo «email»: l'utente dell'account è il campo nascosto accanto alla password.
-        textContentType="emailAddress"
-        autoComplete="email"
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={submit}
-        error={error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null)}
-        testID={`${testPrefix}-email`}
-      />
+      {warm ? (
+        <WarmField first ref={ref} {...emailProps} error={emailError} style={s.warmSmall} />
+      ) : (
+        <ClayField ref={ref} label="Email" {...emailProps} error={emailError} />
+      )}
     </FlowStep>
   );
 }
@@ -275,6 +323,9 @@ export function SignupPhoneStep() {
       hero={<Icon3D source={VITA_ART.telefono} size={64} />}
       title="Il tuo numero di cellulare"
       subtitle="Lo userai per entrare nell'app e per ricevere gli avvisi sulle guide."
+      art="telefono"
+      warmTitle={'E il tuo\ncellulare?'}
+      warmSubtitle="Per entrare nell'app e per gli avvisi sulle guide."
       ctaDisabled={!ok}
       onCta={() => ok && next()}
     >
@@ -315,12 +366,31 @@ export function SignupPasswordStep({
   const ok = draft.password.length >= 6;
   // Il passo dopo (data di nascita) non ha campi: la tastiera scende.
   const go = () => ok && next(undefined, { keyboard: 'dismiss' });
+  const warm = useFlowWarm();
+  const pwProps = {
+    value: draft.password,
+    onChangeText: (password: string) => update({ password }),
+    secureTextEntry: !visible,
+    autoCapitalize: 'none' as const,
+    autoCorrect: false,
+    textContentType: 'newPassword' as const,
+    autoComplete: 'new-password' as const,
+    passwordRules: 'minlength: 6;',
+    placeholder: 'Almeno 6 caratteri',
+    returnKeyType: 'next' as const,
+    submitBehavior: 'submit' as const,
+    onSubmitEditing: go,
+    testID: `${testPrefix}-password`,
+  };
 
   return (
     <FlowStep
       hero={<Icon3D source={VITA_ART.lucchetto} size={64} />}
       title="Scegli una password"
       subtitle={subtitle}
+      art="lucchetto"
+      warmTitle={'Scegli una\npassword'}
+      warmSubtitle="Con questa entrerai nell'app le prossime volte."
       ctaDisabled={!ok}
       onCta={go}
     >
@@ -338,24 +408,12 @@ export function SignupPasswordStep({
           importantForAutofill="yes"
           tabIndex={-1}
         />
-        <ClayField
-          ref={ref}
-          label="Password"
-          value={draft.password}
-          onChangeText={(password) => update({ password })}
-          secureTextEntry={!visible}
-          autoCapitalize="none"
-          autoCorrect={false}
-          textContentType="newPassword"
-          autoComplete="new-password"
-          passwordRules="minlength: 6;"
-          placeholder="Almeno 6 caratteri"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={go}
-          testID={`${testPrefix}-password`}
-        />
-        <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10} style={s.reveal} accessibilityRole="button">
+        {warm ? (
+          <WarmField first ref={ref} {...pwProps} style={[s.warmSmall, s.warmPassword]} />
+        ) : (
+          <ClayField ref={ref} label="Password" {...pwProps} />
+        )}
+        <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10} style={warm ? s.revealWarm : s.reveal} accessibilityRole="button">
           <Text style={s.revealText}>{visible ? 'Nascondi' : 'Mostra'}</Text>
         </Pressable>
       </View>
@@ -378,6 +436,12 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
   const { draft, update, next } = usePersonFlow();
   const [androidOpen, setAndroidOpen] = useState(false);
   const value = draft.birthDate ? new Date(`${draft.birthDate}T12:00:00`) : yearsAgo(18);
+  const warm = useFlowWarm();
+  const today = new Date();
+  // Piano 008: se il compleanno è oggi, gli auguri e due coriandoli.
+  const birthday =
+    !!draft.birthDate && value.getDate() === today.getDate() && value.getMonth() === today.getMonth();
+  const name = (draft.firstName ?? '').trim();
 
   const onChange = (event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') setAndroidOpen(false);
@@ -390,9 +454,29 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
       hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="La tua data di nascita"
       subtitle="Serve all'autoscuola per la tua pratica."
+      art="torta"
+      warmTitle={'Quando è il tuo\ncompleanno?'}
+      warmSubtitle={null}
       ctaDisabled={!draft.birthDate}
       onCta={() => draft.birthDate && next()}
     >
+      {warm ? (
+        <View style={s.warmBirth}>
+          <Text style={[s.warmDate, !draft.birthDate && s.warmDateEmpty]} testID={`${testPrefix}-birth-value`}>
+            {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Gira la ruota'}
+          </Text>
+          {birthday ? (
+            <Animated.Text entering={fadeIn} style={s.warmWish}>
+              {name ? `Oggi! Tanti auguri, ${name}` : 'Oggi! Tanti auguri'}
+            </Animated.Text>
+          ) : null}
+        </View>
+      ) : null}
+      {warm && birthday ? (
+        <View style={s.warmConfetti} pointerEvents="none">
+          <Confetti count={14} delayMs={60} />
+        </View>
+      ) : null}
       {Platform.OS === 'ios' ? (
         <View style={s.wheel}>
           <DateTimePicker
@@ -425,7 +509,7 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
           ) : null}
         </>
       )}
-      {draft.birthDate && Platform.OS === 'ios' ? (
+      {draft.birthDate && Platform.OS === 'ios' && !warm ? (
         <Animated.Text entering={fadeIn} style={s.birthValue} testID={`${testPrefix}-birth-value`}>
           {formatBirthDate(draft.birthDate)}
         </Animated.Text>
@@ -454,6 +538,17 @@ export const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: 
 };
 
 export const licenseTitle = (category: LicenseCategory) => LICENSE_COPY[category]?.title ?? `Patente ${category}`;
+/** Righe della patente nel percorso caldo (tavola 3): sigla grande e il mezzo in due parole. */
+const WARM_LICENSE: Record<string, { code: string; label: string }> = {
+  B: { code: 'B', label: 'Auto' },
+  B1: { code: 'B1', label: 'Quadriciclo' },
+  AMQ: { code: 'AM', label: 'Microcar' },
+  AM: { code: 'AM', label: 'Ciclomotore' },
+  A1: { code: 'A1', label: 'Fino a 125 cc' },
+  A2: { code: 'A2', label: 'Media potenza' },
+  A: { code: 'A', label: 'Tutte le moto' },
+};
+
 const artFor = (category: LicenseCategory | null) => (isMotoLicenseCategory(category) ? MOTO_ART : CAR_ART);
 
 /** Spunta della riga scelta: entra ed esce in dissolvenza, il posto resta (niente salti). */
@@ -472,6 +567,51 @@ function Check({ on }: { on: boolean }) {
 /** 8 · Che patente fai? Solo se l'autoscuola lascia scegliere (REG-424). */
 export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
   const { draft, update, next } = useLicenseFlow();
+  const warm = useFlowWarm();
+
+  if (warm) {
+    // Piano 008, tavola 3: righe tipografiche (sigla grande + mezzo), Auto e Moto separate, niente veicoli ripetuti.
+    const group = (title: string, cats: LicenseCategory[], first?: boolean) => (
+      <View key={title}>
+        <Text style={[s.warmSection, first && s.warmSectionFirst]}>{title}</Text>
+        <View style={[s.warmCard, CLAY_SHADOW.raise]}>
+          {cats.map((category, i) => (
+            <Pressable
+              key={category}
+              onPress={() => update({ licenseCategory: category })}
+              style={({ pressed }) => [s.warmRow, i > 0 && s.warmRowLine, pressed && s.pressedSoft]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: draft.licenseCategory === category }}
+              testID={`license-${category}`}
+            >
+              <Text style={s.warmCode}>{WARM_LICENSE[category]?.code ?? category}</Text>
+              <Text style={s.warmRowLabel}>{WARM_LICENSE[category]?.label ?? ''}</Text>
+              <Check on={draft.licenseCategory === category} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    );
+    const cars = STUDENT_LICENSE_CATEGORIES.filter((c) => !isMotoLicenseCategory(c));
+    const motos = STUDENT_LICENSE_CATEGORIES.filter((c) => isMotoLicenseCategory(c));
+    return (
+      <FlowStep
+        title="Che patente fai?"
+        art="volante"
+        warmTitle={'Che patente\nvuoi prendere?'}
+        warmSubtitle={null}
+        ctaDisabled={!draft.licenseCategory}
+        onCta={() => draft.licenseCategory && next()}
+        below={below}
+        belowKey={below ? 'below' : ''}
+      >
+        <View style={s.warmBleed}>
+          {cars.length ? group('Auto', cars, true) : null}
+          {motos.length ? group('Moto', motos, !cars.length) : null}
+        </View>
+      </FlowStep>
+    );
+  }
 
   return (
     <FlowStep
@@ -504,6 +644,54 @@ export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
 /** 9 · Cambio manuale o automatico? */
 export function SignupTransmissionStep() {
   const { draft, update, next } = useLicenseFlow();
+  const warm = useFlowWarm();
+  // «Non lo so ancora» (piano 008): resta in bozza come scelta a sé; al server
+  // non si manda il cambio e la registrazione mette «manuale» (`signupLicenseChoice`),
+  // che l'autoscuola corregge.
+  const { draft: full, update: updateFull } = useFlow<LicenseDraft & { transmissionUnsure?: boolean }>();
+  const unsure = full.transmissionUnsure === true;
+
+  if (warm) {
+    const options: { key: Transmission | 'unsure'; title: string; subtitle: string }[] = [
+      { key: 'manual', title: 'Manuale', subtitle: 'Con la frizione, guidi tutto' },
+      { key: 'automatic', title: 'Automatico', subtitle: 'Senza frizione, si impara prima' },
+      { key: 'unsure', title: 'Non lo so ancora', subtitle: "Ne parli con l'autoscuola" },
+    ];
+    const chosen = (key: Transmission | 'unsure') => (key === 'unsure' ? unsure : !unsure && draft.transmission === key);
+    return (
+      <FlowStep
+        title="Cambio manuale o automatico?"
+        art="leva"
+        warmTitle={'Manuale\no automatico?'}
+        warmSubtitle="Si può cambiare più avanti."
+        ctaDisabled={!draft.transmission && !unsure}
+        onCta={() => (draft.transmission || unsure) && next()}
+      >
+        <View style={s.warmChoices}>
+          {options.map((o) => (
+            <Pressable
+              key={o.key}
+              onPress={() =>
+                o.key === 'unsure'
+                  ? updateFull({ transmission: null, transmissionUnsure: true })
+                  : updateFull({ transmission: o.key, transmissionUnsure: false })
+              }
+              style={({ pressed }) => [s.warmChoice, CLAY_SHADOW.raise, chosen(o.key) && s.warmChoiceOn, pressed && s.pressedSoft]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: chosen(o.key) }}
+              testID={`transmission-${o.key}`}
+            >
+              <View style={s.warmChoiceText}>
+                <Text style={s.warmChoiceTitle}>{o.title}</Text>
+                <Text style={s.warmChoiceSub}>{o.subtitle}</Text>
+              </View>
+              <Check on={chosen(o.key)} />
+            </Pressable>
+          ))}
+        </View>
+      </FlowStep>
+    );
+  }
 
   return (
     <FlowStep
@@ -601,7 +789,8 @@ export function SignupConfirmStep() {
 
   const days = draft.days ?? {};
   const hasDays = hasAnyRange(days);
-  const withLicense = has('license') && Boolean(draft.licenseCategory && draft.transmission);
+  const unsureTransmission = draft.transmissionUnsure === true && !draft.transmission;
+  const withLicense = has('license') && Boolean(draft.licenseCategory && (draft.transmission || unsureTransmission));
 
   const submit = async () => {
     if (loading || !draft.birthDate) return;
@@ -617,7 +806,9 @@ export function SignupConfirmStep() {
       // REG-500: il consenso è scritto sotto il campo del cellulare.
       whatsappConsent: true,
       birthDate: draft.birthDate,
-      ...(withLicense ? { licenseCategory: draft.licenseCategory!, transmission: draft.transmission! } : {}),
+      ...(withLicense
+        ? { licenseCategory: draft.licenseCategory!, ...(draft.transmission ? { transmission: draft.transmission } : {}) }
+        : {}),
       // REG-837: senza il passo (l'allievo non prenoterà dall'app) non si manda niente.
       ...(has('availability') ? (hasDays ? { availability: { ranges: days } } : { availabilityLater: true }) : {}),
     };
@@ -699,7 +890,7 @@ export function SignupConfirmStep() {
         />
         {withLicense ? (
           <ClayListRow
-            title={`${licenseTitle(draft.licenseCategory!)} · ${TRANSMISSION_COPY[draft.transmission!].title.toLowerCase()}`}
+            title={`${licenseTitle(draft.licenseCategory!)} · ${draft.transmission ? TRANSMISSION_COPY[draft.transmission].title.toLowerCase() : 'cambio da decidere'}`}
             subtitle="Patente e cambio"
             onPress={loading ? undefined : () => edit('license')}
             testID="signup-confirm-license"
@@ -747,5 +938,29 @@ const s = StyleSheet.create({
   dateValue: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
   datePlaceholder: { fontSize: 16, color: CLAY.ink4 },
   check: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  // Percorso caldo (piano 008): email e password scritte grandi ma un filo meno del nome, stanno su una riga.
+  warmSmall: { fontSize: 24, lineHeight: 30 },
+  warmPassword: { paddingRight: 84 },
+  warmBirth: { gap: 6 },
+  warmDate: { fontSize: 38, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8, color: CLAY.ink },
+  warmDateEmpty: { color: '#C7C7CC' },
+  warmWish: { fontSize: 17, lineHeight: 22, color: CLAY.ink3 },
+  warmConfetti: { position: 'absolute', left: -24, right: -24, top: -150, height: 260 },
+  // Le card della tavola 3 stanno a 16 pt dal bordo, i titoli di sezione a 24.
+  warmBleed: { marginHorizontal: -8, marginTop: -4 },
+  warmSection: { fontSize: 20, lineHeight: 24, fontWeight: '600', color: CLAY.ink, paddingHorizontal: 8, marginTop: 20, marginBottom: 10 },
+  warmSectionFirst: { marginTop: 0, marginBottom: 12 },
+  warmCard: { borderRadius: 26, backgroundColor: '#FFFFFF' },
+  warmRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20 },
+  warmRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.08)' },
+  warmCode: { width: 46, fontSize: 20, fontWeight: '600', color: CLAY.ink },
+  warmRowLabel: { flex: 1, fontSize: 17, color: CLAY.ink },
+  warmChoices: { gap: 12, marginHorizontal: -4, marginTop: -2 },
+  warmChoice: { borderRadius: 26, backgroundColor: '#FFFFFF', padding: 20, flexDirection: 'row', alignItems: 'center' },
+  warmChoiceOn: { borderWidth: 2, borderColor: CLAY.ink, padding: 18 },
+  warmChoiceText: { flex: 1 },
+  warmChoiceTitle: { fontSize: 22, lineHeight: 27, fontWeight: '600', color: CLAY.ink },
+  warmChoiceSub: { fontSize: 16, lineHeight: 21, color: CLAY.ink3, marginTop: 4 },
+  revealWarm: { position: 'absolute', right: 0, top: 0, height: 30, justifyContent: 'center' },
   weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
 });

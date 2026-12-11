@@ -46,6 +46,7 @@ import {
   stageExiting,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
+import { WarmArt, useFlowWarm, type WarmArtName } from './warm';
 
 /**
  * REG-819 — il guscio del percorso unico. Resta FERMO da un passo all'altro:
@@ -420,11 +421,22 @@ export function FlowStep({
   belowKey,
   error,
   revealKey,
+  art,
+  warmTitle,
+  warmSubtitle,
 }: {
   /** Icona 3D sopra il titolo (64 pt). */
   hero?: React.ReactNode;
   title: string;
   subtitle?: string;
+  /**
+   * Piano 008 — col percorso «caldo» acceso (`FlowWarm`, modulo Gestionale)
+   * l'oggetto grande con l'alone prende il posto di `hero`, e titolo e
+   * sottotitolo possono cambiare (`null` = senza sottotitolo).
+   */
+  art?: WarmArtName;
+  warmTitle?: string;
+  warmSubtitle?: string | null;
   children?: React.ReactNode;
   /** Predefinito: va al passo dopo. */
   onCta?: () => void;
@@ -439,6 +451,11 @@ export function FlowStep({
   const more = useScrollMore();
   const active = useContext(FlowActive);
   const bare = useContext(FlowBare);
+  const warm = useFlowWarm() && !!art;
+  if (warm) {
+    title = warmTitle ?? title;
+    subtitle = warmSubtitle === undefined ? subtitle : (warmSubtitle ?? undefined);
+  }
   // Dice al guscio se il contenuto è scorso (linea sottile sotto «indietro» e X).
   const scrolled = useContext(FlowScrolled);
   const wasScrolled = useRef(false);
@@ -469,21 +486,25 @@ export function FlowStep({
       <ScrollView
         ref={scrollRef}
         style={s.flex}
-        contentContainerStyle={[s.content, bare && s.contentBare, { paddingBottom: 24 }]}
+        contentContainerStyle={[s.content, warm && s.contentWarm, bare && s.contentBare, { paddingBottom: 24 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         testID="flow-step"
         {...more.scrollProps}
         onScroll={onScroll}
       >
-        {hero ? (
+        {warm && art ? (
+          <Animated.View entering={heroEntering} style={s.heroWarm}>
+            <WarmArt name={art} />
+          </Animated.View>
+        ) : hero ? (
           <Animated.View entering={heroEntering} style={s.hero}>
             {hero}
           </Animated.View>
         ) : null}
-        <Text style={s.title}>{title}</Text>
-        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
-        <View style={s.body}>{children}</View>
+        <Text style={[s.title, warm && s.titleWarm]}>{title}</Text>
+        {subtitle ? <Text style={[s.subtitle, warm && s.subtitleWarm]}>{subtitle}</Text> : null}
+        <View style={[s.body, warm && s.bodyWarm]}>{children}</View>
         {error ? (
           <Animated.Text entering={errorIn} exiting={errorOut} style={s.error} testID="flow-error">
             {error}
@@ -553,6 +574,12 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 28 },
   contentBare: { paddingTop: BARE_TOP },
   hero: { marginBottom: 18, alignSelf: 'flex-start' },
+  // Piano 008 (anteprime `vivo.py`): oggetto 18 pt sotto la linea, titolo 20 pt sotto l'oggetto.
+  contentWarm: { paddingTop: 18 },
+  heroWarm: { marginBottom: 20, alignSelf: 'flex-start' },
+  titleWarm: { fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
+  subtitleWarm: { fontSize: 17, lineHeight: 24 },
+  bodyWarm: { marginTop: 24 },
   title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
   body: { marginTop: 28, gap: 18 },
