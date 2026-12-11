@@ -488,6 +488,14 @@ reference di Gabriele con cui è stato approvato il metodo il 28/10/2026.
    testa allo script. Su bianco il risultato è identico all'originale.
    Controllo: comporre l'icona su bianco, su `#F5F5F5` (riga premuta) e su
    scuro, e guardare che non resti fondo né alone.
+3b. **Icone del percorso caldo** (`assets/icons3d-ai/`, registro `WARM_ART`
+   in `src/flow/warm.tsx`): si scontornano su un **quadrato da 120 pt**
+   (`scontorna.py … --pt 120`, quindi @3x = 360 px) e poi si **ritagliano al
+   contorno dell'oggetto** (alfa > 8), tutte e tre le scale con lo stesso
+   riquadro. In `WARM_ART` si scrivono `w`/`h` = larghezza e altezza del
+   ritaglio divise per il lato del quadrato (es. 0.767 / 0.633): così `size`
+   resta il lato del quadrato come nelle anteprime e le misure si copiano 1:1.
+   Se cambi un'icona, ricalcola sempre `w`/`h`.
 4. Le auto si generano UNA volta (rossa) e le altre tinte si ottengono
    ricolorando la carrozzeria (maschera sui rossi, esclusi vetri e gomme).
 4b. **Varianti dello stesso oggetto** (es. salvadanaio → salvadanaio pieno,
