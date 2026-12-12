@@ -100,10 +100,10 @@ Oggi **48 file** usano `ActivityIndicator` (non 31).
 1. **Cache prima di tutto**: React Query con persister su file (c'è già in
    `app/_layout.tsx`): ogni schermata mostra subito l'ultimo dato e aggiorna in
    silenzio (stale-while-revalidate). Niente spinner quando c'è un dato in cache.
-2. **Prefetch al tocco** (`onPressIn` della card → `queryClient.prefetchQuery`):
-   i ~100 ms fra pressione e rilascio + i 300 ms dello zoom coprono quasi sempre
-   la risposta. Supera la vecchia regola «nessun fetch al tocco» di §15: il
-   prefetch non blocca e non ridisegna niente.
+2. **Niente fetch al tocco** (decisione 12/12, fase 4: resta la regola di §15;
+   il «prefetch al tocco» previsto prima è tolto). I dati si preparano prima:
+   cache persistita, aggiornamento in silenzio al ritorno sulla schermata, e
+   dove serve un prefetch quando la lista si carica, mai sul tocco.
 3. **Ciò che la card sa si vede subito**: il dettaglio parte dai dati della card
    (nome, ora, percorso); solo la parte che manca ha lo skeleton.
 4. **Skeleton con la forma vera** (stesse altezze e posizioni del contenuto),
@@ -208,8 +208,30 @@ Cosa comporta:
     `fillSoft`); la foto/mappa resta con angoli tondi. Regola in §V2.6, vale
     per tutte le righe-card. Cattura `fase3/4-righe-card-v2.png`. Riga SDK 55
     di CLAUDE.md in commit.
-- **In corso**: niente; fase 3 in attesa dell'ok di Tiziano.
-- **Prossimo passo**: dopo l'ok, fase 4 del piano.
+  - fase 3 approvata da Tiziano (12/12).
+- **In corso — fase 4 «Zero spinner», primo giro: Agenda e Allievi** (12/12).
+  Vincoli di Tiziano: nessuno spinner che aspetta i dati; cache + aggiornamento
+  in silenzio; skeleton sobri v2 (bianco, niente grigi pesanti); contenuti in
+  dissolvenza 150–250 ms (mai di botto, mai lenti); immagini con expo-image
+  (memoria + disco, placeholder); niente fetch al tocco; liste FlatList con
+  righe memo; niente layout transitions su contenitori con ombre; mai
+  `useReducedMotion`/`reducedMotion="user"`.
+  Cosa si fa in questo giro:
+  1. `useReveal`/`FadeInView` in `src/components/v2/reveal.tsx`: skeleton →
+     contenuto incrociati in 200 ms solo in opacità (niente `entering`).
+  2. Allievi: dati in React Query persistito (`useStudentsTab`, solo dati
+     compatti, non le 500 guide), skeleton v2 con la forma delle righe,
+     righe che entrano in dissolvenza, volti e card esame senza `entering`.
+  3. Agenda: settimana e «Giorno della scuola» con skeleton v2 e blocchi che
+     entrano in dissolvenza (oggi compaiono di botto: `timelineFadeSV` non è
+     collegato a niente). La cache c'era già (idratazione da bootstrap).
+  4. `FadeImage` su expo-image (`memory-disk`, `cacheKey` senza la firma
+     dell'URL); `expo-image` 55.0.11 dipendenza diretta (è già nel binario).
+  Poi: scheda allievo, guide allievo, il resto dei 48 file (giri successivi).
+  Fatti (non ancora visti a schermo): punti 1, 2, 3.
+- **Prossimo passo**: correzione di Tiziano sullo zoom (card della lista Guide
+  piatte, regola «zoom solo su card piatte» in §V2.6), poi punto 4
+  (expo-image), poi catture.
 - **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
   del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
   Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio

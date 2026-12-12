@@ -71,6 +71,10 @@ export const queryKeys = {
   instructorSettings: (companyId: string | null) =>
     ['instructor-settings', companyId] as const,
 
+  /** Tab «Allievi» (riassunti per allievo, `useStudentsTab`). */
+  studentsTab: (companyId: string | null, instructorId: string | null) =>
+    ['students-tab', companyId, instructorId] as const,
+
   instructorBlocks: (companyId: string | null, params?: Record<string, unknown>) =>
     ['instructor-blocks', companyId, params] as const,
 

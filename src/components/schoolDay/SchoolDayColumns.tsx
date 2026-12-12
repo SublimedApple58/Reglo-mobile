@@ -28,7 +28,9 @@ import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } fr
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
 import { useTabBarOverlap } from '../tabBarSpace';
 import { Avatar } from '../clay/Avatar';
-import { SkeletonBlock } from '../Skeleton';
+import { SkeletonPulse } from '../v2/Skeleton';
+import { useReveal } from '../v2/reveal';
+import { V2 } from '../../theme/v2';
 import {
   GhostBlock,
   GridBookableWindow,
@@ -135,11 +137,13 @@ type ColumnProps = {
   onPressExam: (appts: AutoscuolaAppointmentWithRelations[]) => void;
   onPressGroupLesson: (groupLessonId: string) => void;
   onPressBlock?: (b: InstructorBlock) => void;
+  /** Opacità dei blocchi all'arrivo dei dati (`useReveal`, fase 4). */
+  revealStyle: ReturnType<typeof useAnimatedStyle>;
 };
 
 const SchoolColumn = React.memo(function SchoolColumn({
   colIdx, ins, day, date, avail, colorConfig, showVehicle,
-  onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock,
+  onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock, revealStyle,
 }: ColumnProps) {
   const router = useRouter();
   const x = colIdx * COL_W;
@@ -200,6 +204,10 @@ const SchoolColumn = React.memo(function SchoolColumn({
         if (em <= sm) return null;
         return <View key={`av-${i}`} pointerEvents="none" style={[s.avail, { left: x, top: yOf(sm), height: yOf(em) - yOf(sm) }]} />;
       })}
+
+      {/* Impegni in un livello che entra in dissolvenza (zIndex 3 come i
+          blocchi: sopra le fasce prenotabili, sotto fantasma e linea dell'ora). */}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, s.revealLayer, revealStyle]}>
 
       {day.guide.map((a) => {
         const b = box(`g:${a.id}`);
@@ -311,6 +319,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
           </Pressable>
         );
       })}
+      </Animated.View>
     </>
   );
 });
@@ -428,6 +437,9 @@ export function SchoolDayColumns({
 }: SchoolDayViewProps) {
   const { width } = useWindowDimensions();
   const barOverlap = useTabBarOverlap();
+  // Fase 4 «zero spinner»: skeleton v2 solo se non c'è ancora niente, poi i
+  // blocchi entrano in dissolvenza sopra lo skeleton che sfuma (200 ms).
+  const reveal = useReveal(loading && appointments.length === 0);
   const n = instructors.length;
   const dateKey = toDateKey(date);
   const model = useMemo(
@@ -638,6 +650,7 @@ export function SchoolDayColumns({
                       onPressExam={onPressExam}
                       onPressGroupLesson={onPressGroupLesson}
                       onPressBlock={onPressBlock}
+                      revealStyle={reveal.content}
                     />
                   );
                 })}
@@ -658,15 +671,19 @@ export function SchoolDayColumns({
                   />
                 )))}
 
-                {loading && appointments.length === 0 && SKELETON.map((sk, k) => (
-                  <SkeletonBlock
-                    key={`sk-${k}`}
-                    height={sk.h * ROW_H}
-                    width={COL_W - 8}
-                    radius={10}
-                    style={{ position: 'absolute', top: yOf(sk.start), left: sk.col * COL_W + 4 }}
-                  />
-                ))}
+                {/* Skeleton v2 (fase 4): blocchi grigio tenue che respirano */}
+                {reveal.skeleton ? (
+                  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.revealLayer, reveal.bones]}>
+                    <SkeletonPulse style={StyleSheet.absoluteFill}>
+                      {SKELETON.map((sk, k) => (
+                        <View
+                          key={`sk-${k}`}
+                          style={[s.skBlock, { top: yOf(sk.start), height: sk.h * ROW_H, left: sk.col * COL_W + 4, width: COL_W - 8 }]}
+                        />
+                      ))}
+                    </SkeletonPulse>
+                  </Animated.View>
+                ) : null}
 
                 {ghost.ghostOn && canBook ? <GhostBlock geo={geo} page={ghost} onDismiss={dismissGhost} /> : null}
 
@@ -776,5 +793,7 @@ const s = StyleSheet.create({
     ...CLAY_SHADOW.raiseSm,
   },
   moreTx: { fontSize: 12, fontWeight: '600', color: CLAY.ink },
+  revealLayer: { zIndex: 3 },
+  skBlock: { position: 'absolute', borderRadius: 10, backgroundColor: V2.fill },
   nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: CLAY.ink, zIndex: 10 },
 });

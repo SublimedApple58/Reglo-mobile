@@ -2,8 +2,8 @@ import React, { startTransition, useCallback, useEffect, useMemo, useRef, useSta
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
-  FadeIn,
   ReduceMotion,
+  SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -12,7 +12,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
+import { FadeInView, useReveal } from '../components/v2/reveal';
 import { ClayLargeTitle, ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import {
   Avatar,
@@ -26,14 +27,17 @@ import { CLAY } from '../theme/clay';
 import { CLAY_RADIUS } from '../theme/spacing';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
-import { regloApi } from '../services/regloApi';
-import { AutoscuolaAppointmentWithRelations, AutoscuolaCase, StudentDrivingProgress } from '../types/regloApi';
+import {
+  StudentsTabInfo as StudentInfo,
+  StudentsTabStep as StudentStep,
+  StudentsTabStudent as StudentEntry,
+  useStudentsTab,
+} from '../hooks/queries/useStudentsTab';
 import {
   REQUIRED_DRIVING_MINUTES,
   drivingHoursRemainingLabel,
   formatDrivingHours,
 } from '../utils/mandatoryLessons';
-import { isCompanyManualMode, isLessonUnpaid, unpaidLessonMinutes } from '../utils/lessonPayments';
 import { formatDay, formatDrivingTime, formatTime } from '../utils/date';
 import { selectionAsync } from '../utils/haptics';
 
@@ -46,23 +50,6 @@ const H_PAD = 20;
 const DUE_STRONG_FROM = 3;
 const dayMonth = (iso: string) => `${new Date(iso).getDate()} ${monthsShort[new Date(iso).getMonth()]}`;
 
-/** Lunedì 00:00 → lunedì successivo, ora locale. */
-function weekBounds(now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
-  return { start: start.getTime(), end: end.getTime() };
-}
-
-type StudentEntry = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  phone?: string | null;
-  assignedInstructorId?: string | null;
-};
-
 /**
  * Tab «Allievi» — REG-639 «vita ovunque» (anteprima approvata 28/10): titolo
  * con una riga umana, ricerca clay sempre visibile, «I miei / Tutti» come
@@ -73,21 +60,21 @@ type StudentEntry = {
 export const InstructorNotesScreen = () => {
   const router = useRouter();
   const { instructorId } = useSession();
-  const [students, setStudents] = useState<StudentEntry[]>([]);
-  const [allAppointments, setAllAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Fase 4 «zero spinner»: dati dalla cache persistita, aggiornati in
+  // silenzio; lo skeleton solo alla primissima apertura (`isPending`).
+  const tab = useStudentsTab();
+  const data = tab.data;
+  const loading = tab.isPending;
+  const students = data?.students ?? EMPTY;
+  const autonomousMode = data?.autonomousMode ?? false;
+  const info = data?.info ?? NO_INFO;
+  const steps = data?.steps ?? NO_STEPS;
+  const exams = data?.exams ?? NO_DATES;
+  const remaining = data?.remaining ?? NO_MINUTES;
+  const reveal = useReveal(loading);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
-  const [autonomousMode, setAutonomousMode] = useState(false);
-  const [cases, setCases] = useState<AutoscuolaCase[]>([]);
   const [segment, setSegment] = useState<'mine' | 'all'>('mine');
-  /** Tutte le guide, annullate comprese: le penali tardive sono da pagare. */
-  const [rawAppointments, setRawAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
-  const [manualPayments, setManualPayments] = useState(false);
-  // REG-840: «Le guide si contano» dell'autoscuola: a tempo il da pagare è in ore.
-  const [countByTime, setCountByTime] = useState(false);
-  /** REG-838: obbligo guide per allievo, calcolato dal server (come sul web). */
-  const [drivingProgress, setDrivingProgress] = useState<Record<string, StudentDrivingProgress>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const { scrollY, onScroll } = useLargeTitleScroll();
@@ -104,101 +91,19 @@ export const InstructorNotesScreen = () => {
     segTimer.current = setTimeout(() => startTransition(() => setSegment(v)), SEGMENT_SETTLE_MS);
   }, []);
 
-  const loadData = useCallback(async () => {
-    try {
-      const [bootstrap, appts, instrSettings, allCases, companySettings, progress] = await Promise.all([
-        regloApi.getAgendaBootstrap({
-          ...(instructorId ? { instructorId } : {}),
-          from: new Date(0).toISOString(),
-          to: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-          limit: 1,
-        }),
-        regloApi.getAppointments({ limit: 500 }),
-        instructorId ? regloApi.getInstructorSettings().catch(() => null) : Promise.resolve(null),
-        regloApi.getCases().catch(() => [] as AutoscuolaCase[]),
-        regloApi.getAutoscuolaSettings().catch(() => null),
-        regloApi.getStudentsDrivingProgress().catch(() => null),
-      ]);
-      setStudents(bootstrap.students);
-      if (progress) setDrivingProgress(progress);
-      setAllAppointments(appts.filter((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled'));
-      setRawAppointments(appts);
-      setManualPayments(
-        companySettings
-          ? isCompanyManualMode({
-              autoPaymentsEnabled: companySettings.autoPaymentsEnabled,
-              lessonCreditFlowEnabled: companySettings.lessonCreditFlowEnabled,
-              lessonCreditsRequired: companySettings.lessonCreditsRequired,
-            })
-          : false,
-      );
-      setCountByTime(companySettings?.lessonCreditUnit === 'minutes');
-      setCases(allCases);
-      if (instrSettings) setAutonomousMode(instrSettings.autonomousMode);
-    } catch {
-      setToast({ text: 'Errore nel caricamento', tone: 'danger' });
-    } finally {
-      setLoading(false);
-    }
-  }, [instructorId]);
+  // Primo caricamento fallito senza niente in cache: lo si dice.
+  const failedEmpty = tab.isError && !data;
+  useEffect(() => {
+    if (failedEmpty) setToast({ text: 'Errore nel caricamento', tone: 'danger' });
+  }, [failedEmpty]);
 
-  useEffect(() => { loadData(); }, [loadData]);
-
+  const { refetch } = tab;
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    await loadData();
+    const r = await refetch();
+    if (r.isError) setToast({ text: 'Errore nel caricamento', tone: 'danger' });
     setRefreshing(false);
-  }, [loadData]);
-
-  const studentInfo = useMemo(() => {
-    // `total` conta le guide (per «Nessuna guida ancora»); l'obbligo arriva dal
-    // server (REG-838): guide completate del percorso in corso, a mezz'ore,
-    // gli stessi numeri della scheda web. Chi non è nella risposta è a 0.
-    const map = new Map<string, StudentInfo>();
-    for (const appt of allAppointments) {
-      const cur = map.get(appt.studentId) ?? {
-        total: 0,
-        doneMinutes: drivingProgress[appt.studentId]?.completedMinutes ?? 0,
-        requiredMinutes: drivingProgress[appt.studentId]?.requiredMinutes ?? REQUIRED_DRIVING_MINUTES,
-      };
-      cur.total += 1;
-      map.set(appt.studentId, cur);
-    }
-    return map;
-  }, [allAppointments, drivingProgress]);
-
-  /**
-   * Il prossimo passo per ogni allievo (giro «memorabile»): la prossima guida
-   * in programma e quante guide ha da pagare.
-   */
-  const studentNext = useMemo(() => {
-    const map = new Map<string, StudentStep>();
-    const now = Date.now();
-    for (const a of rawAppointments) {
-      const cur = map.get(a.studentId) ?? { next: null, unpaid: 0, unpaidMinutes: 0, byTime: countByTime };
-      const st = (a.status ?? '').trim().toLowerCase();
-      const t = new Date(a.startsAt).getTime();
-      if ((st === 'scheduled' || st === 'confirmed') && t > now && (!cur.next || t < new Date(cur.next).getTime())) {
-        cur.next = a.startsAt;
-      }
-      if (manualPayments && isLessonUnpaid(a, true)) {
-        cur.unpaid += 1;
-        cur.unpaidMinutes += unpaidLessonMinutes(a);
-      }
-      map.set(a.studentId, cur);
-    }
-    return map;
-  }, [rawAppointments, manualPayments, countByTime]);
-
-  const studentExam = useMemo(() => {
-    const map = new Map<string, string>();
-    const now = Date.now();
-    for (const c of cases) {
-      const d = c.drivingExamAt ?? c.theoryExamAt;
-      if (d && new Date(d).getTime() > now && !map.has(c.studentId)) map.set(c.studentId, d);
-    }
-    return map;
-  }, [cases]);
+  }, [refetch]);
 
   const useClusters = autonomousMode && !!instructorId;
   const mineCount = useMemo(
@@ -226,18 +131,9 @@ export const InstructorNotesScreen = () => {
     [query, students, visibleStudents],
   );
 
-  // Chi ha una guida mia (non annullata) da lunedì a domenica: calcolato UNA
-  // volta sola sulle guide (fluidità 29/10), non a ogni «I miei / Tutti».
-  const weekIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (!instructorId) return ids;
-    const { start, end } = weekBounds();
-    for (const a of allAppointments) {
-      const t = new Date(a.startsAt).getTime();
-      if (a.instructorId === instructorId && t >= start && t < end) ids.add(a.studentId);
-    }
-    return ids;
-  }, [allAppointments, instructorId]);
+  // Chi ha una guida mia (non annullata) da lunedì a domenica: calcolato col
+  // caricamento (`useStudentsTab`), non a ogni «I miei / Tutti».
+  const weekIds = useMemo(() => new Set(data?.weekIds ?? []), [data?.weekIds]);
   /** Chi guida con me questa settimana (fra gli allievi in lista): i volti in cima. */
   const weekFaces = useMemo(() => visibleStudents.filter((st) => weekIds.has(st.id)), [visibleStudents, weekIds]);
   // I volti di entrambe le liste, montati una volta: il filtro li nasconde.
@@ -251,11 +147,11 @@ export const InstructorNotesScreen = () => {
   const nextExam = useMemo(() => {
     let best: { student: StudentEntry; iso: string } | null = null;
     for (const st of visibleStudents) {
-      const iso = studentExam.get(st.id);
+      const iso = exams[st.id];
       if (iso && (!best || new Date(iso) < new Date(best.iso))) best = { student: st, iso };
     }
     return best;
-  }, [visibleStudents, studentExam]);
+  }, [visibleStudents, exams]);
 
   const lead = loading
     ? ' '
@@ -270,18 +166,17 @@ export const InstructorNotesScreen = () => {
 
   const facesStrip =
     weekFaces.length > 0 && !query && !searching && !loading ? (
-      <Animated.View entering={FadeIn.duration(260)} style={s.faces}>
+      <FadeInView style={s.faces}>
         <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
         <WeekFaces all={weekFacesAll} visible={weekVisible} onOpen={navigateToStudent} />
-      </Animated.View>
+      </FadeInView>
     ) : null;
 
   const examCard = (() => {
     if (!nextExam || query || searching) return null;
-    const progress = drivingProgress[nextExam.student.id];
-    const missing = progress ? progress.remainingMinutes : REQUIRED_DRIVING_MINUTES;
+    const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
     return (
-      <Animated.View entering={FadeIn.duration(260)}>
+      <FadeInView>
         <ClaySurface
           radius={26}
           onPress={() => navigateToStudent(nextExam.student)}
@@ -299,7 +194,7 @@ export const InstructorNotesScreen = () => {
             </Text>
           </View>
         </ClaySurface>
-      </Animated.View>
+      </FadeInView>
     );
   })();
 
@@ -329,15 +224,16 @@ export const InstructorNotesScreen = () => {
           hidden={hidden}
           first={i === 0}
           last={i === shown.length - 1}
-          info={studentInfo.get(item.id)}
-          step={studentNext.get(item.id)}
-          exam={studentExam.get(item.id)}
+          info={info[item.id]}
+          step={steps[item.id]}
+          exam={exams[item.id]}
+          reveal={reveal.progress}
           onOpen={navigateToStudent}
           onBase={onRowBase}
         />
       );
     },
-    [order, shown.length, studentInfo, studentNext, studentExam, navigateToStudent, onRowBase],
+    [order, shown.length, info, steps, exams, reveal.progress, navigateToStudent, onRowBase],
   );
 
   const header = (
@@ -360,17 +256,7 @@ export const InstructorNotesScreen = () => {
       {examCard}
 
       {loading ? (
-        <ClaySurface padded={false} style={s.list}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <View key={i} style={s.skRow}>
-              <SkeletonBlock width={46} height={46} radius={23} />
-              <View style={{ flex: 1, gap: 7 }}>
-                <SkeletonBlock width="50%" height={15} radius={6} />
-                <SkeletonBlock width="70%" height={12} radius={6} />
-              </View>
-            </View>
-          ))}
-        </ClaySurface>
+        <View style={s.listGap} />
       ) : shown.length === 0 ? (
         <ClayEmpty
           icon={VITA_ART.volante}
@@ -381,9 +267,28 @@ export const InstructorNotesScreen = () => {
         <View style={s.listGap} />
       )}
       {backdropH ? (
-        <View pointerEvents="none" style={[s.backdrop, { height: backdropH }]}>
+        <Animated.View pointerEvents="none" style={[s.backdrop, { height: backdropH }, reveal.content]}>
           <ClaySurface padded={false} style={s.backdropFill} />
-        </View>
+        </Animated.View>
+      ) : null}
+      {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
+          all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
+      {reveal.skeleton ? (
+        <Animated.View pointerEvents="none" style={[s.backdrop, reveal.bones]}>
+          <ClaySurface padded={false} style={s.skList}>
+            <SkeletonPulse>
+              {SKELETON_ROWS.map((w, i) => (
+                <View key={i} style={s.skRow}>
+                  <Bone w={46} h={46} r={23} />
+                  <View style={s.skText}>
+                    <Bone w={w} h={15} r={6} />
+                    <Bone w="62%" h={12} r={6} />
+                  </View>
+                </View>
+              ))}
+            </SkeletonPulse>
+          </ClaySurface>
+        </Animated.View>
       ) : null}
     </View>
   );
@@ -442,6 +347,12 @@ export const InstructorNotesScreen = () => {
 };
 
 const EMPTY: StudentEntry[] = [];
+const NO_INFO: Record<string, StudentInfo> = {};
+const NO_STEPS: Record<string, StudentStep> = {};
+const NO_DATES: Record<string, string> = {};
+const NO_MINUTES: Record<string, number> = {};
+/** Larghezze dei nomi nello skeleton: non tutte uguali, come i nomi veri. */
+const SKELETON_ROWS = ['48%', '56%', '40%', '52%', '44%', '58%'] as const;
 /**
  * Il cursore del segmentato arriva in 200 ms (`SEGMENT_TIMING`); a 150 ms è
  * quasi fermo e il cambio della lista (solo visibilità di righe già montate)
@@ -497,9 +408,6 @@ const keyOf = (st: StudentEntry) => st.id;
 /** Respiro sopra la prima e sotto l'ultima riga (lo stesso di `ClayList`). */
 const LIST_INSET = 4;
 
-type StudentInfo = { total: number; doneMinutes: number; requiredMinutes: number };
-/** `unpaidMinutes`/`byTime` (REG-840): a tempo il da pagare si scrive in ore. */
-type StudentStep = { next: string | null; unpaid: number; unpaidMinutes: number; byTime: boolean };
 
 function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefined, exam: string | undefined) {
   // Obbligo in ore a mezz'ore: «2,5/6 h».
@@ -546,6 +454,7 @@ const StudentRow = React.memo(function StudentRow({
   info,
   step,
   exam,
+  reveal,
   onOpen,
   onBase,
 }: {
@@ -556,6 +465,8 @@ const StudentRow = React.memo(function StudentRow({
   info: StudentInfo | undefined;
   step: StudentStep | undefined;
   exam: string | undefined;
+  /** 0 → 1 all'arrivo dei dati (`useReveal`): la riga entra in dissolvenza. */
+  reveal: SharedValue<number>;
   onOpen: (st: StudentEntry) => void;
   onBase: (h: number) => void;
 }) {
@@ -569,7 +480,7 @@ const StudentRow = React.memo(function StudentRow({
     }
     wasHidden.current = hidden;
   }, [hidden, opacity]);
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value * reveal.value }));
   const name = `${st.firstName} ${st.lastName}`;
   return (
     <Animated.View
@@ -620,5 +531,7 @@ const s = StyleSheet.create({
   facesRow: { gap: 16, paddingHorizontal: H_PAD, paddingTop: 12, paddingBottom: 6 },
   face: { alignItems: 'center', width: 64 },
   faceName: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink, marginTop: 7 },
+  skList: { paddingVertical: LIST_INSET },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 18 },
+  skText: { flex: 1, gap: 8 },
 });

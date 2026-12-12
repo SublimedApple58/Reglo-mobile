@@ -34,6 +34,9 @@ import {
 import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
 import { EXAM_LOOK as CLAY_EXAM, GROUP_LOOK as CLAY_GROUP, GROUP_MOTO_LOOK as CLAY_GROUP_MOTO, NO_SHOW_INK, blockLabel, guideLook } from '../utils/agendaLook';
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
+import { V2 } from '../theme/v2';
+import { SkeletonPulse } from './v2/Skeleton';
+import { useReveal } from './v2/reveal';
 import { useTabBarOverlap } from './tabBarSpace';
 import { useRouter } from 'expo-router';
 import {
@@ -256,23 +259,6 @@ const EventStudentNames = ({ names, height, color }: { names: string[]; height: 
   );
 };
 
-/* ------------------------------------------------------------------ */
-/*  Skeleton pulse block                                               */
-/* ------------------------------------------------------------------ */
-
-const SkeletonBlock = ({ style }: { style: object }) => {
-  const opacity = useSharedValue(0.10);
-  useEffect(() => {
-    opacity.value = withRepeat(
-      withTiming(0.22, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-  }, [opacity]);
-  const animStyle = useAnimatedStyle(() => ({ backgroundColor: '#111111', opacity: opacity.value }));
-  return <Animated.View style={[style, animStyle]} />;
-};
-
 const SKELETON_BLOCKS = [
   { col: 0, top: 2.5, h: 1.2 },
   { col: 1, top: 1.0, h: 1.0 },
@@ -337,6 +323,9 @@ const WeekPage = React.memo(function WeekPage({
   const barOverlap = useTabBarOverlap();
   const colX = (i: number) => GUTTER_W + i * (colW + COL_GAP);
   const gridHeight = (LAST_HOUR - FIRST_HOUR) * ROW_H;
+  // Fase 4 «zero spinner»: skeleton v2 solo se non c'è ancora niente; i blocchi
+  // entrano in dissolvenza sopra lo skeleton che sfuma (200 ms, solo opacità).
+  const reveal = useReveal(loading && appointments.length === 0);
 
   // Config colore blocchi (pannello web "Aspetto"): criterio + override +
   // eccezioni dai settings company. Cache-first, default sicuri se assenti.
@@ -751,21 +740,32 @@ const WeekPage = React.memo(function WeekPage({
           }),
         )}
 
-        {/* Skeleton blocks */}
-        {loading && appointments.length === 0 && SKELETON_BLOCKS.map((sk, i) => (
-          <SkeletonBlock
-            key={`sk-${i}`}
-            style={{
-              position: 'absolute',
-              top: sk.top * ROW_H,
-              height: sk.h * ROW_H,
-              left: colX(sk.col) + 3,
-              width: colW - 4,
-              borderRadius: 12,
-            }}
-          />
-        ))}
+        {/* Skeleton v2: blocchi grigio tenue che respirano, dove di solito ci sono guide */}
+        {reveal.skeleton ? (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.revealLayer, reveal.bones]}>
+            <SkeletonPulse style={StyleSheet.absoluteFill}>
+              {SKELETON_BLOCKS.map((sk, i) => (
+                <View
+                  key={`sk-${i}`}
+                  style={{
+                    position: 'absolute',
+                    top: sk.top * ROW_H,
+                    height: sk.h * ROW_H,
+                    left: colX(sk.col) + 3,
+                    width: colW - 4,
+                    borderRadius: 10,
+                    backgroundColor: V2.fill,
+                  }}
+                />
+              ))}
+            </SkeletonPulse>
+          </Animated.View>
+        ) : null}
 
+        {/* Blocchi (guide, esami, gruppi, blocchi istruttore, «+N») in un livello
+            che entra in dissolvenza; zIndex 4 come i blocchi: sopra le fasce
+            prenotabili (2), sotto fantasma e linea dell'ora. */}
+        <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.revealLayer, reveal.content]}>
         {/* Individual guide pills (navy-filled, rounded, 3D) */}
         {eventsByCol.map(({ guide }, colIdx) =>
           guide.map((appt) => {
@@ -1059,6 +1059,8 @@ const WeekPage = React.memo(function WeekPage({
           }),
         )}
 
+        </Animated.View>
+
         {/* Ghost block — the draggable draft of the new lesson */}
         {ghost.ghostOn && canBook && (
           <GhostBlock geo={geo} page={ghost} onDismiss={onGhostDismiss} />
@@ -1292,6 +1294,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     zIndex: 4,
   },
+  revealLayer: { zIndex: 4 },
   // Barretta del colore (REG-639): a filo sinistro, raggio come il blocco.
   eventBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, zIndex: 1 },
   lessonName: { fontSize: 11, fontWeight: '600', lineHeight: 14 },

@@ -15,3 +15,4 @@ export { FormSheet } from './FormSheet';
 export { LoadingDots } from './LoadingDots';
 export { V2_NATIVE_HEADER } from './nativeHeader';
 export { ZoomCard, ZoomDetail, ZoomHero, ZOOM_DETAIL_OPTIONS, listReveal, useZoomGeometry } from './zoom';
+export { useReveal, FadeInView } from './reveal';
