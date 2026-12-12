@@ -292,8 +292,8 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     prime due (seconda passata della FlatList), dentro la dissolvenza.
   - **Fase 4, primo giro (Agenda e Allievi): chiuso.** Restano per giri futuri:
     scheda allievo, guide allievo, gli altri file con `ActivityIndicator`.
-- **In corso — fase 5 «Airbnb 1:1»** (12/12): primo giro approvato da Tiziano
-  (Guide Esplora + giornata Viaggio). Secondo giro in corso: vedi sotto.
+- **Fase 5 «Airbnb 1:1» — CHIUSA** (12/12, catture del secondo giro approvate
+  da Tiziano). `reglo/CLAUDE.md` (contenitore) allineato: testo sotto le foto 13 pt.
   - Misure prese dai riferimenti (`/tmp/hiro-anteprime/ui-v2/riferimenti/`,
     390 pt a 3x) con script sui pixel: tabella in `docs/design-system.md`
     §V2.0 con la regola «copia 1:1 di Airbnb». Raggi 20/24/12, CTA 48 a
@@ -316,7 +316,7 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     nativo la farebbe sparire e ricomparire: correzione di Tiziano su §V2.6
     p. 6); pesi max 600 (Cereal nei titoli sembra più pieno); testo 13 nelle
     card come Airbnb, sotto i 17 pt della vecchia regola «misure di tocco»
-    (da confermare con Tiziano).
+    (confermato da Tiziano 12/12; poi pesi portati a 700/600 nel secondo giro).
   - Non fatto: Android non provato; `FormSheet`/`Segmented` non ancora
     rimisurati; schermate vere non toccate (fase 6).
   - **Secondo giro** (richiesta 12/12): (1) affinare l'uguaglianza pixel per
@@ -334,5 +334,6 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     centrato, contenuto a 24); `Segmented` a capsula con etichette 13. Regola
     13 pt, etichette e «la funzione viene prima» in §V2.0; tabella dei pattern
     sopra. Catture in `/tmp/hiro-anteprime/ui-v2/fase5/`.
-- **Prossimo passo**: ok di Tiziano sulle catture del secondo giro; poi fase 6
-  (migrazione) seguendo la tabella dei pattern, schermata per schermata.
+- **In corso — fase 6 «Migrazione»** (12/12): si parte dalle schermate istruttore
+  seguendo la tabella dei pattern.
+- **Prossimo passo**: ricognizione di `IstruttoreHomeScreen` e migrazione a Esplora + giornata Viaggio.
