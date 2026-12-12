@@ -528,7 +528,8 @@ export const StudentNotesDetailScreen = () => {
 
   // REG-802: «Disponibilità di …», sola lettura, coi dati già caricati.
   const openAvailability = useCallback(() => {
-    const first = (typeof name === 'string' ? name : '').trim().split(/\s+/)[0] || 'allievo';
+    // Il nome caricato dalla scheda (un deep link non lo passa nei parametri).
+    const first = (fullNameRef.current ?? (typeof name === 'string' ? name : '')).trim().split(/\s+/)[0] || 'allievo';
     studentAvailabilitySheetStore.set({ firstName: first, payload: studentAvailability });
     router.push(studentSheetHref(studentSheetStack(segments), 'student-availability') as never);
   }, [name, studentAvailability, router, segments]);
