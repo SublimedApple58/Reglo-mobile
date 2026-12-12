@@ -26,6 +26,16 @@ Role-conditional settings screen + instructor cluster settings.
 > `MonthHoursCard` non è più qui), poi `ListSection`/`ListRow` (righe 17 senza
 > card, filo `#EBEBEB`, `Switch` nero). Righe e ordine sotto invariati.
 >
+> **Design system v2 (12/12/2026, piano design-system/001 fase 6)**: «Tu» è
+> `TabPage` + `ProfileHeroCard` (volto 104 col bottoncino bianco «Modifica»
+> con la fotocamera, nome 26/700, numeri del mese) + `ListSection`/`ListRow` v2:
+> ogni riga ha l'**icona a linea 24** a sinistra (persona, telefono, busta,
+> fumetto, calendario, auto, segnaposto, cartellina, tavolozza, orologio,
+> campanella, chiave inglese, uscita, cestino), voce 16/400, valore nero se
+> compilato e grigio se vuoto («Da aggiungere»), chevron grigio, interruttore
+> `Toggle` nero con la spunta. Le sezioni sotto descrivono ordine e funzioni,
+> che non sono cambiati.
+>
 > **Piano 008, fase 4 (11/12/2026) — stato attuale per istruttore/titolare.**
 > La pagina «Impostazioni» dello staff (`more/settings`) e il foglio «Modifica
 > profilo» non esistono più: tutto sta in **«Tu»** (`MoreScreen`), con lo

@@ -13,7 +13,7 @@ import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
-import { V2, V2_GUTTER, V2_SHADOW } from '../theme/v2';
+import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -85,10 +85,10 @@ export const MoreScreen = () => {
   // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
   // sotto «Lavoro».
   const workRows = [
-    vehiclesEnabled ? <ListRow key="vehicles" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
-    <ListRow key="locations" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
-    <ListRow key="evaluation" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
-    <ListRow key="appearance" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
+    vehiclesEnabled ? <ListRow key="vehicles" icon="car-outline" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
+    <ListRow key="locations" icon="location-outline" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
+    <ListRow key="evaluation" icon="clipboard-outline" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
+    <ListRow key="appearance" icon="color-palette-outline" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
   ];
 
   return (
@@ -113,17 +113,20 @@ export const MoreScreen = () => {
 
           <CascadeItem index={1}>
           <ListSection title="Contatti">
-            <ListRow key="nome" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
+            <ListRow key="nome" icon="person-outline" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
             <ListRow
               key="cellulare"
+              icon="call-outline"
               label="Cellulare"
               value={user?.phone?.trim() || 'Da aggiungere'}
+              valueEmpty={!user?.phone?.trim()}
               onPress={() => openEdit('cellulare')}
               testID="more-phone"
             />
-            {user?.email ? <ListRow key="email" label="Email" value={user.email} testID="more-email" /> : null}
+            {user?.email ? <ListRow key="email" icon="mail-outline" label="Email" value={user.email} testID="more-email" /> : null}
             <ListRow
               key="whatsapp"
+              icon="chatbubble-ellipses-outline"
               label="Avvisi su WhatsApp"
               toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
               testID="more-whatsapp"
@@ -136,6 +139,7 @@ export const MoreScreen = () => {
             {owner ? (
               <ListRow
                 key="agenda"
+                icon="calendar-outline"
                 label="Agenda"
                 subtitle={settings.loading ? loadingHint(120) : `${settings.availabilityWeeks} settimane prenotabili`}
                 onPress={() => go('agenda-settings')}
@@ -151,6 +155,7 @@ export const MoreScreen = () => {
             {instructor ? (
               <ListRow
                 key="availability"
+                icon="time-outline"
                 label="Disponibilità"
                 subtitle={
                   settings.loading
@@ -165,6 +170,7 @@ export const MoreScreen = () => {
             ) : null}
             <ListRow
               key="notifications"
+              icon="notifications-outline"
               label="Notifiche"
               subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
               onPress={notifications.tap}
@@ -179,15 +185,17 @@ export const MoreScreen = () => {
               // REG-773: solo il titolare. Apre il foglio di conferma.
               <ListRow
                 key="maintenance"
+                icon="construct-outline"
                 label="Modalità manutenzione"
                 subtitle="Blocca subito l’accesso all’account"
                 onPress={() => go('maintenance')}
                 testID="more-maintenance"
               />
             ) : null}
-            <ListRow key="esci" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
+            <ListRow key="esci" icon="log-out-outline" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
             <ListRow
               key="elimina"
+              icon="trash-outline"
               label="Elimina account"
               danger
               noChevron
@@ -229,15 +237,20 @@ function useMonthStats(instructorId: string | null | undefined) {
   return { stats, label, refetch: q.refetch };
 }
 
-/** Il volto da 104 col bollino della fotocamera: tocco = cambia la foto. */
+/**
+ * Il volto da 104 col bottoncino bianco «Modifica» che si sovrappone in basso
+ * (Airbnb, «Modifica profilo»: fotocamera + «Modifica», ombra `float`).
+ * Tocco su volto o bottoncino = cambia la foto.
+ */
 function EditableFace() {
   const { user } = useSession();
   const { choose, uploading } = useProfilePhoto();
   return (
-    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
+    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo" style={s.face}>
       <SessionFace user={user} size={104} />
-      <View style={[s.cam, V2_SHADOW.float]}>
-        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={16} color={V2.ink} />}
+      <View style={[s.edit, V2_SHADOW.float]}>
+        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={14} color={V2.ink} />}
+        <Text style={s.editText}>Modifica</Text>
       </View>
     </PressableScale>
   );
@@ -245,16 +258,18 @@ function EditableFace() {
 
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
-  cam: {
+  face: { alignItems: 'center', marginBottom: 14 },
+  edit: {
     position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: V2.bg,
+    bottom: -14,
+    height: 28,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: V2.bg,
   },
+  editText: { ...V2_TYPE.buttonSmall, fontSize: 13 },
   error: { fontSize: 14, lineHeight: 20, color: '#C13515', marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

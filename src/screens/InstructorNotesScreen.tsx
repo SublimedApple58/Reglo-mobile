@@ -510,8 +510,8 @@ const StudentRow = React.memo(function StudentRow({
 
 /*
  * Design system v2 (fase 6): pattern «Messaggi» di Airbnb per una lista di
- * persone — righe semplici senza card, volto 48 piatto, nome 17 semibold,
- * riga grigia 15 («da pagare» in nero quando c'è da fare), filo `#EBEBEB`
+ * persone — righe semplici senza card, volto 48 piatto, nome 16 regolare,
+ * riga grigia 14 («da pagare» in nero, sempre regolare, quando c'è da fare), filo `#EBEBEB`
  * dal testo in poi, chevron. Margine 24, titolo grande 32.
  */
 const s = StyleSheet.create({
@@ -531,15 +531,15 @@ const s = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
   rowTexts: { flex: 1, minWidth: 0 },
-  rowName: { ...V2_TYPE.subhead, fontSize: 17 },
-  rowSub: { ...V2_TYPE.callout, flexShrink: 1, marginTop: 2 },
-  rowDue: { color: V2.ink, fontFamily: V2_TYPE.bodyStrong.fontFamily },
+  rowName: { ...V2_TYPE.body },
+  rowSub: { ...V2_TYPE.meta, flexShrink: 1, marginTop: 2 },
+  rowDue: { color: V2.ink },
   faces: { marginTop: 28 },
-  facesTitle: { ...V2_TYPE.headline },
+  facesTitle: { ...V2_TYPE.sectionTitle },
   facesScroll: { marginHorizontal: -V2_GUTTER },
   facesRow: { gap: 16, paddingHorizontal: V2_GUTTER, paddingTop: 14, paddingBottom: 4 },
   face: { alignItems: 'center', width: 64 },
-  faceName: { ...V2_TYPE.caption, marginTop: 8 },
+  faceName: { ...V2_TYPE.footnote, color: V2.ink, marginTop: 8 },
   skList: {},
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76 },
   skText: { flex: 1, gap: 8 },

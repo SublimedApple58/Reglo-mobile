@@ -34,7 +34,7 @@ import {
 import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
 import { EXAM_LOOK as CLAY_EXAM, GROUP_LOOK as CLAY_GROUP, GROUP_MOTO_LOOK as CLAY_GROUP_MOTO, NO_SHOW_INK, blockLabel, guideLook } from '../utils/agendaLook';
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
-import { V2 } from '../theme/v2';
+import { V2, V2_TYPE } from '../theme/v2';
 import { SkeletonPulse } from './v2/Skeleton';
 import { useReveal } from './v2/reveal';
 import { useTabBarOverlap } from './tabBarSpace';
@@ -1262,8 +1262,9 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     paddingBottom: 12,
   },
-  weekLabel: { fontSize: 19, fontWeight: '600', color: '#111111', letterSpacing: -0.4 },
-  todayLink: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  // Design system v2: titolo di sezione 18/600 Figtree, «Oggi» come bottone testuale 14/600.
+  weekLabel: { ...V2_TYPE.headline },
+  todayLink: { ...V2_TYPE.buttonSmall, textDecorationLine: 'underline' },
   // Nessun padding orizzontale: le colonne della griglia sono assolute (colX =
   // GUTTER_W + i·(colW + COL_GAP)) e ignorano il padding dello scroll; qui
   // spacer GUTTER_W + celle colW/COL_GAP → ogni etichetta è centrata sulla sua colonna.

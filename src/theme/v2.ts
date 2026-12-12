@@ -55,6 +55,8 @@ export const V2_RADIUS_HERO = 24;
 export const V2_RADIUS_SMALL = 12;
 /** CTA a tutta larghezza: alta 48, a capsula (raggio 24, «Inizia»). */
 export const V2_CTA_HEIGHT = 48;
+/** Raggio della CTA e dei bottoni a tutta larghezza (Airbnb: 12, non capsula; Tiziano 12/12/2026). */
+export const V2_CTA_RADIUS = 12;
 /** Bottone piccolo grigio («Invita ospiti»): alto 40, raggio 12. */
 export const V2_BUTTON_SMALL = 40;
 /** Bottone tondo grigio della testata (indietro, X, campanella): 40. */
@@ -158,27 +160,45 @@ const T = (size: number, family: string, color: string, lineHeight: number, lett
   lineHeight,
   letterSpacing,
 });
+/**
+ * Tipografia v2 (Figtree), misurata sulle schermate Airbnb (set 1–3, 12/12/2026:
+ * altezza delle maiuscole per la misura, spessore delle aste per il peso).
+ * Tre pesi e basta: **400** per tutto il testo (righe, corpo, valori,
+ * sottotitoli), **600** per i titoli (foglio, sezione, card, bottoni), **700**
+ * solo per il titolo della tab, il nome nella card protagonista e i numeri.
+ * Niente grassetti sparsi dentro le righe.
+ */
 export const V2_TYPE = {
-  /** «Profilo», «Guide»: titolo grande della tab. */
+  /** «Profilo», «Agenda»: titolo grande della tab. */
   largeTitle: T(32, V2_FONT.bold, V2.ink, 38, -1),
-  /** Titolo di un foglio o del dettaglio («Milano»), nome nel profilo. */
-  title: T(26, V2_FONT.bold, V2.ink, 32, -0.5),
-  /** Numero in evidenza nella card protagonista («7 viaggi»). */
+  /** Nome nella card protagonista («Tiziano»): 26/700. */
+  heroName: T(26, V2_FONT.bold, V2.ink, 32, -0.5),
+  /** Titolo di un foglio d'azione o di un dettaglio, a sinistra («Modifica posizione»): 26/600. */
+  title: T(26, V2_FONT.semibold, V2.ink, 32, -0.5),
+  /** Titolo di sezione di una pagina o di un foglio («Il mio profilo», «Contatti»): 22/600. */
+  sectionTitle: T(22, V2_FONT.semibold, V2.ink, 28, -0.3),
+  /** Numero in evidenza nella card protagonista («7 viaggi»): 22/700. */
   stat: T(22, V2_FONT.bold, V2.ink, 26, -0.3),
-  /** Titolo di sezione (con la freccia tonda) e titolo di una card bianca. */
-  headline: T(18, V2_FONT.bold, V2.ink, 24, -0.15),
-  /** Titolo di un pannello bianco con testo («Le tue ricompense»). */
-  subhead: T(17, V2_FONT.semibold, V2.ink, 22, -0.3),
-  /** Titolo di una riga-card («Check-in»). */
+  /** Titolo di sezione con la freccia tonda (Esplora) e titolo di una card bianca: 18/600. */
+  headline: T(18, V2_FONT.semibold, V2.ink, 24, -0.15),
+  /** Titolo centrato nella testata di un foglio («Modifica profilo»): 16/600. */
+  subhead: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
+  /** Titolo di una riga-card («Check-in»): 15/600. */
   bodyStrong: T(15, V2_FONT.semibold, V2.ink, 20, -0.4),
-  /** Testo normale. */
-  body: T(15, V2_FONT.regular, V2.ink, 20, -0.2),
-  /** Sottotitolo grigio sotto un titolo («Camera matrimoniale»). */
-  callout: T(15, V2_FONT.regular, V2.ink2, 20, -0.2),
-  /** Titolo sotto la foto di un carosello, etichetta di bottone piccolo. */
+  /** Testo: voce di una riga, corpo, valore compilato: 16/400 nero. */
+  body: T(16, V2_FONT.regular, V2.ink, 24, -0.2),
+  /** Testo grigio: sottotitolo, spiegazione, valore vuoto o segnaposto: 16/400. */
+  callout: T(16, V2_FONT.regular, V2.ink2, 22, -0.2),
+  /** Riga grigia piccola sotto una voce («5 da pagare»): 14/400. */
+  meta: T(14, V2_FONT.regular, V2.ink2, 18, -0.1),
+  /** Titolo sotto la foto di un carosello: 13/600. */
   caption: T(13, V2_FONT.semibold, V2.ink, 19),
-  /** Righe grigie sotto la foto, sottotitolo di una riga-card. */
+  /** Righe grigie sotto la foto, sottotitolo di una riga-card, città sotto il nome: 13/400. */
   footnote: T(13, V2_FONT.regular, V2.ink2, 19, -0.3),
-  /** Etichetta della CTA. */
+  /** Etichetta dei numeri della card protagonista («viaggi»): 13/500. */
+  statLabel: T(13, V2_FONT.medium, V2.ink, 17),
+  /** Etichetta della CTA: 16/600. */
   button: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
+  /** Etichetta di bottone secondario e bottone piccolo («Mostra tutti», «Modifica»): 14/600. */
+  buttonSmall: T(14, V2_FONT.semibold, V2.ink, 18, -0.1),
 } as const;

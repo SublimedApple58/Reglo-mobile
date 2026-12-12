@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE } from '../../theme/v2';
-import { V2_FONT } from '../../theme/fonts';
 import { PressableScale } from './PressableScale';
 import { Bone, SkeletonPulse } from './Skeleton';
 
@@ -11,8 +10,8 @@ export type HeroStat = { value: string | null; label: string };
 /**
  * Card protagonista del Profilo di Airbnb (§V2.0, `airbnb-profilo`): bianca,
  * raggio 24, ombra `card`. A sinistra il volto 104 (con il suo comando, es.
- * cambia foto), il nome 26 bold e una riga grigia 15; a destra fino a tre
- * numeri 22 bold con l'etichetta 13 sotto, separati da un filo `#DDDDDD`.
+ * cambia foto), il nome 26/700 e una riga grigia 14 regolare; a destra fino a
+ * tre numeri 22/700 con l'etichetta 13/500 sotto, separati da un filo `#DDDDDD`.
  * Senza numeri il volto e il nome stanno al centro. `onStatsPress` rende
  * toccabile la colonna dei numeri (push nativo, mai zoom).
  */
@@ -90,13 +89,13 @@ const s = StyleSheet.create({
   },
   who: { flex: 1.15, alignItems: 'center' },
   whoAlone: { flex: 1 },
-  name: { ...V2_TYPE.title, textAlign: 'center', marginTop: 12 },
-  sub: { ...V2_TYPE.callout, textAlign: 'center', marginTop: 2 },
+  name: { ...V2_TYPE.heroName, textAlign: 'center', marginTop: 12 },
+  sub: { ...V2_TYPE.footnote, fontSize: 14, lineHeight: 18, textAlign: 'center', marginTop: 2 },
   statsWrap: { flex: 1 },
   stats: {},
   stat: { paddingVertical: 12 },
   statLine: { borderTopWidth: 1, borderTopColor: V2.lineStrong },
   statValue: { ...V2_TYPE.stat },
   statBone: { marginVertical: 2 },
-  statLabel: { fontFamily: V2_FONT.semibold, fontSize: 13, lineHeight: 17, letterSpacing: -0.1, color: V2.ink, marginTop: 2 },
+  statLabel: { ...V2_TYPE.statLabel, marginTop: 2 },
 });

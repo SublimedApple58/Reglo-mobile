@@ -23,3 +23,4 @@ export type { HeroStat } from './ProfileHeroCard';
 export { ListSection, ListRow } from './List';
 export { TabPage } from './TabPage';
 export { Face } from './Face';
+export { Toggle } from './Toggle';

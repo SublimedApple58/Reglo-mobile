@@ -372,6 +372,16 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     Agenda e Allievi; da usare in ogni schermata migrata. Animazioni proprie
     delle icone 3D: rimandate (verranno con dei video). Registrazione in
     `/tmp/hiro-anteprime/ui-v2/fase6/4-caricamento-cascata.mp4`.
+  - **pulizia design system + set 3** (12/12): `docs/design-system.md`
+    riscritto da zero (2950 → ~1140 righe) come unico riferimento v2: §0
+    principi, §1 fondamenta (pesi misurati: 400 testo, 600 titoli, 700 nome e
+    numeri; CTA raggio 12), §2 componenti, §3 pattern, §4 movimento e
+    caricamento, §5 migrazione + tabella dei vecchi rimandi. Via clay, luci
+    interne, CTA capsula, vecchie regole di pesi e misure. CLAUDE.md allineato.
+    Codice: `V2_TYPE` a tre pesi, `Toggle` nuovo, `ListRow` con icona a linea,
+    valore vuoto grigio, `Button` outline/danger/pill e raggio 12, testata e
+    piede del foglio con linee fisse, bottoncino «Modifica» sul volto, pesi di
+    Allievi e settimana dell'Agenda. Catture in `fase6/` sovrascritte.
 - **Prossimo passo**: ok di Tiziano sulle catture del primo gruppo; poi
   secondo gruppo istruttore: scheda allievo (pattern Profilo), «Ore di
   guida», guida aperta (`manage-lesson`, componenti rapidi), intestazione della

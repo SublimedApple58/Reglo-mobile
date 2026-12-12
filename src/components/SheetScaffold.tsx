@@ -265,14 +265,14 @@ export function FormSheet({
           </Animated.View>
         ) : null}
         <SheetCloseButton onPress={close} look={night ? 'clay' : look} />
-        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, headLine]} />}
+        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : headLine]} />}
       </View>
 
       {fixedTop ? (
         <View style={[fs.fixedTop, look === 'v2' && !night && fs.padV2, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
           {fixedTop}
           {/* La linea «contenuto sotto» sta sotto la parte fissa, non sotto il titolo. */}
-          <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, headLine]} />
+          <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : headLine]} />
         </View>
       ) : null}
 
@@ -358,8 +358,8 @@ export function FormSheet({
 
       {/* CTA FISSA nel footer del foglio: bianco, niente fascia grigia (§13.2.1). */}
       {cta ? (
-        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
-          <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, footLine]} />
+        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, look === 'v2' && !night && fs.footV2, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+          <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : footLine]} />
           {cta}
         </View>
       ) : null}
@@ -468,12 +468,15 @@ const fs = StyleSheet.create({
   scrollTitle: { position: 'absolute', left: 70, right: 70, top: 26, height: 40, alignItems: 'center', justifyContent: 'center' },
   scrollTitleTx: { fontSize: 17, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
-  // v2 = foglio di Airbnb (Viaggio, §V2.0): tondo da 40 a 18 dal bordo e 20
-  // dall'alto, titolo 26 bold centrato sulla stessa riga, contenuto a 24.
-  headV2: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16, alignItems: 'center' },
+  // v2 = foglio di Airbnb («Modifica profilo», set 3): testata alta 60 con la
+  // linea `#EBEBEB` sempre sotto, tondo X da 40 a 16 dal bordo, titolo 16/600
+  // centrato; piede con la linea sempre sopra e la CTA 16 sotto la linea.
+  headV2: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, minHeight: 60, alignItems: 'center' },
   v2Spacer: { width: 40 },
-  titleV2: { ...V2_TYPE.title, textAlign: 'center' },
-  subtitleV2: { ...V2_TYPE.callout, textAlign: 'center', marginTop: 2 },
+  titleV2: { ...V2_TYPE.subhead, textAlign: 'center' },
+  subtitleV2: { ...V2_TYPE.meta, textAlign: 'center', marginTop: 1 },
+  lineV2: { opacity: 1, backgroundColor: V2.line, height: 1 },
+  footV2: { paddingTop: 16 },
   padV2: { paddingHorizontal: V2_GUTTER },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   // Android: il centro riempie il detent fisso fra testata e footer.
