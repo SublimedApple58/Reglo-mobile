@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../../../src/components/v2/LoadingDots';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -526,7 +527,7 @@ export default function ManageGroupLessonScreen() {
 
       {busy ? (
         <View style={s.busy} pointerEvents="none">
-          <ActivityIndicator color={CLAY.ink} />
+          <LoadingDots color={CLAY.ink} />
         </View>
       ) : null}
     </FormSheet>

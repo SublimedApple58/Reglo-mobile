@@ -1,5 +1,6 @@
 import React, { useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { LoadingDots } from '../../../src/components/v2/LoadingDots';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
@@ -42,7 +43,7 @@ export default function ManageLessonCorrectScreen() {
   const current = data.currentOutcome;
   const check = (action: 'checked_in' | 'no_show') =>
     pending === action
-      ? <ActivityIndicator size="small" color={CLAY.ink} />
+      ? <LoadingDots color={CLAY.ink} />
       : current === action ? <Ionicons name="checkmark" size={20} color={CLAY.ink} /> : null;
 
   return (

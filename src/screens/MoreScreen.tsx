@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../components/v2/LoadingDots';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -253,7 +254,7 @@ function EditableFace() {
     <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
       <SessionFace user={user} size={HERO_FACE} />
       <View style={[s.badge, V2_SHADOW.thumb]}>
-        {uploading ? <ActivityIndicator size="small" color={V2.onLime} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onLime} />}
+        {uploading ? <LoadingDots color={V2.onLime} size={4} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onLime} />}
       </View>
     </PressableScale>
   );

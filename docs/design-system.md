@@ -1179,6 +1179,16 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    il `Button loading` legacy e `ClaySegmented busy`; per un bottone fatto a
    mano si avvolge l'etichetta in `<BusyLabel busy color>`. Mai un bottone con
    la rotella, mai il cambio d'etichetta («Salvataggio…»).
+6. **Un solo tipo di caricamento in tutta l'app** (Tiziano, 12/12/2026): anche
+   le righe che si stanno scegliendo o salvando (chi guida, gruppo Road,
+   segnalazione dal vivo, altri istruttori, scelta dell'autoscuola, presenze,
+   interruttori come WhatsApp, foto profilo, ricerca indirizzi…) mostrano i
+   tre puntini `LoadingDots` nel posto del segno di scelta, mai una rotella.
+   Nei tondi piccoli (badge della foto, 34–40 pt) `size={4}`. I caricamenti di
+   pagina o di sezione restano skeleton (punto 3). `ActivityIndicator` non si
+   usa più per niente: le poche schermate vecchie che lo tengono come
+   caricamento di pagina (quiz, scambi, crea esame…) passano a skeleton quando
+   si rifanno.
 
 ### 4.4 Fluidità e prestazioni (regola permanente, Tiziano 29/10/2026)
 

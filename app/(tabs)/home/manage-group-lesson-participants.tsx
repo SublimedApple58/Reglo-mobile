@@ -1,6 +1,7 @@
 import { BusyLabel } from '../../../src/components/v2/LoadingDots';
+import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -483,7 +484,7 @@ export default function ManageGroupLessonParticipantsScreen() {
                             {p.vehicleId && p.licenseCategory ? <Text style={s.motoCat}> · {p.licenseCategory}</Text> : null}
                           </Text>
                           {motoBusyId === p.appointmentId ? (
-                            <ActivityIndicator size="small" color={CLAY.ink} style={s.motoSpin} />
+                            <View style={s.motoSpin}><LoadingDots color={CLAY.ink} /></View>
                           ) : (
                             <Ionicons name="chevron-down" size={13} color={CLAY.ink3} />
                           )}
@@ -556,7 +557,7 @@ export default function ManageGroupLessonParticipantsScreen() {
               <ClayListRow
                 title="Aggiunta in corso…"
                 dimmed
-                trailing={<ActivityIndicator size="small" color={CLAY.ink} />}
+                trailing={<LoadingDots color={CLAY.ink} />}
               />
             ) : null}
 

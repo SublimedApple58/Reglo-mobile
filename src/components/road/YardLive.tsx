@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../v2/LoadingDots';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -177,7 +178,7 @@ const YardRow = React.memo(function YardRow({
       muted={!present}
       trailing={
         busy ? (
-          <ActivityIndicator size="small" color={ink} />
+          <LoadingDots color={ink} />
         ) : present ? (
           <View style={s.trail}>
             <GroupTally bad={t.bad} good={t.good} />

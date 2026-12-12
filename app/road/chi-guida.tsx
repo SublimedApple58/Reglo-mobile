@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { LoadingDots } from '../../src/components/v2/LoadingDots';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -56,7 +57,7 @@ export default function ChiGuidaSheet() {
 
   const ink = night ? SHEET_NIGHT.ink : CLAY.ink;
   const mark = (key: string, on: boolean) =>
-    busy === key ? <ActivityIndicator size="small" color={ink} /> : on ? <Ionicons name="checkmark" size={22} color={ink} accessibilityLabel="Alla guida" /> : null;
+    busy === key ? <LoadingDots color={ink} /> : on ? <Ionicons name="checkmark" size={22} color={ink} accessibilityLabel="Alla guida" /> : null;
 
   return (
     <FormSheet title="Chi guida adesso?" subtitle="Il percorso da qui in poi è di chi scegli" testID="road-driver-sheet" busy={!!busy}>

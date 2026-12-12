@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from './v2/LoadingDots';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSegments } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ClayPressable } from './clay';
@@ -58,7 +59,7 @@ export function ProfileHero({ user, school }: { user: UserPublic | null; school:
       >
         <SessionFace user={user} size={104} />
         <View style={[s.cam, CLAY_SHADOW.raiseSm]}>
-          {uploading ? <ActivityIndicator size="small" color="#111111" /> : <CameraGlyph />}
+          {uploading ? <LoadingDots color={'#111111'} size={4} /> : <CameraGlyph />}
         </View>
       </ClayPressable>
       <Text style={s.name} numberOfLines={2}>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { LoadingDots } from '../../src/components/v2/LoadingDots';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -88,7 +89,7 @@ const PersonRow = React.memo(function PersonRow({
   const ink = night ? SHEET_NIGHT.ink : CLAY.ink;
   const present = p.attendance === 'present';
   const trailing = busy ? (
-    <ActivityIndicator size="small" color={ink} />
+    <LoadingDots color={ink} />
   ) : present ? (
     <Ionicons name="ellipsis-horizontal" size={20} color={ink} />
   ) : (

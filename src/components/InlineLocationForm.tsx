@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from './v2/LoadingDots';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ClayButton, ClayField, ClayList, ClayListRow, ClayToggle } from './clay';
 import { CLAY } from '../theme/clay';
@@ -218,7 +219,7 @@ export const InlineLocationForm = ({ initialValue, onSubmit, renderLayout }: Pro
               testID="location-form-address"
             />
             {searching ? (
-              <ActivityIndicator style={styles.spinner} color={CLAY.ink3} size="small" />
+              <View style={styles.spinner}><LoadingDots color={CLAY.ink3} /></View>
             ) : null}
           </View>
           {suggestions.length > 0 ? (

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { LoadingDots } from './v2/LoadingDots';
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   StyleSheet,
@@ -103,7 +103,7 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
         )}
         <View style={s.editPill}>
           {uploading ? (
-            <ActivityIndicator size="small" color="#111111" />
+            <LoadingDots color={'#111111'} />
           ) : (
             <>
               <Ionicons name="camera" size={15} color="#111111" />

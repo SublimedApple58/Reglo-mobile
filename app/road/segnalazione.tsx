@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LoadingDots } from '../../src/components/v2/LoadingDots';
+import { Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -111,7 +112,7 @@ function SegnalazioneSheetLive() {
       {text}
     </Text>
   );
-  const spinner = <ActivityIndicator size="small" color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} />;
+  const spinner = <LoadingDots color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} />;
 
   const items = [
     ...catalog.base.map((b) => ({ kind: b.key, label: shortMarkerLabel(b.key, b.label) })),

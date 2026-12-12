@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../components/v2/LoadingDots';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,7 +67,7 @@ export const CompanySelectScreen = () => {
                 trailing={
                   loadingId === company.id ? (
                     <Animated.View entering={fadeIn} exiting={fadeOut}>
-                      <ActivityIndicator color={CLAY.ink} />
+                      <LoadingDots color={CLAY.ink} />
                     </Animated.View>
                   ) : undefined
                 }

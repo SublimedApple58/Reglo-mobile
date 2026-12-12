@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, InteractionManager, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../components/v2/LoadingDots';
+import { InteractionManager, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import Animated from 'react-native-reanimated';
@@ -239,7 +240,7 @@ const DetailBody = React.memo(function DetailBody({
             key={g.id}
             title={g.student?.name ?? 'Allievo'}
             subtitle={`${dayLabel(g.startedAt)} · ${formatHm(g.startedAt)} · ${errorsLabel(g.errors)} qui`}
-            trailing={opening === g.id ? <ActivityIndicator size="small" color={CLAY.ink} /> : undefined}
+            trailing={opening === g.id ? <LoadingDots color={CLAY.ink} /> : undefined}
             onPress={() => onOpenSession(g.id)}
             testID="hotspot-sheet-session"
           />

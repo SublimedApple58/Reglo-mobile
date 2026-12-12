@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LoadingDots } from '../../src/components/v2/LoadingDots';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -97,7 +98,7 @@ export default function PercorsiEsameSheet() {
                   leading={<RouteThumb thumb={r.path} size={52} ink={EXAM_INK} />}
                   title={r.name}
                   subtitle={sub(r)}
-                  trailing={busy === r.id ? <ActivityIndicator color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} /> : undefined}
+                  trailing={busy === r.id ? <LoadingDots color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} /> : undefined}
                   onPress={() => void pick(r)}
                   testID={`road-exam-route-${r.id}`}
                 />

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from '../components/v2/LoadingDots';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CLAY, CLAY_SHADOW } from '../theme/clay';
 import { CLAY_ROW_PRESSED } from '../components/clay/ClayList';
@@ -102,7 +103,7 @@ export function ProfileRow({
       {toggle ? (
         toggle.value === null || toggle.busy ? (
           <View style={s.toggleSpin}>
-            <ActivityIndicator size="small" color={INK3} />
+            <LoadingDots color={INK3} />
           </View>
         ) : (
           <ClayToggle value={toggle.value} onValueChange={toggle.onChange} accessibilityLabel={label} testID={testID ? `${testID}-toggle` : undefined} />

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -119,7 +120,7 @@ export default function ManageCoInstructorsScreen() {
                   testID={`co-instructor-${it.id}`}
                   trailing={
                     isSaving ? (
-                      <ActivityIndicator size="small" color={CLAY.ink} />
+                      <LoadingDots color={CLAY.ink} />
                     ) : isOn ? (
                       <Ionicons name="checkmark" size={22} color={CLAY.ink} accessibilityLabel="Selezionato" />
                     ) : null

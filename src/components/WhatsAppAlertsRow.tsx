@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from './v2/LoadingDots';
+import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ToggleSwitch } from './ToggleSwitch';
 import { regloApi } from '../services/regloApi';
@@ -78,7 +79,7 @@ export function WhatsAppAlertsRow() {
         <Text style={s.subtitle}>{subtitle}</Text>
       </View>
       {enabled === null || busy ? (
-        <ActivityIndicator size="small" color={colors.textMuted} />
+        <LoadingDots color={colors.textMuted} />
       ) : (
         <ToggleSwitch value={enabled} onValueChange={onChange} activeColor="#111111" />
       )}
