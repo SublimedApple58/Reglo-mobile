@@ -441,20 +441,20 @@ ramo vicino.
 
 **Allievi** (`app/(tabs)/notes`, le stesse route esistono anche in `home/` via `studentSheetHref`)
 - ✅ `index` (lista)
-- ◐ `[studentId]` dettaglio allievo (v2 ✅, ramo aperto; foglio sotto la status bar ✅ tavola 15 approvata 12/12)
+- ✅ `[studentId]` dettaglio allievo (ramo chiuso 12/12, tavole 13–20 approvate; foglio sotto la status bar ✅ tavola 15 approvata 12/12)
   - ✅ `lesson-history` «Tutte le guide» (upcoming / unpaid / past)
     - ✅ `manage-lesson-details` (la stessa foglia sotto)
   - ✅ `manage-lesson-details` la guida aperta (da riga guida, anche in «Tutte le guide»; tavole 13–14 approvate 12/12)
     - ✅ `lesson-pagellino` · ✅ `lesson-payment-history` · ✅ `lesson-types` · ✅ `lesson-note` · ✅ `lesson-actions` → ✅ `reschedule-lesson`, ✅ `cancel-fault`
   - ✅ `student-availability` disponibilità (tavola 16 approvata 12/12)
-  - ◐ `student-settings` impostazioni allievo (già v2; freccia sulla riga del luogo; tavola 20)
-    - ◐ `select-options` luogo predefinito (`OptionsPickerSheetV2` con `look: 'v2'`; l'Agenda resta legacy finché non si rifà)
+  - ✅ `student-settings` impostazioni allievo (già v2; freccia sulla riga del luogo; tavola 20)
+    - ✅ `select-options` luogo predefinito (`OptionsPickerSheetV2` con `look: 'v2'`; l'Agenda resta legacy finché non si rifà)
     - ✅ `student-locations` luoghi (tavola 16 approvata 12/12)
   - ✅ `road-allievo` Road dell'allievo (tavole 17–19 approvate 12/12; «⋯» tolti, la riga apre la segnalazione)
-    - ◐ `road-percorso` percorso di una guida (v2)
-      - ◐ `road-segnalazioni` → ◐ `road-segnalazione` (v2, `RoadMarkerSheetV2`) → ◐ `road-tipo` (nuovo foglio) · ◐ `lesson-note` (condiviso) · ◐ `road-sposta`
-      - ◐ `road-aggiungi` → ◐ `road-aggiungi-tipo`
-      - ◐ `road-map`
+    - ✅ `road-percorso` percorso di una guida (v2)
+      - ✅ `road-segnalazioni` → ✅ `road-segnalazione` (v2, `RoadMarkerSheetV2`) → ✅ `road-tipo` (nuovo foglio) · ✅ `lesson-note` (condiviso) · ✅ `road-sposta`
+      - ✅ `road-aggiungi` → ✅ `road-aggiungi-tipo`
+      - ✅ `road-map`
       - Navigazione (§4.1, 12/12): tutto parte da fogli → solo altri fogli; le mappe da muovere restano a tutto schermo; lo zoom da un foglio è stato provato e non va (la rotta finisce sotto il foglio).
   - nativi (restano): chiama, WhatsApp, email
 - [ ] Modo autonomo: `cluster-settings` (push)
