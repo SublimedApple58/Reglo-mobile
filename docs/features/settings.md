@@ -27,7 +27,7 @@ Role-conditional settings screen + instructor cluster settings.
 > card, filo `#EBEBEB`, `Switch` nero). Righe e ordine sotto invariati.
 >
 > **Design system v2 (12/12/2026, piano design-system/001 fase 6)**: «Tu» è
-> `TabPage` + `ProfileHeroCard` (volto 104 col bottoncino bianco «Modifica»
+> `TabPage` + `ProfileHeroCard` (volto 104 col tondino lime della fotocamera (rapporti della card Airbnb, `HERO_FACE`/`HERO_BADGE`, per difetto; ex bottoncino «Modifica»)
 > con la fotocamera, nome 26/700, numeri del mese) + `ListSection`/`ListRow` v2:
 > ogni riga ha l'**icona a linea 24** a sinistra (persona, telefono, busta,
 > fumetto, calendario, auto, segnaposto, cartellina, tavolozza, orologio,
