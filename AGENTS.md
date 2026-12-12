@@ -33,7 +33,7 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
 - `BottomSheet` with handle (never X close button). iOS and Android have separate implementations.
 - Centered `Modal` for quick actions; `BottomSheet` for complex scrollable content
 - Theme tokens in `src/theme/`: colors (pink #EC4899, yellow #FACC15), spacing, typography
-- Design system reference: `docs/design-system.md` — read before UI work (also kept at `plans/design-system/DESIGN_SYSTEM.md`)
+- Design system reference: `docs/design-system.md` (§V2 first: design system v2, flat, `#222222`, `src/theme/v2.ts` + `src/components/v2/`) — read before UI work. It is the ONLY copy (`plans/design-system/DESIGN_SYSTEM.md` just points to it).
 - All API responses use `ApiResponse<T> = ApiSuccess<T> | ApiError` — always check `response.success`
 - Three roles: STUDENT (allievo), INSTRUCTOR (istruttore), OWNER (titolare). Tabs conditional by role.
 

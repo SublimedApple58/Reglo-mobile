@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { V2, V2_GUTTER, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
-import { PressableScale } from './parts';
+import { PressableScale } from '../../../components/v2';
 import { RouteArt } from './RouteArt';
 import type { DemoLesson } from './data';
 import { hiddenId, listReveal, Rect, useZoomGeometry, zoomCards } from './zoom';

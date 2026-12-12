@@ -1,7 +1,7 @@
 import { LogBox } from 'react-native';
 import { Stack } from 'expo-router';
 import { FORM_SHEET } from '../../src/utils/sheetPresentation';
-import { V2 } from '../../src/theme/v2';
+import { V2_NATIVE_HEADER } from '../../src/components/v2';
 
 /**
  * Schermate dimostrative del design system v2 (plans/design-system/001).
@@ -21,16 +21,7 @@ export default function DevLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen
         name="ui-v2"
-        options={{
-          headerShown: true,
-          title: 'Guide',
-          headerLargeTitle: true,
-          headerTransparent: true,
-          headerLargeTitleShadowVisible: false,
-          headerLargeTitleStyle: { fontWeight: '600', color: V2.ink },
-          headerTitleStyle: { fontWeight: '600', color: V2.ink },
-          headerTintColor: V2.ink,
-        }}
+        options={{ ...V2_NATIVE_HEADER, title: 'Guide' }}
       />
       <Stack.Screen
         name="ui-v2-guida"

@@ -16,7 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
-import { Bone, Button, IconButton, SkeletonPulse } from './parts';
+import { Bone, Button, Card, IconButton, SkeletonPulse } from '../../../components/v2';
 import { RouteArt } from './RouteArt';
 import { CardText } from './LessonCard';
 import { DEMO_META, DemoLessonExtra, extraKey, fetchExtra, lessonById, localStore, useLocal, withLocal } from './data';
@@ -247,11 +247,11 @@ function DetailBody({ lessonId, onMove }: { lessonId: string; onMove: () => void
 
       {/* Una sola card protagonista: ciò che c'è da fare. */}
       {lesson.due ? (
-        <View style={s.hero2}>
+        <Card style={s.hero2}>
           <Text style={s.heroLabel}>Da pagare</Text>
           <Text style={s.heroValue}>{lesson.due} €</Text>
           <Button label="Segna come pagata" onPress={() => localStore.markPaid(lessonId)} style={{ marginTop: 16 }} />
-        </View>
+        </Card>
       ) : null}
 
       <View style={s.rows}>
@@ -349,7 +349,7 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   when: { ...V2_TYPE.body, marginTop: 6, fontVariant: ['tabular-nums'] },
   meta: { ...V2_TYPE.callout, marginTop: 4 },
-  hero2: { marginTop: 24, padding: 20, borderRadius: V2_RADIUS, backgroundColor: V2.fill },
+  hero2: { marginTop: 24 },
   heroLabel: { ...V2_TYPE.footnote },
   heroValue: { fontSize: 34, fontWeight: '600', color: V2.ink, letterSpacing: -0.6, marginTop: 2, fontVariant: ['tabular-nums'] },
   rows: { marginTop: 20 },

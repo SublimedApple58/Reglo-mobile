@@ -315,7 +315,8 @@ export default function TabsLayout() {
   );
 }
 
-const TAB_LABEL_ON = '#111111';
+// Design system v2: nero morbido #222 (plans/design-system/001).
+const TAB_LABEL_ON = '#222222';
 const BADGE_RED = '#C13515';
 
 const st = StyleSheet.create({

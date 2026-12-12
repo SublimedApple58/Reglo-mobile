@@ -1,0 +1,126 @@
+import React, { useEffect, useState } from 'react';
+import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
+import { V2, V2_MOTION, V2_RADIUS, V2_SHADOW } from '../../theme/v2';
+
+/**
+ * Segmentato v2: binario grigio tenue, cursore bianco con un'ombra appena
+ * accennata. Trascinabile come quello di iOS (il cursore segue il dito e si
+ * posa sulla voce più vicina), tocco diretto, haptic a ogni cambio di voce.
+ * Tutto sul thread UI; `onChange` parte al rilascio.
+ */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: Array<{ value: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const n = options.length;
+  const [w, setW] = useState(0);
+  const seg = w > 0 ? (w - 4) / n : 0;
+  const idx = Math.max(0, options.findIndex((o) => o.value === value));
+  const x = useSharedValue(0);
+  const ready = useSharedValue(0);
+  const start = useSharedValue(0);
+  const last = useSharedValue(idx);
+
+  useEffect(() => {
+    if (!seg) return;
+    if (ready.value === 0) {
+      x.value = idx * seg;
+      ready.value = 1;
+    } else {
+      x.value = withTiming(idx * seg, V2_MOTION.segment);
+    }
+    last.value = idx;
+  }, [idx, seg, x, ready, last]);
+
+  const tick = () => Haptics.selectionAsync().catch(() => undefined);
+  const commit = (i: number) => onChange(options[i].value);
+
+  const pan = Gesture.Pan()
+    .activeOffsetX([-6, 6])
+    .failOffsetY([-12, 12])
+    .onBegin(() => {
+      start.value = x.value;
+    })
+    .onUpdate((e) => {
+      const nx = Math.min(Math.max(start.value + e.translationX, 0), seg * (n - 1));
+      x.value = nx;
+      const i = Math.round(nx / seg);
+      if (i !== last.value) {
+        last.value = i;
+        runOnJS(tick)();
+      }
+    })
+    .onEnd(() => {
+      const i = Math.round(x.value / seg);
+      x.value = withTiming(i * seg, V2_MOTION.segment);
+      runOnJS(commit)(i);
+    });
+
+  const tap = Gesture.Tap().onEnd((e) => {
+    const i = Math.min(n - 1, Math.max(0, Math.floor((e.x - 2) / seg)));
+    if (i !== last.value) {
+      last.value = i;
+      x.value = withTiming(i * seg, V2_MOTION.segment);
+      runOnJS(tick)();
+      runOnJS(commit)(i);
+    }
+  });
+
+  const thumb = useAnimatedStyle(() => ({ opacity: ready.value, transform: [{ translateX: x.value }] }));
+
+  return (
+    <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+      <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+        {seg ? <Animated.View style={[s.thumb, V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
+        {options.map((o, i) => (
+          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} />
+        ))}
+      </View>
+    </GestureDetector>
+  );
+}
+
+function SegLabel({ label, i, seg, x }: { label: string; i: number; seg: number; x: SharedValue<number> }) {
+  // Il peso non si anima: si incrociano due testi (normale → forte) guidati dal cursore.
+  const strong = useAnimatedStyle(() => ({
+    opacity: seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0,
+  }));
+  const normal = useAnimatedStyle(() => ({
+    opacity: seg ? Math.min(1, Math.abs(x.value / seg - i)) : i === 0 ? 0 : 1,
+  }));
+  return (
+    <View style={s.segItem} accessibilityRole="tab" accessibilityLabel={label}>
+      <Animated.Text style={[s.segText, normal]}>{label}</Animated.Text>
+      <Animated.Text style={[s.segText, s.segTextOn, StyleSheet.absoluteFill, strong]}>{label}</Animated.Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  track: {
+    height: 40,
+    borderRadius: V2_RADIUS,
+    backgroundColor: V2.fill,
+    flexDirection: 'row',
+    padding: 2,
+  },
+  thumb: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    bottom: 2,
+    borderRadius: V2_RADIUS - 2,
+    backgroundColor: '#FFFFFF',
+  },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  segText: { fontSize: 15, fontWeight: '500', color: V2.ink2, textAlign: 'center', textAlignVertical: 'center', lineHeight: 36 },
+  segTextOn: { color: V2.ink, fontWeight: '600' },
+});

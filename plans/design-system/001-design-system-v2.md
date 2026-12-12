@@ -29,7 +29,8 @@ Superare il clay v2 (REG-639) con un design system **piatto**:
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16** | raggio UNICO: card, CTA, campi, foto, segmentato. I tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.float` | 0/1/2 α.06 + 0/4/12 α.08 | solo ciò che galleggia (X sopra la foto, barra fissa) |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | card protagonista (una per schermata) e foto con bordo bianco — calibrata sui riferimenti Airbnb di Tiziano (12/12) |
+| `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta in primo piano (X sopra la foto, barra fissa) |
 | `V2_SHADOW.thumb` | leggera | cursore del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 | curva unica `V2_EASE` = bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
 | `V2_TYPE` | largeTitle 32/600 · title 26/600 · headline 19/600 · body 17 · callout 15 · footnote 13/500 | pesi 400–600 |
@@ -39,8 +40,9 @@ Regole lime: mai testo lime sul bianco (illeggibile), mai CTA lime, mai più di
 pagellino) e sparisce col tempo.
 
 Card in lista: **senza ombra e senza bordo** (foto/illustrazione con raggio 16 +
-testo sotto, come Airbnb). Card «protagonista» nel dettaglio: fondo `V2.fill`
-piatto, una sola per schermata.
+testo sotto, come Airbnb). Card «protagonista»: **bianca con l'ombra morbida
+`card`** (correzione di Tiziano 12/12: «ombre leggere, non sgravate»), una sola
+per schermata. Una icona 3D calda per schermata, dove ha senso.
 
 ## Componenti base (fase 2)
 
@@ -132,47 +134,58 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
 
 ## Stato
 
-- **Fatto**: fase 1 — token `src/theme/v2.ts`, piano, §V2 in
-  `docs/design-system.md`, demo in `app/dev/` (rotta solo `__DEV__`), FlashList 2.
+- **Fatto**:
+  - fase 1 (`240fc75`, stato in `91c4b50`): token, piano, §V2, demo, FlashList 2.
+  - **fase 2** (12/12/2026): correzioni di Tiziano dopo la demo («bellissimo»,
+    zoom perfetto) — ombra `V2_SHADOW.card` stile Airbnb (calibrata sui suoi due
+    riferimenti; `float` rivista) e icona 3D nella demo (volante esistente,
+    `assets/icons3d-ai/volante.png`, nella card protagonista «5 guide» in cima
+    alla lista: niente Gemini, c'era già). Componenti in `src/components/v2/`:
+    `PressableScale`, `Button` (primary/secondary/plain, `busy` coi puntini),
+    `LoadingDots`, `IconButton`, `Segmented`, `SkeletonPulse`/`Bone`, `Card`
+    (hero/fill/plain), `FormSheet` (= `FormSheet` di Reglo con `look="v2"`: X
+    piatta, titolo #222), `V2_NATIVE_HEADER`. Tab bar: voce accesa #222 (nativa
+    e Android). Demo migrata ai componenti (via `parts.tsx`), «Sposta» ora è un
+    `FormSheet` v2. Doc: §V2.1 ombre e icona, §V2.5 componenti; CLAUDE.md e
+    AGENTS.md del mobile su v2 (#222, clay = legacy); `DESIGN_SYSTEM.md`
+    ridotto a rimando (era una copia vecchia).
 - **In corso**: —
-- **Prossimo passo**: raccogliere il feedback di Tiziano sulla demo (zoom,
-  nero #222, lime, form sheet) e applicarlo alla demo; SOLO dopo il suo ok,
-  fase 2: `src/components/v2/` a partire da Button, IconButton, Segmented,
-  Skeleton presi dalla demo (`src/screens/dev/uiV2/`). Fase 1 committata in
-  `240fc75` (12/12/2026).
-- **Ancora aperto**: confronto con lo zoom nativo (serve la decisione di
-  Tiziano su SDK 55 + build nativa); `plans/design-system/DESIGN_SYSTEM.md` è
-  una copia vecchia di ~1600 righe rispetto a `docs/design-system.md` (da
-  riallineare o togliere); il `CLAUDE.md` del mobile parla ancora di #111111 e
-  clay (da aggiornare quando la v2 è approvata).
-- **Simulatore e Metro**: lasciati accesi sulla demo a fine sessione (12/12)
-  perché Tiziano la provi; Metro avviato da questo worktree su :8081 con API
-  di staging. Spegnerli quando Tiziano ha finito di provarla.
+- **Prossimo passo**: ok di Tiziano sulle catture della fase 2
+  (`/tmp/hiro-anteprime/ui-v2/fase2/`), poi fase 3: `ZoomCard`/`ZoomDetail`
+  riusabili presi da `src/screens/dev/uiV2/zoom.ts` + `DetailScreen.tsx`; in
+  fase 3 si riparla di SDK 55 + build nativa per `Link.AppleZoom` (per ora NO).
+- **Ancora aperto**: la tab bar non è catturata (simulatore senza login; il
+  cambio è solo il colore della voce accesa #111 → #222).
+- **Simulatore e Metro**: accesi sulla demo (Metro riavviato con `--clear`
+  il 12/12 dopo la fase 2, da questo worktree, API staging). Spegnerli quando
+  Tiziano ha finito.
 - **Decisioni**:
   - Zoom fatto da noi con Reanimated (gli altri due non sono nel binario; vedi
-    «Prova»).
+    «Prova»). SDK 55 + build nativa: NO fino alla fase 3 (Tiziano 12/12).
+  - Ombre: `card` sulla card protagonista, `float` su ciò che galleggia, mai
+    sulle card di lista né sulle righe; dai riferimenti Airbnb solo l'ombra
+    (fondo bianco puro, niente pillole).
+  - `FormSheet` v2 = stesso componente con `look="v2"` (non un secondo foglio):
+    altezza, gesti, `busy`/`dirty` restano in un posto solo.
   - Dettaglio come rotta `transparentModal` (non overlay dentro la lista): copre
     la testata nativa e sopra ci si apre il form sheet nativo.
-  - Raggio unico 16; lime solo riempimento; card di lista senza ombra.
-  - expo-image NON è nel binario 2.5.0: la demo non usa foto (illustrazioni SVG);
-    expo-image entra con la prossima build nativa.
-  - Testata nativa: `headerLargeTitle` + `headerTransparent` (con `headerStyle`
-    opaco il titolo non collassava). FlashList 2 funziona sotto la testata
-    nativa; l'intestazione della lista è la prima cella.
-  - Nel dettaglio l'offset dello scroll si legge con `useScrollViewOffset`
-    (il `useAnimatedScrollHandler` non arriva quando lo ScrollView sta dentro
-    `Gesture.Native()`).
-  - La card in lista riappare solo allo smontaggio del dettaglio (prima: testo
-    sdoppiato per ~300 ms); alla chiusura la card si rimisura (guida spostata).
-  - Il layout `app/dev` chiama `LogBox.ignoreAllLogs()` (solo sviluppo) per
-    provare la demo senza banner.
-- **Nota per chi lavora qui**: su questo Mac non c'è watchman e Metro a volte
-  perde modifiche ai file; per verificare, scaricare il bundle GIUSTO
-  (`/entry.bundle?platform=ios&dev=true`, l'app parte da `entry.ts`) e
-  cercare il codice nuovo; se manca, riavviare Metro con `--clear`.
-- **Catture**: `/tmp/hiro-anteprime/ui-v2/` (6 schermate + `zoom-transizione.mp4`).
-- **File toccati**: `src/theme/v2.ts`, `src/screens/dev/uiV2/*`, `app/dev/*`,
-  `app/_layout.tsx` (AuthGate lascia passare `dev` solo in `__DEV__`),
-  `docs/design-system.md`, `package.json` (flash-list).
+  - Raggio unico 16; lime solo riempimento.
+  - expo-image NON è nel binario 2.5.0: la demo non usa foto (illustrazioni SVG).
+  - Testata nativa: `headerLargeTitle` + `headerTransparent` (`V2_NATIVE_HEADER`).
+  - Nel dettaglio l'offset dello scroll si legge con `useScrollViewOffset`.
+  - La card in lista riappare solo allo smontaggio del dettaglio.
+  - Il layout `app/dev` chiama `LogBox.ignoreAllLogs()` (solo sviluppo).
+- **Nota per chi lavora qui**: su questo Mac non c'è watchman e Metro perde
+  modifiche ai file (successo anche in fase 2); per verificare, scaricare
+  `/entry.bundle?platform=ios&dev=true` (l'app parte da `entry.ts`) e cercare
+  il codice nuovo; se manca, riavviare Metro con `--clear`. Con Maestro le
+  righe-orario del foglio si toccano a coordinate (`point`), non per testo.
+- **Catture**: fase 1 in `/tmp/hiro-anteprime/ui-v2/`; fase 2 in
+  `/tmp/hiro-anteprime/ui-v2/fase2/` (lista, ombra della card, dettaglio, foglio).
+- **File toccati (fase 2)**: `src/theme/v2.ts`, `src/components/v2/*` (nuovi),
+  `src/components/SheetScaffold.tsx` (`look`), `src/components/AppTabBar.tsx`,
+  `app/(tabs)/_layout.tsx` (#222), `src/screens/dev/uiV2/*` (via `parts.tsx`),
+  `app/dev/_layout.tsx`, `docs/design-system.md`, `docs/architecture/theme.md`,
+  `CLAUDE.md`, `AGENTS.md`, `plans/design-system/DESIGN_SYSTEM.md`.
 - **Come aprire la demo**: Metro dal worktree + `xcrun simctl openurl booted
   "com.tiziano.developer.reglo-mobile:///dev/ui-v2"`.

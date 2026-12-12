@@ -22,15 +22,31 @@
 |---|---|---|
 | `V2.ink` | `#222222` | testo principale, **CTA primaria piatta**, spunte (supera `#111111` + volume clay) |
 | `V2.ink2` / `V2.ink3` | `#6A6A6A` / `#929292` | secondario / terziario e placeholder |
-| `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | binario segmentato, skeleton, bottone secondario, card protagonista |
+| `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | binario segmentato, skeleton, bottone secondario, raggruppare senza rilievo (`Card tone="fill"`) |
 | `V2.line` | `#EBEBEB` | divisori 0.5 pt |
 | `V2.lime` | `#C8F169` | **colore tema**, solo riempimento con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). **Mai sulle CTA, mai testo lime sul bianco** |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.float` | 0/1/2 α.06 + 0/4/12 α.08 | SOLO ciò che galleggia (X sopra una foto, barra fissa). Card di lista: niente ombra, niente bordo |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | la **card protagonista** (una per schermata, bianca, senza bordo) e le foto con bordo bianco |
+| `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
+| `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
 | `V2_TYPE` | largeTitle 32/600 · title 26/600 · headline 19/600 · body 17 · callout 15 · footnote 13/500 | pesi 400–600 |
+
+**Ombre** (riferimenti Airbnb di Tiziano, 12/12/2026: «ombre leggere, non
+sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
+dal fondo bianco senza farsi notare. Solo esterne, mai animate, **una per
+componente**, e solo sulla card protagonista e su ciò che galleggia. Card
+ripetute in lista e righe: niente ombra, niente bordo. Dagli esempi Airbnb si
+prende SOLO l'ombra: il fondo resta bianco puro (niente crema), niente pillole.
+
+**Icona 3D**: ogni schermata v2 ha al massimo UNA icona 3D (§0.9) che le dà
+vita, dove ha senso (card protagonista, stato vuoto, intestazione), mai nelle
+card ripetute né come decorazione ai lati. Viva e colorata: corpo in colore
+caldo e saturo (es. `assets/icons3d-ai/volante.png` nel riepilogo della demo),
+mai quasi tutto bianca, mai blu. Prima di generarne una nuova si cerca fra
+quelle esistenti (web app e `assets/icons3d-ai/`).
 
 Niente blu, sfondo bianco. **Niente clay**: niente luci interne, niente
 riflessi bianchi, niente ombre interne; il 3D resta solo nelle icone e nelle
@@ -74,6 +90,23 @@ rimandato (piano, «Prova»). Riferimento: `src/screens/dev/uiV2/`.
 - Card di lista piatte: illustrazione/foto con raggio 16 + testo sotto.
 - Segmentato v2: binario `V2.fill`, cursore bianco con ombra `thumb`,
   trascinabile come iOS (sostituirà `ClaySegmented`).
+- Testata: preset `V2_NATIVE_HEADER` (`src/components/v2/nativeHeader.ts`).
+  Tab bar: voce accesa `#222` (nativa iOS e `AppTabBar` Android).
+
+### V2.5 Componenti — `src/components/v2/`
+
+| Componente | Cosa | Sostituirà |
+|---|---|---|
+| `PressableScale` | tocco che scala sul thread UI (solo transform) | `ClayPressable` |
+| `Button` | `primary` `#222` pieno · `secondary` `V2.fill` · `plain` testo sottolineato; `busy` = tre puntini al posto dell'etichetta (`LoadingDots`), etichetta invariata, mai spinner; mai lime | `ClayButton` |
+| `IconButton` | cerchio 34, glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
+| `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
+| `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
+| `Card` | `hero` (default: bianca + ombra `card`, UNA per schermata) · `fill` (tenue piatta) · `plain` (lista) | card clay |
+| `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
+| `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
+
+Gli omonimi clay restano finché le schermate non sono migrate (piano, fase 5).
 
 ---
 

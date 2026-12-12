@@ -3,9 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { V2, V2_GUTTER, V2_TYPE } from '../../../theme/v2';
-import { SHEET_BOTTOM } from '../../../utils/sheetPresentation';
-import { Button, IconButton, Segmented } from './parts';
+import { V2, V2_TYPE } from '../../../theme/v2';
+import { Button, FormSheet, Segmented } from '../../../components/v2';
 import { DemoLesson, lessonById, localStore, useLocal, withLocal } from './data';
 
 type Day = DemoLesson['day'];
@@ -17,7 +16,7 @@ const SLOTS: Record<Day, Array<[string, string]>> = {
 /**
  * Azione rapida = form sheet nativo (design system v2): alto quanto il
  * contenuto, niente grabber, X piatta in alto a destra, si chiude anche
- * trascinando giù. «Sposta» resta spento finché non scegli un altro orario.
+ * trascinando giù (`FormSheet` v2). «Sposta» resta spento finché non scegli un altro orario.
  */
 export function UiV2MoveSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,30 +31,34 @@ export function UiV2MoveSheet() {
   const current = `${lesson.day}-${lesson.start}`;
 
   return (
-    <View style={s.root}>
-      <View style={s.head}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.title}>Sposta la guida</Text>
-          <Text style={s.sub}>
-            {lesson.student} · {lesson.day === 'oggi' ? 'oggi' : 'domani'} {lesson.start}
-          </Text>
-        </View>
-        <IconButton icon="close" onPress={() => router.back()} label="Chiudi" />
-      </View>
-
-      <View style={{ paddingHorizontal: V2_GUTTER }}>
-        <Segmented
-          options={[
-            { value: 'oggi', label: 'Oggi' },
-            { value: 'domani', label: 'Domani' },
-          ]}
-          value={day}
-          onChange={(d) => {
-            setDay(d);
-            setPick(null);
+    <FormSheet
+      title="Sposta la guida"
+      subtitle={`${lesson.student} · ${lesson.day === 'oggi' ? 'oggi' : 'domani'} ${lesson.start}`}
+      cta={
+        <Button
+          label="Sposta"
+          disabled={!pick}
+          onPress={() => {
+            if (!pick) return;
+            const [d, start] = pick.split('-') as [Day, string];
+            const end = SLOTS[d].find(([x]) => x === start)![1];
+            localStore.move(lesson.id, { day: d, start, end });
+            router.back();
           }}
         />
-      </View>
+      }
+    >
+      <Segmented
+        options={[
+          { value: 'oggi', label: 'Oggi' },
+          { value: 'domani', label: 'Domani' },
+        ]}
+        value={day}
+        onChange={(d) => {
+          setDay(d);
+          setPick(null);
+        }}
+      />
 
       <View style={s.list}>
         {slots.map(([a, b], i) => {
@@ -68,7 +71,7 @@ export function UiV2MoveSheet() {
                 Haptics.selectionAsync().catch(() => undefined);
                 setPick(key === current ? null : key);
               }}
-              style={({ pressed }) => [s.slot, i === slots.length - 1 && { borderBottomWidth: 0 }, pressed && { backgroundColor: V2.fill }]}
+              style={({ pressed }) => [s.slot, i === slots.length - 1 && { borderBottomWidth: 0 }, pressed && { opacity: 0.6 }]}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
             >
@@ -80,30 +83,12 @@ export function UiV2MoveSheet() {
           );
         })}
       </View>
-
-      <View style={s.foot}>
-        <Button
-          label="Sposta"
-          disabled={!pick}
-          onPress={() => {
-            if (!pick) return;
-            const [d, start] = pick.split('-') as [Day, string];
-            const end = SLOTS[d].find(([x]) => x === start)![1];
-            localStore.move(lesson.id, { day: d, start, end });
-            router.back();
-          }}
-        />
-      </View>
-    </View>
+    </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: V2.bg },
-  head: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: V2_GUTTER, paddingTop: 22, paddingBottom: 18, gap: 12 },
-  title: { ...V2_TYPE.title, fontSize: 24 },
-  sub: { ...V2_TYPE.callout, marginTop: 4 },
-  list: { marginTop: 8, paddingHorizontal: V2_GUTTER },
+  list: { marginTop: 8 },
   slot: {
     minHeight: 54,
     flexDirection: 'row',
@@ -113,5 +98,4 @@ const s = StyleSheet.create({
     borderBottomColor: V2.line,
   },
   slotText: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
-  foot: { paddingHorizontal: V2_GUTTER, paddingTop: 16, paddingBottom: 16 + SHEET_BOTTOM },
 });

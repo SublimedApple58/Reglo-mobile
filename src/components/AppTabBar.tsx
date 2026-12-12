@@ -35,7 +35,8 @@ const TAB_LAYOUT = LinearTransition.duration(220).easing(Easing.out(Easing.cubic
 const TAB_IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
 const TAB_OUT = FadeOut.duration(160).reduceMotion(ReduceMotion.Never);
 
-const ACTIVE = '#111111';
+// Design system v2: nero morbido #222 (plans/design-system/001).
+const ACTIVE = '#222222';
 const INACTIVE = TAB_ICON_OFF;
 /** Lato delle icone (come la barra nativa di iOS). */
 const ICON = 27;
@@ -239,7 +240,7 @@ const st = StyleSheet.create({
   veilIos: { backgroundColor: 'rgba(255,255,255,0.55)' },
   veilAndroid: { backgroundColor: 'rgba(255,255,255,0.96)' },
   // Filo appena percettibile (era 0.14 e pieno): separa senza tagliare.
-  edge: { position: 'absolute', left: 0, right: 0, top: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.08)' },
+  edge: { position: 'absolute', left: 0, right: 0, top: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(34,34,34,0.08)' },
   row: {
     flexDirection: 'row',
   },

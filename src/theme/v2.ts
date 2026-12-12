@@ -7,7 +7,7 @@ import type { BoxShadowValue } from 'react-native';
  * Piatto, stile Airbnb: bianco, nero morbido #222222 piatto per testi e CTA,
  * grigi caldi, LIME come accento in pochissimi punti (mai sulle CTA, mai testo
  * lime sul bianco). Niente volume clay: niente luci interne, niente riflessi,
- * ombre appena accennate e solo sulle superfici che galleggiano. Il 3D resta
+ * ombre morbide e diffuse solo sulla card protagonista e su ciò che galleggia. Il 3D resta
  * solo nelle icone e nelle illustrazioni. Vedi docs/design-system.md §V2.
  */
 
@@ -55,13 +55,19 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
 });
 
 /**
- * Ombre: appena accennate, solo esterne, mai animate. Le card in lista NON
- * hanno ombra (Airbnb): la foto e la tipografia bastano.
- * - `float`: ciò che galleggia sopra il contenuto (X sopra una foto, barra fissa).
+ * Ombre stile Airbnb (riferimenti di Tiziano, 12/12/2026: «ombre leggere, non
+ * sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
+ * dal fondo bianco senza farsi notare. Solo esterne, mai animate, mai luci
+ * interne. UNA per componente, e SOLO dove serve profondità:
+ * - `card`: la card protagonista (una per schermata) e le foto con bordo bianco;
+ * - `float`: ciò che sta in primo piano sopra il contenuto (X sopra una foto,
+ *   barra fissa, elemento trascinato);
  * - `thumb`: il cursore bianco del segmentato.
+ * Le card ripetute in lista e le righe NON hanno ombra.
  */
 export const V2_SHADOW = {
-  float: { boxShadow: [sh(1, 2, 0.06), sh(4, 12, 0.08)] },
+  card: { boxShadow: [sh(0, 1, 0.04), sh(6, 20, 0.09)] },
+  float: { boxShadow: [sh(1, 3, 0.05), sh(8, 24, 0.12)] },
   thumb: { boxShadow: [sh(1, 2, 0.06), sh(2, 6, 0.06)] },
 } as const;
 

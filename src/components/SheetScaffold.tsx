@@ -23,6 +23,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_PAD, SHEET_BOTTOM, SHEET_SYSTEM_BOTTOM } from '../utils/sheetPresentation';
 import { useSheetPresence } from './sheetPresence';
 import { ClayIconButton } from './clay/ClayIconButton';
+import { IconButton as V2IconButton } from './v2/IconButton';
+import { V2 } from '../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 import { SOFT_LAYOUT, SOFT_TEXT_IN, SOFT_TEXT_OUT, softEnter } from '../utils/motion';
 
@@ -82,7 +84,14 @@ export function FormSheet({
   fixedTop,
   scrollTitle,
   scrollTitleAfter = 0,
+  look = 'clay',
 }: {
+  /**
+   * Aspetto: `clay` (oggi, X bianca in rilievo) o `v2` (design system v2: X
+   * piatta su cerchio grigio tenue, titolo `#222`). Struttura e gesti uguali.
+   * Usare `FormSheet` di `components/v2`, che lo imposta.
+   */
+  look?: 'clay' | 'v2';
   /**
    * REG-826: fogli col titolo grande DENTRO il contenuto (scheda allievo). Come
    * la barra nativa di iOS: quando il contenuto è scorso oltre
@@ -239,7 +248,7 @@ export function FormSheet({
         {leading}
         <View style={fs.titles}>
           {typeof title === 'string' ? (
-            <Text style={[fs.title, night && fn.title]} numberOfLines={2}>{title}</Text>
+            <Text style={[fs.title, look === 'v2' && fs.titleV2, night && fn.title]} numberOfLines={2}>{title}</Text>
           ) : (
             title
           )}
@@ -254,7 +263,7 @@ export function FormSheet({
             <Text style={[fs.scrollTitleTx, night && fn.title]} numberOfLines={1} testID="sheet-scroll-title">{scrollTitle}</Text>
           </Animated.View>
         ) : null}
-        <SheetCloseButton onPress={close} />
+        <SheetCloseButton onPress={close} look={night ? 'clay' : look} />
         {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, headLine]} />}
       </View>
 
@@ -371,7 +380,9 @@ function AndroidKeyboardSpacer() {
  * (`ClayIconButton`), identica in ogni foglio (Tiziano 28/10/2026, REG-639;
  * prima era un cerchio grigio pieno). Niente X «glass» di iOS 26.
  */
-export function SheetCloseButton({ onPress }: { onPress: () => void }) {
+export function SheetCloseButton({ onPress, look = 'clay' }: { onPress: () => void; look?: 'clay' | 'v2' }) {
+  // Design system v2: X piatta (cerchio grigio tenue, glifo #222).
+  if (look === 'v2') return <V2IconButton icon="close" onPress={onPress} label="Chiudi" testID="sheet-close" />;
   return <ClayIconButton icon="close" onPress={onPress} accessibilityLabel="Chiudi" testID="sheet-close" />;
 }
 
@@ -456,6 +467,7 @@ const fs = StyleSheet.create({
   scrollTitle: { position: 'absolute', left: 70, right: 70, top: 26, height: 40, alignItems: 'center', justifyContent: 'center' },
   scrollTitleTx: { fontSize: 17, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
+  titleV2: { color: V2.ink },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   // Android: il centro riempie il detent fisso fra testata e footer.
   scrollFill: { flex: 1 },

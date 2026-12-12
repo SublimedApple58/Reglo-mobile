@@ -1,7 +1,7 @@
 # Theme & Design System
 
 ## Reference
-`plans/design-system/DESIGN_SYSTEM.md` — read before any UI changes.
+`docs/design-system.md` (§V2 first) — read before any UI changes. Design system v2 tokens: `src/theme/v2.ts`; components: `src/components/v2/`.
 
 ## Files
 - `src/theme/colors.ts` — brand pink #EC4899, yellow #FACC15, scales 50-700
@@ -11,7 +11,7 @@
 ## Color rule
 70% neutrals / 20% pink / 10% yellow
 
-## Shadow presets (defined in DESIGN_SYSTEM.md)
+## Shadow presets (legacy; v2 uses `V2_SHADOW` in `src/theme/v2.ts`)
 base, card, drawer, CTA pink, card accent amber, day pill, toast, celebration, dropdown, range row
 
 ## Usage

@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { withTiming } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
-import { Bone, Segmented, SkeletonPulse } from './parts';
+import { Bone, Card, Segmented, SkeletonPulse } from '../../../components/v2';
 import { LessonCard } from './LessonCard';
 import { DEMO_META, DemoLesson, fetchLessons, lessonsKey, prefetchExtra, useLocal, withLocal } from './data';
 import { listReveal, Rect, useZoomGeometry, zoomOrigin } from './zoom';
@@ -56,6 +56,7 @@ export function UiV2ListScreen() {
         value={day}
         onChange={setDay}
       />
+      {q.data ? <DaySummary lessons={data} day={day} /> : null}
     </View>
   );
 
@@ -98,11 +99,47 @@ export function UiV2ListScreen() {
   );
 }
 
+const VOLANTE = require('../../../../assets/icons3d-ai/volante.png');
+
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+/**
+ * La card protagonista della lista (una sola, bianca con l'ombra morbida
+ * `card`): il riepilogo della giornata, con l'icona 3D del volante sopra il
+ * numero. Le card delle guide sotto restano piatte.
+ */
+function DaySummary({ lessons, day }: { lessons: DemoLesson[]; day: Day }) {
+  const total = lessons.reduce((m, l) => m + minutes(l.end) - minutes(l.start), 0);
+  const due = lessons.filter((l) => l.due).length;
+  const end = lessons.length ? lessons[lessons.length - 1].end : null;
+  return (
+    <Card style={s.summary}>
+      <Image source={VOLANTE} style={s.summaryIcon} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <Text style={s.summaryValue}>
+        {lessons.length ? `${lessons.length} ${lessons.length === 1 ? 'guida' : 'guide'}` : 'Giornata libera'}
+      </Text>
+      <Text style={s.summaryMeta}>
+        {lessons.length
+          ? `${Math.round(total / 60)} h al volante · finisci alle ${end}`
+          : day === 'oggi'
+            ? 'Nessuna guida in agenda oggi'
+            : 'Nessuna guida in agenda domani'}
+      </Text>
+      {due ? <Text style={s.summaryDue}>{due === 1 ? '1 guida da pagare' : `${due} guide da pagare`}</Text> : null}
+    </Card>
+  );
+}
+
 /** Skeleton con la forma vera della card: riquadro, nome e ora, riga grigia. */
 function ListSkeleton() {
   const { cardW, imgH } = useZoomGeometry();
   return (
     <SkeletonPulse>
+      <View style={s.skSummary}>
+        <Bone w={56} h={56} r={V2_RADIUS} />
+        <Bone w={120} h={28} style={{ marginTop: 14 }} />
+        <Bone w={220} h={15} style={{ marginTop: 8 }} />
+      </View>
       {[0, 1].map((i) => (
         <View key={i} style={s.skCard}>
           <Bone w={cardW} h={imgH} r={V2_RADIUS} />
@@ -119,8 +156,14 @@ function ListSkeleton() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  header: { paddingHorizontal: V2_GUTTER, paddingTop: 4, paddingBottom: 22, gap: 14 },
+  header: { paddingHorizontal: V2_GUTTER, paddingTop: 4, paddingBottom: 32, gap: 14 },
   sub: { ...V2_TYPE.callout },
+  summary: { marginTop: 8 },
+  summaryIcon: { width: 56, height: 56, marginBottom: 12 },
+  summaryValue: { fontSize: 28, fontWeight: '600', color: V2.ink, letterSpacing: -0.5 },
+  summaryMeta: { ...V2_TYPE.callout, marginTop: 4 },
+  summaryDue: { ...V2_TYPE.callout, color: V2.ink, fontWeight: '500', marginTop: 2 },
+  skSummary: { marginHorizontal: V2_GUTTER, marginBottom: 32, padding: 20, borderRadius: V2_RADIUS, borderWidth: 1, borderColor: V2.fill },
   skCard: { paddingHorizontal: V2_GUTTER, paddingBottom: 28 },
   skRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
 });
