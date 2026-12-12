@@ -53,7 +53,8 @@ import {
   type ExamOutcome,
 } from '../utils/examOutcome';
 import { formatDay, formatLessonDuration, formatTime } from '../utils/date';
-import { RouteThumb } from '../components/road/RoadTabParts';
+import { trackRegion } from '../components/road/RoadTabParts';
+import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
 import { formatKm } from '../road/format';
 import { impactAsync, ImpactFeedbackStyle } from '../utils/haptics';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
@@ -163,7 +164,8 @@ export const StudentNotesDetailScreen = () => {
         meters: res.items.reduce((n, it) => n + it.distanceMeters, 0),
         sec: res.items.reduce((n, it) => n + it.durationSec, 0),
         markers: res.items.reduce((n, it) => n + it.markerCount, 0),
-        thumb: res.items.find((it) => it.thumb.length > 1)?.thumb ?? [],
+        // Il primo percorso che si può davvero disegnare (non solo 2 punti fermi).
+        thumb: res.items.find((it) => trackRegion(it.thumb))?.thumb ?? [],
         weak: [...new Set((res.hotspots ?? []).filter((h) => h.status !== 'overcome').map((h) => h.label))].slice(0, 3),
       });
     });
@@ -971,7 +973,20 @@ export const StudentNotesDetailScreen = () => {
         {!loading && roadEnabled ? (
           <CascadeItem index={3}>
             <RowCard
-              thumb={roadSummary ? <RouteThumb thumb={roadSummary.thumb} size={V2_THUMB.row} carColor={null} /> : <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={12} />}
+              // Miniatura come nelle righe guida: il tracciato in SVG (mai una
+              // mappa, che senza tessere resta un quadrato azzurro). Mentre
+              // carica un osso grigio che pulsa; il tracciato entra in
+              // dissolvenza. Senza nessun percorso, l'icona 3D di Road.
+              thumb={
+                !roadSummary ? (
+                  <SkeletonPulse>
+                    <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={0} />
+                  </SkeletonPulse>
+                ) : trackRegion(roadSummary.thumb) ? (
+                  <RouteThumbStatic thumb={roadSummary.thumb} size={V2_THUMB.row} />
+                ) : undefined
+              }
+              icon={ROAD_ASSETS.road}
               title="Road"
               subtitle={roadLine}
               onPress={() =>
