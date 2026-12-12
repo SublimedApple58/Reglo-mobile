@@ -4,9 +4,10 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation, useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { CLAY } from '../../../src/theme';
-import { ClayButton, ClayIconButton, ClayList, ClaySearchField, ClaySegmented, ClaySurface, Icon3D, PlayGlyph } from '../../../src/components/clay';
+import { Button, FormSheet, IconButton, SearchField, Segmented } from '../../../src/components/v2';
+import { Thumb, ThumbRow, VehicleRowV2 } from '../../../src/components/road/RoadRowsV2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { Image } from 'expo-image';
 import { ROAD_LAYOUT, ROAD_TEXT_IN } from '../../../src/road/motion';
 import type { RoadFreeVehicle } from '../../../src/types/regloApi';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
@@ -17,7 +18,7 @@ import { car34Art } from '../../../src/road/markerArt';
 import { formatHm } from '../../../src/road/format';
 import { chosenPlan, prefetchPlan } from '../../../src/road/planStore';
 import { RoadPlanLine } from '../../../src/components/road/RoadPlanCard';
-import { firstName, useAvvioData, usePerson, VehicleRow, vehicleDetail, vehiclesFor } from '../../../src/road/avvioParts';
+import { firstName, useAvvioData, usePerson, vehicleDetail, vehiclesFor } from '../../../src/road/avvioParts';
 import { avvioStore } from '../../../src/road/avvioFlow';
 
 /**
@@ -61,7 +62,6 @@ export default function AvviaPartiSheet() {
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? null;
 
   const closeAll = () => router.dismissAll();
-  const nowLabel = `Da adesso, ${formatHm(new Date().toISOString())}`;
   const first = person ? firstName(person.name) : 'Allievo';
 
   const onStart = async () => {
@@ -113,24 +113,28 @@ export default function AvviaPartiSheet() {
       items.length ? (
         <Animated.View layout={ROAD_LAYOUT}>
           <Text style={s.section}>{title}</Text>
-          <ClayList>
-            {items.map((v) => (
-              <VehicleRow key={v.id} vehicle={v} selected={v.id === vehicleId} onPress={v.busy ? undefined : () => choose(v)} />
-            ))}
-          </ClayList>
+          {items.map((v) => (
+            <VehicleRowV2
+              key={v.id}
+              vehicle={v}
+              detail={vehicleDetail(v)}
+              selected={v.id === vehicleId}
+              onPress={v.busy ? undefined : () => choose(v)}
+            />
+          ))}
         </Animated.View>
       ) : null;
     const lic = person?.student?.licenseCategory ? `patente ${person.student.licenseCategory}` : null;
     return (
       <FormSheet
-        leading={<ClayIconButton icon="back" onPress={() => setStep('summary')} accessibilityLabel="Indietro" />}
+        leading={<IconButton icon="arrow-back" onPress={() => setStep('summary')} label="Indietro" />}
         title="Che auto usi?"
-        subtitle={[`Per ${first}`, lic].filter(Boolean).join(' · ')}
         contentKey="vehicle"
         onClose={closeAll}
         testID="road-free-vehicles"
       >
-        <ClaySearchField value={vehicleQuery} onChangeText={setVehicleQuery} placeholder="Cerca per nome o targa" autoCapitalize="words" />
+        <Text style={s.lead}>{[`Per ${first}`, lic].filter(Boolean).join(' · ')}</Text>
+        <SearchField value={vehicleQuery} onChangeText={setVehicleQuery} placeholder="Cerca per nome o targa" autoCapitalize="words" />
         {section(mine.length === 1 ? 'La tua' : 'Le tue', mine)}
         {section(mine.length ? `Altre auto · ${free.length}` : `Libere adesso · ${free.length}`, free)}
         {section('Occupate adesso', busy)}
@@ -150,56 +154,56 @@ export default function AvviaPartiSheet() {
   return (
     <FormSheet
       title={`Parti con ${first}`}
-      subtitle={nowLabel}
       contentKey="summary"
       onClose={closeAll}
       busy={starting}
       testID="road-free-sheet"
       cta={
-        <ClayButton
+        <Button
           onPress={() => void onStart()}
           disabled={!studentId || !vehicleId}
-          loading={starting}
-          leading={studentId && vehicleId ? <PlayGlyph /> : null}
-          title={`Parti con ${first} · ${duration} min`}
+          busy={starting}
+          label={`Parti con ${first} · ${duration} min`}
           testID="road-free-go"
         />
       }
     >
-      <Text style={[s.label, { marginTop: 4 }]}>Durata</Text>
+      <Text style={[s.label, s.labelFirst]}>Durata</Text>
       {options ? (
-        <ClaySegmented options={options.durations.map((d) => ({ value: d, label: `${d} min` }))} value={duration} onChange={setDuration} />
+        <Segmented
+          options={options.durations.map((d) => ({ value: String(d), label: `${d} min` }))}
+          value={String(duration)}
+          onChange={(v) => setDuration(Number(v))}
+        />
       ) : null}
       <View style={s.planLine}>
-        <RoadPlanLine studentId={studentId} durationMin={duration} />
+        <RoadPlanLine studentId={studentId} durationMin={duration} look="v2" />
       </View>
 
       <Text style={s.label}>Auto</Text>
-      <ClaySurface
-        onPress={() => setStep('vehicle')}
-        padded={false}
-        radius={24}
-        style={s.autoRow}
-        testID="road-free-vehicle"
-        accessibilityLabel="Cambia auto"
-      >
-        {selectedVehicle ? <Icon3D source={car34Art(selectedVehicle.carColor)} size={56} width={70} /> : null}
-        {selectedVehicle ? (
-          <View style={{ flex: 1 }}>
-            <Text style={s.name} numberOfLines={1}>{selectedVehicle.name}</Text>
-            <Text style={s.detail} numberOfLines={1}>
-              {selectedVehicle.mine ? ['La tua auto', selectedVehicle.plate].filter(Boolean).join(' · ') : vehicleDetail(selectedVehicle)}
-            </Text>
-          </View>
-        ) : (
-          <Text style={[s.name, { flex: 1, color: CLAY.ink3, paddingVertical: 14 }]}>
-            {vehicles.length ? 'Scegli l\'auto' : 'Nessuna auto adatta a questo allievo'}
-          </Text>
-        )}
-        <Text style={s.changeTx}>Cambia</Text>
-      </ClaySurface>
+      {selectedVehicle ? (
+        <ThumbRow
+          leading={
+            <Thumb>
+              <Image source={car34Art(selectedVehicle.carColor)} style={s.car} contentFit="contain" />
+            </Thumb>
+          }
+          title={selectedVehicle.name}
+          subtitle={selectedVehicle.mine ? ['La tua auto', selectedVehicle.plate].filter(Boolean).join(' · ') : vehicleDetail(selectedVehicle)}
+          onPress={() => setStep('vehicle')}
+          testID="road-free-vehicle"
+        />
+      ) : (
+        <ThumbRow
+          leading={<Thumb>{null}</Thumb>}
+          title={vehicles.length ? "Scegli l'auto" : 'Nessuna auto adatta'}
+          subtitle={vehicles.length ? undefined : 'Nessuna auto va bene per questo allievo'}
+          onPress={() => setStep('vehicle')}
+          testID="road-free-vehicle"
+        />
+      )}
 
-      <Animated.Text key={endLine} entering={ROAD_TEXT_IN} style={[s.endLine, clash && { color: '#B42318' }]}>
+      <Animated.Text key={endLine} entering={ROAD_TEXT_IN} style={[s.endLine, clash && s.clash]}>
         {endLine}
       </Animated.Text>
     </FormSheet>
@@ -207,13 +211,13 @@ export default function AvviaPartiSheet() {
 }
 
 const s = StyleSheet.create({
-  section: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, paddingHorizontal: 4, paddingTop: 22, paddingBottom: 8 },
-  name: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  detail: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 1 },
-  empty: { fontSize: 14.5, color: CLAY.ink3, paddingHorizontal: 4, paddingTop: 14 },
-  changeTx: { fontSize: 15, fontWeight: '600', color: CLAY.ink, textDecorationLine: 'underline' },
-  endLine: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, marginTop: 16 },
-  label: { fontSize: 15, fontWeight: '600', color: CLAY.ink, marginTop: 22, marginBottom: 10, letterSpacing: -0.2 },
-  planLine: { marginTop: 10, paddingHorizontal: 4 },
-  autoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 8, paddingRight: 18, paddingVertical: 8 },
+  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
+  section: { ...V2_TYPE.sectionTitle, paddingTop: ab(24), paddingBottom: ab(4) },
+  empty: { ...V2_TYPE.callout, paddingTop: ab(12) },
+  endLine: { ...V2_TYPE.meta, marginTop: ab(16) },
+  clash: { color: V2.danger },
+  label: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
+  labelFirst: { marginTop: 0 },
+  planLine: { marginTop: ab(12) },
+  car: { width: ab(54), height: ab(44) },
 });

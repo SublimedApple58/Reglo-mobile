@@ -32,6 +32,8 @@ import { GIRO_SHEET_ROUTE, giroSheetStore } from '../../road/giroSheetStore';
 import { roadSheetBase, roadSheetRoute } from '../../road/entryFlow';
 import { orderGuideStops } from '../../road/roadGuide';
 import { RoadPlanMap } from './RoadPlanMap';
+import { Bone, SkeletonPulse, Toggle } from '../v2';
+import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 
 /**
  * REG-649/667/669 Reglo Road — il giro di una guida.
@@ -48,18 +50,20 @@ import { RoadPlanMap } from './RoadPlanMap';
 export const RoadPlanLine = React.memo(function RoadPlanLine({
   studentId,
   durationMin,
+  look = 'clay',
 }: {
   studentId: string | null | undefined;
   durationMin: number;
+  look?: 'clay' | 'v2';
 }) {
   const res = usePlan(studentId, durationMin);
   const [on] = usePlanChoice(studentId);
   const stops = res?.plan?.stops ?? [];
   if (!stops.length) return null;
   return (
-    <View style={s.line} testID="road-tab-plan">
-      <Text style={[s.lineTx, !on && { color: CLAY.ink3 }]} numberOfLines={1}>
-        <Text style={s.lineHead}>{on ? 'Il giro' : 'Senza giro'}</Text>
+    <View style={look === 'v2' ? v.line : s.line} testID="road-tab-plan">
+      <Text style={look === 'v2' ? v.lineTx : [s.lineTx, !on && { color: CLAY.ink3 }]} numberOfLines={1}>
+        <Text style={look === 'v2' ? v.lineHead : s.lineHead}>{on ? 'Il giro' : 'Senza giro'}</Text>
         {' · '}
         {stops.map((x) => x.title).join(', ')}
         {` · circa ${res!.plan!.minutes} min`}
@@ -86,7 +90,10 @@ export const RoadPlanRow = React.memo(function RoadPlanRow({
   durationMin,
   style,
   testID = 'road-plan-row',
+  look = 'clay',
 }: {
+  /** v2: niente card; miniatura 64 raggio 12, righe e «Segui il giro» col Toggle v2. */
+  look?: 'clay' | 'v2';
   /** La guida. Senza = partenza libera: sola anteprima. */
   appointmentId?: string | null;
   studentId: string | null | undefined;
@@ -118,7 +125,7 @@ export const RoadPlanRow = React.memo(function RoadPlanRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [free, start?.lat, start?.lng, stops, custom]);
 
-  if (res === undefined) return studentId ? <PlanSkeleton style={style} /> : null;
+  if (res === undefined) return studentId ? look === 'v2' ? <PlanSkeletonV2 style={style} /> : <PlanSkeleton style={style} /> : null;
   if (failed && studentId) {
     return (
       <Animated.View entering={ROAD_FADE_IN} exiting={ROW_FADE_OUT} style={[s.rowCard, style]}>
@@ -150,6 +157,39 @@ export const RoadPlanRow = React.memo(function RoadPlanRow({
     router.push((roadSheetBase(segments) === 'today' ? roadSheetRoute('today', 'giro') : GIRO_SHEET_ROUTE) as never);
   };
   const editable = !!appointmentId;
+  if (look === 'v2') {
+    return (
+      <Animated.View entering={ROAD_FADE_IN} exiting={ROW_FADE_OUT} style={style} testID={testID}>
+        <Pressable
+          onPress={open}
+          disabled={!editable}
+          style={({ pressed }) => [v.main, pressed && s.pressed]}
+          accessibilityRole={editable ? 'button' : undefined}
+          accessibilityLabel={editable ? 'Apri il giro' : undefined}
+          testID={`${testID}-open`}
+        >
+          <View style={[v.thumb, !on && s.dim]} pointerEvents="none">
+            <PlanThumb line={route?.line} stops={ordered} start={start} lineReady={route !== undefined} dimmed={false} size={V2_THUMB.row} />
+          </View>
+          <View style={[v.texts, !on && s.dim]}>
+            <Text style={v.title} numberOfLines={1}>
+              Il giro <Text style={v.titleMeta}>· circa {minutes} min</Text>
+            </Text>
+            {ordered.map((st, i) => (
+              <Text key={st.key} style={v.stop} numberOfLines={1}>
+                {i + 1}  {planStopLabel(st)}
+              </Text>
+            ))}
+          </View>
+          {editable ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
+        </Pressable>
+        <View style={v.toggleRow}>
+          <Text style={v.toggleTx}>Segui il giro</Text>
+          <Toggle value={on} onChange={setOn} label="Segui il giro" testID={`${testID}-toggle`} />
+        </View>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View entering={ROAD_FADE_IN} exiting={ROW_FADE_OUT} style={[s.rowCard, style]}>
       <ClaySurface padded={false} testID={testID}>
@@ -184,6 +224,26 @@ export const RoadPlanRow = React.memo(function RoadPlanRow({
 });
 
 /** Stessa forma della riga (miniatura, titolo, due tappe, interruttore): all'arrivo non salta niente. */
+function PlanSkeletonV2({ style }: { style?: object }) {
+  return (
+    <Animated.View exiting={ROW_FADE_OUT} style={style} testID="road-plan-skeleton">
+      <SkeletonPulse>
+        <View style={v.main}>
+          <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
+          <View style={[v.texts, { gap: 8 }]}>
+            <Bone w="58%" h={15} />
+            <Bone w="74%" h={13} />
+          </View>
+        </View>
+        <View style={v.toggleRow}>
+          <Bone w={110} h={15} />
+          <Bone w={51} h={31} r={16} />
+        </View>
+      </SkeletonPulse>
+    </Animated.View>
+  );
+}
+
 function PlanSkeleton({ style }: { style?: object }) {
   return (
     <Animated.View exiting={ROW_FADE_OUT} style={[s.rowCard, style]}>
@@ -216,7 +276,9 @@ function PlanThumb({
   start,
   lineReady,
   dimmed,
+  size = 92,
 }: {
+  size?: number;
   line: Array<[number, number]> | null | undefined;
   stops: RoadPlanStop[];
   start: { lat: number; lng: number } | null;
@@ -236,8 +298,8 @@ function PlanThumb({
   }, [shown, fade]);
   const style = useAnimatedStyle(() => ({ opacity: fade.value }));
   return (
-    <View style={[s.thumb, dimmed && s.dim]} pointerEvents="none" testID="road-plan-thumb">
-      {!shown ? <SkeletonBlock width={92} height={92} radius={16} style={StyleSheet.absoluteFill} /> : null}
+    <View style={[s.thumb, size !== 92 && { width: size, height: size, borderRadius: V2_RADIUS_SMALL }, dimmed && s.dim]} pointerEvents="none" testID="road-plan-thumb">
+      {!shown ? <SkeletonBlock width={size} height={size} radius={size === 92 ? 16 : V2_RADIUS_SMALL} style={StyleSheet.absoluteFill} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, style]}>
         <RoadPlanMap line={line} stops={stops} start={start} small onReady={() => setMapReady(true)} />
       </Animated.View>
@@ -268,4 +330,19 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: CLAY.hairline,
   },
+});
+
+/** v2: righe senza card (come le righe con miniatura di Airbnb). */
+const v = StyleSheet.create({
+  line: { marginTop: 0 },
+  lineTx: { ...V2_TYPE.meta },
+  lineHead: { fontFamily: V2_TYPE.bodyStrong.fontFamily, color: V2.ink },
+  main: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
+  thumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: '#F7F7F7' },
+  texts: { flex: 1, minWidth: 0, gap: 3 },
+  title: { ...V2_TYPE.rowTitle },
+  titleMeta: { fontFamily: V2_TYPE.rowDetail.fontFamily, color: V2.ink2 },
+  stop: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18) },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, paddingVertical: ab(8) },
+  toggleTx: { ...V2_TYPE.rowTitle },
 });

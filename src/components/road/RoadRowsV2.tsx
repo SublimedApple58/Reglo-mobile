@@ -1,0 +1,215 @@
+import React from 'react';
+import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+
+import type { RoadBriefing, RoadFreeVehicle } from '../../types/regloApi';
+import { car34Art, markerArt, ROAD_ASSETS } from '../../road/markerArt';
+import { Face } from '../v2';
+import { RouteThumbStatic } from './RouteThumbStatic';
+import { trackRegion } from './RoadTabParts';
+import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
+
+/**
+ * v2 (12/12/2026) — righe della tab Road e dei fogli di avvio, come i viaggi
+ * passati e le righe del profilo di Airbnb: niente card né fili, miniatura
+ * quadrata 64 raggio 12 su grigio tenue (icona 3D o tracciato in SVG, mai una
+ * mappa), titolo 16/600, sotto il grigio 14, a destra il numero o la freccia.
+ */
+
+type Line = RoadBriefing['lines'][number];
+
+/** Miniatura: quadrato grigio tenue 64 col suo contenuto al centro. */
+export function Thumb({ children }: { children: React.ReactNode }) {
+  return <View style={s.thumb}>{children}</View>;
+}
+
+/** Icona 3D (segnalazione, Road) dentro la miniatura. */
+export function ThumbArt({ source }: { source: ImageSourcePropType }) {
+  return (
+    <Thumb>
+      <Image source={source} style={s.thumbArt} contentFit="contain" />
+    </Thumb>
+  );
+}
+
+/** Tracciato della guida in SVG; senza percorso l'icona di Road. */
+export function RouteThumbV2({ thumb }: { thumb: Array<[number, number]> }) {
+  return (
+    <Thumb>
+      {trackRegion(thumb) ? (
+        <RouteThumbStatic thumb={thumb} size={V2_THUMB.row} />
+      ) : (
+        <Image source={ROAD_ASSETS.road} style={s.thumbArt} contentFit="contain" />
+      )}
+    </Thumb>
+  );
+}
+
+export function ThumbRow({
+  leading,
+  title,
+  subtitle,
+  todo,
+  aside,
+  chevron = true,
+  selected,
+  trailing,
+  dimmed,
+  onPress,
+  testID,
+}: {
+  leading: React.ReactNode;
+  title: string;
+  subtitle?: React.ReactNode;
+  /** Sottotitolo nero: c'è qualcosa da fare («Pagellino da compilare»). */
+  todo?: boolean;
+  /** Numero a destra sulla riga del titolo. */
+  aside?: string | null;
+  chevron?: boolean;
+  /** Spunta a destra (scelta in una lista). */
+  selected?: boolean;
+  /** Un segno a destra (glifo del briefing). */
+  trailing?: React.ReactNode;
+  dimmed?: boolean;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  const body = (
+    <>
+      {leading}
+      <View style={s.texts}>
+        <Text style={s.title} numberOfLines={1}>{title}</Text>
+        {subtitle == null || subtitle === '' ? null : typeof subtitle === 'string' ? (
+          <Text style={[s.sub, todo && s.subTodo]} numberOfLines={2}>{subtitle}</Text>
+        ) : (
+          <View style={s.subNode}>{subtitle}</View>
+        )}
+      </View>
+      {aside ? <Text style={s.aside}>{aside}</Text> : null}
+      {trailing}
+      {selected ? <Ionicons name="checkmark" size={22} color={V2.ink} accessibilityLabel="scelta" /> : null}
+      {chevron && onPress && !selected ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View style={[s.row, dimmed && s.dimmed]} testID={testID}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.row, dimmed && s.dimmed, pressed && s.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      testID={testID}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+/** Allievo: volto 48, nome, il dettaglio in grigio, freccia. */
+export const PersonRowV2 = React.memo(function PersonRowV2({
+  id,
+  name,
+  detail,
+  onPick,
+  testID = 'road-free-student',
+}: {
+  id: string;
+  name: string;
+  detail?: string | null;
+  onPick?: (id: string) => void;
+  testID?: string;
+}) {
+  return (
+    <ThumbRow
+      leading={<Face userId={id} name={name} size={ab(48)} />}
+      title={name}
+      subtitle={detail ?? undefined}
+      onPress={onPick ? () => onPick(id) : undefined}
+      testID={testID}
+    />
+  );
+});
+
+/** Auto: l'auto 3D nel suo colore, nome, targa e cambio, spunta se scelta. */
+export function VehicleRowV2({
+  vehicle,
+  detail,
+  selected,
+  onPress,
+}: {
+  vehicle: RoadFreeVehicle;
+  detail: string;
+  selected?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <ThumbRow
+      leading={
+        <Thumb>
+          <Image source={car34Art(vehicle.carColor)} style={s.car} contentFit="contain" />
+        </Thumb>
+      }
+      title={vehicle.name}
+      subtitle={detail}
+      selected={selected}
+      dimmed={vehicle.busy}
+      onPress={onPress}
+      testID="road-vehicle"
+    />
+  );
+}
+
+/** Il briefing in righe: icona 3D, voce, dettaglio; a destra il segno in nero. */
+export function BriefingRowsV2({ lines }: { lines: Line[] }) {
+  return (
+    <View>
+      {lines.map((l) => (
+        <ThumbRow
+          key={`${l.kind}-${l.label}`}
+          leading={<ThumbArt source={markerArt(l.kind)} />}
+          title={l.label}
+          subtitle={l.detail ? l.detail[0].toUpperCase() + l.detail.slice(1) : undefined}
+          chevron={false}
+          trailing={
+            l.tone === 'bad' ? (
+              <Ionicons name="arrow-up" size={18} color={V2.ink} accessibilityLabel="da migliorare" />
+            ) : l.tone === 'good' ? (
+              <Ionicons name="checkmark" size={19} color={V2.ink} accessibilityLabel="fatta bene" />
+            ) : null
+          }
+          testID="road-briefing-row"
+        />
+      ))}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10), minHeight: 44 },
+  pressed: { opacity: 0.55 },
+  dimmed: { opacity: 0.45 },
+  thumb: {
+    width: V2_THUMB.row,
+    height: V2_THUMB.row,
+    borderRadius: V2_RADIUS_SMALL,
+    overflow: 'hidden',
+    backgroundColor: '#F7F7F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbArt: { width: ab(40), height: ab(40) },
+  car: { width: ab(54), height: ab(44) },
+  texts: { flex: 1, minWidth: 0 },
+  title: { ...V2_TYPE.rowTitle },
+  sub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+  subTodo: { color: V2.ink },
+  subNode: { marginTop: 3 },
+  aside: { ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
+});

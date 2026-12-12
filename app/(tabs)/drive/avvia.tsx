@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { CLAY } from '../../../src/theme';
-import { ClayList, ClaySearchField } from '../../../src/components/clay';
+import { Bone, FormSheet, SearchField, SkeletonPulse } from '../../../src/components/v2';
+import { PersonRowV2 } from '../../../src/components/road/RoadRowsV2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
 import { roadFreePreselect } from '../../../src/road/freeStartStore';
-import { formatHm } from '../../../src/road/format';
 import { prefetchPlan } from '../../../src/road/planStore';
-import { detailOf, PersonRow, useAvvioData, type Person } from '../../../src/road/avvioParts';
+import { detailOf, useAvvioData, type Person } from '../../../src/road/avvioParts';
 import {
   AVVIO_ALLIEVO_ROUTE,
   AVVIO_PARTI_ROUTE,
@@ -81,12 +80,11 @@ export default function AvviaGuidaSheet() {
   );
 
   const q = query.trim();
-  const nowLabel = `Da adesso, ${formatHm(new Date().toISOString())}`;
 
   if (!options) {
     return (
-      <FormSheet title="Con chi guidi?" subtitle={nowLabel}>
-        <ActivityIndicator color="#111111" style={{ marginVertical: 30 }} />
+      <FormSheet title="Con chi guidi?">
+        <PeopleSkeleton />
       </FormSheet>
     );
   }
@@ -108,7 +106,6 @@ export default function AvviaGuidaSheet() {
   return (
     <FormSheet
       title="Con chi guidi?"
-      subtitle={nowLabel}
       testID="road-free-pick"
       list={{
         data: groups,
@@ -119,7 +116,7 @@ export default function AvviaGuidaSheet() {
         windowSize: 7,
       }}
     >
-      <ClaySearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo" autoCapitalize="words" testID="road-free-search" />
+      <SearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo" autoCapitalize="words" testID="road-free-search" />
     </FormSheet>
   );
 }
@@ -150,7 +147,7 @@ const PickGroupView = React.memo(function PickGroupView({ group, onPick }: { gro
       <View>
         <Text style={s.section}>{group.head}</Text>
         {group.status === 'loading' ? (
-          <ActivityIndicator color={CLAY.ink3} style={{ marginTop: 18 }} />
+          <PeopleSkeleton />
         ) : group.status === 'empty' ? (
           <Text style={s.empty}>Nessun allievo trovato.</Text>
         ) : null}
@@ -161,18 +158,35 @@ const PickGroupView = React.memo(function PickGroupView({ group, onPick }: { gro
     <View>
       {group.title ? <Text style={s.section}>{group.title}</Text> : null}
       {group.letter ? <Text style={s.letter}>{group.letter}</Text> : null}
-      <ClayList>
-        {group.people.map((p, i) => (
-          <PersonRow key={p.id} index={i} person={p} onPick={onPick} />
-        ))}
-      </ClayList>
+      {group.people.map((p) => (
+        <PersonRowV2 key={p.id} id={p.id} name={p.name} detail={p.detail} onPick={onPick} />
+      ))}
     </View>
   );
 });
 
+/** Righe in attesa: volto e due righe, la stessa forma della lista. */
+function PeopleSkeleton() {
+  return (
+    <SkeletonPulse>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={s.skRow}>
+          <Bone w={ab(48)} h={ab(48)} r={ab(24)} />
+          <View style={s.skTexts}>
+            <Bone w="55%" h={14} />
+            <Bone w="35%" h={12} style={s.skSub} />
+          </View>
+        </View>
+      ))}
+    </SkeletonPulse>
+  );
+}
+
 const s = StyleSheet.create({
-  // Intestazioni di sezione native in frase normale (niente maiuscoletto da eyebrow).
-  section: { fontSize: 15, fontWeight: '600', color: CLAY.ink, paddingHorizontal: 4, paddingTop: 22, paddingBottom: 10, letterSpacing: -0.2 },
-  letter: { fontSize: 13, fontWeight: '600', color: CLAY.ink4, paddingHorizontal: 4, paddingTop: 16, paddingBottom: 6 },
-  empty: { fontSize: 14.5, color: CLAY.ink3, paddingHorizontal: 4, paddingTop: 14 },
+  section: { ...V2_TYPE.sectionTitle, paddingTop: ab(24), paddingBottom: ab(4) },
+  letter: { ...V2_TYPE.meta, paddingTop: ab(16), paddingBottom: ab(2) },
+  empty: { ...V2_TYPE.callout, paddingTop: ab(12) },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
+  skTexts: { flex: 1 },
+  skSub: { marginTop: 8 },
 });

@@ -1,9 +1,8 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme';
+import { Button, FormSheet } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 
 /**
  * REG-658 «Manca l'indirizzo della sede»: la sede dell'autoscuola non ha
@@ -17,7 +16,7 @@ export default function RoadSedeMancanteSheet() {
   return (
     <FormSheet
       testID="road-sede-mancante"
-      cta={<ClayButton title="Ho capito" onPress={() => router.back()} testID="road-sede-mancante-ok" />}
+      cta={<Button label="Ho capito" onPress={() => router.back()} testID="road-sede-mancante-ok" />}
     >
       <View style={s.body}>
         <Image source={require('../../../assets/web/settings/sede-autoscuola.png')} style={s.art} resizeMode="contain" />
@@ -32,10 +31,11 @@ export default function RoadSedeMancanteSheet() {
   );
 }
 
+// v2: come i fogli informativi di Airbnb, tutto a sinistra; l'icona 3D in alto.
 const s = StyleSheet.create({
-  body: { alignItems: 'center', paddingTop: 4, paddingBottom: 6 },
-  art: { width: 96, height: 96, marginBottom: 10 },
-  title: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, textAlign: 'center' },
-  text: { fontSize: 15.5, fontWeight: '400', color: CLAY.ink2, lineHeight: 22, textAlign: 'center', marginTop: 8 },
-  note: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, textAlign: 'center', marginTop: 12 },
+  body: { paddingBottom: ab(4) },
+  art: { width: ab(64), height: ab(64), marginBottom: ab(16) },
+  title: { ...V2_TYPE.title },
+  text: { ...V2_TYPE.callout, lineHeight: ab(24), marginTop: ab(8) },
+  note: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

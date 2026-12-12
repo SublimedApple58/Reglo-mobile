@@ -10,9 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import type { RoadHotspot } from '../types/regloApi';
-import { ClayIconButton, ClaySegmented, Icon3D } from '../components/clay';
+import { Bone, ChoiceChips, IconButton, SkeletonPulse } from '../components/v2';
+import { ThumbArt } from '../components/road/RoadRowsV2';
 import { HeatHalo, HotspotPin } from '../components/road/RoadMapParts';
-import { SkeletonBlock } from '../components/Skeleton';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import {
@@ -27,16 +27,16 @@ import {
   useHotspotsVersion,
   type HotspotPeriod,
 } from '../road/hotspotsStore';
-import { CLAY } from '../theme';
+import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { ANDROID_DAY_STYLE } from '../road/night';
 
 const SHEET_ROUTE = '/(tabs)/drive/punto-critico';
 /** Posti fissi sulla mappa (react-native-maps crasha se i figli cambiano numero). */
 const MAP_SLOTS = 12;
-const ROW_H = 72;
+const ROW_H = 84;
 /** Area toccabile di un segnaposto (il disco è 44). */
 const HIT = 52;
-const H_PAD = 20;
+const H_PAD = V2_GUTTER;
 const FALLBACK: Region = { latitude: 45.0703, longitude: 7.6869, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 const SNAP = { duration: 260, easing: Easing.out(Easing.cubic) };
 
@@ -358,14 +358,15 @@ export default function RoadHotspotsMapScreen() {
       </View>
 
       <View style={[s.topRight, { top: insets.top + 8 }]}>
-        <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="hotspots-map-close" />
-        <ClayIconButton
-          icon={<Ionicons name="scan-outline" size={19} color={CLAY.ink} />}
+        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi" testID="hotspots-map-close" />
+        <IconButton
+          icon="scan-outline"
+          onImage
           onPress={() => {
             setSelected(null);
             fitAll(true);
           }}
-          accessibilityLabel="Mostra tutti i punti"
+          label="Mostra tutti i punti"
           style={s.btnGap}
           testID="hotspots-map-fit"
         />
@@ -376,29 +377,30 @@ export default function RoadHotspotsMapScreen() {
           <View style={s.sheetHead}>
             <Text style={s.title}>{title}</Text>
             <Text style={s.sub}>{`${periodLong.charAt(0).toUpperCase()}${periodLong.slice(1)} · di tutta l'autoscuola`}</Text>
-            <ClaySegmented
-              options={HOTSPOT_PERIODS.map((p) => ({ value: p.value, label: p.label, testID: `hotspots-period-${p.value}` }))}
-              value={period}
-              onChange={changePeriod}
+            <ChoiceChips
+              options={HOTSPOT_PERIODS.map((p) => ({ value: String(p.value), label: p.label, testID: `hotspots-period-${p.value}` }))}
+              value={String(period)}
+              onChange={(v) => changePeriod(Number(v) as typeof period)}
               style={s.segmented}
-              testID="hotspots-period"
             />
           </View>
         </GestureDetector>
         {error && !hotspots ? (
           <Text style={s.muted}>{error}</Text>
         ) : !hotspots ? (
-          <View style={s.skWrap} testID="hotspots-skeleton">
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={s.skRow}>
-                <SkeletonBlock width={46} height={46} radius={14} />
-                <View style={{ flex: 1, gap: 7 }}>
-                  <SkeletonBlock width="46%" height={15} radius={6} />
-                  <SkeletonBlock width="30%" height={12} radius={6} />
+          <SkeletonPulse style={s.skWrap}>
+            <View testID="hotspots-skeleton">
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={s.skRow}>
+                  <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <Bone w="46%" h={15} />
+                    <Bone w="30%" h={12} />
+                  </View>
                 </View>
-              </View>
-            ))}
-          </View>
+              ))}
+            </View>
+          </SkeletonPulse>
         ) : hotspots.length === 0 ? (
           <Animated.Text entering={ROAD_FADE_IN} style={s.muted}>
             {data?.totalErrors
@@ -419,10 +421,11 @@ export default function RoadHotspotsMapScreen() {
             initialNumToRender={10}
             windowSize={7}
             ListFooterComponent={
-              <Text style={s.footnote}>
-                Un punto compare dove almeno 2 allievi sbagliano 3 volte. Nel dettaglio vedi le tue guide.
-                {routes?.length ? ` La linea tratteggiata è ${routes.length === 1 ? `il percorso d'esame «${routes[0].name}»` : `uno dei ${routes.length} percorsi d'esame`}.` : ''}
-              </Text>
+              routes?.length ? (
+                <Text style={s.footnote}>
+                  {`La linea tratteggiata è ${routes.length === 1 ? `il percorso d'esame «${routes[0].name}»` : `uno dei ${routes.length} percorsi d'esame`}.`}
+                </Text>
+              ) : null
             }
             testID="hotspots-map-list"
           />
@@ -478,51 +481,47 @@ const HotspotMapRow = React.memo(function HotspotMapRow({
       style={({ pressed }) => [s.row, selected && s.rowSel, pressed && s.rowPressed]}
       testID="hotspot-map-row"
     >
-      {!first && !selected ? <View style={s.rowLine} /> : null}
-      <View style={s.ico}>
-        <Icon3D source={markerArt(hotspot.kind)} size={34} />
-      </View>
+      <ThumbArt source={markerArt(hotspot.kind)} />
       <View style={s.rowText}>
         <Text style={s.rowTitle} numberOfLines={1}>{hotspot.label}</Text>
         <Text style={s.rowSub} numberOfLines={1}>{where || `${hotspot.students} allievi`}</Text>
       </View>
       <Text style={s.rowNum}>{hotspot.errors}</Text>
-      <Ionicons name="chevron-forward" size={17} color="#B9B9B9" />
+      <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </Pressable>
   );
 });
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F2F1EE' },
+  root: { flex: 1, backgroundColor: V2.fill },
   topRight: { position: 'absolute', right: 16, alignItems: 'center' },
   hit: { position: 'absolute', width: HIT, height: HIT, borderRadius: HIT / 2 },
   btnGap: { marginTop: 12 },
+  // La lista sopra la mappa della ricerca di Airbnb: raggio 24, ombra morbida.
   sheet: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    boxShadow: [{ offsetX: 0, offsetY: -10, blurRadius: 28, spreadDistance: -14, color: 'rgba(17,17,17,0.22)' }],
+    borderTopLeftRadius: V2_RADIUS_HERO,
+    borderTopRightRadius: V2_RADIUS_HERO,
+    boxShadow: [{ offsetX: 0, offsetY: -6, blurRadius: 24, spreadDistance: -10, color: 'rgba(0,0,0,0.18)' }],
     overflow: 'hidden',
   },
-  sheetHead: { paddingTop: 22, paddingHorizontal: H_PAD + 4, paddingBottom: 10, backgroundColor: '#FFFFFF' },
-  title: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5 },
-  sub: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
-  segmented: { marginTop: 14 },
-  muted: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, paddingHorizontal: H_PAD + 4, marginTop: 8 },
+  sheetHead: { paddingTop: ab(24), paddingHorizontal: H_PAD, paddingBottom: ab(8), backgroundColor: '#FFFFFF' },
+  title: { ...V2_TYPE.title },
+  sub: { ...V2_TYPE.callout, marginTop: ab(4) },
+  segmented: { marginTop: ab(16) },
+  muted: { ...V2_TYPE.callout, paddingHorizontal: H_PAD, marginTop: ab(8) },
   skWrap: { paddingHorizontal: H_PAD, paddingTop: 6 },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: 14, height: ROW_H },
-  row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: H_PAD + 4, paddingRight: H_PAD },
-  rowSel: { backgroundColor: '#F4F4F2' },
-  rowPressed: { backgroundColor: '#F7F7F5' },
-  rowLine: { position: 'absolute', top: 0, left: H_PAD + 4 + 46 + 14, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.10)' },
-  ico: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#F5F5F3', alignItems: 'center', justifyContent: 'center' },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), height: ROW_H },
+  row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingHorizontal: H_PAD },
+  rowSel: { backgroundColor: '#F7F7F7' },
+  rowPressed: { opacity: 0.55 },
   rowText: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  rowSub: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
-  rowNum: { fontSize: 17, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
-  footnote: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, paddingHorizontal: H_PAD + 4, marginTop: 14 },
+  rowTitle: { ...V2_TYPE.rowTitle },
+  rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+  rowNum: { ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
+  footnote: { ...V2_TYPE.meta, paddingHorizontal: H_PAD, marginTop: ab(16) },
 });

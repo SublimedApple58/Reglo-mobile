@@ -8,10 +8,9 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
 import type { RoadHotspot, RoadHotspotDetail } from '../types/regloApi';
-import { FormSheet } from '../components/SheetScaffold';
-import { Avatar, ClayIconButton, ClayList, ClayListRow, ClayStat, Icon3D } from '../components/clay';
+import { Bone, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
+import { PersonRowV2, ThumbArt } from '../components/road/RoadRowsV2';
 import { HeatHalo, HotspotPin } from '../components/road/RoadMapParts';
-import { SkeletonBlock } from '../components/Skeleton';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import { dayLabel, formatHm } from '../road/format';
@@ -26,7 +25,7 @@ import {
   prefetchHotspotSessions,
   useHotspotsVersion,
 } from '../road/hotspotsStore';
-import { CLAY } from '../theme';
+import { V2, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
 import { ANDROID_DAY_STYLE } from '../road/night';
 
 /** Il foglio abbraccia il contenuto: oltre, «e altri N». */
@@ -99,8 +98,9 @@ export default function RoadHotspotSheet() {
 
   if (!sel || !hotspot) {
     return (
-      <FormSheet title="Punto critico" testID="hotspot-sheet">
-        <Text style={s.muted}>{error ?? 'Punto non disponibile.'}</Text>
+      <FormSheet testID="hotspot-sheet">
+        <Text style={s.title} accessibilityRole="header">Punto critico</Text>
+        <Text style={s.lead}>{error ?? 'Punto non disponibile.'}</Text>
       </FormSheet>
     );
   }
@@ -108,20 +108,24 @@ export default function RoadHotspotSheet() {
   const where = [hotspot.street, HOTSPOT_PERIODS.find((p) => p.value === sel.period)?.long].filter(Boolean).join(' · ');
 
   return (
-    <FormSheet
-      title={hotspot.label}
-      subtitle={where}
-      leading={<Icon3D source={markerArt(hotspot.kind)} size={44} />}
-      testID="hotspot-sheet"
-    >
-      {/* Senza CTA il foglio flottante di iOS aggiunge già il suo spazio sotto: si stringe sul contenuto. */}
-      <View style={s.trim}>
-      <HotspotMiniMap hotspot={hotspot} onPress={openMap} />
-      <View style={s.stats}>
-        <ClayStat value={hotspot.errors} label="Errori" />
-        <ClayStat value={hotspot.students} label="Allievi" />
-        <ClayStat value={hotspot.sessions} label="Guide" />
+    <FormSheet testID="hotspot-sheet">
+      {/* v2 (12/12/2026): la testa del foglio «Segnalazione» (nome, dove, icona 3D a destra), poi la mappa e i numeri come il «Percorso». */}
+      <View style={s.head}>
+        <View style={s.headTexts}>
+          <Text style={s.title} accessibilityRole="header" numberOfLines={2}>{hotspot.label}</Text>
+          {where ? <Text style={s.lead} numberOfLines={2}>{where}</Text> : null}
+        </View>
+        <ThumbArt source={markerArt(hotspot.kind)} />
       </View>
+      <HotspotMiniMap hotspot={hotspot} onPress={openMap} />
+      <StatBox
+        style={s.stats}
+        items={[
+          { value: String(hotspot.errors), label: 'Errori' },
+          { value: String(hotspot.students), label: 'Allievi' },
+          { value: String(hotspot.sessions), label: 'Guide' },
+        ]}
+      />
       <Text style={s.caption}>Di tutta l&apos;autoscuola, solo segnalazioni «da migliorare».</Text>
 
       {hotspot.examRoutes.length ? (
@@ -135,16 +139,20 @@ export default function RoadHotspotSheet() {
           <DetailBody detail={detail} opening={opening} onOpenSession={openSession} />
         </Animated.View>
       ) : error ? (
-        <Text style={[s.muted, { marginTop: 22 }]}>{error}</Text>
+        <Text style={[s.lead, s.gap]}>{error}</Text>
       ) : (
-        <View style={s.skWrap} testID="hotspot-sheet-skeleton">
-          <SkeletonBlock width="52%" height={17} radius={6} />
-          <SkeletonBlock height={64} radius={22} style={{ marginTop: 12 }} />
-          <SkeletonBlock width="40%" height={17} radius={6} style={{ marginTop: 22 }} />
-          <SkeletonBlock height={64} radius={22} style={{ marginTop: 12 }} />
-        </View>
+        <SkeletonPulse style={s.skWrap}>
+          <View testID="hotspot-sheet-skeleton">
+            <Bone w="52%" h={17} />
+            {[0, 1].map((i) => (
+              <View key={i} style={s.skRow}>
+                <Bone w={ab(48)} h={ab(48)} r={ab(24)} />
+                <Bone w="45%" h={14} />
+              </View>
+            ))}
+          </View>
+        </SkeletonPulse>
       )}
-      </View>
     </FormSheet>
   );
 }
@@ -183,12 +191,9 @@ const HotspotMiniMap = React.memo(function HotspotMiniMap({ hotspot, onPress }: 
           <HotspotPin coordinate={coordinate} kind={hotspot.kind} name={hotspot.label} errors={hotspot.errors} size={44} />
         </MapView>
       </View>
-      <ClayIconButton
-        icon={<Ionicons name="expand-outline" size={16} color={CLAY.ink} />}
-        onPress={onPress}
-        accessibilityLabel="Apri sulla mappa"
-        style={s.miniExpand}
-      />
+      <View style={s.miniExpand} pointerEvents="none">
+        <Ionicons name="expand-outline" size={17} color={V2.ink} />
+      </View>
     </Pressable>
   );
 });
@@ -209,7 +214,7 @@ const DetailBody = React.memo(function DetailBody({
 
   if (!detail.sessions.length) {
     return (
-      <Text style={[s.muted, { marginTop: 22 }]}>
+      <Text style={[s.lead, s.gap]}>
         {detail.hiddenSessions
           ? 'Qui sbagliano allievi di altri istruttori: nessuna delle tue guide ha questo errore in questo punto.'
           : 'Nessuna delle tue guide ha questo errore in questo punto.'}
@@ -220,32 +225,25 @@ const DetailBody = React.memo(function DetailBody({
   return (
     <View>
       <Text style={s.section}>I tuoi allievi che ci sbagliano</Text>
-      <ClayList style={s.list}>
-        {students.map((st) => (
-          <ClayListRow
-            key={st.id}
-            leading={<Avatar userId={st.id} name={st.name ?? 'Allievo'} size={40} />}
-            title={st.name ?? 'Allievo'}
-            trailing={<Text style={s.trail}>{errorsLabel(st.errors)}</Text>}
-            testID="hotspot-sheet-student"
-          />
-        ))}
-      </ClayList>
+      {students.map((st) => (
+        <PersonRowV2 key={st.id} id={st.id} name={st.name ?? 'Allievo'} detail={errorsLabel(st.errors)} testID="hotspot-sheet-student" />
+      ))}
       {moreStudents > 0 ? <Text style={s.more}>e altri {moreStudents}</Text> : null}
 
       <Text style={s.section}>Le tue guide</Text>
-      <ClayList style={s.list}>
+      <ListSection flush first detail>
         {sessions.map((g) => (
-          <ClayListRow
+          <ListRow
             key={g.id}
-            title={g.student?.name ?? 'Allievo'}
+            label={g.student?.name ?? 'Allievo'}
             subtitle={`${dayLabel(g.startedAt)} · ${formatHm(g.startedAt)} · ${errorsLabel(g.errors)} qui`}
-            trailing={opening === g.id ? <LoadingDots color={CLAY.ink} /> : undefined}
+            trailing={opening === g.id ? <LoadingDots color={V2.ink} /> : undefined}
+            chevron={opening !== g.id}
             onPress={() => onOpenSession(g.id)}
             testID="hotspot-sheet-session"
           />
         ))}
-      </ClayList>
+      </ListSection>
       {moreSessions > 0 ? <Text style={s.more}>e altre {moreSessions} guide</Text> : null}
 
       {detail.hiddenSessions ? (
@@ -260,18 +258,32 @@ const DetailBody = React.memo(function DetailBody({
 });
 
 const s = StyleSheet.create({
-  trim: { marginBottom: -22 },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  mini: { height: 150, marginTop: 4 },
-  miniClip: { ...StyleSheet.absoluteFillObject, borderRadius: 20, overflow: 'hidden', backgroundColor: '#F2F1EE' },
-  miniExpand: { position: 'absolute', top: 10, right: 10 },
-  caption: { fontSize: 13, color: CLAY.ink3, marginTop: 10 },
-  exam: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 14 },
-  section: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, marginTop: 24 },
-  list: { marginTop: 10 },
-  trail: { fontSize: 14, color: CLAY.ink3 },
-  more: { fontSize: 13.5, color: CLAY.ink3, marginTop: 8, marginLeft: 4 },
-  footnote: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 16 },
-  muted: { fontSize: 15, lineHeight: 21, color: CLAY.ink3 },
-  skWrap: { marginTop: 24 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: ab(16) },
+  headTexts: { flex: 1, minWidth: 0 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  gap: { marginTop: ab(24) },
+  stats: { marginTop: ab(16) },
+  mini: { height: ab(200), marginTop: ab(24) },
+  miniClip: { ...StyleSheet.absoluteFillObject, borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
+  // Tasto «espandi» della mappa di un annuncio Airbnb: cerchio bianco 32 in alto a destra.
+  miniExpand: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 8, spreadDistance: 0, color: 'rgba(0,0,0,0.16)' }],
+  },
+  caption: { ...V2_TYPE.meta, marginTop: ab(12) },
+  exam: { ...V2_TYPE.bodyStrong, marginTop: ab(16) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
+  more: { ...V2_TYPE.meta, marginTop: ab(8) },
+  footnote: { ...V2_TYPE.meta, marginTop: ab(16) },
+  skWrap: { marginTop: ab(32) },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
 });

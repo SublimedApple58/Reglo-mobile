@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayPressable } from '../../../src/components/clay';
-import { SessionNumbers } from '../../../src/components/road/RoadTabParts';
-import { CLAY } from '../../../src/theme';
-import { formatRange } from '../../../src/road/format';
+import { Button, FormSheet } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
+import { formatKm, formatMinutes, formatRange } from '../../../src/road/format';
 import { lessonStudentName } from '../../../src/road/roadStore';
 import { openRoadPagellino } from '../../../src/road/pagellino';
 import { roadFreeStore } from '../../../src/road/freeStartStore';
@@ -43,36 +41,33 @@ export default function RoadAppenaFinitaSheet() {
     );
   };
 
+  const numbers = [`${formatKm(seed.distanceMeters)} km`, `${formatMinutes(seed.durationSec)} min`,
+    seed.markerBad ? `${seed.markerBad} da ripassare` : null].filter(Boolean).join(' · ');
+
   return (
     <FormSheet
       testID="road-appena-finita"
-      title={
-        <View>
-          <Text style={s.kicker}>Appena finita · {formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}</Text>
-          <Text style={s.name} numberOfLines={2}>
-            {lessonStudentName(seed.lesson)}
-          </Text>
-          <SessionNumbers session={seed} style={{ marginTop: 4 }} />
+      cta={
+        <View style={s.ctas}>
+          <Button label="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />
+          <Button label="Più tardi" variant="secondary" onPress={() => router.back()} testID="road-tab-later" />
         </View>
       }
-      cta={
-        <>
-          <ClayButton title="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />
-          <ClayPressable kind="small" onPress={() => router.back()} hitSlop={8} style={s.later} testID="road-tab-later">
-            <Text style={s.laterTx}>Più tardi</Text>
-          </ClayPressable>
-        </>
-      }
     >
+      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
+        {lessonStudentName(seed.lesson)}
+      </Text>
+      <Text style={s.lead}>Appena finita · {formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}</Text>
+      <Text style={s.lead}>{numbers}</Text>
       {/* Giro Road (Tiziano 28/10): le note subito alla fine, nello stesso foglio. */}
-      <RoadNotesCard router={router} lesson={seed.lesson} route="/(tabs)/drive/note" />
+      <RoadNotesCard router={router} lesson={seed.lesson} route="/(tabs)/drive/note" style={s.rows} />
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  kicker: { fontSize: 14, fontWeight: '400', color: CLAY.ink3 },
-  name: { fontSize: 26, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.7, marginTop: 3 },
-  later: { alignItems: 'center', paddingTop: 14, paddingBottom: 2 },
-  laterTx: { fontSize: 15.5, fontWeight: '500', color: CLAY.ink2 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  rows: { marginTop: ab(16) },
+  ctas: { gap: ab(12) },
 });
