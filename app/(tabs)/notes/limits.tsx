@@ -1,10 +1,10 @@
-import React, { useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState, useSyncExternalStore } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList } from '../../../src/components/clay';
-import { SettingStepperRow, SettingToggleRow, SettingValueRow } from '../../../src/components/SettingsRows';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Button, FormSheet, StepperRow, ToggleRow, ValueRow } from '../../../src/components/v2';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import {
   WEEKLY_LIMIT_HALF_HOURS_MAX,
   WEEKLY_LIMIT_HALF_HOURS_MIN,
@@ -16,103 +16,136 @@ const WEEKLY_MIN = 1;
 const WEEKLY_MAX = 14;
 
 /**
- * «Limiti e orari» del gruppo (REG-639, giro dopo la prova sull'iPhone):
- * form sheet clay alto quanto il contenuto, righe da Impostazioni iOS.
- * Il limite settimanale è uno stepper, gli orari aprono il time picker.
- * REG-782: il limite si conta in guide o in ore (stepper a mezz'ore).
+ * «Limiti e orari» del gruppo — v2 (12/12/2026): titolo a sinistra senza
+ * sottotitolo; tre blocchi (cutoff, limite settimanale, fascia oraria), ognuno
+ * un interruttore e, se acceso, le sue righe sotto: orari = riga con la
+ * freccia che apre il foglio dell'orario, limite = contatore − n + di Airbnb.
+ * REG-782/840: il limite si conta come l'autoscuola (guide o ore a mezz'ore).
+ * Bozza locale: «Salva» alla prima modifica, la pagina cambia solo a
+ * salvataggio riuscito.
  */
 export default function LimitsScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(clusterSettingsStore.subscribe, clusterSettingsStore.get);
-  if (!data) return <View style={s.empty} />;
+  const cd = data?.companyDefaults;
+  const initial = () => {
+    if (!data || !cd) return null;
+    return {
+      cutoffOn: data.bookingCutoffEnabled ?? cd.bookingCutoffEnabled,
+      cutoff: data.bookingCutoffTime ?? cd.bookingCutoffTime,
+      limitOn: data.weeklyLimitEnabled ?? cd.weeklyBookingLimitEnabled,
+      limit: data.weeklyLimit ?? cd.weeklyBookingLimit,
+      halfHours: Math.max(
+        WEEKLY_LIMIT_HALF_HOURS_MIN,
+        Math.round((data.weeklyLimitMinutes ?? cd.weeklyBookingLimitMinutes ?? WEEKLY_LIMIT_MINUTES_DEFAULT) / 30),
+      ),
+      rangeOn: data.restrictedTimeEnabled ?? cd.restrictedTimeRangeEnabled,
+      start: data.restrictedTimeStart ?? cd.restrictedTimeRangeStart,
+      end: data.restrictedTimeEnd ?? cd.restrictedTimeRangeEnd,
+    };
+  };
+  const [base] = useState(initial);
+  const [d, setD] = useState(base);
+  if (!data || !cd || !d || !base) return <View style={s.empty} />;
 
-  const {
-    companyDefaults: cd,
-    bookingCutoffEnabled, setBookingCutoffEnabled,
-    bookingCutoffTime, setBookingCutoffTime,
-    weeklyLimitEnabled, setWeeklyLimitEnabled,
-    weeklyLimit, setWeeklyLimit,
-    weeklyLimitMinutes, setWeeklyLimitMinutes,
-    restrictedTimeEnabled, setRestrictedTimeEnabled,
-    restrictedTimeStart, setRestrictedTimeStart,
-    restrictedTimeEnd, setRestrictedTimeEnd,
-    openTimePicker, saving, onSave,
-  } = data;
-
-  const cutoffOn = bookingCutoffEnabled ?? cd.bookingCutoffEnabled;
-  const limitOn = weeklyLimitEnabled ?? cd.weeklyBookingLimitEnabled;
-  // REG-840: si conta come l'autoscuola («Le guide si contano», web → Generali).
+  const patch = (p: Partial<typeof d>) => setD((prev) => (prev ? { ...prev, ...p } : prev));
   const unit = cd.weeklyBookingLimitUnit ?? 'lessons';
-  const halfHours = Math.max(
-    WEEKLY_LIMIT_HALF_HOURS_MIN,
-    Math.round((weeklyLimitMinutes ?? cd.weeklyBookingLimitMinutes ?? WEEKLY_LIMIT_MINUTES_DEFAULT) / 30),
-  );
-  const rangeOn = restrictedTimeEnabled ?? cd.restrictedTimeRangeEnabled;
-  const cutoff = bookingCutoffTime ?? cd.bookingCutoffTime;
-  const start = restrictedTimeStart ?? cd.restrictedTimeRangeStart;
-  const end = restrictedTimeEnd ?? cd.restrictedTimeRangeEnd;
+  const changed = (Object.keys(d) as (keyof typeof d)[]).some((k) => d[k] !== base[k]);
+
+  const save = async () => {
+    const ok = await data.onSave({
+      bookingCutoffEnabled: d.cutoffOn,
+      bookingCutoffTime: d.cutoff,
+      weeklyLimitEnabled: d.limitOn,
+      weeklyLimit: d.limit,
+      weeklyLimitMinutes: d.halfHours * 30,
+      restrictedTimeEnabled: d.rangeOn,
+      restrictedTimeStart: d.start,
+      restrictedTimeEnd: d.end,
+    });
+    if (ok) router.back();
+  };
 
   return (
     <FormSheet
-      title="Limiti e orari"
-      subtitle="Fino a quando e quanto si prenota"
-      busy={saving}
+      busy={data.saving}
+      dirty={changed && !data.saving}
       testID="limits-sheet"
       cta={
-        <ClayButton
-          title="Salva"
-          loading={saving}
-          onPress={saving ? undefined : async () => { await onSave(); router.back(); }}
-          testID="limits-save"
-        />
+        changed || data.saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Salva" busy={data.saving} onPress={save} testID="limits-save" />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <ClayList>
-        <SettingToggleRow title="Cutoff prenotazione" subtitle="Dopo quest’ora non si prenota per il giorno dopo" value={cutoffOn} onValueChange={setBookingCutoffEnabled} testID="limits-cutoff" />
-        {cutoffOn ? (
-          <SettingValueRow title="Orario limite" value={cutoff} onPress={() => openTimePicker(cutoff, setBookingCutoffTime)} testID="limits-cutoff-time" />
-        ) : null}
-      </ClayList>
+      <Text style={s.title} accessibilityRole="header">Limiti e orari</Text>
 
-      <ClayList style={s.group}>
-        <SettingToggleRow title="Limite settimanale" subtitle="Quanto può prenotare ogni allievo" value={limitOn} onValueChange={setWeeklyLimitEnabled} testID="limits-weekly" />
-        {limitOn && unit === 'minutes' ? (
-          <SettingStepperRow
+      <View style={s.block}>
+        <ToggleRow
+          title="Cutoff prenotazione"
+          subtitle="Dopo quest’ora non si prenota per il giorno dopo."
+          value={d.cutoffOn}
+          onChange={(v) => patch({ cutoffOn: v })}
+          testID="limits-cutoff"
+        />
+        {d.cutoffOn ? (
+          <ValueRow title="Orario limite" value={d.cutoff} onPress={() => data.openTimePicker(d.cutoff, (v) => patch({ cutoff: v }))} testID="limits-cutoff-time" />
+        ) : null}
+      </View>
+
+      <View style={s.block}>
+        <ToggleRow
+          title="Limite settimanale"
+          subtitle="Quanto può prenotare ogni allievo."
+          value={d.limitOn}
+          onChange={(v) => patch({ limitOn: v })}
+          testID="limits-weekly"
+        />
+        {d.limitOn && unit === 'minutes' ? (
+          <StepperRow
             title="Ore a settimana"
-            value={halfHours}
+            value={d.halfHours}
             min={WEEKLY_LIMIT_HALF_HOURS_MIN}
             max={WEEKLY_LIMIT_HALF_HOURS_MAX}
-            onChange={(v) => setWeeklyLimitMinutes(v * 30)}
+            onChange={(v) => patch({ halfHours: v })}
             format={formatHalfHours}
             testID="limits-weekly-hours-stepper"
           />
         ) : null}
-        {limitOn && unit === 'lessons' ? (
-          <SettingStepperRow
+        {d.limitOn && unit === 'lessons' ? (
+          <StepperRow
             title="Guide a settimana"
-            value={weeklyLimit ?? cd.weeklyBookingLimit}
+            value={d.limit}
             min={WEEKLY_MIN}
             max={WEEKLY_MAX}
-            onChange={setWeeklyLimit}
+            onChange={(v) => patch({ limit: v })}
             testID="limits-weekly-stepper"
           />
         ) : null}
-      </ClayList>
+      </View>
 
-      <ClayList style={s.group}>
-        <SettingToggleRow title="Fascia oraria ristretta" subtitle="Gli allievi prenotano solo in questa fascia" value={rangeOn} onValueChange={setRestrictedTimeEnabled} testID="limits-range" />
-        {rangeOn ? (
-          <SettingValueRow title="Dalle" value={start} onPress={() => openTimePicker(start, setRestrictedTimeStart)} testID="limits-range-start" />
+      <View style={s.block}>
+        <ToggleRow
+          title="Fascia oraria ristretta"
+          subtitle="Gli allievi prenotano solo in questa fascia."
+          value={d.rangeOn}
+          onChange={(v) => patch({ rangeOn: v })}
+          testID="limits-range"
+        />
+        {d.rangeOn ? (
+          <>
+            <ValueRow title="Dalle" value={d.start} onPress={() => data.openTimePicker(d.start, (v) => patch({ start: v }))} testID="limits-range-start" />
+            <ValueRow title="Alle" value={d.end} onPress={() => data.openTimePicker(d.end, (v) => patch({ end: v }))} testID="limits-range-end" />
+          </>
         ) : null}
-        {rangeOn ? (
-          <SettingValueRow title="Alle" value={end} onPress={() => openTimePicker(end, setRestrictedTimeEnd)} testID="limits-range-end" />
-        ) : null}
-      </ClayList>
+      </View>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  group: { marginTop: 18 },
+  title: { ...V2_TYPE.title },
+  block: { marginTop: ab(12) },
 });

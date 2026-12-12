@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { Button, FormSheet, Radio } from '../../../src/components/v2';
 import { instructorSettingsStore, type InstrAvailabilityMode } from '../../../src/stores/instructorSettingsStore';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
@@ -16,10 +16,10 @@ const OPTIONS: { value: InstrAvailabilityMode; label: string; desc: string }[] =
  * righe col cerchio di scelta di Airbnb a destra, «Salva» alla prima modifica.
  */
 export default function AvailabilityModeScreen() {
-  const router = useRouter();
   const data = useSyncExternalStore(instructorSettingsStore.subscribe, instructorSettingsStore.get);
   const initial = data?.availabilityMode ?? 'default';
   const [selected, setSelected] = useState<InstrAvailabilityMode>(initial);
+  const [closing, close] = useCloseSheet();
 
   if (!data) return <View style={s.empty} />;
   const changed = selected !== initial;
@@ -27,7 +27,7 @@ export default function AvailabilityModeScreen() {
   return (
     <FormSheet
       testID="availability-mode-sheet"
-      dirty={changed}
+      dirty={changed && !closing}
       cta={
         changed ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
@@ -35,7 +35,7 @@ export default function AvailabilityModeScreen() {
               label="Salva"
               onPress={() => {
                 data.onPickAvailabilityMode(selected);
-                router.back();
+                close();
               }}
               testID="availability-mode-save"
             />

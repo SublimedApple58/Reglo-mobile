@@ -1,49 +1,61 @@
-import React, { useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState, useSyncExternalStore } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList } from '../../../src/components/clay';
-import { SettingToggleRow } from '../../../src/components/SettingsRows';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Button, FormSheet, ToggleRow } from '../../../src/components/v2';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 
-/** «Funzionalità extra» del gruppo (REG-639): form sheet clay, tre interruttori. */
+/**
+ * «Funzionalità extra» del gruppo — v2 (12/12/2026): titolo a sinistra senza
+ * sottotitolo, tre righe con l'interruttore. Bozza locale: «Salva» compare
+ * alla prima modifica e solo il salvataggio riuscito cambia «Il mio gruppo».
+ */
 export default function ExtrasScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(clusterSettingsStore.subscribe, clusterSettingsStore.get);
-  if (!data) return <View style={s.empty} />;
+  const cd = data?.companyDefaults;
+  const [swap, setSwap] = useState(() => data?.swapEnabled ?? cd?.swapEnabled ?? false);
+  const [cancel, setCancel] = useState(() => data?.studentCancellationEnabled ?? cd?.studentCancellationEnabled ?? false);
+  const [absence, setAbsence] = useState(() => data?.weeklyAbsenceEnabled ?? cd?.weeklyAbsenceEnabled ?? false);
+  if (!data || !cd) return <View style={s.empty} />;
 
-  const {
-    companyDefaults: cd,
-    swapEnabled, setSwapEnabled,
-    studentCancellationEnabled, setStudentCancellationEnabled,
-    weeklyAbsenceEnabled, setWeeklyAbsenceEnabled,
-    saving, onSave,
-  } = data;
+  const base = {
+    swap: data.swapEnabled ?? cd.swapEnabled,
+    cancel: data.studentCancellationEnabled ?? cd.studentCancellationEnabled,
+    absence: data.weeklyAbsenceEnabled ?? cd.weeklyAbsenceEnabled,
+  };
+  const changed = swap !== base.swap || cancel !== base.cancel || absence !== base.absence;
+  const save = async () => {
+    const ok = await data.onSave({ swapEnabled: swap, studentCancellationEnabled: cancel, weeklyAbsenceEnabled: absence });
+    if (ok) router.back();
+  };
 
   return (
     <FormSheet
-      title="Funzionalità extra"
-      subtitle="Cosa possono fare i tuoi allievi"
-      busy={saving}
+      busy={data.saving}
+      dirty={changed && !data.saving}
       testID="extras-sheet"
       cta={
-        <ClayButton
-          title="Salva"
-          loading={saving}
-          onPress={saving ? undefined : async () => { await onSave(); router.back(); }}
-          testID="extras-save"
-        />
+        changed || data.saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Salva" busy={data.saving} onPress={save} testID="extras-save" />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <ClayList>
-        <SettingToggleRow title="Scambio guide" subtitle="Gli allievi si propongono scambi di orario" value={swapEnabled ?? cd.swapEnabled} onValueChange={setSwapEnabled} />
-        <SettingToggleRow title="Annullamento guide" subtitle="Gli allievi annullano da soli le loro guide" value={studentCancellationEnabled ?? cd.studentCancellationEnabled} onValueChange={setStudentCancellationEnabled} />
-        <SettingToggleRow title="Assenza settimanale" subtitle="Gli allievi segnalano una settimana in cui non ci sono" value={weeklyAbsenceEnabled ?? cd.weeklyAbsenceEnabled} onValueChange={setWeeklyAbsenceEnabled} />
-      </ClayList>
+      <Text style={s.title} accessibilityRole="header">Funzionalità extra</Text>
+      <View style={s.rows}>
+        <ToggleRow title="Scambio guide" subtitle="Gli allievi si propongono scambi di orario." value={swap} onChange={setSwap} testID="extras-swap" />
+        <ToggleRow title="Annullamento guide" subtitle="Gli allievi annullano da soli le loro guide." value={cancel} onChange={setCancel} testID="extras-cancel" />
+        <ToggleRow title="Assenza settimanale" subtitle="Gli allievi segnalano una settimana in cui non ci sono." value={absence} onChange={setAbsence} testID="extras-absence" />
+      </View>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
+  title: { ...V2_TYPE.title },
+  rows: { marginTop: ab(12) },
 });

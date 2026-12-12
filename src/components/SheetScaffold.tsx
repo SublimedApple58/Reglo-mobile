@@ -421,6 +421,22 @@ export function useSheetDismissGuard({
   return () => setReleased(true);
 }
 
+/**
+ * Chiudere un foglio `dirty` dal codice (dopo «Conferma»/«Salva»): `close()`
+ * spegne la guardia e il `router.back()` parte DOPO il render, altrimenti
+ * `usePreventRemove` vede ancora `dirty` vero e chiede «Vuoi uscire senza
+ * salvare?» (12/12/2026, picker multiplo e «Solo eccezioni»). Uso:
+ * `const [closing, close] = useCloseSheet(); … dirty={changed && !closing}`.
+ */
+export function useCloseSheet(): [boolean, () => void] {
+  const router = useRouter();
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (closing) router.back();
+  }, [closing, router]);
+  return [closing, () => setClosing(true)];
+}
+
 /** Quanto tirare giù (pt, oltre l'inizio) un foglio che scorre per chiuderlo. */
 const PULL_TO_CLOSE = 64;
 

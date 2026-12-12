@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
+import { useCloseSheet } from './SheetScaffold';
 
 import type { OptionsPickerData } from '../stores/optionsPickerStore';
 import { Button, Checkbox, FormSheet, Radio } from './v2';
@@ -17,6 +18,7 @@ import { V2, V2_TYPE, ab } from '../theme/v2';
 export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>(data.selected);
+  const [closing, close] = useCloseSheet();
   const changed = data.multi && (picked.length !== data.selected.length || picked.some((v) => !data.selected.includes(v)));
 
   const press = (value: string) => {
@@ -31,7 +33,7 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
   return (
     <FormSheet
       testID="options-picker"
-      dirty={changed}
+      dirty={changed && !closing}
       cta={
         changed && picked.length ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
@@ -39,7 +41,7 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
               label={data.confirmLabel ?? 'Conferma'}
               onPress={() => {
                 data.onConfirm(picked);
-                router.back();
+                close();
               }}
               testID="options-picker-confirm"
             />

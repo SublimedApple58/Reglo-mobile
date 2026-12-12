@@ -1,7 +1,6 @@
-// Published by ClusterSettingsScreen ("Il mio gruppo") so the dedicated formSheet
-// sub-pages in the notes stack (notes/booking-rules, notes/limits, notes/extras)
-// can bind to the live draft state + setters. Each sub-page persists on its own
-// via onSave() (full updateInstructorSettings payload) then router.back().
+// Published by ClusterSettingsScreen ("Il mio gruppo") for its form sheets
+// (notes/booking-rules, notes/limits, notes/extras): current values, defaults and
+// onSave(patch). Each sheet keeps a local draft and persists it via onSave.
 
 export type ClusterCompanyDefaults = {
   bookingSlotDurations: number[];
@@ -22,55 +21,47 @@ export type ClusterCompanyDefaults = {
   restrictedTimeRangeEnd: string;
 };
 
-export type ClusterSettingsStoreData = {
-  companyDefaults: ClusterCompanyDefaults;
+/**
+ * Valori del gruppo che i fogli modificano. I fogli lavorano su una bozza loro
+ * e la passano a `onSave(patch)`: lo stato di «Il mio gruppo» cambia SOLO a
+ * salvataggio riuscito (12/12/2026: prima i fogli scrivevano subito nello
+ * stato della pagina, così uscendo senza salvare il riepilogo mentiva e il
+ * «Salva» di un altro foglio salvava anche quei cambi lasciati a metà).
+ */
+export type ClusterValues = {
+  bookingSlotDurations: number[];
+  roundedHoursOnly: boolean;
+  instructorBookingMode: string | undefined;
+  bookingCutoffEnabled: boolean | undefined;
+  bookingCutoffTime: string | undefined;
+  weeklyLimitEnabled: boolean | undefined;
+  weeklyLimit: number | undefined;
+  // REG-782 / REG-840: limite a guide o a ore; l'unità è dell'autoscuola.
+  weeklyLimitMinutes: number | undefined;
+  restrictedTimeEnabled: boolean | undefined;
+  restrictedTimeStart: string | undefined;
+  restrictedTimeEnd: string | undefined;
+  swapEnabled: boolean | undefined;
+  studentCancellationEnabled: boolean | undefined;
+  weeklyAbsenceEnabled: boolean | undefined;
+};
+export type ClusterPatch = Partial<ClusterValues>;
 
-  // ── Prenotazione guide ──
+export type ClusterSettingsStoreData = ClusterValues & {
+  companyDefaults: ClusterCompanyDefaults;
+  // ── Prenotazione guide: «Prenotazione guide» salva da sé e poi riallinea qui ──
   appBookingActors: string | undefined;
   setAppBookingActors: (v: string | undefined) => void;
   // REG-426: override "chi prenota" per bucket percorso patente (moto/auto/pro).
-  // undefined/vuoto = nessun override (vale il default).
   appBookingActorsByPath: { moto?: string; auto?: string; pro?: string } | undefined;
   setAppBookingActorsByPath: (v: { moto?: string; auto?: string; pro?: string } | undefined) => void;
-  instructorBookingMode: string | undefined;
-  setInstructorBookingMode: (v: string | undefined) => void;
-  bookingSlotDurations: number[];
-  toggleDuration: (d: number) => void;
-  roundedHoursOnly: boolean;
-  setRoundedHoursOnly: (v: boolean) => void;
-
-  // ── Limiti e orari ──
-  bookingCutoffEnabled: boolean | undefined;
-  setBookingCutoffEnabled: (v: boolean) => void;
-  bookingCutoffTime: string | undefined;
-  setBookingCutoffTime: (v: string) => void;
-  weeklyLimitEnabled: boolean | undefined;
-  setWeeklyLimitEnabled: (v: boolean) => void;
-  weeklyLimit: number | undefined;
-  setWeeklyLimit: (v: number) => void;
-  // REG-782: limite a guide o a ore (minuti). REG-840: l'unità non si sceglie
-  // più qui, è «Le guide si contano» dell'autoscuola (companyDefaults).
-  weeklyLimitMinutes: number | undefined;
-  setWeeklyLimitMinutes: (v: number) => void;
-  restrictedTimeEnabled: boolean | undefined;
-  setRestrictedTimeEnabled: (v: boolean) => void;
-  restrictedTimeStart: string | undefined;
-  setRestrictedTimeStart: (v: string) => void;
-  restrictedTimeEnd: string | undefined;
-  setRestrictedTimeEnd: (v: string) => void;
-
-  // ── Funzionalità extra ──
-  swapEnabled: boolean | undefined;
-  setSwapEnabled: (v: boolean) => void;
-  studentCancellationEnabled: boolean | undefined;
-  setStudentCancellationEnabled: (v: boolean) => void;
-  weeklyAbsenceEnabled: boolean | undefined;
-  setWeeklyAbsenceEnabled: (v: boolean) => void;
-
+  /** Riallinea lo stato della pagina dopo un salvataggio fatto da un foglio. */
+  apply: (patch: ClusterPatch) => void;
   // ── Shared ──
   openTimePicker: (current: string, onPick: (hhmm: string) => void) => void;
   saving: boolean;
-  onSave: () => Promise<void>;
+  /** Salva lo stato della pagina con i cambi del foglio; `true` se è andato. */
+  onSave: (patch: ClusterPatch) => Promise<boolean>;
 };
 
 let _data: ClusterSettingsStoreData | null = null;

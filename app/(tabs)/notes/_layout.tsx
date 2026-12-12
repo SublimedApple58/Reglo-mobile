@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
-import { TALL_SHEET, HUG_SHEET, PAGE_SHEET, SCROLL_SHEET, FORM_SHEET } from '../../../src/utils/sheetPresentation';
+import { TALL_SHEET, PAGE_SHEET, SCROLL_SHEET, FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
@@ -26,7 +26,7 @@ export default function NotesLayout() {
       {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
       <Stack.Screen name="[studentId]" options={FORM_SHEET} />
       <Stack.Screen name="cluster-settings" />
-      <Stack.Screen name="time-picker" options={HUG_SHEET} />
+      <Stack.Screen name="time-picker" options={FORM_SHEET} />
       <Stack.Screen name="select-options" options={FORM_SHEET} />
       <Stack.Screen name="student-locations" options={FORM_SHEET} />
       {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}

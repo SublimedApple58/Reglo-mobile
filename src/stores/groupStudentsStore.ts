@@ -12,7 +12,8 @@ export type GroupStudent = {
 export type GroupStudentsStoreData = {
   allStudents: GroupStudent[];
   assignedIds: string[];
-  onConfirm: (ids: string[]) => void;
+  /** Salva il gruppo; `true` se è andato (il foglio si chiude solo allora). */
+  onConfirm: (ids: string[]) => Promise<boolean>;
 };
 
 let _data: GroupStudentsStoreData | null = null;

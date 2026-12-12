@@ -3,8 +3,6 @@ import {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- expo-clipboard non è nel binario
   // corrente (aggiungerlo richiede una build nativa): il Clipboard core di RN è OTA-safe.
   Clipboard,
-  ImageSourcePropType,
-  Platform,
   RefreshControl,
   Share,
   StyleSheet,
@@ -13,24 +11,17 @@ import {
 } from 'react-native';
 import { WEEKLY_LIMIT_MINUTES_DEFAULT, formatHalfHours } from '../utils/weeklyLimit';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
 import type { StudentBookingExceptions } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
 import { groupStudentsStore } from '../stores/groupStudentsStore';
-import { clusterSettingsStore, ClusterCompanyDefaults } from '../stores/clusterSettingsStore';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { ClayIconButton, ClayList, ClayListRow, ClaySection, ClaySurface, Icon3D } from '../components/clay';
-import { CLAY } from '../theme/clay';
-import { VITA_ART } from '../theme/vitaArt';
-
-const H_PAD = 20;
-const PERSONE_ART = require('../../assets/icons3d-ai/persone.png') as ImageSourcePropType;
-const SCAMBIO_ART = require('../../assets/icons3d-ai/scambio.png') as ImageSourcePropType;
+import { clusterSettingsStore, type ClusterCompanyDefaults, type ClusterPatch } from '../stores/clusterSettingsStore';
+import { Bone, Button, ListRow, ListSection, PushPage, SkeletonPulse, type LineIconName } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 
 const timeStringToDate = (hhmm: string | undefined | null): Date => {
   const safe = hhmm ?? '08:00';
@@ -64,6 +55,8 @@ export const ClusterSettingsScreen = () => {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const [saving, setSaving] = useState(false);
+  // La rotella solo quando l'utente tira giù (il primo caricamento è lo scheletro).
+  const [pulling, setPulling] = useState(false);
 
   const [companyDefaults, setCompanyDefaults] = useState<ClusterCompanyDefaults>(DEFAULTS);
   const [bookingSlotDurations, setBookingSlotDurations] = useState<number[]>([30, 60]);
@@ -140,27 +133,20 @@ export const ClusterSettingsScreen = () => {
     [allStudents, assignedStudentIds],
   );
 
-  const toggleDuration = (dur: number) => {
-    setBookingSlotDurations((prev) =>
-      prev.includes(dur) ? prev.filter((d) => d !== dur) : [...prev, dur].sort((a, b) => a - b),
-    );
-  };
-
   const openStudentsSheet = () => {
     groupStudentsStore.set({
       allStudents,
       assignedIds: assignedStudentIds,
       onConfirm: async (ids) => {
-        setAssignedStudentIds(ids);
-        // Persist the roster change immediately (per-action save).
-        setSaving(true);
+        // Salva subito il gruppo; la pagina cambia solo sulla risposta.
         try {
           await regloApi.updateInstructorSettings({ assignStudentIds: ids });
+          setAssignedStudentIds(ids);
           setToast({ text: 'Gruppo aggiornato', tone: 'success' });
+          return true;
         } catch {
           setToast({ text: 'Errore nel salvataggio', tone: 'danger' });
-        } finally {
-          setSaving(false);
+          return false;
         }
       },
     });
@@ -191,10 +177,40 @@ export const ClusterSettingsScreen = () => {
     router.push('/(tabs)/notes/time-picker');
   };
 
-  const handleSave = useCallback(async () => {
-    if (!bookingSlotDurations.length) {
+  // I valori della pagina; i fogli ci aggiungono i loro cambi (`patch`).
+  const values = {
+    bookingSlotDurations, roundedHoursOnly, instructorBookingMode,
+    bookingCutoffEnabled, bookingCutoffTime,
+    weeklyLimitEnabled, weeklyLimit, weeklyLimitMinutes,
+    restrictedTimeEnabled, restrictedTimeStart, restrictedTimeEnd,
+    swapEnabled, studentCancellationEnabled, weeklyAbsenceEnabled,
+  };
+
+  /** Riallinea lo stato della pagina (solo dopo un salvataggio riuscito). */
+  const apply = (patch: ClusterPatch) => {
+    if ('bookingSlotDurations' in patch && patch.bookingSlotDurations) setBookingSlotDurations(patch.bookingSlotDurations);
+    if ('roundedHoursOnly' in patch && patch.roundedHoursOnly !== undefined) setRoundedHoursOnly(patch.roundedHoursOnly);
+    if ('instructorBookingMode' in patch) setInstructorBookingMode(patch.instructorBookingMode);
+    if ('bookingCutoffEnabled' in patch) setBookingCutoffEnabled(patch.bookingCutoffEnabled);
+    if ('bookingCutoffTime' in patch) setBookingCutoffTime(patch.bookingCutoffTime);
+    if ('weeklyLimitEnabled' in patch) setWeeklyLimitEnabled(patch.weeklyLimitEnabled);
+    if ('weeklyLimit' in patch) setWeeklyLimit(patch.weeklyLimit);
+    if ('weeklyLimitMinutes' in patch) setWeeklyLimitMinutes(patch.weeklyLimitMinutes);
+    if ('restrictedTimeEnabled' in patch) setRestrictedTimeEnabled(patch.restrictedTimeEnabled);
+    if ('restrictedTimeStart' in patch) setRestrictedTimeStart(patch.restrictedTimeStart);
+    if ('restrictedTimeEnd' in patch) setRestrictedTimeEnd(patch.restrictedTimeEnd);
+    if ('swapEnabled' in patch) setSwapEnabled(patch.swapEnabled);
+    if ('studentCancellationEnabled' in patch) setStudentCancellationEnabled(patch.studentCancellationEnabled);
+    if ('weeklyAbsenceEnabled' in patch) setWeeklyAbsenceEnabled(patch.weeklyAbsenceEnabled);
+  };
+
+  // Una chiamata con lo stato della pagina più i cambi del foglio; la pagina
+  // cambia solo sulla risposta del server (niente optimistic update).
+  const handleSave = async (patch: ClusterPatch): Promise<boolean> => {
+    const v = { ...values, ...patch };
+    if (!v.bookingSlotDurations.length) {
       setToast({ text: 'Seleziona almeno una durata', tone: 'danger' });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -206,61 +222,47 @@ export const ClusterSettingsScreen = () => {
           (appBookingActorsByPath.moto || appBookingActorsByPath.auto || appBookingActorsByPath.pro),
       );
       await regloApi.updateInstructorSettings({
-        bookingSlotDurations,
-        roundedHoursOnly,
+        bookingSlotDurations: v.bookingSlotDurations,
+        roundedHoursOnly: v.roundedHoursOnly,
         appBookingActors: perPathActive
           ? null
           : ((appBookingActors as 'students' | 'instructors' | 'both' | undefined) ?? null),
         appBookingActorsByPath: perPathActive
           ? (appBookingActorsByPath as { moto?: 'students' | 'instructors' | 'both'; auto?: 'students' | 'instructors' | 'both'; pro?: 'students' | 'instructors' | 'both' })
           : null,
-        instructorBookingMode: instructorBookingMode as 'manual_full' | 'manual_engine' | undefined,
-        swapEnabled,
-        studentCancellationEnabled,
-        bookingCutoffEnabled,
-        bookingCutoffTime,
-        weeklyBookingLimitEnabled: weeklyLimitEnabled,
-        weeklyBookingLimit: weeklyLimit,
-        weeklyBookingLimitMinutes: weeklyLimitMinutes,
-        weeklyAbsenceEnabled,
-        restrictedTimeRangeEnabled: restrictedTimeEnabled,
-        restrictedTimeRangeStart: restrictedTimeStart,
-        restrictedTimeRangeEnd: restrictedTimeEnd,
+        instructorBookingMode: v.instructorBookingMode as 'manual_full' | 'manual_engine' | undefined,
+        swapEnabled: v.swapEnabled,
+        studentCancellationEnabled: v.studentCancellationEnabled,
+        bookingCutoffEnabled: v.bookingCutoffEnabled,
+        bookingCutoffTime: v.bookingCutoffTime,
+        weeklyBookingLimitEnabled: v.weeklyLimitEnabled,
+        weeklyBookingLimit: v.weeklyLimit,
+        weeklyBookingLimitMinutes: v.weeklyLimitMinutes,
+        weeklyAbsenceEnabled: v.weeklyAbsenceEnabled,
+        restrictedTimeRangeEnabled: v.restrictedTimeEnabled,
+        restrictedTimeRangeStart: v.restrictedTimeStart,
+        restrictedTimeRangeEnd: v.restrictedTimeEnd,
         assignStudentIds: assignedStudentIds,
       });
+      apply(patch);
       setToast({ text: 'Impostazioni salvate', tone: 'success' });
+      return true;
     } catch {
       setToast({ text: 'Errore nel salvataggio', tone: 'danger' });
+      return false;
     } finally {
       setSaving(false);
     }
-  }, [
-    bookingSlotDurations, roundedHoursOnly, appBookingActors, appBookingActorsByPath, instructorBookingMode,
-    swapEnabled, studentCancellationEnabled, bookingCutoffEnabled, bookingCutoffTime,
-    weeklyLimitEnabled, weeklyLimit, weeklyLimitMinutes, weeklyAbsenceEnabled,
-    restrictedTimeEnabled, restrictedTimeStart, restrictedTimeEnd, assignedStudentIds,
-  ]);
+  };
 
-  // Publish draft + setters + save() so the formSheet sub-pages can bind to live state.
+  // Valori, default e salvataggio per i fogli (ognuno lavora su una bozza sua).
   useEffect(() => {
     clusterSettingsStore.set({
+      ...values,
       companyDefaults,
       appBookingActors, setAppBookingActors,
       appBookingActorsByPath, setAppBookingActorsByPath,
-      instructorBookingMode, setInstructorBookingMode,
-      bookingSlotDurations, toggleDuration,
-      roundedHoursOnly, setRoundedHoursOnly,
-      bookingCutoffEnabled, setBookingCutoffEnabled,
-      bookingCutoffTime, setBookingCutoffTime,
-      weeklyLimitEnabled, setWeeklyLimitEnabled,
-      weeklyLimit, setWeeklyLimit,
-      weeklyLimitMinutes, setWeeklyLimitMinutes,
-      restrictedTimeEnabled, setRestrictedTimeEnabled,
-      restrictedTimeStart, setRestrictedTimeStart,
-      restrictedTimeEnd, setRestrictedTimeEnd,
-      swapEnabled, setSwapEnabled,
-      studentCancellationEnabled, setStudentCancellationEnabled,
-      weeklyAbsenceEnabled, setWeeklyAbsenceEnabled,
+      apply,
       openTimePicker,
       saving,
       onSave: handleSave,
@@ -316,13 +318,19 @@ export const ClusterSettingsScreen = () => {
     ? 'Nessun allievo nel gruppo'
     : `${assignedCount} ${assignedCount === 1 ? 'allievo' : 'allievi'} nel gruppo`;
 
-  const row = (art: ImageSourcePropType, label: string, hint: string, onPress: () => void, testID: string) => (
-    <ClayListRow
+  const row = (icon: LineIconName, label: string, hint: string, onPress: () => void, testID: string) => (
+    <ListRow
       key={label}
-      leading={<Icon3D source={art} size={40} />}
-      title={label}
+      icon={icon}
+      label={label}
       subtitle={
-        loading ? <SkeletonBlock width={150} height={11} radius={6} style={{ marginTop: 3 }} /> : hint
+        loading ? (
+          <SkeletonPulse>
+            <Bone w={150} h={12} r={6} style={styles.bone} />
+          </SkeletonPulse>
+        ) : (
+          hint
+        )
       }
       onPress={onPress}
       testID={testID}
@@ -330,65 +338,56 @@ export const ClusterSettingsScreen = () => {
   );
 
   return (
-    <View style={styles.root}>
+    <>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-      <ClayLargeTitleScroll
+      <PushPage
         title="Il mio gruppo"
-        subtitle="Come i tuoi allievi prenotano le guide con te"
-        onBack={() => router.back()}
-        refreshControl={<RefreshControl refreshing={false} onRefresh={loadData} tintColor={CLAY.ink} colors={[CLAY.ink]} />}
-        contentContainerStyle={styles.content}
+        testID="cluster-settings"
+        scrollProps={{ refreshControl: (
+            <RefreshControl
+              refreshing={pulling}
+              onRefresh={() => {
+                setPulling(true);
+                void loadData().finally(() => setPulling(false));
+              }}
+              tintColor={V2.ink3}
+            />
+          ) }}
       >
-
-        <ClayList style={styles.list}>
-          {row(PERSONE_ART, 'Allievi del gruppo', studentsSummary, openStudentsSheet, 'cluster-students')}
-          {row(VITA_ART.orologio, 'Prenotazione guide', bookingSummary, () => router.push('/(tabs)/notes/booking-rules' as never), 'cluster-booking')}
-          {row(VITA_ART.orologio, 'Limiti e orari', limitsSummary, () => router.push('/(tabs)/notes/limits' as never), 'cluster-limits')}
-          {row(SCAMBIO_ART, 'Funzionalità extra', extrasSummary, () => router.push('/(tabs)/notes/extras' as never), 'cluster-extras')}
-        </ClayList>
+        <ListSection first>
+          {row('people', 'Allievi del gruppo', studentsSummary, openStudentsSheet, 'cluster-students')}
+          {row('calendar', 'Prenotazione guide', bookingSummary, () => router.push('/(tabs)/notes/booking-rules' as never), 'cluster-booking')}
+          {row('clock', 'Limiti e orari', limitsSummary, () => router.push('/(tabs)/notes/limits' as never), 'cluster-limits')}
+          {row('sliders', 'Funzionalità extra', extrasSummary, () => router.push('/(tabs)/notes/extras' as never), 'cluster-extras')}
+        </ListSection>
 
         {/* Codice di invito: chi si registra con questo codice entra
-            direttamente nel gruppo. Tocco sulla card o sul bottone = copia. */}
+            direttamente nel gruppo. Piatto: il codice grande e due bottoni. */}
         {autonomousMode && inviteCode ? (
-          <ClaySection
-            title="Codice di invito"
-            footnote="Dallo ai nuovi allievi: registrandosi con questo codice entrano già nel tuo gruppo."
-          >
-            <ClaySurface onPress={copyInviteCode} style={styles.codeCard} testID="cluster-invite-code" accessibilityLabel={`Codice di invito ${inviteCode}, copia`}>
-              <Text style={styles.codeValue} selectable>{inviteCode}</Text>
-              <View style={styles.codeActions}>
-                <ClayIconButton
-                  icon={<Ionicons name="copy-outline" size={18} color={CLAY.ink} />}
-                  onPress={copyInviteCode}
-                  accessibilityLabel="Copia il codice"
-                />
-                <ClayIconButton
-                  icon={<Ionicons name="share-outline" size={19} color={CLAY.ink} />}
-                  onPress={shareInviteCode}
-                  accessibilityLabel="Condividi il codice"
-                  testID="cluster-invite-share"
-                />
-              </View>
-            </ClaySurface>
-          </ClaySection>
+          <View style={styles.code}>
+            <Text style={styles.section}>Codice di invito</Text>
+            <Text style={styles.codeValue} selectable testID="cluster-invite-code" accessibilityLabel={`Codice di invito ${inviteCode.split('').join(' ')}`}>
+              {inviteCode}
+            </Text>
+            <Text style={styles.codeHint}>Chi si registra con questo codice entra nel tuo gruppo.</Text>
+            <View style={styles.codeActions}>
+              <Button label="Copia" variant="secondary" size="medium" onPress={copyInviteCode} style={styles.codeBtn} testID="cluster-invite-copy" />
+              <Button label="Condividi" variant="secondary" size="medium" onPress={shareInviteCode} style={styles.codeBtn} testID="cluster-invite-share" />
+            </View>
+          </View>
         ) : null}
-      </ClayLargeTitleScroll>
-    </View>
+      </PushPage>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingHorizontal: H_PAD, paddingBottom: 120 },
-  list: { marginTop: 22 },
-  codeActions: { flexDirection: 'row', gap: 10 },
-  codeCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 18, paddingHorizontal: 20 },
-  codeValue: {
-    fontSize: 28,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: 5,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-  },
+  bone: { marginTop: 4 },
+  code: { marginTop: ab(32) },
+  section: { ...V2_TYPE.sectionTitle },
+  codeValue: { fontFamily: V2_FONT.semibold, fontSize: 32, lineHeight: 40, letterSpacing: 6, color: V2.ink, marginTop: ab(16) },
+  codeHint: { ...V2_TYPE.meta, marginTop: ab(4) },
+  codeActions: { flexDirection: 'row', gap: ab(12), marginTop: ab(20) },
+  codeBtn: { flex: 1 },
 });

@@ -2,7 +2,7 @@
  * Prenotazione allievi «solo eccezioni»: guida il sotto-foglio
  * `notes/booking-exceptions` aperto da «Prenotazione guide» (gruppo autonomo).
  * Chi lo apre pubblica i casi attuali e la callback; il foglio modifica una
- * bozza locale e la restituisce con «Fatto». Il salvataggio vero lo fa il
+ * bozza locale e la restituisce con «Conferma». Il salvataggio vero lo fa il
  * foglio padre, in una sola chiamata.
  */
 export type BookingExceptionCases = {
@@ -13,8 +13,8 @@ export type BookingExceptionCases = {
 };
 
 export type BookingExceptionsDraft = {
-  /** Sottotitolo: per chi valgono (es. «Percorso auto»). */
-  subtitle: string;
+  /** Titolo del foglio: per chi valgono («Quando prenotano», «Percorso auto»). */
+  title: string;
   value: BookingExceptionCases;
   onConfirm: (value: BookingExceptionCases) => void;
 };

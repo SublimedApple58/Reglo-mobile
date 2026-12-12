@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList } from '../../../src/components/clay';
-import { SettingToggleRow, SettingValueRow } from '../../../src/components/SettingsRows';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Button, FormSheet, ToggleRow, ValueRow } from '../../../src/components/v2';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
 import { optionsPickerStore } from '../../../src/stores/optionsPickerStore';
 import { bookingExceptionsDraftStore } from '../../../src/stores/bookingExceptionsDraftStore';
 import type { BookingExceptionCases } from '../../../src/stores/bookingExceptionsDraftStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { InstructorClusterSettings, StudentBookingExceptions } from '../../../src/types/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 const DURATION_OPTIONS = [30, 45, 60, 90, 120] as const;
 
@@ -102,6 +101,12 @@ type Loaded = {
 };
 let cache: Loaded | null = null;
 
+/**
+ * v2 (12/12/2026): titolo a sinistra senza sottotitolo; righe con la freccia
+ * (titolo, valore grigio sotto) che aprono il picker v2; «Solo orari tondi»
+ * con l'interruttore. Tutto in una bozza del foglio: «Salva» compare alla
+ * prima modifica e «Il mio gruppo» cambia solo a salvataggio riuscito.
+ */
 export default function BookingRulesScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(clusterSettingsStore.subscribe, clusterSettingsStore.get);
@@ -112,6 +117,11 @@ export default function BookingRulesScreen() {
   const [cases, setCases] = useState<BookingExceptionCases>(NO_CASES);
   const [bucketMode, setBucketMode] = useState<Record<Bucket, BucketMode>>({ moto: 'inherit', auto: 'inherit', pro: 'inherit' });
   const [bucketCases, setBucketCases] = useState<Record<Bucket, BookingExceptionCases>>({ moto: NO_CASES, auto: NO_CASES, pro: NO_CASES });
+  const [durations, setDurations] = useState<number[]>(() => data?.bookingSlotDurations ?? []);
+  const [bookingMode, setBookingMode] = useState<string | undefined>(() => data?.instructorBookingMode);
+  const [rounded, setRounded] = useState(() => data?.roundedHoursOnly ?? false);
+  // Fotografia della bozza appena seminata: «Salva» solo se qualcosa cambia.
+  const [seedSig, setSeedSig] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seeded = useRef(false);
@@ -158,16 +168,20 @@ export default function BookingRulesScreen() {
     }
     setBucketMode(bm);
     setBucketCases(bc);
-    if (perPath) setMode('perPath');
-    else if (st.appBookingActors) setMode(choiceOf(st.appBookingActors, st.studentBookingExceptions ?? loaded.companyExceptions));
-    else setMode('inherit');
+    const m: Mode = perPath
+      ? 'perPath'
+      : st.appBookingActors
+        ? choiceOf(st.appBookingActors, st.studentBookingExceptions ?? loaded.companyExceptions)
+        : 'inherit';
+    setMode(m);
+    setSeedSig(JSON.stringify({ m, c: baseCases, bm, bc }));
   }, [loaded]);
 
   const openCases = useCallback(
     (target: 'simple' | Bucket) => {
       const bucket = target === 'simple' ? null : PATH_BUCKETS.find((b) => b.key === target) ?? null;
       bookingExceptionsDraftStore.set({
-        subtitle: bucket ? `${bucket.label} · quando gli allievi prenotano da soli` : 'Quando gli allievi prenotano da soli',
+        title: bucket ? bucket.label : 'Quando prenotano',
         value: target === 'simple' ? cases : bucketCases[target],
         onConfirm: (v) => {
           if (target === 'simple') setCases(v);
@@ -190,13 +204,17 @@ export default function BookingRulesScreen() {
 
   if (!data) return <View style={s.empty} />;
 
-  const {
-    companyDefaults: cd,
-    setAppBookingActors, setAppBookingActorsByPath,
-    instructorBookingMode, setInstructorBookingMode,
-    bookingSlotDurations, toggleDuration,
-    roundedHoursOnly, setRoundedHoursOnly,
-  } = data;
+  const { companyDefaults: cd, setAppBookingActors, setAppBookingActorsByPath } = data;
+  const instructorBookingMode = bookingMode;
+  const bookingSlotDurations = durations;
+  const roundedHoursOnly = rounded;
+  const sameDurations =
+    durations.length === data.bookingSlotDurations.length && durations.every((d) => data.bookingSlotDurations.includes(d));
+  const changed =
+    !sameDurations ||
+    bookingMode !== data.instructorBookingMode ||
+    rounded !== data.roundedHoursOnly ||
+    (seedSig != null && JSON.stringify({ m: mode, c: cases, bm: bucketMode, bc: bucketCases }) !== seedSig);
 
   const ready = Boolean(loaded);
   const companyChoice = loaded ? choiceOf(loaded.companyActors, loaded.companyExceptions) : null;
@@ -211,8 +229,7 @@ export default function BookingRulesScreen() {
   const pickMain = () => {
     optionsPickerStore.set({
       title: 'Prenotazione dall’app',
-      hint: 'Come prenotano le guide i tuoi allievi',
-      tone: 'mono',
+      look: 'v2',
       multi: false,
       options: [
         ...choiceOptions(inheritLabel),
@@ -242,8 +259,7 @@ export default function BookingRulesScreen() {
   const pickBucket = (b: (typeof PATH_BUCKETS)[number]) => {
     optionsPickerStore.set({
       title: b.label,
-      hint: b.cats,
-      tone: 'mono',
+      look: 'v2',
       multi: false,
       options: choiceOptions('Come l’autoscuola'),
       selected: [bucketMode[b.key] === 'inherit' ? INHERIT : bucketMode[b.key]],
@@ -260,8 +276,7 @@ export default function BookingRulesScreen() {
   const pickMode = () => {
     optionsPickerStore.set({
       title: 'Modalità istruttore',
-      hint: 'Come prenoti tu per i tuoi allievi',
-      tone: 'mono',
+      look: 'v2',
       multi: false,
       options: [
         { value: INHERIT, label: `Come l’autoscuola · ${MODE_LABEL[cd.instructorBookingMode]}` },
@@ -269,7 +284,7 @@ export default function BookingRulesScreen() {
         { value: 'manual_engine', label: MODE_LABEL.manual_engine },
       ],
       selected: [instructorBookingMode ?? INHERIT],
-      onConfirm: ([v]) => setInstructorBookingMode(v === INHERIT ? undefined : v),
+      onConfirm: ([v]) => setBookingMode(v === INHERIT ? undefined : v),
     });
     router.push('/(tabs)/notes/select-options' as never);
   };
@@ -277,18 +292,12 @@ export default function BookingRulesScreen() {
   const pickDurations = () => {
     optionsPickerStore.set({
       title: 'Durate delle guide',
-      hint: 'Fra cui scelgono gli allievi',
-      tone: 'mono',
+      look: 'v2',
       multi: true,
       confirmLabel: 'Conferma',
       options: DURATION_OPTIONS.map((d) => ({ value: String(d), label: `${d} minuti` })),
       selected: bookingSlotDurations.map(String),
-      onConfirm: (values) => {
-        const next = new Set(values.map(Number));
-        for (const d of DURATION_OPTIONS) {
-          if (next.has(d) !== bookingSlotDurations.includes(d)) toggleDuration(d);
-        }
-      },
+      onConfirm: (values) => setDurations(values.map(Number).sort((a, b) => a - b)),
     });
     router.push('/(tabs)/notes/select-options' as never);
   };
@@ -358,6 +367,7 @@ export default function BookingRulesScreen() {
       // appBookingActors e non devono riportare indietro il valore vecchio.
       setAppBookingActors(res.appBookingActors ?? undefined);
       setAppBookingActorsByPath(res.appBookingActorsByPath ?? undefined);
+      data.apply({ bookingSlotDurations: durations, roundedHoursOnly: rounded, instructorBookingMode: bookingMode });
       if (cache) cache = { ...cache, settings: { ...cache.settings, ...res } };
       router.back();
     } catch {
@@ -367,68 +377,59 @@ export default function BookingRulesScreen() {
     }
   };
 
-  const mainValue = !ready ? '' : mode === 'inherit' ? 'Autoscuola' : mode === 'perPath' ? 'Per percorso' : CHOICE_SHORT[mode];
-  const mainSubtitle = !ready
-    ? null
-    : mode === 'inherit'
-      ? inheritLabel
-      : mode === 'perPath'
-        ? 'Moto, auto e professionali separati'
-        : mode === 'exceptions'
-          ? casesSummary(cases)
-          : CHOICE_HINT[mode];
+  const mainValue = loadError
+    ? 'Non riusciamo a leggere le impostazioni'
+    : !ready
+      ? null
+      : mode === 'inherit'
+        ? inheritLabel
+        : mode === 'perPath'
+          ? 'Per percorso'
+          : CHOICE_LABEL[mode];
 
   return (
     <FormSheet
-      title="Prenotazione guide"
-      subtitle="Chi prenota, come e per quanto"
       busy={saving}
+      dirty={changed && !saving}
       testID="booking-rules-sheet"
       cta={
-        <ClayButton
-          title="Salva"
-          loading={saving}
-          disabled={!ready}
-          onPress={saving ? undefined : save}
-          testID="booking-rules-save"
-        />
+        changed || saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Salva" busy={saving} onPress={save} testID="booking-rules-save" />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <ClayList>
-        <SettingValueRow
+      <Text style={s.title} accessibilityRole="header">Prenotazione guide</Text>
+
+      <View style={s.rows}>
+        <ValueRow
           title="Prenotazione dall’app"
-          subtitle={loadError ? 'Non riusciamo a leggere le impostazioni' : mainSubtitle}
-          value={mainValue}
+          value={mainValue ?? ' '}
           onPress={ready ? pickMain : () => {}}
           testID="booking-rules-actor"
         />
         {ready && mode === 'exceptions' ? (
-          <SettingValueRow
-            title="Quando prenotano"
-            value={casesCount(cases)}
-            onPress={() => openCases('simple')}
-            testID="booking-rules-cases"
-          />
+          <ValueRow title="Quando prenotano" value={casesSummary(cases)} onPress={() => openCases('simple')} testID="booking-rules-cases" />
         ) : null}
         {ready && mode === 'perPath'
           ? PATH_BUCKETS.flatMap((b) => {
               const m = bucketMode[b.key];
               const rows = [
-                <SettingValueRow
+                <ValueRow
                   key={b.key}
                   title={b.label}
-                  subtitle={m === 'exceptions' ? `${b.cats} · ${casesSummary(bucketCases[b.key])}` : b.cats}
-                  value={m === 'inherit' ? 'Autoscuola' : CHOICE_SHORT[m]}
+                  value={m === 'inherit' ? 'Come l’autoscuola' : CHOICE_LABEL[m]}
                   onPress={() => pickBucket(b)}
                   testID={`booking-rules-path-${b.key}`}
                 />,
               ];
               if (m === 'exceptions') {
                 rows.push(
-                  <SettingValueRow
+                  <ValueRow
                     key={`${b.key}-cases`}
                     title="Quando prenotano"
-                    value={casesCount(bucketCases[b.key])}
+                    value={casesSummary(bucketCases[b.key])}
                     onPress={() => openCases(b.key)}
                     testID={`booking-rules-path-${b.key}-cases`}
                   />,
@@ -437,30 +438,29 @@ export default function BookingRulesScreen() {
               return rows;
             })
           : null}
-      </ClayList>
+      </View>
 
-      <ClayList style={s.section}>
-        <SettingValueRow
-          title="Durate"
-          subtitle="Fra cui scelgono gli allievi"
-          value={bookingSlotDurations.length ? `${bookingSlotDurations.join(', ')} min` : 'Nessuna'}
-          onPress={pickDurations}
-          testID="booking-rules-durations"
-        />
-        <SettingValueRow
-          title="Modalità istruttore"
-          subtitle={!instructorBookingMode ? 'Come l’autoscuola' : null}
-          value={modeValue}
-          onPress={pickMode}
-          testID="booking-rules-mode"
-        />
-        <SettingToggleRow
-          title="Solo orari tondi"
-          subtitle="Guide solo a ore piene, come 9:00 e 10:00"
-          value={roundedHoursOnly}
-          onValueChange={setRoundedHoursOnly}
-        />
-      </ClayList>
+      <Text style={s.section}>Le guide</Text>
+      <ValueRow
+        title="Durate"
+        value={bookingSlotDurations.length ? `${bookingSlotDurations.join(', ')} minuti` : 'Nessuna'}
+        empty={!bookingSlotDurations.length}
+        onPress={pickDurations}
+        testID="booking-rules-durations"
+      />
+      <ValueRow
+        title="Modalità istruttore"
+        value={instructorBookingMode ? modeValue : `Come l’autoscuola · ${modeValue}`}
+        onPress={pickMode}
+        testID="booking-rules-mode"
+      />
+      <ToggleRow
+        title="Solo orari tondi"
+        subtitle="Guide solo a ore piene, come 9:00 e 10:00."
+        value={roundedHoursOnly}
+        onChange={setRounded}
+        testID="booking-rules-rounded"
+      />
 
       {error ? <Text style={s.error}>{error}</Text> : null}
     </FormSheet>
@@ -469,6 +469,8 @@ export default function BookingRulesScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  section: { marginTop: 22 },
-  error: { fontSize: 14, lineHeight: 19, fontWeight: '500', color: CLAY.ink, marginTop: 14, marginHorizontal: 4 },
+  title: { ...V2_TYPE.title },
+  rows: { marginTop: ab(12) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(4) },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
 });
