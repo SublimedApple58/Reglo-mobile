@@ -8,15 +8,16 @@ import { V2_FONT } from '../theme/fonts';
 import { evaluationLevelDate, type StudentEvaluationLevel } from '../utils/evaluationSheet';
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
-/** Quante voci di storico sotto ogni voce: il resto è rumore. */
-const HISTORY_MAX = 3;
+/** «oggi», «ieri», «il 4 nov». */
+const onDay = (d: string) => (d === 'oggi' || d === 'ieri' ? d : `il ${d}`);
 
 /**
  * Foglio «Pagellino» del dettaglio allievo (design system v2, 12/12/2026):
  * modellato sulla sezione delle valutazioni di un alloggio Airbnb. In alto il
  * voto complessivo grande e la distribuzione dei livelli (barre sottili nere
  * su grigio, come «Valutazione complessiva»); poi le voci col voto, la barra,
- * la data dell'ultimo voto in grigio e i voti di prima come righe discrete.
+ * la data dell'ultimo voto in grigio e, solo se era diverso, il voto di prima
+ * («Prima 5/5, il 20 ott»).
  * Niente icone sulle voci (Tiziano 12/12): le voci le scrive e rinomina
  * l'autoscuola e non hanno una chiave stabile, quindi nessuna icona sicura. Niente stelle gialle né etichette «da allenare»:
  * le voci vanno dalla più debole, e la barra più corta lo dice da sola.
@@ -43,9 +44,6 @@ export function StudentPagellinoSheet() {
                 {levels.average != null ? levels.average.toFixed(1).replace('.', ',') : '—'}
               </Text>
               <Text style={s.title} accessibilityRole="header">Pagellino</Text>
-              <Text style={s.lead}>
-                Il livello di oggi: l’ultimo voto di ogni voce, dalla più da allenare.
-              </Text>
             </CascadeItem>
 
             {dist.length ? (
@@ -65,7 +63,7 @@ export function StudentPagellinoSheet() {
             <View style={s.items}>
               {items.map((item, i) => (
                 <CascadeItem key={item.itemId} index={i + 2}>
-                  <ItemRow item={item} past={(data?.history.get(item.itemId) ?? []).slice(1, 1 + HISTORY_MAX)} />
+                  <ItemRow item={item} prev={data?.history.get(item.itemId)?.[1]} />
                 </CascadeItem>
               ))}
             </View>
@@ -78,10 +76,10 @@ export function StudentPagellinoSheet() {
 
 function ItemRow({
   item,
-  past,
+  prev,
 }: {
   item: StudentEvaluationLevel;
-  past: { score: number; scaleMax: number; at: string | null }[];
+  prev: { score: number; scaleMax: number; at: string | null } | undefined;
 }) {
   const date = evaluationLevelDate(item.lastAt);
   return (
@@ -98,12 +96,13 @@ function ItemRow({
         <View style={[s.track, s.rowTrack]}>
           <View style={[s.fill, { width: `${(item.score / item.scaleMax) * 100}%` }]} />
         </View>
-        {date ? <Text style={s.rowSub}>Ultimo voto {date}</Text> : null}
-        {past.map((p, k) => (
-          <Text key={k} style={s.past}>
-            {p.score}/{p.scaleMax}{p.at ? ` · ${evaluationLevelDate(p.at)}` : ''}
+        {date ? <Text style={s.rowSub}>Ultimo voto {onDay(date)}</Text> : null}
+        {/* Il voto di prima solo se era diverso: altrimenti non aggiunge niente. */}
+        {prev && prev.score !== item.score ? (
+          <Text style={s.past}>
+            Prima {prev.score}/{prev.scaleMax}{prev.at ? `, ${onDay(evaluationLevelDate(prev.at))}` : ''}
           </Text>
-        ))}
+        ) : null}
       </View>
     </View>
   );
@@ -116,7 +115,6 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: ab(8) },
   big: { fontFamily: V2_FONT.semibold, fontSize: ab(56), lineHeight: ab(64), letterSpacing: -1.5, color: V2.ink },
   title: { ...V2_TYPE.headline, fontSize: ab(22), lineHeight: ab(26), marginTop: ab(4), textAlign: 'center' },
-  lead: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(8), paddingHorizontal: ab(16) },
   dist: { marginTop: ab(32) },
   distTitle: { ...V2_TYPE.meta, color: V2.ink, marginBottom: ab(8) },
   distRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), height: ab(16) },

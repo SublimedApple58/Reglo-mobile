@@ -132,11 +132,11 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
   trash: P('M4 6.5h16M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6 6.5l.95 12.6a1.75 1.75 0 0 0 1.75 1.65h6.6a1.75 1.75 0 0 0 1.75-1.65L18 6.5M10 10.75v6M14 10.75v6'),
   pencil: P('M14.25 5.75l4 4M4 20l1-4.75L15.6 4.65a1.5 1.5 0 0 1 2.1 0l1.65 1.65a1.5 1.5 0 0 1 0 2.1L8.75 19z'),
   // Come quella di Airbnb: corpo pieno con la punta corta, una fessura bianca
-  // e la gomma tonda. Disegnata in orizzontale e girata di 45°.
+  // e la gomma tonda; lunga 3,5 volte la sua larghezza (misurata). Disegnata in orizzontale e girata di 45°.
   pencilFill: (
     <G transform="rotate(-45 12 12)">
-      {P('M2.25 12 5.6 8.5H16.4V15.5H5.6z')}
-      {P('M18 8.5h.9a3.5 3.5 0 0 1 0 7H18z')}
+      {P('M1.15 12 4.25 8.9H16.7V15.1H4.25z')}
+      {P('M18 8.9h1.75a3.1 3.1 0 0 1 0 6.2H18z')}
     </G>
   ),
   gearbox: (
