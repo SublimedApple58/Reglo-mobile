@@ -297,6 +297,7 @@ export const AppearanceSettingsScreen = () => {
             <Text style={s.section}>Guide automatiche</Text>
             <ToggleRow
               title="Contrassegna le guide con mezzi automatici"
+              subtitle="Un bordo colorato; la guida tiene il suo colore."
               value={marker.enabled}
               onValueChange={(v) => applyMarker({ ...marker, enabled: v })}
             />
@@ -322,9 +323,6 @@ export const AppearanceSettingsScreen = () => {
                 <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
               </Pressable>
             ) : null}
-            <Text style={s.foot}>
-              Le guide con veicolo o percorso a cambio automatico tengono il loro colore e hanno in più un bordo.
-            </Text>
 
             {/* ── Veicolo nei blocchi (REG-633), solo col modulo veicoli ── */}
             {settingsQ.data?.vehiclesEnabled !== false ? (
@@ -332,12 +330,10 @@ export const AppearanceSettingsScreen = () => {
                 <Text style={s.section}>Veicolo</Text>
                 <ToggleRow
                   title="Mostra il veicolo nei blocchi delle guide"
+                  subtitle="Sotto il nome dell'allievo, nel calendario e sul web."
                   value={showVehicle}
                   onValueChange={applyShowVehicle}
                 />
-                <Text style={s.foot}>
-                  Sotto il nome dell'allievo compare il mezzo della guida, nel calendario e sul web. Per le guide moto anche l'auto al seguito.
-                </Text>
               </>
             ) : null}
           </>
@@ -358,18 +354,23 @@ const Swatch = ({ color }: { color: string }) => <View style={[s.dot, { backgrou
  */
 function ToggleRow({
   title,
+  subtitle,
   value,
   onValueChange,
   accessory,
 }: {
   title: string;
+  subtitle?: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
   accessory?: React.ReactNode;
 }) {
   return (
     <View style={s.toggleRow}>
-      <Text style={s.rowLabel}>{title}</Text>
+      <View style={s.texts}>
+        <Text style={s.rowLabel}>{title}</Text>
+        {subtitle ? <Text style={s.rowSub}>{subtitle}</Text> : null}
+      </View>
       {accessory}
       <Toggle value={value} onChange={onValueChange} label={title} />
     </View>
@@ -393,5 +394,4 @@ const s = StyleSheet.create({
   // Mini blocco guida col bordo: anteprima a colpo d'occhio di come appare in agenda.
   markerPreview: { width: 34, height: 24, borderRadius: 7, borderWidth: AUTOMATIC_MARKER_WIDTH },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56), paddingVertical: ab(8) },
-  foot: { ...V2_TYPE.meta, marginTop: ab(8) },
 });

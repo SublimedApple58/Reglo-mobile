@@ -400,9 +400,6 @@ export const EvaluationSheetScreen = () => {
               {BASE_EVALUATION_TEMPLATE.map((t) => (
                 <TemplateRow key={t.label} label={t.label} total={t.scaleMax} />
               ))}
-              <Text style={s.footNote}>
-                Le cinque voci più usate dalle autoscuole, tutte a 5 stelline. Puoi rinominarle, cambiarne la scala o toglierle quando vuoi.
-              </Text>
               <View style={s.templateCtas}>
                 <Button label="Usa il modello base" onPress={useTemplate} testID="evaluation-use-template" />
                 <Button
@@ -456,10 +453,6 @@ export const EvaluationSheetScreen = () => {
                   <Button label="Aggiungi voce" variant="secondary" onPress={() => openItemSheet(null)} testID="evaluation-add-item" />
                 </Animated.View>
               )}
-
-              <Text style={s.footNote}>
-                Le voci tolte non si cancellano: le valutazioni già date restano leggibili nello storico dell&apos;allievo.
-              </Text>
             </Animated.View>
           )}
         </>
@@ -514,7 +507,6 @@ const s = StyleSheet.create({
 
   add: { marginTop: ab(16) },
   note: { ...V2_TYPE.meta, marginTop: ab(12) },
-  footNote: { ...V2_TYPE.meta, marginTop: ab(16) },
 
   templateRow: { height: ROW_H, justifyContent: 'center' },
   templateCtas: { gap: ab(12), marginTop: ab(24) },

@@ -460,7 +460,7 @@ export default function VehicleFormScreen() {
                       />
                     </ListSection>
                     <Text style={s.help}>
-                      Riservato a un istruttore, nascosto agli altri. Un istruttore può avere più mezzi esclusivi.
+                      Riservato a un istruttore, nascosto agli altri.
                     </Text>
                   </>
                 )}

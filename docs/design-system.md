@@ -939,7 +939,7 @@ Il disegno unico delle disponibilità dell'allievo: una griglia 7 giorni × 3 mo
 >
 > - **iOS = barra di sistema.** `NativeTabs` di expo-router (`expo-router/unstable-native-tabs`, `UITabBar` di react-native-screens 4.16) in `app/(tabs)/_layout.tsx`: su iOS 26 è il vetro Liquid Glass del sistema (capsula che galleggia, lente grigia sotto la voce attiva: è di sistema, non un nostro badge). Niente build nativa: il nativo c'era già, passa con l'OTA.
 > - **Android = `AppTabBar`** (barra JS «B · vetro» di prima) con le stesse icone, disegnate in SVG (`SvgXml`).
-> - **Set icone Reglo** — sorgente unica `src/theme/tabIconArt.ts` (griglia 28, tratto 1,8, terminali e giunti tondi, grammatica SF Symbols). Spenta: tratto grigio `#8E8E93`. Accesa: la stessa sagoma con i suoi colori realistici, piatti (niente 3D, niente sfumature), pochi colori condivisi: rosso `#E5484D` (tetto, intestazione calendario, biglietto, segnalibro), verde `#2FA65A` (pin Road), giallo sole `#FFC21A`, oro campanella `#F5B400`, mattone `#C9966A`, rosa patente `#F59BBE`, nero volante `#1C1C1E`, asfalto `#48484A`. Il rosa qui è il colore della patente dentro l'icona, non un colore della UI; il blu notte delle maglie Allievi l'ha chiesto Tiziano (26/11) ed è solo dentro l'icona.
+> - **Set icone Reglo** — sorgente unica `src/theme/tabIconArt.ts` (griglia 28, tratto 1,8, terminali e giunti tondi, grammatica SF Symbols). Spenta: tratto grigio `#8E8E93`. Accesa (v2, 12/12/2026): la stessa sagoma riempita di lime `#C8F169`, bordo e dettagli `#222`. Dove Airbnb tinge di rosa la voce accesa, noi usiamo il lime con il contenuto nero; niente più colori realistici (rosso, verde, rosa patente, blu notte), tolti da tutte le voci.
 >
 > | Voce | Icona | Accesa |
 > |---|---|---|

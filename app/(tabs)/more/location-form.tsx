@@ -226,7 +226,6 @@ export default function LocationFormScreen() {
             returnKeyType="search"
             testID="location-form-address"
           />
-          {!PLACES_API_KEY ? <Text style={s.coords}>Ricerca indirizzi non configurata.</Text> : null}
 
           {suggestions.map((sug) => (
             <Pressable
@@ -240,9 +239,6 @@ export default function LocationFormScreen() {
             </Pressable>
           ))}
 
-          {latitude != null && longitude != null ? (
-            <Text style={s.coords}>Posizione agganciata sulla mappa</Text>
-          ) : null}
         </>
       ) : null}
 
@@ -274,7 +270,6 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.55 },
   sugTitle: { ...V2_TYPE.body },
   sugSub: { ...V2_TYPE.meta, marginTop: 2 },
-  coords: { ...V2_TYPE.meta, marginTop: ab(10) },
   actions: { marginTop: ab(24) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(14) },
 });

@@ -12,14 +12,14 @@ import {
   type EvaluationScale,
 } from '../utils/evaluationSheet';
 import { Button, FormSheet, Segmented, TextField } from './v2';
-import { V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /** Pausa dopo l'ultimo tasto prima di salvare il nome di una voce. */
 const LABEL_DEBOUNCE_MS = 600;
 
 /** Le stelline del pagellino sono gialle su web e app: deroga voluta al
  *  bianco/nero (vedi docs/features/evaluation-sheet.md). */
-const GOLD = '#FACC15';
+// Stelle nere come Airbnb (Tiziano: niente giallo).
 
 /**
  * v2 (12/12/2026): titolo a sinistra (il nome della voce), campo v2, scala col
@@ -162,15 +162,9 @@ export function EvaluationItemSheet() {
       />
       <View style={s.stars} accessibilityLabel={`${scaleMax} stelline`}>
         {Array.from({ length: scaleMax }, (_, i) => (
-          <Ionicons key={i} name="star" size={20} color={GOLD} />
+          <Ionicons key={i} name="star" size={20} color={V2.ink} />
         ))}
       </View>
-
-      <Text style={s.foot}>
-        {isNew
-          ? 'Gli istruttori la valutano nel pagellino di ogni guida.'
-          : 'Le modifiche si salvano da sole.'}
-      </Text>
     </FormSheet>
   );
 }
@@ -182,5 +176,4 @@ const s = StyleSheet.create({
   hint: { ...V2_TYPE.meta, marginTop: ab(8) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 3, marginTop: ab(16) },
-  foot: { ...V2_TYPE.meta, marginTop: ab(24) },
 });

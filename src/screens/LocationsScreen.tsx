@@ -106,9 +106,6 @@ export const LocationsScreen = () => {
           {sede && locationHasMaps(sede) ? (
             <Button label="Apri in Maps" variant="secondary" size="medium" onPress={() => openLocationInMaps(sede)} style={styles.maps} />
           ) : null}
-          <Text style={styles.foot}>
-            La sede e la sua foto le cambia il titolare dalla web app. È il luogo di default di ogni guida.
-          </Text>
         </View>
       )}
 
@@ -159,7 +156,6 @@ const styles = StyleSheet.create({
   sedeName: { ...V2_TYPE.rowTitle, marginTop: ab(12) },
   sedeSub: { ...V2_TYPE.rowDetail, marginTop: 4 },
   maps: { marginTop: ab(16) },
-  foot: { ...V2_TYPE.meta, marginTop: ab(12) },
   skRow: { paddingVertical: ab(16) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(14) },
   pressed: { opacity: 0.55 },
