@@ -441,16 +441,16 @@ ramo vicino.
 
 **Allievi** (`app/(tabs)/notes`, le stesse route esistono anche in `home/` via `studentSheetHref`)
 - ✅ `index` (lista)
-- ◐ `[studentId]` dettaglio allievo (v2 ✅, ramo aperto)
+- ◐ `[studentId]` dettaglio allievo (v2 ✅, ramo aperto; foglio sotto la status bar ✅ tavola 15 approvata 12/12)
   - ✅ `lesson-history` «Tutte le guide» (upcoming / unpaid / past)
-    - [ ] `manage-lesson-details` (la stessa foglia sotto)
-  - [ ] `manage-lesson-details` la guida aperta (da riga guida, anche in «Tutte le guide»)
-    - [ ] `lesson-pagellino`
-  - [ ] `student-availability` disponibilità
-  - [ ] `student-settings` impostazioni allievo (HUG_SHEET, legacy colors.ts)
-    - [ ] `select-options(-long)` luogo di default (OptionsPickerSheet, condiviso)
-    - [ ] `student-locations` luoghi
-  - [ ] `road-allievo` Road dell'allievo
+    - ✅ `manage-lesson-details` (la stessa foglia sotto)
+  - ✅ `manage-lesson-details` la guida aperta (da riga guida, anche in «Tutte le guide»; tavole 13–14 approvate 12/12)
+    - ✅ `lesson-pagellino` · ✅ `lesson-payment-history` · ✅ `lesson-types` · ✅ `lesson-note` · ✅ `lesson-actions` → ✅ `reschedule-lesson`, ✅ `cancel-fault`
+  - ✅ `student-availability` disponibilità (tavola 16 approvata 12/12)
+  - [ ] `student-settings` impostazioni allievo (HUG_SHEET, legacy colors.ts: da fare dopo Road)
+    - [ ] `select-options(-long)` luogo di default (OptionsPickerSheet, condiviso; ancora legacy)
+    - ✅ `student-locations` luoghi (tavola 16 approvata 12/12)
+  - ◐ `road-allievo` Road dell'allievo (in corso)
     - [ ] `road-percorso` percorso di una guida
       - [ ] `road-segnalazioni` → [ ] `road-segnalazione` → [ ] `road-sposta`
       - [ ] `road-aggiungi` → [ ] `road-aggiungi-tipo`
