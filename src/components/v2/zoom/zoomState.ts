@@ -3,7 +3,9 @@ import { makeMutable } from 'react-native-reanimated';
 import { V2_GUTTER } from '../../../theme/v2';
 
 /**
- * Zoom dalla card (design system v2, firma del movimento).
+ * Stato condiviso dello zoom dalla card (design system v2, firma del movimento).
+ * Lo usano `ZoomCard`/`ZoomDetail`: su iOS lo zoom è quello NATIVO
+ * (`Link.AppleZoom`, `*.ios.tsx`), su Android quello fatto da noi qui sotto.
  *
  * La card in lista e la copertina del dettaglio disegnano la STESSA
  * illustrazione alla stessa misura (`ART`): nella card è scalata e ritagliata,

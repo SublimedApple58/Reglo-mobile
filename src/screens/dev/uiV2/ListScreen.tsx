@@ -3,12 +3,10 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { withTiming } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
-import { Bone, Segmented, SkeletonPulse } from '../../../components/v2';
+import { Bone, listReveal, Segmented, SkeletonPulse, useZoomGeometry } from '../../../components/v2';
 import { LessonCard } from './LessonCard';
 import { DEMO_META, DemoLesson, fetchLessons, lessonsKey, prefetchExtra, useLocal, withLocal } from './data';
-import { listReveal, Rect, useZoomGeometry, zoomOrigin } from './zoom';
 
 type Day = 'oggi' | 'domani';
 const HEADER = 'header' as const;
@@ -19,7 +17,6 @@ const HEADER = 'header' as const;
  * lo zoom. Primo caricamento = skeleton con la forma vera; dopo, cache subito.
  */
 export function UiV2ListScreen() {
-  const router = useRouter();
   const client = useQueryClient();
   const [day, setDay] = useState<Day>('oggi');
   const local = useLocal();
@@ -37,13 +34,6 @@ export function UiV2ListScreen() {
     prefetchExtra(client, id).catch(() => undefined);
   }, [client]);
 
-  const onOpen = useCallback(
-    (lesson: DemoLesson, rect: Rect) => {
-      zoomOrigin.set(rect);
-      router.push({ pathname: '/dev/ui-v2-guida', params: { id: lesson.id } });
-    },
-    [router],
-  );
 
   const header = (
     <View style={s.header}>
@@ -92,7 +82,7 @@ export function UiV2ListScreen() {
               {q.data ? (data.length ? null : <EmptyDay day={day} />) : <ListSkeleton />}
             </View>
           ) : (
-            <LessonCard lesson={item} now={day === 'oggi' && index === 1} onPressIn={onPressIn} onOpen={onOpen} />
+            <LessonCard lesson={item} now={day === 'oggi' && index === 1} onPressIn={onPressIn} />
           )
         }
         style={s.root}

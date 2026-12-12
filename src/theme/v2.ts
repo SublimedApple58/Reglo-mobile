@@ -22,6 +22,8 @@ export const V2 = {
   ink3: '#929292',
   /** Superficie tenue: binario del segmentato, skeleton, bottone secondario. */
   fill: '#F2F2F2',
+  /** Grigio chiarissimo: quadrato della miniatura 3D nelle righe-card bianche. */
+  fillSoft: '#F7F7F7',
   /** Superficie tenue premuta. */
   fillPressed: '#E8E8E8',
   /** Divisori (0.5 pt) e bordi delle card piatte. */

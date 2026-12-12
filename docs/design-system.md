@@ -23,40 +23,20 @@
 | `V2.ink` | `#222222` | testo principale, **CTA primaria piatta**, spunte (supera `#111111` + volume clay) |
 | `V2.ink2` / `V2.ink3` | `#6A6A6A` / `#929292` | secondario / terziario e placeholder |
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | binario segmentato, skeleton, bottone secondario, raggruppare senza rilievo (`Card tone="fill"`) |
+| `V2.fillSoft` | `#F7F7F7` | quadrato della miniatura 3D nelle righe-card bianche (§V2.6) |
 | `V2.line` | `#EBEBEB` | divisori 0.5 pt |
 | `V2.lime` | `#C8F169` | **colore tema**, solo riempimento con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). **Mai sulle CTA, mai testo lime sul bianco** |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | le **card vere**: quelle toccabili che si allargano nel dettaglio (es. guida = mappa + allievo) e l'unica protagonista con contenuto vero; bianche, senza bordo |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | superfici che stanno sopra il fondo e si toccano: card che si apre, righe-card, pannelli, l'unica protagonista con contenuto vero (§V2.6) |
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
 | `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
 | `V2_TYPE` | largeTitle 32/600 · title 26/600 · headline 19/600 · body 17 · callout 15 · footnote 13/500 | pesi 400–600 |
 
-**Ombre** (riferimenti Airbnb di Tiziano, 12/12/2026: «ombre leggere, non
-sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
-dal fondo bianco senza farsi notare. Solo esterne, mai animate, **una per
-componente**, e solo sulle card vere (toccabili, o l'unica protagonista con
-contenuto vero) e su ciò che galleggia. Righe: niente ombra, niente bordo. Dagli
-esempi Airbnb si prende SOLO l'ombra: il fondo resta bianco puro (niente crema),
-niente pillole.
-
-**Niente card decorative** (Tiziano 12/12/2026: «non voglio ricominciare a
-vedere ste card fluttuanti fine a se stesse con solo un'icona dentro e poco
-senso»). Una card esiste solo se è un **contenuto toccabile** (si apre, si
-allarga nel dettaglio) oppure è **l'unica protagonista con contenuto vero**
-(dati che servono, un'azione). Mai una card fatta solo per contenere un'icona o
-un riassunto: un riepilogo («5 guide · 5 h · fino alle 17:30») è una **riga
-discreta** sotto il titolo o la data, senza card.
-
-**Icona 3D**: ogni schermata v2 ha al massimo UNA icona 3D (§0.9), solo dove
-dice qualcosa: soprattutto lo **stato vuoto come momento a tutta pagina**
-(icona grande ~132 pt, titolo, una riga; niente card attorno), mai dentro una
-card decorativa, mai nelle card ripetute né come decorazione ai lati. Viva e
-colorata: corpo in colore caldo e saturo (es. `assets/icons3d-ai/volante.png`
-nella «Giornata libera» della demo), mai quasi tutto bianca, mai blu. Prima di generarne una nuova si cerca fra
-quelle esistenti (web app e `assets/icons3d-ai/`).
+Ombre, card e icone 3D: regole in **§V2.6 «Profondità, piatto e icone 3D»**
+(riferimento assoluto: le schermate Airbnb di Tiziano, 12/12/2026).
 
 Niente blu, sfondo bianco. **Niente clay**: niente luci interne, niente
 riflessi bianchi, niente ombre interne; il 3D resta solo nelle icone e nelle
@@ -66,19 +46,27 @@ illustrazioni.
 
 | Cosa | Movimento |
 |---|---|
-| Aprire un dettaglio | **zoom dalla card**: la card si allarga e diventa il dettaglio; si chiude con la X, trascinando giù (dall'inizio dello scroll) o verso destra, e rientra nella card (dov'è ADESSO; se non è più in lista, dissolvenza) |
+| Aprire un dettaglio | **zoom dalla card** (`ZoomCard` → `ZoomDetail`): la card si allarga e diventa il dettaglio. **iOS: zoom NATIVO di iOS 18** (`Link.AppleZoom`), si torna coi gesti di sistema (trascina giù, bordo, pizzico) o con la X. **Android: zoom Reanimated**, si chiude con la X, trascinando giù (dall'inizio dello scroll) o verso destra, e rientra nella card (dov'è ADESSO; se non è più in lista, dissolvenza) |
 | Azione rapida | **form sheet nativo** (`FORM_SHEET`): alto quanto il contenuto, niente grabber, X piatta in alto a destra |
 | Cambio tab | **nessuna animazione** |
 | Dati che arrivano | dissolvenza 200 ms skeleton → contenuto |
 
-Lo zoom è fatto con Reanimated 4.1 (solo JS, va in OTA, uguale su Android): il
-dettaglio è una rotta `transparentModal` con `animation: 'none'` che parte dal
-rettangolo della card misurato al tocco; posizione, misura, raggio, ritaglio
-della copertina e scala dell'illustrazione girano sul thread UI. Card e
-copertina disegnano la **stessa** illustrazione alla stessa misura, così non
-c'è stacco. Lo zoom nativo di iOS 18 (`Link.AppleZoom`, expo-router 55) e le
-shared transitions di Reanimated 4.2+ richiedono SDK 55 e una build nativa:
-**scartati** (Tiziano 12/12/2026), si tiene questo zoom. Riferimento: `src/screens/dev/uiV2/`.
+Lo zoom vive in `src/components/v2/zoom/` e le schermate non sanno quale gira:
+`ZoomCard` in lista (`id`, `href`, `hero`, `footer`), `ZoomDetail` nella rotta
+(`hero`, `cardFooter`, contenuto) con `options={ZOOM_DETAIL_OPTIONS}`. Metro
+sceglie per piattaforma:
+
+- **iOS** (`*.ios.tsx`, da Expo SDK 55, Tiziano 12/12/2026): `Link.AppleZoom`
+  sulla card e `Link.AppleZoomTarget` sulla copertina; il dettaglio è un push
+  normale dello stack e i gesti di ritorno sono quelli di sistema (iOS 18+).
+- **Android**: zoom fatto da noi con Reanimated: rotta `transparentModal` con
+  `animation: 'none'` che parte dal rettangolo della card misurato al tocco;
+  posizione, misura, raggio, ritaglio della copertina e scala
+  dell'illustrazione girano sul thread UI.
+
+Card e copertina disegnano la **stessa** illustrazione alla stessa misura
+(`hero` a `W × heroH`, scalata nella card da `ZoomHero`), così non c'è stacco.
+Riferimento: `src/screens/dev/uiV2/`.
 
 ### V2.3 Dati senza spinner
 
@@ -114,10 +102,69 @@ shared transitions di Reanimated 4.2+ richiedono SDK 55 e una build nativa:
 | `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
 | `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
+| `RowCard` | riga-card (§V2.6): miniatura 3D su quadrato `fillSoft` o foto con bordino bianco, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
+| `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | zoom dalla card (§V2.2): iOS nativo, Android Reanimated | — |
 | `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
 
 Gli omonimi clay restano finché le schermate non sono migrate (piano, fase 5).
+
+### V2.6 Profondità, piatto e icone 3D
+
+Riferimento **assoluto**: le schermate Airbnb di Tiziano (12/12/2026, «Airbnb è
+perfetto, non sembra mai forzato: ispiriamoci in tutto e per tutto»; copie in
+`/tmp/hiro-anteprime/ui-v2/riferimenti/`). Il principio: **la profondità dice
+«questo si tocca» o «questo sta sopra»**, mai «questo è importante».
+
+**1. Ombra** (`V2_SHADOW.card`, corta e morbidissima, quasi un alone; `float`
+per ciò che galleggia) solo sulle superfici bianche che stanno *sopra* il fondo
+e sono un'unità toccabile o un pannello:
+- la card che si apre (guida = mappa + allievo; in Airbnb la card del viaggio);
+- le **righe-card** (`RowCard`, in Airbnb «Check-in», «Ordina la spesa»);
+- i pannelli e la barra di ricerca, il bottone + flottante, i fogli;
+- l'unica protagonista con contenuto vero (es. «Da pagare · 35 € · Segna come
+  pagata»).
+
+**2. Piatto**, senza ombra né bordo:
+- le **foto nelle liste e nelle griglie** (solo angoli tondi, testo sotto, niente
+  card attorno);
+- i titoli di sezione, le righe di elenco semplici («Ricerche recenti»: icona
+  mono nel quadrato grigio + due righe), la tab bar;
+- i bottoni: CTA `#222` piena; secondari grigi pieni (`V2.fill`, tipo «Invita
+  ospiti», «Modifica»).
+
+**3. Icone 3D** (§0.9), calde e sature, solo in due modi:
+- **piccole**, miniatura (64 pt, icona ~48) a sinistra di una riga-card con
+  titolo in grassetto e 1–2 righe grigie: su un quadrato grigio chiarissimo
+  (`V2.fillSoft`) nelle righe bianche, direttamente sul fondo nei
+  suggerimenti grigi. Al posto dell'icona va bene una **foto vera** (o
+  un'illustrazione nostra, es. la mappa del percorso) con bordino bianco e ombra
+  leggera, come una foto appoggiata. Una per riga: più righe = più icone, va
+  bene. Variante Airbnb: piccola a destra di una card promozionale che ha già
+  testo e un'azione.
+- **grandi** (~132 pt) al centro di un **momento a tutta pagina** (attesa,
+  stato vuoto, novità) con titolo grande, una o due righe e, se c'è un'azione
+  vera, la CTA nera. Niente card attorno. Al massimo una per schermata.
+- **Mai** un'icona 3D da sola in una card senza contenuto, mai come decorazione
+  ai lati, mai nelle card che si aprono (lì c'è la foto/mappa). Le icone mono
+  restano per righe secondarie (in un quadrato grigio) e per i comandi.
+
+**4. Righe-card** (`RowCard`): miniatura a sinistra + titolo (16/600) +
+sottotitolo grigio (14), raggio 20, padding 10, alte almeno 84, impilate con
+**12 pt** di spazio. Due toni, come Airbnb:
+- **confermata** (`plain`): fondo bianco, icona sul quadrato `fillSoft`;
+- **suggerimento** chiudibile (`tone="suggestion"`): fondo `V2.fill` con bordo
+  bianco 1 pt e X grigia in alto a destra.
+
+**5. Niente card decorative**: una card esiste solo se si tocca (si apre, si
+allarga) oppure è l'unica protagonista con contenuto vero. Mai una card fatta
+solo per contenere un'icona o un riassunto: un riepilogo («5 guide · 5 h · fino
+alle 17:30») è una **riga discreta** sotto il titolo o la data.
+
+**Da NON copiare da Airbnb**: le pillole («Amato dagli ospiti», i filtri a
+capsula con l'icona: da noi restano vietate), il **rosa** sulle CTA (le nostre
+restano `#222`, il lime solo come riempimento), la tab bar mono rosa (la nostra
+resta com'è, REG-800), il fondo crema.
 
 ---
 

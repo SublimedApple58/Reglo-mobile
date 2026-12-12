@@ -191,13 +191,38 @@ Cosa comporta:
     libera»; spostando una guida a domani la card compare). Principio «niente
     card decorative» in `docs/design-system.md` §V2.1, `Card`, `v2.ts`, CLAUDE.md.
   - fase 2b approvata da Tiziano (12/12).
-- **In corso**: fase 3 — ricognizione SDK 55 fatta (vedi «SDK 55»), adesso
-  aggiornamento delle dipendenze.
-- **Prossimo passo**: `npx expo install expo@^55` + `--fix`, migrazione
-  expo-av → expo-audio/expo-video, patch mappe su `AIRMap.mm`, typecheck;
-  poi `npx expo run:ios` locale sul simulatore iPhone 17 Pro.
-- **Ancora aperto**: la tab bar non è catturata (simulatore senza login; il
-  cambio è solo il colore della voce accesa #111 → #222).
+  - **fase 3** (12/12/2026): SDK 55 (`c86be29`: expo-av → expo-audio/expo-video,
+    patch mappe rifatta su 1.27.2, patch router sostituita da `renderingMode`,
+    `showsPointsOfInterests`, app.json senza newArch/edgeToEdge); build iOS di
+    sviluppo LOCALE (`npx expo run:ios`, 0 errori); `ZoomCard`/`ZoomDetail` in
+    `src/components/v2/zoom/` (iOS `*.ios.tsx` = `Link.AppleZoom` nativo con
+    chiusura trascinando giù e dal bordo, Android = il nostro Reanimated) e demo
+    migrata; `RowCard` + §V2.6 «Profondità, piatto e icone 3D» dai riferimenti
+    Airbnb di Tiziano, applicata al dettaglio («Prima della guida»: punto
+    d'incontro con miniatura del percorso, documenti con icona 3D, suggerimento
+    grigio chiudibile «Ritira le chiavi»). Giro di controllo SDK 55: login
+    istruttore su staging, Agenda, Road (mappa), Allievi, Tu: tutto parte.
+    Catture e video in `/tmp/hiro-anteprime/ui-v2/fase3/`.
+- **In corso**: niente; fase 3 in attesa dell'ok di Tiziano.
+- **Prossimo passo**: dopo l'ok, fase 4 del piano.
+- **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
+  del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
+  Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio
+  di Maestro non invia il login: si tocca «Accedi».
+- **Per allineare la 2.5.0 (worktree reg-966, NON toccata)**: è sullo SDK 54.
+  Servirà: bump a SDK 55 (stessi pacchetti di `c86be29`, react-native-worklets
+  fisso a 0.7.4); expo-av → expo-audio (`src/road/sounds.ts`) ed expo-video
+  (`BookingSuccessOverlay`, `SignupSchoolScreen`); patch
+  `react-native-maps+1.27.2.patch` al posto della 1.20.1; togliere
+  `patches/expo-router+6.0.23.patch` e usare `NativeTabs.Trigger.Icon
+  renderingMode="original"`; `showsPointsOfInterest` → `showsPointsOfInterests`;
+  app.json senza `newArchEnabled`/`edgeToEdgeEnabled`; `runtimeVersion` nuovo e
+  build nativa nuova (gli OTA della 2.4.x/2.5.0 non sono compatibili). Più
+  semplice: far partire la 2.5.x da questo branch dopo il merge, invece di
+  rifare il bump a mano.
+- **Ancora aperto**: Android non ancora provato con l'SDK 55 (emulatore mai
+  acceso in fase 3: uno alla volta); il video di signup (expo-video) non è
+  stato aperto a schermo.
 - **Simulatore e Metro**: accesi sulla demo (Metro riavviato con `--clear`
   il 12/12 dopo la fase 2, da questo worktree, API staging). Spegnerli quando
   Tiziano ha finito.
@@ -211,9 +236,10 @@ Cosa comporta:
     toccabili o per l'unica protagonista con contenuto vero (Tiziano 12/12).
   - Stato vuoto: volante (`assets/icons3d-ai/volante.png`), non la tazzina
     `MORALE_ART.espresso` (quasi tutta bianca, contro la regola dell'icona viva).
-  - Ombre: `card` sulla card protagonista, `float` su ciò che galleggia, mai
-    sulle card di lista né sulle righe; dai riferimenti Airbnb solo l'ombra
-    (fondo bianco puro, niente pillole).
+  - Ombre (2b + §V2.6): `card` sulle card vere (card delle guide che si
+    aprono a zoom, righe-card con miniatura), `float` su ciò che galleggia; mai
+    su righe di lista semplici né su card decorative. Icone 3D solo piccole
+    (miniatura di `RowCard`) o grandi (momento a tutta pagina).
   - `FormSheet` v2 = stesso componente con `look="v2"` (non un secondo foglio):
     altezza, gesti, `busy`/`dirty` restano in un posto solo.
   - Dettaglio come rotta `transparentModal` (non overlay dentro la lista): copre
@@ -229,8 +255,15 @@ Cosa comporta:
   `/entry.bundle?platform=ios&dev=true` (l'app parte da `entry.ts`) e cercare
   il codice nuovo; se manca, riavviare Metro con `--clear`. Con Maestro le
   righe-orario del foglio si toccano a coordinate (`point`), non per testo.
-- **Catture**: fase 1 in `/tmp/hiro-anteprime/ui-v2/`; fase 2 in
+- **Catture**: fase 3 in `/tmp/hiro-anteprime/ui-v2/fase3/` (lista, zoom a metà,
+  dettaglio, righe-card, video `zoom-nativo-ios.mp4`); fase 1 in `/tmp/hiro-anteprime/ui-v2/`; fase 2 in
   `/tmp/hiro-anteprime/ui-v2/fase2/` (lista, ombra della card, dettaglio, foglio).
+- **File toccati (fase 3)**: `package.json`/lock, `app.json`, `patches/`,
+  `app/(tabs)/_layout.tsx`, 10 file di mappe, `src/road/sounds.ts`,
+  `BookingSuccessOverlay.tsx`, `SignupSchoolScreen.tsx`, `src/components/v2/zoom/*`
+  (nuovi), `src/components/v2/RowCard.tsx` (nuovo), `src/components/v2/index.ts`,
+  `src/theme/v2.ts` (`fillSoft`), `src/screens/dev/uiV2/*`, `app/dev/_layout.tsx`,
+  `docs/design-system.md` (§V2.2, §V2.5, §V2.6), `CLAUDE.md`.
 - **File toccati (fase 2)**: `src/theme/v2.ts`, `src/components/v2/*` (nuovi),
   `src/components/SheetScaffold.tsx` (`look`), `src/components/AppTabBar.tsx`,
   `app/(tabs)/_layout.tsx` (#222), `src/screens/dev/uiV2/*` (via `parts.tsx`),
