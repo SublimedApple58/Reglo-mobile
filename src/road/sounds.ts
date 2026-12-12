@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from 'expo-av';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /**
  * REG-697 Reglo Road — avvisi sonori sobri.
@@ -10,7 +10,7 @@ import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from 'expo-av';
  * scendono), `chime` = tappa e fine guida (due note che salgono). La musica
  * dell'auto si abbassa per un attimo (ducking) invece di fermarsi; si sentono
  * anche col tasto silenzioso, come i navigatori. Un tasto li spegne e la scelta
- * resta (AsyncStorage). `expo-av` è già nel binario 2.4.0: niente build.
+ * resta (AsyncStorage). Da SDK 55 con `expo-audio` (expo-av è stato tolto).
  */
 
 export type RoadSound = 'alert' | 'chime';
@@ -23,7 +23,7 @@ const SOURCES: Record<RoadSound, number> = {
 
 let muted = false;
 let loaded: Promise<void> | null = null;
-const sounds: Partial<Record<RoadSound, Audio.Sound>> = {};
+const sounds: Partial<Record<RoadSound, AudioPlayer>> = {};
 const listeners = new Set<() => void>();
 
 function load() {
@@ -36,17 +36,16 @@ function load() {
         // resta acceso
       }
       try {
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          staysActiveInBackground: false,
-          interruptionModeIOS: InterruptionModeIOS.DuckOthers,
-          shouldDuckAndroid: true,
-          interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
-          playThroughEarpieceAndroid: false,
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+          interruptionMode: 'duckOthers',
+          shouldRouteThroughEarpiece: false,
         });
         for (const k of Object.keys(SOURCES) as RoadSound[]) {
-          const { sound } = await Audio.Sound.createAsync(SOURCES[k], { volume: 1 });
-          sounds[k] = sound;
+          const player = createAudioPlayer(SOURCES[k]);
+          player.volume = 1;
+          sounds[k] = player;
         }
       } catch {
         // niente audio: restano le vibrazioni
@@ -66,7 +65,10 @@ export const roadSounds = {
     await load();
     if (muted) return;
     try {
-      await sounds[kind]?.replayAsync();
+      const player = sounds[kind];
+      if (!player) return;
+      await player.seekTo(0);
+      player.play();
     } catch {
       // un suono perso non deve mai fermare la guida
     }

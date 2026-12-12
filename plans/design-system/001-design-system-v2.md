@@ -119,6 +119,35 @@ FlashList 2 (`@shopify/flash-list` 2.0.2, versione di SDK 54, **solo JS**: nient
 build nativa) per le liste lunghe (allievi, storico guide, notifiche). Righe memo,
 niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
 
+## SDK 55 (ricognizione 12/12/2026, fase 3)
+
+Da SDK 54 a **SDK 55** (`expo` 55.0.32; l'ultimo SDK uscito è il 58, ma il 55 è
+quello scelto: lì arriva `Link.AppleZoom`).
+
+| Pacchetto | Ora | SDK 55 |
+|---|---|---|
+| react-native / react | 0.81.5 / 19.1 | **0.83.10 / 19.2** |
+| expo-router | 6.0.23 | **55.0.18** (`Link.AppleZoom`, `Link.AppleZoomTarget`, `usePreventZoomTransitionDismissal`; iOS 18+) |
+| react-native-screens | 4.16 | 4.23 |
+| reanimated / gesture-handler | 4.1.1 / 2.28 | 4.2.1 / 2.30 |
+| react-native-maps | 1.20.1 | 1.27.2 (`AIRMap.m` → `AIRMap.mm`) |
+| moduli expo-* | 7…31 | tutti 55.x |
+| @expo/ui | 0.2.0-beta.9 | 55.0.x |
+
+Cosa comporta:
+- **expo-av è tolto da SDK 55**: si passa a `expo-audio` (suoni di Road,
+  `src/road/sounds.ts`) e `expo-video` (video di `SignupSchoolScreen` e
+  `BookingSuccessOverlay`). Moduli nativi nuovi: solo con la build.
+- **Patch**: `expo-router` (icone a colori della tab bar, REG-800) non serve
+  più: expo-router 55 ha `renderingMode: 'original'`; `react-native-maps`
+  (luoghi di Apple Mappe nascosti, REG-723) va rifatta sulla 1.27 in `AIRMap.mm`.
+- `@expo/ui` (solo `SFSymbol.tsx`) passa dalla beta alla 55: API da ricontrollare.
+- Modulo locale `modules/document-scanner` (Expo Modules API): da ricompilare.
+- Xcode 26.2 va bene; simulatori iOS 18.6 e 26.2 presenti.
+- **Disco**: 13 GB liberi (94%): bastano per una build di sviluppo, ma stretti.
+- Coorte OTA: con moduli nativi nuovi serve `runtimeVersion` nuovo alla prossima
+  build vera (decisione di rilascio, non ora).
+
 ## Fasi
 
 1. **Fondamenta + demo**: token v2, piano, design-system aggiornato (clay segnato
@@ -126,8 +155,10 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
    skeleton, CTA piatte, lime, form sheet). ← questa sessione
 2. **Componenti base v2** in `src/components/v2/`, `FormSheet` con la X piatta,
    tab bar e testata nativa con i colori v2.
-3. **Zoom come pattern**: `ZoomCard`/`ZoomDetail` riusabili (niente SDK 55 né
-   `Link.AppleZoom`: scartati da Tiziano il 12/12).
+3. **Zoom come pattern + SDK 55**: aggiornamento a Expo SDK 55 (build nativa di
+   sviluppo locale), `ZoomCard`/`ZoomDetail` riusabili che scelgono da soli:
+   iOS = zoom nativo (`Link.AppleZoom`, gesti di sistema), Android = il nostro
+   zoom Reanimated. Controllo che il resto dell'app parta con l'SDK 55.
 4. **Zero spinner**: prefetch e skeleton schermata per schermata (48 file).
 5. **Migrazione schermate**: istruttore/titolare (agenda, allievi, scheda allievo,
    Road), poi allievo; anteprime prima, con X su ciò che si toglie.
@@ -159,20 +190,23 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
     «Domani» senza guide = stato vuoto a tutta pagina col volante («Giornata
     libera»; spostando una guida a domani la card compare). Principio «niente
     card decorative» in `docs/design-system.md` §V2.1, `Card`, `v2.ts`, CLAUDE.md.
-- **In corso**: —
-- **Prossimo passo**: ok di Tiziano sulle catture della fase 2b
-  (`/tmp/hiro-anteprime/ui-v2/fase2b/`: lista, stato vuoto, dettaglio), poi
-  fase 3: `ZoomCard`/`ZoomDetail` riusabili presi da
-  `src/screens/dev/uiV2/zoom.ts` + `DetailScreen.tsx`.
+  - fase 2b approvata da Tiziano (12/12).
+- **In corso**: fase 3 — ricognizione SDK 55 fatta (vedi «SDK 55»), adesso
+  aggiornamento delle dipendenze.
+- **Prossimo passo**: `npx expo install expo@^55` + `--fix`, migrazione
+  expo-av → expo-audio/expo-video, patch mappe su `AIRMap.mm`, typecheck;
+  poi `npx expo run:ios` locale sul simulatore iPhone 17 Pro.
 - **Ancora aperto**: la tab bar non è catturata (simulatore senza login; il
   cambio è solo il colore della voce accesa #111 → #222).
 - **Simulatore e Metro**: accesi sulla demo (Metro riavviato con `--clear`
   il 12/12 dopo la fase 2, da questo worktree, API staging). Spegnerli quando
   Tiziano ha finito.
 - **Decisioni**:
-  - Zoom fatto da noi con Reanimated (gli altri due non sono nel binario; vedi
-    «Prova»). **Zoom nativo iOS 18 / SDK 55 + build nativa: NO, deciso da
-    Tiziano il 12/12** — si tiene il nostro zoom, niente confronto in fase 3.
+  - Zoom: **iOS = zoom nativo** (`Link.AppleZoom`, expo-router 55) **,
+    Android = il nostro Reanimated**, dietro `ZoomCard`/`ZoomDetail` che
+    scelgono per piattaforma (Tiziano 12/12, dopo la fase 2b: ha cambiato idea
+    rispetto al NO di poco prima). Si aggiorna a SDK 55 e si rifà la build
+    nativa: niente remore sull'OTA.
   - Niente card decorative (solo icona o riassunto): card solo per contenuti
     toccabili o per l'unica protagonista con contenuto vero (Tiziano 12/12).
   - Stato vuoto: volante (`assets/icons3d-ai/volante.png`), non la tazzina

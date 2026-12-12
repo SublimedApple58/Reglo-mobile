@@ -255,7 +255,7 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
               initialRegion={region}
               mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
               customMapStyle={ANDROID_DAY_STYLE}
-              showsPointsOfInterest={false}
+              showsPointsOfInterests={false}
               showsCompass={false}
               showsScale={false}
               showsTraffic={false}

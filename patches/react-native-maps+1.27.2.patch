@@ -1,0 +1,19 @@
+diff --git a/node_modules/react-native-maps/ios/AirMaps/AIRMap.mm b/node_modules/react-native-maps/ios/AirMaps/AIRMap.mm
+index f7da1e0..255b5cd 100644
+--- a/node_modules/react-native-maps/ios/AirMaps/AIRMap.mm
++++ b/node_modules/react-native-maps/ios/AirMaps/AIRMap.mm
+@@ -106,7 +106,13 @@ const NSInteger AIRMapMaxZoomLevel = 20;
+         self.minZoom = 0;
+         self.maxZoom = AIRMapMaxZoomLevel;
+         self.compassOffset = CGPointMake(0, 0);
+-        self.legacyZoomConstraintsEnabled = YES;
++        self.legacyZoomConstraintsEnabled = YES; // Reglo REG-723: sotto, i luoghi di Apple Mappe
++        // Tutte le mappe di Reglo spengono i luoghi di Apple Mappe: filtro e
++        // niente tocco sui luoghi fin dalla nascita (prima che arrivino le prop).
++        self.pointOfInterestFilter = [MKPointOfInterestFilter filterExcludingAllCategories];
++        if (@available(iOS 16.0, *)) {
++            self.selectableMapFeatures = 0;
++        }
+         _initialized = YES;
+         _showsPointsOfInterests = YES;
+         _pointsOfInterestFilter = @[];

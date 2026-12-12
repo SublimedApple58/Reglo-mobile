@@ -9,15 +9,15 @@
  * Uso: `closeAndCelebrate(close, 'Prenotata')`. Su iOS la card vive in una
  * `FullWindowOverlay` (finestra sopra i fogli nativi che si stanno chiudendo).
  *
- * Il video: `expo-av` (già nella build nativa → OTA), una sola riproduzione,
- * muto, primo fotogramma come poster (niente scatto), sfondo bianco puro come
- * la card. «Riduci movimento» non spegne niente (regola fissa).
+ * Il video: `expo-video` (da SDK 55; prima expo-av), una sola riproduzione,
+ * muto, primo fotogramma come poster sotto (niente scatto: il video compare al
+ * primo fotogramma disegnato), sfondo bianco puro come la card. «Riduci movimento» non spegne niente (regola fissa).
  */
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FullWindowOverlay } from 'react-native-screens';
-import { ResizeMode, Video, type AVPlaybackStatus } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Haptics from 'expo-haptics';
 import { CLAY } from '../theme/clay';
 
@@ -134,12 +134,18 @@ function SuccessCard({ label, onDone }: { label: string | null; onDone: () => vo
     };
   }, [leave, shown, veilShown]);
 
-  const onStatus = useCallback(
-    (st: AVPlaybackStatus) => {
-      if (st.isLoaded && st.didJustFinish) setTimeout(leave, HOLD_MS);
-    },
-    [leave],
-  );
+  const player = useVideoPlayer(STOP_OK_VIDEO, (p) => {
+    p.muted = true;
+    p.loop = false;
+  });
+  const [frame, setFrame] = useState(false);
+  useEffect(() => {
+    if (play) player.play();
+  }, [play, player]);
+  useEffect(() => {
+    const sub = player.addListener('playToEnd', () => setTimeout(leave, HOLD_MS));
+    return () => sub.remove();
+  }, [player, leave]);
 
   const veil = useAnimatedStyle(() => ({ opacity: veilShown.value }));
   const cardStyle = useAnimatedStyle(() => ({
@@ -152,18 +158,17 @@ function SuccessCard({ label, onDone }: { label: string | null; onDone: () => vo
       <Animated.View style={[StyleSheet.absoluteFill, s.veil, veil]} />
       <View style={s.center} pointerEvents="none">
         <Animated.View style={[s.card, cardStyle]} accessible accessibilityRole="alert" accessibilityLabel={label ?? 'Fatto'}>
-          <Video
-            source={STOP_OK_VIDEO}
-            style={s.art}
-            resizeMode={ResizeMode.CONTAIN}
-            shouldPlay={play}
-            isMuted
-            isLooping={false}
-            usePoster
-            posterSource={STOP_OK_POSTER}
-            posterStyle={s.art}
-            onPlaybackStatusUpdate={onStatus}
-          />
+          <View style={s.art}>
+            <Image source={STOP_OK_POSTER} style={StyleSheet.absoluteFill} resizeMode="contain" />
+            <VideoView
+              player={player}
+              style={[StyleSheet.absoluteFill, s.video, { opacity: frame ? 1 : 0 }]}
+              contentFit="contain"
+              nativeControls={false}
+              allowsPictureInPicture={false}
+              onFirstFrameRender={() => setFrame(true)}
+            />
+          </View>
           {label ? <Text style={s.label}>{label}</Text> : null}
         </Animated.View>
       </View>
@@ -172,6 +177,7 @@ function SuccessCard({ label, onDone }: { label: string | null; onDone: () => vo
 }
 
 const s = StyleSheet.create({
+  video: { backgroundColor: 'transparent' },
   // Velo scuro leggero dietro il quadratino (Tiziano 25/11: «così è brutto»).
   veil: { backgroundColor: 'rgba(0,0,0,0.22)' },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },

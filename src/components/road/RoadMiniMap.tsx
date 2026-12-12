@@ -332,7 +332,7 @@ export function RoadRouteMap({
         onRegionChangeComplete={onRegionDone}
         mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
         customMapStyle={night ? ANDROID_NIGHT_STYLE : ANDROID_DAY_STYLE}
-        showsPointsOfInterest={false}
+        showsPointsOfInterests={false}
         // Niente edifici 3D: su Apple Maps coprono il percorso, che è il dato di Road.
         showsBuildings={false}
         showsCompass={false}

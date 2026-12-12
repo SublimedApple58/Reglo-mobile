@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { ResizeMode, Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
@@ -34,7 +34,7 @@ import { BelowLink } from './SignupSteps';
  * Il video parte UNA volta all'arrivo e si ferma sull'ultimo fotogramma
  * (niente loop). Sotto c'è sempre il poster (primo fotogramma, nel bundle):
  * il video gli entra sopra in dissolvenza quando è pronto, e se non parte
- * resta il poster. `expo-av` è già nel binario (OTA); `expo-video` no.
+ * resta il poster. Video con `expo-video` (da SDK 55; prima expo-av).
  */
 const HERO_POSTER = require('../../../assets/signup/hero-poster.jpg');
 // 880×880 (ritaglio del verticale centrato su auto e semaforo), H.264 senza audio. `null` = solo poster.
@@ -103,14 +103,9 @@ function Hero({ height, warm }: { height: number; warm?: boolean }) {
       <Image source={HERO_POSTER} style={s.heroMedia} resizeMode="cover" />
       {HERO_VIDEO ? (
         <Animated.View style={[StyleSheet.absoluteFill, videoStyle]} pointerEvents="none">
-          <Video
-            source={HERO_VIDEO}
-            style={s.heroMedia}
-            resizeMode={ResizeMode.COVER}
-            shouldPlay={play}
-            isMuted
-            isLooping={false}
-            onReadyForDisplay={() => {
+          <HeroVideo
+            play={play}
+            onFirstFrame={() => {
               shown.value = withTiming(1, { duration: 260, easing: EASE, reduceMotion: N });
             }}
           />
@@ -124,6 +119,27 @@ function Hero({ height, warm }: { height: number; warm?: boolean }) {
       <LinearGradient colors={FADE} locations={FADE_STOPS} style={s.fadeRight} pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
       <LinearGradient colors={FADE} locations={FADE_STOPS} style={s.fadeBottom} pointerEvents="none" />
     </View>
+  );
+}
+
+/** Video della copertina (`expo-video` da SDK 55): muto, una volta, parte quando `play`. */
+function HeroVideo({ play, onFirstFrame }: { play: boolean; onFirstFrame: () => void }) {
+  const player = useVideoPlayer(HERO_VIDEO, (p) => {
+    p.muted = true;
+    p.loop = false;
+  });
+  useEffect(() => {
+    if (play) player.play();
+  }, [play, player]);
+  return (
+    <VideoView
+      player={player}
+      style={s.heroMedia}
+      contentFit="cover"
+      nativeControls={false}
+      allowsPictureInPicture={false}
+      onFirstFrameRender={onFirstFrame}
+    />
   );
 }
 

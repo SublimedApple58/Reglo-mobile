@@ -551,7 +551,7 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       mapPadding={{ top: topInset, right: 0, bottom: COVER_OVERLAP + 18, left: 10 }}
       mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
       customMapStyle={ANDROID_DAY_STYLE}
-      showsPointsOfInterest={false}
+      showsPointsOfInterests={false}
       showsCompass={false}
       showsScale={false}
       showsTraffic={false}

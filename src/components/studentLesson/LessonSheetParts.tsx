@@ -93,7 +93,7 @@ export const LessonPlaceCard = memo(function LessonPlaceCard({ location }: { loc
               style={s.placeMap}
               initialRegion={region}
               mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-              showsPointsOfInterest={false}
+              showsPointsOfInterests={false}
               showsBuildings={false}
               showsCompass={false}
               showsScale={false}

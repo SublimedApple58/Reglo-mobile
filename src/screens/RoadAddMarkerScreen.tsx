@@ -97,7 +97,7 @@ export function RoadAddMarkerScreen() {
           onRegionChangeComplete={onDone}
           mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
           customMapStyle={ANDROID_DAY_STYLE}
-          showsPointsOfInterest={false}
+          showsPointsOfInterests={false}
           showsBuildings={false}
           showsCompass={false}
           showsScale={false}

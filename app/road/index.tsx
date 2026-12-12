@@ -733,7 +733,7 @@ const LiveMap = React.memo(function LiveMap({
       legalLabelInsets={legal}
       mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
       customMapStyle={roadMapStyle(night)}
-      showsPointsOfInterest={false}
+      showsPointsOfInterests={false}
       // Niente edifici 3D: su Apple Maps coprono il percorso, che è il dato di Road.
       showsBuildings={false}
       showsCompass={false}

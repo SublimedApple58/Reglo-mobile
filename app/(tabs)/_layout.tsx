@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Badge, Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../../src/context/SessionContext';
 import { useSwapEnabled } from '../../src/hooks/useSwapEnabled';
@@ -229,7 +229,7 @@ export default function TabsLayout() {
           <View style={st.fill}>
             {/* REG-800: tab bar di sistema (Liquid Glass su iOS 26). Voce spenta
                 = tratto grigio, accesa = icona a colori originali (PNG da
-                `tabIconArt`, patch di expo-router per non tingerli). Si
+                `tabIconArt`, `renderingMode="original"` per non tingerli). Si
                 rimpicciolisce quando si scorre in giù. */}
             <NativeTabs
               minimizeBehavior="onScrollDown"
@@ -244,10 +244,12 @@ export default function TabsLayout() {
                 const icon = TAB_ICON_PNG[tabIconKey(name, iconCtx)];
                 return (
                   <NativeTabs.Trigger key={name} name={name}>
-                    <Icon src={{ default: icon.off, selected: icon.on }} />
-                    <Label>{titleFor(name)}</Label>
+                    {/* Immagini a colori originali, non tinte dalla barra (REG-800:
+                        con SDK 54 serviva una patch di expo-router, ora è il prop). */}
+                    <NativeTabs.Trigger.Icon src={{ default: icon.off, selected: icon.on }} renderingMode="original" />
+                    <NativeTabs.Trigger.Label>{titleFor(name)}</NativeTabs.Trigger.Label>
                     {name === 'inbox' && unreadCount > 0 ? (
-                      <Badge>{unreadCount > 9 ? '9+' : String(unreadCount)}</Badge>
+                      <NativeTabs.Trigger.Badge>{unreadCount > 9 ? '9+' : String(unreadCount)}</NativeTabs.Trigger.Badge>
                     ) : null}
                   </NativeTabs.Trigger>
                 );

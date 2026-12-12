@@ -305,7 +305,7 @@ export default function RoadHotspotsMapScreen() {
         mapPadding={{ top: insets.top, right: 0, bottom: sheetVisible - 24, left: 10 }}
         mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
         customMapStyle={ANDROID_DAY_STYLE}
-        showsPointsOfInterest={false}
+        showsPointsOfInterests={false}
         showsCompass={false}
         showsScale={false}
         showsTraffic={false}
