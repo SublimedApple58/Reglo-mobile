@@ -152,7 +152,8 @@ tocchi o meno).
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | tondi grigi, bottoni secondari, binario del segmentato, skeleton |
 | `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
-| `V2.lime` | `#C8F169` | **colore tema, solo riempimento** con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, mai testo lime sul bianco |
+| `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
+| `V2.onLime` | `#FFFFFF` | contenuto SOPRA il lime (icone, spunte, testo): **bianco**, come sul rosa di Airbnb. ⚠️ **DA CONFERMARE** (Tiziano 12/12: «poi vediamo come appare»; catture A bianco / B nero in `fase6/4-badge-lime.png`). Se si torna al nero si cambia solo il token |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
 
@@ -519,11 +520,38 @@ Misure di Airbnb «Modifica profilo» (set 3):
   riservato); un valore troppo lungo si tronca coi puntini;
 - **alta 72** (20 sopra e sotto), toccabile per intero, premuta = opacità;
 - **filo `#EBEBEB`** fra le righe nelle liste da modificare e nelle
-  impostazioni; nella vista di un profilo in sola lettura le righe
-  d'informazione non hanno filo e stanno a passo 40;
+  impostazioni; nelle schede e nei dettagli in sola lettura si usano le
+  righe di dettaglio (sotto), senza filo;
 - interruttore a destra = `Toggle`; `danger` = testo e icona `#C13515`, solo
   per le azioni distruttive;
 - sezione (`ListSection`) = titolo `sectionTitle` 18/600, 40 dal blocco sopra.
+
+**Righe di dettaglio** (`ListSection detail`; misure del dettaglio del
+soggiorno di Airbnb, set 4, col righello): per schede e dettagli (allievo,
+guida, esame…), mentre Profilo e impostazioni restano col filo.
+
+- **niente fili**: le righe sono separate solo dallo spazio, **passo 76**
+  (16 sopra e sotto il testo);
+- **titolo 16/600** (`rowTitle`) e sotto la **descrizione 16/400 grigia**
+  (`rowDetail`, al massimo due righe), 23,5 fra le due righe; un `value`
+  diventa la descrizione;
+- **icona a linea 24 allineata in alto** (alla prima riga), **16 dal testo**;
+- niente chevron: tutta la riga si tocca;
+- **dal blocco in alto (card protagonista) al primo titolo 44** (23,5 di
+  margine + 16 della riga + 4,5 al bordo delle maiuscole);
+- le righe di guida (`LessonHistoryRow`) seguono la stessa regola: data
+  16/600, istruttore 16 grigio, niente fili.
+
+Informazioni a due colonne (Check-in / Check-out di Airbnb): riquadro grigio
+`#F7F7F7` raggio 24, due colonne con la linea verticale `#DDDDDD` al centro,
+titolo 16/600 e valori 16 (sinistra allineata a sinistra, destra a destra).
+Componente da fare quando serve la prima volta (es. orario e luogo della guida).
+
+«**Mostra tutte (N)**» sotto una lista accorciata: bottone grigio a tutta
+larghezza che **apre un altro foglio SOPRA quello attuale** con l'elenco
+completo (come Airbnb), nello stesso stile: testata vuota con la X, titolo
+`title` e conteggio nel contenuto, righe senza fili, skeleton e cascata
+(`LessonHistorySheet` è il modello).
 
 Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 16/400, riga `meta` 14 grigia, filo dal testo in poi, chevron.
@@ -587,8 +615,15 @@ segmentato.
 `<FormSheet>` (`src/components/SheetScaffold.tsx`; in v2 il `FormSheet` di
 `src/components/v2`, cioè `look="v2"`). Misure di Airbnb «Modifica profilo»:
 
-- **testata** alta 60: titolo 16/600 centrato, X in un tondo grigio 40 a 16 dal
-  bordo destro, linea `#EBEBEB` sotto, sempre;
+- **testata** alta 60: titolo 16/600 centrato (se c'è), **X in un tondo grigio
+  40, a 16 dal bordo destro e 12 dal bordo alto del foglio** (misurata sul
+  foglio di Airbnb, set 4: 120 px su 1170, margini 48 e 36 px);
+- **linea `#EBEBEB` sotto la testata SOLO a contenuto scorso** (Tiziano
+  12/12/2026, come Airbnb): a scroll 0 non c'è; compare in dissolvenza (200 ms)
+  quando il contenuto passa sotto la testata e sparisce tornando in cima. Vale
+  per tutti i fogli e le testate (è nel `FormSheet`);
+- **mai un titolo che compare nella testata scorrendo**: nei fogli col nome
+  grande nel contenuto (dettaglio allievo) la testata ha solo la X;
 - **contenuto che scorre**, a 24 dai bordi; i titoli di sezione dentro il
   foglio sono `sectionTitle` 18/600 con la spiegazione `callout` sotto;
 - **piede FISSO** con la linea `#EBEBEB` sopra e la **CTA nera a tutta
@@ -679,12 +714,9 @@ Parte fissa sopra una lista (REG-715): `fixedTop` (es. la mappa sopra l'elenco d
 segnalazioni) resta ferma fra testata e centro, con la linea «contenuto sotto» sotto di
 lei; `listRef` dà la FlatList di `list` (es. `scrollToIndex`).
 
-Titolo piccolo a contenuto scorso (REG-826): nei fogli col titolo grande DENTRO il
-contenuto (scheda allievo: avatar e nome) la testata ha solo la X. Con `scrollTitle`
-(il testo) e `scrollTitleAfter` (i punti di scorrimento oltre i quali il titolo grande
-è passato sotto la testata, misurati con `onLayout`) nella testata compare il titolo
-piccolo centrato (16/600), in dissolvenza di 200 ms, e sparisce tornando su:
-come la barra nativa di iOS. Non serve ai fogli che hanno già `title`.
+Fogli col titolo grande DENTRO il contenuto (scheda allievo: card con volto e
+nome): la testata ha solo la X e **nessun titolo compare scorrendo** (Tiziano
+12/12/2026; il vecchio `scrollTitle` di REG-826 è stato tolto dal `FormSheet`).
 
 Liste a tutta larghezza dentro il foglio (righe native con divisori): un
 contenitore con `marginHorizontal: -24` (vedi `drive/avvia.tsx`, `s.bleed`). La
@@ -807,8 +839,8 @@ il **bottoncino bianco «Modifica»** con la fotocamera, a capsula, alto 36,
 
 Misurata col righello su `airbnb-profilo` (a 390 pt, poi `ab()`): bianca,
 raggio 24, ombra `card`, larga 342 e alta 227. Colonna del volto larga 215:
-volto 102 a 34 dal bordo alto, col **tondino della foto** (32, lime con la
-fotocamera `#222`, in basso a destra a filo del volto, dove Airbnb ha il
+volto 102 a 34 dal bordo alto, col **tondino della foto** (lime con la
+fotocamera `V2.onLime`, bianca da confermare, §1.1; in basso a destra a filo del volto, dove Airbnb ha il
 distintivo); nome `heroName` 25/700 con le maiuscole a 16 sotto il volto;
 riga grigia 12/400 (l'autoscuola). Colonna dei numeri da 215 a 24 dal bordo
 destro: `stat` 21/700, `statLabel` 12/500, passo 62, filo `#DDDDDD`; tutto
@@ -1010,7 +1042,9 @@ vera, la CTA nera. Niente card attorno. Al massimo uno per schermata.
 
 Da una card piatta: zoom, la foto diventa la copertina. Da una card bianca o da
 una riga: push nativo da destra. Titolo del dettaglio `title` 26/600; ciò che
-la card sapeva si vede subito, il resto ha lo skeleton.
+la card sapeva si vede subito, il resto ha lo skeleton. Le informazioni sono
+**righe di dettaglio** (§2.1, `ListSection detail`): il dettaglio allievo è il
+primo che le usa, tutti i dettagli e i fogli seguono la stessa regola.
 
 ### 3.6 Copertine
 

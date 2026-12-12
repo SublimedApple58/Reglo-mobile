@@ -46,6 +46,9 @@ export const V2 = {
   danger: '#C13515',
   /** LIME — colore tema, solo come RIEMPIMENTO con contenuto #222 sopra. */
   lime: '#C8F169',
+  /** Contenuto sopra il lime (icone, spunte, testo): bianco, come sul rosa di
+   *  Airbnb (Tiziano 12/12/2026, DA CONFERMARE sulle catture: alternativa `ink`). */
+  onLime: '#FFFFFF',
   /** Lime tenue: fondo di un dato messo in luce (una volta per schermata). */
   limeSoft: '#F1FBD9',
   /** Testo su `limeSoft`, quando serve (mai lime pieno come testo). */
@@ -198,6 +201,10 @@ export const V2_TYPE = {
   bodyStrong: T(14, V2_FONT.semibold, V2.ink, 19, -0.3),
   /** Testo: voce di una riga, corpo, valore compilato: 16/400 nero. */
   body: T(16, V2_FONT.regular, V2.ink, 24, -0.2),
+  // Righe di dettaglio (set 4, dettaglio del soggiorno): titolo 16/600 e
+  // descrizione 16/400 grigia, 23,5 fra le due righe (20 + 3,5).
+  rowTitle: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
+  rowDetail: T(16, V2_FONT.regular, V2.ink2, 20, -0.2),
   /** Testo grigio: sottotitolo, spiegazione, valore vuoto o segnaposto: 16/400. */
   callout: T(16, V2_FONT.regular, V2.ink2, 22, -0.2),
   /** Riga grigia piccola sotto una voce («5 da pagare»): 14/400. */

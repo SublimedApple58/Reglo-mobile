@@ -15,7 +15,7 @@ import {
   ViewStyle,
   useWindowDimensions,
 } from 'react-native';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedKeyboard, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useNavigation, useRouter } from 'expo-router';
 import { usePreventRemove } from '@react-navigation/native';
 
@@ -82,8 +82,6 @@ export function FormSheet({
   list,
   listRef,
   fixedTop,
-  scrollTitle,
-  scrollTitleAfter = 0,
   look = 'clay',
 }: {
   /**
@@ -92,14 +90,9 @@ export function FormSheet({
    * Usare `FormSheet` di `components/v2`, che lo imposta.
    */
   look?: 'clay' | 'v2';
-  /**
-   * REG-826: fogli col titolo grande DENTRO il contenuto (scheda allievo). Come
-   * la barra nativa di iOS: quando il contenuto è scorso oltre
-   * `scrollTitleAfter` punti (il titolo grande è passato sotto la testata),
-   * nella testata compare in dissolvenza questo titolo piccolo, centrato.
-   */
-  scrollTitle?: string;
-  scrollTitleAfter?: number;
+  // Niente titolo che compare nella testata scorrendo (Tiziano 12/12/2026):
+  // un foglio col nome grande nel contenuto (scheda allievo) tiene la testata
+  // con la sola X. Il vecchio `scrollTitle` (REG-826) è stato tolto.
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   /** A sinistra del titolo: avatar, chevron «indietro». */
@@ -191,9 +184,6 @@ export function FormSheet({
   // se sotto c'è ancora contenuto (come le barre native di iOS).
   const [scrolled, setScrolled] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
-  const [titleOn, setTitleOn] = useState(false);
-  const titleAfter = useRef(scrollTitleAfter);
-  titleAfter.current = scrollTitleAfter;
   const viewH = useRef(0);
   const contentH = useRef(0);
   const offsetY = useRef(0);
@@ -202,8 +192,6 @@ export function FormSheet({
     const nextBelow = contentH.current - (offsetY.current + viewH.current) > 2;
     setScrolled((v) => (v === nextScrolled ? v : nextScrolled));
     setMoreBelow((v) => (v === nextBelow ? v : nextBelow));
-    const nextTitle = titleAfter.current > 0 && offsetY.current > titleAfter.current;
-    setTitleOn((v) => (v === nextTitle ? v : nextTitle));
   };
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetY.current = e.nativeEvent.contentOffset.y;
@@ -232,8 +220,10 @@ export function FormSheet({
     scrollProps?.onMomentumScrollEnd?.(e);
     finishPendingClose();
   };
-  const headLine = useAnimatedStyle(() => ({ opacity: withTiming(scrolled ? 1 : 0, { duration: 140 }) }), [scrolled]);
-  const smallTitle = useAnimatedStyle(() => ({ opacity: withTiming(titleOn ? 1 : 0, { duration: 200 }) }), [titleOn]);
+  // Linea sotto la testata SOLO a contenuto scorso, anche in v2 (Tiziano
+  // 12/12/2026, come Airbnb): a scroll 0 non c'è, compare in dissolvenza
+  // quando il contenuto passa sotto la testata e sparisce tornando in cima.
+  const headLine = useAnimatedStyle(() => ({ opacity: withTiming(scrolled ? 1 : 0, { duration: 200, reduceMotion: ReduceMotion.Never }) }), [scrolled]);
   const footLine = useAnimatedStyle(() => ({ opacity: withTiming(moreBelow ? 1 : 0, { duration: 140 }) }), [moreBelow]);
 
   return (
@@ -259,20 +249,15 @@ export function FormSheet({
             subtitle
           )}
         </View>
-        {scrollTitle ? (
-          <Animated.View pointerEvents="none" style={[fs.scrollTitle, smallTitle]} accessibilityElementsHidden={!titleOn} importantForAccessibility={titleOn ? 'auto' : 'no-hide-descendants'}>
-            <Text style={[fs.scrollTitleTx, night && fn.title]} numberOfLines={1} testID="sheet-scroll-title">{scrollTitle}</Text>
-          </Animated.View>
-        ) : null}
         <SheetCloseButton onPress={close} look={night ? 'clay' : look} />
-        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : headLine]} />}
+        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night && fs.lineV2Color, headLine]} />}
       </View>
 
       {fixedTop ? (
         <View style={[fs.fixedTop, look === 'v2' && !night && fs.padV2, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
           {fixedTop}
           {/* La linea «contenuto sotto» sta sotto la parte fissa, non sotto il titolo. */}
-          <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : headLine]} />
+          <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night && fs.lineV2Color, headLine]} />
         </View>
       ) : null}
 
@@ -465,8 +450,6 @@ const fs = StyleSheet.create({
   headLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)' },
   titles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
   // REG-826: titolo piccolo a contenuto scorso, centrato sul foglio (la X è larga 40).
-  scrollTitle: { position: 'absolute', left: 70, right: 70, top: 26, height: 40, alignItems: 'center', justifyContent: 'center' },
-  scrollTitleTx: { fontSize: 17, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
   // v2 = foglio di Airbnb («Modifica profilo», set 3): testata alta 60 con la
   // linea `#EBEBEB` sempre sotto, tondo X da 40 a 16 dal bordo, titolo 16/600
@@ -476,6 +459,7 @@ const fs = StyleSheet.create({
   titleV2: { ...V2_TYPE.subhead, textAlign: 'center' },
   subtitleV2: { ...V2_TYPE.meta, textAlign: 'center', marginTop: 1 },
   lineV2: { opacity: 1, backgroundColor: V2.line, height: 1 },
+  lineV2Color: { backgroundColor: V2.line, height: 1 },
   footV2: { paddingTop: 16 },
   padV2: { paddingHorizontal: V2_GUTTER },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },

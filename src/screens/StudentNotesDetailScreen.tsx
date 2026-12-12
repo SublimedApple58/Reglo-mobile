@@ -139,7 +139,6 @@ export const StudentNotesDetailScreen = () => {
   const { studentId, name, openLesson } = useLocalSearchParams<{ studentId: string; name: string; openLesson?: string }>();
   // REG-638: percorsi Road delle guide dello storico (chip «Percorso»).
   const { enabled: roadEnabled } = useRoadEnabled();
-  const [heroNameEnd, setHeroNameEnd] = useState(0);
   const [roadByLesson, setRoadByLesson] = useState<Map<string, RoadStudentItem>>(new Map());
   // REG-663: la stessa risposta serve alla riga «Road» e al foglio «Road di …»
   // (cache condivisa: al tocco il foglio è già pieno). Riletta a ogni apertura.
@@ -851,8 +850,6 @@ export const StudentNotesDetailScreen = () => {
     <FormSheet
       testID="student-detail-sheet"
       headerStyle={s.sheetHead}
-      scrollTitle={fullName}
-      scrollTitleAfter={heroNameEnd}
       cta={
         phone && !loading ? (
           <View style={s.ctaRow}>
@@ -879,11 +876,6 @@ export const StudentNotesDetailScreen = () => {
         <CascadeItem
           index={0}
           style={s.heroWrap}
-          onLayout={(e) => {
-            // REG-826: sotto la card il nome passa nella testata (titolo piccolo).
-            const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height * 0.6);
-            setHeroNameEnd((v) => (v === end ? v : end));
-          }}
         >
           <ProfileHeroCard
             face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
@@ -923,7 +915,7 @@ export const StudentNotesDetailScreen = () => {
             </SkeletonPulse>
           ) : null}
           {!loading && (email || phone || obtained.length > 0 || defaultLocationName || studentAvailability) ? (
-            <ListSection flush first>
+            <ListSection flush first detail>
               {phone ? <ListRow key="tel" icon="call-outline" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}
               {email ? <ListRow key="mail" icon="mail-outline" label="Email" value={email} onPress={() => Linking.openURL(`mailto:${email}`)} noChevron /> : null}
               {obtained.length > 0 ? (
@@ -963,7 +955,7 @@ export const StudentNotesDetailScreen = () => {
               ) : null}
             </ListSection>
           ) : !loading && showSettings ? (
-            <ListSection flush first>
+            <ListSection flush first detail>
               <ListRow icon="options-outline" label="Impostazioni" subtitle="Gruppo, esame e luogo" onPress={openStudentSettings} testID="student-settings-row" />
             </ListSection>
           ) : null}
@@ -1129,14 +1121,15 @@ const s = StyleSheet.create({
   gapTop: { marginTop: V2_GAP },
   pathWrap: { marginTop: ab(24) },
   seeAll: { marginTop: ab(8) },
-  infoWrap: { marginTop: ab(8) },
+  // Dalla card al primo titolo 44 (set 4): 23,5 + 16 della riga + 4,5 al bordo delle maiuscole.
+  infoWrap: { marginTop: ab(23.5) },
   skelList: { paddingVertical: ab(20), gap: ab(40) },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: ab(13) },
   skelHist: { paddingVertical: ab(16) },
   emptyText: { ...V2_TYPE.callout, paddingTop: ab(8) },
-  pagHead: { flexDirection: 'row', alignItems: 'center', gap: ab(13), minHeight: ab(72), paddingVertical: ab(16) },
-  pagTitle: { ...V2_TYPE.body },
-  pagSub: { ...V2_TYPE.meta, marginTop: 2 },
+  pagHead: { flexDirection: 'row', alignItems: 'flex-start', gap: ab(16), paddingVertical: ab(16) },
+  pagTitle: { ...V2_TYPE.rowTitle },
+  pagSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   pagBig: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
   pagBody: { paddingBottom: ab(8), paddingLeft: ab(37) },
   levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: ab(8) },

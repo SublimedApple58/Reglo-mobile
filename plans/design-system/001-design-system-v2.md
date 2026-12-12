@@ -398,6 +398,16 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     righe-card, righe con icona, liste di guide piatte con «Mostra tutte»
     grigio); `LessonHistoryRow` v2 (vale anche per «Tutte le guide");
     `ListSection flush` per i fogli; `Button leading`.
+  - **Set 4: righe di dettaglio, testata, lime** (12/12): niente titolo che
+    compare scorrendo (tolto `scrollTitle` dal FormSheet); linea sotto la
+    testata solo a contenuto scorso (tutti i fogli); righe di dettaglio di
+    Airbnb (`ListSection detail`: niente fili, 16/600 + 16 grigio, passo 76,
+    44 dalla card) nel dettaglio allievo e in `LessonHistoryRow`; «Tutte le
+    guide» con testata vuota, titolo nel contenuto, cascata; X già 1:1 (40,
+    margini 16/12). Lime al posto del rosa di Airbnb, contenuto sopra il lime
+    bianco (`V2.onLime`, DA CONFERMARE: catture A/B). «Vedi tutte» ancora da
+    portare al foglio sopra: `LessonsOverview`, `StudentGuideScreen`,
+    `drive/index` (schermate allievo, con la loro migrazione).
 - **Agenda: CONGELATA fino alla fine** (Tiziano 12/12: «va meglio ma non
   soddisfa»). Si riprogetta per ultima, con anche una **VISTA GIORNALIERA**
   usabile quanto la settimanale. Esisteva: `src/components/agenda/AgendaDayView.tsx`

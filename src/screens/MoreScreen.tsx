@@ -241,8 +241,8 @@ function useMonthStats(instructorId: string | null | undefined) {
 /**
  * Il volto della card col tondino che cambia la foto, nello stesso punto e
  * nella stessa proporzione del distintivo di Airbnb (95/308 del volto, in
- * basso a destra, a filo del volto): lime pieno con la fotocamera `#222` (il
- * nostro colore al posto del rosa), ombra `thumb`. La pillola bianca
+ * basso a destra, a filo del volto): lime pieno con la fotocamera `V2.onLime`
+ * (bianca, regola «lime al posto del rosa», da confermare), ombra `thumb`. La pillola bianca
  * «Modifica» resta per i volti grandi dei fogli (§2.7).
  * Tocco su volto o tondino = cambia la foto.
  */
@@ -253,7 +253,7 @@ function EditableFace() {
     <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
       <SessionFace user={user} size={HERO_FACE} />
       <View style={[s.badge, V2_SHADOW.thumb]}>
-        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.ink} />}
+        {uploading ? <ActivityIndicator size="small" color={V2.onLime} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onLime} />}
       </View>
     </PressableScale>
   );

@@ -53,9 +53,9 @@ export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, no
  * REG-826: le guide con un percorso Road hanno la miniatura a destra, prima
  * della freccia (`RouteThumbStatic`: il tracciato in SVG, mai una mappa per riga).
  *
- * Design system v2 (12/12/2026): riga di lista di Airbnb, senza card, testo
- * regolare (data 16, righe grigie 14 e 13, «da fare» nero ma regolare), filo
- * `#EBEBEB` fra le righe, chevron grigio. Il contenitore dà il margine.
+ * Design system v2 (12/12/2026): riga di dettaglio di Airbnb (set 4): senza
+ * card e senza fili, separate dallo spazio; data 16/600, istruttore 16 grigio,
+ * contenuto 13 grigio, «da fare» nero ma regolare, chevron grigio. Il contenitore dà il margine.
  *
  * In `memo` (§4.4). La stessa riga serve la scheda (ultime 5, dentro una card)
  * e il foglio «Tutte le guide» (righe piatte, FlatList).
@@ -140,7 +140,6 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
       testID="lesson-history-row"
       style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
-      {divider ? <View style={s.divider} /> : null}
       <View style={s.main}>
         <Text style={[s.date, noShow && s.dateNoShow]} numberOfLines={1}>{when}</Text>
         <Text style={[s.meta, noShow && s.metaNoShow]} numberOfLines={1}>{meta}</Text>
@@ -165,12 +164,11 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
 });
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), paddingVertical: ab(16) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
   pressed: { opacity: 0.55 },
-  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },
   main: { flex: 1, minWidth: 0 },
-  date: { ...V2_TYPE.body },
-  meta: { ...V2_TYPE.meta, marginTop: 2 },
+  date: { ...V2_TYPE.rowTitle },
+  meta: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   inside: { ...V2_TYPE.footnote, marginTop: 2 },
   todo: { ...V2_TYPE.meta, color: V2.ink, marginTop: 4 },
   dateNoShow: { color: V2.ink2 },

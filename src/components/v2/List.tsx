@@ -5,6 +5,17 @@ import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { Toggle } from './Toggle';
 
 /**
+ * `ListSection detail` = righe del DETTAGLIO di Airbnb (set 4, dettaglio del
+ * soggiorno: «Come arrivare», «Come entrare»): niente fili, separate solo
+ * dallo spazio (passo 76: 16 sopra e sotto), titolo 16/600 e descrizione
+ * 16/400 grigia su due righe al massimo, icona 24 allineata in alto a 16 dal
+ * testo, niente chevron (tutta la riga si tocca). Un `value` diventa la
+ * descrizione. Per schede e dettagli (allievo, guida…); il Profilo e le
+ * impostazioni restano col filo.
+ */
+const DetailCtx = React.createContext(false);
+
+/**
  * Righe del Profilo e delle impostazioni di Airbnb (set 3, «Modifica
  * profilo»): niente card; a sinistra l'icona a linea monocromatica 24 `#222`
  * (facoltativa), poi la voce 16 REGOLARE `#222`, a destra il valore (nero se
@@ -14,7 +25,7 @@ import { Toggle } from './Toggle';
  * Niente grassetti dentro le righe: anche «da fare» resta regolare, in nero.
  */
 /** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
-export function ListSection({ title, children, first, flush }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean }) {
+export function ListSection({ title, children, first, flush, detail }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={[s.section, first && s.sectionFirst, flush && s.flush]}>
@@ -23,12 +34,14 @@ export function ListSection({ title, children, first, flush }: { title?: string;
           {title}
         </Text>
       ) : null}
-      {rows.map((row, i) => (
-        <View key={(React.isValidElement(row) && row.key) || i}>
-          {i > 0 ? <View style={s.line} /> : null}
-          {row}
-        </View>
-      ))}
+      <DetailCtx.Provider value={!!detail}>
+        {rows.map((row, i) => (
+          <View key={(React.isValidElement(row) && row.key) || i}>
+            {i > 0 && !detail ? <View style={s.line} /> : null}
+            {row}
+          </View>
+        ))}
+      </DetailCtx.Provider>
     </View>
   );
 }
@@ -64,6 +77,49 @@ export function ListRow({
   toggle?: { value: boolean | null; busy?: boolean; onChange: (v: boolean) => void };
   testID?: string;
 }) {
+  const detail = React.useContext(DetailCtx);
+  if (detail) {
+    const sub = subtitle ?? value;
+    const dbody = (
+      <>
+        {icon ? <Ionicons name={icon} size={24} color={danger ? V2.danger : V2.ink} style={s.icon} /> : null}
+        <View style={s.texts}>
+          <Text style={[s.dLabel, danger && s.danger]} numberOfLines={1}>
+            {label}
+          </Text>
+          {sub == null || sub === '' ? null : typeof sub === 'string' ? (
+            <Text style={[s.dSub, subtitleTodo && s.subTodo]} numberOfLines={2}>
+              {sub}
+            </Text>
+          ) : (
+            <View style={s.subNode}>{sub}</View>
+          )}
+        </View>
+        {toggle ? (
+          <Toggle value={toggle.value} disabled={toggle.busy} onChange={toggle.onChange} label={label} testID={testID ? `${testID}-toggle` : undefined} />
+        ) : null}
+      </>
+    );
+    if (!onPress || toggle) {
+      return (
+        <View style={s.dRow} testID={testID}>
+          {dbody}
+        </View>
+      );
+    }
+    return (
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        style={({ pressed }) => [s.dRow, pressed && s.pressed, disabled && s.disabled]}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        testID={testID}
+      >
+        {dbody}
+      </Pressable>
+    );
+  }
   const body = (
     <>
       {icon ? <Ionicons name={icon} size={24} color={danger ? V2.danger : V2.ink} style={s.icon} /> : null}
@@ -140,6 +196,9 @@ const s = StyleSheet.create({
   sub: { ...V2_TYPE.meta, marginTop: 2 },
   subTodo: { color: V2.ink },
   subNode: { marginTop: 6 },
+  dRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: ab(16), gap: ab(16) },
+  dLabel: { ...V2_TYPE.rowTitle },
+  dSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   value: { ...V2_TYPE.body, flex: 1, minWidth: 0, textAlign: 'right' },
   valueEmpty: { color: V2.ink2 },
 });
