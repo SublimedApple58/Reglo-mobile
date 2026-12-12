@@ -5,7 +5,7 @@ import { withTiming } from 'react-native-reanimated';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
-import { Bone, Card, Segmented, SkeletonPulse } from '../../../components/v2';
+import { Bone, Segmented, SkeletonPulse } from '../../../components/v2';
 import { LessonCard } from './LessonCard';
 import { DEMO_META, DemoLesson, fetchLessons, lessonsKey, prefetchExtra, useLocal, withLocal } from './data';
 import { listReveal, Rect, useZoomGeometry, zoomOrigin } from './zoom';
@@ -47,7 +47,11 @@ export function UiV2ListScreen() {
 
   const header = (
     <View style={s.header}>
-      <Text style={s.sub}>Venerdì 12 dicembre</Text>
+      <View>
+        <Text style={s.sub}>{day === 'oggi' ? 'Venerdì 12 dicembre' : 'Sabato 13 dicembre'}</Text>
+        {/* Il riepilogo è una riga discreta sotto la data, non una card. */}
+        {q.data && data.length ? <Text style={s.summary}>{daySummary(data)}</Text> : null}
+      </View>
       <Segmented
         options={[
           { value: 'oggi', label: 'Oggi' },
@@ -56,7 +60,6 @@ export function UiV2ListScreen() {
         value={day}
         onChange={setDay}
       />
-      {q.data ? <DaySummary lessons={data} day={day} /> : null}
     </View>
   );
 
@@ -86,7 +89,7 @@ export function UiV2ListScreen() {
           item === HEADER ? (
             <View>
               {header}
-              {q.data ? null : <ListSkeleton />}
+              {q.data ? (data.length ? null : <EmptyDay day={day} />) : <ListSkeleton />}
             </View>
           ) : (
             <LessonCard lesson={item} now={day === 'oggi' && index === 1} onPressIn={onPressIn} onOpen={onOpen} />
@@ -103,30 +106,34 @@ const VOLANTE = require('../../../../assets/icons3d-ai/volante.png');
 
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
-/**
- * La card protagonista della lista (una sola, bianca con l'ombra morbida
- * `card`): il riepilogo della giornata, con l'icona 3D del volante sopra il
- * numero. Le card delle guide sotto restano piatte.
- */
-function DaySummary({ lessons, day }: { lessons: DemoLesson[]; day: Day }) {
+/** «5 guide · 5 h · fino alle 17:30 · 2 da pagare» */
+function daySummary(lessons: DemoLesson[]) {
   const total = lessons.reduce((m, l) => m + minutes(l.end) - minutes(l.start), 0);
   const due = lessons.filter((l) => l.due).length;
-  const end = lessons.length ? lessons[lessons.length - 1].end : null;
+  const parts = [
+    `${lessons.length} ${lessons.length === 1 ? 'guida' : 'guide'}`,
+    `${Math.round(total / 60)} h`,
+    `fino alle ${lessons[lessons.length - 1].end}`,
+  ];
+  if (due) parts.push(`${due} da pagare`);
+  return parts.join(' · ');
+}
+
+/**
+ * Giorno senza guide: un momento a tutta pagina, senza card. L'unica icona 3D
+ * della schermata sta qui, dove dice qualcosa (il volante fermo), non dentro
+ * una card decorativa.
+ */
+function EmptyDay({ day }: { day: Day }) {
+  const { H } = useZoomGeometry();
   return (
-    <Card style={s.summary}>
-      <Image source={VOLANTE} style={s.summaryIcon} resizeMode="contain" accessibilityIgnoresInvertColors />
-      <Text style={s.summaryValue}>
-        {lessons.length ? `${lessons.length} ${lessons.length === 1 ? 'guida' : 'guide'}` : 'Giornata libera'}
+    <View style={[s.empty, { minHeight: H * 0.55 }]}>
+      <Image source={VOLANTE} style={s.emptyIcon} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <Text style={s.emptyTitle}>Giornata libera</Text>
+      <Text style={s.emptyText}>
+        {day === 'domani' ? 'Domani non hai guide. Quando un allievo prenota, la trovi qui.' : 'Oggi non hai guide.'}
       </Text>
-      <Text style={s.summaryMeta}>
-        {lessons.length
-          ? `${Math.round(total / 60)} h al volante · finisci alle ${end}`
-          : day === 'oggi'
-            ? 'Nessuna guida in agenda oggi'
-            : 'Nessuna guida in agenda domani'}
-      </Text>
-      {due ? <Text style={s.summaryDue}>{due === 1 ? '1 guida da pagare' : `${due} guide da pagare`}</Text> : null}
-    </Card>
+    </View>
   );
 }
 
@@ -135,19 +142,16 @@ function ListSkeleton() {
   const { cardW, imgH } = useZoomGeometry();
   return (
     <SkeletonPulse>
-      <View style={s.skSummary}>
-        <Bone w={56} h={56} r={V2_RADIUS} />
-        <Bone w={120} h={28} style={{ marginTop: 14 }} />
-        <Bone w={220} h={15} style={{ marginTop: 8 }} />
-      </View>
       {[0, 1].map((i) => (
         <View key={i} style={s.skCard}>
           <Bone w={cardW} h={imgH} r={V2_RADIUS} />
-          <View style={s.skRow}>
-            <Bone w={150} h={17} />
-            <Bone w={90} h={17} />
+          <View style={s.skText}>
+            <View style={s.skRow}>
+              <Bone w={150} h={17} />
+              <Bone w={90} h={17} />
+            </View>
+            <Bone w={200} h={14} style={{ marginTop: 8 }} />
           </View>
-          <Bone w={200} h={14} style={{ marginTop: 8 }} />
         </View>
       ))}
     </SkeletonPulse>
@@ -158,12 +162,12 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   header: { paddingHorizontal: V2_GUTTER, paddingTop: 4, paddingBottom: 32, gap: 14 },
   sub: { ...V2_TYPE.callout },
-  summary: { marginTop: 8 },
-  summaryIcon: { width: 56, height: 56, marginBottom: 12 },
-  summaryValue: { fontSize: 28, fontWeight: '600', color: V2.ink, letterSpacing: -0.5 },
-  summaryMeta: { ...V2_TYPE.callout, marginTop: 4 },
-  summaryDue: { ...V2_TYPE.callout, color: V2.ink, fontWeight: '500', marginTop: 2 },
-  skSummary: { marginHorizontal: V2_GUTTER, marginBottom: 32, padding: 20, borderRadius: V2_RADIUS, borderWidth: 1, borderColor: V2.fill },
-  skCard: { paddingHorizontal: V2_GUTTER, paddingBottom: 28 },
+  summary: { ...V2_TYPE.callout, marginTop: 2, fontVariant: ['tabular-nums'] },
+  empty: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, paddingBottom: 40 },
+  emptyIcon: { width: 132, height: 132, marginBottom: 20 },
+  emptyTitle: { ...V2_TYPE.title, textAlign: 'center' },
+  emptyText: { ...V2_TYPE.body, color: V2.ink2, textAlign: 'center', marginTop: 8 },
+  skCard: { paddingHorizontal: V2_GUTTER, paddingBottom: 24 },
+  skText: { paddingHorizontal: 16 },
   skRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
 });

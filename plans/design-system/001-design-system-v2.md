@@ -29,7 +29,7 @@ Superare il clay v2 (REG-639) con un design system **piatto**:
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16** | raggio UNICO: card, CTA, campi, foto, segmentato. I tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | card protagonista (una per schermata) e foto con bordo bianco — calibrata sui riferimenti Airbnb di Tiziano (12/12) |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | card vere: toccabili (guida = mappa + allievo) o l'unica protagonista con contenuto vero — calibrata sui riferimenti Airbnb di Tiziano (12/12) |
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta in primo piano (X sopra la foto, barra fissa) |
 | `V2_SHADOW.thumb` | leggera | cursore del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 | curva unica `V2_EASE` = bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
@@ -39,10 +39,11 @@ Regole lime: mai testo lime sul bianco (illeggibile), mai CTA lime, mai più di
 2–3 tocchi di lime per schermata. Il giallo `#FACC15` resta dove già c'è (stelle
 pagellino) e sparisce col tempo.
 
-Card in lista: **senza ombra e senza bordo** (foto/illustrazione con raggio 16 +
-testo sotto, come Airbnb). Card «protagonista»: **bianca con l'ombra morbida
-`card`** (correzione di Tiziano 12/12: «ombre leggere, non sgravate»), una sola
-per schermata. Una icona 3D calda per schermata, dove ha senso.
+Card in lista (toccabili, si allargano nel dettaglio): **bianche con l'ombra
+morbida `card`**, mappa/foto in alto e testo dentro (Tiziano 12/12: «ombre
+leggere, non sgravate», poi fase 2b). **Niente card decorative**: mai una card
+fatta solo per un'icona o un riassunto; il riepilogo è una riga sotto la data.
+Icona 3D solo dove dice qualcosa, soprattutto lo stato vuoto a tutta pagina.
 
 ## Componenti base (fase 2)
 
@@ -85,7 +86,7 @@ che si può usare senza build nativa):
   thread UI; chiusura interattiva col dito (Gesture Handler). **Gira oggi, solo
   JS, va in OTA, uguale su Android.**
 
-**Scelta**: adesso lo **zoom fatto da noi** (unico provabile, OTA, iOS = Android,
+**Scelta (definitiva, Tiziano 12/12: niente zoom nativo né SDK 55)**: lo **zoom fatto da noi** (unico provabile, OTA, iOS = Android,
 controllo totale su curva e chiusura interattiva). È incapsulato in
 `ZoomCard`/`ZoomDetail`, così quando si farà la build nativa con SDK 55 si
 confronta a pari schermata con `Link.AppleZoom` (più «di sistema»: ritorno col
@@ -125,8 +126,8 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
    skeleton, CTA piatte, lime, form sheet). ← questa sessione
 2. **Componenti base v2** in `src/components/v2/`, `FormSheet` con la X piatta,
    tab bar e testata nativa con i colori v2.
-3. **Zoom come pattern**: `ZoomCard`/`ZoomDetail` riusabili; decisione SDK 55 +
-   build nativa per il confronto con `Link.AppleZoom` (scelta di Tiziano).
+3. **Zoom come pattern**: `ZoomCard`/`ZoomDetail` riusabili (niente SDK 55 né
+   `Link.AppleZoom`: scartati da Tiziano il 12/12).
 4. **Zero spinner**: prefetch e skeleton schermata per schermata (48 file).
 5. **Migrazione schermate**: istruttore/titolare (agenda, allievi, scheda allievo,
    Road), poi allievo; anteprime prima, con X su ciò che si toglie.
@@ -149,11 +150,20 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
     `FormSheet` v2. Doc: §V2.1 ombre e icona, §V2.5 componenti; CLAUDE.md e
     AGENTS.md del mobile su v2 (#222, clay = legacy); `DESIGN_SYSTEM.md`
     ridotto a rimando (era una copia vecchia).
+  - **fase 2b** (12/12/2026, correzione di Tiziano sulle catture della fase 2:
+    «non voglio ricominciare a vedere ste card fluttuanti fine a se stesse con
+    solo un'icona dentro»): via la card «5 guide» col volante, il riepilogo è
+    una riga sotto la data («5 guide · 5 h · fino alle 17:30 · 2 da pagare»);
+    l'ombra `card` va sulle card delle guide (bianche, mappa in alto, testo
+    dentro; lo zoom parte dal riquadro bianco con l'ombra che si spegne);
+    «Domani» senza guide = stato vuoto a tutta pagina col volante («Giornata
+    libera»; spostando una guida a domani la card compare). Principio «niente
+    card decorative» in `docs/design-system.md` §V2.1, `Card`, `v2.ts`, CLAUDE.md.
 - **In corso**: —
-- **Prossimo passo**: ok di Tiziano sulle catture della fase 2
-  (`/tmp/hiro-anteprime/ui-v2/fase2/`), poi fase 3: `ZoomCard`/`ZoomDetail`
-  riusabili presi da `src/screens/dev/uiV2/zoom.ts` + `DetailScreen.tsx`; in
-  fase 3 si riparla di SDK 55 + build nativa per `Link.AppleZoom` (per ora NO).
+- **Prossimo passo**: ok di Tiziano sulle catture della fase 2b
+  (`/tmp/hiro-anteprime/ui-v2/fase2b/`: lista, stato vuoto, dettaglio), poi
+  fase 3: `ZoomCard`/`ZoomDetail` riusabili presi da
+  `src/screens/dev/uiV2/zoom.ts` + `DetailScreen.tsx`.
 - **Ancora aperto**: la tab bar non è catturata (simulatore senza login; il
   cambio è solo il colore della voce accesa #111 → #222).
 - **Simulatore e Metro**: accesi sulla demo (Metro riavviato con `--clear`
@@ -161,7 +171,12 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
   Tiziano ha finito.
 - **Decisioni**:
   - Zoom fatto da noi con Reanimated (gli altri due non sono nel binario; vedi
-    «Prova»). SDK 55 + build nativa: NO fino alla fase 3 (Tiziano 12/12).
+    «Prova»). **Zoom nativo iOS 18 / SDK 55 + build nativa: NO, deciso da
+    Tiziano il 12/12** — si tiene il nostro zoom, niente confronto in fase 3.
+  - Niente card decorative (solo icona o riassunto): card solo per contenuti
+    toccabili o per l'unica protagonista con contenuto vero (Tiziano 12/12).
+  - Stato vuoto: volante (`assets/icons3d-ai/volante.png`), non la tazzina
+    `MORALE_ART.espresso` (quasi tutta bianca, contro la regola dell'icona viva).
   - Ombre: `card` sulla card protagonista, `float` su ciò che galleggia, mai
     sulle card di lista né sulle righe; dai riferimenti Airbnb solo l'ombra
     (fondo bianco puro, niente pillole).

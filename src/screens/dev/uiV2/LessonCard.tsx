@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { V2, V2_GUTTER, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
+import { V2, V2_GUTTER, V2_RADIUS, V2_SHADOW, V2_TYPE } from '../../../theme/v2';
 import { PressableScale } from '../../../components/v2';
 import { RouteArt } from './RouteArt';
 import type { DemoLesson } from './data';
@@ -86,23 +86,29 @@ export const LessonCard = React.memo(function LessonCard({
         accessibilityRole="button"
         accessibilityLabel={`${lesson.student}, ${lesson.start}`}
       >
-        <Animated.View style={hide}>
-          <View style={s.img}>
+        {/* Card vera: bianca con l'ombra morbida `card` (la porta il contenitore
+            esterno, il ritaglio sta dentro: con overflow hidden l'ombra
+            sparirebbe). Mappa in alto, chi e quando sotto. */}
+        <Animated.View style={[s.card, hide]}>
+          <View style={s.clip}>
             <ZoomArt lesson={lesson} w={cardW} h={imgH} />
+            <CardText lesson={lesson} now={now} />
           </View>
-          <CardText lesson={lesson} now={now} />
         </Animated.View>
       </PressableScale>
     </View>
   );
 });
 
-const CARD_GAP = 28;
+const CARD_GAP = 24;
+/** Margine del testo dentro la card: lo usa anche il dettaglio durante lo zoom. */
+export const CARD_PAD = 16;
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: V2_GUTTER, paddingBottom: CARD_GAP },
-  img: { borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
-  text: { paddingTop: 12, gap: 2 },
+  card: { borderRadius: V2_RADIUS, backgroundColor: V2.bg, ...V2_SHADOW.card },
+  clip: { borderRadius: V2_RADIUS, overflow: 'hidden' },
+  text: { paddingHorizontal: CARD_PAD, paddingTop: 14, paddingBottom: CARD_PAD, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   name: { ...V2_TYPE.bodyStrong, flexShrink: 1 },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },

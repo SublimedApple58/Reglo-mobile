@@ -7,7 +7,7 @@ import type { BoxShadowValue } from 'react-native';
  * Piatto, stile Airbnb: bianco, nero morbido #222222 piatto per testi e CTA,
  * grigi caldi, LIME come accento in pochissimi punti (mai sulle CTA, mai testo
  * lime sul bianco). Niente volume clay: niente luci interne, niente riflessi,
- * ombre morbide e diffuse solo sulla card protagonista e su ciò che galleggia. Il 3D resta
+ * ombre morbide e diffuse solo sulle card vere (toccabili) e su ciò che galleggia. Il 3D resta
  * solo nelle icone e nelle illustrazioni. Vedi docs/design-system.md §V2.
  */
 
@@ -59,11 +59,12 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
  * sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
  * dal fondo bianco senza farsi notare. Solo esterne, mai animate, mai luci
  * interne. UNA per componente, e SOLO dove serve profondità:
- * - `card`: la card protagonista (una per schermata) e le foto con bordo bianco;
+ * - `card`: le card vere — toccabili (si allargano nel dettaglio) o l'unica
+ *   protagonista con contenuto vero. Mai card decorative (solo icona o riassunto);
  * - `float`: ciò che sta in primo piano sopra il contenuto (X sopra una foto,
  *   barra fissa, elemento trascinato);
  * - `thumb`: il cursore bianco del segmentato.
- * Le card ripetute in lista e le righe NON hanno ombra.
+ * Le righe NON hanno ombra.
  */
 export const V2_SHADOW = {
   card: { boxShadow: [sh(0, 1, 0.04), sh(6, 20, 0.09)] },

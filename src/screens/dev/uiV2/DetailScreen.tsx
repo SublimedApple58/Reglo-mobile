@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_TYPE } from '../../../theme/v2';
+import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_SHADOW, V2_TYPE } from '../../../theme/v2';
 import { Bone, Button, Card, IconButton, SkeletonPulse } from '../../../components/v2';
 import { RouteArt } from './RouteArt';
 import { CardText } from './LessonCard';
@@ -112,14 +112,18 @@ export function UiV2DetailScreen() {
       transform: [{ translateX: dx.value * 0.55 }, { translateY: dy.value * 0.55 }, { scale: shrink }],
     };
   });
-  // Fondo della card: bianco solo quando il dettaglio cresce (la card in lista non ha fondo).
-  const frameBg = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0, 0.35], [0, 1], clamp) }));
+  // La card in lista è già bianca (mappa in alto, testo dentro): il riquadro
+  // parte bianco e i suoi angoli li ritaglia `frame`. L'ombra della card
+  // resta sotto il riquadro all'inizio e si spegne mentre si allarga.
+  const frameShadow = useAnimatedStyle(() => ({
+    opacity: fade.value * interpolate(p.value, [0, 0.5], [1, 0], clamp),
+    left: interpolate(p.value, [0, 1], [ox.value, 0]),
+    top: interpolate(p.value, [0, 1], [oy.value, 0]),
+    width: interpolate(p.value, [0, 1], [ow.value, W]),
+    height: interpolate(p.value, [0, 1], [oh.value, H]),
+  }));
   const hero = useAnimatedStyle(() => ({
     height: interpolate(p.value, [0, 1], [imgH, heroH]),
-    borderBottomLeftRadius: interpolate(p.value, [0, 1], [V2_RADIUS, 0]),
-    borderBottomRightRadius: interpolate(p.value, [0, 1], [V2_RADIUS, 0]),
-    borderTopLeftRadius: interpolate(p.value, [0, 1], [V2_RADIUS, 0]),
-    borderTopRightRadius: interpolate(p.value, [0, 1], [V2_RADIUS, 0]),
   }));
   const art = useAnimatedStyle(() => {
     const w = interpolate(p.value, [0, 1], [ow.value, W]);
@@ -186,9 +190,9 @@ export function UiV2DetailScreen() {
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.backdrop, backdrop]} />
+      <Animated.View pointerEvents="none" style={[s.frameShadow, frameShadow]} />
       <GestureDetector gesture={pan}>
         <Animated.View style={[s.frame, frame]}>
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.frameBg, frameBg]} />
           <GestureDetector gesture={native}>
             <Animated.ScrollView
               ref={scrollRef}
@@ -331,8 +335,8 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 
 const s = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.18)' },
-  frame: { position: 'absolute', overflow: 'hidden' },
-  frameBg: { backgroundColor: V2.bg },
+  frame: { position: 'absolute', overflow: 'hidden', backgroundColor: V2.bg },
+  frameShadow: { position: 'absolute', borderRadius: V2_RADIUS, backgroundColor: V2.bg, ...V2_SHADOW.card },
   hero: { overflow: 'hidden', backgroundColor: V2.fill },
   cardText: { position: 'absolute', top: 0, left: 0 },
   close: { position: 'absolute', right: 16 },

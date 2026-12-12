@@ -28,7 +28,7 @@
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | la **card protagonista** (una per schermata, bianca, senza bordo) e le foto con bordo bianco |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | le **card vere**: quelle toccabili che si allargano nel dettaglio (es. guida = mappa + allievo) e l'unica protagonista con contenuto vero; bianche, senza bordo |
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
 | `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
@@ -37,15 +37,25 @@
 **Ombre** (riferimenti Airbnb di Tiziano, 12/12/2026: «ombre leggere, non
 sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
 dal fondo bianco senza farsi notare. Solo esterne, mai animate, **una per
-componente**, e solo sulla card protagonista e su ciò che galleggia. Card
-ripetute in lista e righe: niente ombra, niente bordo. Dagli esempi Airbnb si
-prende SOLO l'ombra: il fondo resta bianco puro (niente crema), niente pillole.
+componente**, e solo sulle card vere (toccabili, o l'unica protagonista con
+contenuto vero) e su ciò che galleggia. Righe: niente ombra, niente bordo. Dagli
+esempi Airbnb si prende SOLO l'ombra: il fondo resta bianco puro (niente crema),
+niente pillole.
 
-**Icona 3D**: ogni schermata v2 ha al massimo UNA icona 3D (§0.9) che le dà
-vita, dove ha senso (card protagonista, stato vuoto, intestazione), mai nelle
-card ripetute né come decorazione ai lati. Viva e colorata: corpo in colore
-caldo e saturo (es. `assets/icons3d-ai/volante.png` nel riepilogo della demo),
-mai quasi tutto bianca, mai blu. Prima di generarne una nuova si cerca fra
+**Niente card decorative** (Tiziano 12/12/2026: «non voglio ricominciare a
+vedere ste card fluttuanti fine a se stesse con solo un'icona dentro e poco
+senso»). Una card esiste solo se è un **contenuto toccabile** (si apre, si
+allarga nel dettaglio) oppure è **l'unica protagonista con contenuto vero**
+(dati che servono, un'azione). Mai una card fatta solo per contenere un'icona o
+un riassunto: un riepilogo («5 guide · 5 h · fino alle 17:30») è una **riga
+discreta** sotto il titolo o la data, senza card.
+
+**Icona 3D**: ogni schermata v2 ha al massimo UNA icona 3D (§0.9), solo dove
+dice qualcosa: soprattutto lo **stato vuoto come momento a tutta pagina**
+(icona grande ~132 pt, titolo, una riga; niente card attorno), mai dentro una
+card decorativa, mai nelle card ripetute né come decorazione ai lati. Viva e
+colorata: corpo in colore caldo e saturo (es. `assets/icons3d-ai/volante.png`
+nella «Giornata libera» della demo), mai quasi tutto bianca, mai blu. Prima di generarne una nuova si cerca fra
 quelle esistenti (web app e `assets/icons3d-ai/`).
 
 Niente blu, sfondo bianco. **Niente clay**: niente luci interne, niente
@@ -67,8 +77,8 @@ rettangolo della card misurato al tocco; posizione, misura, raggio, ritaglio
 della copertina e scala dell'illustrazione girano sul thread UI. Card e
 copertina disegnano la **stessa** illustrazione alla stessa misura, così non
 c'è stacco. Lo zoom nativo di iOS 18 (`Link.AppleZoom`, expo-router 55) e le
-shared transitions di Reanimated 4.2+ richiedono una build nativa: confronto
-rimandato (piano, «Prova»). Riferimento: `src/screens/dev/uiV2/`.
+shared transitions di Reanimated 4.2+ richiedono SDK 55 e una build nativa:
+**scartati** (Tiziano 12/12/2026), si tiene questo zoom. Riferimento: `src/screens/dev/uiV2/`.
 
 ### V2.3 Dati senza spinner
 
@@ -87,7 +97,8 @@ rimandato (piano, «Prova»). Riferimento: `src/screens/dev/uiV2/`.
   Supera `ClayLargeTitleScroll` (§0.5) per le schermate migrate.
 - Liste lunghe: **FlashList 2** (`@shopify/flash-list` 2.0.2, solo JS), righe
   memo; funziona con la testata nativa (intestazione come prima cella).
-- Card di lista piatte: illustrazione/foto con raggio 16 + testo sotto.
+- Card di lista toccabili: bianche con l'ombra `card`, raggio 16, illustrazione/foto in alto e testo dentro (margine 16).
+- Stato vuoto: momento a tutta pagina (icona 3D grande, titolo, una riga), niente card.
 - Segmentato v2: binario `V2.fill`, cursore bianco con ombra `thumb`,
   trascinabile come iOS (sostituirà `ClaySegmented`).
 - Testata: preset `V2_NATIVE_HEADER` (`src/components/v2/nativeHeader.ts`).
@@ -102,7 +113,7 @@ rimandato (piano, «Prova»). Riferimento: `src/screens/dev/uiV2/`.
 | `IconButton` | cerchio 34, glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
 | `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
-| `Card` | `hero` (default: bianca + ombra `card`, UNA per schermata) · `fill` (tenue piatta) · `plain` (lista) | card clay |
+| `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
 | `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
 

@@ -5,11 +5,12 @@ import { PressableScale } from './PressableScale';
 
 /**
  * Card v2 — tre toni, scelti per ruolo e non per gusto:
- * - `hero` (default): la card PROTAGONISTA, una per schermata. Bianca con
- *   l'ombra morbida `card` (Airbnb): si stacca dal fondo senza bordo.
+ * - `hero` (default): bianca con l'ombra morbida `card` (Airbnb), senza bordo.
+ *   Solo per contenuti toccabili o per l'unica protagonista con contenuto vero:
+ *   mai una card fatta solo per un'icona o un riassunto (quello è una riga).
  * - `fill`: superficie tenue piatta, per raggruppare senza dare rilievo.
- * - `plain`: nessun fondo né ombra (card ripetute in lista: foto + testo).
- * Mai più di una `hero` per schermata, mai ombra sulle righe.
+ * - `plain`: nessun fondo né ombra.
+ * Mai ombra sulle righe.
  */
 export function Card({
   tone = 'hero',

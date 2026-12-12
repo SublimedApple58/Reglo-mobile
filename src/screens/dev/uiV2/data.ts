@@ -55,16 +55,6 @@ const LESSONS: DemoLesson[] = [
     place: 'Parco del Valentino', map: 1, due: null,
     route: [[0.14, 0.5], [0.36, 0.42], [0.4, 0.18], [0.66, 0.16], [0.7, 0.48], [0.9, 0.56]],
   },
-  {
-    id: 'g6', student: 'Davide Greco', day: 'domani', start: '08:30', end: '09:30', vehicle: 'Toyota Yaris · GH 551 PL',
-    place: 'Largo Orbassano', map: 2, due: null,
-    route: [[0.1, 0.7], [0.32, 0.62], [0.36, 0.3], [0.6, 0.28], [0.64, 0.58], [0.86, 0.5]],
-  },
-  {
-    id: 'g7', student: 'Elena Fontana', day: 'domani', start: '11:00', end: '12:00', vehicle: 'Fiat Panda · EX 214 KD',
-    place: 'Piazza Bernini', map: 0, due: 35,
-    route: [[0.14, 0.24], [0.36, 0.3], [0.32, 0.62], [0.56, 0.7], [0.62, 0.36], [0.86, 0.3]],
-  },
 ];
 
 const EXTRAS: Record<string, DemoLessonExtra> = {
@@ -86,10 +76,6 @@ const EXTRAS: Record<string, DemoLessonExtra> = {
   ] },
   g5: { hoursDone: 9, hoursTotal: 12, lastLesson: 'Guida notturna', notes: [
     { at: '16:48', text: 'Corsia preferenziale evitata bene' },
-  ] },
-  g6: { hoursDone: 1, hoursTotal: 12, lastLesson: 'Prima guida', notes: [] },
-  g7: { hoursDone: 6, hoursTotal: 12, lastLesson: 'Autostrada', notes: [
-    { at: '11:20', text: 'Immissione in tangenziale decisa e sicura' },
   ] },
 };
 
