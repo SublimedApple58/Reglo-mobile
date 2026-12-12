@@ -613,6 +613,14 @@ segmentato.
 
 **Niente blocchi che si espandono dentro una pagina o un foglio** (Tiziano 12/12/2026): al loro posto UNA riga come il Profilo (icona, titolo, valore a destra, chevron, una riga grigia) che apre un foglio sopra. Esempio: «Pagellino» del dettaglio allievo → foglio «Pagellino» (voto grande, distribuzione a barre nere sottili su grigio, voci senza icona perché le scrive l'autoscuola).
 
+**Regole ricavate dalle valutazioni di Airbnb (set 5, 12/12/2026, misurate sulla cattura a 3x):**
+- **Barre di livello**: alte 4, tonde, nere su grigio `#E3E3E3`, una ogni 12 (passo), numero 12/400 a sinistra. Mai colorate né gialle.
+- **Stelle**: solo nere e piccole (5 stelle = 50 pt di larghezza), in fila con la riga grigia («★★★★★ · 4 giorni fa»). Mai gialle, mai grandi da leggere.
+- **Blocchi lunghi** (recensioni, note, testi di più righe): separati da un filo 1 pt `#EBEBEB` dentro i margini da 24, con aria sopra e sotto. Le righe semplici (§2.1) restano senza fili.
+- **Testo lungo** (una nota, un commento): 16/400 **nero**, interlinea 24. Il grigio è solo per le righe di contorno (data, chi, quanti).
+- **Chi ha scritto**: volto 40, nome 16/600, sotto una riga grigia 14.
+- **Comandi di una sezione**: a destra del titolo della sezione, capsula bordata con freccia giù per ordinare/filtrare e bottone tondo bordato da 40 per cercare; un link secondario è grigio 14 sottolineato sotto il titolo.
+
 **Niente sottotitolo sotto il titolo di un foglio** (Tiziano 12/12/2026): né il nome dell'allievo («Impostazioni · Aurora Costa») né conteggi («22 guide»). Il foglio si apre sopra la scheda di cui parla: il contesto è già lì.
 
 **Un solo foglio per tutto** (Tiziano 28/10/2026): rotta con `FORM_SHEET` +

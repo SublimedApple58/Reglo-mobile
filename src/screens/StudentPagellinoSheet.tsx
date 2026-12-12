@@ -109,6 +109,8 @@ function ItemRow({
 }
 
 const BAR = ab(4);
+/** Il grigio del binario delle barre di Airbnb (set 5). */
+const BAR_TRACK = '#E3E3E3';
 
 const s = StyleSheet.create({
   // Testa come le valutazioni di Airbnb: numero grande al centro, titolo, riga grigia.
@@ -117,9 +119,10 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.headline, fontSize: ab(22), lineHeight: ab(26), marginTop: ab(4), textAlign: 'center' },
   dist: { marginTop: ab(32) },
   distTitle: { ...V2_TYPE.meta, color: V2.ink, marginBottom: ab(8) },
-  distRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), height: ab(16) },
+  // Passo 12 come le barre di «Valutazione complessiva» (set 5).
+  distRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), height: ab(12) },
   distNum: { ...V2_TYPE.footnote, fontSize: ab(12), width: ab(10), color: V2.ink },
-  track: { flex: 1, height: BAR, borderRadius: BAR / 2, backgroundColor: V2.lineStrong, overflow: 'hidden' },
+  track: { flex: 1, height: BAR, borderRadius: BAR / 2, backgroundColor: BAR_TRACK, overflow: 'hidden' },
   fill: { height: BAR, borderRadius: BAR / 2, backgroundColor: V2.ink },
   items: { marginTop: ab(32) },
   // Righe di dettaglio (§2.1) senza icona: titolo 16/600, grigio sotto, niente fili.
