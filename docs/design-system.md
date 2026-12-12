@@ -28,7 +28,7 @@
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
 | `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | superfici che stanno sopra il fondo e si toccano: card che si apre, righe-card, pannelli, l'unica protagonista con contenuto vero (§V2.6) |
+| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | superfici bianche che stanno sopra il fondo e si toccano: righe-card, pannelli, l'unica protagonista con contenuto vero (§V2.6). **Mai sulle card che si aprono con lo zoom** (quelle sono piatte) |
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
 | `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
@@ -45,7 +45,7 @@ illustrazioni.
 
 | Cosa | Movimento |
 |---|---|
-| Aprire un dettaglio | **zoom dalla card** (`ZoomCard` → `ZoomDetail`): la card si allarga e diventa il dettaglio. **iOS: zoom NATIVO di iOS 18** (`Link.AppleZoom`), si torna coi gesti di sistema (trascina giù, bordo, pizzico) o con la X. **Android: zoom Reanimated**, si chiude con la X, trascinando giù (dall'inizio dello scroll) o verso destra, e rientra nella card (dov'è ADESSO; se non è più in lista, dissolvenza) |
+| Aprire un dettaglio | **da una card piatta** (foto/mappa con angoli tondi, testo sotto, niente contenitore né ombra): **zoom** (`ZoomCard` → `ZoomDetail`), la foto si allarga e diventa la copertina del dettaglio. **Da una card bianca con ombra** (o da una riga): **push nativo da destra**, mai zoom (§V2.6 punto 6). **iOS: zoom NATIVO di iOS 18** (`Link.AppleZoom`), si torna coi gesti di sistema (trascina giù, bordo, pizzico) o con la X. **Android: zoom Reanimated**, si chiude con la X, trascinando giù (dall'inizio dello scroll) o verso destra, e rientra nella card (dov'è ADESSO; se non è più in lista, dissolvenza) |
 | Azione rapida | **form sheet nativo** (`FORM_SHEET`): alto quanto il contenuto, niente grabber, X piatta in alto a destra |
 | Cambio tab | **nessuna animazione** |
 | Dati che arrivano | dissolvenza 200 ms skeleton → contenuto |
@@ -100,9 +100,9 @@ Riferimento: `src/screens/dev/uiV2/`.
 | `IconButton` | cerchio 34, glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
 | `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
-| `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
+| `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative; se apre un dettaglio, push nativo, **mai zoom**) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
 | `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa con angoli tondi e bordino bianco, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
-| `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | zoom dalla card (§V2.2): iOS nativo, Android Reanimated | — |
+| `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | card PIATTA che si apre con lo zoom (§V2.2, §V2.6 punto 6): foto/mappa raggio 16 + testo sotto (`footer`), niente contenitore né ombra; lo zoom parte e torna sulla foto. iOS nativo, Android Reanimated | — |
 | `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
 
@@ -118,7 +118,6 @@ perfetto, non sembra mai forzato: ispiriamoci in tutto e per tutto»; copie in
 **1. Ombra** (`V2_SHADOW.card`, corta e morbidissima, quasi un alone; `float`
 per ciò che galleggia) solo sulle superfici bianche che stanno *sopra* il fondo
 e sono un'unità toccabile o un pannello:
-- la card che si apre (guida = mappa + allievo; in Airbnb la card del viaggio);
 - le **righe-card** (`RowCard`, in Airbnb «Check-in», «Ordina la spesa»);
 - i pannelli e la barra di ricerca, il bottone + flottante, i fogli;
 - l'unica protagonista con contenuto vero (es. «Da pagare · 35 € · Segna come
@@ -126,7 +125,7 @@ e sono un'unità toccabile o un pannello:
 
 **2. Piatto**, senza ombra né bordo:
 - le **foto nelle liste e nelle griglie** (solo angoli tondi, testo sotto, niente
-  card attorno);
+  card attorno), comprese le **card che si aprono con lo zoom** (punto 6);
 - i titoli di sezione, le righe di elenco semplici («Ricerche recenti»: icona
   mono nel quadrato grigio + due righe), la tab bar;
 - i bottoni: CTA `#222` piena; secondari grigi pieni (`V2.fill`, tipo «Invita
@@ -164,6 +163,20 @@ mai riquadri attorno all'icona aggiunti a mano in una schermata.
 allarga) oppure è l'unica protagonista con contenuto vero. Mai una card fatta
 solo per contenere un'icona o un riassunto: un riepilogo («5 guide · 5 h · fino
 alle 17:30») è una **riga discreta** sotto il titolo o la data.
+
+**6. Zoom solo sulle card piatte** (Tiziano 12/12/2026, da Airbnb; vale per
+tutto il design system, non solo per le Guide):
+- **card piatta** = foto o mappa con angoli tondi (raggio 16) e il testo sotto,
+  sul fondo; nessun contenitore bianco, nessuna ombra. Si apre con lo **zoom**
+  (`ZoomCard`): la sorgente è SOLO la foto, che ha già raggio e ritaglio, così
+  all'andata e al ritorno gli angoli restano tondi in ogni fotogramma; il testo
+  resta in lista.
+- **card bianca con ombra** (`Card` hero, `RowCard`, pannelli): se è toccabile
+  apre il dettaglio con un **push nativo da destra**, **mai con lo zoom**. Il
+  motivo: al ritorno dello zoom la card resta per un attimo senza ombra e con gli
+  angoli squadrati, poi l'ombra ricompare di scatto.
+- Mai uno zoom che parte da un contenitore (bianco, con ombra, con padding): solo
+  da un'immagine.
 
 **Da NON copiare da Airbnb**: le pillole («Amato dagli ospiti», i filtri a
 capsula con l'icona: da noi restano vietate), il **rosa** sulle CTA (le nostre

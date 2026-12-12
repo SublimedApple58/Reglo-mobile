@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { withTiming } from 'react-native-reanimated';
@@ -29,10 +29,12 @@ export function UiV2ListScreen() {
 
   const rows = useMemo<Array<DemoLesson | typeof HEADER>>(() => [HEADER, ...data], [data]);
 
-  const onPressIn = useCallback((id: string) => {
-    // Prefetch al tocco: pressione + zoom coprono quasi sempre la risposta.
-    prefetchExtra(client, id).catch(() => undefined);
-  }, [client]);
+  // Niente fetch al tocco (§15, fase 4): i dettagli delle guide del giorno si
+  // preparano appena la lista c'è, così lo zoom trova già tutto in cache.
+  useEffect(() => {
+    if (!q.data) return;
+    for (const l of q.data) prefetchExtra(client, l.id).catch(() => undefined);
+  }, [q.data, client]);
 
 
   const header = (
@@ -82,7 +84,7 @@ export function UiV2ListScreen() {
               {q.data ? (data.length ? null : <EmptyDay day={day} />) : <ListSkeleton />}
             </View>
           ) : (
-            <LessonCard lesson={item} now={day === 'oggi' && index === 1} onPressIn={onPressIn} />
+            <LessonCard lesson={item} now={day === 'oggi' && index === 1} />
           )
         }
         style={s.root}
@@ -127,7 +129,7 @@ function EmptyDay({ day }: { day: Day }) {
   );
 }
 
-/** Skeleton con la forma vera della card: riquadro, nome e ora, riga grigia. */
+/** Skeleton con la forma vera della card piatta: foto, nome e ora, riga grigia. */
 function ListSkeleton() {
   const { cardW, imgH } = useZoomGeometry();
   return (
@@ -158,6 +160,6 @@ const s = StyleSheet.create({
   emptyTitle: { ...V2_TYPE.title, textAlign: 'center' },
   emptyText: { ...V2_TYPE.body, color: V2.ink2, textAlign: 'center', marginTop: 8 },
   skCard: { paddingHorizontal: V2_GUTTER, paddingBottom: 24 },
-  skText: { paddingHorizontal: 16 },
-  skRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  skText: {},
+  skRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
 });

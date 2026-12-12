@@ -229,9 +229,22 @@ Cosa comporta:
      dell'URL); `expo-image` 55.0.11 dipendenza diretta (è già nel binario).
   Poi: scheda allievo, guide allievo, il resto dei 48 file (giri successivi).
   Fatti (non ancora visti a schermo): punti 1, 2, 3.
-- **Prossimo passo**: correzione di Tiziano sullo zoom (card della lista Guide
-  piatte, regola «zoom solo su card piatte» in §V2.6), poi punto 4
-  (expo-image), poi catture.
+  - **Correzione di Tiziano sullo zoom** (12/12, fatta): al ritorno la card
+    restava un attimo senza ombra e con gli angoli in basso squadrati. Regola
+    nuova in §V2.6 punto 6 (vale per tutto il DS): **zoom solo sulle card
+    piatte** (foto/mappa raggio 16 + testo sotto, niente contenitore né ombra);
+    le card bianche con ombra toccabili aprono con un **push nativo da destra**.
+    `ZoomCard` iOS: sorgente di `Link.AppleZoom` = solo la foto (figlia diretta,
+    raggio e ritaglio suoi; stile appiattito, `Slot` non vuole array). Android:
+    zoom dal rettangolo della foto, via ombra e testo dentro il dettaglio
+    (`cardFooter` tolto). Demo: card Guide piatte, prefetch dei dettagli al
+    caricamento della lista (non più al tocco). Video del ritorno su iOS:
+    angoli tondi in ogni fotogramma; per ~2 fotogrammi sotto la mappa si vede
+    una fascia grigia che si accorcia (il resto del dettaglio dentro lo zoom
+    nativo, anche lei con angoli tondi). Android NON provato.
+    Catture in `/tmp/hiro-anteprime/ui-v2/fase4/` (1–4).
+- **Prossimo passo**: ok di Tiziano sulla correzione; poi punto 4 del giro
+  (expo-image), poi catture Allievi (skeleton e caricata).
 - **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
   del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
   Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio

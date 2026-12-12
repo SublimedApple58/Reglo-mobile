@@ -14,7 +14,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS, V2_SHADOW } from '../../../theme/v2';
+import { V2, V2_GUTTER, V2_MOTION, V2_RADIUS } from '../../../theme/v2';
 import { IconButton } from '../IconButton';
 import type { ZoomDetailProps } from './types';
 import { hiddenId, useZoomGeometry, zoomCards, zoomOrigin } from './zoomState';
@@ -28,19 +28,20 @@ const DISMISS_VELOCITY = 700;
  * Dettaglio che nasce dalla card — ANDROID (e ripiego): zoom fatto da noi con
  * Reanimated (su iOS vale `ZoomDetail.ios.tsx`, zoom nativo).
  *
- * `p` va da 0 (rettangolo della card) a 1 (tutto schermo) sul thread UI:
- * posizione, misura e raggio del contenitore, altezza della copertina e scala
- * dell'illustrazione. Il testo della card sfuma via nella prima metà, il
- * contenuto del dettaglio arriva nella seconda. Si chiude con la X o
+ * `p` va da 0 (rettangolo della FOTO della card piatta) a 1 (tutto schermo)
+ * sul thread UI: posizione, misura e raggio del contenitore (16 sulla foto,
+ * quindi angoli sempre tondi all'andata e al ritorno), altezza della copertina
+ * e scala dell'illustrazione. Niente ombra: la card è piatta. Il contenuto del
+ * dettaglio arriva nella seconda metà. Si chiude con la X o
  * trascinando giù (dall'inizio dello scroll) o verso destra: il dettaglio
  * segue il dito rimpicciolendo, e lasciato oltre la soglia rientra nella card
  * (dov'è ADESSO; se non è più in lista, dissolvenza).
  */
-export function ZoomDetail({ id, hero, cardFooter, children }: ZoomDetailProps) {
+export function ZoomDetail({ id, hero, children }: ZoomDetailProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { W, H, cardW, imgH, heroH } = useZoomGeometry();
-  const start = useMemo(() => zoomOrigin.get() ?? { x: V2_GUTTER, y: H * 0.3, w: cardW, h: imgH + 80 }, [H, cardW, imgH]);
+  const start = useMemo(() => zoomOrigin.get() ?? { x: V2_GUTTER, y: H * 0.3, w: cardW, h: imgH }, [H, cardW, imgH]);
   // Rettangolo della card: quello del tocco, rimisurato alla chiusura.
   const ox = useSharedValue(start.x);
   const oy = useSharedValue(start.y);
@@ -106,23 +107,12 @@ export function ZoomDetail({ id, hero, cardFooter, children }: ZoomDetailProps) 
       transform: [{ translateX: dx.value * 0.55 }, { translateY: dy.value * 0.55 }, { scale: shrink }],
     };
   });
-  // La card in lista è bianca: il riquadro parte bianco e i suoi angoli li
-  // ritaglia `frame`. L'ombra della card resta sotto all'inizio e si spegne
-  // mentre si allarga.
-  const frameShadow = useAnimatedStyle(() => ({
-    opacity: fade.value * interpolate(p.value, [0, 0.5], [1, 0], clamp),
-    left: interpolate(p.value, [0, 1], [ox.value, 0]),
-    top: interpolate(p.value, [0, 1], [oy.value, 0]),
-    width: interpolate(p.value, [0, 1], [ow.value, W]),
-    height: interpolate(p.value, [0, 1], [oh.value, H]),
-  }));
   const heroBox = useAnimatedStyle(() => ({ height: interpolate(p.value, [0, 1], [imgH, heroH]) }));
   const art = useAnimatedStyle(() => {
     const w = interpolate(p.value, [0, 1], [ow.value, W]);
     const h = interpolate(p.value, [0, 1], [imgH, heroH]);
     return { left: (w - W) / 2, top: (h - heroH) / 2, transform: [{ scale: w / W }] };
   });
-  const cardText = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0, 0.35], [1, 0], clamp) }));
   const body = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.45, 1], [0, 1], clamp) }));
   const chrome = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.6, 1], [0, 1], clamp) }));
   // Scorrendo, quando la copertina passa sotto la barra di stato compare una
@@ -175,7 +165,6 @@ export function ZoomDetail({ id, hero, cardFooter, children }: ZoomDetailProps) 
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.backdrop, backdrop]} />
-      <Animated.View pointerEvents="none" style={[s.frameShadow, frameShadow]} />
       <GestureDetector gesture={pan}>
         <Animated.View style={[s.frame, frame]}>
           <GestureDetector gesture={native}>
@@ -190,12 +179,7 @@ export function ZoomDetail({ id, hero, cardFooter, children }: ZoomDetailProps) 
               <Animated.View style={[s.hero, heroBox]}>
                 <Animated.View style={[{ position: 'absolute', width: W, height: heroH }, art]}>{hero}</Animated.View>
               </Animated.View>
-              <View style={{ width: W }}>
-                <Animated.View pointerEvents="none" style={[s.cardText, { width: cardW }, cardText]}>
-                  {cardFooter}
-                </Animated.View>
-                <Animated.View style={body}>{children}</Animated.View>
-              </View>
+              <Animated.View style={[{ width: W }, body]}>{children}</Animated.View>
             </Animated.ScrollView>
           </GestureDetector>
           <Animated.View pointerEvents="none" style={[s.statusBar, { height: insets.top }, statusBar]} />
@@ -211,9 +195,7 @@ export function ZoomDetail({ id, hero, cardFooter, children }: ZoomDetailProps) 
 const s = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.18)' },
   frame: { position: 'absolute', overflow: 'hidden', backgroundColor: V2.bg },
-  frameShadow: { position: 'absolute', borderRadius: V2_RADIUS, backgroundColor: V2.bg, ...V2_SHADOW.card },
   hero: { overflow: 'hidden', backgroundColor: V2.fill },
-  cardText: { position: 'absolute', top: 0, left: 0 },
   close: { position: 'absolute', right: 16 },
   statusBar: {
     position: 'absolute',

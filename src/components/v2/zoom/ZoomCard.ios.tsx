@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Link } from 'expo-router';
 import { PressableScale } from '../PressableScale';
@@ -9,30 +9,32 @@ import { ZoomHero } from './ZoomHero';
 import { listReveal, useZoomGeometry } from './zoomState';
 
 /**
- * Card che si apre con lo zoom — iOS: transizione NATIVA di iOS 18
- * (`Link.AppleZoom` di expo-router 55). La card intera diventa la copertina
- * del dettaglio (`Link.AppleZoomTarget` in `ZoomDetail.ios.tsx`); si torna coi
- * gesti di sistema: trascinando giù, dal bordo, col pizzico, o con la X.
+ * Card piatta che si apre con lo zoom — iOS: transizione NATIVA di iOS 18
+ * (`Link.AppleZoom` di expo-router 55). La SORGENTE dello zoom è solo la foto
+ * (figlia diretta di `Link.AppleZoom`, raggio 16 e ritaglio suoi): UIKit la
+ * allarga nella copertina del dettaglio (`Link.AppleZoomTarget`) e al ritorno
+ * la richiude su una vista che ha già gli angoli tondi. Il testo sta sotto,
+ * fuori dallo zoom, e non si muove. Si torna coi gesti di sistema (trascinando
+ * giù, dal bordo, col pizzico) o con la X.
  */
-export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, onPressIn, accessibilityLabel, style, testID }: ZoomCardProps) {
+export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, accessibilityLabel, style, testID }: ZoomCardProps) {
   const { cardW, imgH } = useZoomGeometry();
   const reveal = useAnimatedStyle(() => ({ opacity: listReveal.value }));
   return (
-    <View style={style}>
+    <Animated.View style={[style, reveal]}>
       <Link href={href} asChild>
-        <Link.AppleZoom>
-          <PressableScale onPressIn={onPressIn} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
-            <Animated.View style={[s.card, reveal]}>
-              <View style={s.clip}>
-                <ZoomHero w={cardW} h={imgH}>
-                  {hero}
-                </ZoomHero>
-                {footer}
-              </View>
-            </Animated.View>
-          </PressableScale>
-        </Link.AppleZoom>
+        <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
+          <Link.AppleZoom>
+            {/* Il figlio di uno `Slot` di expo-router vuole uno stile solo, non un array. */}
+            <View collapsable={false} style={StyleSheet.flatten([s.photo, { width: cardW, height: imgH }])}>
+              <ZoomHero w={cardW} h={imgH}>
+                {hero}
+              </ZoomHero>
+            </View>
+          </Link.AppleZoom>
+          {footer}
+        </PressableScale>
       </Link>
-    </View>
+    </Animated.View>
   );
 });

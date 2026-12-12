@@ -1,12 +1,13 @@
 import { StyleSheet } from 'react-native';
-import { V2, V2_RADIUS, V2_SHADOW } from '../../../theme/v2';
+import { V2, V2_RADIUS } from '../../../theme/v2';
 
 /**
- * La card che si allarga: bianca con l'ombra morbida `card` (la porta il
- * contenitore esterno, il ritaglio sta dentro: con overflow hidden l'ombra
- * sparirebbe). Copertina in alto, testo dentro.
+ * Card dello zoom = card PIATTA (§V2.6, regola «zoom solo su card piatte»,
+ * Tiziano 12/12/2026): solo la foto/mappa con gli angoli tondi, il testo sotto
+ * sul fondo, nessun contenitore bianco e nessuna ombra. Lo zoom parte e torna
+ * su questa vista, che ha già raggio e ritaglio: nessun fotogramma squadrato,
+ * nessuna ombra che ricompare di scatto.
  */
 export const zoomCardStyles = StyleSheet.create({
-  card: { borderRadius: V2_RADIUS, backgroundColor: V2.bg, ...V2_SHADOW.card },
-  clip: { borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.bg },
+  photo: { borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
 });

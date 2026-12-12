@@ -11,6 +11,8 @@ import { PressableScale } from './PressableScale';
  * - `fill`: superficie tenue piatta, per raggruppare senza dare rilievo.
  * - `plain`: nessun fondo né ombra.
  * Mai ombra sulle righe.
+ * Una `hero` toccabile apre il dettaglio con un push nativo da destra, MAI con
+ * lo zoom: lo zoom è solo delle card piatte (`ZoomCard`, §V2.6 punto 6).
  */
 export function Card({
   tone = 'hero',

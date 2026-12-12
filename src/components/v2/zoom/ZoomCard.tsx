@@ -9,17 +9,17 @@ import { ZoomHero } from './ZoomHero';
 import { hiddenId, listReveal, Rect, useZoomGeometry, zoomCards, zoomOrigin } from './zoomState';
 
 /**
- * Card che si apre con lo zoom — ANDROID (e ripiego): lo zoom lo fa
- * `ZoomDetail` con Reanimated partendo dal rettangolo misurato qui al tocco.
+ * Card piatta che si apre con lo zoom — ANDROID (e ripiego): lo zoom lo fa
+ * `ZoomDetail` con Reanimated partendo dal rettangolo della FOTO misurato qui
+ * al tocco (il testo resta in lista). Durante lo zoom si nasconde solo la foto.
  * Su iOS vale `ZoomCard.ios.tsx` (zoom nativo di sistema).
  */
-export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, onPressIn, accessibilityLabel, style, testID }: ZoomCardProps) {
+export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, accessibilityLabel, style, testID }: ZoomCardProps) {
   const router = useRouter();
   const ref = useRef<View>(null);
   const { cardW, imgH } = useZoomGeometry();
-  const hide = useAnimatedStyle(() => ({ opacity: hiddenId.value === id ? 0 : listReveal.value }));
-  // Si misura il contenitore che NON scala al tocco: la card premuta è al 98%
-  // e il dettaglio partirebbe da un rettangolo un filo più piccolo.
+  const list = useAnimatedStyle(() => ({ opacity: listReveal.value }));
+  const hide = useAnimatedStyle(() => ({ opacity: hiddenId.value === id ? 0 : 1 }));
   const measure = (cb: (r: Rect | null) => void) => {
     const node = ref.current;
     if (!node) return cb(null);
@@ -35,19 +35,15 @@ export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, o
       router.push(href);
     });
   return (
-    <View style={style}>
-      <View ref={ref} collapsable={false}>
-        <PressableScale onPressIn={onPressIn} onPress={open} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
-          <Animated.View style={[s.card, hide]}>
-            <View style={s.clip}>
-              <ZoomHero w={cardW} h={imgH}>
-                {hero}
-              </ZoomHero>
-              {footer}
-            </View>
-          </Animated.View>
-        </PressableScale>
-      </View>
-    </View>
+    <Animated.View style={[style, list]}>
+      <PressableScale onPress={open} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
+        <Animated.View ref={ref} collapsable={false} style={[s.photo, { width: cardW, height: imgH }, hide]}>
+          <ZoomHero w={cardW} h={imgH}>
+            {hero}
+          </ZoomHero>
+        </Animated.View>
+        {footer}
+      </PressableScale>
+    </Animated.View>
   );
 });

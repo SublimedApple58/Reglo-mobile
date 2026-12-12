@@ -11,7 +11,7 @@ export function LessonHero({ lesson }: { lesson: DemoLesson }) {
   return <RouteArt route={lesson.route} map={lesson.map} width={W} height={heroH} />;
 }
 
-/** Testo sotto la foto: uguale nella card e (in dissolvenza) all'inizio dello zoom. */
+/** Testo sotto la foto, sul fondo bianco (resta in lista durante lo zoom). */
 export function CardText({ lesson, now }: { lesson: DemoLesson; now?: boolean }) {
   return (
     <View style={s.text}>
@@ -34,22 +34,18 @@ export function CardText({ lesson, now }: { lesson: DemoLesson; now?: boolean })
   );
 }
 
-export const LessonCard = React.memo(function LessonCard({
-  lesson,
-  now,
-  onPressIn,
-}: {
-  lesson: DemoLesson;
-  now?: boolean;
-  onPressIn: (id: string) => void;
-}) {
+/**
+ * Card PIATTA della guida (§V2.6, regola «zoom solo su card piatte»): mappa con
+ * angoli tondi, sotto nome, orario e la riga grigia; nessun contenitore né
+ * ombra. Lo zoom parte dalla mappa.
+ */
+export const LessonCard = React.memo(function LessonCard({ lesson, now }: { lesson: DemoLesson; now?: boolean }) {
   return (
     <ZoomCard
       id={lesson.id}
       href={{ pathname: '/dev/ui-v2-guida', params: { id: lesson.id } }}
       hero={<LessonHero lesson={lesson} />}
       footer={<CardText lesson={lesson} now={now} />}
-      onPressIn={() => onPressIn(lesson.id)}
       accessibilityLabel={`${lesson.student}, ${lesson.start}`}
       style={s.wrap}
     />
@@ -57,12 +53,10 @@ export const LessonCard = React.memo(function LessonCard({
 });
 
 const CARD_GAP = 24;
-/** Margine del testo dentro la card. */
-export const CARD_PAD = 16;
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: V2_GUTTER, paddingBottom: CARD_GAP },
-  text: { paddingHorizontal: CARD_PAD, paddingTop: 14, paddingBottom: CARD_PAD, gap: 2 },
+  text: { paddingTop: 12, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   name: { ...V2_TYPE.bodyStrong, flexShrink: 1 },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },

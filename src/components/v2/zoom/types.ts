@@ -13,10 +13,12 @@ export type ZoomCardProps = {
    * dettaglio l'immagine non cambia mai.
    */
   hero: ReactNode;
-  /** Testo sotto la copertina, dentro la card. */
+  /**
+   * Testo sotto la foto, sul fondo (card piatta: niente contenitore). Resta in
+   * lista durante lo zoom. Mai fetch al tocco: i dati del dettaglio si
+   * preparano prima (cache, prefetch al caricamento della lista).
+   */
   footer: ReactNode;
-  /** Al tocco (prima del rilascio): il posto per il prefetch del dettaglio. */
-  onPressIn?: () => void;
   accessibilityLabel: string;
   /** Spazi esterni (margini, distanza fra le card). */
   style?: StyleProp<ViewStyle>;
@@ -27,8 +29,6 @@ export type ZoomDetailProps = {
   id: string;
   /** La stessa copertina della card, a `W × heroH`. */
   hero: ReactNode;
-  /** Il testo della card: su Android sfuma via nei primi istanti dello zoom. */
-  cardFooter: ReactNode;
   /** Il contenuto del dettaglio sotto la copertina. */
   children: ReactNode;
 };

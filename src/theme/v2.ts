@@ -59,8 +59,9 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
  * sgravate»): morbide e diffuse, appena sotto e ai lati, staccano la superficie
  * dal fondo bianco senza farsi notare. Solo esterne, mai animate, mai luci
  * interne. UNA per componente, e SOLO dove serve profondità:
- * - `card`: le card vere — toccabili (si allargano nel dettaglio) o l'unica
- *   protagonista con contenuto vero. Mai card decorative (solo icona o riassunto);
+ * - `card`: le card bianche vere — toccabili (righe-card, pannelli: aprono con
+ *   un push nativo) o l'unica protagonista con contenuto vero. Mai card
+ *   decorative, MAI sulle card piatte che si aprono con lo zoom (§V2.6 p. 6);
  * - `float`: ciò che sta in primo piano sopra il contenuto (X sopra una foto,
  *   barra fissa, elemento trascinato);
  * - `thumb`: il cursore bianco del segmentato.
@@ -74,7 +75,7 @@ export const V2_SHADOW = {
 
 /**
  * Movimento — una sola grammatica (plans §Transizioni):
- * - dettaglio = ZOOM dalla card (`V2_MOTION.zoomOpen/zoomClose`);
+ * - dettaglio = ZOOM dalla card piatta (con ombra: push nativo) (`V2_MOTION.zoomOpen/zoomClose`);
  * - azione rapida = form sheet nativo (animazione di sistema);
  * - cambio tab = nessuna animazione.
  * Sempre sul thread UI (Reanimated), senza overshoot né rimbalzo, mai spente da

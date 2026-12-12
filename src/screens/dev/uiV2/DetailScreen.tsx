@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { V2, V2_GUTTER, V2_MOTION, V2_TYPE } from '../../../theme/v2';
 import { Bone, Button, Card, RowCard, SkeletonPulse, ZoomDetail } from '../../../components/v2';
 import { RouteArt } from './RouteArt';
-import { CardText, LessonHero } from './LessonCard';
+import { LessonHero } from './LessonCard';
 import { DEMO_META, DemoLessonExtra, extraKey, fetchExtra, lessonById, localStore, useLocal, withLocal } from './data';
 
 /**
@@ -21,7 +21,7 @@ export function UiV2DetailScreen() {
   const lesson = base ? withLocal(base, local) : undefined;
   if (!lesson) return null;
   return (
-    <ZoomDetail id={lesson.id} hero={<LessonHero lesson={lesson} />} cardFooter={<CardText lesson={lesson} />}>
+    <ZoomDetail id={lesson.id} hero={<LessonHero lesson={lesson} />}>
       <DetailBody lessonId={lesson.id} onMove={() => router.push({ pathname: '/dev/ui-v2-sposta', params: { id: lesson.id } })} />
     </ZoomDetail>
   );
@@ -29,7 +29,8 @@ export function UiV2DetailScreen() {
 
 /**
  * Corpo del dettaglio. Ciò che la card sa (nome, ora, auto, luogo) c'è subito;
- * il resto arriva dalla cache o dal prefetch partito al tocco, e solo se manca
+ * il resto arriva dalla cache (prefetch fatto al caricamento della lista, mai
+ * al tocco), e solo se manca
  * ancora si vede lo skeleton con la forma vera.
  */
 function DetailBody({ lessonId, onMove }: { lessonId: string; onMove: () => void }) {
