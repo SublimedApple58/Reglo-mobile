@@ -25,7 +25,6 @@ export default function RoadSedeMancanteSheet() {
           Il titolare deve ancora inserirlo nella web app, in Impostazioni › Sede e luoghi. Fino ad allora il giro
           della prossima guida si chiude all&apos;ultima tappa.
         </Text>
-        <Text style={s.note}>Road funziona lo stesso: puoi partire come sempre.</Text>
       </View>
     </FormSheet>
   );
@@ -37,5 +36,4 @@ const s = StyleSheet.create({
   art: { width: ab(64), height: ab(64), marginBottom: ab(16) },
   title: { ...V2_TYPE.title },
   text: { ...V2_TYPE.callout, lineHeight: ab(24), marginTop: ab(8) },
-  note: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

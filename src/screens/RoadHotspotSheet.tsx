@@ -118,6 +118,7 @@ export default function RoadHotspotSheet() {
         <ThumbArt source={markerArt(hotspot.kind)} />
       </View>
       <HotspotMiniMap hotspot={hotspot} onPress={openMap} />
+      <Text style={s.section}>In tutta l&apos;autoscuola</Text>
       <StatBox
         style={s.stats}
         items={[
@@ -126,7 +127,6 @@ export default function RoadHotspotSheet() {
           { value: String(hotspot.sessions), label: 'Guide' },
         ]}
       />
-      <Text style={s.caption}>Di tutta l&apos;autoscuola, solo segnalazioni «da migliorare».</Text>
 
       {hotspot.examRoutes.length ? (
         <Text style={s.exam}>
@@ -224,13 +224,14 @@ const DetailBody = React.memo(function DetailBody({
 
   return (
     <View>
-      <Text style={s.section}>I tuoi allievi che ci sbagliano</Text>
+      <Text style={s.section}>
+        {moreStudents > 0 ? `I tuoi allievi che ci sbagliano · ${detail.students.length}` : 'I tuoi allievi che ci sbagliano'}
+      </Text>
       {students.map((st) => (
         <PersonRowV2 key={st.id} id={st.id} name={st.name ?? 'Allievo'} detail={errorsLabel(st.errors)} testID="hotspot-sheet-student" />
       ))}
-      {moreStudents > 0 ? <Text style={s.more}>e altri {moreStudents}</Text> : null}
 
-      <Text style={s.section}>Le tue guide</Text>
+      <Text style={s.section}>{moreSessions > 0 ? `Le tue guide · ${detail.sessions.length}` : 'Le tue guide'}</Text>
       <ListSection flush first detail>
         {sessions.map((g) => (
           <ListRow
@@ -243,16 +244,15 @@ const DetailBody = React.memo(function DetailBody({
             testID="hotspot-sheet-session"
           />
         ))}
+        {detail.hiddenSessions ? (
+          // Le guide dei colleghi non si aprono: una riga che le conta, senza freccia.
+          <ListRow
+            label="Guide dei colleghi"
+            subtitle={`${detail.hiddenSessions} con lo stesso errore qui`}
+            testID="hotspot-sheet-colleagues"
+          />
+        ) : null}
       </ListSection>
-      {moreSessions > 0 ? <Text style={s.more}>e altre {moreSessions} guide</Text> : null}
-
-      {detail.hiddenSessions ? (
-        <Text style={s.footnote}>
-          {detail.hiddenSessions === 1
-            ? "Un'altra guida passa da qui con lo stesso errore: è di un collega."
-            : `Altre ${detail.hiddenSessions} guide passano da qui con lo stesso errore: sono di colleghi.`}
-        </Text>
-      ) : null}
     </View>
   );
 });
@@ -279,11 +279,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 8, spreadDistance: 0, color: 'rgba(0,0,0,0.16)' }],
   },
-  caption: { ...V2_TYPE.meta, marginTop: ab(12) },
   exam: { ...V2_TYPE.bodyStrong, marginTop: ab(16) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
-  more: { ...V2_TYPE.meta, marginTop: ab(8) },
-  footnote: { ...V2_TYPE.meta, marginTop: ab(16) },
   skWrap: { marginTop: ab(32) },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
 });

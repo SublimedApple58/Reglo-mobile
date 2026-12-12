@@ -4,11 +4,11 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation, useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { Button, FormSheet, IconButton, SearchField, Segmented } from '../../../src/components/v2';
+import { Button, FormSheet, IconButton, ListRow, ListSection, SearchField, Segmented } from '../../../src/components/v2';
 import { Thumb, ThumbRow, VehicleRowV2 } from '../../../src/components/road/RoadRowsV2';
-import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { Image } from 'expo-image';
-import { ROAD_LAYOUT, ROAD_TEXT_IN } from '../../../src/road/motion';
+import { ROAD_LAYOUT } from '../../../src/road/motion';
 import type { RoadFreeVehicle } from '../../../src/types/regloApi';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
 import { beginRoadEntry, roadPendingStart, SHEET_HANDOFF_MS } from '../../../src/road/entryFlow';
@@ -124,7 +124,6 @@ export default function AvviaPartiSheet() {
           ))}
         </Animated.View>
       ) : null;
-    const lic = person?.student?.licenseCategory ? `patente ${person.student.licenseCategory}` : null;
     return (
       <FormSheet
         leading={<IconButton icon="arrow-back" onPress={() => setStep('summary')} label="Indietro" />}
@@ -133,7 +132,6 @@ export default function AvviaPartiSheet() {
         onClose={closeAll}
         testID="road-free-vehicles"
       >
-        <Text style={s.lead}>{[`Per ${first}`, lic].filter(Boolean).join(' · ')}</Text>
         <SearchField value={vehicleQuery} onChangeText={setVehicleQuery} placeholder="Cerca per nome o targa" autoCapitalize="words" />
         {section(mine.length === 1 ? 'La tua' : 'Le tue', mine)}
         {section(mine.length ? `Altre auto · ${free.length}` : `Libere adesso · ${free.length}`, free)}
@@ -146,10 +144,6 @@ export default function AvviaPartiSheet() {
   const endsAt = new Date(Date.now() + duration * 60_000);
   const next = options?.nextLesson ?? null;
   const clash = next && new Date(next.startsAt).getTime() < endsAt.getTime();
-  const endLine = [
-    `Fino alle ${formatHm(endsAt.toISOString())}`,
-    next ? `alle ${formatHm(next.startsAt)} hai ${next.studentName ?? 'un\'altra guida'}` : 'poi sei libero',
-  ].join(' · ');
 
   return (
     <FormSheet
@@ -203,19 +197,26 @@ export default function AvviaPartiSheet() {
         />
       )}
 
-      <Animated.Text key={endLine} entering={ROAD_TEXT_IN} style={[s.endLine, clash && s.clash]}>
-        {endLine}
-      </Animated.Text>
+      {/* La guida dopo, se c'è: una riga (nera se si sovrappone), mai una didascalia. */}
+      {next ? (
+        <ListSection flush first detail style={s.next}>
+          <ListRow
+            icon="calendar"
+            label={`Alle ${formatHm(next.startsAt)} hai ${next.studentName ?? "un'altra guida"}`}
+            subtitle={`Finisci alle ${formatHm(endsAt.toISOString())}`}
+            subtitleTodo={!!clash}
+            testID="road-free-next"
+          />
+        </ListSection>
+      ) : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
   section: { ...V2_TYPE.sectionTitle, paddingTop: ab(24), paddingBottom: ab(4) },
   empty: { ...V2_TYPE.callout, paddingTop: ab(12) },
-  endLine: { ...V2_TYPE.meta, marginTop: ab(16) },
-  clash: { color: V2.danger },
+  next: { marginTop: ab(16) },
   label: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
   labelFirst: { marginTop: 0 },
   planLine: { marginTop: ab(12) },

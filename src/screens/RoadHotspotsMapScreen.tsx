@@ -267,7 +267,6 @@ export default function RoadHotspotsMapScreen() {
   );
   const center = regionRef.current;
 
-  const periodLong = HOTSPOT_PERIODS.find((p) => p.value === shown)?.long ?? '';
   const title = hotspots
     ? hotspots.length
       ? `${hotspots.length === 1 ? '1 punto critico' : `${hotspots.length} punti critici`}`
@@ -376,7 +375,6 @@ export default function RoadHotspotsMapScreen() {
         <GestureDetector gesture={pan}>
           <View style={s.sheetHead}>
             <Text style={s.title}>{title}</Text>
-            <Text style={s.sub}>{`${periodLong.charAt(0).toUpperCase()}${periodLong.slice(1)} · di tutta l'autoscuola`}</Text>
             <ChoiceChips
               options={HOTSPOT_PERIODS.map((p) => ({ value: String(p.value), label: p.label, testID: `hotspots-period-${p.value}` }))}
               value={String(period)}
@@ -421,11 +419,7 @@ export default function RoadHotspotsMapScreen() {
             initialNumToRender={10}
             windowSize={7}
             ListFooterComponent={
-              routes?.length ? (
-                <Text style={s.footnote}>
-                  {`La linea tratteggiata è ${routes.length === 1 ? `il percorso d'esame «${routes[0].name}»` : `uno dei ${routes.length} percorsi d'esame`}.`}
-                </Text>
-              ) : null
+null
             }
             testID="hotspots-map-list"
           />
@@ -511,7 +505,6 @@ const s = StyleSheet.create({
   },
   sheetHead: { paddingTop: ab(24), paddingHorizontal: H_PAD, paddingBottom: ab(8), backgroundColor: '#FFFFFF' },
   title: { ...V2_TYPE.title },
-  sub: { ...V2_TYPE.callout, marginTop: ab(4) },
   segmented: { marginTop: ab(16) },
   muted: { ...V2_TYPE.callout, paddingHorizontal: H_PAD, marginTop: ab(8) },
   skWrap: { paddingHorizontal: H_PAD, paddingTop: 6 },
@@ -523,5 +516,4 @@ const s = StyleSheet.create({
   rowTitle: { ...V2_TYPE.rowTitle },
   rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
   rowNum: { ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
-  footnote: { ...V2_TYPE.meta, paddingHorizontal: H_PAD, marginTop: ab(16) },
 });
