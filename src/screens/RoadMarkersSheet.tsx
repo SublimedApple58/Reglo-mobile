@@ -89,6 +89,8 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
     setSelectedId((prev) => (prev === key ? null : key));
   }, []);
 
+  const onSelect = useCallback((key: string) => setSelectedId(key), []);
+
   const onPin = useCallback((key: string) => {
     void Haptics.selectionAsync();
     setSelectedId(key);
@@ -118,13 +120,14 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
       <RoadMarkerRow
         item={item}
         index={index}
-        onPress={onRow}
+        // v2: la riga apre il foglio e accende il punto sulla mappa (al ritorno resta acceso).
+        onPress={v2 && correctable ? onSelect : onRow}
         onMore={correctable ? onMore : undefined}
         selected={item.key === selected}
         look={v2 ? 'v2' : undefined}
       />
     ),
-    [onRow, onMore, correctable, selected, v2],
+    [onRow, onSelect, onMore, correctable, selected, v2],
   );
 
   if (!data) return <View style={[s.root, night && { backgroundColor: SHEET_NIGHT.bg }]} />;

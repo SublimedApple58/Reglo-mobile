@@ -89,19 +89,23 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
   look?: 'v2';
 }) {
   const v2 = look === 'v2';
+  // v2 (Tiziano 12/12): niente «⋯». Toccare la riga apre il foglio
+  // «Segnalazione» (come Airbnb: la riga intera è il comando), con la freccia.
+  const opens = v2 && !!onMore;
+  const press = opens ? (key: string) => { onPress?.(key); onMore?.(key); } : onPress;
   const mood = v2 && m.sentiment ? (m.sentiment === 'good' ? 'Fatto bene' : 'Da migliorare') : null;
   const sub = [mood, m.extentM ? `Tratto ${m.extentM} m` : null, m.street, m.note].filter(Boolean).join(' · ');
   // Ricca 7: fogli di Road di notte.
   const night = useSheetNight();
   return (
     <Pressable
-      disabled={!onPress}
-      onPress={onPress ? () => onPress(m.key) : undefined}
+      disabled={!press}
+      onPress={press ? () => press(m.key) : undefined}
       style={({ pressed }) => v2 ? [w.row, selected && w.selected, pressed && w.pressed] : [s.row, index > 0 && s.sep, index > 0 && night && n.sep, selected && s.selected, selected && night && n.pressed, pressed && (night ? n.pressed : s.pressed)]}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={press ? 'button' : undefined}
       accessibilityState={onMore ? { selected } : undefined}
-      accessibilityHint={correctable ? 'Correggi o elimina la segnalazione' : onMore ? 'Mostra sulla mappa' : undefined}
-      testID={onPress ? `road-marker-row-${index}` : undefined}
+      accessibilityHint={correctable || opens ? 'Correggi o elimina la segnalazione' : onMore ? 'Mostra sulla mappa' : undefined}
+      testID={press ? `road-marker-row-${index}` : undefined}
     >
       <View style={v2 ? w.sy : s.sy}>
         <Image source={markerArt(m.kind)} style={v2 ? w.img : s.img} resizeMode="contain" />
@@ -110,7 +114,7 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
       <View style={s.tx}>
         <Text style={v2 ? w.title : [s.title, night && n.ink]} numberOfLines={1}>{m.label}</Text>
         {sub ? (
-          onPress ? (
+          press ? (
             // Riga che si tocca: la nota intera è nel menu / nel ripasso.
             <Text style={v2 ? w.sub : [s.sub, night && n.ink3]} numberOfLines={1}>{sub}</Text>
           ) : (
@@ -119,7 +123,9 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
         ) : null}
       </View>
       <Text style={v2 ? w.time : [s.time, night && n.ink3]}>{formatHm(m.recordedAt)}</Text>
-      {onMore ? (
+      {opens ? (
+        <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+      ) : onMore ? (
         <Pressable
           onPress={() => onMore(m.key)}
           hitSlop={8}

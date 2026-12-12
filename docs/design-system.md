@@ -1110,11 +1110,16 @@ scrive nel resoconto («da dove → verso cosa: quale, perché»).
 **Dentro un form sheet** (verificato sul simulatore 12/12/2026, «Percorso» →
 mappa grande): zoom e push non si possono usare, perché la rotta spinta da un
 foglio finisce nello stack SOTTO il foglio (la schermata compare dietro). Da
-un foglio si apre solo un altro foglio. Eccezione: le mappe da muovere col
-dito (mappa grande del percorso, «Sposta sulla mappa», il mirino di
-«Aggiungi segnalazione») restano a tutto schermo (`fullScreenModal`), perché
-nel foglio il trascinamento della mappa e quello che chiude il foglio si
-contendono lo stesso gesto.
+un foglio si apre solo un altro foglio. **Unica eccezione alla
+regola delle tre aperture (approvata da Tiziano 12/12/2026)**: le mappe da
+muovere col dito (mappa grande del percorso, «Sposta sulla mappa», il mirino
+di «Aggiungi segnalazione») si aprono a tutto schermo (`fullScreenModal`, X
+bianca in alto a sinistra come la mappa di Airbnb), perché in un foglio il
+trascinamento della mappa e quello che chiude il foglio si contendono lo
+stesso gesto.
+
+**Righe che aprono un foglio**: la riga intera è il comando, con la freccia a
+destra; niente «⋯» accanto (doppione: Tiziano 12/12, segnalazioni Road).
 
 
 | Cosa | Movimento |
