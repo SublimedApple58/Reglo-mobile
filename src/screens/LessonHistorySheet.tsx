@@ -1,10 +1,10 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { FormSheet } from '../components/SheetScaffold';
+import { FormSheet } from '../components/v2';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
 import { lessonHistoryStore } from '../stores/lessonHistoryStore';
-import { CLAY } from '../theme/clay';
+import { V2_TYPE, ab } from '../theme/v2';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 
 /**
@@ -12,6 +12,7 @@ import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
  * ultime 5, qui l'elenco intero. Form sheet nativo con FlatList virtualizzata
  * e righe in memo (§15), righe piatte sullo sfondo. `kind=upcoming` per le
  * prossime, altrimenti lo storico. I dati arrivano già pronti dal seed.
+ * Design system v2 (12/12/2026): foglio v2, righe di lista senza card.
  */
 export function LessonHistorySheet() {
   const { kind } = useLocalSearchParams<{ kind?: string }>();
@@ -55,5 +56,5 @@ export function LessonHistorySheet() {
 }
 
 const s = StyleSheet.create({
-  count: { fontSize: 14, color: CLAY.ink3, paddingHorizontal: 18, paddingBottom: 4 },
+  count: { ...V2_TYPE.meta, paddingBottom: ab(4) },
 });

@@ -13,10 +13,11 @@ import { Toggle } from './Toggle';
  * intero. Interruttore = `Toggle` v2. Sezione = titolo 22/600 (`sectionTitle`).
  * Niente grassetti dentro le righe: anche «da fare» resta regolare, in nero.
  */
-export function ListSection({ title, children, first }: { title?: string; children: React.ReactNode; first?: boolean }) {
+/** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
+export function ListSection({ title, children, first, flush }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={[s.section, first && s.sectionFirst]}>
+    <View style={[s.section, first && s.sectionFirst, flush && s.flush]}>
       {title ? (
         <Text style={s.title} accessibilityRole="header">
           {title}
@@ -123,6 +124,7 @@ export function ListRow({
 const s = StyleSheet.create({
   section: { paddingHorizontal: V2_GUTTER, marginTop: ab(40) },
   sectionFirst: { marginTop: 0 },
+  flush: { paddingHorizontal: 0 },
   title: { ...V2_TYPE.sectionTitle, marginBottom: 4 },
   line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: ab(72), paddingVertical: ab(20), gap: ab(13) },

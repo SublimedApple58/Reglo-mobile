@@ -2,8 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { TONE } from '../ledger/LedgerUI';
-import { CLAY } from '../../theme/clay';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { formatDay, formatLessonDuration, formatTime } from '../../utils/date';
 import { EXAM_TIME_TBD, examTimeIsTbd } from '../../utils/examTime';
 import { evaluationSummary, evaluationSummaryLabel } from '../../utils/evaluationSheet';
@@ -54,7 +53,11 @@ export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, no
  * REG-826: le guide con un percorso Road hanno la miniatura a destra, prima
  * della freccia (`RouteThumbStatic`: il tracciato in SVG, mai una mappa per riga).
  *
- * In `memo` (§15). La stessa riga serve la scheda (ultime 5, dentro una card)
+ * Design system v2 (12/12/2026): riga di lista di Airbnb, senza card, testo
+ * regolare (data 16, righe grigie 14 e 13, «da fare» nero ma regolare), filo
+ * `#EBEBEB` fra le righe, chevron grigio. Il contenitore dà il margine.
+ *
+ * In `memo` (§4.4). La stessa riga serve la scheda (ultime 5, dentro una card)
  * e il foglio «Tutte le guide» (righe piatte, FlatList).
  */
 export const LessonHistoryRow = React.memo(function LessonHistoryRow({
@@ -150,28 +153,28 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
         {todo ? <Text style={s.todo} numberOfLines={1} testID="lesson-history-todo">{todo}</Text> : null}
         {noShow ? (
           <Animated.View entering={noShowAtMount ? undefined : NO_SHOW_IN} style={s.noShow} testID="lesson-history-no-show">
-            <Ionicons name="person-remove-outline" size={14} color={TONE.red.ink} />
+            <Ionicons name="person-remove-outline" size={14} color={V2.danger} />
             <Text style={s.noShowTx}>Allievo assente</Text>
           </Animated.View>
         ) : null}
       </View>
       {roadItem && hasTrack ? <RouteThumbStatic thumb={roadItem.thumb} /> : null}
-      <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
+      <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </Pressable>
   );
 });
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 18 },
-  pressed: { opacity: 0.6 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), paddingVertical: ab(16) },
+  pressed: { opacity: 0.55 },
+  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },
   main: { flex: 1, minWidth: 0 },
-  date: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25 },
-  meta: { fontSize: 14, color: CLAY.ink3, marginTop: 3 },
-  inside: { fontSize: 13.5, color: CLAY.ink4, marginTop: 3 },
-  todo: { fontSize: 14, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.1, marginTop: 6 },
-  dateNoShow: { color: CLAY.ink3 },
-  metaNoShow: { color: CLAY.ink4 },
-  noShow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 6 },
-  noShowTx: { fontSize: 14, fontWeight: '500', color: TONE.red.ink },
+  date: { ...V2_TYPE.body },
+  meta: { ...V2_TYPE.meta, marginTop: 2 },
+  inside: { ...V2_TYPE.footnote, marginTop: 2 },
+  todo: { ...V2_TYPE.meta, color: V2.ink, marginTop: 4 },
+  dateNoShow: { color: V2.ink2 },
+  metaNoShow: { color: V2.ink3 },
+  noShow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4 },
+  noShowTx: { ...V2_TYPE.meta, color: V2.danger },
 });

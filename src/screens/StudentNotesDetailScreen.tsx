@@ -23,9 +23,9 @@ import { evaluationLevelDate, studentEvaluationLevels } from '../utils/evaluatio
 import { StarRating } from '../components/StarRating';
 import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
-import { FormSheet } from '../components/SheetScaffold';
-import { Avatar, ClayButton, ClayList, ClayListRow, ClayPressable, ClaySection, ClaySurface, Icon3D } from '../components/clay';
-import { CLAY, CLAY_EXAM, CLAY_SHADOW } from '../theme/clay';
+import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkeletonPulse, type HeroStat } from '../components/v2';
+import { HERO_FACE } from '../components/v2/ProfileHeroCard';
+import { V2, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GAP, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
 import { VITA_ART } from '../theme/vitaArt';
 import {
@@ -129,21 +129,6 @@ const STAT_DISSOLVE = FadeIn.duration(160).reduceMotion(ReduceMotion.Never);
 /** Guide mostrate nella scheda per «Prossime guide» e «Storico»: il resto sta
  *  nel foglio «Tutte le guide» (Tiziano 29/10: niente liste infinite). */
 const HISTORY_PREVIEW = 5;
-
-/** Ultima riga della card: apre l'elenco intero. */
-const SeeAllRow = React.memo(function SeeAllRow({ count, onPress, testID }: { count: number; onPress: () => void; testID: string }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      testID={testID}
-      style={({ pressed }) => [s.seeAll, pressed && { opacity: 0.6 }]}
-    >
-      <Text style={s.seeAllTx}>Vedi tutte ({count})</Text>
-      <Ionicons name="chevron-forward" size={16} color={CLAY.chevron} />
-    </Pressable>
-  );
-});
 
 export const StudentNotesDetailScreen = () => {
   const router = useRouter();
@@ -812,9 +797,54 @@ export const StudentNotesDetailScreen = () => {
   );
   const showSettings = groupEnabled || studentPhase === 'PRATICA' || locations.length > 0;
 
-  // REG-639 «vita ovunque» (Tiziano 28/10): il dettaglio allievo è un FORM SHEET
-  // nativo alto quanto il contenuto (FORM_SHEET + FormSheet); scorre da sé solo
-  // se supera lo schermo. In testa il volto grande, poi i numeri che contano.
+  // Design system v2 (12/12/2026, fase 6): pattern «Profilo» di Airbnb per una
+  // persona (set3/airbnb-1). In testa la card protagonista coi tre numeri che
+  // contano (obbligo, pagellino, ore al volante: erano tre card separate);
+  // l'esame come riga-card; le informazioni come righe con l'icona a linea;
+  // Road come riga-card con la miniatura del percorso; poi le liste di guide
+  // con «Mostra tutte» grigio a tutta larghezza. Resta un FORM SHEET nativo
+  // (FORM_SHEET + FormSheet v2): stesse funzioni, stessi tocchi.
+  const roadLine = roadSummary
+    ? roadSummary.guides === 0
+      ? 'Ancora nessuna guida in Road'
+      : [
+          `${formatKm(roadSummary.meters)} km`,
+          roadSummary.guides === 1 ? '1 guida' : `${roadSummary.guides} guide`,
+          roadSummary.sec < 3600
+            ? `${Math.round(roadSummary.sec / 60)} min`
+            : `${(Math.round((roadSummary.sec / 3600) * 2) / 2).toLocaleString('it-IT')} h`,
+          roadSummary.markers === 1 ? '1 segnalazione' : `${roadSummary.markers} segnalazioni`,
+        ].join(' · ') + (roadSummary.weak.length ? `\nDove sbaglia: ${roadSummary.weak.join(' · ')}` : '')
+    : undefined;
+  const heroStats: HeroStat[] = [
+    {
+      value: loading ? null : `${formatDrivingHours(mandatoryMinutes)}/${formatDrivingHours(REQUIRED_DRIVING_MINUTES)} h`,
+      label: mandatoryMinutes >= REQUIRED_DRIVING_MINUTES ? 'obbligo fatto' : 'obbligo guide',
+    },
+    { value: loading ? null : avgRating ? `${avgRating}/5` : '—', label: 'pagellino' },
+    { value: loading ? null : `${totalHours} h`, label: 'al volante' },
+  ];
+  const examLine = upcomingExam
+    ? [
+        `${formatExamDay(upcomingExam.startsAt)}, ${upcomingExam.timeKnown ? `ore ${formatHm(upcomingExam.startsAt)}` : EXAM_TIME_TBD}`,
+        [upcomingExam.place, upcomingExam.examiners.length ? upcomingExam.examiners.join(', ') : null].filter(Boolean).join(' · ') || null,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : '';
+  const lessonList = (list: AutoscuolaAppointmentWithRelations[], opts?: { hidePayTodo?: boolean }) =>
+    list.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
+      <LessonHistoryRow
+        key={appt.id}
+        appt={appt}
+        divider={idx > 0}
+        roadItem={roadByLesson.get(appt.id)}
+        manualMode={paymentsManualMode}
+        hidePayTodo={opts?.hidePayTodo}
+        onOpen={openDetails}
+      />
+    ));
+
   return (
     <FormSheet
       testID="student-detail-sheet"
@@ -824,16 +854,16 @@ export const StudentNotesDetailScreen = () => {
       cta={
         phone && !loading ? (
           <View style={s.ctaRow}>
-            <ClayPressable
+            <PressableScale
               onPress={() => Linking.openURL(`tel:${phone}`)}
               accessibilityRole="button"
               accessibilityLabel={`Chiama ${firstName}`}
               style={s.callBtn}
             >
-              <Ionicons name="call" size={20} color={CLAY.ink} />
-            </ClayPressable>
-            <ClayButton
-              title="Scrivi su WhatsApp"
+              <Ionicons name="call-outline" size={22} color={V2.ink} />
+            </PressableScale>
+            <Button
+              label="Scrivi su WhatsApp"
               onPress={() => Linking.openURL(`https://wa.me/${cleanPhone}`)}
               leading={<Ionicons name="logo-whatsapp" size={19} color="#FFFFFF" />}
               style={s.waBtn}
@@ -842,450 +872,272 @@ export const StudentNotesDetailScreen = () => {
         ) : undefined
       }
     >
-
-      {/* Volto, nome, patente */}
-      <View style={s.hero}>
-        <Avatar userId={studentId ?? null} name={fullName} size={88} />
-        <Text
-          style={s.heroName}
-          numberOfLines={1}
+      <Cascade fast={!loading} pending={loading}>
+        {/* Card protagonista: volto, nome, patente e i tre numeri */}
+        <CascadeItem
+          index={0}
+          style={s.heroWrap}
           onLayout={(e) => {
-            // REG-826: da qui in poi il nome è sotto la testata → titolo piccolo.
-            const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
+            // REG-826: sotto la card il nome passa nella testata (titolo piccolo).
+            const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height * 0.6);
             setHeroNameEnd((v) => (v === end ? v : end));
           }}
         >
-          {fullName}
-        </Text>
-        {subtitleLine ? <Text style={s.heroSub} numberOfLines={2}>{subtitleLine}</Text> : null}
-      </View>
+          <ProfileHeroCard
+            face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
+            name={fullName}
+            subtitle={subtitleLine || null}
+            stats={heroStats}
+            testID="student-hero"
+          />
+        </CascadeItem>
 
-      {/* R6: esame prenotato in cima, nel viola dell'esame (Tiziano 10/11). */}
-      {!loading && upcomingExam ? (
-        <Animated.View entering={LIST_DISSOLVE} style={[s.exam, CLAY_EXAM.surface]} testID="student-exam-card">
-          <View style={s.examTop}>
-            <Image source={VITA_ART.esame} style={s.examArt} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.examKicker} numberOfLines={1}>
-                Esame {upcomingExam.kind === 'teoria' ? 'di teoria' : 'di guida'} · {examCountdown(upcomingExam.startsAt)}
-              </Text>
-              <Text style={s.examDay} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                {formatExamDay(upcomingExam.startsAt)}
-              </Text>
-              <Text style={s.examTime}>
-                {upcomingExam.timeKnown ? `ore ${formatHm(upcomingExam.startsAt)}` : EXAM_TIME_TBD}
-              </Text>
-            </View>
-          </View>
-          {upcomingExam.place || upcomingExam.examiners.length > 0 ? (
-            <View style={s.examRows}>
-              {upcomingExam.place ? (
-                <View style={s.examRow}>
-                  <Text style={s.examLabel}>Luogo</Text>
-                  <Text style={s.examValue} numberOfLines={1}>{upcomingExam.place}</Text>
-                </View>
-              ) : null}
-              {upcomingExam.examiners.length > 0 ? (
-                <View style={s.examRow}>
-                  <Text style={s.examLabel}>{upcomingExam.examiners.length === 1 ? 'Esaminatore' : 'Esaminatori'}</Text>
-                  <Text style={s.examValue} numberOfLines={2}>{upcomingExam.examiners.join(', ')}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </Animated.View>
-      ) : null}
-
-      {/* Allievo: contatti e patenti, subito sotto il nome (Tiziano 29/10:
-          in fondo, sotto tutto lo storico, non li trovava nessuno). */}
-      {loading ? (
-        <ClaySurface padded={false} style={s.firstBlock}>
-          {[0, 1].map((i) => (
-            <View key={i} style={[s.skelRow, i > 0 && s.hDivider]}>
-              <SkeletonBlock width="30%" height={15} radius={6} />
-              <SkeletonBlock width="55%" height={12} radius={6} style={{ marginTop: 8 }} />
-            </View>
-          ))}
-        </ClaySurface>
-      ) : email || phone || obtained.length > 0 || defaultLocationName || studentAvailability ? (
-        <Animated.View entering={LIST_DISSOLVE} style={upcomingExam ? s.listGap : s.firstBlock}>
-          <ClayList>
-            {phone ? <ClayListRow title="Telefono" subtitle={phone} onPress={() => Linking.openURL(`tel:${phone}`)} /> : null}
-            {email ? <ClayListRow title="Email" subtitle={email} onPress={() => Linking.openURL(`mailto:${email}`)} /> : null}
-            {obtained.length > 0 ? (
-              <ClayListRow
-                title={obtained.length === 1 ? 'Patente già conseguita' : 'Patenti già conseguite'}
-                subtitle={obtained.map(obtainedLabel).filter(Boolean).join(' · ')}
-              />
-            ) : null}
-            {studentAvailability ? (
-              <ClayListRow
-                title="Disponibilità"
-                subtitle={
-                  summaryText(payloadRanges(studentAvailability), studentAvailability.bands.length ? studentAvailability.bands : DEFAULT_BANDS) ??
-                  'Non ancora indicate'
-                }
-                onPress={openAvailability}
-                testID="student-detail-availability"
-              />
-            ) : null}
-            {defaultLocationName ? <ClayListRow title="Luogo abituale" subtitle={defaultLocationName} /> : null}
-          </ClayList>
-        </Animated.View>
-      ) : null}
-
-      {/* Pagamenti e impostazioni: una lista sola */}
-      {/* REG-825: Road in una card compatta (come la web): tre numeri e «Dove
-          sbaglia» in una riga. Apre il foglio «Road di …», già in cache. */}
-      {!loading && roadEnabled ? (
-        <ClaySurface
-          padded={false}
-          onPress={() =>
-            router.push({ pathname: studentSheetHref(stackName, 'road-allievo') as never, params: { studentId: String(studentId), name: fullName } })
-          }
-          style={s.roadCard}
-          testID="student-road-row"
-        >
-          <View style={s.roadTop}>
-            {roadSummary ? (
-              <Animated.View entering={LIST_DISSOLVE}>
-                <RouteThumb thumb={roadSummary.thumb} size={72} carColor={null} />
-              </Animated.View>
-            ) : (
-              <SkeletonBlock width={72} height={72} radius={16} />
-            )}
-            <View style={s.roadMain}>
-              <Text style={s.cardTitle}>Road</Text>
-              {!roadSummary ? (
-                <SkeletonBlock width="80%" height={34} radius={8} style={{ marginTop: 10 }} />
-              ) : roadSummary.guides === 0 ? (
-                <Animated.Text entering={LIST_DISSOLVE} style={s.cardSub}>Ancora nessuna guida in Road</Animated.Text>
-              ) : (
-                <Animated.View entering={LIST_DISSOLVE} style={s.roadNums}>
-                  {[
-                    { v: formatKm(roadSummary.meters), u: 'km', l: roadSummary.guides === 1 ? '1 guida' : `${roadSummary.guides} guide` },
-                    roadSummary.sec < 3600
-                      ? { v: String(Math.round(roadSummary.sec / 60)), u: 'min', l: 'di guida' }
-                      : { v: (Math.round((roadSummary.sec / 3600) * 2) / 2).toLocaleString('it-IT'), u: 'h', l: 'di guida' },
-                    { v: String(roadSummary.markers), u: '', l: roadSummary.markers === 1 ? 'segnalazione' : 'segnalazioni' },
-                  ].map((n) => (
-                    <View key={n.l}>
-                      <Text style={s.roadNum}>
-                        {n.v}
-                        {n.u ? <Text style={s.roadUnit}> {n.u}</Text> : null}
-                      </Text>
-                      <Text style={s.roadLbl} numberOfLines={1}>{n.l}</Text>
-                    </View>
-                  ))}
-                </Animated.View>
-              )}
-            </View>
-            <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
-          </View>
-          {roadSummary?.weak.length ? (
-            <Animated.View entering={LIST_DISSOLVE} style={s.roadBottom}>
-              <Text style={s.roadWeakTitle}>Dove sbaglia</Text>
-              <Text style={s.roadWeak} numberOfLines={1}>{roadSummary.weak.join(' · ')}</Text>
-            </Animated.View>
-          ) : null}
-        </ClaySurface>
-      ) : null}
-
-      {!loading && showSettings ? (
-        <ClayList style={s.listGap}>
-          {showSettings ? (
-            <ClayListRow
-              title="Impostazioni"
-              subtitle={[
-                groupEnabled ? (groupOptIn ? 'Guide di gruppo sì' : 'Guide di gruppo no') : null,
-                studentPhase === 'PRATICA' ? (examReady ? 'pronto per l’esame' : null) : null,
-              ].filter(Boolean).join(' · ') || 'Gruppo, esame e luogo'}
-              onPress={openStudentSettings}
-              testID="student-settings-row"
+        {/* R6: esame prenotato in cima */}
+        {!loading && upcomingExam ? (
+          <CascadeItem index={1}>
+            <RowCard
+              icon={VITA_ART.esame}
+              title={`Esame ${upcomingExam.kind === 'teoria' ? 'di teoria' : 'di guida'} · ${examCountdown(upcomingExam.startsAt)}`}
+              subtitle={examLine}
+              style={s.gapTop}
+              testID="student-exam-card"
             />
-          ) : null}
-        </ClayList>
-      ) : null}
+          </CascadeItem>
+        ) : null}
 
-      {/* Prossime guide: le cose da fare, prima dello storico */}
-      {!loading && upcoming.length > 0 ? (
-        <ClaySection title="Prossime guide">
-          <Animated.View entering={LIST_DISSOLVE}>
-            <ClaySurface padded={false}>
-              {upcoming.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
-                <LessonHistoryRow
-                  key={appt.id}
-                  appt={appt}
-                  divider={idx > 0}
-                  roadItem={roadByLesson.get(appt.id)}
-                  manualMode={paymentsManualMode}
-                  onOpen={openDetails}
-                />
+        {/* Informazioni: subito sotto il nome (Tiziano 29/10) */}
+        <CascadeItem index={2} style={s.infoWrap}>
+          {loading ? (
+            <SkeletonPulse style={s.skelList}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={s.skelRow}>
+                  <Bone w={24} h={24} r={12} />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <Bone w={120} h={14} />
+                    <Bone w={180} h={12} />
+                  </View>
+                </View>
               ))}
-              {upcoming.length > HISTORY_PREVIEW ? (
-                <SeeAllRow count={upcoming.length} onPress={() => openHistory('upcoming')} testID="upcoming-see-all" />
+            </SkeletonPulse>
+          ) : null}
+          {!loading && (email || phone || obtained.length > 0 || defaultLocationName || studentAvailability) ? (
+            <ListSection flush first>
+              {phone ? <ListRow key="tel" icon="call-outline" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}
+              {email ? <ListRow key="mail" icon="mail-outline" label="Email" value={email} onPress={() => Linking.openURL(`mailto:${email}`)} noChevron /> : null}
+              {obtained.length > 0 ? (
+                <ListRow
+                  key="pat"
+                  icon="ribbon-outline"
+                  label={obtained.length === 1 ? 'Patente già conseguita' : 'Patenti già conseguite'}
+                  subtitle={obtained.map(obtainedLabel).filter(Boolean).join(' · ')}
+                />
               ) : null}
-            </ClaySurface>
-          </Animated.View>
-        </ClaySection>
-      ) : null}
-      {/* REG-458 — percorso mostrato: esiste solo con più di un percorso. */}
-      {licensePaths.length > 1 ? (
-        <ClaySurface
-          radius={22}
-          onPress={() => setPathChoice(shownPath ? ALL_LESSON_PATHS : (thisPath?.id ?? ALL_LESSON_PATHS))}
-          style={s.pathCard}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={s.cardTitle}>
-              {shownPath ? `Percorso ${licenseCategoryShort(shownPath.licenseCategory)}`.trim() : 'Tutti i percorsi'}
-            </Text>
-            <Text style={s.cardSub}>
-              {shownPath ? 'Numeri e storico di questo percorso' : 'Numeri e storico di tutti i percorsi'}
-            </Text>
+              {studentAvailability ? (
+                <ListRow
+                  key="disp"
+                  icon="time-outline"
+                  label="Disponibilità"
+                  subtitle={
+                    summaryText(payloadRanges(studentAvailability), studentAvailability.bands.length ? studentAvailability.bands : DEFAULT_BANDS) ??
+                    'Non ancora indicate'
+                  }
+                  onPress={openAvailability}
+                  testID="student-detail-availability"
+                />
+              ) : null}
+              {defaultLocationName ? <ListRow key="luogo" icon="location-outline" label="Luogo abituale" value={defaultLocationName} /> : null}
+              {showSettings ? (
+                <ListRow
+                  key="set"
+                  icon="options-outline"
+                  label="Impostazioni"
+                  subtitle={[
+                    groupEnabled ? (groupOptIn ? 'Guide di gruppo sì' : 'Guide di gruppo no') : null,
+                    studentPhase === 'PRATICA' ? (examReady ? 'pronto per l’esame' : null) : null,
+                  ].filter(Boolean).join(' · ') || 'Gruppo, esame e luogo'}
+                  onPress={openStudentSettings}
+                  testID="student-settings-row"
+                />
+              ) : null}
+            </ListSection>
+          ) : !loading && showSettings ? (
+            <ListSection flush first>
+              <ListRow icon="options-outline" label="Impostazioni" subtitle="Gruppo, esame e luogo" onPress={openStudentSettings} testID="student-settings-row" />
+            </ListSection>
+          ) : null}
+        </CascadeItem>
+
+        {/* REG-825: Road come riga-card con la miniatura del percorso; apre «Road di …» */}
+        {!loading && roadEnabled ? (
+          <CascadeItem index={3}>
+            <RowCard
+              thumb={roadSummary ? <RouteThumb thumb={roadSummary.thumb} size={V2_THUMB.row} carColor={null} /> : <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={12} />}
+              title="Road"
+              subtitle={roadLine}
+              onPress={() =>
+                router.push({ pathname: studentSheetHref(stackName, 'road-allievo') as never, params: { studentId: String(studentId), name: fullName } })
+              }
+              style={s.gapTop}
+              testID="student-road-row"
+            />
+          </CascadeItem>
+        ) : null}
+
+        {/* REG-458 — percorso mostrato: esiste solo con più di un percorso. */}
+        {licensePaths.length > 1 ? (
+          <View style={s.pathWrap}>
+            <Segmented
+              options={[
+                { value: 'path', label: `Percorso ${licenseCategoryShort(thisPath?.licenseCategory) || 'attuale'}`.trim() },
+                { value: 'all', label: hiddenByPath > 0 && shownPath ? `Tutti i percorsi (${rawAppointments.length})` : 'Tutti i percorsi' },
+              ]}
+              value={shownPath ? 'path' : 'all'}
+              onChange={(v) => setPathChoice(v === 'all' ? ALL_LESSON_PATHS : (thisPath?.id ?? ALL_LESSON_PATHS))}
+              testID="student-path"
+            />
           </View>
-          <Text style={s.link}>
-            {shownPath
-              ? hiddenByPath > 0 ? `Vedi tutto (${hiddenByPath})` : 'Vedi tutto'
-              : `Solo la ${licenseCategoryShort(thisPath?.licenseCategory) || 'attuale'}`}
-          </Text>
-        </ClaySurface>
-      ) : null}
+        ) : null}
 
-      {/* Tre numeri, ognuno col suo oggetto 3D */}
-      <View style={s.stats}>
-        {[
-          {
-            art: VITA_ART.volante,
-            value: formatDrivingHours(mandatoryMinutes),
-            unit: `/${formatDrivingHours(REQUIRED_DRIVING_MINUTES)} h`,
-            label: mandatoryMinutes >= REQUIRED_DRIVING_MINUTES ? 'obbligo fatto' : 'obbligo guide',
-          },
-          { art: VITA_ART.stella, value: avgRating ?? '—', unit: avgRating ? '/5' : '', label: 'pagellino' },
-          { art: VITA_ART.orologio, value: String(totalHours), unit: 'h', label: 'al volante' },
-        ].map((st) => (
-          <ClaySurface key={st.label} radius={22} padded={false} style={s.stat}>
-            <Image source={st.art} style={s.statArt} />
-            {loading ? (
-              <SkeletonBlock width={40} height={22} radius={6} style={{ marginTop: 8 }} />
-            ) : (
-              <Animated.Text key={`${st.label}-${st.value}`} entering={STAT_DISSOLVE} style={s.statNum}>
-                {st.value}
-                {st.unit ? <Text style={s.statUnit}> {st.unit}</Text> : null}
-              </Animated.Text>
-            )}
-            <Text style={s.statLbl} numberOfLines={1}>{st.label}</Text>
-          </ClaySurface>
-        ))}
-      </View>
+        {/* Prossime guide: le cose da fare, prima dello storico */}
+        {!loading && upcoming.length > 0 ? (
+          <CascadeItem index={4}>
+            <ListSection flush title="Prossime guide">
+              <View>{lessonList(upcoming)}</View>
+            </ListSection>
+            {upcoming.length > HISTORY_PREVIEW ? (
+              <Button label={`Mostra tutte (${upcoming.length})`} variant="secondary" size="medium" onPress={() => openHistory('upcoming')} style={s.seeAll} testID="upcoming-see-all" />
+            ) : null}
+          </CascadeItem>
+        ) : null}
 
-      {/* Pagellino: una riga, il dettaglio si apre al tocco */}
-      {!loading && pagellino ? (
-        <View style={s.listGap}>
-          <ClaySurface radius={22} padded={false}>
-            <Pressable
-              onPress={() => setPagellinoOpen((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: pagellinoOpen }}
-              style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.6 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={s.cardTitle}>Livello attuale</Text>
-                <Text style={s.cardSub}>l'ultimo voto di ogni voce</Text>
-              </View>
-              <View style={s.sparkRow}>
-                {pagellino.items.slice(0, 6).map((item) => (
-                  <View key={item.itemId} style={s.sparkTrack}>
-                    <View style={[s.sparkFill, { height: `${Math.max(12, (item.score / item.scaleMax) * 100)}%` }]} />
-                  </View>
-                ))}
-              </View>
-              {pagellino.average != null ? (
-                <Text style={s.pagBig}>
-                  {pagellino.average.toFixed(1).replace('.', ',')}
-                  <Text style={s.statUnit}>/{pagellino.scaleMax}</Text>
-                </Text>
-              ) : null}
-              <Ionicons name={pagellinoOpen ? 'chevron-up' : 'chevron-down'} size={16} color={CLAY.chevron} />
-            </Pressable>
-            {pagellinoOpen ? (
-              <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={s.pagBody}>
-                {pagellino.items.map((item) => (
-                  <View key={item.itemId} style={[s.pagRow, s.levelRow]}>
-                    <Text style={s.pagName} numberOfLines={2}>{item.label}</Text>
-                    <View style={s.levelRight}>
-                      <StarRating value={item.score} total={item.scaleMax} tone="gold" size={13} readOnly />
-                      <Text style={s.pagVal}>
-                        <Text style={s.pagValNum}>{item.score}</Text>/{item.scaleMax} · {evaluationLevelDate(item.lastAt)}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-                {pagellino.weakest ? (
-                  <Text style={s.pagFoot}>
-                    Da allenare: <Text style={s.pagFootStrong}>{pagellino.weakest.label}</Text>
-                    {` (${pagellino.weakest.score}/${pagellino.weakest.scaleMax})`}
+        {/* Pagellino: una riga, il dettaglio si apre al tocco */}
+        {!loading && pagellino ? (
+          <CascadeItem index={5}>
+            <ListSection flush title="Pagellino">
+              <Pressable
+                onPress={() => setPagellinoOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: pagellinoOpen }}
+                style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.55 }]}
+              >
+                <Ionicons name="stats-chart-outline" size={24} color={V2.ink} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.pagTitle}>Livello attuale</Text>
+                  <Text style={s.pagSub}>l'ultimo voto di ogni voce</Text>
+                </View>
+                {pagellino.average != null ? (
+                  <Text style={s.pagBig}>
+                    {pagellino.average.toFixed(1).replace('.', ',')}/{pagellino.scaleMax}
                   </Text>
                 ) : null}
-              </Animated.View>
-            ) : null}
-          </ClaySurface>
-        </View>
-      ) : null}
-      {/* REG-828: da pagare in cima, le 5 più recenti; si segna pagata dentro la guida. */}
-      {!loading && unpaidLessons.length > 0 ? (
-        <Animated.View entering={LIST_DISSOLVE} testID="student-unpaid-section">
-          <ClaySection
-            title="Da pagare"
-            action={<Text style={s.sectionCount}>{unpaidLessons.length === 1 ? '1 guida' : `${unpaidLessons.length} guide`}</Text>}
-          >
-            <ClaySurface padded={false}>
-              {unpaidLessons.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
-                <LessonHistoryRow
-                  key={appt.id}
-                  appt={appt}
-                  divider={idx > 0}
-                  roadItem={roadByLesson.get(appt.id)}
-                  manualMode={paymentsManualMode}
-                  hidePayTodo
-                  onOpen={openDetails}
-                />
-              ))}
+                <Ionicons name={pagellinoOpen ? 'chevron-up' : 'chevron-down'} size={20} color={V2.ink2} />
+              </Pressable>
+              {pagellinoOpen ? (
+                <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.Never)} style={s.pagBody}>
+                  {pagellino.items.map((item) => (
+                    <View key={item.itemId} style={s.levelRow}>
+                      <Text style={s.pagName} numberOfLines={2}>{item.label}</Text>
+                      <View style={s.levelRight}>
+                        <StarRating value={item.score} total={item.scaleMax} tone="gold" size={13} readOnly />
+                        <Text style={s.pagVal}>
+                          {item.score}/{item.scaleMax} · {evaluationLevelDate(item.lastAt)}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                  {pagellino.weakest ? (
+                    <Text style={s.pagFoot}>
+                      Da allenare: <Text style={s.pagFootInk}>{pagellino.weakest.label}</Text>
+                      {` (${pagellino.weakest.score}/${pagellino.weakest.scaleMax})`}
+                    </Text>
+                  ) : null}
+                </Animated.View>
+              ) : null}
+            </ListSection>
+          </CascadeItem>
+        ) : null}
+
+        {/* REG-828: da pagare, le 5 più recenti; si segna pagata dentro la guida. */}
+        {!loading && unpaidLessons.length > 0 ? (
+          <CascadeItem index={6}>
+            <View testID="student-unpaid-section">
+              <ListSection flush title={`Da pagare · ${unpaidLessons.length === 1 ? '1 guida' : `${unpaidLessons.length} guide`}`}>
+                <View>{lessonList(unpaidLessons, { hidePayTodo: true })}</View>
+              </ListSection>
               {unpaidLessons.length > HISTORY_PREVIEW ? (
-                <SeeAllRow count={unpaidLessons.length} onPress={() => openHistory('unpaid')} testID="unpaid-see-all" />
+                <Button label={`Mostra tutte (${unpaidLessons.length})`} variant="secondary" size="medium" onPress={() => openHistory('unpaid')} style={s.seeAll} testID="unpaid-see-all" />
               ) : null}
-            </ClaySurface>
-          </ClaySection>
-        </Animated.View>
-      ) : null}
-      {/* Storico: solo le ultime 5 già svolte, il resto in «Vedi tutte» */}
-      <ClaySection title="Storico guide">
-        {loading ? (
-          <ClaySurface padded={false}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={[s.skelRow, i > 0 && s.hDivider]}>
-                <SkeletonBlock width="52%" height={15} radius={6} />
-                <SkeletonBlock width="38%" height={12} radius={6} style={{ marginTop: 8 }} />
-              </View>
-            ))}
-          </ClaySurface>
-        ) : past.length === 0 ? (
-          <Animated.Text entering={LIST_DISSOLVE} style={s.emptyText}>
-            {hiddenByPath === 1
-              ? "Nessuna guida in questo percorso. L'altra è sotto «Vedi tutto»."
-              : hiddenByPath > 1
-                ? `Nessuna guida in questo percorso. Le altre ${hiddenByPath} sono sotto «Vedi tutto».`
-                : upcoming.length > 0
-                  ? `Ancora nessuna guida svolta con ${firstName}.`
-                  : `Ancora nessuna guida con ${firstName}.`}
-          </Animated.Text>
-        ) : (
-          <Animated.View entering={LIST_DISSOLVE}>
-            <ClaySurface padded={false}>
-              {historyPast.slice(0, HISTORY_PREVIEW).map((appt, idx) => (
-                <LessonHistoryRow
-                  key={appt.id}
-                  appt={appt}
-                  divider={idx > 0}
-                  roadItem={roadByLesson.get(appt.id)}
-                  manualMode={paymentsManualMode}
-                  onOpen={openDetails}
-                />
-              ))}
-              {past.length > Math.min(historyPast.length, HISTORY_PREVIEW) ? (
-                <SeeAllRow count={past.length} onPress={() => openHistory('past')} testID="history-see-all" />
-              ) : null}
-            </ClaySurface>
-          </Animated.View>
-        )}
-      </ClaySection>
+            </View>
+          </CascadeItem>
+        ) : null}
+
+        {/* Storico: solo le ultime 5 già svolte, il resto in «Mostra tutte» */}
+        <CascadeItem index={7}>
+          <ListSection flush title="Storico guide">
+            {loading ? (
+              <SkeletonPulse>
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={s.skelHist}>
+                    <Bone w={170} h={14} />
+                    <Bone w={120} h={12} style={{ marginTop: 8 }} />
+                  </View>
+                ))}
+              </SkeletonPulse>
+            ) : past.length === 0 ? (
+              <Text style={s.emptyText}>
+                {hiddenByPath === 1
+                  ? "Nessuna guida in questo percorso. L'altra è sotto «Tutti i percorsi»."
+                  : hiddenByPath > 1
+                    ? `Nessuna guida in questo percorso. Le altre ${hiddenByPath} sono sotto «Tutti i percorsi».`
+                    : upcoming.length > 0
+                      ? `Ancora nessuna guida svolta con ${firstName}.`
+                      : `Ancora nessuna guida con ${firstName}.`}
+              </Text>
+            ) : (
+              <View>{lessonList(historyPast)}</View>
+            )}
+          </ListSection>
+          {!loading && past.length > Math.min(historyPast.length, HISTORY_PREVIEW) ? (
+            <Button label={`Mostra tutte (${past.length})`} variant="secondary" size="medium" onPress={() => openHistory('past')} style={s.seeAll} testID="history-see-all" />
+          ) : null}
+        </CascadeItem>
+      </Cascade>
     </FormSheet>
   );
 };
 
+// v2: i margini laterali li dà il foglio (24); le sezioni e le righe sono
+// quelle del Profilo (`ListSection`/`ListRow`), i blocchi a 12 fra loro.
 const s = StyleSheet.create({
-  // Niente margine negativo: lo scroll del foglio ritaglia al bordo alto e il
-  // volto usciva tagliato piatto. Lo stesso posto lo dà la testata più bassa.
-  hero: { alignItems: 'center' },
   sheetHead: { paddingBottom: 6 },
-  heroName: { fontSize: 26, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.6, marginTop: 12 },
-  heroSub: { fontSize: 15, color: CLAY.ink3, marginTop: 3, textAlign: 'center' },
-  pathCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, paddingVertical: 14, paddingHorizontal: 18 },
-  link: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink, textDecorationLine: 'underline' },
-  stats: { flexDirection: 'row', gap: 10, marginTop: 20 },
-  stat: { flex: 1, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },
-  statArt: { width: 34, height: 34 },
-  statNum: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.6, marginTop: 6, fontVariant: ['tabular-nums'] },
-  statUnit: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
-  statLbl: { fontSize: 12.5, color: CLAY.ink3, marginTop: 1 },
-  card: { marginTop: 12, paddingVertical: 16, paddingHorizontal: 18 },
-  rowBetween: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  cardSub: { fontSize: 14.5, color: CLAY.ink3, marginTop: 2 },
-  exam: { marginTop: 20, borderRadius: 22, paddingTop: 16, paddingBottom: 16, paddingHorizontal: 18 },
-  examTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  examArt: { width: 52, height: 52 },
-  examKicker: { fontSize: 13.5, fontWeight: '500', color: CLAY_EXAM.kicker },
-  examDay: { fontSize: 21, fontWeight: '600', letterSpacing: -0.5, color: CLAY_EXAM.ink, marginTop: 1 },
-  examTime: { fontSize: 15, fontWeight: '500', color: CLAY_EXAM.ink2, marginTop: 2 },
-  examRows: { marginTop: 14, paddingTop: 12, gap: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CLAY_EXAM.hairline },
-  examRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  examLabel: { fontSize: 15, color: CLAY_EXAM.label },
-  examValue: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: CLAY_EXAM.ink, textAlign: 'right' },
-  listGap: { marginTop: 12 },
-  // REG-825 — card Road compatta (misure dell'anteprima approvata).
-  roadCard: { marginTop: 12, paddingTop: 16, paddingBottom: 14, paddingHorizontal: 18 },
-  roadTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  roadMain: { flex: 1, minWidth: 0 },
-  roadNums: { flexDirection: 'row', gap: 18, marginTop: 8 },
-  roadNum: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  roadUnit: { fontSize: 13, fontWeight: '500', color: CLAY.ink3, letterSpacing: 0 },
-  roadLbl: { fontSize: 12.5, color: CLAY.ink3 },
-  roadBottom: {
-    flexDirection: 'row', alignItems: 'baseline', gap: 10,
-    marginTop: 14, paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)',
-  },
-  roadWeakTitle: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
-  roadWeak: { flex: 1, fontSize: 14, color: CLAY.ink3 },
-  pagHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 18 },
-  sparkRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 26 },
-  sparkTrack: { width: 5, height: '100%', borderRadius: 3, backgroundColor: 'rgba(17,17,17,0.07)', justifyContent: 'flex-end', overflow: 'hidden' },
-  sparkFill: { width: '100%', borderRadius: 3, backgroundColor: CLAY.ink },
-  pagBig: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  pagBody: { paddingHorizontal: 18, paddingBottom: 16 },
-  pagRow: { marginTop: 12 },
-  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  heroWrap: { marginTop: ab(8) },
+  gapTop: { marginTop: V2_GAP },
+  pathWrap: { marginTop: ab(24) },
+  seeAll: { marginTop: ab(8) },
+  infoWrap: { marginTop: ab(8) },
+  skelList: { paddingVertical: ab(20), gap: ab(40) },
+  skelRow: { flexDirection: 'row', alignItems: 'center', gap: ab(13) },
+  skelHist: { paddingVertical: ab(16) },
+  emptyText: { ...V2_TYPE.callout, paddingTop: ab(8) },
+  pagHead: { flexDirection: 'row', alignItems: 'center', gap: ab(13), minHeight: ab(72), paddingVertical: ab(16) },
+  pagTitle: { ...V2_TYPE.body },
+  pagSub: { ...V2_TYPE.meta, marginTop: 2 },
+  pagBig: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
+  pagBody: { paddingBottom: ab(8), paddingLeft: ab(37) },
+  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: ab(8) },
   levelRight: { alignItems: 'flex-end' },
-  pagName: { flex: 1, fontSize: 15, color: CLAY.ink },
-  pagVal: { fontSize: 13, color: CLAY.ink3 },
-  pagValNum: { fontWeight: '600', color: CLAY.ink },
-  pagFoot: { fontSize: 13.5, color: CLAY.ink3, marginTop: 14 },
-  pagFootStrong: { fontWeight: '600', color: CLAY.ink },
-  hDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)' },
-  sectionCount: { fontSize: 14, color: CLAY.ink3 },
-  firstBlock: { marginTop: 20 },
-  skelRow: { paddingVertical: 14, paddingHorizontal: 18 },
-  seeAll: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 15,
-    paddingHorizontal: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(17,17,17,0.12)',
-  },
-  seeAllTx: { fontSize: 15.5, fontWeight: '500', color: CLAY.ink },
-  emptyText: { fontSize: 15, color: CLAY.ink3, paddingHorizontal: 4 },
-  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pagName: { ...V2_TYPE.body, flex: 1 },
+  pagVal: { ...V2_TYPE.footnote },
+  pagFoot: { ...V2_TYPE.meta, marginTop: ab(8) },
+  pagFootInk: { color: V2.ink },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
   callBtn: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: CLAY.surface,
+    width: V2_CTA_HEIGHT,
+    height: V2_CTA_HEIGHT,
+    borderRadius: V2_CTA_RADIUS,
+    backgroundColor: V2.fill,
     alignItems: 'center',
     justifyContent: 'center',
-    ...CLAY_SHADOW.raise,
   },
-  waBtn: { flex: 1, alignSelf: 'auto' },
+  waBtn: { flex: 1 },
 });

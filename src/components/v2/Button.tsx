@@ -29,10 +29,13 @@ export function Button({
   size = 'large',
   disabled,
   busy,
+  leading,
   style,
   testID,
 }: {
   label: string;
+  /** Glifo prima dell'etichetta (es. WhatsApp), del colore del testo. */
+  leading?: React.ReactNode;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'plain';
   size?: 'large' | 'medium' | 'small' | 'pill';
@@ -58,6 +61,7 @@ export function Button({
       testID={testID}
       style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, style]}
     >
+      {leading ? <View style={[s.leading, { opacity: busy ? 0 : 1 }]}>{leading}</View> : null}
       <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
       {busy ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -69,7 +73,9 @@ export function Button({
 }
 
 const s = StyleSheet.create({
+  leading: { marginRight: 8 },
   cta: {
+    flexDirection: 'row',
     height: V2_CTA_HEIGHT,
     borderRadius: V2_CTA_RADIUS,
     alignItems: 'center',
