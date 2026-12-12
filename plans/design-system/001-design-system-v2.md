@@ -426,12 +426,14 @@ foglio usa ancora `look="v2"` tranne quelli segnati ✅. Solo-allievo esclusi.
 
 **Tu** (`app/(tabs)/more`)
 - ✅ `index` (MoreScreen)
-- [ ] `profile-edit` (foglio, nome/cellulare) · [ ] `instructor-hours` (push) + `hours-period` (foglio)
-- [ ] `agenda-settings` (foglio, titolare) · [ ] `availability-mode` (foglio, istruttore) · [ ] `maintenance` (foglio, titolare)
-- [ ] `vehicles` (push) + `vehicle-form` + `time-picker` (fogli) · [ ] `locations` (push) + `location-form`
-- [ ] `evaluation-sheet` (push) + `evaluation-item` · [ ] `appearance` (push) + `color-picker`
+- ◐ in attesa dell'ok sulle tavole 24–26 (12/12):
+  - ✅ codice `profile-edit` (foglio, nome/cellulare) · `instructor-hours` (push; dai numeri della card: ZOOM su iOS, provato, tavola 23) + `hours-period` (foglio)
+  - ✅ codice `availability-mode` (foglio) · `agenda-settings` e `maintenance` (fogli, solo titolare: catture da fare con un titolare)
+  - ✅ codice `vehicles` (push) + `vehicle-form` + picker categoria/istruttore v2 + `time-picker` (fogli)
+  - ✅ codice `locations` (push) + `location-form` (Apri in Maps / Elimina luogo dentro; via i «⋯»)
+  - ✅ codice `evaluation-sheet` (push) + `evaluation-item` · `appearance` (push) + `color-picker`
 - `select-options(-long)` in more: nessuno lo apre più (da togliere)
-- Nativi: foto profilo, elimina account, notifiche, WhatsApp, action sheet di veicoli/luoghi (restano nativi)
+- Nativi: foto profilo, elimina account, notifiche, WhatsApp (restano nativi); gli action sheet di veicoli/luoghi sono stati tolti
 
 **Regola di metodo (Tiziano 12/12/2026): si chiude un RAMO intero.** Quando
 si sistema una schermata o un foglio si sistemano anche tutti quelli che si
@@ -469,9 +471,4 @@ ramo vicino.
 - Altro: `sick-leave`, `notifications` (push), `out-of-availability`, Road d'ingresso (`giro`, `road-invite`, `road-group-*`, `road-privacy`)
 - Codice morto: `NativePageSheet` «N guide contemporanee» in IstruttoreHomeScreen (mai aperto)
 
-- **Prossimo passo**: ok di Tiziano sulle catture set 4 (dettaglio, X, badge
-  bianco/nero); poi chiudere il RAMO del dettaglio allievo in profondità:
-  `manage-lesson-details` → `lesson-pagellino`, `student-availability`,
-  `student-settings` → `select-options`/`student-locations`, `road-allievo` →
-  `road-percorso` → segnalazioni/aggiungi/mappa. Poi i rami di Tu. Agenda
-  per ultima.
+- **Prossimo passo** (12/12 sera): ok di Hiro/Tiziano sulle tavole 23 (zoom ore), 24–26 (fogli di Tu affiancati ad Airbnb); catture di `agenda-settings` e `maintenance` con un account titolare; poi il ramo `cluster-settings` (modo autonomo) e infine l'Agenda. Le rotelle di caricamento di PAGINA rimaste (elenco nel resoconto del 12/12) passano a skeleton quando si rifà la loro schermata.

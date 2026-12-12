@@ -80,7 +80,6 @@ export const LocationsScreen = () => {
   return (
     <PushPage
       title="Luoghi guida"
-      lead="Da dove partono le tue guide."
       right={<IconButton icon="add" onPress={() => openForm(null)} label="Aggiungi luogo" testID="locations-add" />}
       testID="locations"
     >

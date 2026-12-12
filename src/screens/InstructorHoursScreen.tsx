@@ -115,7 +115,14 @@ export const InstructorHoursScreen = () => {
   const router = useRouter();
   const [period, setPeriod] = useState(() => currentWeek());
 
-  const { data, isLoading, isError, refetch, isRefetching } = useInstructorHours(period.from, period.to);
+  const { data, isLoading, isError, refetch } = useInstructorHours(period.from, period.to);
+  // La rotella del «tira per aggiornare» solo quando tira l'utente: il
+  // ricaricamento in sottofondo all'apertura resta muto (zero rotelle, §4.3).
+  const [pulling, setPulling] = useState(false);
+  const onPull = () => {
+    setPulling(true);
+    void refetch().finally(() => setPulling(false));
+  };
 
   const periodLabel = useMemo(() => formatPeriodLabel(period.from, period.to), [period]);
   const todayISO = useMemo(() => isoOfDate(new Date()), []);
@@ -169,7 +176,7 @@ export const InstructorHoursScreen = () => {
     <PushPage
       title="Ore di guida"
       testID="instructor-hours"
-      scrollProps={{ refreshControl: <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={V2.ink3} /> }}
+      scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
       <ListSection flush first detail style={s.period}>
         <ListRow label="Periodo" subtitle={periodLabel} chevron onPress={openPicker} testID="hours-period-row" />

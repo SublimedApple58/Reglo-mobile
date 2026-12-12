@@ -11,14 +11,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m0: number, d: number) => `${y}-${pad(m0 + 1)}-${pad(d)}`;
 const isoOfDate = (date: Date) => iso(date.getFullYear(), date.getMonth(), date.getDate());
 const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-const MONTHS_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
-
 const addDays = (d: Date, n: number) => { const c = new Date(d); c.setDate(c.getDate() + n); return c; };
-const fmtShort = (isoStr: string) => {
-  const [, m, d] = isoStr.split('-').map(Number);
-  return `${d} ${MONTHS_SHORT[m - 1]}`;
-};
 
 function computePresets() {
   const today = new Date();
@@ -115,10 +109,6 @@ export default function HoursPeriodScreen() {
     router.back();
   };
 
-  const summary = start
-    ? (end && end !== start ? `${fmtShort(start)} – ${fmtShort(end)}` : fmtShort(start))
-    : 'Seleziona un periodo';
-
   const presetOptions = [
     { key: 'week', label: 'Questa settimana', p: presets.week },
     { key: 'month', label: 'Questo mese', p: presets.month },
@@ -137,7 +127,6 @@ export default function HoursPeriodScreen() {
       }
     >
       <Text style={s.title} accessibilityRole="header">Periodo</Text>
-      <Text style={s.lead}>{summary}</Text>
       {/* Periodi pronti: scelta singola = righe col cerchio di Airbnb. */}
       <View style={s.list}>
         {presetOptions.map((opt) => (
@@ -206,7 +195,6 @@ export default function HoursPeriodScreen() {
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
   list: { marginTop: ab(16) },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: ab(56) },
   pressed: { opacity: 0.55 },

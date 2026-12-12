@@ -1126,6 +1126,7 @@ destra; niente «⋯» accanto (doppione: Tiziano 12/12, segnalazioni Road).
 |---|---|
 | Aprire un dettaglio da una card piatta | **zoom**: la foto si allarga e diventa la copertina. iOS: zoom nativo di iOS 18 (`Link.AppleZoom` sulla foto, `Link.AppleZoomTarget` sulla copertina), si torna coi gesti di sistema. Android: zoom Reanimated (rotta `transparentModal`; posizione, misura, raggio e ritaglio sul thread UI), si chiude con la X o trascinando giù o a destra, e rientra nella card |
 | Aprire un dettaglio da una card bianca o da una riga | **push nativo da destra**, mai zoom (al ritorno l'ombra ricomparirebbe di scatto) |
+| Numeri della card profilo di Tu → «Ore di guida» | **zoom** (provato 12/12/2026, `23-zoom-*.png`): la sorgente è solo la colonna dei numeri, piatta DENTRO la card; l'ombra è della card, che resta ferma, quindi al ritorno non ricompare niente di scatto. iOS `Link.AppleZoom` (`ProfileHeroCard statsHref`), Android push |
 | Azione rapida | **form sheet nativo** |
 | Cambio tab | **nessuna animazione** |
 

@@ -1,3 +1,5 @@
+import { Link } from 'expo-router';
+import { Platform } from 'react-native';
 import React from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
@@ -31,7 +33,9 @@ export type HeroStat = { value: string | null; label: string };
  * dei numeri da 215 a 24 dal bordo destro, numeri 21/700, etichette 12/500,
  * passo 62 con un filo `#DDDDDD`; tutto centrato in verticale. Ogni misura
  * passa da `ab()` (scala alla larghezza, mai per eccesso). `onStatsPress` rende
- * toccabile la colonna dei numeri (push nativo, mai zoom).
+ * toccabile la colonna dei numeri. Con `statsHref` su iOS si apre con lo zoom
+ * nativo (sorgente = la colonna, piatta dentro la card: l'ombra della card resta
+ * ferma, provato 12/12/2026); Android e senza `statsHref`: push nativo.
  */
 export function ProfileHeroCard({
   face,
@@ -39,6 +43,7 @@ export function ProfileHeroCard({
   subtitle,
   stats,
   onStatsPress,
+  statsHref,
   statsLabel,
   testID,
 }: {
@@ -47,6 +52,8 @@ export function ProfileHeroCard({
   subtitle?: string | null;
   stats?: HeroStat[] | null;
   onStatsPress?: () => void;
+  /** iOS: apre il dettaglio dei numeri con lo zoom nativo (sorgente = colonna dei numeri). */
+  statsHref?: string;
   statsLabel?: string;
   testID?: string;
 }) {
@@ -83,7 +90,15 @@ export function ProfileHeroCard({
           </Text>
         ) : null}
       </View>
-      {statList && onStatsPress ? (
+      {statList && statsHref && Platform.OS === 'ios' ? (
+        <Link href={statsHref as never} asChild>
+          <PressableScale accessibilityRole="button" accessibilityLabel={statsLabel} style={s.statsWrap} testID={testID ? `${testID}-stats` : undefined}>
+            <Link.AppleZoom>
+              <View collapsable={false} style={{ backgroundColor: V2.bg }}>{statList}</View>
+            </Link.AppleZoom>
+          </PressableScale>
+        </Link>
+      ) : statList && onStatsPress ? (
         <PressableScale onPress={onStatsPress} accessibilityRole="button" accessibilityLabel={statsLabel} style={s.statsWrap} testID={testID ? `${testID}-stats` : undefined}>
           {statList}
         </PressableScale>

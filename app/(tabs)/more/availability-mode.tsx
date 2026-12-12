@@ -44,7 +44,6 @@ export default function AvailabilityModeScreen() {
       }
     >
       <Text style={s.title} accessibilityRole="header">Disponibilità</Text>
-      <Text style={s.lead}>Come gestisci gli orari in cui sei prenotabile.</Text>
       <View style={s.list}>
         {OPTIONS.map((opt) => {
           const on = selected === opt.value;
@@ -73,7 +72,6 @@ export default function AvailabilityModeScreen() {
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(8) },
   list: { marginTop: ab(16) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
   pressed: { opacity: 0.55 },

@@ -17,16 +17,12 @@ Read-only report of an instructor's completed driving hours over a **chosen peri
 - **Granularity**: span ≤ 14 days → daily buckets; longer → Mon–Sun weekly buckets (computed server-side).
 - Legacy `InstructorHoursEntry`/`getInstructorHours` types/method are kept (unused by this screen now; the web dashboard uses the legacy endpoint shape).
 
-## Design (design-system aligned, Airbnb premium — minimal pink, Fluent-forward)
-- Same structure as the other redesigned instructor screens: clean header (back + "Ore di guida", 24/600), off-white bg, uppercase muted section labels.
-- The data cards (hero, chart) are **informative → INSET shadow** (`boxShadow inset`, design system §5.4) but on a **white** surface (`#FFFFFF`, per feedback — not the `#EEEDEB` of the global spec). Empty-state illustration circle keeps a soft outer shadow. The period pill is an interactive control (white + soft outer shadow).
-- Big numbers use **fontWeight 700** (not 800 — toned down per feedback).
-- **Hero** (period total): inset card with a **Fluent 3D clock** (`fluent-clock.png`, 64px) + big **navy** total + lessons count + period sub-label + a neutral grey "fuori orario" pill (moon icon). No gradient, no pink fill.
-- **Adaptive bar chart**: **navy** bars (`#1A1A2E`) with a **pink** cap (`#EC4899`) only for the outside-hours portion (no yellow); today (day) / current-week (week) label bold navy; per-bar value shown only when ≤ 8 buckets; legend when outside-hours exist. Reanimated height-in.
-- **Period selector**: a centered tappable pill (calendar icon + label + chevron-down) → opens the `hours-period` formSheet (navy-outline preset chips + range calendar; future days disabled; navy edges + light in-range band).
-- Pink is reserved as a small accent (outside-hours bar cap + legend) + the picker's Applica CTA; everything else navy/neutral.
-- **Empty / error state**: `fluent-clock.png` in a white circle with soft shadow.
-- **Instant load**: cache-first hook — re-selecting an already-viewed period renders instantly; first load shows skeletons.
+## Design (v2, 12/12/2026)
+- `PushPage` (indietro tondo, titolo «Ore di guida» 26/600 a sinistra); riga di dettaglio «Periodo» → foglio `hours-period` (Radio dei periodi pronti + calendario piatto, «Applica» solo se cambiato).
+- Numero grande 56/600 con l'unità, riga grigia «N guide · periodo», `StatBox` «Nei tuoi orari / Fuori orario», grafico a barre piatte `#222`.
+- Vuoto: orologio 3D («Nessuna guida nel periodo»). Caricamento a skeleton, cache-first.
+- Si apre dai numeri della card profilo di Tu: **zoom** su iOS (`ProfileHeroCard statsHref`), push su Android.
+- Il «tira per aggiornare» mostra la rotella solo quando tira l'utente (il ricaricamento in sottofondo all'apertura è muto).
 
 ## Connected features
 - **Settings / Cluster** — the working-hours window that defines "fuori orario" comes from instructor/company settings.

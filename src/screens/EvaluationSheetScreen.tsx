@@ -344,7 +344,6 @@ export const EvaluationSheetScreen = () => {
   return (
     <PushPage
       title="Pagellino"
-      lead="Come valuti ogni guida."
       scrollProps={{ scrollEnabled: !dragging }}
       testID="evaluation-sheet"
     >

@@ -335,7 +335,6 @@ export default function VehicleFormScreen() {
       <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
         {isEdit ? initial?.name || 'Veicolo' : 'Nuovo veicolo'}
       </Text>
-      {isEdit && initial?.plate ? <Text style={s.lead}>{initial.plate}</Text> : null}
 
       <View style={s.fields}>
         <TextField
@@ -563,7 +562,6 @@ function ToggleRow({
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
   fields: { gap: ab(12), marginTop: ab(24) },
   block: { marginTop: ab(8) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },

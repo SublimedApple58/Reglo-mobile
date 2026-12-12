@@ -106,6 +106,7 @@ export const MoreScreen = () => {
               subtitle={school}
               stats={instructor && instructorId ? month.stats : null}
               onStatsPress={instructor && instructorId ? () => go('instructor-hours') : undefined}
+              statsHref={instructor && instructorId ? '/(tabs)/more/instructor-hours' : undefined}
               statsLabel={`Ore di guida di ${month.label}`}
               testID="profile-hero"
             />
