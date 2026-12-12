@@ -59,6 +59,9 @@ export function ListRow({
   danger,
   disabled,
   toggle,
+  aside,
+  chevron,
+  trailing,
   testID,
 }: {
   label: string;
@@ -76,6 +79,12 @@ export function ListRow({
   disabled?: boolean;
   /** Interruttore a destra; `null` = stato non ancora letto (spento e fermo, niente rotella). */
   toggle?: { value: boolean | null; busy?: boolean; onChange: (v: boolean) => void };
+  /** Solo righe di dettaglio: valore a destra sulla riga del titolo («4,0/5»). */
+  aside?: string | null;
+  /** Solo righe di dettaglio: chevron a destra (righe che aprono un foglio con un valore). */
+  chevron?: boolean;
+  /** Solo righe di dettaglio: un comando a destra, al centro della riga (bottone, selettore). */
+  trailing?: React.ReactNode;
   testID?: string;
 }) {
   const detail = React.useContext(DetailCtx);
@@ -96,6 +105,9 @@ export function ListRow({
             <View style={s.subNode}>{sub}</View>
           )}
         </View>
+        {aside ? <Text style={s.dAside}>{aside}</Text> : null}
+        {chevron ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
+        {trailing ? <View style={s.dToggle}>{trailing}</View> : null}
         {toggle ? (
           <View style={s.dToggle}>
             <Toggle value={toggle.value} disabled={toggle.busy} onChange={toggle.onChange} label={label} testID={testID ? `${testID}-toggle` : undefined} />
@@ -201,6 +213,7 @@ const s = StyleSheet.create({
   subNode: { marginTop: 6 },
   dRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: ab(16), gap: ab(16) },
   dLabel: { ...V2_TYPE.rowTitle },
+  dAside: { ...V2_TYPE.body, lineHeight: 20, fontVariant: ['tabular-nums'] },
   // L'interruttore sta al centro della riga (titolo + descrizione).
   dToggle: { alignSelf: 'center' },
   dSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },

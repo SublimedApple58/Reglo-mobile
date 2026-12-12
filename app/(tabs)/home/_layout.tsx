@@ -93,6 +93,7 @@ export default function HomeLayout() {
       <Stack.Screen name="time-picker" options={FORM_SHEET} />
       <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
       <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
       <Stack.Screen name="manage-lesson-correct" options={FORM_SHEET} />
       {/* REG-587: "Di chi e' l'imprevisto?" sull'annullamento tardivo. */}
       <Stack.Screen name="cancel-fault" options={FORM_SHEET} />

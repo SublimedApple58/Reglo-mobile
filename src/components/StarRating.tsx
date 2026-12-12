@@ -41,7 +41,10 @@ type StarRatingProps = {
 // Brand palette monocromatica navy: resta il default ovunque. UNICA eccezione,
 // voluta, il pagellino di valutazione (REG-443), che deve essere identico al
 // web — vedi docs/features/evaluation-sheet.md.
-const STAR_COLOR = '#111111';
+// Nero v2 (#222): le stelle sono nere come quelle di Airbnb (12/12/2026).
+const STAR_COLOR = '#222222';
+/** L'ultimo voto, chiaro, sulle stelle nere. */
+const STAR_GHOST = '#C7C7C7';
 const STAR_EMPTY_COLOR = '#DCDCDC';
 const STAR_COLOR_GOLD = '#FACC15';
 const STAR_EMPTY_COLOR_GOLD = '#E7E7EC';
@@ -61,6 +64,7 @@ type StarProps = {
   size: number;
   filledColor: string;
   emptyColor: string;
+  ghostColor: string;
   onPress?: () => void;
 };
 
@@ -69,7 +73,7 @@ type StarProps = {
  * in opacità + scala invece di cambiare colore di colpo, e la riga si riempie
  * a cascata da sinistra, così il voto si "vede scorrere" invece di apparire.
  */
-const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, onPress }: StarProps) => {
+const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, ghostColor, onPress }: StarProps) => {
   const scale = useSharedValue(1);
   const fill = useSharedValue(filled ? 1 : 0);
   const wasFilled = useRef(filled);
@@ -103,7 +107,7 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, o
 
   const glyph = (
     <Animated.View style={wrapStyle}>
-      <Ionicons name={ghosted ? 'star' : 'star-outline'} size={size} color={ghosted ? STAR_GHOST_GOLD : emptyColor} />
+      <Ionicons name={ghosted ? 'star' : 'star-outline'} size={size} color={ghosted ? ghostColor : emptyColor} />
       <Animated.View style={[styles.fillLayer, fillStyle]}>
         <Ionicons name="star" size={size} color={filledColor} />
       </Animated.View>
@@ -167,6 +171,7 @@ export const StarRating = ({
           size={size}
           filledColor={filledColor}
           emptyColor={emptyColor}
+          ghostColor={tone === 'gold' ? STAR_GHOST_GOLD : STAR_GHOST}
           onPress={interactive ? () => handlePress(star) : undefined}
         />
       ))}

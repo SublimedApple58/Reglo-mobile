@@ -34,7 +34,9 @@ export type LineIconName =
   | 'pencilFill'
   | 'gearbox'
   | 'flag'
-  | 'camera';
+  | 'camera'
+  | 'wallet'
+  | 'personCheck';
 
 const STROKE = 1.6;
 
@@ -154,6 +156,19 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
     <>
       {P('M3 8.5A2 2 0 0 1 5 6.5h2.25l1.5-2.25h6.5l1.5 2.25H19a2 2 0 0 1 2 2v9.25a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z')}
       <Circle cx={12} cy={12.75} r={3.75} />
+    </>
+  ),
+  wallet: (
+    <>
+      {P('M19.25 8.5V6.75a2 2 0 0 0-2-2H5.75a2.5 2.5 0 0 0 0 5')}
+      {P('M3.25 7.25v10.5a2.5 2.5 0 0 0 2.5 2.5h13.5a1.5 1.5 0 0 0 1.5-1.5v-8.5a1.5 1.5 0 0 0-1.5-1.5H5.75')}
+      <Circle cx={16.5} cy={14.5} r={0.6} />
+    </>
+  ),
+  personCheck: (
+    <>
+      <Circle cx={10} cy={8} r={4} />
+      {P('M3 20.25c1.1-3.4 3.8-5.25 7-5.25 1.2 0 2.3.25 3.3.75M15.5 18.25l2 2 4-4.25')}
     </>
   ),
 };
