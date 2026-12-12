@@ -135,9 +135,19 @@ niente mappe in lista (`RouteThumbStatic`/illustrazioni SVG).
 - **Fatto**: fase 1 — token `src/theme/v2.ts`, piano, §V2 in
   `docs/design-system.md`, demo in `app/dev/` (rotta solo `__DEV__`), FlashList 2.
 - **In corso**: —
-- **Prossimo passo**: feedback di Tiziano sulla demo (zoom, nero, lime, sheet);
-  poi fase 2: `src/components/v2/` a partire da Button, IconButton, Segmented,
-  Skeleton presi dalla demo (`src/screens/dev/uiV2/`).
+- **Prossimo passo**: raccogliere il feedback di Tiziano sulla demo (zoom,
+  nero #222, lime, form sheet) e applicarlo alla demo; SOLO dopo il suo ok,
+  fase 2: `src/components/v2/` a partire da Button, IconButton, Segmented,
+  Skeleton presi dalla demo (`src/screens/dev/uiV2/`). Fase 1 committata in
+  `240fc75` (12/12/2026).
+- **Ancora aperto**: confronto con lo zoom nativo (serve la decisione di
+  Tiziano su SDK 55 + build nativa); `plans/design-system/DESIGN_SYSTEM.md` è
+  una copia vecchia di ~1600 righe rispetto a `docs/design-system.md` (da
+  riallineare o togliere); il `CLAUDE.md` del mobile parla ancora di #111111 e
+  clay (da aggiornare quando la v2 è approvata).
+- **Simulatore e Metro**: lasciati accesi sulla demo a fine sessione (12/12)
+  perché Tiziano la provi; Metro avviato da questo worktree su :8081 con API
+  di staging. Spegnerli quando Tiziano ha finito di provarla.
 - **Decisioni**:
   - Zoom fatto da noi con Reanimated (gli altri due non sono nel binario; vedi
     «Prova»).
