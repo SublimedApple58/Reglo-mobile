@@ -26,5 +26,6 @@ export const Face = React.memo(function Face({ userId, name, size = 48 }: { user
 const s = StyleSheet.create({
   clip: { overflow: 'hidden', backgroundColor: V2.fill },
   initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: V2.fill },
-  initialsTx: { fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -0.3 },
+  // Iniziali a 500, mai bold (Tiziano 12/12): come una foto, non un titolo.
+  initialsTx: { fontFamily: V2_FONT.medium, color: V2.ink, letterSpacing: -0.3 },
 });

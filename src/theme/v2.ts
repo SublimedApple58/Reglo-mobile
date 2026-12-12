@@ -46,9 +46,9 @@ export const V2 = {
   danger: '#C13515',
   /** LIME — colore tema, solo come RIEMPIMENTO con contenuto #222 sopra. */
   lime: '#C8F169',
-  /** Contenuto sopra il lime (icone, spunte, testo): bianco, come sul rosa di
-   *  Airbnb (Tiziano 12/12/2026, DA CONFERMARE sulle catture: alternativa `ink`). */
-  onLime: '#FFFFFF',
+  /** Contenuto sopra il lime (icone, spunte, testo): NERO `#222` (Tiziano
+   *  12/12/2026, scelta B fra bianco e nero, confermata). */
+  onLime: '#222222',
   /** Lime tenue: fondo di un dato messo in luce (una volta per schermata). */
   limeSoft: '#F1FBD9',
   /** Testo su `limeSoft`, quando serve (mai lime pieno come testo). */
@@ -186,13 +186,16 @@ export const V2_TYPE = {
   /** «Profilo», «Agenda»: titolo grande della tab. */
   largeTitle: T(29.5, V2_FONT.bold, V2.ink, 36, -0.8),
   /** Nome nella card protagonista («Tiziano»): 25/700. */
-  heroName: T(25, V2_FONT.bold, V2.ink, 30, -0.5),
+  // Card protagonista (Tiziano 12/12): mai bold, 600 come la card host di Airbnb
+  // (nome misurato sulla larghezza della parola: 25,5 a 600).
+  heroName: T(25, V2_FONT.semibold, V2.ink, 30, -0.5),
   /** Titolo di un foglio d'azione o di un dettaglio, a sinistra («Modifica posizione»): 25/600. */
   title: T(25, V2_FONT.semibold, V2.ink, 30, -0.5),
   /** Titolo di sezione di una pagina o di un foglio («I miei timbri di viaggio», «Contatti»): 18/600. */
   sectionTitle: T(18, V2_FONT.semibold, V2.ink, 24, -0.2),
   /** Numero in evidenza nella card protagonista («7 viaggi»): 21/700. */
-  stat: T(21, V2_FONT.bold, V2.ink, 25, -0.3),
+  // Numeri della card: 600, un filo sotto i 21,3 misurati sulle cifre Airbnb.
+  stat: T(20, V2_FONT.semibold, V2.ink, 24, -0.3),
   /** Titolo di sezione con la freccia tonda (Esplora) e titolo di una card bianca: 18/600. */
   headline: T(18, V2_FONT.semibold, V2.ink, 24, -0.15),
   /** Titolo centrato nella testata di un foglio («Modifica profilo»): 16/600. */
@@ -214,7 +217,7 @@ export const V2_TYPE = {
   /** Righe grigie sotto la foto, sottotitolo di una riga-card, città sotto il nome: 13/400. */
   footnote: T(13, V2_FONT.regular, V2.ink2, 19, -0.3),
   /** Etichetta dei numeri della card protagonista («viaggi»): 12/500. */
-  statLabel: T(12, V2_FONT.medium, V2.ink, 16),
+  statLabel: T(12, V2_FONT.regular, V2.ink, 16),
   /** Etichetta della CTA: 16/600. */
   button: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
   /** Etichetta di bottone secondario e bottone piccolo («Mostra tutti», «Modifica»): 14/600. */

@@ -86,10 +86,10 @@ export const MoreScreen = () => {
   // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
   // sotto «Lavoro».
   const workRows = [
-    vehiclesEnabled ? <ListRow key="vehicles" icon="car-outline" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
-    <ListRow key="locations" icon="location-outline" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
-    <ListRow key="evaluation" icon="clipboard-outline" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
-    <ListRow key="appearance" icon="color-palette-outline" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
+    vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
+    <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
+    <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
+    <ListRow key="appearance" icon="palette" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
   ];
 
   return (
@@ -114,20 +114,20 @@ export const MoreScreen = () => {
 
           <CascadeItem index={1}>
           <ListSection title="Contatti">
-            <ListRow key="nome" icon="person-outline" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
+            <ListRow key="nome" icon="person" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
             <ListRow
               key="cellulare"
-              icon="call-outline"
+              icon="phone"
               label="Cellulare"
               value={user?.phone?.trim() || 'Da aggiungere'}
               valueEmpty={!user?.phone?.trim()}
               onPress={() => openEdit('cellulare')}
               testID="more-phone"
             />
-            {user?.email ? <ListRow key="email" icon="mail-outline" label="Email" value={user.email} testID="more-email" /> : null}
+            {user?.email ? <ListRow key="email" icon="mail" label="Email" value={user.email} testID="more-email" /> : null}
             <ListRow
               key="whatsapp"
-              icon="chatbubble-ellipses-outline"
+              icon="chatDots"
               label="Avvisi su WhatsApp"
               toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
               testID="more-whatsapp"
@@ -140,7 +140,7 @@ export const MoreScreen = () => {
             {owner ? (
               <ListRow
                 key="agenda"
-                icon="calendar-outline"
+                icon="calendar"
                 label="Agenda"
                 subtitle={settings.loading ? loadingHint(120) : `${settings.availabilityWeeks} settimane prenotabili`}
                 onPress={() => go('agenda-settings')}
@@ -156,7 +156,7 @@ export const MoreScreen = () => {
             {instructor ? (
               <ListRow
                 key="availability"
-                icon="time-outline"
+                icon="clock"
                 label="Disponibilità"
                 subtitle={
                   settings.loading
@@ -171,7 +171,7 @@ export const MoreScreen = () => {
             ) : null}
             <ListRow
               key="notifications"
-              icon="notifications-outline"
+              icon="bell"
               label="Notifiche"
               subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
               onPress={notifications.tap}
@@ -186,17 +186,17 @@ export const MoreScreen = () => {
               // REG-773: solo il titolare. Apre il foglio di conferma.
               <ListRow
                 key="maintenance"
-                icon="construct-outline"
+                icon="wrench"
                 label="Modalità manutenzione"
                 subtitle="Blocca subito l’accesso all’account"
                 onPress={() => go('maintenance')}
                 testID="more-maintenance"
               />
             ) : null}
-            <ListRow key="esci" icon="log-out-outline" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
+            <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
             <ListRow
               key="elimina"
-              icon="trash-outline"
+              icon="trash"
               label="Elimina account"
               danger
               noChevron
@@ -242,7 +242,7 @@ function useMonthStats(instructorId: string | null | undefined) {
  * Il volto della card col tondino che cambia la foto, nello stesso punto e
  * nella stessa proporzione del distintivo di Airbnb (95/308 del volto, in
  * basso a destra, a filo del volto): lime pieno con la fotocamera `V2.onLime`
- * (bianca, regola «lime al posto del rosa», da confermare), ombra `thumb`. La pillola bianca
+ * (nera, regola «lime al posto del rosa»), ombra `thumb`. La pillola bianca
  * «Modifica» resta per i volti grandi dei fogli (§2.7).
  * Tocco su volto o tondino = cambia la foto.
  */

@@ -1,106 +1,72 @@
 import React, { useSyncExternalStore } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { studentSettingsStore } from '../stores/studentSettingsStore';
-import { ToggleSwitch } from './ToggleSwitch';
-import { colors } from '../theme/colors';
-import { spacing } from '../theme/spacing';
-import { GlassCloseButton } from './GlassCloseButton';
-
-const ART_ESAME = require('../../assets/icons3d-ai/esame.png');
-const ART_PERSONE = require('../../assets/icons3d-ai/persone.png');
-const ART_EDIFICIO = require('../../assets/web/settings/sede-autoscuola.png');
+import { Cascade, CascadeItem, FormSheet, ListRow, ListSection } from './v2';
+import { V2_TYPE, ab } from '../theme/v2';
 
 /**
- * "Impostazioni allievo" in un form sheet: nella scheda allievo le tre righe
- * stavano sempre aperte e la riempivano. Qui hanno spazio — icone 3D comprese —
- * e la scheda torna a parlare solo di guide e pagellino.
- *
- * Padding in fondo: il form sheet non arriva al bordo dello schermo, quindi
- * NON si somma `insets.bottom` (vedi docs/design-system.md §13.2.1).
+ * «Impostazioni» dell'allievo (design system v2, 12/12/2026): si apre dalla
+ * capsula sotto la card della scheda allievo. Form sheet v2 con la testata
+ * vuota (solo la X), titolo e nome dell'allievo nel contenuto, righe di
+ * dettaglio (§2.1: icona a linea, titolo 16/600, descrizione grigia, niente
+ * fili) con l'interruttore v2. Il seed arriva dalla scheda e si ripubblica a
+ * ogni cambio, così gli interruttori controllati seguono il salvataggio.
  */
 export function StudentSettingsSheet() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const data = useSyncExternalStore(studentSettingsStore.subscribe, studentSettingsStore.get);
 
-  if (!data) return <View style={s.root} />;
-
   return (
-    <View style={[s.root, { paddingTop: 26, paddingBottom: Math.max(insets.bottom - 16, 18) }]}>
-      <View style={s.topbar}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.title} numberOfLines={1}>Impostazioni</Text>
-          {data.studentName ? <Text style={s.hint}>{data.studentName}</Text> : null}
-        </View>
-        <GlassCloseButton onPress={() => router.back()}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={({ pressed }) => [s.x, pressed && { opacity: 0.5 }]}>
-            <Ionicons name="close" size={20} color="#111111" />
-          </Pressable>
-        </GlassCloseButton>
-      </View>
-
-      {data.group ? (
-        <View style={s.row}>
-          <Image source={ART_PERSONE} style={s.icon} />
-          <View style={s.body}>
-            <Text style={s.rowTitle}>Guide di gruppo</Text>
-            <Text style={s.rowSub}>{data.group.value ? 'Può partecipare' : 'Non può partecipare'}</Text>
-          </View>
-          <ToggleSwitch
-            value={data.group.value}
-            disabled={data.group.saving}
-            onValueChange={data.group.onChange}
-          />
-        </View>
-      ) : null}
-
-      {data.examReady ? (
-        <View style={s.row}>
-          <Image source={ART_ESAME} style={s.icon} />
-          <View style={s.body}>
-            <Text style={s.rowTitle}>Pronto per l&apos;esame</Text>
-            <Text style={s.rowSub}>{data.examReady.value ? 'Segnato come pronto' : 'Non segnato'}</Text>
-          </View>
-          <ToggleSwitch
-            value={data.examReady.value}
-            disabled={data.examReady.saving}
-            onValueChange={data.examReady.onChange}
-          />
-        </View>
-      ) : null}
-
-      {data.location ? (
-        <Pressable
-          onPress={data.location.onPress}
-          style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
-        >
-          <Image source={ART_EDIFICIO} style={s.icon} />
-          <View style={s.body}>
-            <Text style={s.rowTitle}>{data.location.title ?? 'Luogo di default'}</Text>
-            <Text style={s.rowSub} numberOfLines={1}>{data.location.label}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#C4C4C4" />
-        </Pressable>
-      ) : null}
-    </View>
+    <Cascade pending={!data}>
+      <FormSheet testID="student-settings-sheet">
+        <CascadeItem index={0}>
+          <Text style={s.title} accessibilityRole="header">Impostazioni</Text>
+          {data?.studentName ? <Text style={s.name}>{data.studentName}</Text> : null}
+        </CascadeItem>
+        {data ? (
+          <CascadeItem index={1} style={s.list}>
+            <ListSection flush first detail>
+              {data.group ? (
+                <ListRow
+                  key="gruppo"
+                  icon="people"
+                  label="Guide di gruppo"
+                  subtitle={data.group.value ? 'Può partecipare' : 'Non può partecipare'}
+                  toggle={{ value: data.group.value, busy: data.group.saving, onChange: data.group.onChange }}
+                  testID="student-settings-group"
+                />
+              ) : null}
+              {data.examReady ? (
+                <ListRow
+                  key="esame"
+                  icon="flag"
+                  label="Pronto per l’esame"
+                  subtitle={data.examReady.value ? 'Segnato come pronto' : 'Non segnato'}
+                  toggle={{ value: data.examReady.value, busy: data.examReady.saving, onChange: data.examReady.onChange }}
+                  testID="student-settings-exam"
+                />
+              ) : null}
+              {data.location ? (
+                <ListRow
+                  key="luogo"
+                  icon="pin"
+                  label={data.location.title ?? 'Luogo di default'}
+                  subtitle={data.location.label}
+                  onPress={data.location.onPress}
+                  testID="student-settings-location"
+                />
+              ) : null}
+            </ListSection>
+            {data.extra ? <View>{data.extra}</View> : null}
+          </CascadeItem>
+        ) : null}
+      </FormSheet>
+    </Cascade>
   );
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: colors.background, paddingHorizontal: spacing.lg },
-  // La testata respira: titolo e nome dell'allievo non devono stare addosso
-  // né al bordo del foglio né alla prima riga.
-  topbar: { flexDirection: 'row', alignItems: 'flex-start', paddingBottom: 26, gap: 12 },
-  title: { fontSize: 21, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
-  hint: { fontSize: 13.5, fontWeight: '500', color: colors.textMuted, marginTop: 5, lineHeight: 18 },
-  x: { width: 33, height: 33, borderRadius: 17, backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
-  icon: { width: 40, height: 40 },
-  body: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 15.5, fontWeight: '600', color: '#111111', letterSpacing: -0.2 },
-  rowSub: { fontSize: 13, fontWeight: '500', color: colors.textMuted, marginTop: 2 },
+  title: { ...V2_TYPE.title },
+  name: { ...V2_TYPE.callout, marginTop: ab(4) },
+  list: { marginTop: ab(16) },
 });

@@ -1,0 +1,184 @@
+import React from 'react';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import { V2 } from '../../theme/v2';
+
+/**
+ * Icone a linea v2 (Tiziano 12/12/2026): set unico disegnato da noi nello
+ * stile di Airbnb (set 4: pin, chiave, libro, fumetto). Misurate sulla
+ * cattura: riquadro 24, tratto 1,6 pt uniforme, terminazioni e angoli tondi,
+ * forme semplici e morbide (raggi 2,5), niente riempimenti tranne i puntini e
+ * la matita piena del distintivo (come quella di Airbnb). Il tratto resta 1,6
+ * pt a qualunque misura. Al posto delle Ionicons «-outline» in tutta l'app.
+ */
+export type LineIconName =
+  | 'phone'
+  | 'mail'
+  | 'chat'
+  | 'chatDots'
+  | 'clock'
+  | 'pin'
+  | 'sliders'
+  | 'chart'
+  | 'license'
+  | 'person'
+  | 'people'
+  | 'calendar'
+  | 'car'
+  | 'clipboard'
+  | 'palette'
+  | 'bell'
+  | 'wrench'
+  | 'logout'
+  | 'trash'
+  | 'pencil'
+  | 'pencilFill'
+  | 'gearbox'
+  | 'flag'
+  | 'camera';
+
+const STROKE = 1.6;
+
+const P = (d: string) => <Path d={d} />;
+
+const ICONS: Record<LineIconName, React.ReactNode> = {
+  phone: P('M7.6 3.5H5.5a2 2 0 0 0-2 2.1c.5 8 6.9 14.4 14.9 14.9a2 2 0 0 0 2.1-2v-2.1a1.5 1.5 0 0 0-1.2-1.5l-3-.6a1.5 1.5 0 0 0-1.4.4l-1.4 1.4a12.5 12.5 0 0 1-5.7-5.7l1.4-1.4a1.5 1.5 0 0 0 .4-1.4l-.6-3a1.5 1.5 0 0 0-1.5-1.2z'),
+  mail: (
+    <>
+      <Rect x={2.75} y={5} width={18.5} height={14} rx={2.5} />
+      {P('M3.5 6.75 12 12.75l8.5-6')}
+    </>
+  ),
+  chat: P('M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8.75a2.5 2.5 0 0 1-2.5 2.5H12.5L8 21.25v-3.5H5.5A2.5 2.5 0 0 1 3 15.25V6.5A2.5 2.5 0 0 1 5.5 4z'),
+  chatDots: (
+    <>
+      {P('M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8.75a2.5 2.5 0 0 1-2.5 2.5H12.5L8 21.25v-3.5H5.5A2.5 2.5 0 0 1 3 15.25V6.5A2.5 2.5 0 0 1 5.5 4z')}
+      <Circle cx={8} cy={10.9} r={0.6} />
+      <Circle cx={12} cy={10.9} r={0.6} />
+      <Circle cx={16} cy={10.9} r={0.6} />
+    </>
+  ),
+  clock: (
+    <>
+      <Circle cx={12} cy={12} r={9.25} />
+      {P('M12 7v5.25l3.25 2')}
+    </>
+  ),
+  pin: (
+    <>
+      {P('M12 22c-.4 0-7.25-6.75-7.25-12.5a7.25 7.25 0 0 1 14.5 0C19.25 15.25 12.4 22 12 22z')}
+      <Circle cx={12} cy={9.5} r={2.6} />
+    </>
+  ),
+  sliders: (
+    <>
+      {P('M3.5 7.5h9.25M17.75 7.5h2.75M3.5 16.5h2.75M11.25 16.5h9.25')}
+      <Circle cx={15.25} cy={7.5} r={2.5} />
+      <Circle cx={8.75} cy={16.5} r={2.5} />
+    </>
+  ),
+  chart: P('M5 20.25v-6.5M10 20.25V8.75M15 20.25v-9M20 20.25V4.5'),
+  license: (
+    <>
+      <Rect x={2.75} y={5} width={18.5} height={14} rx={2.5} />
+      <Circle cx={8.5} cy={10.75} r={2} />
+      {P('M5.5 16c.6-1.5 1.7-2.25 3-2.25s2.4.75 3 2.25M14.5 10h4M14.5 13.5h2.75')}
+    </>
+  ),
+  person: (
+    <>
+      <Circle cx={12} cy={8} r={4} />
+      {P('M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5')}
+    </>
+  ),
+  people: (
+    <>
+      <Circle cx={9} cy={8.5} r={3.5} />
+      {P('M2.75 19.5c.9-3.1 3.3-4.75 6.25-4.75s5.35 1.65 6.25 4.75')}
+      <Circle cx={16.75} cy={9.25} r={2.75} />
+      {P('M17.25 14.75c2.15.2 3.55 1.6 4.1 3.75')}
+    </>
+  ),
+  calendar: (
+    <>
+      <Rect x={3} y={5} width={18} height={16} rx={2.5} />
+      {P('M3 10h18M8 3v4M16 3v4')}
+    </>
+  ),
+  car: (
+    <>
+      {P('M5 17.5H4.25a.75.75 0 0 1-.75-.75V13l2.05-5.5A2.25 2.25 0 0 1 7.65 6h8.7a2.25 2.25 0 0 1 2.1 1.5L20.5 13v3.75a.75.75 0 0 1-.75.75H19M9.25 17.5h5.5M3.75 12.75h16.5')}
+      <Circle cx={7.25} cy={17.5} r={1.9} />
+      <Circle cx={16.75} cy={17.5} r={1.9} />
+    </>
+  ),
+  clipboard: (
+    <>
+      {P('M8.75 5H7a2 2 0 0 0-2 2v12.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.75')}
+      <Rect x={8.75} y={3} width={6.5} height={4} rx={1.25} />
+      {P('M9 12h6M9 16h4')}
+    </>
+  ),
+  palette: (
+    <>
+      {P('M12 3.25a8.75 8.75 0 0 0 0 17.5c1.1 0 1.75-.8 1.75-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.75-.5-1.25 0-.95.8-1.75 1.75-1.75h2.1a4.15 4.15 0 0 0 4.15-4.15C20.75 6.6 16.85 3.25 12 3.25z')}
+      <Circle cx={7.5} cy={11.25} r={0.6} />
+      <Circle cx={9.75} cy={7.5} r={0.6} />
+      <Circle cx={14.25} cy={7.5} r={0.6} />
+    </>
+  ),
+  bell: P('M6 16.75V11a6 6 0 0 1 12 0v5.75l1.5 1.75h-15zM10 20.75a2 2 0 0 0 4 0'),
+  wrench: P('M14.6 6.1a4.25 4.25 0 0 0-5.35 5.35L4.1 16.6a1.9 1.9 0 0 0 2.7 2.7l5.15-5.15a4.25 4.25 0 0 0 5.35-5.35l-2.65 2.65-2.4-.45-.45-2.4z'),
+  logout: P('M9.5 20.5H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h3.5M15.5 16.5 20 12l-4.5-4.5M20 12H9.5'),
+  trash: P('M4 6.5h16M9.5 6.5v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M6 6.5l.95 12.6a1.75 1.75 0 0 0 1.75 1.65h6.6a1.75 1.75 0 0 0 1.75-1.65L18 6.5M10 10.75v6M14 10.75v6'),
+  pencil: P('M14.25 5.75l4 4M4 20l1-4.75L15.6 4.65a1.5 1.5 0 0 1 2.1 0l1.65 1.65a1.5 1.5 0 0 1 0 2.1L8.75 19z'),
+  pencilFill: P('M4 20l1-4.75L15.6 4.65a1.5 1.5 0 0 1 2.1 0l1.65 1.65a1.5 1.5 0 0 1 0 2.1L8.75 19z'),
+  gearbox: (
+    <>
+      {P('M6 6.25v11.5M12 6.25v11.5M18 6.25V12M6 12h12')}
+      <Circle cx={6} cy={4.75} r={1.5} />
+      <Circle cx={12} cy={4.75} r={1.5} />
+      <Circle cx={18} cy={4.75} r={1.5} />
+      <Circle cx={6} cy={19.25} r={1.5} />
+      <Circle cx={12} cy={19.25} r={1.5} />
+    </>
+  ),
+  flag: P('M5 21V4.5M5 4.5c4.5-2 7.5 2 14 0v9c-6.5 2-9.5-2-14 0'),
+  camera: (
+    <>
+      {P('M3 8.5A2 2 0 0 1 5 6.5h2.25l1.5-2.25h6.5l1.5 2.25H19a2 2 0 0 1 2 2v9.25a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z')}
+      <Circle cx={12} cy={12.75} r={3.75} />
+    </>
+  ),
+};
+
+/** Le icone che hanno parti piene (puntini, matita piena): riempite col colore. */
+const FILLED: Partial<Record<LineIconName, true>> = { pencilFill: true };
+
+export const LineIcon = React.memo(function LineIcon({
+  name,
+  size = 24,
+  color = V2.ink,
+}: {
+  name: LineIconName;
+  size?: number;
+  color?: string;
+}) {
+  const fill = FILLED[name];
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no">
+      {/* Tratto 1,6 pt a ogni misura (in unità del viewBox). */}
+      <G
+        fill={fill ? color : 'none'}
+        stroke={color}
+        strokeWidth={(STROKE * 24) / size}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {ICONS[name]}
+      </G>
+    </Svg>
+  );
+});
+
+/** Tutti i nomi (foglio di prova delle icone). */
+export const LINE_ICON_NAMES = Object.keys(ICONS) as LineIconName[];

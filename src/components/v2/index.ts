@@ -24,3 +24,7 @@ export { ListSection, ListRow } from './List';
 export { TabPage } from './TabPage';
 export { Face } from './Face';
 export { Toggle } from './Toggle';
+export { LineIcon, LINE_ICON_NAMES } from './LineIcon';
+export type { LineIconName } from './LineIcon';
+export { SummaryPill } from './SummaryPill';
+export type { SummaryPillItem } from './SummaryPill';

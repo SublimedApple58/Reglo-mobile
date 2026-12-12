@@ -153,7 +153,7 @@ tocchi o meno).
 | `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
 | `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
-| `V2.onLime` | `#FFFFFF` | contenuto SOPRA il lime (icone, spunte, testo): **bianco**, come sul rosa di Airbnb. ⚠️ **DA CONFERMARE** (Tiziano 12/12: «poi vediamo come appare»; catture A bianco / B nero in `fase6/4-badge-lime.png`). Se si torna al nero si cambia solo il token |
+| `V2.onLime` | `#222222` | contenuto SOPRA il lime (icone, spunte, testo): **nero `#222`**, sempre (Tiziano 12/12/2026: provati bianco e nero affiancati, scelto il nero; confermato) |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
 
@@ -178,17 +178,17 @@ mai `fontWeight` (su Android non sceglie il file).
   righe grigie, «5 da pagare». **Niente grassetti dentro le righe.**
 - **600** per i titoli: testata del foglio, titoli di sezione, titolo di una
   card o riga-card, etichette dei bottoni.
-- **700** solo per il titolo grande della tab, il nome nella card protagonista
-  e i numeri in evidenza.
-- 500 solo per l'etichetta sotto i numeri della card protagonista. Mai 800/900.
+- **700** solo per il titolo grande della tab. La card protagonista (nome e
+  numeri) è **600**, l'etichetta sotto i numeri **400**, le iniziali nel volto
+  **500** (Tiziano 12/12/2026: a 700 la card era troppo pesante). Mai 800/900.
 
 | Token | Misura / peso | Dove (Airbnb) |
 |---|---|---|
 | `largeTitle` | 29,5/700, interlinea 36 | titolo della tab («Profilo») |
-| `heroName` | 25/700 | nome nella card protagonista («Tiziano») |
+| `heroName` | 25/600 | nome nella card protagonista («Tiziano») |
 | `title` | 25/600, a sinistra | titolo di un foglio d'azione o di un dettaglio («Modifica posizione») |
 | `sectionTitle` | 18/600 | titolo di sezione di una pagina o di un foglio («I miei timbri di viaggio», «Contatti») |
-| `stat` | 21/700 | numero della card protagonista («7») |
+| `stat` | 20/600 | numero della card protagonista («7») |
 | `headline` | 18/600 | titolo di sezione con la freccia tonda (Esplora), titolo di card bianca, intervallo della settimana in Agenda |
 | `subhead` | 16/600 | titolo centrato nella testata di un foglio («Modifica profilo») |
 | `bodyStrong` | 14/600 | titolo di una riga-card («Check-in») |
@@ -197,7 +197,7 @@ mai `fontWeight` (su Android non sceglie il file).
 | `meta` | 14/400 grigio | riga sotto una voce di lista («Prossima guida…», «5 da pagare») |
 | `caption` | 13/600 | titolo sotto la foto di un carosello |
 | `footnote` | 13/400 grigio | righe sotto la foto, sottotitolo di riga-card, città sotto il nome |
-| `statLabel` | 12/500 | etichetta sotto il numero («viaggi») |
+| `statLabel` | 12/400 | etichetta sotto il numero («viaggi») |
 | `button` | 16/600 | CTA |
 | `buttonSmall` | 14/600 | bottoni secondari, a capsula e piccoli («Mostra tutti», «Modifica») |
 
@@ -828,7 +828,7 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 ### 2.7 Volto e foto profilo — `Face`
 
 Volto piatto: foto (`UserPhotoCircle` → `FadeImage`, cache in memoria e su
-disco) o iniziali `#222` 600 su `#F2F2F2`, niente ombra né colori. Misure: 102
+disco) o iniziali `#222` 500 su `#F2F2F2`, niente ombra né colori. Misure: 102
 nella card protagonista (`HERO_FACE`), 48 nelle liste di persone, 58 nella
 striscia dei volti. **Cambiare la foto** (Airbnb): nella card protagonista il
 tondino lime 32 in basso a destra (§2.8); sui volti grandi da ~200 dei fogli
@@ -840,10 +840,10 @@ il **bottoncino bianco «Modifica»** con la fotocamera, a capsula, alto 36,
 Misurata col righello su `airbnb-profilo` (a 390 pt, poi `ab()`): bianca,
 raggio 24, ombra `card`, larga 342 e alta 227. Colonna del volto larga 215:
 volto 102 a 34 dal bordo alto, col **tondino della foto** (lime con la
-fotocamera `V2.onLime`, bianca da confermare, §1.1; in basso a destra a filo del volto, dove Airbnb ha il
-distintivo); nome `heroName` 25/700 con le maiuscole a 16 sotto il volto;
+fotocamera `V2.onLime` nera, §1.1; in basso a destra a filo del volto, dove Airbnb ha il
+distintivo); nome `heroName` 25/600 con le maiuscole a 16 sotto il volto;
 riga grigia 12/400 (l'autoscuola). Colonna dei numeri da 215 a 24 dal bordo
-destro: `stat` 21/700, `statLabel` 12/500, passo 62, filo `#DDDDDD`; tutto
+destro: `stat` 20/600, `statLabel` 12/400, passo 62, filo `#DDDDDD`; tutto
 centrato in verticale. Verificata sulla cattura (12/12): alta 232 su 234,
 volto 105 su 105, passo 64 su 64.
 Numeri in arrivo = osso della loro misura. La colonna dei numeri si tocca e

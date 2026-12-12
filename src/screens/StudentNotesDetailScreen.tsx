@@ -23,7 +23,7 @@ import { evaluationLevelDate, studentEvaluationLevels } from '../utils/evaluatio
 import { StarRating } from '../components/StarRating';
 import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
-import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkeletonPulse, type HeroStat } from '../components/v2';
+import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, LineIcon, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkeletonPulse, SummaryPill, type HeroStat, type SummaryPillItem } from '../components/v2';
 import { HERO_FACE } from '../components/v2/ProfileHeroCard';
 import { V2, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GAP, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
@@ -139,6 +139,7 @@ export const StudentNotesDetailScreen = () => {
   const { studentId, name, openLesson } = useLocalSearchParams<{ studentId: string; name: string; openLesson?: string }>();
   // REG-638: percorsi Road delle guide dello storico (chip «Percorso»).
   const { enabled: roadEnabled } = useRoadEnabled();
+  const fullNameRef = useRef<string | null>(null);
   const [roadByLesson, setRoadByLesson] = useState<Map<string, RoadStudentItem>>(new Map());
   // REG-663: la stessa risposta serve alla riga «Road» e al foglio «Road di …»
   // (cache condivisa: al tocco il foglio è già pieno). Riletta a ogni apertura.
@@ -541,10 +542,9 @@ export const StudentNotesDetailScreen = () => {
 
   /** Semina e apre il foglio "Impostazioni allievo". Gli handler restano qui:
    *  il foglio disegna, la scheda conserva stato e chiamate. */
-  const openStudentSettings = useCallback(() => {
-    studentSettingsStore.set({
-      // `name` arriva dai params: `fullName` è calcolato più in basso.
-      studentName: typeof name === 'string' ? name : null,
+  const buildStudentSettings = useCallback(() => ({
+      // `fullName` è calcolato più in basso: lo legge dal ref (o dai params).
+      studentName: fullNameRef.current ?? (typeof name === 'string' ? name : null),
       group: groupEnabled
         ? {
             value: groupOptIn,
@@ -586,14 +586,20 @@ export const StudentNotesDetailScreen = () => {
         : locations.length
           ? { label: defaultLocationName ?? 'Sede dell\u2019autoscuola', onPress: openLocationPicker }
           : null,
-    });
-    const stack = studentSheetStack(segments);
-    router.push(studentSheetHref(stack, 'student-settings') as never);
-  }, [
+  }), [
     name, groupEnabled, groupOptIn, groupSaving, studentPhase, examReady, examReadySaving,
-    locations.length, defaultLocationName, openLocationPicker, studentId, router, segments, showError,
+    locations.length, defaultLocationName, openLocationPicker, studentId, showError,
     locationsMode, locationsLabel, openLocationsSheet,
   ]);
+  const openStudentSettings = useCallback(() => {
+    studentSettingsStore.set(buildStudentSettings());
+    router.push(studentSheetHref(studentSheetStack(segments), 'student-settings') as never);
+  }, [buildStudentSettings, router, segments]);
+  // Il foglio aperto segue i valori (interruttori controllati, v2): a ogni
+  // cambio di stato o di «salvataggio in corso» si ripubblica il seed.
+  useEffect(() => {
+    if (studentSettingsStore.get()) studentSettingsStore.set(buildStudentSettings());
+  }, [buildStudentSettings]);
 
   // ── Pagamenti guide (REG-450) ───────────────────────────────────────────
   // Il conteggio usa lo stesso predicato del backend (src/utils/lessonPayments),
@@ -728,6 +734,7 @@ export const StudentNotesDetailScreen = () => {
   const student = useMemo(() => appointments.find((a) => a.student)?.student ?? null, [appointments]);
   const displayName = (name ?? 'Allievo').toString();
   const fullName = student ? `${student.firstName} ${student.lastName}`.trim() : displayName;
+  fullNameRef.current = fullName;
   const firstName = student?.firstName ?? displayName.split(' ')[0];
   const email = student?.email ?? null;
   const initials = (firstName[0] ?? displayName[0] ?? '?').toUpperCase();
@@ -817,6 +824,21 @@ export const StudentNotesDetailScreen = () => {
           roadSummary.markers === 1 ? '1 segnalazione' : `${roadSummary.markers} segnalazioni`,
         ].join(' · ') + (roadSummary.weak.length ? `\nDove sbaglia: ${roadSummary.weak.join(' · ')}` : '')
     : undefined;
+  const isQual = !!license?.category && isQualification(license.category);
+  const settingsPill: SummaryPillItem[] = [
+    license?.category ? { key: 'pat', text: licenseCategoryShort(license.category) || license.category } : null,
+    license?.category && !isQual && license.transmission ? { key: 'cambio', icon: 'gearbox' as const } : null,
+    groupEnabled && groupOptIn ? { key: 'gruppo', icon: 'people' as const } : null,
+    studentPhase === 'PRATICA' && examReady ? { key: 'esame', icon: 'flag' as const } : null,
+    defaultLocationName ? { key: 'luogo', icon: 'pin' as const } : null,
+  ].filter(Boolean) as SummaryPillItem[];
+  if (!settingsPill.length) settingsPill.push({ key: 'imp', icon: 'sliders' });
+  const settingsSummary = [
+    licenseLabel,
+    groupEnabled ? (groupOptIn ? 'guide di gruppo sì' : 'guide di gruppo no') : null,
+    studentPhase === 'PRATICA' ? (examReady ? 'pronto per l’esame' : 'non ancora pronto per l’esame') : null,
+    defaultLocationName ? `luogo ${defaultLocationName}` : null,
+  ].filter(Boolean).join(', ') || 'gruppo, esame e luogo';
   const heroStats: HeroStat[] = [
     {
       value: loading ? null : `${formatDrivingHours(mandatoryMinutes)}/${formatDrivingHours(REQUIRED_DRIVING_MINUTES)} h`,
@@ -886,6 +908,20 @@ export const StudentNotesDetailScreen = () => {
           />
         </CascadeItem>
 
+        {/* Impostazioni come la capsula degli ospiti di Airbnb (Tiziano 12/12):
+            patente, cambio, gruppo, esame e luogo in piccolo, più la matita;
+            il tocco apre il foglio «Impostazioni». */}
+        {!loading && showSettings ? (
+          <CascadeItem index={1} style={s.pillWrap}>
+            <SummaryPill
+              items={settingsPill}
+              onPress={openStudentSettings}
+              accessibilityLabel={`Impostazioni di ${firstName}: ${settingsSummary}`}
+              testID="student-settings-row"
+            />
+          </CascadeItem>
+        ) : null}
+
         {/* R6: esame prenotato in cima */}
         {!loading && upcomingExam ? (
           <CascadeItem index={1}>
@@ -916,12 +952,12 @@ export const StudentNotesDetailScreen = () => {
           ) : null}
           {!loading && (email || phone || obtained.length > 0 || defaultLocationName || studentAvailability) ? (
             <ListSection flush first detail>
-              {phone ? <ListRow key="tel" icon="call-outline" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}
-              {email ? <ListRow key="mail" icon="mail-outline" label="Email" value={email} onPress={() => Linking.openURL(`mailto:${email}`)} noChevron /> : null}
+              {phone ? <ListRow key="tel" icon="phone" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}
+              {email ? <ListRow key="mail" icon="mail" label="Email" value={email} onPress={() => Linking.openURL(`mailto:${email}`)} noChevron /> : null}
               {obtained.length > 0 ? (
                 <ListRow
                   key="pat"
-                  icon="ribbon-outline"
+                  icon="license"
                   label={obtained.length === 1 ? 'Patente già conseguita' : 'Patenti già conseguite'}
                   subtitle={obtained.map(obtainedLabel).filter(Boolean).join(' · ')}
                 />
@@ -929,7 +965,7 @@ export const StudentNotesDetailScreen = () => {
               {studentAvailability ? (
                 <ListRow
                   key="disp"
-                  icon="time-outline"
+                  icon="clock"
                   label="Disponibilità"
                   subtitle={
                     summaryText(payloadRanges(studentAvailability), studentAvailability.bands.length ? studentAvailability.bands : DEFAULT_BANDS) ??
@@ -939,24 +975,7 @@ export const StudentNotesDetailScreen = () => {
                   testID="student-detail-availability"
                 />
               ) : null}
-              {defaultLocationName ? <ListRow key="luogo" icon="location-outline" label="Luogo abituale" value={defaultLocationName} /> : null}
-              {showSettings ? (
-                <ListRow
-                  key="set"
-                  icon="options-outline"
-                  label="Impostazioni"
-                  subtitle={[
-                    groupEnabled ? (groupOptIn ? 'Guide di gruppo sì' : 'Guide di gruppo no') : null,
-                    studentPhase === 'PRATICA' ? (examReady ? 'pronto per l’esame' : null) : null,
-                  ].filter(Boolean).join(' · ') || 'Gruppo, esame e luogo'}
-                  onPress={openStudentSettings}
-                  testID="student-settings-row"
-                />
-              ) : null}
-            </ListSection>
-          ) : !loading && showSettings ? (
-            <ListSection flush first detail>
-              <ListRow icon="options-outline" label="Impostazioni" subtitle="Gruppo, esame e luogo" onPress={openStudentSettings} testID="student-settings-row" />
+              {defaultLocationName ? <ListRow key="luogo" icon="pin" label="Luogo abituale" value={defaultLocationName} /> : null}
             </ListSection>
           ) : null}
         </CascadeItem>
@@ -1027,7 +1046,7 @@ export const StudentNotesDetailScreen = () => {
                 accessibilityState={{ expanded: pagellinoOpen }}
                 style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.55 }]}
               >
-                <Ionicons name="stats-chart-outline" size={24} color={V2.ink} />
+                <LineIcon name="chart" />
                 <View style={{ flex: 1 }}>
                   <Text style={s.pagTitle}>Livello attuale</Text>
                   <Text style={s.pagSub}>l'ultimo voto di ogni voce</Text>
@@ -1118,6 +1137,8 @@ export const StudentNotesDetailScreen = () => {
 const s = StyleSheet.create({
   sheetHead: { paddingBottom: 6 },
   heroWrap: { marginTop: ab(8) },
+  // Sotto la card, a sinistra come il distintivo degli ospiti di Airbnb.
+  pillWrap: { marginTop: ab(16) },
   gapTop: { marginTop: V2_GAP },
   pathWrap: { marginTop: ab(24) },
   seeAll: { marginTop: ab(8) },

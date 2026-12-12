@@ -202,6 +202,7 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
 
 ## Stato
 
+- 12/12 sera: set di icone a linea `LineIcon` (24, tratto 1,6, stile Airbnb) al posto delle Ionicons nelle righe v2; capsula `SummaryPill` (patente, cambio, gruppo, esame, luogo + matita) sotto la card del dettaglio al posto della riga «Impostazioni»; foglio «Impostazioni» allievo rifatto in v2 (FORM_SHEET, righe di dettaglio con Toggle). Card protagonista alleggerita: nome e numeri 600, etichette 400, iniziali 500. In attesa delle catture 5/6/7.
 - **Fatto**:
   - fase 1 (`240fc75`, stato in `91c4b50`): token, piano, §V2, demo, FlashList 2.
   - **fase 2** (12/12/2026): correzioni di Tiziano dopo la demo («bellissimo»,
@@ -405,7 +406,7 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     44 dalla card) nel dettaglio allievo e in `LessonHistoryRow`; «Tutte le
     guide» con testata vuota, titolo nel contenuto, cascata; X già 1:1 (40,
     margini 16/12). Lime al posto del rosa di Airbnb, contenuto sopra il lime
-    bianco (`V2.onLime`, DA CONFERMARE: catture A/B). «Vedi tutte» ancora da
+    nero (`V2.onLime`, scelto da Tiziano fra A bianco e B nero). «Vedi tutte» ancora da
     portare al foglio sopra: `LessonsOverview`, `StudentGuideScreen`,
     `drive/index` (schermate allievo, con la loro migrazione).
 - **Agenda: CONGELATA fino alla fine** (Tiziano 12/12: «va meglio ma non

@@ -79,7 +79,7 @@ export default function HomeLayout() {
       <Stack.Screen name="select-options" options={FORM_SHEET} />
       <Stack.Screen name="student-locations" options={FORM_SHEET} />
       {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
-      <Stack.Screen name="student-settings" options={HUG_SHEET} />
+      <Stack.Screen name="student-settings" options={FORM_SHEET} />
       {/* Pagamenti guide (REG-450): registro a lunghezza libera (lo storico di un
           allievo arriva a decine di guide) → page sheet con scroll nativo. */}
       {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}

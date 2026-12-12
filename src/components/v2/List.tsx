@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { Toggle } from './Toggle';
+import { LineIcon, type LineIconName } from './LineIcon';
 
 /**
  * `ListSection detail` = righe del DETTAGLIO di Airbnb (set 4, dettaglio del
@@ -61,8 +62,8 @@ export function ListRow({
   testID,
 }: {
   label: string;
-  /** Icona a linea (Ionicons «-outline»), solo nelle righe di profilo e impostazioni. */
-  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  /** Icona a linea del set v2 (`LineIcon`, stile Airbnb). */
+  icon?: LineIconName;
   subtitle?: React.ReactNode;
   /** Sottotitolo nero: c'è qualcosa da fare. */
   subtitleTodo?: boolean;
@@ -82,7 +83,7 @@ export function ListRow({
     const sub = subtitle ?? value;
     const dbody = (
       <>
-        {icon ? <Ionicons name={icon} size={24} color={danger ? V2.danger : V2.ink} style={s.icon} /> : null}
+        {icon ? <View style={s.icon}><LineIcon name={icon} color={danger ? V2.danger : V2.ink} /></View> : null}
         <View style={s.texts}>
           <Text style={[s.dLabel, danger && s.danger]} numberOfLines={1}>
             {label}
@@ -96,7 +97,9 @@ export function ListRow({
           )}
         </View>
         {toggle ? (
-          <Toggle value={toggle.value} disabled={toggle.busy} onChange={toggle.onChange} label={label} testID={testID ? `${testID}-toggle` : undefined} />
+          <View style={s.dToggle}>
+            <Toggle value={toggle.value} disabled={toggle.busy} onChange={toggle.onChange} label={label} testID={testID ? `${testID}-toggle` : undefined} />
+          </View>
         ) : null}
       </>
     );
@@ -122,7 +125,7 @@ export function ListRow({
   }
   const body = (
     <>
-      {icon ? <Ionicons name={icon} size={24} color={danger ? V2.danger : V2.ink} style={s.icon} /> : null}
+      {icon ? <View style={s.icon}><LineIcon name={icon} color={danger ? V2.danger : V2.ink} /></View> : null}
       <View style={[s.texts, value ? s.textsWithValue : null]}>
         <Text style={[s.label, danger && s.danger]} numberOfLines={1}>
           {label}
@@ -198,6 +201,8 @@ const s = StyleSheet.create({
   subNode: { marginTop: 6 },
   dRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: ab(16), gap: ab(16) },
   dLabel: { ...V2_TYPE.rowTitle },
+  // L'interruttore sta al centro della riga (titolo + descrizione).
+  dToggle: { alignSelf: 'center' },
   dSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   value: { ...V2_TYPE.body, flex: 1, minWidth: 0, textAlign: 'right' },
   valueEmpty: { color: V2.ink2 },
