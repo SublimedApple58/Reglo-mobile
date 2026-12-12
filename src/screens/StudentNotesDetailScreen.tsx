@@ -499,7 +499,7 @@ export const StudentNotesDetailScreen = () => {
   const locationsMode = availabilityByLocation && locations.length >= 2;
   const openLocationsSheet = useCallback(() => {
     studentLocationsStore.set({
-      studentName: typeof name === 'string' ? name : null,
+      studentName: fullNameRef.current ?? (typeof name === 'string' ? name : null),
       locations: locations.map((l) => ({ id: l.id, name: l.name, address: l.address, isPrecise: l.isPrecise })),
       selectedIds: locationIds,
       primaryId: defaultLocationId,

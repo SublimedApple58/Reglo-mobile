@@ -1,13 +1,12 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import { studentLocationsStore } from '../stores/studentLocationsStore';
-import { FormSheet } from './SheetScaffold';
-import { ClayButton, ClayList, ClayListRow } from './clay';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
+import { Button, Checkbox, FormSheet } from './v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /**
  * Form sheet «Luoghi» dell'allievo (REG-705, anteprima approvata da Tiziano
@@ -15,6 +14,9 @@ import { CLAY, CLAY_SHADOW } from '../theme/clay';
  * si sceglie tra i luoghi spuntati con «Rendi principale». Nessun luogo = vede
  * tutti i luoghi. «Salva» compare solo con modifiche e aggiorna la scheda sulla
  * risposta del backend.
+ *
+ * v2 (12/12/2026): titolo a sinistra senza sottotitolo (la spiegazione scende
+ * in fondo, grigia); righe come i filtri di Airbnb con la casella v2 a destra.
  */
 export function StudentLocationsSheet() {
   const router = useRouter();
@@ -68,53 +70,54 @@ export function StudentLocationsSheet() {
 
   return (
     <FormSheet
-      title="Luoghi"
-      subtitle={`${firstName ?? 'L’allievo'} vede solo le disponibilità dei luoghi scelti.`}
       testID="student-locations-sheet"
       busy={saving}
       dirty={dirty && !saving}
       cta={
         dirty ? (
-          <ClayButton title="Salva" onPress={save} loading={saving} testID="student-locations-save" />
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Salva" onPress={save} busy={saving} testID="student-locations-save" />
+          </Animated.View>
         ) : undefined
       }
     >
-      <ClayList>
+      <Text style={s.title} accessibilityRole="header">Luoghi</Text>
+      <View style={s.list}>
         {data.locations.map((l) => {
           const on = picked.includes(l.id);
           const isPrimary = on && primary === l.id;
-          const subtitle = isPrimary ? (
-            <Text style={s.subMain}>Principale</Text>
-          ) : on ? (
-            <Pressable onPress={() => makePrimary(l.id)} hitSlop={8} testID={`student-location-primary-${l.id}`}>
-              <Text style={s.subLink}>Rendi principale</Text>
-            </Pressable>
-          ) : (
-            <Text style={s.sub} numberOfLines={1}>
-              {l.isPrecise && l.address ? l.address : 'Posizione generica'}
-            </Text>
-          );
           return (
-            <ClayListRow
+            <Pressable
               key={l.id}
-              title={l.name}
-              subtitle={subtitle}
-              chevron={false}
               onPress={() => toggle(l.id)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={l.name}
+              style={({ pressed }) => [s.row, pressed && s.pressed]}
               testID={`student-location-${l.id}`}
-              trailing={
-                <View style={[s.check, on ? [s.checkOn, CLAY_SHADOW.raiseSm] : CLAY_SHADOW.sink]}>
-                  {on ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
-                </View>
-              }
-            />
+            >
+              <View style={s.texts}>
+                <Text style={s.name} numberOfLines={1}>{l.name}</Text>
+                <Text style={s.sub} numberOfLines={1}>
+                  {l.isPrecise && l.address ? l.address : 'Posizione generica'}
+                </Text>
+                {isPrimary ? (
+                  <Text style={s.main}>Principale</Text>
+                ) : on ? (
+                  <Pressable onPress={() => makePrimary(l.id)} hitSlop={8} testID={`student-location-primary-${l.id}`} style={s.linkWrap}>
+                    <Text style={s.link}>Rendi principale</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <Checkbox on={on} />
+            </Pressable>
           );
         })}
-      </ClayList>
+      </View>
       <Text style={s.foot}>
         {picked.length
-          ? 'Il principale precompila il luogo delle guide.'
-          : 'Nessun luogo scelto: vede tutti i luoghi.'}
+          ? `${firstName ?? 'L’allievo'} vede solo le disponibilità dei luoghi scelti. Il principale precompila il luogo delle guide.`
+          : `Nessun luogo scelto: ${firstName ?? 'l’allievo'} vede tutti i luoghi.`}
       </Text>
     </FormSheet>
   );
@@ -122,15 +125,17 @@ export function StudentLocationsSheet() {
 
 const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF', height: 1 },
-  sub: { fontSize: 13, color: CLAY.ink4 },
-  subMain: { fontSize: 13, fontWeight: '500', color: CLAY.ink2 },
-  subLink: {
-    fontSize: 13,
-    color: CLAY.ink3,
-    textDecorationLine: 'underline',
-    textDecorationColor: 'rgba(17,17,17,0.25)',
-  },
-  check: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: '#1E1E1E' },
-  foot: { fontSize: 13, lineHeight: 18, color: CLAY.ink4, textAlign: 'center', marginTop: 14, marginHorizontal: 8 },
+  title: { ...V2_TYPE.title },
+  list: { marginTop: ab(8) },
+  // Come i filtri di Airbnb: voce a sinistra, casella a destra, tutta la riga si tocca.
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
+  pressed: { opacity: 0.55 },
+  texts: { flex: 1, minWidth: 0 },
+  name: { ...V2_TYPE.rowTitle },
+  sub: { ...V2_TYPE.rowDetail, marginTop: 3.5 },
+  main: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(6) },
+  linkWrap: { alignSelf: 'flex-start', marginTop: ab(6) },
+  // Link grigio sottolineato (design system, regole dalle valutazioni Airbnb).
+  link: { ...V2_TYPE.meta, textDecorationLine: 'underline' },
+  foot: { ...V2_TYPE.meta, marginTop: ab(16) },
 });
