@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ScrollableMonthsCalendar, CALENDAR_WEEKDAYS } from '../../../src/components/ScrollableMonthsCalendar';
+import { ScrollableMonthsCalendar } from '../../../src/components/ScrollableMonthsCalendar';
+import { CalendarWeekHeader } from '../../../src/components/v2';
 import RangesEditor from '../../../src/components/RangesEditor';
 import { useRangeLocations } from '../../../src/hooks/useRangeLocations';
 import { FormSheet } from '../../../src/components/SheetScaffold';
@@ -234,11 +235,7 @@ export default function AvailabilityExceptionScreen() {
                 {calendarOpen ? (
                   <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
                     <ClaySurface style={s.calendar}>
-                      <View style={s.calWeekRow}>
-                        {CALENDAR_WEEKDAYS.map((w, i) => (
-                          <Text key={`cwd-${i}`} style={s.calWeekLabel}>{w}</Text>
-                        ))}
-                      </View>
+                      <CalendarWeekHeader />
                       <ScrollableMonthsCalendar
                         selectedDate={null}
                         selectedDates={selectedSet}

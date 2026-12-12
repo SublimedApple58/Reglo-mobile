@@ -9,7 +9,6 @@ import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optio
 import { FormSheet } from '../../../src/components/SheetScaffold';
 import {
   ClayButton,
-  ClayIconButton,
   ClayList,
   ClaySection,
   ClaySegmented,
@@ -18,11 +17,18 @@ import {
   markClayRow,
   type ClayRowPosition,
 } from '../../../src/components/clay';
-import { CALENDAR_WEEKDAYS } from '../../../src/components/ScrollableMonthsCalendar';
+import { CalendarWeekHeader, IconButton, MonthsCalendar, isoDay } from '../../../src/components/v2';
+import { V2, V2_GUTTER, V2_TYPE } from '../../../src/theme/v2';
+
+const dateIso = (d: Date) => isoDay(d.getFullYear(), d.getMonth(), d.getDate());
+const isoDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
 import { useSession } from '../../../src/context/SessionContext';
 import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
 import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import { CLAY } from '../../../src/theme/clay';
 import { fullWeekLine, fullWeekOf } from '../../../src/utils/weeklyLimit';
 
 /**
@@ -343,6 +349,19 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
   const insets = useSafeAreaInsets();
   const { calendarMonths, preferredDate, bookingMaxDate, bookedDatesSet, unavailableDatesSet, weeklyLimit } = data;
   const close = () => bookingFlowStore.set({ calendarOpen: false });
+  // v2 (12/12/2026): il calendario è `MonthsCalendar` (il «Quando?» di Airbnb).
+  const calFrom = useMemo(
+    () => (calendarMonths.length ? new Date(calendarMonths[0].year, calendarMonths[0].month, 1) : new Date()),
+    [calendarMonths],
+  );
+  const markedIso = useMemo(() => {
+    const out = new Set<string>();
+    bookedDatesSet.forEach((k) => {
+      const [y, m, d] = k.split('-').map(Number);
+      out.add(isoDay(y, m, d));
+    });
+    return out;
+  }, [bookedDatesSet]);
 
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, [visible]);
   // Con l'ultimo minuto la finestra finisce prima del limite di prenotazione.
@@ -369,58 +388,32 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
       <View style={[s.calRoot, Platform.OS === 'android' && { paddingTop: insets.top + 18 }]} testID="booking-day-sheet">
         <View style={s.calHead}>
           <View style={s.calTitles}>
-            <Text style={s.calTitle}>Scegli il giorno</Text>
+            <Text style={s.calTitle} accessibilityRole="header">Quando?</Text>
             <Text style={s.calSubtitle}>{formatLongDay(preferredDate)}</Text>
           </View>
-          <ClayIconButton icon="close" onPress={close} accessibilityLabel="Chiudi" testID="sheet-close" />
+          <IconButton icon="close" size="sm" onPress={close} label="Chiudi" testID="sheet-close" />
         </View>
         {fullLine ? <Text style={s.calNote} testID="booking-day-week-full">{fullLine}</Text> : null}
-        <View style={s.weekRow}>
-          {CALENDAR_WEEKDAYS.map((w, i) => (
-            <Text key={`wd-${i}`} style={s.weekLabel}>{w}</Text>
-          ))}
-        </View>
+        <CalendarWeekHeader style={s.calWeek} />
         <ScrollView
           style={s.calScroll}
-          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: Math.max(insets.bottom, 18) + 22 }}
+          contentContainerStyle={{ paddingHorizontal: V2_GUTTER, paddingBottom: Math.max(insets.bottom, 18) + 22 }}
           contentInsetAdjustmentBehavior="never"
           showsVerticalScrollIndicator={false}
         >
-          {calendarMonths.map((mo) => (
-            <View key={`${mo.year}-${mo.month}`} style={s.month}>
-              <Text style={s.monthLabel}>{mo.label}</Text>
-              <View style={s.grid}>
-                {mo.cells.map((date, idx) => {
-                  const inMonth = date.getMonth() === mo.month && date.getFullYear() === mo.year;
-                  if (!inMonth) return <View key={`e-${mo.month}-${idx}`} style={s.cell} />;
-                  const isToday = date.getTime() === today.getTime();
-                  const isSel =
-                    date.getFullYear() === preferredDate.getFullYear() &&
-                    date.getMonth() === preferredDate.getMonth() &&
-                    date.getDate() === preferredDate.getDate();
-                  const inRange = date >= today && date <= maxDate;
-                  const dk = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-                  const tappable = inRange && !unavailableDatesSet.has(dk) && !fullWeekOf(weeklyLimit, date);
-                  const hasBooking = bookedDatesSet.has(dk) && !isSel;
-                  return (
-                    <Pressable
-                      key={`c-${mo.month}-${idx}`}
-                      style={s.cell}
-                      disabled={!tappable}
-                      onPress={() => bookingFlowStore.set({ preferredDate: date, calendarOpen: false })}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: !tappable, selected: isSel }}
-                    >
-                      <View style={[s.dayCircle, isSel && s.dayCircleSel, !isSel && isToday && s.dayCircleToday]}>
-                        <Text style={[s.dayText, !tappable && s.dayTextOff, isSel && s.dayTextSel]}>{date.getDate()}</Text>
-                      </View>
-                      {hasBooking ? <View style={s.dot} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
+          <MonthsCalendar
+            from={calFrom}
+            count={calendarMonths.length}
+            selection={{ kind: 'single', value: dateIso(preferredDate) }}
+            onPress={(d) => bookingFlowStore.set({ preferredDate: isoDate(d), calendarOpen: false })}
+            isDisabled={(d) => {
+              const date = isoDate(d);
+              const dk = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+              return !(date >= today && date <= maxDate) || unavailableDatesSet.has(dk) || !!fullWeekOf(weeklyLimit, date);
+            }}
+            marked={markedIso}
+            testID="booking-day-calendar"
+          />
         </ScrollView>
       </View>
     </Modal>
@@ -428,8 +421,6 @@ const BookingDayCalendar = memo(function BookingDayCalendar({
 });
 
 const KV_PAD = 16;
-const CELL = 44;
-const CIRCLE = 40;
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
@@ -443,30 +434,11 @@ const s = StyleSheet.create({
   kvValueStrong: { color: CLAY.ink, fontWeight: '500' },
   // Calendario
   calRoot: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 26 },
-  calHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 22, paddingBottom: 14 },
+  calHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: V2_GUTTER, paddingBottom: 14 },
+  calWeek: { paddingHorizontal: V2_GUTTER, marginTop: 10 },
   calTitles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
-  calTitle: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, lineHeight: 28 },
-  calNote: { fontSize: 15, lineHeight: 21, fontWeight: '400', color: CLAY.ink2, letterSpacing: -0.15, paddingHorizontal: 22, paddingBottom: 16 },
-  calSubtitle: { fontSize: 15, fontWeight: '400', color: CLAY.ink3, marginTop: 3, lineHeight: 20 },
-  weekRow: {
-    flexDirection: 'row',
-    marginHorizontal: 22,
-    paddingBottom: 6,
-    // §0.7: 0.5 pt (hairlineWidth a y frazionaria può sparire).
-    borderBottomWidth: 0.5,
-    borderBottomColor: 'rgba(17,17,17,0.12)',
-  },
-  weekLabel: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: CLAY.ink3 },
+  calTitle: { ...V2_TYPE.title },
+  calNote: { ...V2_TYPE.callout, color: V2.ink2, paddingHorizontal: V2_GUTTER, paddingBottom: 16 },
+  calSubtitle: { ...V2_TYPE.callout, marginTop: 4 },
   calScroll: { flex: 1 },
-  month: { marginTop: 18 },
-  monthLabel: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: CLAY.ink2, letterSpacing: -0.2, marginBottom: 6, marginLeft: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: '14.2857%' as unknown as number, height: CELL, alignItems: 'center', justifyContent: 'center' },
-  dayCircle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
-  dayCircleSel: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  dayCircleToday: { borderWidth: 1.5, borderColor: CLAY.ink },
-  dayText: { fontSize: 15, fontWeight: '400', color: CLAY.ink },
-  dayTextOff: { color: '#D8D8D8' },
-  dayTextSel: { color: '#FFFFFF', fontWeight: '600' },
-  dot: { position: 'absolute', bottom: 5, width: 5, height: 5, borderRadius: 2.5, backgroundColor: CLAY.ink4 },
 });

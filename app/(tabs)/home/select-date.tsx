@@ -1,62 +1,27 @@
-import React, { useCallback, useRef, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useSyncExternalStore } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { dayPickerStore } from '../../../src/stores/dayPickerStore';
-import {
-  ScrollableMonthsCalendar,
-  CALENDAR_WEEKDAYS,
-} from '../../../src/components/ScrollableMonthsCalendar';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { CLAY } from '../../../src/theme/clay';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const todayString = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+import { CalendarWeekHeader, FormSheet, MonthsCalendar, todayIso, useScrollToDay } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 /**
- * Scelta di un giorno — REG-639 clay: il form sheet unico, che scorre da sé
- * (niente scroll interna). I mesi stanno uno sotto l'altro; all'apertura il
- * foglio scorre in modo che il giorno scelto stia al centro. Tocco = sceglie
- * e chiude.
+ * Scelta di un giorno — v2 (12/12/2026), il «Quando?» di Airbnb: titolo e
+ * L M M G V S D fermi in alto, i mesi scorrono sotto (niente frecce), il
+ * foglio si apre col giorno scelto al centro. Tocco = sceglie e chiude (una
+ * scelta sola, niente CTA). «Oggi» a destra del titolo, sottolineato come
+ * i comandi di testo di Airbnb.
  */
 export default function SelectDateScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(dayPickerStore.subscribe, dayPickerStore.get);
-
-  // Auto-scroll: centro del giorno scelto (nel calendario) + posizione del
-  // calendario nel foglio + altezza visibile del foglio → scrollTo una volta.
-  const scrollRef = useRef<ScrollView>(null);
-  const calRef = useRef<View>(null);
-  const viewportH = useRef(0);
-  const calendarTop = useRef<number | null>(null);
-  const targetCenterY = useRef<number | null>(null);
-  const didScroll = useRef(false);
-
-  const maybeScroll = useCallback(() => {
-    if (didScroll.current) return;
-    if (viewportH.current <= 0 || targetCenterY.current == null || calendarTop.current == null) return;
-    didScroll.current = true;
-    const y = Math.max(0, calendarTop.current + targetCenterY.current - viewportH.current / 2);
-    scrollRef.current?.scrollTo({ y, animated: false });
-  }, []);
-
-  const measureCalendar = useCallback(() => {
-    // `getInnerViewRef` esiste in RN 0.81 ma manca nei tipi.
-    const inner = (scrollRef.current as unknown as { getInnerViewRef?: () => View | null } | null)?.getInnerViewRef?.();
-    if (!inner || !calRef.current) return;
-    calRef.current.measureLayout(inner, (_x, y) => {
-      calendarTop.current = y;
-      maybeScroll();
-    });
-  }, [maybeScroll]);
-
-  const onMeasureSelected = useCallback((centerY: number) => {
-    targetCenterY.current = centerY;
-    maybeScroll();
-  }, [maybeScroll]);
+  const cal = useScrollToDay();
+  const monthsBack = data?.monthsBack ?? 0;
+  const from = useMemo(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth() - monthsBack, 1);
+  }, [monthsBack]);
 
   if (!data) return <View style={s.empty} />;
 
@@ -67,42 +32,35 @@ export default function SelectDateScreen() {
 
   return (
     <FormSheet
-      title={data.title ?? 'Seleziona data'}
       testID="select-date-sheet"
-      scrollProps={{
-        // Il ref arriva allo ScrollView radice del foglio (React 19: ref come prop).
-        ...({ ref: scrollRef } as object),
-        onLayout: (e) => { viewportH.current = e.nativeEvent.layout.height; maybeScroll(); },
-      }}
+      scrollProps={cal.scrollProps}
+      fixedTop={
+        <View>
+          <View style={s.head}>
+            <Text style={s.title} accessibilityRole="header">{data.title ?? 'Quando?'}</Text>
+            <Pressable
+              onPress={() => pick(todayIso())}
+              hitSlop={10}
+              accessibilityRole="button"
+              testID="select-date-today"
+              style={({ pressed }) => pressed && s.pressed}
+            >
+              <Text style={s.today}>Oggi</Text>
+            </Pressable>
+          </View>
+          <CalendarWeekHeader style={s.week} />
+        </View>
+      }
     >
-      <View style={s.todayRow}>
-        <Pressable
-          onPress={() => pick(todayString())}
-          hitSlop={10}
-          accessibilityRole="button"
-          testID="select-date-today"
-          style={({ pressed }) => pressed && { opacity: 0.55 }}
-        >
-          <Text style={s.todayText}>Oggi</Text>
-        </Pressable>
-      </View>
-
-      <View style={s.weekRow}>
-        {CALENDAR_WEEKDAYS.map((w, i) => (
-          <Text key={`wd-${i}`} style={s.weekLabel}>{w}</Text>
-        ))}
-      </View>
-
-      <View ref={calRef} onLayout={measureCalendar}>
-        <ScrollableMonthsCalendar
-          selectedDate={data.selectedDate}
-          onSelectDate={pick}
-          markedDates={data.markedDates}
-          monthsBack={data.monthsBack}
-          monthsCount={data.monthsCount}
-          allowPast={data.allowPast}
-          hideWeekHeader
-          onMeasureSelected={onMeasureSelected}
+      <View ref={cal.calRef} onLayout={cal.measure}>
+        <MonthsCalendar
+          from={from}
+          count={monthsBack + data.monthsCount}
+          selection={{ kind: 'single', value: data.selectedDate }}
+          onPress={pick}
+          isDisabled={data.allowPast ? () => false : undefined}
+          marked={data.markedDates}
+          onMeasureSelected={cal.onMeasureSelected}
         />
       </View>
     </FormSheet>
@@ -111,8 +69,9 @@ export default function SelectDateScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  todayRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: -6, marginBottom: 10 },
-  todayText: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  weekRow: { flexDirection: 'row', paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: CLAY.hairline },
-  weekLabel: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: CLAY.ink3 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: ab(12) },
+  title: { ...V2_TYPE.title, flexShrink: 1 },
+  today: { ...V2_TYPE.body, color: V2.ink, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.55 },
+  week: { marginTop: ab(24) },
 });
