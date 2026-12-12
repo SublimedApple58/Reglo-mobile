@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   head: { paddingHorizontal: V2_GUTTER, marginBottom: 28, gap: 4 },
   largeTitle: { ...V2_TYPE.largeTitle },
   summary: { ...V2_TYPE.callout, fontVariant: ['tabular-nums'] },
-  section: { marginBottom: V2_SECTION_GAP - 8 },
+  section: { marginBottom: V2_SECTION_GAP - 9 },
   empty: { ...V2_TYPE.callout, paddingHorizontal: V2_GUTTER },
   skHeader: { paddingHorizontal: V2_GUTTER, height: 28, justifyContent: 'center', marginBottom: 14 },
   skRow: { flexDirection: 'row', gap: V2_GAP, paddingHorizontal: V2_GUTTER, overflow: 'hidden' },

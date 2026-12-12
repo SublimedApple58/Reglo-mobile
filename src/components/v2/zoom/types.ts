@@ -20,6 +20,8 @@ export type ZoomCardProps = {
    */
   footer: ReactNode;
   accessibilityLabel: string;
+  /** Etichetta sulla foto (`PhotoLabel`): solo se vera e utile («Esame vicino»). */
+  label?: string;
   /**
    * Misura della foto. Default: a tutta larghezza. Nei caroselli
    * `V2_CAROUSEL.large` (165 × 157) o `.small` (106 × 100).

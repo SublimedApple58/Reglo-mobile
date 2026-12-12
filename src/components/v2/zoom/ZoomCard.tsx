@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { PressableScale } from '../PressableScale';
+import { PhotoLabel } from '../PhotoLabel';
 import { zoomCardStyles as s } from './cardStyles';
 import type { ZoomCardProps } from './types';
 import { ZoomHero } from './ZoomHero';
@@ -14,7 +15,7 @@ import { hiddenId, listReveal, Rect, useZoomGeometry, zoomCards, zoomOrigin } fr
  * al tocco (il testo resta in lista). Durante lo zoom si nasconde solo la foto.
  * Su iOS vale `ZoomCard.ios.tsx` (zoom nativo di sistema).
  */
-export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, accessibilityLabel, size, style, testID }: ZoomCardProps) {
+export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, accessibilityLabel, label, size, style, testID }: ZoomCardProps) {
   const router = useRouter();
   const ref = useRef<View>(null);
   const geo = useZoomGeometry();
@@ -43,6 +44,7 @@ export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, a
           <ZoomHero w={cardW} h={imgH}>
             {hero}
           </ZoomHero>
+          {label ? <PhotoLabel label={label} maxWidth={cardW * 0.62} /> : null}
         </Animated.View>
         {footer}
       </PressableScale>

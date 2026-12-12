@@ -96,7 +96,7 @@ const s = StyleSheet.create({
   icon: { width: 48, height: 48 },
   photo: { width: THUMB, height: THUMB, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: V2.fill },
   photoClip: { flex: 1 },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1 },
   title: { ...V2_TYPE.bodyStrong },
   subtitle: { ...V2_TYPE.footnote },
   close: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

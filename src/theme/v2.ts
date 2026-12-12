@@ -102,7 +102,7 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
 export const V2_SHADOW = {
   // Misurata sulle card di Viaggio e Profilo: filo appena scuro sul bordo,
   // alone che scende ~12 pt sotto e ~24 pt ai lati, mai nero.
-  card: { boxShadow: [{ ...sh(0, 0, 0.05), spreadDistance: 1 }, sh(6, 24, 0.11)] },
+  card: { boxShadow: [{ ...sh(0, 0, 0.035), spreadDistance: 1 }, sh(6, 24, 0.11)] },
   float: { boxShadow: [sh(1, 3, 0.05), sh(8, 24, 0.12)] },
   thumb: { boxShadow: [sh(1, 2, 0.06), sh(2, 6, 0.06)] },
 } as const;
@@ -136,7 +136,9 @@ export const V2_PRESS_SCALE = { cta: 0.97, card: 0.98, small: 0.92 } as const;
 /**
  * Tipografia — scala misurata su Airbnb (altezza delle maiuscole e larghezza
  * delle righe nei riferimenti a 3x), in Figtree (`src/theme/fonts.ts`).
- * Pesi 400/500/600, mai 700/800. Il peso sta nella famiglia (`V2_FONT`).
+ * Pesi: Cereal Medium = Figtree 600, titoli = 700, testo = 400 (aste
+ * misurate); la spaziatura fra le lettere riporta le larghezze di Cereal.
+ * Il peso sta nella famiglia (`V2_FONT`), mai `fontWeight`.
  */
 const T = (size: number, family: string, color: string, lineHeight: number, letterSpacing = 0) => ({
   fontSize: size,
@@ -147,25 +149,25 @@ const T = (size: number, family: string, color: string, lineHeight: number, lett
 });
 export const V2_TYPE = {
   /** «Profilo», «Guide»: titolo grande della tab. */
-  largeTitle: T(32, V2_FONT.semibold, V2.ink, 38, -0.8),
+  largeTitle: T(32, V2_FONT.bold, V2.ink, 38, -1),
   /** Titolo di un foglio o del dettaglio («Milano»), nome nel profilo. */
-  title: T(26, V2_FONT.semibold, V2.ink, 32, -0.4),
+  title: T(26, V2_FONT.bold, V2.ink, 32, -0.5),
   /** Numero in evidenza nella card protagonista («7 viaggi»). */
-  stat: T(22, V2_FONT.semibold, V2.ink, 26, -0.2),
+  stat: T(22, V2_FONT.bold, V2.ink, 26, -0.3),
   /** Titolo di sezione (con la freccia tonda) e titolo di una card bianca. */
-  headline: T(18, V2_FONT.semibold, V2.ink, 24),
+  headline: T(18, V2_FONT.bold, V2.ink, 24, -0.15),
   /** Titolo di un pannello bianco con testo («Le tue ricompense»). */
-  subhead: T(17, V2_FONT.medium, V2.ink, 22),
+  subhead: T(17, V2_FONT.semibold, V2.ink, 22, -0.3),
   /** Titolo di una riga-card («Check-in»). */
-  bodyStrong: T(15, V2_FONT.medium, V2.ink, 20),
+  bodyStrong: T(15, V2_FONT.semibold, V2.ink, 20, -0.4),
   /** Testo normale. */
-  body: T(15, V2_FONT.regular, V2.ink, 20),
+  body: T(15, V2_FONT.regular, V2.ink, 20, -0.2),
   /** Sottotitolo grigio sotto un titolo («Camera matrimoniale»). */
-  callout: T(15, V2_FONT.regular, V2.ink2, 20),
+  callout: T(15, V2_FONT.regular, V2.ink2, 20, -0.2),
   /** Titolo sotto la foto di un carosello, etichetta di bottone piccolo. */
-  caption: T(13, V2_FONT.medium, V2.ink, 19),
+  caption: T(13, V2_FONT.semibold, V2.ink, 19),
   /** Righe grigie sotto la foto, sottotitolo di una riga-card. */
-  footnote: T(13, V2_FONT.regular, V2.ink2, 19),
+  footnote: T(13, V2_FONT.regular, V2.ink2, 19, -0.3),
   /** Etichetta della CTA. */
-  button: T(16, V2_FONT.medium, V2.ink, 20),
+  button: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
 } as const;

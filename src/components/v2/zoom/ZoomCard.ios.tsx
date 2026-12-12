@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Link } from 'expo-router';
 import { PressableScale } from '../PressableScale';
+import { PhotoLabel } from '../PhotoLabel';
 import { zoomCardStyles as s } from './cardStyles';
 import type { ZoomCardProps } from './types';
 import { ZoomHero } from './ZoomHero';
@@ -17,7 +18,7 @@ import { listReveal, useZoomGeometry } from './zoomState';
  * fuori dallo zoom, e non si muove. Si torna coi gesti di sistema (trascinando
  * giù, dal bordo, col pizzico) o con la X.
  */
-export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, accessibilityLabel, size, style, testID }: ZoomCardProps) {
+export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, accessibilityLabel, label, size, style, testID }: ZoomCardProps) {
   const geo = useZoomGeometry();
   const cardW = size?.w ?? geo.cardW;
   const imgH = size?.h ?? geo.imgH;
@@ -32,6 +33,7 @@ export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, acces
               <ZoomHero w={cardW} h={imgH}>
                 {hero}
               </ZoomHero>
+              {label ? <PhotoLabel label={label} maxWidth={cardW * 0.62} /> : null}
             </View>
           </Link.AppleZoom>
           {footer}

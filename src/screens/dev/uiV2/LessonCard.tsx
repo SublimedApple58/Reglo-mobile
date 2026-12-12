@@ -26,6 +26,7 @@ export const LessonCard = React.memo(function LessonCard({ lesson }: { lesson: D
       id={lesson.id}
       href={href(lesson)}
       size={V2_CAROUSEL.large}
+      label={lesson.examSoon ? 'Esame vicino' : undefined}
       hero={<LessonHero lesson={lesson} />}
       footer={
         <View style={s.caption}>
@@ -67,8 +68,9 @@ export const SmallLessonCard = React.memo(function SmallLessonCard({ lesson }: {
 });
 
 const s = StyleSheet.create({
-  caption: { paddingTop: 6 },
+  // Misurato: il testo delle card grandi rientra di 4 pt rispetto alla foto.
+  caption: { paddingTop: 5, paddingHorizontal: 4 },
   title: { ...V2_TYPE.caption },
   meta: { ...V2_TYPE.footnote, fontVariant: ['tabular-nums'] },
-  small: { ...V2_TYPE.footnote, color: V2.ink, paddingTop: 6 },
+  small: { ...V2_TYPE.footnote, color: V2.ink, paddingTop: 5 },
 });

@@ -20,6 +20,8 @@ export type DemoLesson = {
   /** Variante del reticolo di strade (0..2). */
   map: number;
   due: number | null;
+  /** Esame di guida entro 10 giorni (etichetta «Esame vicino» sulla card). */
+  examSoon?: boolean;
 };
 
 export type DemoLessonExtra = {
@@ -37,7 +39,7 @@ const LESSONS: DemoLesson[] = [
   },
   {
     id: 'g2', student: 'Luca Ferrero', day: 'oggi', start: '10:30', end: '11:30', vehicle: 'Toyota Yaris · GH 551 PL',
-    place: 'Corso Francia', map: 1, due: null,
+    place: 'Corso Francia', map: 1, due: null, examSoon: true,
     route: [[0.1, 0.3], [0.28, 0.32], [0.46, 0.22], [0.5, 0.56], [0.74, 0.6], [0.8, 0.82], [0.6, 0.86]],
   },
   {
@@ -57,7 +59,7 @@ const LESSONS: DemoLesson[] = [
   },
   {
     id: 'g6', student: 'Davide Greco', day: 'domani', start: '08:30', end: '09:30', vehicle: 'Toyota Yaris · GH 551 PL',
-    place: 'Piazza Bengasi', map: 2, due: 35,
+    place: 'Piazza Bengasi', map: 2, due: 35, examSoon: true,
     route: [[0.18, 0.24], [0.38, 0.3], [0.42, 0.58], [0.62, 0.62], [0.7, 0.84], [0.88, 0.78]],
   },
   {

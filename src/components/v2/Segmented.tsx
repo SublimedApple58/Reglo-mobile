@@ -3,10 +3,12 @@ import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { V2, V2_MOTION, V2_RADIUS, V2_SHADOW } from '../../theme/v2';
+import { V2, V2_MOTION, V2_SHADOW, V2_TYPE } from '../../theme/v2';
 
 /**
- * Segmentato v2: binario grigio tenue, cursore bianco con un'ombra appena
+ * Segmentato v2 (§V2.0, misurato sui selettori di Esplora): capsula alta 40,
+ * binario `#F2F2F2`, cursore bianco a capsula, etichette 13 (caption) — grigie,
+ * nera semibold quella scelta. Binario grigio tenue, cursore bianco con un'ombra appena
  * accennata. Trascinabile come quello di iOS (il cursore segue il dito e si
  * posa sulla voce più vicina), tocco diretto, haptic a ogni cambio di voce.
  * Tutto sul thread UI; `onChange` parte al rilascio.
@@ -107,7 +109,7 @@ function SegLabel({ label, i, seg, x }: { label: string; i: number; seg: number;
 const s = StyleSheet.create({
   track: {
     height: 40,
-    borderRadius: V2_RADIUS,
+    borderRadius: 20,
     backgroundColor: V2.fill,
     flexDirection: 'row',
     padding: 2,
@@ -117,10 +119,10 @@ const s = StyleSheet.create({
     top: 2,
     left: 2,
     bottom: 2,
-    borderRadius: V2_RADIUS - 2,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
   },
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  segText: { fontSize: 15, fontWeight: '500', color: V2.ink2, textAlign: 'center', textAlignVertical: 'center', lineHeight: 36 },
-  segTextOn: { color: V2.ink, fontWeight: '600' },
+  segText: { ...V2_TYPE.footnote, letterSpacing: 0, textAlign: 'center', textAlignVertical: 'center', lineHeight: 36 },
+  segTextOn: { ...V2_TYPE.caption, lineHeight: 36 },
 });

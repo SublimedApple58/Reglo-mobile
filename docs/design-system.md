@@ -29,11 +29,31 @@
 > nelle righe-card, zoom solo dalle card piatte (§V2.6).
 
 **Font**: **Figtree** (`@expo-google-fonts/figtree`, `src/theme/fonts.ts`,
-pesi 400/500/600). Airbnb Cereal è proprietario; fra i gratuiti (Figtree,
+pesi 400/600/700). Airbnb Cereal è proprietario; fra i gratuiti (Figtree,
 DM Sans, Plus Jakarta Sans, Nunito Sans) Figtree è il più vicino: misurato,
 stessa larghezza di Cereal sul titolo di una card a 18 pt (584 contro 580 px a
 3x), «a» a due piani e «g» a un piano come Cereal. Con un font caricato il
 peso sta nella famiglia (`V2_FONT.semibold`…), mai `fontWeight`.
+
+**Pesi e spaziatura (secondo giro, 12/12)**: misurato lo spessore delle aste
+alla stessa scala, Figtree è un gradino più leggero di Cereal. Quindi i titoli
+di Cereal (32, 26, 22, 18) = Figtree **700**; il «medium» di Cereal (titoli
+sotto le foto, righe-card, CTA) = Figtree **600**; il testo grigio = 400. Mai
+800/900. Per riportare le larghezze di Cereal ogni token ha la sua spaziatura
+fra le lettere (da -1 sul titolo grande a 0 sulle didascalie): vedi `V2_TYPE`.
+
+**Testo sotto le foto a 13 pt** (Tiziano, 12/12): come Airbnb, il testo delle
+card in carosello e il sottotitolo delle righe-card restano a 13 pt. Supera,
+**solo per v2**, la vecchia regola dei 17 pt per il testo (le misure di tocco
+restano: voce toccabile alta almeno 44, tutta la card è il bersaglio).
+
+**Etichetta sulla foto** (`PhotoLabel`, la «Amato dagli ospiti» di Airbnb):
+riquadro bianco in alto a sinistra della foto (10 dal bordo, 12 dall'alto),
+raggio 10, testo 12 semibold `#222`, ombra leggera. **Ammessa solo se dice
+qualcosa di vero e utile** a chi guarda («Esame vicino», «Prima guida»), al
+massimo una per card, mai su tutte le card. Restano vietati i chip
+decorativi, i colori e le icone dentro l'etichetta. Si passa con
+`ZoomCard label`.
 
 **Misure** (riferimenti `airbnb-esplora`, `airbnb-viaggio`, `airbnb-profilo`,
 `airbnb-1..8`: iPhone 390 pt a 3x; colori campionati sui pixel):
@@ -47,7 +67,10 @@ peso sta nella famiglia (`V2_FONT.semibold`…), mai `fontWeight`.
 | Testo sotto la foto | 3 righe da 13: titolo medium `#222`, poi grigie `#6A6A6A`; passo 19; 11 pt dalla foto alla maiuscola | `V2_TYPE.caption` / `footnote` |
 | Titolo di sezione | 18 semibold + freccia tonda 28 `#F2F2F2` allineata al centro; 14 pt fino alle foto; ~36 pt dal testo sopra | `SectionHeader` |
 | Titolo grande della tab | 32 semibold, interlinea stretta (-0.8); 66 pt sotto l'area sicura (con la campanella da 40 sopra) | `V2_TYPE.largeTitle` |
-| Titolo di foglio / dettaglio | 26 semibold centrato, tondo «indietro» 40 `#F2F2F2` a sinistra | `V2_TYPE.title`, `IconButton` |
+| Titolo di foglio / dettaglio | 26 bold centrato, tondo «indietro» 40 `#F2F2F2` a sinistra | `V2_TYPE.title`, `IconButton` |
+| Form sheet (foglio Viaggio) | angoli del foglio di sistema; tondo 40 a 18 dal bordo e 20 dall'alto, titolo 26 centrato sulla stessa riga, sottotitolo 15 grigio centrato; contenuto e CTA a 24 dai bordi | `FormSheet` v2 |
+| Segmentato | capsula alta 40, binario `#F2F2F2`, cursore bianco a capsula con ombra leggera; etichette 13, grigie e nera semibold quella scelta (Airbnb non ha un segmentato vero: preso dai selettori di Esplora) | `Segmented` |
+| Etichetta sulla foto | riquadro bianco, raggio 10, 10/12 dall'angolo, testo 12 semibold | `PhotoLabel` |
 | Bottone tondo | 40, `#F2F2F2`, glifo 20 `#222`, nessuna ombra | `IconButton` |
 | Card bianca con foto (alloggio in Viaggio) | 342 di larghezza, raggio 20, padding 8, foto 106 raggio 12, 12 fra foto e testo, titolo 18 semibold, sotto 15 grigio e 13 grigio | `Card tone="white"`, `V2_THUMB.card` |
 | Card protagonista (Profilo) | raggio 24, ombra un po' più ampia, avatar 103, nome 26, numeri 22 | `Card tone="hero"`, `V2_RADIUS_HERO` |
@@ -79,7 +102,7 @@ nativo nasconde la sorgente e l'ombra sparirebbe e ricomparirebbe al ritorno
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
 | `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
-| `V2_TYPE` (Figtree) | largeTitle 32/600 · title 26/600 · stat 22/600 · headline 18/600 · subhead 17/500 · bodyStrong 15/500 · body/callout 15 · caption 13/500 · footnote 13 · button 16/500 | misurati su Airbnb (§V2.0), pesi 400–600 |
+| `V2_TYPE` (Figtree) | largeTitle 32/700 · title 26/700 · stat 22/700 · headline 18/700 · subhead 17/600 · bodyStrong 15/600 · body/callout 15 · caption 13/600 · footnote 13 · button 16/600 | misurati su Airbnb (§V2.0), pesi 400/600/700, spaziatura per token |
 
 Ombre, card e icone 3D: regole in **§V2.6 «Profondità, piatto e icone 3D»**
 (riferimento assoluto: le schermate Airbnb di Tiziano, 12/12/2026).
@@ -151,13 +174,14 @@ Riferimento: `src/screens/dev/uiV2/`.
 | `PressableScale` | tocco che scala sul thread UI (solo transform) | `ClayPressable` |
 | `Button` | CTA alta 48 a capsula (`size="small"`: 40, raggio 12, etichetta 13); `primary` `#222` pieno · `secondary` `V2.fill` · `plain` testo sottolineato; `busy` = tre puntini al posto dell'etichetta (`LoadingDots`), etichetta invariata, mai spinner; mai lime | `ClayButton` |
 | `IconButton` | cerchio 40 (`size="sm"`: 28, la freccia di sezione), glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
-| `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
+| `Segmented` | capsula 40, binario `V2.fill`, cursore bianco a capsula trascinabile, etichette 13, haptic a ogni voce, `onChange` al rilascio (§V2.0) | `ClaySegmented` |
+| `PhotoLabel` | etichetta bianca sulla foto, solo se vera e utile, una per card (§V2.0) | — |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
 | `Card` | `hero` (default: bianca + ombra `card`, raggio 24, padding 24; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative; se apre un dettaglio, push nativo, **mai zoom**) · `white` (card con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
 | `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa 64 con raggio 12, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
 | `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | card PIATTA che si apre con lo zoom (§V2.2, §V2.6 punto 6): foto/mappa raggio 20 + testo sotto; `size` per i caroselli (165 × 157 / 106 × 100) (`footer`), niente contenitore né ombra; lo zoom parte e torna sulla foto. iOS nativo, Android Reanimated | — |
 | `SectionHeader` / `Carousel` | titolo di sezione 18 semibold + freccia tonda 28 (solo se porta da qualche parte); carosello orizzontale `FlatList` con margine 24, 12 fra le card, aggancio su ogni card (§V2.0, Esplora) | — |
-| `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
+| `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: misure del foglio Airbnb (X piatta 40 a 18/20, titolo 26 centrato, contenuto a 24, §V2.0); stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
 
 Gli omonimi clay restano finché le schermate non sono migrate (piano, fase 5).
@@ -332,7 +356,7 @@ raccolte in §0.13.
    mai con una capsula colorata. Titoli di sezione in minuscolo 17/600, mai
    MAIUSCOLETTO. Mai chip a griglia per scegliere: righe con spunta, stepper,
    segmentato (§0.7).
-5. **Peso del testo 500–600**, mai 700/800.
+5. **Peso del testo 500–600**, mai 700/800. (Mobile v2: i titoli in Figtree vanno a 700 per pareggiare Cereal, §V2.0, Tiziano 12/12/2026.)
 6. **Nativo iOS prima di tutto**: testata a titolo grande che collassa (§0.5),
    form sheet adattivi (§0.6), picker con la spunta, segmentato e menu nativi
    dove servono (`@expo/ui`, §0.7). Riferimento: Impostazioni iOS, Airbnb.

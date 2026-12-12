@@ -24,7 +24,7 @@ import { IS_PAD, SHEET_BOTTOM, SHEET_SYSTEM_BOTTOM } from '../utils/sheetPresent
 import { useSheetPresence } from './sheetPresence';
 import { ClayIconButton } from './clay/ClayIconButton';
 import { IconButton as V2IconButton } from './v2/IconButton';
-import { V2 } from '../theme/v2';
+import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 import { SOFT_LAYOUT, SOFT_TEXT_IN, SOFT_TEXT_OUT, softEnter } from '../utils/motion';
 
@@ -244,16 +244,17 @@ export function FormSheet({
     // pochi punti). Così non lo trova e decide solo il layout.
     <View style={[fs.sheet, fillSheet && fs.sheetFill, night && fn.bg]} testID={testID} collapsable={false}>
       {/* Testata FISSA e opaca: titolo e X non scorrono mai. */}
-      <View style={[fs.head, night && fn.bg, headerStyle]} onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>
-        {leading}
+      <View style={[fs.head, look === 'v2' && !night && fs.headV2, night && fn.bg, headerStyle]} onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>
+        {/* v2 (Airbnb): titolo centrato, quindi a sinistra lo stesso spazio della X. */}
+        {leading ?? (look === 'v2' && !night ? <View style={fs.v2Spacer} /> : null)}
         <View style={fs.titles}>
           {typeof title === 'string' ? (
-            <Text style={[fs.title, look === 'v2' && fs.titleV2, night && fn.title]} numberOfLines={2}>{title}</Text>
+            <Text style={[fs.title, look === 'v2' && !night && fs.titleV2, night && fn.title]} numberOfLines={2}>{title}</Text>
           ) : (
             title
           )}
           {typeof subtitle === 'string' ? (
-            <Text style={[fs.subtitle, night && fn.subtitle]} numberOfLines={2}>{subtitle}</Text>
+            <Text style={[fs.subtitle, look === 'v2' && !night && fs.subtitleV2, night && fn.subtitle]} numberOfLines={2}>{subtitle}</Text>
           ) : (
             subtitle
           )}
@@ -268,7 +269,7 @@ export function FormSheet({
       </View>
 
       {fixedTop ? (
-        <View style={[fs.fixedTop, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
+        <View style={[fs.fixedTop, look === 'v2' && !night && fs.padV2, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
           {fixedTop}
           {/* La linea «contenuto sotto» sta sotto la parte fissa, non sotto il titolo. */}
           <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, headLine]} />
@@ -282,7 +283,7 @@ export function FormSheet({
           ref={listRef}
           testID="sheet-scroll"
           style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}
-          contentContainerStyle={[fs.body, cta ? null : fs.bodyLast]}
+          contentContainerStyle={[fs.body, look === 'v2' && !night && fs.padV2, cta ? null : fs.bodyLast]}
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -310,7 +311,7 @@ export function FormSheet({
       <ScrollView
         testID="sheet-scroll"
         style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}
-        contentContainerStyle={[fs.body, cta ? null : fs.bodyLast]}
+        contentContainerStyle={[fs.body, look === 'v2' && !night && fs.padV2, cta ? null : fs.bodyLast]}
         // La safe area la gestisce il foglio: iOS non deve aggiungerla sotto.
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
@@ -357,7 +358,7 @@ export function FormSheet({
 
       {/* CTA FISSA nel footer del foglio: bianco, niente fascia grigia (§13.2.1). */}
       {cta ? (
-        <View style={[fs.foot, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
           <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, footLine]} />
           {cta}
         </View>
@@ -467,7 +468,13 @@ const fs = StyleSheet.create({
   scrollTitle: { position: 'absolute', left: 70, right: 70, top: 26, height: 40, alignItems: 'center', justifyContent: 'center' },
   scrollTitleTx: { fontSize: 17, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
   title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
-  titleV2: { color: V2.ink },
+  // v2 = foglio di Airbnb (Viaggio, §V2.0): tondo da 40 a 18 dal bordo e 20
+  // dall'alto, titolo 26 bold centrato sulla stessa riga, contenuto a 24.
+  headV2: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16, alignItems: 'center' },
+  v2Spacer: { width: 40 },
+  titleV2: { ...V2_TYPE.title, textAlign: 'center' },
+  subtitleV2: { ...V2_TYPE.callout, textAlign: 'center', marginTop: 2 },
+  padV2: { paddingHorizontal: V2_GUTTER },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   // Android: il centro riempie il detent fisso fra testata e footer.
   scrollFill: { flex: 1 },
