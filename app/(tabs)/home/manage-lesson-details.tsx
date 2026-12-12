@@ -42,7 +42,9 @@ import { GroupWhoRow } from '../../../src/components/road/GroupParts';
 import { useEvaluationAutosave } from '../../../src/hooks/useEvaluationAutosave';
 import { ClayButton, ClayField, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
 import { PresenceSwitch, type PresenceValue } from '../../../src/components/PresenceSwitch';
-import { RouteThumb } from '../../../src/components/road/RoadTabParts';
+import { trackRegion } from '../../../src/components/road/RoadTabParts';
+import { RouteThumbStatic } from '../../../src/components/road/RouteThumbStatic';
+import { ROAD_ASSETS } from '../../../src/road/markerArt';
 import { formatKm } from '../../../src/road/format';
 import {
   canToggleLessonPayment,
@@ -832,7 +834,15 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
               {roadRow ? (
                 <ClayList style={s.card}>
                   <ClayListRow
-                    leading={<RouteThumb thumb={roadRow.item.thumb} size={52} carColor={null} />}
+                    // Mai una MapView in un foglio (riquadro azzurro senza mappa):
+                    // il tracciato in SVG, o l'icona Road se il percorso è vuoto.
+                    leading={
+                      trackRegion(roadRow.item.thumb) ? (
+                        <RouteThumbStatic thumb={roadRow.item.thumb} size={52} />
+                      ) : (
+                        <Icon3D source={ROAD_ASSETS.road} size={52} />
+                      )
+                    }
                     title="Percorso Road"
                     subtitle={[
                       `${formatKm(roadRow.item.distanceMeters)} km`,
