@@ -1000,31 +1000,27 @@ sola in rosso. Le modifiche si fanno in un foglio (un campo per foglio).
 
 Feature doc: [features/agenda-istruttore.md](features/agenda-istruttore.md).
 La griglia settimanale resta (la vista Giorno a lista è stata bocciata il
-29/10/2026). Testata: «Agenda» 29,5/700 con il saluto `callout` sotto (nella
-settimana di un istruttore il suo nome `title` e «N guide in questa
-settimana»), orologio (Disponibilità) e campanella come tondi grigi 40,
-«La mia · Tutti» col `Segmented`, la card «Oggi» e l'avviso «fuori
-disponibilità» come `RowCard` con l'icona 3D, il «+» bianco 48 che galleggia
-(ombra `float`). Sopra la griglia l'intervallo «7 – 12 Dic» in `headline`
-18/600 e «Oggi» come bottone testuale.
+29/10/2026). Testata v2 (13/12/2026, tavola fase6/31 sul calendario di
+Airbnb Host): capsule «La mia · Tutti» centrate in cima (solo titolare-
+istruttore), titolo «dicembre ⌄» 26/600 che apre il menu delle viste, orologio
+e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
+«Nuovo» è la capsula nera al centro sopra la tab bar.
 
-- **Griglia**: colonne **bianche** divise da un filetto (niente grigio), nomi
-  dei giorni in minuscolo (`lun`, `mar`…), oggi nel cerchio nero, festivi
-  grigi barrati, disponibilità come **tinta appena accennata**
-  (`rgba(17,17,17,0.028)`), linea dell'ora nera, «Oggi» come link testuale.
-  L'intestazione dei giorni non è tappabile.
-- **Blocchi delle guide = riempimento pastello pieno**: fondo pieno nella tinta
-  scelta dall'autoscuola (ammorbidita da `softenTint`), **niente bordo, niente
-  barretta**, solo un'**ombra morbida nella stessa tinta**, testo scuro
-  leggibile. Un solo punto: `src/utils/agendaLook.ts` (`AGENDA_BLOCK_BAR =
-  false` in `agendaColors.ts`; la barretta su bianco è stata bocciata). Il
-  bordo del cambio automatico (REG-622) resta, è un'impostazione di prodotto.
-  Esami: bianco con ombra neutra (niente viola); gruppi: verde foglia pastello,
-  gruppi moto: ambra pastello; annullata/assente: grigio tenue; esame il giorno
-  dopo: rosso pastello. Blocchi istruttore (pausa, blocco, malattia, ferie):
-  bianchi tratteggiati in grigio, senza icona; la pausa tra guide si legge
-  «Pausa». Dettagli in [features/agenda-block-colors.md](features/agenda-block-colors.md).
-- **Colori = «Aspetto agenda»**: i blocchi usano **esattamente il colore scelto in «Aspetto agenda»** dall'autoscuola (anche blu/azzurro), a fondo pastello pieno — decisione di Tiziano del 29/10 («i colori devono rispettare i setting Aspetto agenda»). La regola `NEUTRAL_BLUE` provata la notte del 28/10 è stata eliminata.
+- **Griglia** (v2, 13/12/2026, tavola fase6/31): striscia dei giorni come
+  Airbnb Host (lettera 13 grigia, numero 18/500 nel cerchio 28, oggi nero,
+  puntino sotto i giorni occupati), ora alta 48, ore «08» 12/600 nere,
+  colonne bianche col filo `#F2F2F2`, **non disponibile `#F7F7F7`**, linea
+  dell'ora nera. «Oggi» sta nel menu del titolo «mese ⌄».
+- **Blocchi delle guide = resa «brillante»** (v2, 13/12/2026): fondo chiaro e
+  vivo nella tinta scelta dall'autoscuola, nome e orario nella stessa tinta
+  scura, ombra in tinta, niente bordo né barretta. Una sola funzione:
+  `agendaBlockLook(hex)` in `src/utils/agendaColors.ts`
+  ([agenda-block-colors.md](features/agenda-block-colors.md)). Il bordo del
+  cambio automatico (REG-622) resta. Esami viola come il web, gruppi verde,
+  gruppi moto ambra; annullata/assente: grigio; esame il giorno dopo: rosso.
+  Blocchi istruttore (pausa, blocco, malattia, ferie): righine grigie,
+  niente bordo, senza icona; la pausa tra guide si legge «Pausa». Dettagli in [features/agenda-block-colors.md](features/agenda-block-colors.md).
+- **Colori = «Aspetto agenda»**: i blocchi usano **esattamente il colore scelto in «Aspetto agenda»** dall'autoscuola (anche blu/azzurro), nella resa «brillante» — decisione di Tiziano del 29/10 e del 12/12 («i colori devono rispettare i setting Aspetto agenda»). La regola `NEUTRAL_BLUE` provata la notte del 28/10 è stata eliminata.
 - **Creazione dal tocco sulla griglia** (05/11/2026, anteprime W1 + C-b + v3
   approvate da Tiziano; dettagli in [features/quick-book.md](features/quick-book.md)):
   - **Bozza**: velo nella tinta del tipo (Guida = giallo delle guide, Di gruppo

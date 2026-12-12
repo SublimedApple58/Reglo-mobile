@@ -19,53 +19,57 @@ lun–sab), come dopo REG-638. REG-639 ne ha rifatto lo stile (clay v2:
 |------|-------|
 | `src/screens/IstruttoreHomeScreen.tsx` | La schermata: dati (bootstrap agenda, disponibilità, festivi, fuori disponibilità), testata clay, FAB «+», tutti i gestori di tocco (apri guida/esame/gruppo/blocco, creazione dal fantasma `handleCreateAt`). `ownerMode` = titolare puro: niente «+», ma dal 30/10 (REG-671) **crea dal fantasma** scegliendo l'istruttore nei fogli. |
 | `src/screens/TitolareHomeScreen.tsx` | Wrapper: `<IstruttoreHomeScreen ownerMode />`. |
-| `src/components/WeeklyAgendaView.tsx` | La griglia settimanale: settimane affiancate a scorrimento, colonne bianche col filetto, giorni in minuscolo, disponibilità come tinta appena accennata, blocchi istruttore neutri, linea dell'ora nera, link «Oggi» testuale, blocco fantasma per prenotare. L'intestazione dei giorni NON è tappabile (come prima). |
+| `src/components/WeeklyAgendaView.tsx` | La griglia settimanale: settimane affiancate a scorrimento, striscia dei giorni Airbnb, non disponibile in grigio, blocchi «brillanti», pause a righine, linea dell'ora nera, blocco fantasma per prenotare; prop `todayTick` per tornare a oggi. |
 | `src/utils/agendaLook.ts` | Aspetto di un evento (un solo punto): `guideLook`, `EXAM_LOOK`, `GROUP_LOOK`, `GROUP_MOTO_LOOK`, `blockLabel`. Vedi [agenda-block-colors.md](agenda-block-colors.md). |
-| `src/utils/agendaColors.ts` | Criterio colore (da «Aspetto agenda») + interruttore `AGENDA_BLOCK_BAR` (oggi `false`), `mixWithWhite`. |
+| `src/utils/agendaColors.ts` | Criterio colore (da «Aspetto agenda») e `agendaBlockLook(hex)`, l'unica funzione che dà fondo, testo e ombra di ogni blocco. |
+| `src/components/agenda/ScopeCapsules.tsx` · `AgendaTitleMenu.tsx` · `StripeFill.tsx` | Testata v2: capsule «La mia · Tutti», titolo «mese ⌄» col menu delle viste, righine delle pause. |
 | `app/(tabs)/home/add-action.tsx` | Foglio «Nuovo» del «+» (`FORM_SHEET` + `<FormSheet>`): `ClayList` di solo testo — Guida, Guida di gruppo (se `groupLessonsEnabled`), Esame, Lezione teorica, Blocca un orario, Malattia. Al tocco chiude e lancia l'azione a foglio chiuso (iOS +380 ms). Dati da `homeAddSheetStore`. |
 | `app/(tabs)/home/quick-student.tsx` · `quick-guide.tsx` · `quick-block.tsx` | Creazione dal blocco fantasma della griglia (REG-671): [quick-book.md](quick-book.md). Il vecchio `quick-book` (segmentato) è stato tolto. |
 | `src/components/InboxBellButton.tsx` (+ `AvailabilityButton`) | Campanella e orologio in testata (solo app istruttore, non `ownerMode`), cerchi bianchi clay `raiseSm`. Aprono `home/notifications` e `home/availability` come push (swipe indietro). Al tocco di un blocco l'Agenda chiede già il percorso Road della guida (`prefetchRoadForAppointment`). |
 
 ## La vista
 
-**Testata** (stili `hd` in `IstruttoreHomeScreen`; design system v2 dal
-12/12/2026, piano design-system 001 fase 6 — pattern «componente rapido»: la
-griglia resta, cambia la testata): «Agenda» 32 bold Figtree con sotto il saluto
-in grigio 15 (nella settimana di un istruttore: il suo nome 26 e «N guide in
-questa settimana»); a destra orologio (Disponibilità) e campanella come tondi
-grigi piatti da 40 (`AvailabilityButton`/`InboxBellButton` con `look="v2"`);
-«La mia · Tutti» con il `Segmented` v2; errore; la card «Oggi»
-(`AgendaTodayCard`, ora `RowCard` v2 con l'icona 3D del momento) e l'avviso
-«N guide fuori disponibilità» (`RowCard` con la campanella 3D, sottotitolo
-«Gestisci: spostale o tienile» → `home/out-of-availability`). Il «+» è il tondo
-bianco da 48 che galleggia (ombra `float`) come in Viaggi di Airbnb. Margine 24.
-Niente segmentato Giorno/Settimana: l'agenda si apre e resta sulla Settimana.
+**Testata** (v2, 13/12/2026, tavola fase6/31 sul calendario di Airbnb Host;
+stili `hd` in `IstruttoreHomeScreen`):
+- in cima, solo per chi vede più istruttori (titolare-istruttore,
+  `canSwitchScope`), le capsule **«La mia · Tutti»** centrate
+  (`src/components/agenda/ScopeCapsules.tsx`: alte 40, raggio 20, distanza 12,
+  15/500; scelta `#383838` col testo bianco e l'ombra, l'altra `#F2F2F2`; il
+  colore passa in 160 ms). L'istruttore normale non le vede: solo le sue guide;
+- poi il titolo **«dicembre ⌄»** 26/600 (il mese della settimana mostrata;
+  l'anno solo se non è quello in corso) che apre un menu sotto il titolo
+  (`src/components/agenda/AgendaTitleMenu.tsx`: dissolvenza + leggero
+  ingrandimento in 160 ms, voce scelta con la spunta). Voci oggi: la vista
+  corrente e, se non si è su oggi, «Oggi» (la griglia torna su oggi con
+  `todayTick`). «Giorno» arriva nella fase B;
+- a destra orologio (Disponibilità) e campanella, tondi grigi da 40
+  (`look="v2"`). Niente più «Agenda», saluto né card «Oggi»
+  (`AgendaTodayCard` è uscita dalla testata: la guida in corso si apre dal suo
+  blocco). Resta l'avviso «N guide fuori disponibilità» (`RowCard`);
+- nella settimana di un collega (focus): riga «← volto nome · settimana» sopra
+  il titolo, l'orologio apre «Disponibilità di …».
 
-**Settimana** (`WeeklyAgendaView`):
-- intestazione con l'intervallo («26 – 31 Ott») e il link testuale «Oggi»
-  quando si è su un'altra settimana;
-- giorni `lun`…`sab` in minuscolo, oggi nel cerchio nero, passati in grigio,
-  festivi grigi barrati;
-- colonne bianche separate da un filetto; la disponibilità è una tinta di fondo
-  appena accennata (`rgba(17,17,17,0.028)`);
-- **guide**: blocco a **fondo pieno in tinta pastello** (il colore scelto
-  dall'autoscuola, ammorbidito da `softenTint`), **senza bordo** né barretta,
-  **ombra morbida nella stessa tinta** (`tintShadow`), testo scuro. Cambio
-  automatico: bordo REG-622 (impostazione di prodotto). Annullate/assenti: grigio
-  tenue. Esame il giorno dopo: rosso pastello;
-- esami: fondo bianco con ombra neutra; guide di gruppo: verde foglia pastello,
-  gruppi moto: ambra pastello, ombra in tinta;
-- blocchi istruttore (pausa, blocco, malattia, ferie): bianchi tratteggiati in
-  grigio, senza icona; la pausa tra guide (`lesson_buffer`) si legge «Pausa»;
-  lezione teorica piena;
-- esami senza orario: card bianca clay sopra la griglia («Esame · giorno»);
-- linea dell'ora nera sulla colonna di oggi;
-- tocco/trascinamento su uno spazio libero → blocco fantasma → «Scegli i
-  dettagli» → quick-book. **Dal 30/10 (REG-671)**: tocco → fantasma + card con i tipi in 3D → foglio del tipo ([quick-book.md](quick-book.md)).
+**«Nuovo»**: capsula nera al centro sopra la tab bar (alta 48, raggio 24,
+«+ Nuovo» 15/600 bianco, ombra `0 6 16 rgba(0,0,0,.2)`), come «Mappa» di Airbnb;
+`testID="agenda-fab"` → foglio «Nuovo» (`home/add-action`). Si nasconde col
+blocco fantasma attivo, nel focus e per il titolare puro.
 
-**FAB «+»**: cerchio nero 56 col volume della CTA primaria
-(`CLAY_CTA.primary`, `testID="agenda-fab"`) → foglio «Nuovo». Si nasconde mentre
-è attiva la CTA del blocco fantasma (`onGhostActiveChange`).
+**Settimana** (`WeeklyAgendaView`, v2):
+- striscia dei giorni: lettera 13 grigia, numero 18/500 nel cerchio da 28 (oggi
+  nero col numero bianco), passati grigi, festivi barrati, puntino da 4 sotto i
+  giorni con guide o blocchi, filo `#EBEBEB` sotto. Nessuna intestazione
+  «26 – 31 ott» né link «Oggi» (stanno nel titolo e nel suo menu);
+- un'ora alta 48, colonna delle ore 44 con «08» 12/600 nero allineato a destra;
+- colonne bianche separate da un filo `#F2F2F2`, righe delle ore `#EBEBEB`;
+  **libero bianco, non disponibile grigio `#F7F7F7`** (il contrario di prima;
+  settimana senza dati di disponibilità: tutto bianco);
+- guide, esami e gruppi nella resa «brillante» (raggio 8, rientro 2, niente
+  bordo, ombra in tinta): [agenda-block-colors.md](agenda-block-colors.md). In
+  colonna stretta si legge il cognome (12/600) e sotto l'orario (11);
+- pause e blocchi istruttore: righine grigie (`StripeFill`), niente bordo;
+- esami senza orario: riga viola sopra la griglia («Esame · giorno»);
+- linea dell'ora nera col pallino, tocco/trascinamento su uno spazio libero →
+  blocco fantasma (REG-671, [quick-book.md](quick-book.md)).
 
 ## Quale agenda (REG-794, 26/11/2026)
 

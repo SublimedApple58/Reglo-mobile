@@ -774,7 +774,8 @@ const WeekPage = React.memo(function WeekPage({
             // Corsia stretta con più istruttori: in cima le iniziali di chi guida,
             // sotto il cognome dell'allievo se la corsia lo regge.
             const initialsFirst = showInstructor && box.narrow;
-            const baseLine1 = initialsFirst ? instructorInitials(instrName) : box.narrow ? (appt.student?.lastName || label) : label;
+            // Colonna della settimana (~57 pt): il cognome intero si legge, «Cognome Nome» finiva tagliato.
+            const baseLine1 = initialsFirst ? instructorInitials(instrName) : box.width < 90 ? (appt.student?.lastName || label) : label;
             const baseLine2 = initialsFirst
               ? (!box.tiny && showTime ? (appt.student?.lastName || label) : null)
               : showTime
@@ -858,7 +859,7 @@ const WeekPage = React.memo(function WeekPage({
                 {/* In colonna da ~39pt utili il titolo a parole non ci sta: il
                     tipo lo dicono colore e icona, le parole restano nello sheet. */}
                 <View style={styles.eventHead}>
-                  <Ionicons name="school" size={11} color={EXAM_LOOK.text} />
+                  {box.narrow ? <Ionicons name="school" size={11} color={EXAM_LOOK.text} /> : null}
                   {!box.tiny ? (
                     <Text style={[styles.eventCount, { color: EXAM_LOOK.text }]} numberOfLines={1}>
                       {box.narrow ? (examCount > 0 ? examCount : '') : 'Esame'}

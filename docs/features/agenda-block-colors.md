@@ -3,20 +3,19 @@
 Le card delle **guide individuali normali** nell'agenda istruttore/titolare
 prendono il colore dal criterio company (`durata` default | `patente`), con
 colori personalizzati per voce (override) ed eccezioni pre-costruite. Il criterio
-si imposta dal pannello **Aspetto** — sul web **e ora anche da mobile** (owner:
-`Altro → Aspetto agenda`), condividendo la stessa action. È la replica mobile di
-`reglo/docs/features/appearance-settings.md`. Esami, guide di gruppo,
-blocchi istruttore e stati **annullata/assente** restano col loro colore.
+si imposta dal pannello **Aspetto** — sul web e da mobile (staff:
+`Altro → Aspetto agenda`), con la stessa action. È la replica mobile di
+`reglo/docs/features/appearance-settings.md`.
 
-> **REG-639 clay (29/10/2026) — come si disegna oggi.** Il blocco della guida
-> è a **fondo pieno in tinta pastello** (`softenTint`, come prima), **senza
-> bordo e senza barretta**, con un'**ombra morbida nella stessa tinta** e testo
-> scuro. Un solo punto: `src/utils/agendaLook.ts` (`guideLook`), usato dalla
-> griglia settimanale `WeeklyAgendaView`, l'unica vista dell'Agenda. Il colore è
-> **esattamente quello di «Aspetto agenda»**, blu e azzurri compresi (Tiziano
-> 29/10). Dettagli nella sezione in fondo. `DayItinerary`, la
-> timeline `itinCard` e la vista Giorno `AgendaDayView` (provata il 28/10 con la
-> barretta, bocciata il 29/10) non esistono più.
+> **Resa «brillante» (v2, 13/12/2026, tavola fase6/34 approvata da Tiziano).**
+> Il colore resta **esattamente quello di «Aspetto agenda»**, blu compreso, ma
+> non più slavato: fondo chiaro e vivo, nome e orario nella stessa tinta, scuri
+> e leggibili, ombra in tinta. Il modello è il **blocco esame della web app**
+> (`reglo/components/pages/Autoscuole/AutoscuoleAgendaPage.tsx`: fondo
+> `#F5F0FF`, niente bordo, titolo violet-700, orario violet-500, ombra viola).
+> **Tutti i colori passano da una sola funzione**: `agendaBlockLook(hex)` in
+> `src/utils/agendaColors.ts`. `softenTint`, `AGENDA_BLOCK_BAR` e la barretta
+> non esistono più (bocciati: «molto morti», 12/12).
 
 ## Origine dati (nessuna modifica backend)
 
@@ -34,10 +33,10 @@ blocchi istruttore e stati **annullata/assente** restano col loro colore.
 |------|------|
 | `src/types/regloApi.ts` | Campi `agendaColorCriterion?/Overrides?/Exceptions?` su `AutoscuolaSettings` + tipi `AgendaColorCriterion`, `AgendaColorOverrides`, `AgendaColorExceptions` |
 | `src/utils/agendaColors.ts` | Porta 1:1 di `reglo/lib/autoscuole/agenda-color-criterion.ts`: entries durata/patente (stessi hex/soglie), eccezioni (`exam_ready`/`moto`), contrassegno guide automatiche (REG-622), normalizzatori, `resolveAgendaColorConfig(settings)`, `resolveGuideBlockStyle(ctx, config)` (output stile RN: `{ backgroundColor, shadowColor }`) |
-| `src/utils/agendaLook.ts` | **REG-639**: `guideLook(appt, config)` → `{ bar, wash, text, sub, ring, muted, glow }`, unico punto dell'aspetto di una guida; con `AGENDA_BLOCK_BAR = false` `bar` è `null` e `wash` è il pastello pieno; `glow` = ombra in tinta. `EXAM_LOOK` (bianco, ombra neutra), `GROUP_LOOK` (verde foglia pastello), `GROUP_MOTO_LOOK` (ambra pastello); `blockLabel` («Pausa» per `lesson_buffer`; un blocco generico mostra il suo titolo `reason` come sul web, «Bloccato» solo se vuoto — segnalazione Ricca 11/12/2026, test in `tests/agenda/`). Nei blocchi con titolo scritto a mano il titolo va a capo solo tra parole e prende il posto dell'orario (`src/components/agenda/BlockTitle.tsx`, impaginazione pura in `src/utils/blockTitleLayout.ts`): se una parola non entra il testo scende fino al 75%, oltre si tronca con «…»; corsie strette = iniziali, come prima. Vale nella settimana (`WeeklyAgendaView`) e nel giorno della scuola (`SchoolDayColumns`) |
-| `src/components/WeeklyAgendaView.tsx` | **Vista Settimana** (griglia oraria, l'unica vista dell'Agenda): `getLessonLook` è un adattatore di `guideLook` (fondo = `wash`, ombra `tintShadow(glow)`, niente bordo; la barretta `eventBar` compare solo se `AGENDA_BLOCK_BAR` torna `true`). Config via `useAutoscuolaSettings` in `WeekPage` |
+| `src/utils/agendaLook.ts` | **REG-639**: `guideLook(appt, config)` → `{ bar, wash, text, sub, ring, muted, glow }`, unico punto dell'aspetto di una guida (`bar` sempre `null`); `agendaBlockShadow(glow)` = l'ombra dei blocchi; `EXAM_LOOK` (viola `#8B5CF6`), `GROUP_LOOK` (verde `#2FA36B`), `GROUP_MOTO_LOOK` (ambra `#F5A524`), tutti da `agendaBlockLook`; `blockLabel` («Pausa» per `lesson_buffer`; un blocco generico mostra il suo titolo `reason` come sul web, «Bloccato» solo se vuoto — segnalazione Ricca 11/12/2026, test in `tests/agenda/`). Nei blocchi con titolo scritto a mano il titolo va a capo solo tra parole e prende il posto dell'orario (`src/components/agenda/BlockTitle.tsx`, impaginazione pura in `src/utils/blockTitleLayout.ts`): se una parola non entra il testo scende fino al 75%, oltre si tronca con «…»; corsie strette = iniziali, come prima. Vale nella settimana (`WeeklyAgendaView`) e nel giorno della scuola (`SchoolDayColumns`) |
+| `src/components/WeeklyAgendaView.tsx` | **Vista Settimana** (griglia oraria, l'unica vista dell'Agenda): `getLessonLook` è un adattatore di `guideLook` (fondo = `wash`, testo `text`/`sub`, ombra `agendaBlockShadow(glow)`, niente bordo né barretta). Config via `useAutoscuolaSettings` in `WeekPage` |
 | ~~`DayItinerary.tsx`~~ / ~~timeline `itinCard` di `IstruttoreHomeScreen`~~ | Eliminati con REG-638 (28/10): storico |
-| `src/screens/AppearanceSettingsScreen.tsx` + `app/(tabs)/more/appearance.tsx` | **Pannello "Aspetto agenda"** (staff, scrittura): design editoriale/flat (no card-in-card) — criterio come **segmented control**, liste piatte con divisori inset, **pallini colore VIVI** (`vividHex`, non la tinta soft del blocco), eccezioni con **`ToggleSwitch`** custom (no Switch RN) + badge conteggio attive. Testo minimo (niente caption/descrizioni). Auto-save via `regloApi.updateAgendaColorSettings` + `setQueryData` + `ToastNotice`/rollback |
+| `src/screens/AppearanceSettingsScreen.tsx` + `app/(tabs)/more/appearance.tsx` | **Pannello "Aspetto agenda"** (staff, scrittura): design editoriale/flat (no card-in-card) — criterio come **segmented control**, liste piatte con divisori inset, **pallini colore VIVI** (`vividHex`, non il fondo chiaro del blocco), eccezioni con **`ToggleSwitch`** custom (no Switch RN) + badge conteggio attive. Testo minimo (niente caption/descrizioni). Auto-save via `regloApi.updateAgendaColorSettings` + `setQueryData` + `ToastNotice`/rollback |
 | `src/stores/colorPickerStore.ts` + `app/(tabs)/more/color-picker.tsx` | Swatch picker formSheet (palette curata `AGENDA_SWATCHES` = 16 swatch del web) + "Colore standard" (reset override), seed-and-callback |
 | `src/screens/MoreScreen.tsx` | Voce **"Aspetto agenda"** in `Altro` → gate `isInstructor \|\| isOwner` (staff) |
 | `src/services/regloApi.ts` | `updateAgendaColorSettings(input)` → `PATCH /api/autoscuole/agenda-colors` (solo i 3 campi `agendaColor*`) |
@@ -74,12 +73,7 @@ blocchi istruttore e stati **annullata/assente** restano col loro colore.
   schermata Aspetto agenda: sezione "GUIDE AUTOMATICHE" (toggle + riga "Colore
   del bordo" che apre `more/color-picker` con reset "Nero (standard)").
 - **Override**: hex scelto dal titolare (namespace `durata`/`patente`/`eccezioni`)
-  → ammorbidito come i default (vedi resa "Airbnb soft" sotto).
-- **Resa "Airbnb soft"** (`softenTint`): tutte le tinte (default + override) sono
-  desaturate leggermente (0.18) e schiarite verso il bianco (0.42) → palette
-  sussurrata, pulita, mai sgargiante. **Divergenza voluta dall'intensità del web**
-  (più satura): scelta di design mobile richiesta dal titolare. Le voci/criterio
-  restano identici — cambia solo il rendering del colore.
+  → passa dalla stessa resa «brillante» dei default (`agendaBlockLook`, sotto).
 - Le guide **annullate/assenti** (`cancelled`/`no_show`) NON vengono tinte
   (restano nel look grigio dello stato). Gli **esami** nella timeline giornaliera
   (`config.isExam`) sono esclusi dalla tinta criterio.
@@ -109,10 +103,9 @@ blocchi istruttore e stati **annullata/assente** restano col loro colore.
 
 Se cambiano hex/soglie/eccezioni o si aggiunge un criterio in
 `reglo/lib/autoscuole/agenda-color-criterion.ts`, aggiornare in parallelo
-`src/utils/agendaColors.ts` (palette duplicata client-side per scelta). **Non**
-rimuovere `softenTint`: la resa mobile è volutamente più soft del web (richiesta
-di design del titolare) — gli hex-sorgente restano allineati, diverge solo il
-rendering.
+`src/utils/agendaColors.ts` (palette duplicata client-side per scelta). Gli
+hex-sorgente restano allineati; il mobile li rende con `agendaBlockLook`, che
+segue il blocco esame della web app (sotto).
 
 ## Veicolo nei blocchi (REG-633)
 
@@ -132,40 +125,45 @@ La timeline giornaliera della home (`itinCard`) mostrava già il veicolo sempre
 e resta così. Allievo escluso. Esami (raggruppati) e guide di gruppo (card con
 i posti) non mostrano il veicolo.
 
-## Fondo pastello e ombra in tinta (REG-639 clay)
+## Resa «brillante»: `agendaBlockLook(hex)`
 
-**Resa (dal 29/10/2026).** `agendaBlockStyle(entry, override)` restituisce
-`backgroundColor` = il pastello (`softenTint` dell'override del titolare o
-dell'hex di default) e, in più, `barColor` = il colore **vivo** della voce
-(`vividHex`) e `washColor` = `mixWithWhite(barColor, 0.88)`.
+Da un hex qualsiasi (voce di default, override del titolare, esame, gruppo)
+escono quattro colori, calcolati in **OKLCH** con la stessa luce per tutte le
+tinte (così un giallo e un blu sembrano ugualmente chiari) e messi in cache:
 
-`guideLook` con `AGENDA_BLOCK_BAR = false` (oggi) usa: fondo pieno
-`backgroundColor`, nessuna barretta (`bar: null`), testo `#111111`, secondario
-`rgba(17,17,17,0.58)`, e `glow` = il colore vivo al 38% per l'ombra morbida in
-tinta (`tintShadow` nella griglia: y 4, blur 10, spread −3). Nessun bordo, salvo
-quello delle guide automatiche (REG-622, `ring`).
+| Uscita | L | C | Uso |
+|---|---|---|---|
+| `fill` | 0.958 | 0.036 | fondo del blocco |
+| `ink` | 0.47 | 0.21 | nome (12/600 in settimana) — contrasto ≥ 5.8 sul fondo |
+| `sub` | 0.535 | 0.19 | orario, veicolo, nomi del gruppo — contrasto ≥ 4.4 |
+| `glow` | 0.62 | 0.18, alpha 0.24 | ombra in tinta |
+
+- La tonalità (H) è quella dell'hex di partenza; se il colore non sta nello
+  spazio sRGB la saturazione scende a passi di 0.002 finché ci sta.
+- **Grigi restano grigi**: sotto C 0.06 la saturazione si scala di
+  k = (C/0.06)², così un grigio ardesia non diventa azzurro.
+- **Ombra** (`agendaBlockShadow(glow)` in `src/utils/agendaLook.ts`, come
+  `.agenda-card` del web): `0 0 3px rgba(15,23,42,.10)` + `0 4px 12px glow`.
+- Raggio 8, niente bordo; solo le guide automatiche hanno il bordo (`ring`,
+  REG-622).
 
 **Priorità (in `guideLook`):**
-1. `cancelled` / `no_show` → aspetto tenue (`MUTED_LOOK`: fondo `#F3F3F3`, testo
-   grigio, ombra neutra leggera);
-2. `examNextDay` → rosso `#C13515` pastello (80% bianco) con ombra rossa, più il
-   bordo automatiche se serve;
+1. `no_show` → grigio con testo scuro (`NO_SHOW_LOOK`, «Assente» in `NO_SHOW_INK`);
+   `cancelled` → tenue (`MUTED_LOOK`, fondo `#F3F3F3`, testo grigio);
+2. `examNextDay` → `agendaBlockLook('#E11D48')` (rosso), più il bordo automatiche;
 3. eccezioni attive (`exam_ready`, `moto`) → poi criterio `durata`|`patente`
-   (`resolveGuideBlockStyle`);
-4. nessuno stile risolto → bianco con ombra neutra.
+   (`resolveGuideBlockStyle` → `agendaBlockStyle`);
+4. nessuno stile risolto → ardesia `#64748B` su fondo bianco.
 
-Esami, guide di gruppo e blocchi istruttore NON passano dal criterio: esami =
-bianco con ombra neutra (niente più viola), gruppi = verde foglia pastello,
-gruppi moto = ambra pastello (gli accenti delle icone 3D, §0.9), con ombra in
-tinta; blocchi/pause = bianchi tratteggiati grigi.
+Esami, gruppi e blocchi istruttore NON passano dal criterio: esami viola
+`#8B5CF6` (come il web), gruppi verde `#2FA36B`, gruppi moto ambra `#F5A524`,
+sempre da `agendaBlockLook`. Pause e blocchi istruttore: righine grigie a 45°
+(`src/components/agenda/StripeFill.tsx`), niente bordo, testo grigio; la
+lezione teorica è un blocco bianco pieno con l'ombra neutra.
 
-**Interruttore `AGENDA_BLOCK_BAR`** (`src/utils/agendaColors.ts`, oggi
-`false`): `true` → barretta piena a sinistra + tinta leggerissima (12%) su
-fondo quasi bianco, la resa provata la notte del 28/10 e **bocciata da
-Tiziano** il 29/10. Punto unico.
+Il pannello «Aspetto agenda» mostra i pallini col colore pieno della voce
+(`vividHex`); `previewColor` dà il fondo del blocco (`fill`).
 
-**Colori = «Aspetto agenda» (decisione di Tiziano, 29/10/2026).** I blocchi
-usano esattamente il colore scelto dall'autoscuola, anche blu o azzurro. La
-regola `NEUTRAL_BLUE` (blu/azzurri resi neutri solo sul mobile), provata la
-notte del 28/10, è stata eliminata insieme alla nota in «Aspetto agenda».
-
+**Colori = «Aspetto agenda» (decisione di Tiziano, 29/10 e 12/12/2026).** Mai
+cambiare palette, impostazioni o web per «evitare il blu»: il divieto del blu
+vale solo per la UI che decidiamo noi e per i dati di esempio delle anteprime.
