@@ -382,6 +382,13 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     valore vuoto grigio, `Button` outline/danger/pill e raggio 12, testata e
     piede del foglio con linee fisse, bottoncino «Modifica» sul volto, pesi di
     Allievi e settimana dell'Agenda. Catture in `fase6/` sovrascritte.
+  - **misure 1:1** (12/12, `f05b82e`): Allievi approvato. `ab()` in `v2.ts`
+    (misure Airbnb a 390 scalate alla larghezza, sempre per difetto) su tipi,
+    spazi, bottoni, miniature; card profilo rimisurata col righello (tondino
+    lime della foto al posto della pillola); valori delle righe allo stesso
+    bordo destro; Agenda: card solo con la guida in corso/prossima (apre la
+    guida), corretto lo skeleton che restava acceso con la settimana vuota
+    (bug anche in prod). Regola in design-system §0.2.
 - **Prossimo passo**: ok di Tiziano sulle catture del primo gruppo; poi
   secondo gruppo istruttore: scheda allievo (pattern Profilo), «Ore di
   guida», guida aperta (`manage-lesson`, componenti rapidi), intestazione della
