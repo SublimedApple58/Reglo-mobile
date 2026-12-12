@@ -19,7 +19,7 @@ import Animated, { ReduceMotion, useAnimatedKeyboard, useAnimatedStyle, withTimi
 import { useNavigation, useRouter } from 'expo-router';
 import { usePreventRemove } from '@react-navigation/native';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_PAD, SHEET_BOTTOM, SHEET_SYSTEM_BOTTOM } from '../utils/sheetPresentation';
 import { useSheetPresence } from './sheetPresence';
 import { ClayIconButton } from './clay/ClayIconButton';
@@ -147,7 +147,12 @@ export function FormSheet({
   // taglierebbe e la CTA finirebbe fuori.
   const { height: winH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const maxH = winH - insets.top - SHEET_SYSTEM_BOTTOM - SHEET_TOP_GAP;
+  // Dentro il form sheet la safe area può arrivare a 0 in alto (il foglio ha
+  // la sua): il tetto si calcola sulla status bar vera del dispositivo, se no
+  // un contenuto lungo porta il foglio fin sotto la status bar (X sopra la
+  // batteria, Tiziano 12/12).
+  const topInset = Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
+  const maxH = winH - topInset - SHEET_SYSTEM_BOTTOM - SHEET_TOP_GAP;
   // Il centro ha un tetto esplicito (tetto del foglio − testata − footer
   // misurati): con `flexShrink` lo scroll dentro un form sheet fitToContents
   // collassava a pochi punti.
@@ -431,7 +436,7 @@ const BODY_PAD_BOTTOM_LAST = 22 + SHEET_BOTTOM;
 const PAD_FOOT_GAP = 30;
 
 /** Margine di sicurezza sotto il bordo alto massimo del form sheet nativo. */
-const SHEET_TOP_GAP = 0;
+const SHEET_TOP_GAP = 12;
 
 const fs = StyleSheet.create({
   sheet: { backgroundColor: '#FFFFFF' },

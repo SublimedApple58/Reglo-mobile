@@ -8,6 +8,14 @@ import { TALL_SHEET, HUG_SHEET, PAGE_SHEET, SCROLL_SHEET, FORM_SHEET } from '../
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
 
+
+/**
+ * Un link diretto a un foglio dello stack (es. `notes/<id>`, una notifica)
+ * deve aprirlo SOPRA la lista: senza la radice sotto, il form sheet diventa la
+ * prima schermata e si apre a tutto schermo, con la X sotto la status bar
+ * (Tiziano 12/12/2026).
+ */
+export const unstable_settings = { initialRouteName: 'index' };
 export default function NotesLayout() {
   const stackOptions = useTabStackOptions('notes', STACK_OPTIONS);
   const gate = useTabRoleGate('notes');
