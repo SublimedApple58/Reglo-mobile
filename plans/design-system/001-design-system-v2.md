@@ -173,6 +173,32 @@ Cosa comporta:
    Road), poi allievo; anteprime prima, con X su ciò che si toglie.
 7. **Pulizia**: via `clay.ts`, componenti clay e regole superate dal doc.
 
+## Schermata Reglo → pattern Airbnb (regola «la funzione viene prima», Tiziano 12/12/2026)
+
+Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
+(design-system §V2.0). Nessuna funzione sparisce o richiede più tocchi.
+
+| Schermata Reglo | Pattern Airbnb | Perché |
+|---|---|---|
+| Istruttore · Guide / Home (`IstruttoreHomeScreen`) | Esplora: «Oggi», «Domani», «Da pagare» in carosello; la freccia di «Oggi» apre la giornata | si consulta e si sceglie una guida fra tante; zoom sulla mappa |
+| Istruttore · giornata («Oggi» dalla freccia) | Viaggi: timeline con righe-card | è la sequenza di cosa succede oggi, in ordine |
+| Guida aperta (dettaglio, presenza, pagamento, pagellino) | Dettaglio Airbnb (foto in alto, titolo 26) + card in evidenza e componenti rapidi | presenza e pagamento sono azioni operative: CTA nera e selettore presenza diretti (regole REG-828/830) |
+| Titolare · Oggi (`OwnerTodayScreen`, `TitolareHomeScreen`) | Viaggi: timeline della giornata dell'autoscuola, righe-card | cosa succede oggi fra istruttori e auto |
+| Agenda / disponibilità (`InstructorAvailabilityScreen`, `DefaultAvailabilityEditor`) | componente rapido (griglia) nello stile v2 | si segnano fasce in fretta; Airbnb non ha un equivalente |
+| Allievi (`InstructorNotesScreen`) | Esplora in lista: righe-card con ricerca e segmentato | consultare e trovare un allievo |
+| Scheda allievo | Profilo: card protagonista (nome, guide fatte, ore) + righe | è il profilo di una persona |
+| Allievo · Home (`AllievoHomeScreen`) | Viaggi: prossima guida in card protagonista, poi timeline dei passi (guide, esame) | all'allievo serve «cosa mi succede e cosa devo fare» |
+| Allievo · Prenota guida (`SlotOfferSheet`, `LastMinuteSheet`) | componente rapido in form sheet v2 (orari come righe, una CTA) | prenotare è un'azione frequente: pochi tocchi |
+| Allievo · Le mie guide / storico (`StudentGuideScreen`) | Esplora (card piatte con mappa) per le passate, riga-card per la prossima | consultazione dello storico |
+| Quiz / teoria (`QuizHomeScreen`, `QuizChaptersScreen`) | Esplora: capitoli in carosello, card protagonista per «riprendi» | si sceglie cosa studiare |
+| Sessione quiz (`QuizSessionScreen`) | componente rapido a tutto schermo | si risponde in fretta, una domanda alla volta |
+| Scambi guide (`StudentSwapsScreen`, `SwapOffersScreen`) | Viaggi: righe-card con azione | proposte da guardare e accettare |
+| Notifiche (`NotificationInboxScreen`) | Messaggi/Notifiche Airbnb: righe semplici con miniatura | lista cronologica da leggere |
+| Fascicolo / documenti (`FascicoloScreen`) | Viaggi: timeline dei passi della pratica, righe-card con icona 3D | è un percorso a passi con «prossimo passo» |
+| Impostazioni, Altro, Veicoli, Luoghi, Aspetto (`SettingsScreen`, `MoreScreen`, `VehiclesScreen`, `LocationsScreen`) | Profilo: righe semplici con chevron, fogli per modificare | impostazioni |
+| Road (guida in corso, mappa) | invariata nella funzione; solo token v2 su fogli e bottoni | operativa in auto, la mappa resta protagonista |
+| Fogli rapidi (sposta guida, segnalazioni, esito) | form sheet v2 (foglio Viaggio) | azione veloce che non lascia la schermata |
+
 ## Stato
 
 - **Fatto**:
@@ -301,4 +327,12 @@ Cosa comporta:
     («Amato dagli ospiti») come componente, solo se dice qualcosa di vero e
     utile («Esame vicino»); chip decorativi sempre vietati. Catture in
     `/tmp/hiro-anteprime/ui-v2/fase5/`.
-- **Prossimo passo**: confronto pixel per pixel Guide/giornata vs riferimenti.
+  - Secondo giro FATTO (12/12, 79fc33c): pesi Figtree 700/600/400 e
+    spaziatura per token misurati su Cereal; filo dell'ombra alleggerito;
+    rientro 4 pt del testo sotto le card grandi; `PhotoLabel` («Esame
+    vicino»); `FormSheet` v2 = foglio Viaggio (X 40 a 18/20, titolo 26
+    centrato, contenuto a 24); `Segmented` a capsula con etichette 13. Regola
+    13 pt, etichette e «la funzione viene prima» in §V2.0; tabella dei pattern
+    sopra. Catture in `/tmp/hiro-anteprime/ui-v2/fase5/`.
+- **Prossimo passo**: ok di Tiziano sulle catture del secondo giro; poi fase 6
+  (migrazione) seguendo la tabella dei pattern, schermata per schermata.

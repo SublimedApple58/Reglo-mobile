@@ -28,6 +28,22 @@
 > pillole o badge decorativi, niente card decorative, icone 3D senza riquadro
 > nelle righe-card, zoom solo dalle card piatte (§V2.6).
 
+**La funzione viene prima** (Tiziano, 12/12/2026): si copia Airbnb 1:1 nello
+**stile** (misure, raggi, tipografia, ombre, spazi, card, icone 3D), ma per
+ogni schermata si sceglie il **pattern** Airbnb adatto a quello che l'utente
+deve fare lì, mai una schermata Airbnb a caso:
+
+| Cosa fa l'utente | Pattern Airbnb |
+|---|---|
+| consultare, scorrere, scegliere fra tante cose | **Esplora**: sezioni con titolo e freccia, caroselli di card piatte piccole |
+| capire cosa succede oggi e i prossimi passi | **Viaggi**: timeline, righe-card bianche con miniatura o icona 3D |
+| impostazioni e profilo | **Profilo**: card protagonista + righe semplici con chevron |
+| azioni operative frequenti (presenze, prenotare, confermare, pagare) | componenti **rapidi e diretti** nello stile v2, anche se Airbnb non ha un equivalente |
+
+Nessuna funzione esistente sparisce o diventa più lenta da raggiungere (stessi
+tocchi o meno). La tabella per schermata («schermata → pattern → perché») sta
+nel piano `plans/design-system/001-design-system-v2.md`.
+
 **Font**: **Figtree** (`@expo-google-fonts/figtree`, `src/theme/fonts.ts`,
 pesi 400/600/700). Airbnb Cereal è proprietario; fra i gratuiti (Figtree,
 DM Sans, Plus Jakarta Sans, Nunito Sans) Figtree è il più vicino: misurato,
