@@ -3,8 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { PressableScale } from './PressableScale';
+import { Bone, SkeletonPulse } from './Skeleton';
 
-export type HeroStat = { value: string; label: string };
+/** `value: null` = dato in arrivo: osso della misura del numero (mai rotelle). */
+export type HeroStat = { value: string | null; label: string };
 
 /**
  * Card protagonista del Profilo di Airbnb (§V2.0, `airbnb-profilo`): bianca,
@@ -35,9 +37,15 @@ export function ProfileHeroCard({
     <View style={s.stats}>
       {stats.map((st, i) => (
         <View key={st.label} style={[s.stat, i > 0 && s.statLine]}>
-          <Text style={s.statValue} numberOfLines={1}>
-            {st.value}
-          </Text>
+          {st.value === null ? (
+            <SkeletonPulse>
+              <Bone w={64} h={22} r={6} style={s.statBone} />
+            </SkeletonPulse>
+          ) : (
+            <Text style={s.statValue} numberOfLines={1}>
+              {st.value}
+            </Text>
+          )}
           <Text style={s.statLabel} numberOfLines={1}>
             {st.label}
           </Text>
@@ -49,7 +57,7 @@ export function ProfileHeroCard({
     <View style={[s.card, V2_SHADOW.card]} testID={testID}>
       <View style={[s.who, !statList && s.whoAlone]}>
         {face}
-        <Text style={s.name} numberOfLines={2}>
+        <Text style={s.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {name}
         </Text>
         {subtitle ? (
@@ -89,5 +97,6 @@ const s = StyleSheet.create({
   stat: { paddingVertical: 12 },
   statLine: { borderTopWidth: 1, borderTopColor: V2.lineStrong },
   statValue: { ...V2_TYPE.stat },
+  statBone: { marginVertical: 2 },
   statLabel: { fontFamily: V2_FONT.semibold, fontSize: 13, lineHeight: 17, letterSpacing: -0.1, color: V2.ink, marginTop: 2 },
 });

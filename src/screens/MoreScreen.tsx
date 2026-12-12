@@ -1,33 +1,35 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { AppVersionFooter, CLAY_DANGER } from '../components/ClayAccountParts';
-import { MonthHoursCard } from '../components/MonthHoursCard';
-import { ProfileHero } from '../components/StudentProfileParts';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Ionicons } from '@expo/vector-icons';
+import { AppVersionFooter, SessionFace } from '../components/ClayAccountParts';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { ProfileCard, ProfileRow, ProfileSection } from '../profile/ProfileList';
+import { Bone, FadeInView, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
+import { useProfilePhoto } from '../profile/useProfilePhoto';
 import { useStaffSettings } from '../profile/useStaffSettings';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
-import { CLAY } from '../theme/clay';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
-import { softStagger } from '../utils/motion';
+import { useInstructorHours } from '../hooks/queries/useInstructorHours';
+import { V2, V2_GUTTER, V2_SHADOW } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
 
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** «46 h», «12,5 h»: mezz'ora di precisione, virgola italiana. */
+const hoursText = (min: number) => `${String(Math.round((min / 60) * 2) / 2).replace('.', ',')} h`;
+
 /**
- * Tab «Tu» di istruttore e titolare — piano 008, anteprime approvate 03–07
- * (11/12). Stesso linguaggio del Profilo allievo (REG-966): testata «chi sei»
- * col bollino della fotocamera, per chi guida la card del mese (apre «Ore di
- * guida»), poi Contatti, Autoscuola (titolare) o Lavoro (istruttore),
- * Preferenze, Account. Niente icone nelle righe; «Esci» nero, rosso solo
- * «Elimina account». La pagina «Impostazioni» e il foglio «Modifica profilo»
- * non ci sono più: le loro righe stanno qui, nome e cellulare si cambiano uno
- * alla volta (`more/profile-edit?campo=`).
+ * Tab «Tu» di istruttore e titolare — design system v2, pattern «Profilo» di
+ * Airbnb (fase 6, §V2.0: impostazioni e profilo → card protagonista + righe
+ * semplici). Titolo grande, card protagonista (volto che cambia la foto, nome,
+ * autoscuola; per chi guida i numeri del mese, che aprono «Ore di guida» col
+ * grafico delle settimane), poi Contatti, Autoscuola (titolare) o Lavoro
+ * (istruttore), Preferenze, Account: le stesse righe di prima, nessuna in
+ * meno. Niente icone nelle righe; «Esci» nero, rosso solo «Elimina account».
  */
 export const MoreScreen = () => {
   const router = useRouter();
@@ -55,162 +57,196 @@ export const MoreScreen = () => {
   const openEdit = (campo: 'nome' | 'cellulare') =>
     router.push({ pathname: '/(tabs)/more/profile-edit', params: { campo } } as never);
 
+  const month = useMonthStats(instructor ? instructorId : null);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setError(null);
     try {
       await refreshMe();
       await settings.reload();
+      await month.refetch();
     } finally {
       setRefreshing(false);
     }
-  }, [refreshMe, settings]);
+  }, [refreshMe, settings, month]);
 
-  const loadingHint = (width: number) => <SkeletonBlock width={width} height={11} radius={6} />;
+  // Mai rotelle: finché il dato non c'è, un osso della sua misura.
+  const loadingHint = (width: number) => (
+    <SkeletonPulse>
+      <Bone w={width} h={12} r={6} />
+    </SkeletonPulse>
+  );
+
+  // Nella card il nome breve, come Airbnb («Tiziano»); quello intero sta in «Nome».
+  const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Il tuo profilo';
 
   // Veicoli, Luoghi, Pagellino e Aspetto agenda sono di tutto lo staff; il
   // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
   // sotto «Lavoro».
   const workRows = [
-    vehiclesEnabled ? <ProfileRow key="vehicles" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
-    <ProfileRow key="locations" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
-    <ProfileRow key="evaluation" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
-    <ProfileRow key="appearance" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
+    vehiclesEnabled ? <ListRow key="vehicles" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
+    <ListRow key="locations" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
+    <ListRow key="evaluation" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
+    <ListRow key="appearance" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
   ];
 
   return (
-    <View style={s.root}>
+    <>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-      <ClayLargeTitleScroll
-        title="Tu"
-        contentContainerStyle={s.content}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} colors={[CLAY.ink]} />
-        }
-      >
-        <Animated.View entering={softStagger(0)}>
-          <ProfileHero user={user} school={school} />
-        </Animated.View>
+      <TabPage title="Tu" refreshing={refreshing} onRefresh={onRefresh} testID="more-screen">
+        <FadeInView>
+          <View style={s.hero}>
+            <ProfileHeroCard
+              face={<EditableFace />}
+              name={name.split(' ')[0]}
+              subtitle={school}
+              stats={instructor && instructorId ? month.stats : null}
+              onStatsPress={instructor && instructorId ? () => go('instructor-hours') : undefined}
+              statsLabel={`Ore di guida di ${month.label}`}
+              testID="profile-hero"
+            />
+          </View>
 
-        {error ? <Text style={s.error}>{error}</Text> : null}
+          {error ? <Text style={s.error}>{error}</Text> : null}
 
-        {instructor && instructorId ? (
-          <Animated.View entering={softStagger(1)} style={s.month}>
-            <MonthHoursCard instructorId={instructorId} onPress={() => go('instructor-hours')} />
-          </Animated.View>
-        ) : null}
+          <ListSection title="Contatti">
+            <ListRow key="nome" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
+            <ListRow
+              key="cellulare"
+              label="Cellulare"
+              value={user?.phone?.trim() || 'Da aggiungere'}
+              onPress={() => openEdit('cellulare')}
+              testID="more-phone"
+            />
+            {user?.email ? <ListRow key="email" label="Email" value={user.email} testID="more-email" /> : null}
+            <ListRow
+              key="whatsapp"
+              label="Avvisi su WhatsApp"
+              toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
+              testID="more-whatsapp"
+            />
+          </ListSection>
 
-        <Animated.View entering={softStagger(2)}>
-          <ProfileSection title="Contatti">
-            <ProfileCard>
-              <ProfileRow
-                key="nome"
-                label="Nome"
-                value={user?.name?.trim() || null}
-                onPress={() => openEdit('nome')}
-                testID="more-name"
+          <ListSection title={owner ? 'Autoscuola' : 'Lavoro'}>
+            {owner ? (
+              <ListRow
+                key="agenda"
+                label="Agenda"
+                subtitle={settings.loading ? loadingHint(120) : `${settings.availabilityWeeks} settimane prenotabili`}
+                onPress={() => go('agenda-settings')}
+                testID="more-agenda"
               />
-              <ProfileRow
-                key="cellulare"
-                label="Cellulare"
-                value={user?.phone?.trim() || 'Da aggiungere'}
-                onPress={() => openEdit('cellulare')}
-                testID="more-phone"
-              />
-              {user?.email ? <ProfileRow key="email" label="Email" value={user.email} testID="more-email" /> : null}
-              <ProfileRow
-                key="whatsapp"
-                label="Avvisi su WhatsApp"
-                toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
-                testID="more-whatsapp"
-              />
-            </ProfileCard>
-          </ProfileSection>
-        </Animated.View>
+            ) : null}
+            {workRows}
+          </ListSection>
 
-        <Animated.View entering={softStagger(3)}>
-          <ProfileSection title={owner ? 'Autoscuola' : 'Lavoro'}>
-            <ProfileCard>
-              {owner ? (
-                <ProfileRow
-                  key="agenda"
-                  label="Agenda"
-                  subtitle={settings.loading ? loadingHint(120) : `${settings.availabilityWeeks} settimane prenotabili`}
-                  onPress={() => go('agenda-settings')}
-                  testID="more-agenda"
-                />
-              ) : null}
-              {workRows}
-            </ProfileCard>
-          </ProfileSection>
-        </Animated.View>
-
-        <Animated.View entering={softStagger(4)}>
-          <ProfileSection title="Preferenze">
-            <ProfileCard>
-              {instructor ? (
-                <ProfileRow
-                  key="availability"
-                  label="Disponibilità"
-                  subtitle={
-                    settings.loading
-                      ? loadingHint(90)
-                      : settings.availabilityMode === 'publication'
-                        ? 'Pubblicazione'
-                        : 'Predefinita'
-                  }
-                  onPress={() => go('availability-mode')}
-                  testID="more-availability-mode"
-                />
-              ) : null}
-              <ProfileRow
-                key="notifications"
-                label="Notifiche"
-                subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
-                onPress={notifications.tap}
-                testID="more-notifications"
+          <ListSection title="Preferenze">
+            {instructor ? (
+              <ListRow
+                key="availability"
+                label="Disponibilità"
+                subtitle={
+                  settings.loading
+                    ? loadingHint(90)
+                    : settings.availabilityMode === 'publication'
+                      ? 'Pubblicazione'
+                      : 'Predefinita'
+                }
+                onPress={() => go('availability-mode')}
+                testID="more-availability-mode"
               />
-            </ProfileCard>
-          </ProfileSection>
-        </Animated.View>
+            ) : null}
+            <ListRow
+              key="notifications"
+              label="Notifiche"
+              subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
+              onPress={notifications.tap}
+              testID="more-notifications"
+            />
+          </ListSection>
 
-        <Animated.View entering={softStagger(5)}>
-          <ProfileSection title="Account">
-            <ProfileCard>
-              {owner ? (
-                // REG-773: solo il titolare. Apre il foglio di conferma.
-                <ProfileRow
-                  key="maintenance"
-                  label="Modalità manutenzione"
-                  subtitle="Blocca subito l’accesso all’account"
-                  onPress={() => go('maintenance')}
-                  testID="more-maintenance"
-                />
-              ) : null}
-              <ProfileRow key="esci" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
-              <ProfileRow
-                key="elimina"
-                label="Elimina account"
-                danger
-                noChevron
-                disabled={deletion.deleting}
-                onPress={deletion.ask}
-                testID="more-delete-account"
+          <ListSection title="Account">
+            {owner ? (
+              // REG-773: solo il titolare. Apre il foglio di conferma.
+              <ListRow
+                key="maintenance"
+                label="Modalità manutenzione"
+                subtitle="Blocca subito l’accesso all’account"
+                onPress={() => go('maintenance')}
+                testID="more-maintenance"
               />
-            </ProfileCard>
-          </ProfileSection>
+            ) : null}
+            <ListRow key="esci" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
+            <ListRow
+              key="elimina"
+              label="Elimina account"
+              danger
+              noChevron
+              disabled={deletion.deleting}
+              onPress={deletion.ask}
+              testID="more-delete-account"
+            />
+          </ListSection>
           <AppVersionFooter />
-        </Animated.View>
-      </ClayLargeTitleScroll>
-    </View>
+        </FadeInView>
+      </TabPage>
+    </>
   );
 };
 
+/** Numeri del mese per la card protagonista: ore guidate e guide (cache della query ore). */
+function useMonthStats(instructorId: string | null | undefined) {
+  const { from, to, label } = useMemo(() => {
+    const now = new Date();
+    return {
+      from: ymd(new Date(now.getFullYear(), now.getMonth(), 1)),
+      to: ymd(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+      label: MONTHS[now.getMonth()],
+    };
+  }, []);
+  const q = useInstructorHours(instructorId ? from : '', instructorId ? to : '', instructorId);
+  const stats: HeroStat[] | null = q.data
+    ? [
+        { value: hoursText(q.data.total.totalMinutes), label: `guidate a ${label}` },
+        { value: String(q.data.total.appointmentCount), label: q.data.total.appointmentCount === 1 ? 'guida' : 'guide' },
+      ]
+    : q.isLoading
+      ? [
+          { value: null, label: `guidate a ${label}` },
+          { value: null, label: 'guide' },
+        ]
+      : null;
+  return { stats, label, refetch: q.refetch };
+}
+
+/** Il volto da 104 col bollino della fotocamera: tocco = cambia la foto. */
+function EditableFace() {
+  const { user } = useSession();
+  const { choose, uploading } = useProfilePhoto();
+  return (
+    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
+      <SessionFace user={user} size={104} />
+      <View style={[s.cam, V2_SHADOW.float]}>
+        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={16} color={V2.ink} />}
+      </View>
+    </PressableScale>
+  );
+}
+
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingHorizontal: 20, paddingBottom: 140 },
-  // La card del mese esce di 4 come le ProfileCard: sta a 16 dal bordo.
-  month: { marginTop: 24, marginHorizontal: -4 },
-  error: { fontSize: 14, lineHeight: 20, color: CLAY_DANGER, marginTop: 14, paddingHorizontal: 4 },
+  hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
+  cam: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: V2.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  error: { fontSize: 14, lineHeight: 20, color: '#C13515', marginTop: 14, paddingHorizontal: V2_GUTTER },
 });
