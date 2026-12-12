@@ -459,8 +459,9 @@ ramo vicino.
       - ✅ `road-map`
       - Navigazione (§4.1, 12/12): tutto parte da fogli → solo altri fogli; le mappe da muovere restano a tutto schermo; lo zoom da un foglio è stato provato e non va (la rotta finisce sotto il foglio).
   - nativi (restano): chiama, WhatsApp, email
-- [ ] Modo autonomo: `cluster-settings` (push)
-  - [ ] `group-students`, `time-picker` (legacy + GradientCTA), `booking-rules` → `booking-exceptions`, `limits`, `extras`
+- ◐ Modo autonomo: `cluster-settings` (push) — rifatto 12/12 (b7ca16e), tavole 28–29 in attesa
+  - ✅ `group-students` · ✅ `time-picker` (= quello v2 di Tu) · ✅ `booking-rules` → ✅ `booking-exceptions` · ✅ `limits` · ✅ `extras`
+  - Bozza per foglio + `onSave(patch)`: la pagina cambia solo a salvataggio riuscito. `useCloseSheet` per chiudere un foglio dirty dal codice.
 
 **Agenda** (`app/(tabs)/home`, alla FINE)
 - `index` (griglia; da riprogettare con vista giornaliera) · `availability` (push) + `publish-day`, `availability-exception`
@@ -471,4 +472,5 @@ ramo vicino.
 - Altro: `sick-leave`, `notifications` (push), `out-of-availability`, Road d'ingresso (`giro`, `road-invite`, `road-group-*`, `road-privacy`)
 - Codice morto: `NativePageSheet` «N guide contemporanee» in IstruttoreHomeScreen (mai aperto)
 
-- **Prossimo passo** (12/12 sera): ok di Hiro/Tiziano sulle tavole 23 (zoom ore), 24–26 (fogli di Tu affiancati ad Airbnb); catture di `agenda-settings` e `maintenance` con un account titolare; poi il ramo `cluster-settings` (modo autonomo) e infine l'Agenda. Le rotelle di caricamento di PAGINA rimaste (elenco nel resoconto del 12/12) passano a skeleton quando si rifà la loro schermata.
+- 12/12 sera tardi: tavole 23, 24, 26 APPROVATE da Tiziano; 25 approvata tranne il CALENDARIO (bocciato: rifarlo 1:1 sul «Quando?» di Airbnb, riferimento in `riferimenti/set6-calendario/`, e applicarlo a TUTTI i selettori di data). Catture solo titolare fatte (tavola 27). Ramo «Il mio gruppo» fatto (tavole 28–29).
+- **Prossimo passo** (12/12 sera): calendario v2 sul riferimento Airbnb in tutti i selettori di data → tavola 25 rifatta affiancata al riferimento; poi ok sulle tavole 27–29; infine l'Agenda. Le rotelle di caricamento di PAGINA rimaste (elenco nel resoconto del 12/12) passano a skeleton quando si rifà la loro schermata.
