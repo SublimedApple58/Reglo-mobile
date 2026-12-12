@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
-import { FadeInView, useReveal } from '../components/v2/reveal';
+import { Cascade, CascadeItem, useReveal } from '../components/v2/reveal';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { ClayEmpty } from '../components/clay';
 import { Face, IconButton, RowCard, Segmented } from '../components/v2';
@@ -164,17 +164,17 @@ export const InstructorNotesScreen = () => {
 
   const facesStrip =
     weekFaces.length > 0 && !query && !searching && !loading ? (
-      <FadeInView style={s.faces}>
+      <CascadeItem index={0} style={s.faces}>
         <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
         <WeekFaces all={weekFacesAll} visible={weekVisible} onOpen={navigateToStudent} />
-      </FadeInView>
+      </CascadeItem>
     ) : null;
 
   const examCard = (() => {
     if (!nextExam || query || searching) return null;
     const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
     return (
-      <FadeInView>
+      <CascadeItem index={1}>
         <RowCard
           icon={VITA_ART.esame}
           title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
@@ -183,7 +183,7 @@ export const InstructorNotesScreen = () => {
           style={s.examCard}
           testID="students-next-exam"
         />
-      </FadeInView>
+      </CascadeItem>
     );
   })();
 
@@ -204,6 +204,7 @@ export const InstructorNotesScreen = () => {
       const i = order.get(item.id);
       const hidden = i === undefined;
       return (
+        <CascadeItem index={2 + (i ?? 0)}>
         <StudentRow
           st={item}
           hidden={hidden}
@@ -216,6 +217,7 @@ export const InstructorNotesScreen = () => {
           onOpen={navigateToStudent}
           onBase={onRowBase}
         />
+        </CascadeItem>
       );
     },
     [order, shown.length, info, steps, exams, reveal.progress, navigateToStudent, onRowBase],
@@ -282,6 +284,7 @@ export const InstructorNotesScreen = () => {
   );
 
   return (
+    <Cascade fast={!loading} pending={loading}>
     <View style={s.root}>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
@@ -327,6 +330,7 @@ export const InstructorNotesScreen = () => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
       />
     </View>
+    </Cascade>
   );
 };
 
@@ -462,7 +466,9 @@ const StudentRow = React.memo(function StudentRow({
     }
     wasHidden.current = hidden;
   }, [hidden, opacity]);
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value * reveal.value }));
+  // L'entrata dei dati è la cascata (`CascadeItem` attorno alla riga); qui solo
+  // la dissolvenza quando una riga nascosta torna visibile.
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const name = `${st.firstName} ${st.lastName}`;
   const sub = rowSubtitle(info, step, exam);
   return (

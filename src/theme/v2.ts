@@ -118,12 +118,23 @@ export const V2_SHADOW = {
 const N = ReduceMotion.Never;
 /** Decelerazione decisa, nessun overshoot (curva «emphasized» di Material / iOS). */
 export const V2_EASE = Easing.bezier(0.2, 0, 0, 1);
+/** Cascata: ritardo fra un blocco e il successivo, scala di partenza, blocchi oltre i quali non si ritarda più. */
+export const V2_CASCADE = { stagger: 50, staggerFast: 30, scale: 0.95, scaleFast: 0.98, maxSteps: 8 } as const;
+
 export const V2_MOTION = {
   /** Tocco, cursore del segmentato, interruttori. */
   press: { duration: 160, easing: V2_EASE, reduceMotion: N },
   segment: { duration: 220, easing: V2_EASE, reduceMotion: N },
   /** Contenuto che arriva (skeleton → dati), dissolvenze. */
   fade: { duration: 200, easing: Easing.out(Easing.quad), reduceMotion: N },
+  /**
+   * Entrata a cascata del contenuto (caricamento di Airbnb, video di Tiziano
+   * 12/12/2026): ogni blocco parte a scala 0,95 e trasparente e arriva alla
+   * misura vera e opaco, morbido, senza rimbalzo. `enterFast` quando i dati
+   * erano già in cache: breve, mai uno scatto. Vedi `V2_CASCADE`.
+   */
+  enter: { duration: 280, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: N },
+  enterFast: { duration: 200, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: N },
   /** La card diventa il dettaglio. */
   zoomOpen: { duration: 300, easing: V2_EASE, reduceMotion: N },
   /** Il dettaglio torna nella card. */

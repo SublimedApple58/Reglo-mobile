@@ -366,6 +366,12 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
   - Non ancora v2 nel gruppo istruttore: la griglia dell'Agenda (intestazione
     «7 – 12 Dic» e giorni) e il campo di ricerca clay; scheda allievo,
     «Ore di guida», fogli della guida; Road; Android non provato.
+  - **Caricamento a cascata** (richiesta di Tiziano 12/12, video Airbnb):
+    `Cascade`/`CascadeItem` in `reveal.tsx`, token `V2_MOTION.enter/enterFast`
+    e `V2_CASCADE`, regola in design-system §V2.3; usato in Tu, testata
+    Agenda e Allievi; da usare in ogni schermata migrata. Animazioni proprie
+    delle icone 3D: rimandate (verranno con dei video). Registrazione in
+    `/tmp/hiro-anteprime/ui-v2/fase6/4-caricamento-cascata.mp4`.
 - **Prossimo passo**: ok di Tiziano sulle catture del primo gruppo; poi
   secondo gruppo istruttore: scheda allievo (pattern Profilo), «Ore di
   guida», guida aperta (`manage-lesson`, componenti rapidi), intestazione della

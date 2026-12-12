@@ -39,7 +39,7 @@ import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { IconButton, RowCard, Segmented } from '../components/v2';
+import { Cascade, CascadeItem, IconButton, RowCard, Segmented } from '../components/v2';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
 import { VITA_ART, greetingFor } from '../theme/vitaArt';
@@ -2199,6 +2199,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
       {/* Agenda REG-639: solo la settimana (griglia) con testata clay. */}
       <View style={{ flex: 1, paddingTop: safeInsets.top }}>
+        {/* Entrata a cascata v2: card «Oggi» e avvisi; testata e griglia sono l'impalcatura. */}
+        <Cascade fast={appointments.length > 0} pending={initialLoading}>
         <View style={hd.wrap}>
           {focusInfo && focusId ? (
             <View style={hd.focusBar}>
@@ -2245,14 +2247,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           ) : null}
           {!initialLoading && error ? <Text style={styles.error}>{error}</Text> : null}
           {effectiveInstructorId && !initialLoading ? (
+            <CascadeItem index={0}>
             <AgendaTodayCard
               appointments={appointments}
               instructorBlocks={instructorBlocks}
               instructorId={effectiveInstructorId}
               now={now}
             />
+            </CascadeItem>
           ) : null}
           {outOfAvailAppointments.length > 0 && !focusInfo && (
+            <CascadeItem index={1}>
             <RowCard
               icon={VITA_ART.campanella}
               title={`${outOfAvailCount} guid${outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità`}
@@ -2268,8 +2273,11 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               }}
               testID="agenda-out-of-availability"
             />
+            </CascadeItem>
           )}
         </View>
+
+        </Cascade>
 
         {showSchoolDay ? (
           <SchoolDayStrip

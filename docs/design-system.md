@@ -155,6 +155,22 @@ Riferimento: `src/screens/dev/uiV2/`.
 
 ### V2.3 Dati senza spinner
 
+**Caricamento = entrata a cascata di Airbnb** (video di Tiziano 12/12/2026,
+`riferimenti/caricamento/`): l'impalcatura (titolo, barre, segmentato, tab
+bar, segnaposto grigi) c'è subito e non si anima; il contenuto entra dall'alto
+in basso, ogni blocco da scala 0,95 e trasparente a 1 e opaco in 280 ms
+(easing `bezier(0.2, 0, 0, 1)`, niente rimbalzo), 50 ms dopo il precedente.
+Con i dati già in cache è breve: 200 ms, scala 0,98, 30 ms fra uno e l'altro;
+mai uno scatto. È UN comportamento solo: `<Cascade fast pending>` attorno alla
+pagina e `<CascadeItem index>` attorno a ogni blocco (card, sezione, riga)
+(`src/components/v2/reveal.tsx`, token `V2_MOTION.enter/enterFast`,
+`V2_CASCADE`). Parte al primo arrivo sulla schermata con il contenuto pronto
+(le tab native si montano all'avvio), una volta sola; un blocco montato dopo
+700 ms (riga che entra scorrendo) compare subito; oltre 8 blocchi il ritardo
+non cresce. Solo opacità e scala, niente layout transitions, nessun
+rimontaggio. Le animazioni proprie delle icone 3D (il calendario che
+sfoglia, la porta che si apre) arriveranno più avanti con dei video.
+
 1. Cache prima di tutto (React Query + persister): l'ultimo dato subito,
    aggiornamento in silenzio.
 2. **Nessun fetch al tocco** (§15, confermato 12/12/2026): i dati del

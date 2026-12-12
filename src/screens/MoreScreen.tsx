@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { AppVersionFooter, SessionFace } from '../components/ClayAccountParts';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { Bone, FadeInView, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
+import { Bone, Cascade, CascadeItem, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useProfilePhoto } from '../profile/useProfilePhoto';
 import { useStaffSettings } from '../profile/useStaffSettings';
@@ -96,8 +96,8 @@ export const MoreScreen = () => {
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
       <TabPage title="Tu" refreshing={refreshing} onRefresh={onRefresh} testID="more-screen">
-        <FadeInView>
-          <View style={s.hero}>
+        <Cascade fast={!!month.stats?.[0]?.value}>
+          <CascadeItem index={0} style={s.hero}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
@@ -107,10 +107,11 @@ export const MoreScreen = () => {
               statsLabel={`Ore di guida di ${month.label}`}
               testID="profile-hero"
             />
-          </View>
+          </CascadeItem>
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
+          <CascadeItem index={1}>
           <ListSection title="Contatti">
             <ListRow key="nome" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
             <ListRow
@@ -128,7 +129,9 @@ export const MoreScreen = () => {
               testID="more-whatsapp"
             />
           </ListSection>
+          </CascadeItem>
 
+          <CascadeItem index={2}>
           <ListSection title={owner ? 'Autoscuola' : 'Lavoro'}>
             {owner ? (
               <ListRow
@@ -141,7 +144,9 @@ export const MoreScreen = () => {
             ) : null}
             {workRows}
           </ListSection>
+          </CascadeItem>
 
+          <CascadeItem index={3}>
           <ListSection title="Preferenze">
             {instructor ? (
               <ListRow
@@ -166,7 +171,9 @@ export const MoreScreen = () => {
               testID="more-notifications"
             />
           </ListSection>
+          </CascadeItem>
 
+          <CascadeItem index={4}>
           <ListSection title="Account">
             {owner ? (
               // REG-773: solo il titolare. Apre il foglio di conferma.
@@ -189,8 +196,9 @@ export const MoreScreen = () => {
               testID="more-delete-account"
             />
           </ListSection>
+          </CascadeItem>
           <AppVersionFooter />
-        </FadeInView>
+        </Cascade>
       </TabPage>
     </>
   );
