@@ -203,6 +203,11 @@ Cosa comporta:
     grigio chiudibile «Ritira le chiavi»). Giro di controllo SDK 55: login
     istruttore su staging, Agenda, Road (mappa), Allievi, Tu: tutto parte.
     Catture e video in `/tmp/hiro-anteprime/ui-v2/fase3/`.
+  - **correzione fase 3** (12/12, `af97e21`): in `RowCard` l'icona 3D sta
+    direttamente sul fondo della card, niente riquadro colorato (via il token
+    `fillSoft`); la foto/mappa resta con angoli tondi. Regola in §V2.6, vale
+    per tutte le righe-card. Cattura `fase3/4-righe-card-v2.png`. Riga SDK 55
+    di CLAUDE.md in commit.
 - **In corso**: niente; fase 3 in attesa dell'ok di Tiziano.
 - **Prossimo passo**: dopo l'ok, fase 4 del piano.
 - **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
