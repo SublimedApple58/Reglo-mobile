@@ -17,11 +17,13 @@ import { listReveal, useZoomGeometry } from './zoomState';
  * fuori dallo zoom, e non si muove. Si torna coi gesti di sistema (trascinando
  * giù, dal bordo, col pizzico) o con la X.
  */
-export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, accessibilityLabel, style, testID }: ZoomCardProps) {
-  const { cardW, imgH } = useZoomGeometry();
+export const ZoomCard = React.memo(function ZoomCard({ href, hero, footer, accessibilityLabel, size, style, testID }: ZoomCardProps) {
+  const geo = useZoomGeometry();
+  const cardW = size?.w ?? geo.cardW;
+  const imgH = size?.h ?? geo.imgH;
   const reveal = useAnimatedStyle(() => ({ opacity: listReveal.value }));
   return (
-    <Animated.View style={[style, reveal]}>
+    <Animated.View style={[style, size && { width: cardW }, reveal]}>
       <Link href={href} asChild>
         <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
           <Link.AppleZoom>

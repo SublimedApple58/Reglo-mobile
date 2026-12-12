@@ -1,11 +1,13 @@
 import React from 'react';
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { V2, V2_ICON_BUTTON, V2_PRESS_SCALE, V2_SHADOW } from '../../theme/v2';
+import { V2, V2_ARROW_BUTTON, V2_ICON_BUTTON, V2_PRESS_SCALE, V2_SHADOW } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 
 /**
- * Bottone tondo v2 (X, indietro, azioni in testata), glifo monocromatico `#222`:
+ * Bottone tondo v2, glifo monocromatico `#222` (misure Airbnb, §V2.0):
+ * - `size="md"` (default) 40 pt: X, indietro, campanella in testata;
+ * - `size="sm"` 28 pt: la freccia accanto al titolo di sezione.
  * - sul bianco: cerchio grigio tenue `V2.fill`, piatto;
  * - `onImage` (sopra una foto o una copertina): cerchio bianco con l'ombra
  *   `float`, perché sta in primo piano.
@@ -14,6 +16,7 @@ export function IconButton({
   icon,
   onPress,
   onImage,
+  size = 'md',
   label,
   style,
   testID,
@@ -21,6 +24,7 @@ export function IconButton({
   icon: React.ComponentProps<typeof Ionicons>['name'];
   onPress: () => void;
   onImage?: boolean;
+  size?: 'md' | 'sm';
   label: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -33,9 +37,9 @@ export function IconButton({
       accessibilityLabel={label}
       hitSlop={10}
       testID={testID}
-      style={[s.btn, onImage ? [s.onImage, V2_SHADOW.float] : s.onWhite, style]}
+      style={[s.btn, size === 'sm' && s.sm, onImage ? [s.onImage, V2_SHADOW.float] : s.onWhite, style]}
     >
-      <Ionicons name={icon} size={18} color={V2.ink} />
+      <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={V2.ink} />
     </PressableScale>
   );
 }
@@ -48,6 +52,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sm: { width: V2_ARROW_BUTTON, height: V2_ARROW_BUTTON, borderRadius: V2_ARROW_BUTTON / 2 },
   onImage: { backgroundColor: '#FFFFFF' },
   onWhite: { backgroundColor: V2.fill },
 });

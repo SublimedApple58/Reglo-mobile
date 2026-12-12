@@ -160,9 +160,18 @@ Cosa comporta:
    iOS = zoom nativo (`Link.AppleZoom`, gesti di sistema), Android = il nostro
    zoom Reanimated. Controllo che il resto dell'app parta con l'SDK 55.
 4. **Zero spinner**: prefetch e skeleton schermata per schermata (48 file).
-5. **Migrazione schermate**: istruttore/titolare (agenda, allievi, scheda allievo,
+5. **Airbnb 1:1** (cambio di direzione di Tiziano, 12/12): il DS v2 COPIA
+   Airbnb (Reglo = «Airbnb per le autoscuole»); eccezioni: colore di brand al
+   posto del rosa e la nostra tab bar nativa liquid glass. Misure prese dalle
+   schermate di riferimento (3x) → token e componenti v2 1:1, tabella delle
+   misure in §V2 con la regola «copia 1:1 di Airbnb», font più vicino a
+   Cereal, demo Guide rifatta stile Airbnb (card piccole, niente mappe a tutta
+   larghezza; zoom sulle card piatte), catture affiancate ai riferimenti.
+   I giri restanti della fase 4 (scheda allievo, guide allievo, altri file)
+   si fanno dopo, già nello stile nuovo.
+6. **Migrazione schermate**: istruttore/titolare (agenda, allievi, scheda allievo,
    Road), poi allievo; anteprime prima, con X su ciò che si toglie.
-6. **Pulizia**: via `clay.ts`, componenti clay e regole superate dal doc.
+7. **Pulizia**: via `clay.ts`, componenti clay e regole superate dal doc.
 
 ## Stato
 
@@ -257,70 +266,33 @@ Cosa comporta:
     prime due (seconda passata della FlatList), dentro la dissolvenza.
   - **Fase 4, primo giro (Agenda e Allievi): chiuso.** Restano per giri futuri:
     scheda allievo, guide allievo, gli altri file con `ActivityIndicator`.
-- **Prossimo passo**: fase 4b «Airbnb 1:1» (sotto).
-- **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
-  del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
-  Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio
-  di Maestro non invia il login: si tocca «Accedi».
-- **Per allineare la 2.5.0 (worktree reg-966, NON toccata)**: è sullo SDK 54.
-  Servirà: bump a SDK 55 (stessi pacchetti di `c86be29`, react-native-worklets
-  fisso a 0.7.4); expo-av → expo-audio (`src/road/sounds.ts`) ed expo-video
-  (`BookingSuccessOverlay`, `SignupSchoolScreen`); patch
-  `react-native-maps+1.27.2.patch` al posto della 1.20.1; togliere
-  `patches/expo-router+6.0.23.patch` e usare `NativeTabs.Trigger.Icon
-  renderingMode="original"`; `showsPointsOfInterest` → `showsPointsOfInterests`;
-  app.json senza `newArchEnabled`/`edgeToEdgeEnabled`; `runtimeVersion` nuovo e
-  build nativa nuova (gli OTA della 2.4.x/2.5.0 non sono compatibili). Più
-  semplice: far partire la 2.5.x da questo branch dopo il merge, invece di
-  rifare il bump a mano.
-- **Ancora aperto**: Android non ancora provato con l'SDK 55 (emulatore mai
-  acceso in fase 3: uno alla volta); il video di signup (expo-video) non è
-  stato aperto a schermo.
-- **Simulatore e Metro**: accesi sulla demo (Metro riavviato con `--clear`
-  il 12/12 dopo la fase 2, da questo worktree, API staging). Spegnerli quando
-  Tiziano ha finito.
-- **Decisioni**:
-  - Zoom: **iOS = zoom nativo** (`Link.AppleZoom`, expo-router 55) **,
-    Android = il nostro Reanimated**, dietro `ZoomCard`/`ZoomDetail` che
-    scelgono per piattaforma (Tiziano 12/12, dopo la fase 2b: ha cambiato idea
-    rispetto al NO di poco prima). Si aggiorna a SDK 55 e si rifà la build
-    nativa: niente remore sull'OTA.
-  - Niente card decorative (solo icona o riassunto): card solo per contenuti
-    toccabili o per l'unica protagonista con contenuto vero (Tiziano 12/12).
-  - Stato vuoto: volante (`assets/icons3d-ai/volante.png`), non la tazzina
-    `MORALE_ART.espresso` (quasi tutta bianca, contro la regola dell'icona viva).
-  - Ombre (2b + §V2.6): `card` sulle card vere (card delle guide che si
-    aprono a zoom, righe-card con miniatura), `float` su ciò che galleggia; mai
-    su righe di lista semplici né su card decorative. Icone 3D solo piccole
-    (miniatura di `RowCard`) o grandi (momento a tutta pagina).
-  - `FormSheet` v2 = stesso componente con `look="v2"` (non un secondo foglio):
-    altezza, gesti, `busy`/`dirty` restano in un posto solo.
-  - Dettaglio come rotta `transparentModal` (non overlay dentro la lista): copre
-    la testata nativa e sopra ci si apre il form sheet nativo.
-  - Raggio unico 16; lime solo riempimento.
-  - expo-image NON è nel binario 2.5.0: la demo non usa foto (illustrazioni SVG).
-  - Testata nativa: `headerLargeTitle` + `headerTransparent` (`V2_NATIVE_HEADER`).
-  - Nel dettaglio l'offset dello scroll si legge con `useScrollViewOffset`.
-  - La card in lista riappare solo allo smontaggio del dettaglio.
-  - Il layout `app/dev` chiama `LogBox.ignoreAllLogs()` (solo sviluppo).
-- **Nota per chi lavora qui**: su questo Mac non c'è watchman e Metro perde
-  modifiche ai file (successo anche in fase 2); per verificare, scaricare
-  `/entry.bundle?platform=ios&dev=true` (l'app parte da `entry.ts`) e cercare
-  il codice nuovo; se manca, riavviare Metro con `--clear`. Con Maestro le
-  righe-orario del foglio si toccano a coordinate (`point`), non per testo.
-- **Catture**: fase 3 in `/tmp/hiro-anteprime/ui-v2/fase3/` (lista, zoom a metà,
-  dettaglio, righe-card, video `zoom-nativo-ios.mp4`); fase 1 in `/tmp/hiro-anteprime/ui-v2/`; fase 2 in
-  `/tmp/hiro-anteprime/ui-v2/fase2/` (lista, ombra della card, dettaglio, foglio).
-- **File toccati (fase 3)**: `package.json`/lock, `app.json`, `patches/`,
-  `app/(tabs)/_layout.tsx`, 10 file di mappe, `src/road/sounds.ts`,
-  `BookingSuccessOverlay.tsx`, `SignupSchoolScreen.tsx`, `src/components/v2/zoom/*`
-  (nuovi), `src/components/v2/RowCard.tsx` (nuovo), `src/components/v2/index.ts`,
-  `src/theme/v2.ts` (`fillSoft`), `src/screens/dev/uiV2/*`, `app/dev/_layout.tsx`,
-  `docs/design-system.md` (§V2.2, §V2.5, §V2.6), `CLAUDE.md`.
-- **File toccati (fase 2)**: `src/theme/v2.ts`, `src/components/v2/*` (nuovi),
-  `src/components/SheetScaffold.tsx` (`look`), `src/components/AppTabBar.tsx`,
-  `app/(tabs)/_layout.tsx` (#222), `src/screens/dev/uiV2/*` (via `parts.tsx`),
-  `app/dev/_layout.tsx`, `docs/design-system.md`, `docs/architecture/theme.md`,
-  `CLAUDE.md`, `AGENTS.md`, `plans/design-system/DESIGN_SYSTEM.md`.
-- **Come aprire la demo**: Metro dal worktree + `xcrun simctl openurl booted
-  "com.tiziano.developer.reglo-mobile:///dev/ui-v2"`.
+- **In corso — fase 5 «Airbnb 1:1»** (12/12): primo giro FATTO, in attesa
+  dell'ok di Tiziano sulle catture.
+  - Misure prese dai riferimenti (`/tmp/hiro-anteprime/ui-v2/riferimenti/`,
+    390 pt a 3x) con script sui pixel: tabella in `docs/design-system.md`
+    §V2.0 con la regola «copia 1:1 di Airbnb». Raggi 20/24/12, CTA 48 a
+    capsula, tondi 40/28 `#F2F2F2`, margine 24, caroselli 165×157 e 106×100
+    con 12 fra le card, scala tipografica 32/26/22/18/17/15/13, ombra card
+    rimisurata.
+  - Font: **Figtree** (confrontato con DM Sans, Plus Jakarta Sans, Nunito
+    Sans: il più vicino a Cereal per larghezza e forme), caricato all'avvio
+    in `src/theme/fonts.ts` senza bloccare; pacchetto JS, niente nativo.
+  - Componenti: `Button` (capsula 48, `size="small"`), `IconButton` (40,
+    `size="sm"` 28), `Card` (`hero` 24, `white` 20/8), `RowCard` (20/8,
+    miniatura 64 r12), nuovi `SectionHeader`/`Carousel`, `ZoomCard size`
+    (+ `ZoomHero` a riempimento).
+  - Demo: Guide = Esplora (titolo grande, «Oggi», «Domani» in carosello
+    grande, «Da pagare» in carosello piccolo; zoom dalle mappe piatte); la
+    freccia di «Oggi» apre la giornata = timeline di Viaggio (`DayScreen`,
+    righe-card bianche → push).
+  - Catture `fase4/airbnb-1..4-*.png` affiancate (stessa scala, 3x).
+  - Decisioni: foto dei caroselli SENZA l'ombra leggera di Airbnb (lo zoom
+    nativo la farebbe sparire e ricomparire: correzione di Tiziano su §V2.6
+    p. 6); pesi max 600 (Cereal nei titoli sembra più pieno); testo 13 nelle
+    card come Airbnb, sotto i 17 pt della vecchia regola «misure di tocco»
+    (da confermare con Tiziano).
+  - Non fatto: Android non provato; `FormSheet`/`Segmented` non ancora
+    rimisurati; schermate vere non toccate (fase 6).
+- **Prossimo passo**: ok di Tiziano sulle catture Airbnb (e sulle tre
+  decisioni sopra); poi `FormSheet` e `Segmented` 1:1 e i giri rimasti della
+  fase 4.

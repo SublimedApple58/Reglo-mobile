@@ -1,7 +1,7 @@
 import { LogBox } from 'react-native';
 import { Stack } from 'expo-router';
 import { FORM_SHEET } from '../../src/utils/sheetPresentation';
-import { V2_NATIVE_HEADER, ZOOM_DETAIL_OPTIONS } from '../../src/components/v2';
+import { ZOOM_DETAIL_OPTIONS } from '../../src/components/v2';
 
 /**
  * Schermate dimostrative del design system v2 (plans/design-system/001).
@@ -18,10 +18,9 @@ LogBox.ignoreAllLogs();
 export default function DevLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen
-        name="ui-v2"
-        options={{ ...V2_NATIVE_HEADER, title: 'Guide' }}
-      />
+      {/* Titolo grande disegnato nella pagina (Airbnb: 32, Figtree), niente testata nativa. */}
+      <Stack.Screen name="ui-v2" options={{ title: 'Guide' }} />
+      <Stack.Screen name="ui-v2-giorno" options={{ title: 'Oggi' }} />
       <Stack.Screen
         name="ui-v2-guida"
         options={ZOOM_DETAIL_OPTIONS}

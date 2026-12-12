@@ -1,5 +1,6 @@
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 import type { BoxShadowValue } from 'react-native';
+import { V2_FONT } from './fonts';
 
 /**
  * Design system v2 (piano plans/design-system/001-design-system-v2.md, 12/12/2026).
@@ -26,6 +27,8 @@ export const V2 = {
   fillPressed: '#E8E8E8',
   /** Divisori (0.5 pt) e bordi delle card piatte. */
   line: '#EBEBEB',
+  /** Divisori dentro la card protagonista (Profilo). */
+  lineStrong: '#DDDDDD',
   /** CTA nera premuta: si scurisce appena, niente ombre. */
   inkPressed: '#000000',
   /** Testo di azioni distruttive («Elimina», «Esci»). */
@@ -38,13 +41,42 @@ export const V2 = {
   limeInk: '#3D5A0B',
 } as const;
 
-/** UN solo raggio per card, CTA, campi, foto, segmentato; i tondi sono cerchi. */
-export const V2_RADIUS = 16;
-export const V2_CTA_HEIGHT = 52;
-/** Bottone icona tondo (X, indietro, azioni nella testata). */
-export const V2_ICON_BUTTON = 34;
-/** Margine laterale delle schermate. */
-export const V2_GUTTER = 20;
+/**
+ * MISURE COPIATE 1:1 DA AIRBNB (fase 5, 12/12/2026: «Reglo = Airbnb per le
+ * autoscuole»). Prese dalle schermate di riferimento a 3x (Esplora, Viaggio,
+ * Profilo; `docs/design-system.md` §V2.0 ha la tabella completa). Unica
+ * differenza voluta: il nostro colore al posto del rosa e la tab bar nativa.
+ */
+/** Raggio di card, foto in carosello e card bianche (Viaggio: 60 px a 3x). */
+export const V2_RADIUS = 20;
+/** Raggio della card protagonista (card del profilo: 72 px a 3x). */
+export const V2_RADIUS_HERO = 24;
+/** Raggio delle miniature dentro una card, dei bottoni piccoli e dei campi. */
+export const V2_RADIUS_SMALL = 12;
+/** CTA a tutta larghezza: alta 48, a capsula (raggio 24, «Inizia»). */
+export const V2_CTA_HEIGHT = 48;
+/** Bottone piccolo grigio («Invita ospiti»): alto 40, raggio 12. */
+export const V2_BUTTON_SMALL = 40;
+/** Bottone tondo grigio della testata (indietro, X, campanella): 40. */
+export const V2_ICON_BUTTON = 40;
+/** Freccia tonda accanto al titolo di sezione: 28. */
+export const V2_ARROW_BUTTON = 28;
+/** Margine laterale delle schermate (24) e dei bottoni di testata (16). */
+export const V2_GUTTER = 24;
+export const V2_HEADER_INSET = 16;
+/** Spazio fra card in carosello e fra card impilate. */
+export const V2_GAP = 12;
+/** Spazio fra una sezione e la successiva (fine del testo → titolo). */
+export const V2_SECTION_GAP = 32;
+/** Padding interno di una card bianca con miniatura (Viaggio: 8). */
+export const V2_CARD_PAD = 8;
+/** Card in carosello (Esplora): foto grande 165 × 157, piccola 106 × 100. */
+export const V2_CAROUSEL = {
+  large: { w: 165, h: 157 },
+  small: { w: 106, h: 100 },
+} as const;
+/** Miniature dentro le card bianche: riga 64, card con foto 106 (raggio 12). */
+export const V2_THUMB = { row: 64, card: 106 } as const;
 
 const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
   offsetX: 0,
@@ -68,7 +100,9 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
  * Le righe NON hanno ombra.
  */
 export const V2_SHADOW = {
-  card: { boxShadow: [sh(0, 1, 0.04), sh(6, 20, 0.09)] },
+  // Misurata sulle card di Viaggio e Profilo: filo appena scuro sul bordo,
+  // alone che scende ~12 pt sotto e ~24 pt ai lati, mai nero.
+  card: { boxShadow: [{ ...sh(0, 0, 0.05), spreadDistance: 1 }, sh(6, 24, 0.11)] },
   float: { boxShadow: [sh(1, 3, 0.05), sh(8, 24, 0.12)] },
   thumb: { boxShadow: [sh(1, 2, 0.06), sh(2, 6, 0.06)] },
 } as const;
@@ -99,13 +133,39 @@ export const V2_MOTION = {
 /** Scala al tocco (solo transform, mai ombre). */
 export const V2_PRESS_SCALE = { cta: 0.97, card: 0.98, small: 0.92 } as const;
 
-/** Tipografia (SF di sistema). Pesi 500–600, mai 700/800. */
+/**
+ * Tipografia — scala misurata su Airbnb (altezza delle maiuscole e larghezza
+ * delle righe nei riferimenti a 3x), in Figtree (`src/theme/fonts.ts`).
+ * Pesi 400/500/600, mai 700/800. Il peso sta nella famiglia (`V2_FONT`).
+ */
+const T = (size: number, family: string, color: string, lineHeight: number, letterSpacing = 0) => ({
+  fontSize: size,
+  fontFamily: family,
+  color,
+  lineHeight,
+  letterSpacing,
+});
 export const V2_TYPE = {
-  largeTitle: { fontSize: 32, fontWeight: '600' as const, letterSpacing: -0.4, color: V2.ink },
-  title: { fontSize: 26, fontWeight: '600' as const, letterSpacing: -0.3, color: V2.ink },
-  headline: { fontSize: 19, fontWeight: '600' as const, letterSpacing: -0.2, color: V2.ink },
-  body: { fontSize: 17, fontWeight: '400' as const, color: V2.ink },
-  bodyStrong: { fontSize: 17, fontWeight: '600' as const, color: V2.ink },
-  callout: { fontSize: 15, fontWeight: '400' as const, color: V2.ink2 },
-  footnote: { fontSize: 13, fontWeight: '500' as const, color: V2.ink2 },
+  /** «Profilo», «Guide»: titolo grande della tab. */
+  largeTitle: T(32, V2_FONT.semibold, V2.ink, 38, -0.8),
+  /** Titolo di un foglio o del dettaglio («Milano»), nome nel profilo. */
+  title: T(26, V2_FONT.semibold, V2.ink, 32, -0.4),
+  /** Numero in evidenza nella card protagonista («7 viaggi»). */
+  stat: T(22, V2_FONT.semibold, V2.ink, 26, -0.2),
+  /** Titolo di sezione (con la freccia tonda) e titolo di una card bianca. */
+  headline: T(18, V2_FONT.semibold, V2.ink, 24),
+  /** Titolo di un pannello bianco con testo («Le tue ricompense»). */
+  subhead: T(17, V2_FONT.medium, V2.ink, 22),
+  /** Titolo di una riga-card («Check-in»). */
+  bodyStrong: T(15, V2_FONT.medium, V2.ink, 20),
+  /** Testo normale. */
+  body: T(15, V2_FONT.regular, V2.ink, 20),
+  /** Sottotitolo grigio sotto un titolo («Camera matrimoniale»). */
+  callout: T(15, V2_FONT.regular, V2.ink2, 20),
+  /** Titolo sotto la foto di un carosello, etichetta di bottone piccolo. */
+  caption: T(13, V2_FONT.medium, V2.ink, 19),
+  /** Righe grigie sotto la foto, sottotitolo di una riga-card. */
+  footnote: T(13, V2_FONT.regular, V2.ink2, 19),
+  /** Etichetta della CTA. */
+  button: T(16, V2_FONT.medium, V2.ink, 20),
 } as const;

@@ -2,9 +2,14 @@ import React, { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useZoomGeometry } from './zoomState';
 
-/** Copertina alla misura del dettaglio, scalata e ritagliata nel riquadro `w × h`. */
+/**
+ * Copertina alla misura del dettaglio, scalata e ritagliata nel riquadro
+ * `w × h`: la scala è quella che lo RIEMPIE (come `cover`), così va bene sia
+ * per la card larga sia per le card quasi quadrate dei caroselli.
+ */
 export function ZoomHero({ children, w, h }: { children: ReactNode; w: number; h: number }) {
   const { W, heroH } = useZoomGeometry();
+  const k = Math.max(w / W, h / heroH);
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }}>
       <View
@@ -14,7 +19,7 @@ export function ZoomHero({ children, w, h }: { children: ReactNode; w: number; h
           height: heroH,
           left: (w - W) / 2,
           top: (h - heroH) / 2,
-          transform: [{ scale: w / W }],
+          transform: [{ scale: k }],
         }}
       >
         {children}

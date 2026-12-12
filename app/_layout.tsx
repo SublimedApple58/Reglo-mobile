@@ -26,6 +26,8 @@ import {
   takePendingInstructorLinkCode,
 } from '../src/utils/pendingInstructorLink';
 import { colors } from '../src/theme';
+// Font del design system v2 (Figtree): si carica all'avvio, senza bloccare.
+import '../src/theme/fonts';
 import { RoadController } from '../src/road/RoadController';
 import { BookingSuccessHost } from '../src/components/BookingSuccessOverlay';
 import { NoticeHost } from '../src/feedback/notice';

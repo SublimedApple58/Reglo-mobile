@@ -16,6 +16,53 @@
 
 **Riferimento**: Airbnb. Fluidità nativa al massimo.
 
+### V2.0 Regola: copia 1:1 di Airbnb (Tiziano, 12/12/2026)
+
+> **Reglo deve sembrare Airbnb per le autoscuole.** Il design system v2
+> COPIA Airbnb: misure, raggi, ombre, tipografia, spazi, componenti. Le uniche
+> eccezioni sono **il nostro colore** al posto del rosa (`V2.ink` `#222` per
+> CTA e accenti, lime solo come riempimento) e **la nostra tab bar nativa**
+> con liquid glass. Prima di inventare un componente si guarda come lo fa
+> Airbnb e si misura (schermate a 3x → pt = px / 3). Non «ispirato a»: uguale.
+> Restano le nostre regole che vengono dalle correzioni di Tiziano: niente
+> pillole o badge decorativi, niente card decorative, icone 3D senza riquadro
+> nelle righe-card, zoom solo dalle card piatte (§V2.6).
+
+**Font**: **Figtree** (`@expo-google-fonts/figtree`, `src/theme/fonts.ts`,
+pesi 400/500/600). Airbnb Cereal è proprietario; fra i gratuiti (Figtree,
+DM Sans, Plus Jakarta Sans, Nunito Sans) Figtree è il più vicino: misurato,
+stessa larghezza di Cereal sul titolo di una card a 18 pt (584 contro 580 px a
+3x), «a» a due piani e «g» a un piano come Cereal. Con un font caricato il
+peso sta nella famiglia (`V2_FONT.semibold`…), mai `fontWeight`.
+
+**Misure** (riferimenti `airbnb-esplora`, `airbnb-viaggio`, `airbnb-profilo`,
+`airbnb-1..8`: iPhone 390 pt a 3x; colori campionati sui pixel):
+
+| Elemento | Airbnb (misurato) | Token / componente |
+|---|---|---|
+| Margine laterale | 24 | `V2_GUTTER` |
+| Bottoni in testata dal bordo | 16–18 | `V2_HEADER_INSET` 16 |
+| Card in carosello, grande | foto 165 × 157, raggio 20, 12 fra le card, l'ultima sporge | `V2_CAROUSEL.large`, `Carousel`, `ZoomCard size` |
+| Card in carosello, piccola | foto 106 × 100, raggio 20 | `V2_CAROUSEL.small` |
+| Testo sotto la foto | 3 righe da 13: titolo medium `#222`, poi grigie `#6A6A6A`; passo 19; 11 pt dalla foto alla maiuscola | `V2_TYPE.caption` / `footnote` |
+| Titolo di sezione | 18 semibold + freccia tonda 28 `#F2F2F2` allineata al centro; 14 pt fino alle foto; ~36 pt dal testo sopra | `SectionHeader` |
+| Titolo grande della tab | 32 semibold, interlinea stretta (-0.8); 66 pt sotto l'area sicura (con la campanella da 40 sopra) | `V2_TYPE.largeTitle` |
+| Titolo di foglio / dettaglio | 26 semibold centrato, tondo «indietro» 40 `#F2F2F2` a sinistra | `V2_TYPE.title`, `IconButton` |
+| Bottone tondo | 40, `#F2F2F2`, glifo 20 `#222`, nessuna ombra | `IconButton` |
+| Card bianca con foto (alloggio in Viaggio) | 342 di larghezza, raggio 20, padding 8, foto 106 raggio 12, 12 fra foto e testo, titolo 18 semibold, sotto 15 grigio e 13 grigio | `Card tone="white"`, `V2_THUMB.card` |
+| Card protagonista (Profilo) | raggio 24, ombra un po' più ampia, avatar 103, nome 26, numeri 22 | `Card tone="hero"`, `V2_RADIUS_HERO` |
+| Riga-card (timeline Viaggio) | raggio 20, padding 8, miniatura 64 raggio 12, 12 al testo, titolo 15 medium, sotto 13 grigio, alta 80, 12 fra le righe | `RowCard` |
+| Timeline | binario largo 30: giorno 12 medium sopra il cerchio 30 `#F2F2F2` col numero 14; tratteggio `#EBEBEB`; cerchietto vuoto 10 sulle altre righe; 12 al card | demo `DayScreen` |
+| CTA | alta 48, a capsula (raggio 24), `#222`, etichetta 16 medium, larga quanto lo schermo meno 24+24 | `Button` |
+| Bottone piccolo grigio («Invita ospiti») | alto 40, raggio 12, `#F2F2F2`, etichetta 13 medium | `Button size="small"` |
+| Ombra delle card bianche | filo scuro sul bordo, alone ~12 pt sotto e ~24 ai lati, mai nero | `V2_SHADOW.card` (1 px α.05 + 0/6/24 α.11) |
+| Colori | testo `#222`, grigio `#6A6A6A` (campionato `#656565`), fondi `#F2F2F2`, divisori `#EBEBEB` / `#DDDDDD` | `V2.*` |
+
+**Eccezione voluta**: le foto dei caroselli di Airbnb hanno un'ombra
+leggerissima; le nostre card in carosello restano **piatte**, perché lo zoom
+nativo nasconde la sorgente e l'ombra sparirebbe e ricomparirebbe al ritorno
+(correzione di Tiziano, §V2.6 punto 6).
+
 ### V2.1 Token — `src/theme/v2.ts`
 
 | Token | Valore | Uso |
@@ -26,13 +73,13 @@
 | `V2.line` | `#EBEBEB` | divisori 0.5 pt |
 | `V2.lime` | `#C8F169` | **colore tema**, solo riempimento con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). **Mai sulle CTA, mai testo lime sul bianco** |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
-| `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
-| `V2_CTA_HEIGHT` | 52 | CTA |
-| `V2_SHADOW.card` | 0/0/1 α.04 + 0/6/20 α.09 | superfici bianche che stanno sopra il fondo e si toccano: righe-card, pannelli, l'unica protagonista con contenuto vero (§V2.6). **Mai sulle card che si aprono con lo zoom** (quelle sono piatte) |
+| `V2_RADIUS` / `_HERO` / `_SMALL` | 20 / 24 / 12 | card e foto / card protagonista / miniature, bottoni piccoli, campi (§V2.0) |
+| `V2_CTA_HEIGHT` | 48, a capsula | CTA (§V2.0) |
+| `V2_SHADOW.card` | filo 1 px α.05 + 0/6/24 α.11 | superfici bianche che stanno sopra il fondo e si toccano: righe-card, pannelli, l'unica protagonista con contenuto vero (§V2.6). **Mai sulle card che si aprono con lo zoom** (quelle sono piatte) |
 | `V2_SHADOW.float` | 0/1/3 α.05 + 0/8/24 α.12 | ciò che sta **in primo piano** sopra il contenuto (X sopra una foto, barra fissa, elemento trascinato) |
 | `V2_SHADOW.thumb` | 0/1/2 α.06 + 0/2/6 α.06 | il cursore bianco del segmentato |
 | `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
-| `V2_TYPE` | largeTitle 32/600 · title 26/600 · headline 19/600 · body 17 · callout 15 · footnote 13/500 | pesi 400–600 |
+| `V2_TYPE` (Figtree) | largeTitle 32/600 · title 26/600 · stat 22/600 · headline 18/600 · subhead 17/500 · bodyStrong 15/500 · body/callout 15 · caption 13/500 · footnote 13 · button 16/500 | misurati su Airbnb (§V2.0), pesi 400–600 |
 
 Ombre, card e icone 3D: regole in **§V2.6 «Profondità, piatto e icone 3D»**
 (riferimento assoluto: le schermate Airbnb di Tiziano, 12/12/2026).
@@ -90,7 +137,7 @@ Riferimento: `src/screens/dev/uiV2/`.
   Supera `ClayLargeTitleScroll` (§0.5) per le schermate migrate.
 - Liste lunghe: **FlashList 2** (`@shopify/flash-list` 2.0.2, solo JS), righe
   memo; funziona con la testata nativa (intestazione come prima cella).
-- Card di lista toccabili: bianche con l'ombra `card`, raggio 16, illustrazione/foto in alto e testo dentro (margine 16).
+- Card di lista toccabili: bianche con l'ombra `card`, raggio 20, padding 8, miniatura a sinistra e testo (§V2.0).
 - Stato vuoto: momento a tutta pagina (icona 3D grande, titolo, una riga), niente card.
 - Segmentato v2: binario `V2.fill`, cursore bianco con ombra `thumb`,
   trascinabile come iOS (sostituirà `ClaySegmented`).
@@ -102,13 +149,14 @@ Riferimento: `src/screens/dev/uiV2/`.
 | Componente | Cosa | Sostituirà |
 |---|---|---|
 | `PressableScale` | tocco che scala sul thread UI (solo transform) | `ClayPressable` |
-| `Button` | `primary` `#222` pieno · `secondary` `V2.fill` · `plain` testo sottolineato; `busy` = tre puntini al posto dell'etichetta (`LoadingDots`), etichetta invariata, mai spinner; mai lime | `ClayButton` |
-| `IconButton` | cerchio 34, glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
+| `Button` | CTA alta 48 a capsula (`size="small"`: 40, raggio 12, etichetta 13); `primary` `#222` pieno · `secondary` `V2.fill` · `plain` testo sottolineato; `busy` = tre puntini al posto dell'etichetta (`LoadingDots`), etichetta invariata, mai spinner; mai lime | `ClayButton` |
+| `IconButton` | cerchio 40 (`size="sm"`: 28, la freccia di sezione), glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
 | `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
-| `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative; se apre un dettaglio, push nativo, **mai zoom**) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
-| `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa con angoli tondi e bordino bianco, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
-| `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | card PIATTA che si apre con lo zoom (§V2.2, §V2.6 punto 6): foto/mappa raggio 16 + testo sotto (`footer`), niente contenitore né ombra; lo zoom parte e torna sulla foto. iOS nativo, Android Reanimated | — |
+| `Card` | `hero` (default: bianca + ombra `card`, raggio 24, padding 24; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative; se apre un dettaglio, push nativo, **mai zoom**) · `white` (card con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
+| `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa 64 con raggio 12, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
+| `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | card PIATTA che si apre con lo zoom (§V2.2, §V2.6 punto 6): foto/mappa raggio 20 + testo sotto; `size` per i caroselli (165 × 157 / 106 × 100) (`footer`), niente contenitore né ombra; lo zoom parte e torna sulla foto. iOS nativo, Android Reanimated | — |
+| `SectionHeader` / `Carousel` | titolo di sezione 18 semibold + freccia tonda 28 (solo se porta da qualche parte); carosello orizzontale `FlatList` con margine 24, 12 fra le card, aggancio su ogni card (§V2.0, Esplora) | — |
 | `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
 
@@ -172,7 +220,7 @@ alle 17:30») è una **riga discreta** sotto il titolo o la data.
 
 **6. Zoom solo sulle card piatte** (Tiziano 12/12/2026, da Airbnb; vale per
 tutto il design system, non solo per le Guide):
-- **card piatta** = foto o mappa con angoli tondi (raggio 16) e il testo sotto,
+- **card piatta** = foto o mappa con angoli tondi (raggio 20) e il testo sotto,
   sul fondo; nessun contenitore bianco, nessuna ombra. Si apre con lo **zoom**
   (`ZoomCard`): la sorgente è SOLO la foto, che ha già raggio e ritaglio, così
   all'andata e al ritorno gli angoli restano tondi in ogni fotogramma; il testo

@@ -20,6 +20,11 @@ export type ZoomCardProps = {
    */
   footer: ReactNode;
   accessibilityLabel: string;
+  /**
+   * Misura della foto. Default: a tutta larghezza. Nei caroselli
+   * `V2_CAROUSEL.large` (165 × 157) o `.small` (106 × 100).
+   */
+  size?: { w: number; h: number };
   /** Spazi esterni (margini, distanza fra le card). */
   style?: StyleProp<ViewStyle>;
   testID?: string;

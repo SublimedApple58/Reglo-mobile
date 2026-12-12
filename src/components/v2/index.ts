@@ -1,6 +1,6 @@
 /**
  * Componenti base del design system v2 (plans/design-system/001, fase 2;
- * docs/design-system.md §V2). Piatti, nero `#222`, raggio unico 16, ombra
+ * docs/design-system.md §V2). Copia 1:1 di Airbnb (§V2.0): nero `#222`, raggi 20/24/12, ombra
  * morbida solo su ciò che si tocca o sta sopra il fondo (§V2.6). Gli omonimi
  * clay restano finché le schermate non sono migrate (fase 5).
  */
@@ -16,3 +16,4 @@ export { LoadingDots } from './LoadingDots';
 export { V2_NATIVE_HEADER } from './nativeHeader';
 export { ZoomCard, ZoomDetail, ZoomHero, ZOOM_DETAIL_OPTIONS, listReveal, useZoomGeometry } from './zoom';
 export { useReveal, FadeInView } from './reveal';
+export { SectionHeader, Carousel } from './Section';

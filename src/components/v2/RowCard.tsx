@@ -1,13 +1,15 @@
 import React from 'react';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { V2, V2_RADIUS, V2_SHADOW, V2_TYPE } from '../../theme/v2';
+import { V2, V2_CARD_PAD, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 
 /**
  * Riga-card v2 (riferimenti Airbnb di Tiziano, 12/12/2026: «Check-in»,
  * «Ordina la spesa»): miniatura a sinistra + titolo + 1–2 righe grigie, ombra
- * morbida `card`. Si impilano con 12 pt di spazio.
+ * morbida `card`. Si impilano con 12 pt di spazio. Misure Airbnb (§V2.0):
+ * raggio 20, padding 8, miniatura 64 con raggio 12, 12 pt fra miniatura e
+ * testo, titolo 15 medium, sottotitolo 13 grigio, alta almeno 80.
  *
  * - `tone="plain"` (default): cosa confermata, fondo bianco.
  * - `tone="suggestion"`: consiglio che si può chiudere (`onDismiss` → X in
@@ -16,7 +18,7 @@ import { PressableScale } from './PressableScale';
  * Miniatura: `icon` = PNG 3D (§0.9), sempre DIRETTAMENTE sul fondo della card
  * (niente riquadro colorato attorno, Tiziano 12/12/2026), in un posto da 64 pt
  * così titoli e testi restano allineati tra le righe; oppure `thumb` = una
- * foto/mappa vera, con angoli tondi, bordo bianco e ombra leggera.
+ * foto/mappa vera con raggio 12 (come la porta di «Check-in»).
  * Mai una riga-card senza contenuto: titolo e sottotitolo sono il contenuto.
  */
 export function RowCard({
@@ -83,19 +85,19 @@ export function RowCard({
   );
 }
 
-const THUMB = 64;
+const THUMB = V2_THUMB.row;
 
 const s = StyleSheet.create({
-  card: { borderRadius: V2_RADIUS + 4, ...V2_SHADOW.card },
+  card: { borderRadius: V2_RADIUS, ...V2_SHADOW.card },
   plain: { backgroundColor: V2.bg },
   suggestion: { backgroundColor: V2.fill, borderWidth: 1, borderColor: V2.bg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 36, minHeight: 84 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: V2_CARD_PAD, paddingRight: 36, minHeight: THUMB + V2_CARD_PAD * 2 },
   iconSlot: { width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 48, height: 48 },
-  photo: { width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: V2.bg, padding: 2, ...V2_SHADOW.card },
-  photoClip: { flex: 1, borderRadius: 10, overflow: 'hidden' },
+  photo: { width: THUMB, height: THUMB, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: V2.fill },
+  photoClip: { flex: 1 },
   text: { flex: 1, gap: 2 },
-  title: { ...V2_TYPE.bodyStrong, fontSize: 16, lineHeight: 21 },
-  subtitle: { ...V2_TYPE.callout, fontSize: 14, lineHeight: 19 },
-  close: { position: 'absolute', top: 10, right: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  title: { ...V2_TYPE.bodyStrong },
+  subtitle: { ...V2_TYPE.footnote },
+  close: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

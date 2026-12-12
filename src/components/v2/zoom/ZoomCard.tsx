@@ -14,10 +14,12 @@ import { hiddenId, listReveal, Rect, useZoomGeometry, zoomCards, zoomOrigin } fr
  * al tocco (il testo resta in lista). Durante lo zoom si nasconde solo la foto.
  * Su iOS vale `ZoomCard.ios.tsx` (zoom nativo di sistema).
  */
-export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, accessibilityLabel, style, testID }: ZoomCardProps) {
+export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, accessibilityLabel, size, style, testID }: ZoomCardProps) {
   const router = useRouter();
   const ref = useRef<View>(null);
-  const { cardW, imgH } = useZoomGeometry();
+  const geo = useZoomGeometry();
+  const cardW = size?.w ?? geo.cardW;
+  const imgH = size?.h ?? geo.imgH;
   const list = useAnimatedStyle(() => ({ opacity: listReveal.value }));
   const hide = useAnimatedStyle(() => ({ opacity: hiddenId.value === id ? 0 : 1 }));
   const measure = (cb: (r: Rect | null) => void) => {
@@ -35,7 +37,7 @@ export const ZoomCard = React.memo(function ZoomCard({ id, href, hero, footer, a
       router.push(href);
     });
   return (
-    <Animated.View style={[style, list]}>
+    <Animated.View style={[style, size && { width: cardW }, list]}>
       <PressableScale onPress={open} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}>
         <Animated.View ref={ref} collapsable={false} style={[s.photo, { width: cardW, height: imgH }, hide]}>
           <ZoomHero w={cardW} h={imgH}>
