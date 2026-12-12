@@ -550,7 +550,7 @@ Componente da fare quando serve la prima volta (es. orario e luogo della guida).
 «**Mostra tutte (N)**» sotto una lista accorciata: bottone grigio a tutta
 larghezza che **apre un altro foglio SOPRA quello attuale** con l'elenco
 completo (come Airbnb), nello stesso stile: testata vuota con la X, titolo
-`title` e conteggio nel contenuto, righe senza fili, skeleton e cascata
+`title` nel contenuto (niente sottotitolo), righe senza fili, skeleton e cascata
 (`LessonHistorySheet` è il modello).
 
 Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
@@ -610,6 +610,8 @@ componente, mai a mano. Il segmentato nativo «glass» (`@expo/ui`) è tolto
 segmentato.
 
 ### 2.6 Foglio — `FormSheet` + `FORM_SHEET`
+
+**Niente sottotitolo sotto il titolo di un foglio** (Tiziano 12/12/2026): né il nome dell'allievo («Impostazioni · Aurora Costa») né conteggi («22 guide»). Il foglio si apre sopra la scheda di cui parla: il contesto è già lì.
 
 **Un solo foglio per tutto** (Tiziano 28/10/2026): rotta con `FORM_SHEET` +
 `<FormSheet>` (`src/components/SheetScaffold.tsx`; in v2 il `FormSheet` di

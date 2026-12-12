@@ -57,11 +57,6 @@ export function LessonHistorySheet() {
       >
         <CascadeItem index={0} style={s.head}>
           <Text style={s.title} accessibilityRole="header">{title}</Text>
-          {data ? (
-            <Text style={s.count}>
-              {[data.studentName, items.length === 1 ? '1 guida' : `${items.length} guide`].filter(Boolean).join(' · ')}
-            </Text>
-          ) : null}
         </CascadeItem>
         {!data ? (
           <SkeletonPulse>
@@ -81,6 +76,5 @@ export function LessonHistorySheet() {
 const s = StyleSheet.create({
   head: { paddingBottom: ab(8) },
   title: { ...V2_TYPE.title },
-  count: { ...V2_TYPE.callout, marginTop: ab(4) },
   skel: { paddingVertical: ab(16) },
 });

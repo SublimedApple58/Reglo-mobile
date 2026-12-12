@@ -43,7 +43,7 @@ export function SummaryPill({
         ))}
       </View>
       <View style={s.pencil}>
-        <LineIcon name="pencilFill" size={ab(19.5)} />
+        <LineIcon name="pencilFill" size={ab(16.5)} />
       </View>
     </PressableScale>
   );
@@ -62,7 +62,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: V2.lineStrong,
     paddingLeft: ab(5),
-    paddingRight: ab(18),
+    paddingRight: ab(19.5),
     backgroundColor: V2.bg,
   },
   dots: { flexDirection: 'row', alignItems: 'center' },
@@ -78,7 +78,7 @@ const s = StyleSheet.create({
   },
   overlap: { marginLeft: -ab(6) },
   dotTx: { fontFamily: V2_FONT.semibold, fontSize: ab(13), color: V2.ink, letterSpacing: -0.2 },
-  // La matita disegnata occupa 16/24 del riquadro: riquadro 19,5 = matita 13;
-  // margini meno i 3,25 di vuoto attorno al disegno.
-  pencil: { marginLeft: ab(11.5) },
+  // La matita disegnata occupa 19,2/24 del riquadro: riquadro 16,5 = matita 13;
+  // margini meno l'1,65 di vuoto attorno al disegno.
+  pencil: { marginLeft: ab(13) },
 });
