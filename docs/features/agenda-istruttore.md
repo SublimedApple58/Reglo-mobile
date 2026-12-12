@@ -28,11 +28,18 @@ lun–sab), come dopo REG-638. REG-639 ne ha rifatto lo stile (clay v2:
 
 ## La vista
 
-**Testata** (stili `hd` in `IstruttoreHomeScreen`): «Agenda» 32/600 con sotto
-la data di oggi in grigio; a destra orologio (Disponibilità) e campanella; il
-**selettore dell'agenda** (09/11/2026, vedi sotto); errore; banner «N guide fuori disponibilità»
-(`ClaySurface` piccola → `home/out-of-availability`). Niente segmentato:
-l'agenda si apre e resta sulla Settimana.
+**Testata** (stili `hd` in `IstruttoreHomeScreen`; design system v2 dal
+12/12/2026, piano design-system 001 fase 6 — pattern «componente rapido»: la
+griglia resta, cambia la testata): «Agenda» 32 bold Figtree con sotto il saluto
+in grigio 15 (nella settimana di un istruttore: il suo nome 26 e «N guide in
+questa settimana»); a destra orologio (Disponibilità) e campanella come tondi
+grigi piatti da 40 (`AvailabilityButton`/`InboxBellButton` con `look="v2"`);
+«La mia · Tutti» con il `Segmented` v2; errore; la card «Oggi»
+(`AgendaTodayCard`, ora `RowCard` v2 con l'icona 3D del momento) e l'avviso
+«N guide fuori disponibilità» (`RowCard` con la campanella 3D, sottotitolo
+«Gestisci: spostale o tienile» → `home/out-of-availability`). Il «+» è il tondo
+bianco da 48 che galleggia (ombra `float`) come in Viaggi di Airbnb. Margine 24.
+Niente segmentato Giorno/Settimana: l'agenda si apre e resta sulla Settimana.
 
 **Settimana** (`WeeklyAgendaView`):
 - intestazione con l'intervallo («26 – 31 Ott») e il link testuale «Oggi»

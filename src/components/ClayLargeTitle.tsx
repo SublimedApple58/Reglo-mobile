@@ -13,6 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayIconButton, ClaySearchField } from './clay';
 import { CLAY } from '../theme/clay';
+import { V2_TYPE } from '../theme/v2';
 
 /** Altezza della barra sotto la safe area: ci stanno i bottoni clay da 40 e la ricerca. */
 export const NAV_BAR_H = 56;
@@ -56,7 +57,10 @@ export function ClayNavBar({
   actions,
   search,
   overlay,
+  look = 'clay',
 }: {
+  /** `v2`: font Figtree, margine 24, filo `#EBEBEB` (design system v2, fase 6). */
+  look?: 'clay' | 'v2';
   title: string;
   scrollY: SharedValue<number>;
   onBack?: () => void;
@@ -92,7 +96,7 @@ export function ClayNavBar({
 
   return (
     <View
-      style={[s.bar, overlay !== undefined && s.overlayBar, { paddingTop: insets.top, height: insets.top + NAV_BAR_H }]}
+      style={[s.bar, look === 'v2' && s.barV2, overlay !== undefined && s.overlayBar, { paddingTop: insets.top, height: insets.top + NAV_BAR_H }]}
       pointerEvents="box-none"
     >
       {overlay !== undefined ? <Animated.View style={[StyleSheet.absoluteFill, s.overlayFill, overlayBg]} pointerEvents="none" /> : null}
@@ -111,17 +115,17 @@ export function ClayNavBar({
           </Pressable>
         </Animated.View>
       ) : (
-        <Animated.View key="nav" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={s.row}>
+        <Animated.View key="nav" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={[s.row, look === 'v2' && s.rowV2]}>
           <View style={s.side}>
             {onBack ? <ClayIconButton icon="back" onPress={onBack} accessibilityLabel="Indietro" testID="page-back" /> : null}
           </View>
-          <Animated.Text style={[s.inlineTitle, inlineTitle]} numberOfLines={1} pointerEvents="none">
+          <Animated.Text style={[s.inlineTitle, look === 'v2' && s.inlineTitleV2, inlineTitle]} numberOfLines={1} pointerEvents="none">
             {title}
           </Animated.Text>
           <View style={[s.side, s.sideRight]}>{actions}</View>
         </Animated.View>
       )}
-      <Animated.View style={[s.hairline, hairline]} pointerEvents="none" />
+      <Animated.View style={[s.hairline, look === 'v2' && s.hairlineV2, hairline]} pointerEvents="none" />
     </View>
   );
 }
@@ -151,6 +155,10 @@ const s = StyleSheet.create({
   sideRight: { flex: 1, justifyContent: 'flex-end' },
   // Centrato su tutta la barra (non fra i lati, che possono avere 0 o 2 bottoni).
   inlineTitle: { position: 'absolute', left: 116, right: 116, textAlign: 'center', fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  barV2: { backgroundColor: '#FFFFFF' },
+  rowV2: { paddingHorizontal: 16 },
+  inlineTitleV2: { fontFamily: V2_TYPE.subhead.fontFamily, fontWeight: undefined, color: '#222222' },
+  hairlineV2: { backgroundColor: '#EBEBEB' },
   field: { flex: 1 },
   cancel: { fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
   hairline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.14)' },

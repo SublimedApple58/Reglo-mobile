@@ -18,6 +18,14 @@ Role-conditional settings screen + instructor cluster settings.
 
 ## Design (design-system aligned)
 
+> **Design system v2 (12/12/2026, piano design-system 001 fase 6)**: «Tu» è
+> nel pattern «Profilo» di Airbnb: `TabPage` (titolo grande 32), card
+> protagonista `ProfileHeroCard` (volto 104 che cambia la foto, nome breve,
+> autoscuola; per chi guida a destra «N h guidate a <mese>» e «N guide», tocco
+> → `more/instructor-hours`, dove resta il grafico delle settimane: la
+> `MonthHoursCard` non è più qui), poi `ListSection`/`ListRow` (righe 17 senza
+> card, filo `#EBEBEB`, `Switch` nero). Righe e ordine sotto invariati.
+>
 > **Piano 008, fase 4 (11/12/2026) — stato attuale per istruttore/titolare.**
 > La pagina «Impostazioni» dello staff (`more/settings`) e il foglio «Modifica
 > profilo» non esistono più: tutto sta in **«Tu»** (`MoreScreen`), con lo

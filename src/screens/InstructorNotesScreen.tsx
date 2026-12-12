@@ -14,17 +14,10 @@ import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { FadeInView, useReveal } from '../components/v2/reveal';
-import { ClayLargeTitle, ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import {
-  Avatar,
-  ClayEmpty,
-  ClayIconButton,
-  ClayListRow,
-  ClaySegmented,
-  ClaySurface,
-} from '../components/clay';
-import { CLAY } from '../theme/clay';
-import { CLAY_RADIUS } from '../theme/spacing';
+import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
+import { ClayEmpty } from '../components/clay';
+import { Face, IconButton, RowCard, Segmented } from '../components/v2';
+import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
 import {
@@ -43,7 +36,6 @@ import { formatDay, formatDrivingTime, formatTime } from '../utils/date';
 import { selectionAsync } from '../utils/haptics';
 
 const monthsShort = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const H_PAD = 20;
 /**
  * «N da pagare» in nero 600 solo da qui in su (Tiziano, 28/10): sotto è grigio
  * normale come il resto della riga, così la lista non è tutta nera.
@@ -183,23 +175,14 @@ export const InstructorNotesScreen = () => {
     const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
     return (
       <FadeInView>
-        <ClaySurface
-          radius={26}
+        <RowCard
+          icon={VITA_ART.esame}
+          title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
+          subtitle={missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
           onPress={() => navigateToStudent(nextExam.student)}
           style={s.examCard}
           testID="students-next-exam"
-          accessibilityLabel={`${nextExam.student.firstName} all'esame il ${dayMonth(nextExam.iso)}`}
-        >
-          <Image source={VITA_ART.esame} style={s.examArt} />
-          <View style={s.examMain}>
-            <Text style={s.examTitle} numberOfLines={1}>
-              {nextExam.student.firstName} all’esame il {dayMonth(nextExam.iso)}
-            </Text>
-            <Text style={s.examSub} numberOfLines={1}>
-              {missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
-            </Text>
-          </View>
-        </ClaySurface>
+        />
       </FadeInView>
     );
   })();
@@ -215,10 +198,6 @@ export const InstructorNotesScreen = () => {
   }, [shown]);
   const [rowBase, setRowBase] = useState(0);
   const onRowBase = useCallback((h: number) => setRowBase((prev) => (prev ? prev : h)), []);
-  const listShown = !loading && shown.length > 0;
-  // La superficie clay dietro le righe (prima `ClayList`): altezza dalle righe
-  // visibili, così ombra e bianco seguono la lista nello stesso commit.
-  const backdropH = listShown && rowBase ? shown.length * rowBase + LIST_INSET * 2 : 0;
 
   const renderItem = useCallback(
     ({ item }: { item: StudentEntry }) => {
@@ -244,17 +223,25 @@ export const InstructorNotesScreen = () => {
 
   const header = (
     <View>
-      {searching ? null : <ClayLargeTitle title="Allievi" subtitle={lead} />}
+      {searching ? null : (
+        <View style={s.large}>
+          <Text style={s.largeTitle} accessibilityRole="header">
+            Allievi
+          </Text>
+          {lead ? <Text style={s.lead}>{lead}</Text> : null}
+        </View>
+      )}
       {useClusters && !searching ? (
-        <ClaySegmented
+        <View style={s.segmented}>
+        <Segmented
           options={[
             { value: 'mine', label: mineCount ? `I miei · ${mineCount}` : 'I miei', testID: 'students-mine' },
             { value: 'all', label: 'Tutti', testID: 'students-all' },
           ]}
           value={segment}
           onChange={changeSegment}
-          style={s.segmented}
         />
+        </View>
       ) : null}
 
       {facesStrip}
@@ -272,20 +259,15 @@ export const InstructorNotesScreen = () => {
       ) : (
         <View style={s.listGap} />
       )}
-      {backdropH ? (
-        <Animated.View pointerEvents="none" style={[s.backdrop, { height: backdropH }, reveal.content]}>
-          <ClaySurface padded={false} style={s.backdropFill} />
-        </Animated.View>
-      ) : null}
       {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
           all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
       {reveal.skeleton ? (
         <Animated.View pointerEvents="none" style={[s.backdrop, reveal.bones]}>
-          <ClaySurface padded={false} style={s.skList}>
+          <View style={s.skList}>
             <SkeletonPulse>
               {SKELETON_ROWS.map((w, i) => (
                 <View key={i} style={s.skRow}>
-                  <Bone w={46} h={46} r={23} />
+                  <Bone w={48} h={48} r={24} />
                   <View style={s.skText}>
                     <Bone w={w} h={15} r={6} />
                     <Bone w="62%" h={12} r={6} />
@@ -293,7 +275,7 @@ export const InstructorNotesScreen = () => {
                 </View>
               ))}
             </SkeletonPulse>
-          </ClaySurface>
+          </View>
         </Animated.View>
       ) : null}
     </View>
@@ -306,6 +288,7 @@ export const InstructorNotesScreen = () => {
       <ClayNavBar
         title="Allievi"
         scrollY={scrollY}
+        look="v2"
         search={{
           active: searching,
           onActiveChange: setSearching,
@@ -316,17 +299,12 @@ export const InstructorNotesScreen = () => {
         }}
         actions={
           <>
-            <ClayIconButton
-              icon={<Ionicons name="search" size={19} color={CLAY.ink} />}
-              onPress={() => setSearching(true)}
-              accessibilityLabel="Cerca un allievo"
-              testID="students-search-open"
-            />
+            <IconButton icon="search" onPress={() => setSearching(true)} label="Cerca un allievo" testID="students-search-open" />
             {autonomousMode ? (
-              <ClayIconButton
-                icon={<Ionicons name="options-outline" size={20} color={CLAY.ink} />}
+              <IconButton
+                icon="options-outline"
                 onPress={() => router.push('/(tabs)/notes/cluster-settings' as never)}
-                accessibilityLabel="Il mio gruppo"
+                label="Il mio gruppo"
                 testID="students-settings"
               />
             ) : null}
@@ -346,7 +324,7 @@ export const InstructorNotesScreen = () => {
         keyboardDismissMode="on-drag"
         initialNumToRender={14}
         windowSize={9}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={CLAY.ink} colors={[CLAY.ink]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
       />
     </View>
   );
@@ -405,14 +383,12 @@ const WeekFace = React.memo(function WeekFace({
       accessibilityLabel={`${st.firstName} ${st.lastName}`}
       testID={`students-face-${st.id}`}
     >
-      <Avatar userId={st.id} name={`${st.firstName} ${st.lastName}`} size={58} />
+      <Face userId={st.id} name={`${st.firstName} ${st.lastName}`} size={58} />
       <Text style={s.faceName} numberOfLines={1}>{st.firstName}</Text>
     </Pressable>
   );
 });
 const keyOf = (st: StudentEntry) => st.id;
-/** Respiro sopra la prima e sotto l'ultima riga (lo stesso di `ClayList`). */
-const LIST_INSET = 4;
 
 
 function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefined, exam: string | undefined) {
@@ -488,56 +464,77 @@ const StudentRow = React.memo(function StudentRow({
   }, [hidden, opacity]);
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value * reveal.value }));
   const name = `${st.firstName} ${st.lastName}`;
+  const sub = rowSubtitle(info, step, exam);
   return (
     <Animated.View
-      style={[first && s.rowFirst, last && s.rowLast, hidden && s.rowHidden, fade]}
+      style={[hidden && s.rowHidden, fade]}
       onLayout={
         hidden
           ? undefined
-          : (e) => onBase(e.nativeEvent.layout.height - (first ? LIST_INSET : 0) - (last ? LIST_INSET : 0))
+          : (e) => onBase(e.nativeEvent.layout.height)
       }
     >
-      <ClayListRow
-        leading={<Avatar userId={st.id} name={name} size={46} />}
-        title={name}
-        subtitle={rowSubtitle(info, step, exam)}
+      <Pressable
         onPress={() => onOpen(st)}
-        divider={!first}
-        first={first}
-        last={last}
+        style={({ pressed }) => [s.row, pressed && s.rowPressed]}
+        accessibilityRole="button"
+        accessibilityLabel={name}
         testID={`student-row-${st.id}`}
-      />
+      >
+        <Face userId={st.id} name={name} size={48} />
+        <View style={[s.rowText, !first && s.rowLine]}>
+          <View style={s.rowTexts}>
+            <Text style={s.rowName} numberOfLines={1}>
+              {name}
+            </Text>
+            {typeof sub === 'string' ? (
+              <Text style={s.rowSub} numberOfLines={1}>
+                {sub}
+              </Text>
+            ) : (
+              sub
+            )}
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={V2.ink} />
+        </View>
+      </Pressable>
     </Animated.View>
   );
 });
 
+/*
+ * Design system v2 (fase 6): pattern «Messaggi» di Airbnb per una lista di
+ * persone — righe semplici senza card, volto 48 piatto, nome 17 semibold,
+ * riga grigia 15 («da pagare» in nero quando c'è da fare), filo `#EBEBEB`
+ * dal testo in poi, chevron. Margine 24, titolo grande 32.
+ */
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingHorizontal: H_PAD, paddingTop: 4, paddingBottom: 130 },
-  segmented: { marginTop: 18 },
-  examCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 16, paddingVertical: 14, paddingHorizontal: 18 },
-  examArt: { width: 54, height: 54 },
-  examMain: { flex: 1, minWidth: 0 },
-  examTitle: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  examSub: { fontSize: 14.5, color: CLAY.ink3, marginTop: 2 },
-  list: { marginTop: 16 },
-  listGap: { height: 16 },
-  // Superficie clay dietro le righe: parte dove finisce l'intestazione.
+  root: { flex: 1, backgroundColor: V2.bg },
+  content: { paddingHorizontal: V2_GUTTER, paddingTop: 4, paddingBottom: 130 },
+  large: { paddingTop: 2 },
+  largeTitle: { ...V2_TYPE.largeTitle },
+  lead: { ...V2_TYPE.callout, marginTop: 2 },
+  segmented: { marginTop: 20 },
+  examCard: { marginTop: 20 },
+  listGap: { height: 12 },
+  // Lo skeleton sta dove finisce l'intestazione, al posto delle righe.
   backdrop: { position: 'absolute', top: '100%', left: 0, right: 0 },
-  backdropFill: { flex: 1 },
-  rowFirst: { borderTopLeftRadius: CLAY_RADIUS.card, borderTopRightRadius: CLAY_RADIUS.card, overflow: 'hidden' },
-  rowLast: { borderBottomLeftRadius: CLAY_RADIUS.card, borderBottomRightRadius: CLAY_RADIUS.card, overflow: 'hidden' },
   rowHidden: { display: 'none' },
-  rowSub: { flexShrink: 1, fontSize: 13.5, color: CLAY.ink3 },
-  rowDue: { color: CLAY.ink, fontWeight: '600' },
-  faces: { marginTop: 20 },
-  facesTitle: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, paddingHorizontal: 2 },
-  // Le ombre dei volti escono dallo scroll orizzontale: margine compensato (§0.4).
-  facesScroll: { marginHorizontal: -H_PAD },
-  facesRow: { gap: 16, paddingHorizontal: H_PAD, paddingTop: 12, paddingBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  rowPressed: { opacity: 0.55 },
+  rowText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 14 },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
+  rowTexts: { flex: 1, minWidth: 0 },
+  rowName: { ...V2_TYPE.subhead, fontSize: 17 },
+  rowSub: { ...V2_TYPE.callout, flexShrink: 1, marginTop: 2 },
+  rowDue: { color: V2.ink, fontFamily: V2_TYPE.bodyStrong.fontFamily },
+  faces: { marginTop: 28 },
+  facesTitle: { ...V2_TYPE.headline },
+  facesScroll: { marginHorizontal: -V2_GUTTER },
+  facesRow: { gap: 16, paddingHorizontal: V2_GUTTER, paddingTop: 14, paddingBottom: 4 },
   face: { alignItems: 'center', width: 64 },
-  faceName: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink, marginTop: 7 },
-  skList: { paddingVertical: LIST_INSET },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 18 },
+  faceName: { ...V2_TYPE.caption, marginTop: 8 },
+  skList: {},
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76 },
   skText: { flex: 1, gap: 8 },
 });

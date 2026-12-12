@@ -192,6 +192,10 @@ Riferimento: `src/screens/dev/uiV2/`.
 | `IconButton` | cerchio 40 (`size="sm"`: 28, la freccia di sezione), glifo `#222`: `V2.fill` sul bianco, bianco + `float` con `onImage` | `ClayIconButton` |
 | `Segmented` | capsula 40, binario `V2.fill`, cursore bianco a capsula trascinabile, etichette 13, haptic a ogni voce, `onChange` al rilascio (§V2.0) | `ClaySegmented` |
 | `PhotoLabel` | etichetta bianca sulla foto, solo se vera e utile, una per card (§V2.0) | — |
+| `TabPage` | pagina di una tab (Profilo/Preferiti di Airbnb): titolo grande 32 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora | `ClayLargeTitleScroll` |
+| `ProfileHeroCard` | card protagonista del Profilo: volto 104, nome 26, riga grigia; a destra fino a 3 numeri 22 con etichetta 13 e filo `#DDDDDD`; numeri toccabili (push) | `ProfileHero` + `MonthHoursCard` |
+| `ListSection` / `ListRow` | righe semplici del Profilo: niente card né icone, voce 17, valore grigio, chevron, `Switch` nero, filo `#EBEBEB`; sezione = titolo 18 bold | `ProfileSection`/`ProfileCard`/`ProfileRow` |
+| `Face` | volto piatto: foto o iniziali `#222` su `#F2F2F2`, niente ombra né colori | `Avatar` clay |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
 | `Card` | `hero` (default: bianca + ombra `card`, raggio 24, padding 24; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative; se apre un dettaglio, push nativo, **mai zoom**) · `white` (card con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
 | `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa 64 con raggio 12, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |

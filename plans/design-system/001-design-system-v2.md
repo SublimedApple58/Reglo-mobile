@@ -180,12 +180,12 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
 
 | Schermata Reglo | Pattern Airbnb | Perché |
 |---|---|---|
-| Istruttore · Guide / Home (`IstruttoreHomeScreen`) | Esplora: «Oggi», «Domani», «Da pagare» in carosello; la freccia di «Oggi» apre la giornata | si consulta e si sceglie una guida fra tante; zoom sulla mappa |
+| Istruttore · Agenda (`IstruttoreHomeScreen`, anche titolare) | componente rapido: la griglia settimanale resta; testata v2 (titolo 32, tondi grigi, `Segmented`), card «Oggi» e avviso come righe-card di Viaggi, «+» bianco che galleggia | è operativa (si crea, si sposta, si segna); la lista del giorno era già stata scartata il 29/10. La demo Guide in stile Esplora non ha una tab istruttore: questione aperta con Tiziano |
 | Istruttore · giornata («Oggi» dalla freccia) | Viaggi: timeline con righe-card | è la sequenza di cosa succede oggi, in ordine |
 | Guida aperta (dettaglio, presenza, pagamento, pagellino) | Dettaglio Airbnb (foto in alto, titolo 26) + card in evidenza e componenti rapidi | presenza e pagamento sono azioni operative: CTA nera e selettore presenza diretti (regole REG-828/830) |
 | Titolare · Oggi (`OwnerTodayScreen`, `TitolareHomeScreen`) | Viaggi: timeline della giornata dell'autoscuola, righe-card | cosa succede oggi fra istruttori e auto |
 | Agenda / disponibilità (`InstructorAvailabilityScreen`, `DefaultAvailabilityEditor`) | componente rapido (griglia) nello stile v2 | si segnano fasce in fretta; Airbnb non ha un equivalente |
-| Allievi (`InstructorNotesScreen`) | Esplora in lista: righe-card con ricerca e segmentato | consultare e trovare un allievo |
+| Allievi (`InstructorNotesScreen`) | Messaggi di Airbnb: righe semplici con volto, ricerca e segmentato; esame vicino come riga-card | trovare in fretta una persona: una riga per allievo, niente card per riga |
 | Scheda allievo | Profilo: card protagonista (nome, guide fatte, ore) + righe | è il profilo di una persona |
 | Allievo · Home (`AllievoHomeScreen`) | Viaggi: prossima guida in card protagonista, poi timeline dei passi (guide, esame) | all'allievo serve «cosa mi succede e cosa devo fare» |
 | Allievo · Prenota guida (`SlotOfferSheet`, `LastMinuteSheet`) | componente rapido in form sheet v2 (orari come righe, una CTA) | prenotare è un'azione frequente: pochi tocchi |
@@ -195,7 +195,8 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
 | Scambi guide (`StudentSwapsScreen`, `SwapOffersScreen`) | Viaggi: righe-card con azione | proposte da guardare e accettare |
 | Notifiche (`NotificationInboxScreen`) | Messaggi/Notifiche Airbnb: righe semplici con miniatura | lista cronologica da leggere |
 | Fascicolo / documenti (`FascicoloScreen`) | Viaggi: timeline dei passi della pratica, righe-card con icona 3D | è un percorso a passi con «prossimo passo» |
-| Impostazioni, Altro, Veicoli, Luoghi, Aspetto (`SettingsScreen`, `MoreScreen`, `VehiclesScreen`, `LocationsScreen`) | Profilo: righe semplici con chevron, fogli per modificare | impostazioni |
+| Tu (`MoreScreen`) | Profilo: card protagonista coi numeri del mese + righe semplici | profilo e impostazioni dello staff |
+| Impostazioni, Altro, Veicoli, Luoghi, Aspetto (`SettingsScreen`, `VehiclesScreen`, `LocationsScreen`) | Profilo: righe semplici con chevron, fogli per modificare | impostazioni |
 | Road (guida in corso, mappa) | invariata nella funzione; solo token v2 su fogli e bottoni | operativa in auto, la mappa resta protagonista |
 | Fogli rapidi (sposta guida, segnalazioni, esito) | form sheet v2 (foglio Viaggio) | azione veloce che non lascia la schermata |
 
@@ -353,15 +354,19 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     settimana, tocco su guida/esame/gruppo/blocco, blocco fantasma per creare,
     «+» con Guida/Blocca/Teorica/Esame/Gruppo/Malattia, richieste dal titolare
     (`ownerAgendaRequestStore`).
-  - Fatto (WIP, commit locale, non ancora usato da nessuna schermata):
-    componenti v2 `TabPage` (pagina di tab con titolo grande 32 e comandi
-    tondi in alto a destra), `ProfileHeroCard` (card protagonista del Profilo
-    Airbnb: volto, nome, fino a tre numeri), `ListSection`/`ListRow` (righe
-    semplici 17 con chevron, filo `#EBEBEB`, `Switch` nero).
-- **Prossimo passo**: migrare «Tu» (`MoreScreen`) con `TabPage` +
-  `ProfileHeroCard` (volto che cambia foto, nome, autoscuola; numeri del
-  mese: ore e guide, tocco → «Ore di guida», dove resta il grafico delle
-  settimane) + `ListSection`/`ListRow` per Contatti, Lavoro/Autoscuola,
-  Preferenze, Account (tutte le righe di oggi, nessuna in meno). Poi la
-  testata dell'Agenda, poi Allievi; catture affiancate in
-  `/tmp/hiro-anteprime/ui-v2/fase6/`.
+  - Componenti nuovi: `TabPage`, `ProfileHeroCard`, `ListSection`/`ListRow`,
+    `Face`; `Segmented` con `testID` per voce; `ClayNavBar look="v2"`;
+    `AvailabilityButton`/`InboxBellButton look="v2"`.
+  - **Primo gruppo FATTO (12/12)**: «Tu» (pattern Profilo, 7303550), testata
+    Agenda (componente rapido, 06ed647), Allievi (pattern Messaggi). Tabella
+    dei pattern corretta (Agenda, Allievi, Tu). Catture in
+    `/tmp/hiro-anteprime/ui-v2/fase6/` (1-tu-profilo, 2-agenda-testata,
+    3-allievi-lista). Nessuna funzione tolta: righe di «Tu» identiche; il
+    grafico del mese resta in «Ore di guida»; ricerca Allievi provata.
+  - Non ancora v2 nel gruppo istruttore: la griglia dell'Agenda (intestazione
+    «7 – 12 Dic» e giorni) e il campo di ricerca clay; scheda allievo,
+    «Ore di guida», fogli della guida; Road; Android non provato.
+- **Prossimo passo**: ok di Tiziano sulle catture del primo gruppo; poi
+  secondo gruppo istruttore: scheda allievo (pattern Profilo), «Ore di
+  guida», guida aperta (`manage-lesson`, componenti rapidi), intestazione della
+  griglia Agenda con i font v2.

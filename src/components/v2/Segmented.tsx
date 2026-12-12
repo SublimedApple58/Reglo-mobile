@@ -19,7 +19,7 @@ export function Segmented<T extends string>({
   onChange,
   testID,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; testID?: string }>;
   value: T;
   onChange: (v: T) => void;
   testID?: string;
@@ -85,14 +85,14 @@ export function Segmented<T extends string>({
       <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
         {seg ? <Animated.View style={[s.thumb, V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
         {options.map((o, i) => (
-          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} />
+          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} testID={o.testID} />
         ))}
       </View>
     </GestureDetector>
   );
 }
 
-function SegLabel({ label, i, seg, x }: { label: string; i: number; seg: number; x: SharedValue<number> }) {
+function SegLabel({ label, i, seg, x, testID }: { label: string; i: number; seg: number; x: SharedValue<number>; testID?: string }) {
   // Il peso non si anima: si incrociano due testi (normale → forte) guidati dal cursore.
   const strong = useAnimatedStyle(() => ({
     opacity: seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0,
@@ -101,7 +101,7 @@ function SegLabel({ label, i, seg, x }: { label: string; i: number; seg: number;
     opacity: seg ? Math.min(1, Math.abs(x.value / seg - i)) : i === 0 ? 0 : 1,
   }));
   return (
-    <View style={s.segItem} accessibilityRole="tab" accessibilityLabel={label}>
+    <View style={s.segItem} accessibilityRole="tab" accessibilityLabel={label} testID={testID}>
       <Animated.Text style={[s.segText, normal]}>{label}</Animated.Text>
       <Animated.Text style={[s.segText, s.segTextOn, StyleSheet.absoluteFill, strong]}>{label}</Animated.Text>
     </View>
