@@ -389,7 +389,53 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     bordo destro; Agenda: card solo con la guida in corso/prossima (apre la
     guida), corretto lo skeleton che restava acceso con la settimana vuota
     (bug anche in prod). Regola in design-system §0.2.
-- **Prossimo passo**: ok di Tiziano sulle catture del primo gruppo; poi
-  secondo gruppo istruttore: scheda allievo (pattern Profilo), «Ore di
-  guida», guida aperta (`manage-lesson`, componenti rapidi), intestazione della
-  griglia Agenda con i font v2.
+  - **Tu corretta** (12/12, `b6c9489`): volto, colonna e tondino lime come
+    rapporti della card Airbnb (volto 308/1025 della larghezza, tondino 95/308
+    del volto), per difetto. Overlay al 50% in `fase6/1b-tu-card-sovrapposta.png`:
+    volto e tondino coincidono; «Istruttore» è il nome lungo dell'account di prova.
+  - **Dettaglio allievo + «Tutte le guide»** (12/12, `09b6e1b`): pattern Profilo
+    (card protagonista coi tre numeri al posto delle tre card, esame e Road come
+    righe-card, righe con icona, liste di guide piatte con «Mostra tutte»
+    grigio); `LessonHistoryRow` v2 (vale anche per «Tutte le guide");
+    `ListSection flush` per i fogli; `Button leading`.
+- **Agenda: CONGELATA fino alla fine** (Tiziano 12/12: «va meglio ma non
+  soddisfa»). Si riprogetta per ultima, con anche una **VISTA GIORNALIERA**
+  usabile quanto la settimanale. Esisteva: `src/components/agenda/AgendaDayView.tsx`
+  + `AgendaDayStrip.tsx` (aggiunte in `de4124a` REG-639, tolte in `7361d96`) e
+  `src/components/DayItinerary.tsx` con «Entra in Road» (tolta in `3692d35`
+  REG-638). Da ripensare anche il «+» che galleggia (`FabMenu` → `add-action`).
+
+### Inventario fogli e sottoschermate (12/12/2026) — da fare TUTTI in v2
+
+Stile Airbnb 1:1 dove c'è l'equivalente, altrimenti componenti v2. Nessun
+foglio usa ancora `look="v2"` tranne quelli segnati ✅. Solo-allievo esclusi.
+
+**Tu** (`app/(tabs)/more`)
+- ✅ `index` (MoreScreen)
+- [ ] `profile-edit` (foglio, nome/cellulare) · [ ] `instructor-hours` (push) + `hours-period` (foglio)
+- [ ] `agenda-settings` (foglio, titolare) · [ ] `availability-mode` (foglio, istruttore) · [ ] `maintenance` (foglio, titolare)
+- [ ] `vehicles` (push) + `vehicle-form` + `time-picker` (fogli) · [ ] `locations` (push) + `location-form`
+- [ ] `evaluation-sheet` (push) + `evaluation-item` · [ ] `appearance` (push) + `color-picker`
+- `select-options(-long)` in more: nessuno lo apre più (da togliere)
+- Nativi: foto profilo, elimina account, notifiche, WhatsApp, action sheet di veicoli/luoghi (restano nativi)
+
+**Allievi** (`app/(tabs)/notes`, le stesse route esistono anche in `home/` via `studentSheetHref`)
+- ✅ `index` · ✅ `[studentId]` (dettaglio) · ✅ `lesson-history`
+- [ ] `manage-lesson-details` (la guida aperta) + `lesson-pagellino`
+- [ ] `student-availability` · [ ] `student-settings` (HUG_SHEET, legacy colors.ts) · [ ] `student-locations` · [ ] `select-options(-long)` (OptionsPickerSheet, condiviso)
+- [ ] Road: `road-allievo`, `road-percorso`, `road-segnalazioni`, `road-segnalazione`, `road-sposta`, `road-aggiungi`, `road-aggiungi-tipo`, `road-map`
+- [ ] Modo autonomo: `cluster-settings` (push) + `group-students`, `time-picker` (legacy + GradientCTA), `booking-rules`, `booking-exceptions`, `limits`, `extras`
+
+**Agenda** (`app/(tabs)/home`, alla FINE)
+- `index` (griglia; da riprogettare con vista giornaliera) · `availability` (push) + `publish-day`, `availability-exception`
+- Fogli condivisi: `time-picker` (tre implementazioni diverse in home/more/notes: unificare), `select-date`, `select-date-range`, `select-options`
+- `add-action` (il «+»), `new-booking`, `block-slot`, `theory-lesson`, `create-exam`, `create-group-lesson`, `select-exam-students`, `create-kind`, `quick-student`, `quick-guide`, `quick-block`, `select-student`, `follow-car-conflict`, `manage-lesson-location(-form)`, `agenda-slot`
+- Guida: `manage-lesson`, `-instructor`, `-vehicles`, `-details`, `lesson-pagellino`, `-correct`, `reschedule-lesson`, `swap-lesson`, `cancel-fault`, `student-detail` (= dettaglio allievo ✅)
+- Esame e gruppo: `exam-manage`, `manage-co-instructors`, `exam-examiners`, `exam-notes`, `manage-group-lesson`, `-participants`, `edit-notes`
+- Altro: `sick-leave`, `notifications` (push), `out-of-availability`, Road d'ingresso (`giro`, `road-invite`, `road-group-*`, `road-privacy`)
+- Codice morto: `NativePageSheet` «N guide contemporanee» in IstruttoreHomeScreen (mai aperto)
+
+- **Prossimo passo**: ok di Tiziano sulle catture del dettaglio allievo; poi
+  `manage-lesson-details` (guida aperta dal dettaglio), `student-settings`,
+  `student-availability`, `road-allievo`; poi i fogli di Tu in ordine
+  d'inventario. Agenda per ultima.
