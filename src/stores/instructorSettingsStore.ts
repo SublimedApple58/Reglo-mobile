@@ -1,5 +1,12 @@
 export type InstrAvailabilityMode = 'default' | 'publication';
 
+/** Bozza del foglio «Agenda»: si scrive nello stato di Tu solo a salvataggio riuscito. */
+export type OwnerSettingsDraft = {
+  availabilityWeeks: string;
+  studentReminderMinutes: string;
+  instructorReminderMinutes: string;
+};
+
 // Pubblicato da «Tu» (MoreScreen → useStaffSettings, piano 008) per istruttore e
 // titolare: i fogli more/availability-mode e more/agenda-settings si legano a
 // stato e azioni vivi.
@@ -15,7 +22,7 @@ export type InstructorSettingsStoreData = {
   instructorReminderMinutes: string;
   setInstructorReminderMinutes: (v: string) => void;
   savingSettings: boolean;
-  onSaveOwnerSettings: () => void;
+  onSaveOwnerSettings: (draft?: OwnerSettingsDraft) => void;
 };
 
 let _data: InstructorSettingsStoreData | null = null;

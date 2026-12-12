@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { regloApi } from '../services/regloApi';
 import { sessionStorage } from '../services/sessionStorage';
-import { instructorSettingsStore, type InstrAvailabilityMode } from '../stores/instructorSettingsStore';
+import { instructorSettingsStore, type InstrAvailabilityMode, type OwnerSettingsDraft } from '../stores/instructorSettingsStore';
 import { isInstructor, isOwner } from '../utils/roles';
 
 const reminderOptions = [120, 60, 30, 20, 15] as const;
@@ -65,14 +65,22 @@ export function useStaffSettings(
     void load();
   }, [load]);
 
-  const saveOwnerSettings = async () => {
-    const weeks = Number(availabilityWeeks);
+  // Il foglio «Agenda» lavora su una bozza sua e la passa qui: lo stato della
+  // pagina Tu cambia solo a salvataggio riuscito (uscire senza salvare non
+  // lascia valori finti sulla riga).
+  const saveOwnerSettings = async (draft?: OwnerSettingsDraft) => {
+    const next = draft ?? {
+      availabilityWeeks,
+      studentReminderMinutes,
+      instructorReminderMinutes,
+    };
+    const weeks = Number(next.availabilityWeeks);
     if (Number.isNaN(weeks) || weeks < 1 || weeks > 12) {
       onError('Numero settimane non valido');
       return;
     }
-    const studentReminder = Number(studentReminderMinutes);
-    const instructorReminder = Number(instructorReminderMinutes);
+    const studentReminder = Number(next.studentReminderMinutes);
+    const instructorReminder = Number(next.instructorReminderMinutes);
     if (!reminderOptions.includes(studentReminder as Reminder)) {
       onError('Preavviso allievo non valido');
       return;
@@ -89,6 +97,9 @@ export function useStaffSettings(
         studentReminderMinutes: studentReminder as Reminder,
         instructorReminderMinutes: instructorReminder as Reminder,
       });
+      setAvailabilityWeeks(next.availabilityWeeks);
+      setStudentReminderMinutes(next.studentReminderMinutes);
+      setInstructorReminderMinutes(next.instructorReminderMinutes);
       onSaved('Impostazioni operative aggiornate');
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Errore aggiornando impostazioni');

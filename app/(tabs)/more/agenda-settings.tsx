@@ -27,19 +27,19 @@ const withCurrent = (presets: readonly number[], current: string) => {
 export default function AgendaSettingsScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(instructorSettingsStore.subscribe, instructorSettingsStore.get);
-  // I valori di quando si è aperto il foglio: «Salva» compare solo se cambiano.
-  const [start] = useState(() =>
-    data ? [data.availabilityWeeks, data.studentReminderMinutes, data.instructorReminderMinutes].join('|') : '',
-  );
+  // Bozza del foglio: la pagina Tu cambia solo a «Salva» riuscito, uscire
+  // senza salvare non lascia niente (prima la riga mostrava il valore scelto).
+  const [availabilityWeeks, setAvailabilityWeeks] = useState(() => data?.availabilityWeeks ?? '');
+  const [studentReminderMinutes, setStudentReminderMinutes] = useState(() => data?.studentReminderMinutes ?? '');
+  const [instructorReminderMinutes, setInstructorReminderMinutes] = useState(() => data?.instructorReminderMinutes ?? '');
   if (!data) return <View style={s.empty} />;
 
-  const {
-    availabilityWeeks, setAvailabilityWeeks,
-    studentReminderMinutes, setStudentReminderMinutes,
-    instructorReminderMinutes, setInstructorReminderMinutes,
-    savingSettings, onSaveOwnerSettings,
-  } = data;
-  const changed = [availabilityWeeks, studentReminderMinutes, instructorReminderMinutes].join('|') !== start;
+  const { savingSettings, onSaveOwnerSettings } = data;
+  const draft = { availabilityWeeks, studentReminderMinutes, instructorReminderMinutes };
+  const changed =
+    availabilityWeeks !== data.availabilityWeeks ||
+    studentReminderMinutes !== data.studentReminderMinutes ||
+    instructorReminderMinutes !== data.instructorReminderMinutes;
 
   return (
     <FormSheet
@@ -50,7 +50,7 @@ export default function AgendaSettingsScreen() {
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
             <Button
               label="Salva"
-              onPress={() => { onSaveOwnerSettings(); router.back(); }}
+              onPress={() => { onSaveOwnerSettings(draft); router.back(); }}
               busy={savingSettings}
               testID="agenda-settings-save"
             />
