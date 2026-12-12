@@ -75,7 +75,7 @@ import { AvailabilityButton, InboxBellButton } from '../components/InboxBellButt
 import { prefetchRoadForAppointment } from '../road/roadAppointmentQuery';
 import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorTabs } from '../hooks/useInstructorTabs';
-import { useTabBarOverlap } from '../components/tabBarSpace';
+import { useTabBarOverlap, useTabBarTopFromBottom } from '../components/tabBarSpace';
 import { SOFT } from '../utils/motion';
 import { getAgendaBootstrapComplete } from '../services/agendaBootstrapPaged';
 import { ReduceMotion } from 'react-native-reanimated';
@@ -2556,20 +2556,10 @@ const FabMenu = ({
   onSickLeave: () => void;
 }) => {
   const router = useRouter();
-  const barOverlap = useTabBarOverlap();
-  const { height: windowH } = useWindowDimensions();
   // «Nuovo» 24 pt sopra la tab bar, come il bottone fisso di Airbnb (misurato
   // sulle catture di Viaggi: 72 px a 3x fra il fondo del bottone e il bordo
-  // della barra). Il contenitore non finisce sul fondo dello schermo: si misura
-  // dove finisce e si calcola da lì (bordo della barra = schermo − barOverlap).
-  const anchorRef = useRef<View>(null);
-  const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
-  const measureAnchor = useCallback(() => {
-    anchorRef.current?.measureInWindow((_x, y, _w, h) => {
-      if (h > 0) setAnchorBottom(Math.round(y + h));
-    });
-  }, []);
-  const fabBottom = anchorBottom == null ? null : anchorBottom - (windowH - barOverlap) + FAB_GAP_ABOVE_TAB_BAR;
+  // della barra). Il contenitore arriva al fondo dello schermo.
+  const fabBottom = useTabBarTopFromBottom() + FAB_GAP_ABOVE_TAB_BAR;
   const fabScale = useSharedValue(1);
   const fabStyle = useAnimatedStyle(() => ({ transform: [{ scale: fabScale.value }] }));
 
@@ -2590,12 +2580,11 @@ const FabMenu = ({
   }, [myVehicle, canBook, canGroupLesson, onBookLesson, onBlockSlot, onTheoryLesson, onCreateExam, onCreateGroupLesson, onSickLeave, router]);
 
   return (
-    <View ref={anchorRef} onLayout={measureAnchor} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-    {fabBottom == null ? null : (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
     <AnimatedPressable
       onPress={disabled ? undefined : openMenu}
-      onPressIn={() => { fabScale.value = withTiming(0.92, { duration: 90 }); }}
-      onPressOut={() => { fabScale.value = withTiming(1, { duration: 120 }); }}
+      onPressIn={() => { fabScale.value = withTiming(0.92, { duration: 90, reduceMotion: ReduceMotion.Never }); }}
+      onPressOut={() => { fabScale.value = withTiming(1, { duration: 120, reduceMotion: ReduceMotion.Never }); }}
       entering={FadeIn.duration(160).reduceMotion(ReduceMotion.Never)}
       style={[styles.fab, { bottom: fabBottom }, disabled && { opacity: 0.5 }, fabStyle]}
       testID="agenda-fab"
@@ -2605,7 +2594,6 @@ const FabMenu = ({
       <Ionicons name="add" size={22} color="#FFFFFF" />
       <Text style={styles.fabTx}>Nuovo</Text>
     </AnimatedPressable>
-    )}
     </View>
   );
 };

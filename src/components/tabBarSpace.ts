@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInstructorTabs } from '../hooks/useInstructorTabs';
 import { useSession } from '../context/SessionContext';
 import { isOwner } from '../utils/roles';
@@ -89,6 +89,24 @@ export function useTabBarHeight(): number {
 export function useNativeTabBarBase(): number {
   const insets = useSafeAreaInsets();
   return NATIVE_TAB_BAR_BODY + insets.bottom;
+}
+
+/**
+ * Distanza fra il fondo dello schermo e il bordo superiore della barra (con
+ * la «Torna in Road» se c'è), per ciò che galleggia appena sopra la barra.
+ * iOS, barra nativa: dentro la scena della tab la safe area in basso comprende
+ * già la barra (83 su iPhone 16 Pro), quindi si parte dall'inset della
+ * FINESTRA (34) più i 49 della barra. Misurato sulle catture: bordo della
+ * capsula a 791 su 874.
+ */
+export function useTabBarTopFromBottom(): number {
+  const { kind } = useContext(TabSceneContext);
+  const insets = useSafeAreaInsets();
+  const body = useSyncExternalStore(subscribe, () => bodyHeight);
+  const mini = useSyncExternalStore(subscribe, () => miniBarHeight);
+  if (kind === 'none') return insets.bottom;
+  if (kind === 'native') return NATIVE_TAB_BAR_BODY + (initialWindowMetrics?.insets.bottom ?? insets.bottom) + mini;
+  return (body || TAB_BAR_BODY_ESTIMATE) + Math.max(insets.bottom, 8);
 }
 
 /** Spazio da lasciare in fondo nelle radici che scorrono sotto il vetro (0 se la scena ha già lo spazio). */

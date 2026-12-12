@@ -326,7 +326,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={`b-${block.id}`}
             onPress={() => onPressBlock?.(block)}
             disabled={!onPressBlock}
-            style={[s.block, b.big && s.blockBig, theory && s.blockSolid, { top: topOf(sm), height, left: b.left, width: b.width }]}
+            style={[s.block, b.big && s.blockBig, theory && s.blockSolid, { top: topOf(sm), height, left: b.left, width: b.width }, height < (b.big ? ONE_LINE_UNDER : 30) && s.oneLine]}
           >
             {theory ? null : <StripeFill />}
             {titled ? (
@@ -413,7 +413,7 @@ const GuideBlock = React.memo(function GuideBlock({
     const sub = [noShow ? null : time, lessonTypesLabel(appt) || null, vehicle].filter(Boolean).join(' · ');
     const oneLine = height < ONE_LINE_UNDER;
     return (
-      <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
+      <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, oneLine && s.oneLine, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
         {oneLine ? (
           <Text style={[s.bigName, { color: look.text }]} numberOfLines={1}>
             {studentName(appt)}{'  '}
@@ -433,7 +433,7 @@ const GuideBlock = React.memo(function GuideBlock({
   const compact = height < 30;
   const name = width < 90 ? (appt.student?.lastName || studentName(appt)) : studentName(appt);
   return (
-    <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
+    <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, compact && s.oneLine, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
       {compact ? (
         <Text style={[s.blkName, { color: look.text }]} numberOfLines={1}>
           {name}{' '}
@@ -473,6 +473,7 @@ const EventBlock = React.memo(function EventBlock({
         s.blk,
         big && s.blkBig,
         { top, height, left, width, backgroundColor: look.wash, boxShadow: tintShadow(look.glow) },
+        oneLine && s.oneLine,
         pressed && s.pressed,
       ]}
       accessibilityRole="button"
@@ -863,6 +864,8 @@ const s = StyleSheet.create({
   colFirst: { borderLeftWidth: 0 },
   off: { position: 'absolute', backgroundColor: '#F7F7F7' },
   pressed: { opacity: 0.8 },
+  // Blocco basso: una riga sola centrata, senza padding verticale.
+  oneLine: { paddingTop: 0, paddingBottom: 0, paddingVertical: 0, justifyContent: 'center' },
   // Blocco: raggio 8, niente bordo, ombra in tinta (resa «brillante»).
   blk: {
     position: 'absolute',
