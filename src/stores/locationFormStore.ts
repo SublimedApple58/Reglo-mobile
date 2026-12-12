@@ -6,6 +6,8 @@ import type { AutoscuolaLocation, CreateLocationInput } from '../types/regloApi'
 export type LocationFormStoreData = {
   initial: AutoscuolaLocation | null;
   onSubmit: (values: CreateLocationInput) => Promise<void>;
+  /** v2: «Elimina luogo» dentro il foglio (prima stava nel «⋯» della riga). */
+  onDelete?: () => Promise<void>;
 };
 
 let _data: LocationFormStoreData | null = null;

@@ -2,9 +2,10 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySegmented } from '../../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Button, FormSheet, Segmented } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 15, 30, 45];
@@ -14,9 +15,9 @@ const closestMinute = (m: number) =>
   MINUTES.reduce((prev, curr) => (Math.abs(curr - m) < Math.abs(prev - m) ? curr : prev));
 
 /**
- * Scelta dell'orario — REG-639 clay: il form sheet unico, senza colonne che
- * scorrono dentro il foglio. Le 24 ore sono una griglia (ora scelta = cerchio
- * nero in clay), i minuti un segmentato clay (4 opzioni), conferma in fondo.
+ * Scelta dell'orario — v2 (12/12/2026): titolo a sinistra, le 24 ore come i
+ * giorni del calendario di Airbnb (scelta = cerchio nero pieno, niente ombra),
+ * i minuti col selettore v2; «Conferma 09:30» compare quando l'orario cambia.
  */
 export default function MoreTimePickerScreen() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function MoreTimePickerScreen() {
 
   if (!data) return <View style={s.empty} />;
 
+  const changed = hour !== data.selectedTime.getHours() || minute !== data.selectedTime.getMinutes();
   const confirm = () => {
     const result = new Date(data.selectedTime);
     result.setHours(hour, minute, 0, 0);
@@ -41,11 +43,17 @@ export default function MoreTimePickerScreen() {
 
   return (
     <FormSheet
-      title="Seleziona orario"
       testID="time-picker-sheet"
-      cta={<ClayButton title={`Conferma ${padTwo(hour)}:${padTwo(minute)}`} onPress={confirm} testID="time-picker-confirm" />}
+      cta={
+        changed ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label={`Conferma ${padTwo(hour)}:${padTwo(minute)}`} onPress={confirm} testID="time-picker-confirm" />
+          </Animated.View>
+        ) : undefined
+      }
     >
-      <Text style={s.label}>Ore</Text>
+      <Text style={s.title} accessibilityRole="header">Orario</Text>
+      <Text style={[s.label, s.first]}>Ore</Text>
       <View style={s.grid}>
         {HOURS.map((h) => {
           const selected = h === hour;
@@ -67,10 +75,10 @@ export default function MoreTimePickerScreen() {
       </View>
 
       <Text style={[s.label, s.labelGap]}>Minuti</Text>
-      <ClaySegmented
-        options={MINUTES.map((m) => ({ value: m, label: padTwo(m) }))}
-        value={minute}
-        onChange={setMinute}
+      <Segmented
+        options={MINUTES.map((m) => ({ value: String(m), label: padTwo(m) }))}
+        value={String(minute)}
+        onChange={(v) => setMinute(Number(v))}
         testID="time-picker-minutes"
       />
     </FormSheet>
@@ -79,12 +87,14 @@ export default function MoreTimePickerScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginBottom: 8, paddingHorizontal: 2 },
-  labelGap: { marginTop: 18 },
+  title: { ...V2_TYPE.title },
+  label: { ...V2_TYPE.sectionTitle, marginBottom: ab(8) },
+  first: { marginTop: ab(24) },
+  labelGap: { marginTop: ab(24) },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 6}%`, height: 50, alignItems: 'center', justifyContent: 'center' },
   hour: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  hourOn: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  hourTx: { fontSize: 17, fontWeight: '400', color: CLAY.ink2 },
-  hourTxOn: { color: '#FFFFFF', fontWeight: '600' },
+  hourOn: { backgroundColor: V2.ink },
+  hourTx: { ...V2_TYPE.body, fontFamily: V2_FONT.semibold, fontSize: 15 },
+  hourTxOn: { color: '#FFFFFF' },
 });

@@ -4,7 +4,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import type { OptionsPickerData } from '../stores/optionsPickerStore';
-import { Button, Checkbox, FormSheet } from './v2';
+import { Button, Checkbox, FormSheet, Radio } from './v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /**
@@ -76,11 +76,6 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
   );
 }
 
-/** Cerchio di scelta di Airbnb: filo grigio; scelto = anello nero spesso. */
-function Radio({ on }: { on: boolean }) {
-  return <View style={[s.radio, on && s.radioOn]} />;
-}
-
 const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   lead: { ...V2_TYPE.callout, marginTop: ab(8) },
@@ -90,7 +85,5 @@ const s = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   label: { ...V2_TYPE.body },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#B0B0B0' },
-  radioOn: { borderWidth: 7, borderColor: V2.ink },
   foot: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

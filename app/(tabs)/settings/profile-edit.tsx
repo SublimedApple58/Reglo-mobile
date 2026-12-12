@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayField } from '../../../src/components/clay';
-import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Button, FormSheet, TextField } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
 
@@ -14,6 +14,8 @@ import { regloApi } from '../../../src/services/regloApi';
  *   - `?campo=nome`: nome e cognome, solo a modulo Gestionale spento (acceso,
  *     il nome viene dall'anagrafica e il server rifiuta il cambio).
  * Foto e avvisi WhatsApp stanno nella pagina del Profilo.
+ * v2 (12/12/2026): titolo a sinistra, campi di Airbnb (`TextField`),
+ * «Salva» compare alla prima modifica (mai grigio spento).
  */
 export default function ProfileEditScreen() {
   const router = useRouter();
@@ -58,18 +60,23 @@ export default function ProfileEditScreen() {
 
   return (
     <FormSheet
-      title={isName ? 'Nome' : 'Cellulare'}
       busy={saving}
       dirty={dirty && !saving}
       testID="profile-edit-sheet"
-      cta={<ClayButton title="Salva" onPress={handleSave} loading={saving} disabled={!dirty} testID="profile-edit-save" />}
+      cta={
+        dirty || saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Salva" onPress={handleSave} busy={saving} testID="profile-edit-save" />
+          </Animated.View>
+        ) : undefined
+      }
     >
+      <Text style={s.title} accessibilityRole="header">{isName ? 'Nome' : 'Cellulare'}</Text>
       <View style={s.body}>
         {isName ? (
           <>
-            <ClayField
+            <TextField
               label="Nome"
-              placeholder="Nome"
               value={first}
               onChangeText={(t) => {
                 setFirst(t);
@@ -79,9 +86,8 @@ export default function ProfileEditScreen() {
               textContentType="givenName"
               testID="profile-edit-first-name"
             />
-            <ClayField
+            <TextField
               label="Cognome"
-              placeholder="Cognome"
               value={last}
               onChangeText={(t) => {
                 setLast(t);
@@ -93,7 +99,7 @@ export default function ProfileEditScreen() {
             />
           </>
         ) : (
-          <ClayField
+          <TextField
             label="Numero di cellulare"
             placeholder="+39 333 000 0000"
             value={phone}
@@ -114,6 +120,7 @@ export default function ProfileEditScreen() {
 }
 
 const s = StyleSheet.create({
-  body: { gap: 18 },
-  error: { fontSize: 14, lineHeight: 20, color: CLAY_DANGER, paddingHorizontal: 4 },
+  title: { ...V2_TYPE.title },
+  body: { gap: ab(12), marginTop: ab(24) },
+  error: { ...V2_TYPE.meta, color: V2.danger },
 });

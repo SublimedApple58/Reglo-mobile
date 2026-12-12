@@ -1,21 +1,23 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
 import {
-  ClayButton,
-  ClayField,
-  ClayList,
-  ClayListRow,
-  ClaySection,
-  ClaySegmented,
-  ClayToggle,
-} from '../../../src/components/clay';
-import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+  Bone,
+  Button,
+  Checkbox,
+  FormSheet,
+  ListRow,
+  ListSection,
+  Segmented,
+  SkeletonPulse,
+  TextField,
+  Toggle,
+} from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { SOFT_SWAP_IN } from '../../../src/utils/motion';
+import { LONG_PICKER_THRESHOLD, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
 import { vehicleFormStore } from '../../../src/stores/vehicleFormStore';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
 import { regloApi } from '../../../src/services/regloApi';
@@ -38,11 +40,12 @@ const toDateString = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 const addDays = (d: Date, n: number) => { const c = new Date(d); c.setDate(c.getDate() + n); return c; };
 
 /**
- * Nuovo / modifica veicolo — REG-639 clay: il form sheet unico (FORM_SHEET +
- * FormSheet, scorre da sé; prima era un modal a tutta pagina con footer
- * pinnato). Campi clay, cambio e modalità di utilizzo come segmentati clay,
- * interruttori clay, scelte multiple (pool) come righe con la spunta,
- * disponibilità con i giorni in cerchi clay e gli orari come righe di lista.
+ * Nuovo / modifica veicolo — v2 (12/12/2026): titolo a sinistra (il nome del
+ * mezzo in modifica), campi v2, Categoria / Istruttore / Inizio / Fine come
+ * righe di dettaglio con la freccia che aprono il loro foglio (al posto dei
+ * menu nativi con «✓» nel testo), cambio e modalità col selettore v2,
+ * interruttori v2, il pool con le caselle, i giorni come cerchi piatti (pieni
+ * neri se scelti). «Salva» / «Crea veicolo» compare alla prima modifica.
  */
 export default function VehicleFormScreen() {
   const router = useRouter();
@@ -120,56 +123,33 @@ export default function VehicleFormScreen() {
   const assignedInstructorName =
     instructors.find((i) => i.id === assignedInstructorId)?.name ?? null;
 
+  const pickerPath = (n: number) =>
+    (n > LONG_PICKER_THRESHOLD ? '/(tabs)/more/select-options-long' : '/(tabs)/more/select-options') as never;
+
   const openInstructorPicker = useCallback(() => {
     if (!instructors.length) return;
-    const labels = instructors.map((i) =>
-      i.id === assignedInstructorId ? `✓ ${i.name}` : i.name,
-    );
-    if (Platform.OS === 'ios') {
-      const options = [...labels, 'Nessuno', 'Annulla'];
-      const cancelButtonIndex = options.length - 1;
-      const noneIndex = options.length - 2;
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: 'Istruttore assegnato', options, cancelButtonIndex },
-        (i) => {
-          if (i === cancelButtonIndex) return;
-          if (i === noneIndex) { setAssignedInstructorId(''); return; }
-          const ins = instructors[i];
-          if (ins) setAssignedInstructorId(ins.id);
-        },
-      );
-    } else {
-      Alert.alert('Istruttore assegnato', undefined, [
-        ...instructors.map((ins, i) => ({ text: labels[i], onPress: () => setAssignedInstructorId(ins.id) })),
-        { text: 'Nessuno', onPress: () => setAssignedInstructorId('') },
-        { text: 'Annulla', style: 'cancel' as const },
-      ]);
-    }
-  }, [instructors, assignedInstructorId]);
+    optionsPickerStore.set({
+      title: 'Istruttore',
+      look: 'v2',
+      multi: false,
+      options: [{ value: '', label: 'Nessuno' }, ...instructors.map((i) => ({ value: i.id, label: i.name }))],
+      selected: [assignedInstructorId],
+      onConfirm: ([v]) => setAssignedInstructorId(v ?? ''),
+    });
+    router.push(pickerPath(instructors.length + 1));
+  }, [instructors, assignedInstructorId, router]);
 
   const openCategoryPicker = useCallback(() => {
-    const labels = LICENSE_CATEGORIES.map((c) =>
-      c === licenseCategory ? `✓ ${LICENSE_CATEGORY_LABELS[c]}` : LICENSE_CATEGORY_LABELS[c],
-    );
-    if (Platform.OS === 'ios') {
-      const options = [...labels, 'Annulla'];
-      const cancelButtonIndex = options.length - 1;
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: 'Categoria patente', options, cancelButtonIndex },
-        (i) => {
-          if (i === cancelButtonIndex) return;
-          const cat = LICENSE_CATEGORIES[i];
-          if (cat) setLicenseCategory(cat);
-        },
-      );
-    } else {
-      Alert.alert('Categoria patente', undefined, [
-        ...LICENSE_CATEGORIES.map((cat, i) => ({ text: labels[i], onPress: () => setLicenseCategory(cat) })),
-        { text: 'Annulla', style: 'cancel' as const },
-      ]);
-    }
-  }, [licenseCategory]);
-
+    optionsPickerStore.set({
+      title: 'Categoria patente',
+      look: 'v2',
+      multi: false,
+      options: LICENSE_CATEGORIES.map((c) => ({ value: c, label: LICENSE_CATEGORY_LABELS[c] })),
+      selected: [licenseCategory],
+      onConfirm: ([v]) => { if (v) setLicenseCategory(v as LicenseCategory); },
+    });
+    router.push(pickerPath(LICENSE_CATEGORIES.length));
+  }, [licenseCategory, router]);
 
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [start, setStart] = useState(buildTime(9, 0));
@@ -215,6 +195,18 @@ export default function VehicleFormScreen() {
     })();
     return () => { cancelled = true; };
   }, [initial]);
+
+  // «Salva» compare alla prima modifica: confronto con i valori di partenza
+  // (in modifica presi quando la disponibilità è arrivata).
+  const sig = JSON.stringify([
+    name, plate, active, licenseCategory, transmission, assignedInstructorId, mode, poolInstructorIds,
+    maintenance, followsAvail, days, toTimeString(start), toTimeString(end),
+  ]);
+  const [base, setBase] = useState<string | null>(null);
+  useEffect(() => {
+    if (base === null && !availabilityLoading) setBase(sig);
+  }, [base, availabilityLoading, sig]);
+  const changed = base !== null && sig !== base;
 
   const toggleDay = (day: number) =>
     setDays((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()));
@@ -323,21 +315,30 @@ export default function VehicleFormScreen() {
 
   return (
     <FormSheet
-      title={isEdit ? 'Modifica veicolo' : 'Nuovo veicolo'}
-      subtitle={isEdit ? [initial?.name, initial?.plate].filter(Boolean).join(' · ') || undefined : 'Un mezzo dell\'autoscuola per le guide.'}
       testID="vehicle-form-sheet"
+      busy={saving}
+      dirty={changed && !saving}
       cta={
-        <ClayButton
-          title={isEdit ? 'Salva' : 'Crea veicolo'}
-          onPress={isEdit ? handleSaveEdit : handleCreate}
-          loading={saving}
-          disabled={busy}
-          testID="vehicle-form-save"
-        />
+        (isEdit ? changed : name.trim().length > 0) || saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button
+              label={isEdit ? 'Salva' : 'Crea veicolo'}
+              onPress={isEdit ? handleSaveEdit : handleCreate}
+              busy={saving}
+              disabled={busy && !saving}
+              testID="vehicle-form-save"
+            />
+          </Animated.View>
+        ) : undefined
       }
     >
+      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
+        {isEdit ? initial?.name || 'Veicolo' : 'Nuovo veicolo'}
+      </Text>
+      {isEdit && initial?.plate ? <Text style={s.lead}>{initial.plate}</Text> : null}
+
       <View style={s.fields}>
-        <ClayField
+        <TextField
           label="Nome del veicolo"
           value={name}
           onChangeText={setName}
@@ -346,7 +347,7 @@ export default function VehicleFormScreen() {
           returnKeyType="next"
           testID="vehicle-form-name"
         />
-        <ClayField
+        <TextField
           label="Targa"
           value={plate}
           onChangeText={setPlate}
@@ -358,17 +359,18 @@ export default function VehicleFormScreen() {
         />
       </View>
 
-      <ClayList style={s.block}>
-        <ClayListRow
-          title="Categoria patente"
-          trailing={<Text style={s.value}>{licenseCategory}</Text>}
+      <ListSection flush first detail style={s.block}>
+        <ListRow
+          label="Categoria patente"
+          subtitle={LICENSE_CATEGORY_LABELS[licenseCategory] ?? licenseCategory}
+          chevron
           onPress={openCategoryPicker}
           testID="vehicle-form-category"
         />
-      </ClayList>
+      </ListSection>
 
-      <Text style={s.label}>Cambio</Text>
-      <ClaySegmented
+      <Text style={s.section}>Cambio</Text>
+      <Segmented
         options={TRANSMISSIONS.map((t) => ({ value: t, label: TRANSMISSION_LABELS[t] }))}
         value={transmission}
         onChange={setTransmission}
@@ -387,7 +389,7 @@ export default function VehicleFormScreen() {
             {isOwnerActor && active ? (
               <ToggleRow
                 title="In manutenzione"
-                subtitle="Escluso dalle nuove prenotazioni; gli appuntamenti già fissati restano."
+                subtitle="Escluso dalle nuove prenotazioni; le guide già fissate restano."
                 value={maintenance}
                 onValueChange={setMaintenance}
               />
@@ -411,8 +413,9 @@ export default function VehicleFormScreen() {
           </View>
 
           {isOwnerActor ? (
-            <ClaySection title="Modalità di utilizzo" style={s.sectionTight}>
-              <ClaySegmented
+            <>
+              <Text style={s.section}>Chi lo usa</Text>
+              <Segmented
                 options={[
                   { value: 'open', label: 'Aperto' },
                   { value: 'pool', label: 'Pool' },
@@ -427,60 +430,50 @@ export default function VehicleFormScreen() {
                   <Text style={s.help}>Tutti gli istruttori possono usare questo veicolo.</Text>
                 ) : mode === 'pool' ? (
                   <>
-                    <Text style={s.help}>Solo gli istruttori selezionati possono usarlo.</Text>
-                    {instructors.length ? (
-                      <ClayList style={s.block}>
-                        {instructors.map((ins) => {
-                          const on = poolInstructorIds.includes(ins.id);
-                          return (
-                            <ClayListRow
-                              key={ins.id}
-                              title={ins.name}
-                              chevron={false}
-                              trailing={on ? <Ionicons name="checkmark" size={20} color={CLAY.ink} /> : undefined}
-                              onPress={() =>
-                                setPoolInstructorIds((prev) =>
-                                  on ? prev.filter((id) => id !== ins.id) : [...prev, ins.id],
-                                )
-                              }
-                            />
-                          );
-                        })}
-                      </ClayList>
-                    ) : null}
+                    <Text style={s.help}>Solo gli istruttori scelti possono usarlo.</Text>
+                    {instructors.map((ins) => {
+                      const on = poolInstructorIds.includes(ins.id);
+                      return (
+                        <Pressable
+                          key={ins.id}
+                          onPress={() =>
+                            setPoolInstructorIds((prev) => (on ? prev.filter((id) => id !== ins.id) : [...prev, ins.id]))
+                          }
+                          style={({ pressed }) => [s.checkRow, pressed && s.pressed]}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: on }}
+                        >
+                          <Text style={s.checkLabel}>{ins.name}</Text>
+                          <Checkbox on={on} />
+                        </Pressable>
+                      );
+                    })}
                   </>
                 ) : (
                   <>
-                    <ClayList style={s.block}>
-                      <ClayListRow
-                        title="Istruttore"
-                        trailing={
-                          <Text style={s.value} numberOfLines={1}>
-                            {assignedInstructorName ?? (assignedInstructorId ? 'Assegnato' : 'Scegli')}
-                          </Text>
-                        }
+                    <ListSection flush first detail style={s.block}>
+                      <ListRow
+                        label="Istruttore"
+                        subtitle={assignedInstructorName ?? (assignedInstructorId ? 'Assegnato' : <Text style={s.none}>Scegli</Text>)}
+                        chevron
                         onPress={openInstructorPicker}
                         testID="vehicle-form-instructor"
                       />
-                    </ClayList>
+                    </ListSection>
                     <Text style={s.help}>
                       Riservato a un istruttore, nascosto agli altri. Un istruttore può avere più mezzi esclusivi.
                     </Text>
                   </>
                 )}
               </Animated.View>
-            </ClaySection>
+            </>
           ) : null}
 
           {isAssigned ? (
             <View style={s.toggles}>
               <ToggleRow
                 title="Segue la disponibilità dell'istruttore"
-                subtitle={
-                  followsAvail
-                    ? 'Disponibile quando lo è l\'istruttore assegnato.'
-                    : 'Usa gli orari propri impostati qui sotto.'
-                }
+                subtitle={followsAvail ? "Disponibile quando lo è l'istruttore assegnato." : 'Usa gli orari propri impostati qui sotto.'}
                 value={followsAvail}
                 onValueChange={setFollowsAvail}
               />
@@ -488,9 +481,16 @@ export default function VehicleFormScreen() {
           ) : null}
 
           {showOwnAvailability ? (
-            <ClaySection title="Disponibilità" style={s.sectionTight}>
+            <>
+              <Text style={s.section}>Disponibilità</Text>
               {availabilityLoading ? (
-                <ActivityIndicator size="small" color={CLAY.ink3} style={s.loader} />
+                <SkeletonPulse>
+                  <View style={s.days}>
+                    {dayLetters.map((_, i) => <Bone key={i} w={40} h={40} r={20} />)}
+                  </View>
+                  <Bone w="40%" h={16} style={{ marginTop: ab(24) }} />
+                  <Bone w="40%" h={16} style={{ marginTop: ab(40) }} />
+                </SkeletonPulse>
               ) : (
                 <Animated.View entering={SOFT_SWAP_IN}>
                   <View style={s.days}>
@@ -509,23 +509,25 @@ export default function VehicleFormScreen() {
                       );
                     })}
                   </View>
-                  <ClayList style={s.block}>
-                    <ClayListRow
-                      title="Inizio"
-                      trailing={<Text style={s.value}>{toTimeString(start)}</Text>}
+                  <ListSection flush first detail style={s.block}>
+                    <ListRow
+                      label="Inizio"
+                      subtitle={toTimeString(start)}
+                      chevron
                       onPress={() => openTimePicker(start, setStart)}
                       testID="vehicle-form-start"
                     />
-                    <ClayListRow
-                      title="Fine"
-                      trailing={<Text style={s.value}>{toTimeString(end)}</Text>}
+                    <ListRow
+                      label="Fine"
+                      subtitle={toTimeString(end)}
+                      chevron
                       onPress={() => openTimePicker(end, setEnd)}
                       testID="vehicle-form-end"
                     />
-                  </ClayList>
+                  </ListSection>
                 </Animated.View>
               )}
-            </ClaySection>
+            </>
           ) : null}
         </>
       ) : null}
@@ -553,33 +555,36 @@ function ToggleRow({
         <Text style={s.toggleTitle}>{title}</Text>
         <Text style={s.toggleSub}>{subtitle}</Text>
       </View>
-      <ClayToggle value={value} onValueChange={onValueChange} accessibilityLabel={title} />
+      <Toggle value={value} onChange={onValueChange} label={title} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  fields: { gap: 18 },
-  block: { marginTop: 14 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 22, marginBottom: 8, paddingHorizontal: 2 },
-  value: { fontSize: 15.5, color: CLAY.ink3, maxWidth: 180 },
-  help: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4 },
-  sectionTight: { marginTop: 22 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  fields: { gap: ab(12), marginTop: ab(24) },
+  block: { marginTop: ab(8) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
+  help: { ...V2_TYPE.meta, marginTop: ab(12) },
+  none: { ...V2_TYPE.rowDetail, color: V2.ink3 },
+  pressed: { opacity: 0.55 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: ab(56) },
+  checkLabel: { ...V2_TYPE.body },
 
-  toggles: { marginTop: 10 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
+  toggles: { marginTop: ab(16) },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(14) },
   toggleText: { flex: 1, minWidth: 0 },
-  toggleTitle: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
-  toggleSub: { fontSize: 13.5, lineHeight: 18, color: CLAY.ink3, marginTop: 2 },
+  toggleTitle: { ...V2_TYPE.rowTitle },
+  toggleSub: { ...V2_TYPE.rowDetail, marginTop: 4 },
 
-  loader: { alignSelf: 'flex-start', marginTop: 4 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  dayOn: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  dayOff: { backgroundColor: CLAY.surface, ...CLAY_SHADOW.raiseSm },
-  dayText: { fontSize: 15, fontWeight: '500', color: CLAY.ink3 },
-  dayTextOn: { color: '#FFFFFF', fontWeight: '600' },
+  dayOn: { backgroundColor: V2.ink },
+  dayOff: { borderWidth: 1, borderColor: '#DDDDDD' },
+  dayText: { ...V2_TYPE.meta, fontFamily: V2_FONT.semibold, color: V2.ink },
+  dayTextOn: { color: '#FFFFFF' },
 
-  error: { fontSize: 14, color: CLAY_DANGER, marginTop: 16, paddingHorizontal: 4 },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
 });

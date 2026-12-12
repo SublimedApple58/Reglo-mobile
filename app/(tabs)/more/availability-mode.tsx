@@ -1,11 +1,10 @@
 import React, { useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList, ClayListRow } from '../../../src/components/clay';
+import { Button, FormSheet, Radio } from '../../../src/components/v2';
 import { instructorSettingsStore, type InstrAvailabilityMode } from '../../../src/stores/instructorSettingsStore';
-import { CLAY } from '../../../src/theme/clay';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 
 const OPTIONS: { value: InstrAvailabilityMode; label: string; desc: string }[] = [
   { value: 'default', label: 'Predefinita', desc: 'La tua disponibilità abituale, valida ogni settimana.' },
@@ -13,54 +12,72 @@ const OPTIONS: { value: InstrAvailabilityMode; label: string; desc: string }[] =
 ];
 
 /**
- * Modalità della disponibilità — REG-639 clay: form sheet unico, due righe
- * con la spunta nera sulla scelta, «Salva» in fondo.
+ * Modalità della disponibilità — v2 (12/12/2026): titolo a sinistra, due
+ * righe col cerchio di scelta di Airbnb a destra, «Salva» alla prima modifica.
  */
 export default function AvailabilityModeScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(instructorSettingsStore.subscribe, instructorSettingsStore.get);
-  const [selected, setSelected] = useState<InstrAvailabilityMode>(data?.availabilityMode ?? 'default');
+  const initial = data?.availabilityMode ?? 'default';
+  const [selected, setSelected] = useState<InstrAvailabilityMode>(initial);
 
   if (!data) return <View style={s.empty} />;
-
-  const { onPickAvailabilityMode } = data;
+  const changed = selected !== initial;
 
   return (
     <FormSheet
-      title="Disponibilità"
-      subtitle="Come gestisci gli orari in cui sei prenotabile."
       testID="availability-mode-sheet"
+      dirty={changed}
       cta={
-        <ClayButton
-          title="Salva"
-          onPress={() => { onPickAvailabilityMode(selected); router.back(); }}
-          testID="availability-mode-save"
-        />
+        changed ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button
+              label="Salva"
+              onPress={() => {
+                data.onPickAvailabilityMode(selected);
+                router.back();
+              }}
+              testID="availability-mode-save"
+            />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <ClayList>
+      <Text style={s.title} accessibilityRole="header">Disponibilità</Text>
+      <Text style={s.lead}>Come gestisci gli orari in cui sei prenotabile.</Text>
+      <View style={s.list}>
         {OPTIONS.map((opt) => {
-          const active = selected === opt.value;
+          const on = selected === opt.value;
           return (
-            <ClayListRow
+            <Pressable
               key={opt.value}
-              title={opt.label}
-              // Nodo (non stringa) per lasciar andare a capo la descrizione.
-              subtitle={<Text style={s.desc}>{opt.desc}</Text>}
               onPress={() => setSelected(opt.value)}
-              chevron={false}
-              trailing={active ? <Ionicons name="checkmark" size={20} color={CLAY.ink} /> : <View style={s.checkSlot} />}
+              style={({ pressed }) => [s.row, pressed && s.pressed]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
               testID={`availability-mode-${opt.value}`}
-            />
+            >
+              <View style={s.texts}>
+                <Text style={s.label}>{opt.label}</Text>
+                <Text style={s.desc}>{opt.desc}</Text>
+              </View>
+              <Radio on={on} />
+            </Pressable>
           );
         })}
-      </ClayList>
+      </View>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  desc: { flex: 1, fontSize: 13.5, lineHeight: 18, color: CLAY.ink3 },
-  checkSlot: { width: 20 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(8) },
+  list: { marginTop: ab(16) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
+  pressed: { opacity: 0.55 },
+  texts: { flex: 1, minWidth: 0 },
+  label: { ...V2_TYPE.rowTitle },
+  desc: { ...V2_TYPE.rowDetail, marginTop: 4 },
 });

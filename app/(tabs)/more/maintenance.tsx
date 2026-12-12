@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayField, ClayList } from '../../../src/components/clay';
-import { SettingCheckRow } from '../../../src/components/SettingsRows';
-import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
+import { Button, FormSheet, Radio, TextField } from '../../../src/components/v2';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { MaintenanceScope } from '../../../src/types/regloApi';
 
 const SCOPES: Array<{ value: MaintenanceScope; title: string; subtitle: string }> = [
@@ -31,6 +29,9 @@ const normalize = (value: string) =>
  * REG-773 — «Metti in manutenzione» (titolare). Form sheet di conferma:
  * ambito + nome dell'autoscuola scritto, perché il titolare non può annullare
  * (lo sblocco lo fa solo il backoffice). Vedi docs/features/maintenance-mode.md.
+ * v2 (12/12/2026): titolo a sinistra e avvertenza in grigio, le due scelte
+ * col cerchio di Airbnb, il campo di conferma v2; il bottone rosso bordato
+ * (azione che non si annulla, §2.6) compare solo col nome scritto giusto.
  */
 export default function MaintenanceSheet() {
   const router = useRouter();
@@ -66,64 +67,69 @@ export default function MaintenanceSheet() {
 
   return (
     <FormSheet
-      title="Metti in manutenzione"
-      subtitle={
-        <Text style={s.lead}>
-          L&apos;account si blocca subito. Nessun dato viene cancellato, ma{' '}
-          <Text style={s.strong}>non potrai riattivarlo tu</Text>: lo sblocco lo fa solo Reglo.
-        </Text>
-      }
       busy={saving}
       dirty={dirty}
       testID="maintenance-sheet"
       cta={
-        <ClayButton
-          title="Metti in manutenzione"
-          onPress={handleConfirm}
-          disabled={!confirmed}
-          loading={saving}
-          testID="maintenance-confirm"
-        />
+        confirmed || saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Metti in manutenzione" variant="danger" onPress={handleConfirm} busy={saving} testID="maintenance-confirm" />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <View style={s.body}>
-        <View>
-          <Text style={s.section}>chi blocchi</Text>
-          <ClayList>
-            {SCOPES.map((option) => (
-              <SettingCheckRow
-                key={option.value}
-                title={option.title}
-                subtitle={option.subtitle}
-                checked={scope === option.value}
-                onPress={() => setScope(option.value)}
-                testID={`maintenance-scope-${option.value}`}
-              />
-            ))}
-          </ClayList>
-        </View>
-        <ClayField
-          label={`Per confermare scrivi ${companyName}`}
-          placeholder={companyName}
-          value={typed}
-          onChangeText={(text) => {
-            setTyped(text);
-            setError(null);
-          }}
-          autoCapitalize="words"
-          autoCorrect={false}
-          testID="maintenance-confirm-name"
-        />
-        {error ? <Text style={s.error}>{error}</Text> : null}
-      </View>
+      <Text style={s.title} accessibilityRole="header">Metti in manutenzione</Text>
+      <Text style={s.lead}>
+        L&apos;account si blocca subito. Nessun dato viene cancellato, ma{' '}
+        <Text style={s.strong}>non potrai riattivarlo tu</Text>: lo sblocco lo fa solo Reglo.
+      </Text>
+      <Text style={s.section}>Chi blocchi</Text>
+      {SCOPES.map((option) => {
+        const on = scope === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => setScope(option.value)}
+            style={({ pressed }) => [s.row, pressed && s.pressed]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            testID={`maintenance-scope-${option.value}`}
+          >
+            <View style={s.texts}>
+              <Text style={s.label}>{option.title}</Text>
+              <Text style={s.desc}>{option.subtitle}</Text>
+            </View>
+            <Radio on={on} />
+          </Pressable>
+        );
+      })}
+      <Text style={s.section}>Conferma</Text>
+      <TextField
+        label={`Scrivi «${companyName}»`}
+        value={typed}
+        onChangeText={(text) => {
+          setTyped(text);
+          setError(null);
+        }}
+        autoCapitalize="words"
+        autoCorrect={false}
+        error={!!error}
+        testID="maintenance-confirm-name"
+      />
+      {error ? <Text style={s.error}>{error}</Text> : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  body: { gap: 22 },
-  lead: { fontSize: 15, lineHeight: 22, fontWeight: '500', color: CLAY.ink3 },
-  strong: { fontWeight: '600', color: CLAY.ink },
-  section: { fontSize: 17, fontWeight: '600', color: CLAY.ink, marginBottom: 8, marginLeft: 4 },
-  error: { fontSize: 14, color: CLAY_DANGER, paddingHorizontal: 4 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(8), lineHeight: 24 },
+  strong: { ...V2_TYPE.callout, fontFamily: V2_TYPE.rowTitle.fontFamily, color: V2.ink },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(4) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
+  pressed: { opacity: 0.55 },
+  texts: { flex: 1, minWidth: 0 },
+  label: { ...V2_TYPE.rowTitle },
+  desc: { ...V2_TYPE.rowDetail, marginTop: 4 },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(8) },
 });

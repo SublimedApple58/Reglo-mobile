@@ -1,11 +1,11 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayIconButton, ClayList, ClayListRow } from '../../../src/components/clay';
+import { Button, FormSheet, IconButton, Radio } from '../../../src/components/v2';
 import { hoursPeriodStore } from '../../../src/stores/hoursPeriodStore';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m0: number, d: number) => `${y}-${pad(m0 + 1)}-${pad(d)}`;
@@ -35,9 +35,11 @@ function computePresets() {
 }
 
 /**
- * Periodo delle «Ore di guida» — REG-639 clay: il form sheet unico. I periodi
- * pronti sono righe con la spunta, poi il mese (frecce clay) con gli estremi
- * in nero; il riepilogo è il sottotitolo, «Applica» la CTA in fondo.
+ * Periodo delle «Ore di guida» — v2 (12/12/2026): titolo a sinistra e il
+ * periodo scelto in grigio sotto; i periodi pronti col cerchio di scelta; il
+ * mese come il calendario di Airbnb (estremi = cerchio nero pieno, i giorni in
+ * mezzo su una banda grigia tenue, niente ombre). «Applica» compare quando il
+ * periodo è diverso da quello di partenza.
  */
 export default function HoursPeriodScreen() {
   const router = useRouter();
@@ -102,6 +104,7 @@ export default function HoursPeriodScreen() {
   const canGoNext = nextMonthFirstISO <= todayISO;
 
   const canApply = !!start;
+  const changed = start !== data.from || (end ?? start) !== data.to;
   const handleApply = () => {
     if (!start) return;
     const a = start;
@@ -124,33 +127,43 @@ export default function HoursPeriodScreen() {
 
   return (
     <FormSheet
-      title="Periodo"
-      subtitle={summary}
       testID="hours-period-sheet"
-      cta={<ClayButton title="Applica" onPress={handleApply} disabled={!canApply} testID="hours-period-apply" />}
+      cta={
+        changed && canApply ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Applica" onPress={handleApply} testID="hours-period-apply" />
+          </Animated.View>
+        ) : undefined
+      }
     >
-      {/* Periodi pronti: scelta singola = righe con la spunta. */}
-      <ClayList>
+      <Text style={s.title} accessibilityRole="header">Periodo</Text>
+      <Text style={s.lead}>{summary}</Text>
+      {/* Periodi pronti: scelta singola = righe col cerchio di Airbnb. */}
+      <View style={s.list}>
         {presetOptions.map((opt) => (
-          <ClayListRow
+          <Pressable
             key={opt.key}
-            title={opt.label}
-            chevron={false}
-            trailing={activePreset === opt.key ? <Ionicons name="checkmark" size={20} color={CLAY.ink} /> : undefined}
             onPress={() => applyPreset(opt.p)}
+            style={({ pressed }) => [s.row, pressed && s.pressed]}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: activePreset === opt.key }}
             testID={`hours-period-${opt.key}`}
-          />
+          >
+            <Text style={s.rowLabel}>{opt.label}</Text>
+            <Radio on={activePreset === opt.key} />
+          </Pressable>
         ))}
-      </ClayList>
+      </View>
 
       {/* Calendario: estremi = cerchio nero clay, i giorni in mezzo su una banda tenue. */}
       <View style={s.calHeader}>
-        <ClayIconButton icon="back" onPress={() => goMonth(-1)} accessibilityLabel="Mese precedente" />
+        <IconButton icon="chevron-back" size="sm" onPress={() => goMonth(-1)} label="Mese precedente" />
         <Text style={s.calMonth}>{MONTHS[viewMonth]} {viewYear}</Text>
-        <ClayIconButton
-          icon={<Ionicons name="chevron-forward" size={20} color={CLAY.ink} />}
+        <IconButton
+          icon="chevron-forward"
+          size="sm"
           onPress={() => { if (canGoNext) goMonth(1); }}
-          accessibilityLabel="Mese successivo"
+          label="Mese successivo"
           style={!canGoNext && s.arrowOff}
         />
       </View>
@@ -192,24 +205,30 @@ export default function HoursPeriodScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  list: { marginTop: ab(16) },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: ab(56) },
+  pressed: { opacity: 0.55 },
+  rowLabel: { ...V2_TYPE.body },
 
-  calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, marginBottom: 14 },
-  arrowOff: { opacity: 0.35 },
-  calMonth: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(24), marginBottom: ab(12) },
+  arrowOff: { opacity: 0.3 },
+  calMonth: { ...V2_TYPE.subhead },
 
   weekRow: { flexDirection: 'row', marginBottom: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: CLAY.ink3 },
+  weekday: { flex: 1, textAlign: 'center', ...V2_TYPE.footnote, fontSize: 12, color: V2.ink2 },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
-  // Banda del periodo: velo d'inchiostro tenue (non un fondo grigio di superficie).
-  band: { position: 'absolute', top: 3, height: 38, backgroundColor: 'rgba(17,17,17,0.06)' },
+  cell: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
+  // Banda del periodo come Airbnb: grigio tenue piatto.
+  band: { position: 'absolute', top: 3, height: 40, backgroundColor: '#F7F7F7' },
   bandFull: { left: 0, right: 0 },
   bandLeft: { left: 0, right: '50%' },
   bandRight: { left: '50%', right: 0 },
-  day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  dayEdge: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  dayText: { fontSize: 15, fontWeight: '400', color: CLAY.ink },
-  dayTextEdge: { color: '#FFFFFF', fontWeight: '600' },
+  day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dayEdge: { backgroundColor: V2.ink },
+  dayText: { ...V2_TYPE.meta, color: V2.ink, fontFamily: V2_FONT.semibold },
+  dayTextEdge: { color: '#FFFFFF' },
   dayTextDisabled: { color: '#D4D4D4' },
 });

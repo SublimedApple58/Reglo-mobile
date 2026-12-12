@@ -1,22 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Image, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SkeletonBlock } from '../components/Skeleton';
-import {
-  ClayEmpty,
-  ClayHeroNumber,
-  ClayList,
-  ClayListRow,
-  ClaySection,
-  ClayStat,
-  ClaySurface,
-  Icon3D,
-} from '../components/clay';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { CLAY } from '../theme/clay';
+import { Bone, ListRow, ListSection, PushPage, SkeletonPulse, StatBox } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { hoursPeriodStore } from '../stores/hoursPeriodStore';
@@ -89,7 +77,7 @@ function BucketColumn({
 }: { bucket: InstructorHoursBucket; maxMinutes: number; isToday: boolean; showValue: boolean }) {
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.value = withTiming(maxMinutes > 0 ? bucket.totalMinutes / maxMinutes : 0, { duration: 550 });
+    progress.value = withTiming(maxMinutes > 0 ? bucket.totalMinutes / maxMinutes : 0, { duration: 300, reduceMotion: ReduceMotion.Never });
   }, [bucket.totalMinutes, maxMinutes, progress]);
   const barStyle = useAnimatedStyle(() => ({ height: progress.value * COLUMN_HEIGHT }));
 
@@ -116,15 +104,15 @@ function BucketColumn({
 }
 
 /**
- * «Ore di guida» — REG-639 clay: testata grande con l'indietro clay, il
- * periodo come riga di lista, il totale come numero protagonista (con il
- * trofeo, unica icona di morale della schermata), due tessere numero e il
- * grafico su una superficie clay. Barre nere = in orario, grigie = fuori
- * orario (detto nella nota sotto, niente pallini colorati).
+ * «Ore di guida» — v2 (12/12/2026), pagina spinta (`PushPage`): titolo a
+ * sinistra; il periodo come riga di dettaglio (apre il foglio del periodo);
+ * il totale grande come il voto del Pagellino (numero 56/600, riga grigia
+ * sotto), i due numeri nel riquadro grigio a colonne (`StatBox`), il grafico
+ * piatto senza card. Barre nere = in orario, grigie = fuori orario (detto
+ * nella nota sotto, niente pallini colorati).
  */
 export const InstructorHoursScreen = () => {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [period, setPeriod] = useState(() => currentWeek());
 
   const { data, isLoading, isError, refetch, isRefetching } = useInstructorHours(period.from, period.to);
@@ -178,113 +166,94 @@ export const InstructorHoursScreen = () => {
     : '';
 
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-      <ClayLargeTitleScroll
-        title="Ore di guida" subtitle="Il tempo che hai passato al volante" onBack={() => router.back()}
-        contentContainerStyle={s.scroll}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={CLAY.ink3} />}
-      >
+    <PushPage
+      title="Ore di guida"
+      testID="instructor-hours"
+      scrollProps={{ refreshControl: <RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={V2.ink3} /> }}
+    >
+      <ListSection flush first detail style={s.period}>
+        <ListRow label="Periodo" subtitle={periodLabel} chevron onPress={openPicker} testID="hours-period-row" />
+      </ListSection>
 
-        <ClayList style={s.period}>
-          <ClayListRow
-            title="Periodo"
-            trailing={<Text style={s.periodValue} numberOfLines={1}>{periodLabel}</Text>}
-            onPress={openPicker}
-            testID="hours-period-row"
-          />
-        </ClayList>
-
-        {isLoading ? (
-          <View style={s.skel}>
-            <SkeletonBlock height={46} width="45%" radius={10} />
-            <SkeletonBlock height={14} width="35%" radius={6} style={{ marginTop: 12 }} />
-            <SkeletonBlock height={150} radius={22} style={{ marginTop: 28 }} />
+      {isLoading ? (
+        <SkeletonPulse style={s.skel}>
+          <Bone w="45%" h={ab(56)} r={10} />
+          <Bone w="60%" h={14} style={{ marginTop: 12 }} />
+          <Bone w="100%" h={ab(92)} r={ab(18)} style={{ marginTop: ab(24) }} />
+          <Bone w="100%" h={COLUMN_HEIGHT} r={12} style={{ marginTop: ab(32) }} />
+        </SkeletonPulse>
+      ) : isError ? (
+        <Text style={s.lead}>Ore non caricate. Trascina verso il basso per riprovare.</Text>
+      ) : !data || data.total.totalMinutes === 0 ? (
+        // Stato vuoto a tutta pagina (§3.4): icona 3D grande, titolo, una riga.
+        <View style={s.empty}>
+          <Image source={VITA_ART.orologio} style={s.emptyArt} resizeMode="contain" />
+          <Text style={s.emptyTitle}>Nessuna guida nel periodo</Text>
+          <Text style={s.emptyText}>Le ore di guida compaiono qui dopo le lezioni completate.</Text>
+        </View>
+      ) : (
+        <>
+          <View style={s.hero}>
+            <Text style={s.big}>
+              {heroParts(data.total.totalMinutes).value}
+              <Text style={s.bigUnit}>{` ${heroParts(data.total.totalMinutes).unit}`}</Text>
+            </Text>
+            <Text style={s.caption}>
+              {`${data.total.appointmentCount} ${data.total.appointmentCount === 1 ? 'guida' : 'guide'} · ${periodLabel.toLowerCase()}`}
+            </Text>
+            {compare ? <Text style={s.caption}>{compare}</Text> : null}
+            {data.total.theoryMinutes > 0 ? (
+              <Text style={s.caption}>Lezione teorica · {formatMinutes(data.total.theoryMinutes)}</Text>
+            ) : null}
           </View>
-        ) : isError ? (
-          <ClayEmpty title="Errore nel caricamento" text="Trascina verso il basso per riprovare." />
-        ) : !data || data.total.totalMinutes === 0 ? (
-          <ClayEmpty
-            icon={VITA_ART.orologio}
-            title="Nessuna guida nel periodo"
-            text="Le ore di guida compariranno qui dopo le lezioni completate."
+
+          <StatBox
+            style={s.stats}
+            items={[
+              { value: formatMinutes(Math.max(data.total.totalMinutes - data.total.outsideWorkingHoursMinutes, 0)), label: 'Nei tuoi orari' },
+              { value: formatMinutes(data.total.outsideWorkingHoursMinutes), label: 'Fuori orario' },
+            ]}
           />
-        ) : (
-          <>
-            {/* REG-639 «vita»: il numero che conta in una card, con l'orologio 3D. */}
-            <ClaySurface radius={26} style={s.heroCard}>
-              <View style={s.heroMain}>
-                <ClayHeroNumber
-                  {...heroParts(data.total.totalMinutes)}
-                  caption={`${data.total.appointmentCount} ${data.total.appointmentCount === 1 ? 'guida' : 'guide'} · ${periodLabel.toLowerCase()}`}
-                />
-                {compare ? <Text style={s.compare}>{compare}</Text> : null}
-                {data.total.theoryMinutes > 0 ? (
-                  <Text style={s.theory}>Lezione teorica · {formatMinutes(data.total.theoryMinutes)}</Text>
-                ) : null}
-              </View>
-              <Icon3D source={VITA_ART.orologio} size={72} />
-            </ClaySurface>
 
-            <View style={s.stats}>
-              <ClayStat
-                value={formatMinutes(Math.max(data.total.totalMinutes - data.total.outsideWorkingHoursMinutes, 0))}
-                label="nei tuoi orari"
-              />
-              <ClayStat value={formatMinutes(data.total.outsideWorkingHoursMinutes)} label="fuori orario" />
-            </View>
-
-            <ClaySection
-              title={data.granularity === 'day' ? 'Dettaglio giornaliero' : 'Dettaglio settimanale'}
-              footnote={chartNote || undefined}
-            >
-              <ClaySurface style={s.chartCard}>
-                <View style={s.chartRow}>
-                  {data.buckets.map((b) => {
-                    const isToday = data.granularity === 'day'
-                      ? b.startDate === todayISO
-                      : b.startDate === currentWeekMonday;
-                    return (
-                      <BucketColumn key={b.key} bucket={b} maxMinutes={maxBucketMinutes} isToday={isToday} showValue={showBarValues} />
-                    );
-                  })}
-                </View>
-              </ClaySurface>
-            </ClaySection>
-          </>
-        )}
-      </ClayLargeTitleScroll>
-    </View>
+          <Text style={s.section}>{data.granularity === 'day' ? 'Giorno per giorno' : 'Settimana per settimana'}</Text>
+          <View style={s.chartRow}>
+            {data.buckets.map((b) => {
+              const isToday = data.granularity === 'day' ? b.startDate === todayISO : b.startDate === currentWeekMonday;
+              return <BucketColumn key={b.key} bucket={b} maxMinutes={maxBucketMinutes} isToday={isToday} showValue={showBarValues} />;
+            })}
+          </View>
+          {chartNote ? <Text style={s.foot}>{chartNote}</Text> : null}
+        </>
+      )}
+    </PushPage>
   );
 };
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 140 },
-
-  period: { marginTop: 20 },
-  periodValue: { fontSize: 15.5, color: CLAY.ink3, maxWidth: 200 },
-
-  skel: { marginTop: 28 },
-
-  heroCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, paddingVertical: 18, paddingHorizontal: 20 },
-  heroMain: { flex: 1, minWidth: 0 },
-  compare: { fontSize: 14, color: CLAY.ink2, marginTop: 6 },
-  theory: { fontSize: 14.5, color: CLAY.ink3, marginTop: 4 },
-
-  stats: { flexDirection: 'row', gap: 12, marginTop: 12 },
-
-  chartCard: { paddingHorizontal: 14, paddingTop: 16, paddingBottom: 14 },
-  chartRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 5, height: COLUMN_HEIGHT + 36 },
+  period: { marginTop: ab(16) },
+  skel: { marginTop: ab(24) },
+  lead: { ...V2_TYPE.callout, marginTop: ab(24) },
+  empty: { alignItems: 'center', paddingTop: ab(48) },
+  emptyArt: { width: 132, height: 132 },
+  emptyTitle: { ...V2_TYPE.headline, marginTop: ab(16), textAlign: 'center' },
+  emptyText: { ...V2_TYPE.callout, marginTop: ab(6), textAlign: 'center' },
+  // Il totale come il voto del Pagellino: numero grande 56/600, righe grigie sotto.
+  hero: { marginTop: ab(24) },
+  big: { fontFamily: V2_FONT.semibold, fontSize: ab(56), lineHeight: ab(64), letterSpacing: -1.5, color: V2.ink },
+  bigUnit: { fontFamily: V2_FONT.semibold, fontSize: ab(24), letterSpacing: -0.5, color: V2.ink },
+  caption: { ...V2_TYPE.callout, marginTop: ab(4) },
+  stats: { marginTop: ab(24) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(16) },
+  chartRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 5, height: COLUMN_HEIGHT + 40 },
   column: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   colTrack: { width: '100%', height: COLUMN_HEIGHT, justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: '58%', borderTopLeftRadius: 4, borderTopRightRadius: 4, minHeight: 4, overflow: 'hidden', flexDirection: 'column' },
-  barInside: { width: '100%', backgroundColor: CLAY.ink },
+  barInside: { width: '100%', backgroundColor: V2.ink },
   barOutside: { width: '100%', backgroundColor: '#CECECE' },
-  colEmpty: { width: '58%', height: 4, borderRadius: 2, backgroundColor: 'rgba(17,17,17,0.08)' },
-  colValueSlot: { height: 14 },
-  colValue: { fontSize: 10, fontWeight: '600', color: CLAY.ink3, fontVariant: ['tabular-nums'] },
-  colLabel: { fontSize: 11, fontWeight: '500', color: CLAY.ink4 },
-  colLabelToday: { color: CLAY.ink, fontWeight: '600' },
+  colEmpty: { width: '58%', height: 4, borderRadius: 2, backgroundColor: V2.fill },
+  colValueSlot: { height: 16 },
+  colValue: { ...V2_TYPE.footnote, fontSize: 11, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  colLabel: { ...V2_TYPE.footnote, fontSize: 12, lineHeight: 16, color: V2.ink3 },
+  colLabelToday: { color: V2.ink, fontFamily: V2_FONT.semibold },
+  foot: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

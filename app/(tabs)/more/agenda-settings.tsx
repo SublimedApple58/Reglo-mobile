@@ -1,10 +1,10 @@
-import React, { useSyncExternalStore } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySegmented } from '../../../src/components/clay';
+import { Button, FormSheet, Segmented } from '../../../src/components/v2';
 import { instructorSettingsStore } from '../../../src/stores/instructorSettingsStore';
-import { CLAY } from '../../../src/theme/clay';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 
 const weekPresets = [2, 4, 6, 8, 12] as const;
 const reminderOptions = [120, 60, 30, 20, 15] as const;
@@ -21,13 +21,16 @@ const withCurrent = (presets: readonly number[], current: string) => {
 };
 
 /**
- * Agenda (titolare) — REG-639 clay: il form sheet unico. Settimane
- * prenotabili e promemoria come segmentati clay (al posto dei chip), «Salva»
- * è la CTA in fondo.
+ * Agenda (titolare) — v2 (12/12/2026): titolo a sinistra, tre scelte col
+ * selettore v2 sotto il loro titolo di sezione, «Salva» alla prima modifica.
  */
 export default function AgendaSettingsScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(instructorSettingsStore.subscribe, instructorSettingsStore.get);
+  // I valori di quando si è aperto il foglio: «Salva» compare solo se cambiano.
+  const [start] = useState(() =>
+    data ? [data.availabilityWeeks, data.studentReminderMinutes, data.instructorReminderMinutes].join('|') : '',
+  );
   if (!data) return <View style={s.empty} />;
 
   const {
@@ -36,23 +39,28 @@ export default function AgendaSettingsScreen() {
     instructorReminderMinutes, setInstructorReminderMinutes,
     savingSettings, onSaveOwnerSettings,
   } = data;
+  const changed = [availabilityWeeks, studentReminderMinutes, instructorReminderMinutes].join('|') !== start;
 
   return (
     <FormSheet
-      title="Agenda"
-      subtitle="Finestra di prenotazione e promemoria."
       testID="agenda-settings-sheet"
+      dirty={changed && !savingSettings}
       cta={
-        <ClayButton
-          title="Salva"
-          onPress={() => { onSaveOwnerSettings(); router.back(); }}
-          loading={savingSettings}
-          testID="agenda-settings-save"
-        />
+        changed || savingSettings ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button
+              label="Salva"
+              onPress={() => { onSaveOwnerSettings(); router.back(); }}
+              busy={savingSettings}
+              testID="agenda-settings-save"
+            />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <Text style={s.label}>Settimane prenotabili</Text>
-      <ClaySegmented
+      <Text style={s.title} accessibilityRole="header">Agenda</Text>
+      <Text style={[s.label, s.first]}>Settimane prenotabili</Text>
+      <Segmented
         options={withCurrent(weekPresets, availabilityWeeks).map((w) => ({ value: String(w), label: String(w) }))}
         value={availabilityWeeks}
         onChange={setAvailabilityWeeks}
@@ -60,7 +68,7 @@ export default function AgendaSettingsScreen() {
       />
 
       <Text style={[s.label, s.gap]}>Promemoria allievo</Text>
-      <ClaySegmented
+      <Segmented
         options={withCurrent(reminderOptions, studentReminderMinutes)
           .sort((a, b) => b - a)
           .map((m) => ({ value: String(m), label: toReminderLabel(m) }))}
@@ -70,7 +78,7 @@ export default function AgendaSettingsScreen() {
       />
 
       <Text style={[s.label, s.gap]}>Promemoria istruttore</Text>
-      <ClaySegmented
+      <Segmented
         options={withCurrent(reminderOptions, instructorReminderMinutes)
           .sort((a, b) => b - a)
           .map((m) => ({ value: String(m), label: toReminderLabel(m) }))}
@@ -84,6 +92,8 @@ export default function AgendaSettingsScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginBottom: 8, paddingHorizontal: 2 },
-  gap: { marginTop: 22 },
+  title: { ...V2_TYPE.title },
+  label: { ...V2_TYPE.sectionTitle, marginBottom: ab(12) },
+  first: { marginTop: ab(24) },
+  gap: { marginTop: ab(28) },
 });

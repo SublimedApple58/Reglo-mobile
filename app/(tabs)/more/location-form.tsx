@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayField, ClayList, ClayListRow, ClayToggle } from '../../../src/components/clay';
-import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
+import { Button, FormSheet, ListRow, ListSection, TextField, Toggle } from '../../../src/components/v2';
 import { locationFormStore } from '../../../src/stores/locationFormStore';
-import { CLAY } from '../../../src/theme/clay';
+import { locationHasMaps, openLocationInMaps } from '../../../src/screens/LocationsScreen';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 const PLACES_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
@@ -18,9 +18,11 @@ type Suggestion = {
 const uuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
- * Aggiungi / modifica luogo (tab «Tu» → Luoghi guida) — REG-639 clay: il form
- * sheet unico (FORM_SHEET + FormSheet). Campi clay, interruttore clay, i
- * suggerimenti di Places come lista clay; «Salva luogo» è la CTA in fondo.
+ * Aggiungi / modifica luogo (tab «Tu» → Luoghi guida) — v2 (12/12/2026):
+ * titolo a sinistra (il nome del luogo in modifica), campi v2, interruttore v2,
+ * i suggerimenti di Places come righe semplici; in modifica «Apri in Maps» ed
+ * «Elimina luogo» come righe in fondo (prima nel «⋯» della lista). «Salva»
+ * compare alla prima modifica valida.
  */
 export default function LocationFormScreen() {
   const router = useRouter();
@@ -42,7 +44,7 @@ export default function LocationFormScreen() {
   );
   const [placeId, setPlaceId] = useState<string | null>(initialValue?.placeId ?? null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sessionTokenRef = useRef<string>(uuid());
@@ -125,6 +127,35 @@ export default function LocationFormScreen() {
     return true;
   }, [name, isPrecise, address, latitude, longitude]);
 
+  const changed = !initialValue
+    ? name.trim().length > 0
+    : name !== initialValue.name ||
+      isPrecise !== (initialValue.isPrecise ?? false) ||
+      (address ?? '') !== (initialValue.address ?? '') ||
+      placeId !== (initialValue.placeId ?? null);
+
+  const handleDelete = () => {
+    if (!data?.onDelete || !initialValue) return;
+    const onDelete = data.onDelete;
+    Alert.alert(`Eliminare «${initialValue.name}»?`, 'Sparisce dalla lista dei luoghi.', [
+      { text: 'Annulla', style: 'cancel' },
+      {
+        text: 'Elimina',
+        style: 'destructive',
+        onPress: async () => {
+          setSaving(true);
+          try {
+            await onDelete();
+            router.back();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Eliminazione non riuscita.');
+            setSaving(false);
+          }
+        },
+      },
+    ]);
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit || !data) return;
     setSaving(true);
@@ -149,20 +180,23 @@ export default function LocationFormScreen() {
 
   return (
     <FormSheet
-      title={initialValue ? 'Modifica luogo' : 'Aggiungi luogo'}
-      subtitle={initialValue ? initialValue.name : 'Un punto di ritrovo per le guide.'}
       testID="location-form-sheet"
+      busy={saving}
+      dirty={changed && !saving}
       cta={
-        <ClayButton
-          title="Salva luogo"
-          onPress={handleSubmit}
-          disabled={!canSubmit}
-          loading={saving}
-          testID="location-form-save"
-        />
+        (changed && canSubmit) || saving ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label={initialValue ? 'Salva' : 'Aggiungi luogo'} onPress={handleSubmit} busy={saving} testID="location-form-save" />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <ClayField
+      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
+        {initialValue ? initialValue.name : 'Nuovo luogo'}
+      </Text>
+
+      <View style={s.first}>
+      <TextField
         label="Nome del luogo"
         value={name}
         onChangeText={setName}
@@ -171,58 +205,56 @@ export default function LocationFormScreen() {
         returnKeyType="done"
         testID="location-form-name"
       />
+      </View>
 
       <View style={s.toggleRow}>
         <View style={s.toggleText}>
           <Text style={s.toggleTitle}>Posizione precisa</Text>
-          <Text style={s.toggleSub}>Permette agli allievi di aprire Google Maps direttamente.</Text>
+          <Text style={s.toggleSub}>Gli allievi aprono il luogo in Google Maps.</Text>
         </View>
-        <ClayToggle
-          value={isPrecise}
-          onValueChange={setIsPrecise}
-          accessibilityLabel="Posizione precisa"
-          testID="location-form-precise"
-        />
+        <Toggle value={isPrecise} onChange={setIsPrecise} label="Posizione precisa" testID="location-form-precise" />
       </View>
 
       {isPrecise ? (
         <>
-          <View>
-            <ClayField
-              label="Indirizzo"
-              hint={
-                PLACES_API_KEY
-                  ? undefined
-                  : 'Autocomplete non configurato (manca EXPO_PUBLIC_GOOGLE_MAPS_API_KEY).'
-              }
-              value={address}
-              onChangeText={(t) => { setAddress(t); setPlaceId(null); setLatitude(null); setLongitude(null); }}
-              placeholder="Es. Via Roma 14, Milano"
-              editable={Boolean(PLACES_API_KEY)}
-              returnKeyType="search"
-              testID="location-form-address"
-            />
-            {searching ? <ActivityIndicator style={s.spinner} color={CLAY.ink3} size="small" /> : null}
-          </View>
+          <TextField
+            label="Indirizzo"
+            value={address}
+            onChangeText={(t) => { setAddress(t); setPlaceId(null); setLatitude(null); setLongitude(null); }}
+            placeholder="Es. Via Roma 14, Milano"
+            editable={Boolean(PLACES_API_KEY)}
+            returnKeyType="search"
+            testID="location-form-address"
+          />
+          {!PLACES_API_KEY ? <Text style={s.coords}>Ricerca indirizzi non configurata.</Text> : null}
 
-          {suggestions.length > 0 ? (
-            <ClayList style={s.suggestions}>
-              {suggestions.map((sug) => (
-                <ClayListRow
-                  key={sug.placeId}
-                  title={sug.primaryText}
-                  subtitle={sug.secondaryText || undefined}
-                  chevron={false}
-                  onPress={() => selectSuggestion(sug)}
-                />
-              ))}
-            </ClayList>
-          ) : null}
+          {suggestions.map((sug) => (
+            <Pressable
+              key={sug.placeId}
+              onPress={() => selectSuggestion(sug)}
+              style={({ pressed }) => [s.sug, pressed && s.pressed]}
+              accessibilityRole="button"
+            >
+              <Text style={s.sugTitle} numberOfLines={1}>{sug.primaryText}</Text>
+              {sug.secondaryText ? <Text style={s.sugSub} numberOfLines={1}>{sug.secondaryText}</Text> : null}
+            </Pressable>
+          ))}
 
           {latitude != null && longitude != null ? (
-            <Text style={s.coords}>Coordinate agganciate · {latitude.toFixed(5)}, {longitude.toFixed(5)}</Text>
+            <Text style={s.coords}>Posizione agganciata sulla mappa</Text>
           ) : null}
         </>
+      ) : null}
+
+      {initialValue ? (
+        <ListSection flush first style={s.actions}>
+          {locationHasMaps(initialValue) ? (
+            <ListRow icon="pin" label="Apri in Maps" onPress={() => openLocationInMaps(initialValue)} testID="location-form-maps" />
+          ) : null}
+          {data.onDelete ? (
+            <ListRow icon="trash" label="Elimina luogo" danger noChevron onPress={handleDelete} testID="location-form-delete" />
+          ) : null}
+        </ListSection>
       ) : null}
 
       {error ? <Text style={s.error}>{error}</Text> : null}
@@ -232,13 +264,17 @@ export default function LocationFormScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18 },
+  title: { ...V2_TYPE.title },
+  first: { marginTop: ab(24) },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(20) },
   toggleText: { flex: 1, minWidth: 0 },
-  toggleTitle: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
-  toggleSub: { fontSize: 13.5, lineHeight: 18, color: CLAY.ink3, marginTop: 2 },
-  // Allineato al campo (etichetta 15 + gap 8 + metà campo 50).
-  spinner: { position: 'absolute', right: 16, top: 41 },
-  suggestions: { marginTop: 12 },
-  coords: { fontSize: 13, color: CLAY.ink3, marginTop: 10, paddingHorizontal: 4 },
-  error: { fontSize: 14, color: CLAY_DANGER, marginTop: 14, paddingHorizontal: 4 },
+  toggleTitle: { ...V2_TYPE.rowTitle },
+  toggleSub: { ...V2_TYPE.rowDetail, marginTop: 4 },
+  sug: { paddingVertical: ab(12) },
+  pressed: { opacity: 0.55 },
+  sugTitle: { ...V2_TYPE.body },
+  sugSub: { ...V2_TYPE.meta, marginTop: 2 },
+  coords: { ...V2_TYPE.meta, marginTop: ab(10) },
+  actions: { marginTop: ab(24) },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(14) },
 });
