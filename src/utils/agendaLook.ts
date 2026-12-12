@@ -1,53 +1,56 @@
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import {
-  AGENDA_BLOCK_BAR,
+  agendaBlockLook,
   automaticMarkerColorFor,
-  mixWithWhite,
   resolveGuideBlockStyle,
   type AgendaColorConfig,
 } from './agendaColors';
 
 /**
- * Aspetto di un evento nella griglia settimanale dell'agenda (REG-639) — UN
- * solo punto per i colori dei blocchi.
+ * Aspetto di un evento dell'agenda (settimana, giorno, giorno della scuola):
+ * UN solo punto per i colori dei blocchi. Dal 13/12/2026 (tavola 34) la resa è
+ * quella «brillante» del blocco esame della web app, calcolata da
+ * `agendaBlockLook` in `agendaColors`: fondo chiarissimo nella tinta, niente
+ * bordo, alone morbido nella tinta, nome nella tinta piena, orario nella tinta
+ * media. Doc: `docs/features/agenda-block-colors.md`.
  *
- * - `wash`: fondo pieno in tinta pastello (con `AGENDA_BLOCK_BAR` acceso: tinta
- *   leggerissima + `bar`, barretta piena a sinistra — bocciata da Tiziano 29/10).
- * - `glow`: ombra morbida in tinta.
- * - testo sempre nero (`text`), secondario grigio (`sub`).
  * - `ring`: bordo delle guide col cambio automatico (REG-622).
- * - `muted`: annullata → tutto più tenue. L'assente ha un grigio suo, leggibile.
+ * - `muted`: annullata → grigio tenue. L'assente ha un grigio suo, leggibile.
  *
  * Priorità: annullata/assente > esame il giorno dopo (rosso) > criterio
- * colore (durata|patente + eccezioni). Interruttore barretta/fondo pieno:
- * `AGENDA_BLOCK_BAR` in `agendaColors` (oggi spento = fondo pieno pastello).
+ * colore (durata|patente + eccezioni).
  */
 export type AgendaLook = {
+  /** Sempre null dal 13/12 (niente barretta); resta per i chiamanti. */
   bar: string | null;
   wash: string;
   text: string;
   sub: string;
   ring: string | null;
   muted: boolean;
-  /** Ombra morbida IN TINTA del blocco (rgba). */
+  /** Colore dell'alone (rgba). L'ombra completa: `agendaBlockShadow(glow)`. */
   glow: string;
 };
 
-const rgba = (hex: string, a: number) => {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+/** Ombra dei blocchi come `.agenda-card` della web app: alone neutro stretto + alone in tinta. */
+export const agendaBlockShadow = (glow: string) => [
+  { offsetX: 0, offsetY: 0, blurRadius: 3, spreadDistance: 0, color: 'rgba(15,23,42,0.10)' },
+  { offsetX: 0, offsetY: 4, blurRadius: 12, spreadDistance: 0, color: glow },
+];
+
+const fromHex = (hex: string, ring: string | null = null): AgendaLook => {
+  const l = agendaBlockLook(hex);
+  return { bar: null, wash: l.fill, text: l.ink, sub: l.sub, ring, muted: false, glow: l.glow };
 };
 
-const INK = '#111111';
-const SUB = 'rgba(17,17,17,0.58)';
-
-const MUTED_LOOK: AgendaLook = { bar: '#CFCFCF', wash: '#F3F3F3', text: '#8E8E8E', sub: '#A6A6A6', ring: null, muted: true, glow: 'rgba(17,17,17,0.10)' };
-const RED = '#C13515';
+const MUTED_LOOK: AgendaLook = { bar: null, wash: '#F3F3F3', text: '#8E8E8E', sub: '#A6A6A6', ring: null, muted: true, glow: 'rgba(17,17,17,0.08)' };
+/** Rosso dell'esame il giorno dopo. */
+const RED = '#E11D48';
 /**
  * Allievo assente (REG-785): grigio tenue come le annullate ma a piena
  * opacità, così il nome si legge; «Assente» lo scrive il blocco in `absent`.
  */
-const NO_SHOW_LOOK: AgendaLook = { bar: '#D4D4D4', wash: '#F4F4F4', text: '#5E5E5E', sub: '#8A8A8A', ring: null, muted: false, glow: 'rgba(17,17,17,0.08)' };
+const NO_SHOW_LOOK: AgendaLook = { bar: null, wash: '#F4F4F4', text: '#5E5E5E', sub: '#8A8A8A', ring: null, muted: false, glow: 'rgba(17,17,17,0.08)' };
 /** Rosso semantico di «Assente» nel blocco (lo stesso dello storico allievo). */
 export const NO_SHOW_INK = '#B42318';
 
@@ -59,24 +62,18 @@ export function guideLook(appt: AutoscuolaAppointmentWithRelations, config: Agen
     ? (new Date(appt.endsAt).getTime() - new Date(appt.startsAt).getTime()) / 60000
     : 60;
   const ctx = { durationMin, student: appt.student, vehicle: appt.vehicle };
-  if (appt.examNextDay) {
-    return { bar: AGENDA_BLOCK_BAR ? RED : null, wash: mixWithWhite(RED, AGENDA_BLOCK_BAR ? 0.9 : 0.8), text: INK, sub: SUB, ring: automaticMarkerColorFor(ctx, config), muted: false, glow: rgba(RED, 0.3) };
-  }
+  if (appt.examNextDay) return fromHex(RED, automaticMarkerColorFor(ctx, config));
   const style = resolveGuideBlockStyle(ctx, config);
-  const ring = style?.borderColor ?? null;
-  if (!style) return { bar: INK, wash: '#FFFFFF', text: INK, sub: SUB, ring, muted: false, glow: rgba(INK, 0.16) };
-  const vivid = style.barColor ?? INK;
-  // Colore esattamente da «Aspetto agenda» (anche blu/azzurro: Tiziano 29/10).
-  const glow = vivid === INK ? rgba(INK, 0.16) : rgba(vivid, 0.38);
-  if (!AGENDA_BLOCK_BAR) return { bar: null, wash: style.backgroundColor, text: INK, sub: SUB, ring, muted: false, glow };
-  return { bar: vivid, wash: style.washColor ?? '#FFFFFF', text: INK, sub: SUB, ring, muted: false, glow };
+  if (!style) return { ...fromHex('#64748B'), wash: '#FFFFFF' };
+  // Colore esattamente da «Aspetto agenda» (anche blu/azzurro: Tiziano 29/10), resa brillante.
+  return { bar: null, wash: style.fill, text: style.ink, sub: style.sub, ring: style.borderColor ?? null, muted: false, glow: style.glow };
 }
 
-/** Esami: bianco con barretta nera (niente viola). */
-export const EXAM_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? INK : null, wash: '#FFFFFF', text: INK, sub: SUB, ring: null, muted: false, glow: rgba(INK, 0.16) };
+/** Esami: il viola del blocco esame della web app (tavola 34). */
+export const EXAM_LOOK: AgendaLook = fromHex('#8B5CF6');
 /** Guide di gruppo: verde foglia; gruppi moto: ambra (stessi accenti delle icone §0.4). */
-export const GROUP_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? '#2FA36B' : null, wash: mixWithWhite('#2FA36B', AGENDA_BLOCK_BAR ? 0.9 : 0.8), text: INK, sub: SUB, ring: null, muted: false, glow: rgba('#2FA36B', 0.34) };
-export const GROUP_MOTO_LOOK: AgendaLook = { bar: AGENDA_BLOCK_BAR ? '#F5A524' : null, wash: mixWithWhite('#F5A524', AGENDA_BLOCK_BAR ? 0.88 : 0.78), text: INK, sub: SUB, ring: null, muted: false, glow: rgba('#F5A524', 0.38) };
+export const GROUP_LOOK: AgendaLook = fromHex('#2FA36B');
+export const GROUP_MOTO_LOOK: AgendaLook = fromHex('#F5A524');
 
 /** Codici di sistema dei blocchi istruttore: hanno un'etichetta propria. */
 const BLOCK_REASON_CODES = new Set(['sick_leave', 'ferie', 'theory_lesson', 'lesson_buffer']);

@@ -39,10 +39,11 @@ import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { Cascade, CascadeItem, IconButton, RowCard, Segmented } from '../components/v2';
-import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
-import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
-import { VITA_ART, greetingFor } from '../theme/vitaArt';
+import { Cascade, CascadeItem, IconButton, RowCard } from '../components/v2';
+import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
+import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
+import { ScopeCapsules } from '../components/agenda/ScopeCapsules';
+import { VITA_ART } from '../theme/vitaArt';
 import { CLAY, CLAY_CTA } from '../theme/clay';
 import { primaryCtaShadow } from '../components/GradientCTA';
 import { blockKindOf } from '../utils/weeklyAgenda';
@@ -338,7 +339,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // REG-638 «T1 piatta»: Disponibilità e Notifiche non sono più tab per l'istruttore,
   // si aprono da orologio e campanella in testa all'Agenda.
   const headerActions = useInstructorTabs().instructorApp && !ownerMode;
-  const { instructorId, autoscuolaRole, activeCompanyId, user } = useSession();
+  const { instructorId, autoscuolaRole, activeCompanyId } = useSession();
   const { width: screenWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();
   // Owner (titolare puro, senza instructorId) vede la stessa home dell'istruttore
@@ -409,6 +410,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const rangeKeyRef = useRef<string | null>(null);
   const loadRequestRef = useRef(0);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
+  // «Oggi» del menu del titolo: la settimana torna su oggi.
+  const [todayTick, setTodayTick] = useState(0);
   const selectedWeekKey = useMemo(() => {
     const m = new Date(selectedDate);
     const dow = m.getDay();
@@ -2176,8 +2179,19 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
   // Direzione «D · Mix» (REG-639): sopra il titolo il saluto che cambia con
   // l'ora; la data di oggi la dice la card «Oggi» e la griglia.
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
-  const greeting = `${greetingFor(now)}${firstName ? `, ${firstName}` : ''}`;
+  // v2 (tavola 31): il titolo è il mese («dicembre ⌄», come «May ⌄» di Airbnb
+  // Host) e apre il menu delle viste; l'anno solo se non è quello in corso.
+  const titleDate = showSchoolDay ? selectedDate : new Date(mondayOf(selectedDate).getTime() + 2 * 86400000);
+  const monthTitle = titleDate.toLocaleDateString('it-IT', titleDate.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
+  const onToday = showSchoolDay
+    ? selectedDate.toDateString() === now.toDateString()
+    : mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
+  const titleItems = [
+    { key: 'week', label: showSchoolDay ? 'Giorno della scuola' : 'Settimana', checked: true, onPress: () => undefined },
+    ...(!onToday
+      ? [{ key: 'today', label: 'Oggi', separated: true, onPress: () => (showSchoolDay ? selectSchoolDay(new Date()) : setTodayTick((n) => n + 1)) }]
+      : []),
+  ];
   // Settimana di un istruttore scelto (REG-794): volto, nome e quante guide.
   const focusInfo = focusId ? scopeDirectory[focusId] ?? null : null;
   const focusWeekLabel = (() => {
@@ -2204,6 +2218,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         {/* Entrata a cascata v2: card della guida in corso/prossima e avvisi; testata e griglia sono l'impalcatura. */}
         <Cascade fast={appointments.length > 0} pending={initialLoading}>
         <View style={hd.wrap}>
+          {/* «La mia · Tutti»: capsule in cima, centrate (tavola 31). */}
+          {canSwitchScope && !focusInfo ? (
+            <ScopeCapsules
+              options={SCOPE_OPTIONS}
+              value={currentScope.kind === 'personal' ? 'personal' : 'all'}
+              onChange={(v) => applyScope({ kind: v })}
+              testID="agenda-scope"
+            />
+          ) : null}
           {focusInfo && focusId ? (
             <View style={hd.focusBar}>
               <IconButton
@@ -2212,59 +2235,39 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                 label="Torna a tutti gli istruttori"
                 testID="agenda-focus-back"
               />
-              {/* REG-794: l'orologio dell'istruttore apre «Disponibilità di …» (per sé: la propria). */}
-              <AvailabilityButton
-                look="v2"
-                instructor={focusId === instructorId ? undefined : { id: focusId, name: focusInfo.name, phone: focusInfo.phone }}
-              />
+              <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
+              <View style={hd.titles}>
+                <Text style={hd.focusName} numberOfLines={1}>{focusInfo.name}</Text>
+                <Text style={hd.focusSub} numberOfLines={1}>{focusWeekLabel}</Text>
+              </View>
             </View>
           ) : null}
-          <View style={hd.top}>
-            {focusInfo ? <Avatar userId={focusInfo.userId} name={focusInfo.name} size={48} /> : null}
+          <View style={[hd.top, (canSwitchScope || focusInfo) && hd.topAfter]}>
             <View style={hd.titles}>
-              <Text style={[hd.title, focusInfo && hd.titleFocus]} numberOfLines={1} accessibilityRole="header">
-                {focusInfo ? focusInfo.name : 'Agenda'}
-              </Text>
-              {/* v2 (Airbnb): una riga grigia sotto il titolo, mai sopra. */}
-              <Text style={hd.greet} numberOfLines={1}>
-                {focusInfo ? focusWeekLabel : greeting}
-              </Text>
+              <AgendaTitleMenu title={monthTitle} items={titleItems} testID="agenda-title" />
             </View>
-            {headerActions && !focusInfo ? (
+            {focusInfo && focusId ? (
+              <View style={styles.headerActions}>
+                {/* REG-794: l'orologio dell'istruttore apre «Disponibilità di …» (per sé: la propria). */}
+                <AvailabilityButton
+                  look="v2"
+                  instructor={focusId === instructorId ? undefined : { id: focusId, name: focusInfo.name, phone: focusInfo.phone }}
+                />
+              </View>
+            ) : headerActions ? (
               <View style={styles.headerActions}>
                 <AvailabilityButton look="v2" />
                 <InboxBellButton look="v2" />
               </View>
             ) : null}
           </View>
-          {canSwitchScope && !focusInfo ? (
-            <View style={hd.seg}>
-              <Segmented
-                options={SCOPE_OPTIONS}
-                value={currentScope.kind === 'personal' ? 'personal' : 'all'}
-                onChange={(v) => applyScope({ kind: v })}
-                testID="agenda-scope"
-              />
-            </View>
-          ) : null}
           {!initialLoading && error ? <Text style={styles.error}>{error}</Text> : null}
-          {effectiveInstructorId && !initialLoading ? (
-            <CascadeItem index={0}>
-            <AgendaTodayCard
-              appointments={appointments}
-              instructorBlocks={instructorBlocks}
-              instructorId={effectiveInstructorId}
-              now={now}
-              onOpenLesson={openLessonDrawer}
-            />
-            </CascadeItem>
-          ) : null}
           {outOfAvailAppointments.length > 0 && !focusInfo && (
-            <CascadeItem index={1}>
+            <CascadeItem index={0}>
             <RowCard
               icon={VITA_ART.campanella}
               title={`${outOfAvailCount} guid${outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità`}
-              subtitle="Gestisci: spostale o tienile"
+              subtitle="Spostale o tienile"
               style={hd.oob}
               onPress={() => {
                 outOfAvailStore.set({
@@ -2332,6 +2335,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               instructorDirectory={scopeDirectory}
               ghostInstructorName={focusInfo?.name ?? null}
               weekAvailabilityByDate={focusAvailability ?? weekAvailability}
+              todayTick={todayTick}
               onDateChange={(monday) => {
                 // Aggiorna selectedDate solo se cambia settimana (evita loop col sync anchor).
                 setSelectedDate((prev) => {
@@ -2513,11 +2517,13 @@ const FabMenu = ({
       onPress={disabled ? undefined : openMenu}
       onPressIn={() => { fabScale.value = withTiming(0.92, { duration: 90 }); }}
       onPressOut={() => { fabScale.value = withTiming(1, { duration: 120 }); }}
-      style={[styles.fab, { bottom: 24 + barOverlap }, disabled && { opacity: 0.5 }, fabStyle]}
+      style={[styles.fab, { bottom: 16 + barOverlap }, disabled && { opacity: 0.5 }, fabStyle]}
       testID="agenda-fab"
+      accessibilityRole="button"
       accessibilityLabel="Nuovo"
     >
-      <Ionicons name="add" size={26} color={V2.ink} />
+      <Ionicons name="add" size={22} color="#FFFFFF" />
+      <Text style={styles.fabTx}>Nuovo</Text>
     </AnimatedPressable>
   );
 };
@@ -4029,20 +4035,23 @@ const styles = StyleSheet.create({
   },
 
   /* ── FAB ── */
+  // «Nuovo» (tavola 31): capsula nera al centro sopra la tab bar, come il
+  // bottone «Mappa» di Airbnb: alta 48, «+» e parola bianchi 15/600.
   fab: {
     position: 'absolute',
-    bottom: 24,
-    right: 20,
-    width: 48,
+    alignSelf: 'center',
     height: 48,
+    paddingLeft: 16,
+    paddingRight: 20,
     borderRadius: 24,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    // v2 (fase 6): il «+» tondo bianco che galleggia, come in Viaggi di Airbnb.
-    backgroundColor: '#FFFFFF',
-    ...V2_SHADOW.float,
+    gap: 6,
+    backgroundColor: V2.ink,
+    boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, spreadDistance: 0, color: 'rgba(0,0,0,0.2)' }],
     zIndex: 52,
   },
+  fabTx: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: '#FFFFFF' },
 });
 
 
@@ -4050,14 +4059,14 @@ const styles = StyleSheet.create({
  * bold con la riga grigia sotto, tondi grigi da 40 a destra, segmentato v2,
  * avvisi come righe-card di Viaggi. Margine 24 come Airbnb. La griglia resta. */
 const hd = StyleSheet.create({
-  wrap: { paddingHorizontal: V2_GUTTER, paddingTop: 6, paddingBottom: 12 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Tavola 31: capsule in alto, poi «mese ⌄» 26/600 a sinistra e i tondi da 40
+  // a destra; margini 24 (a destra 12, come i cerchi di Airbnb Host).
+  wrap: { paddingLeft: V2_GUTTER, paddingRight: 12, paddingTop: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
+  topAfter: { marginTop: 6 },
   titles: { flex: 1, minWidth: 0 },
-  title: { ...V2_TYPE.largeTitle },
-  titleFocus: { ...V2_TYPE.title },
-  greet: { ...V2_TYPE.callout, marginTop: 2 },
-  focusBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  // «La mia · Tutti» (REG-794): segmentato v2 a tutta larghezza.
-  seg: { marginTop: 16 },
-  oob: { marginTop: 12 },
+  focusBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  focusName: { ...V2_TYPE.rowTitle },
+  focusSub: { ...V2_TYPE.meta, marginTop: 1 },
+  oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },
 });

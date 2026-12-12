@@ -222,64 +222,121 @@ const hexToRgb = (hex: string): [number, number, number] | null => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-const toHex = (r: number, g: number, b: number): string =>
-  '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
 
-/**
- * Resa "Airbnb soft" richiesta dal design mobile: tinte sussurrate, pulite, mai
- * sgargianti. Desatura leggermente verso il grigio di pari luminanza, poi
- * schiarisce verso il bianco. Applicata a TUTTE le voci (default + override del
- * titolare) così la palette resta coerente e ariosa. NB: divergenza voluta
- * dall'intensità del web (che è più satura) — vedi docs/features/agenda-block-colors.md.
+// ─── Resa «brillante» dei blocchi (Tiziano 13/12/2026, tavola 34) ────────────
+/*
+ * Modello: il blocco ESAME dell'agenda web (`AutoscuoleAgendaPage.tsx`: fondo
+ * #F5F0FF, niente bordo, alone viola morbido, titolo violet-700, orario
+ * violet-500). La vivacità sta nel testo nella stessa tinta, il fondo resta
+ * quasi bianco. La stessa ricetta vale per OGNI colore scelto in «Aspetto
+ * agenda» (blu compreso): si tiene la tinta (hue) e si fissano luce e
+ * saturazione in OKLCH, così tutti i colori hanno la stessa luminosità
+ * percepita (niente gialli fluorescenti, niente blu cupi). I grigi scelti
+ * apposta restano grigi. Contrasto: nome ≥ 5,8, orario ≥ 4,4 su tutti i 21
+ * colori del selettore e dei predefiniti.
+ *
+ * È l'UNICO punto da cui escono i colori dei blocchi: guide (criterio ed
+ * eccezioni), esami, gruppi, esame-domani (`utils/agendaLook`).
  */
-const DESAT = 0.18;
-const LIGHTEN = 0.42;
-export function softenTint(hex: string): string {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return hex;
-  let [r, g, b] = rgb;
-  const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-  r += (gray - r) * DESAT; g += (gray - g) * DESAT; b += (gray - b) * DESAT;
-  r += (255 - r) * LIGHTEN; g += (255 - g) * LIGHTEN; b += (255 - b) * LIGHTEN;
-  return toHex(r, g, b);
+export type AgendaBlockLook = {
+  /** Fondo chiarissimo nella tinta. */
+  fill: string;
+  /** Nome / titolo: la tinta piena. */
+  ink: string;
+  /** Orario e righe secondarie: la tinta media. */
+  sub: string;
+  /** Colore dell'alone (rgba, 24%). */
+  glow: string;
+};
+
+const BLOCK_FILL = { l: 0.958, c: 0.036 };
+const BLOCK_INK = { l: 0.47, c: 0.21 };
+const BLOCK_SUB = { l: 0.535, c: 0.19 };
+const BLOCK_GLOW = { l: 0.62, c: 0.18, alpha: 0.24 };
+/** Sotto questo croma il colore è un grigio voluto: la tinta si attenua. */
+const GREY_CHROMA = 0.06;
+
+const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const linearToSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+
+function toOklch(rgb: [number, number, number]): { l: number; c: number; h: number } {
+  const [r, g, b] = rgb.map((v) => srgbToLinear(v / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return { l: L, c: Math.hypot(A, B), h: Math.atan2(B, A) };
 }
 
-/** Stile React Native del blocco: background in tinta soft + ombra in tinta,
- * più il bordo delle guide automatiche quando serve (REG-622). */
-export type AgendaBlockStyle = {
+function oklchToLinear(L: number, C: number, h: number): [number, number, number] {
+  const a = C * Math.cos(h);
+  const b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+/** OKLCH → sRGB, togliendo croma finché il colore sta nello schermo. */
+function oklchToRgb(L: number, C: number, h: number): [number, number, number] {
+  let c = C;
+  let lin = oklchToLinear(L, c, h);
+  while (c > 0 && lin.some((v) => v < -0.0005 || v > 1.0005)) {
+    c = Math.max(0, c - 0.002);
+    lin = oklchToLinear(L, c, h);
+  }
+  return lin.map((v) => Math.round(linearToSrgb(Math.min(1, Math.max(0, v))) * 255)) as [number, number, number];
+}
+
+const toHex = (r: number, g: number, b: number): string =>
+  '#' + [r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+const lookCache = new Map<string, AgendaBlockLook>();
+
+/** Fondo, nome, orario e alone di un blocco per il colore (hex) scelto. */
+export function agendaBlockLook(hex: string): AgendaBlockLook {
+  const key = hex.toUpperCase();
+  const hit = lookCache.get(key);
+  if (hit) return hit;
+  const rgb = hexToRgb(key) ?? [17, 17, 17];
+  const { c, h } = toOklch(rgb);
+  const k = c >= GREY_CHROMA ? 1 : (c / GREY_CHROMA) ** 2;
+  const at = (p: { l: number; c: number }) => toHex(...oklchToRgb(p.l, p.c * k, h));
+  const [gr, gg, gb] = oklchToRgb(BLOCK_GLOW.l, BLOCK_GLOW.c * k, h);
+  const look: AgendaBlockLook = {
+    fill: at(BLOCK_FILL),
+    ink: at(BLOCK_INK),
+    sub: at(BLOCK_SUB),
+    glow: `rgba(${gr},${gg},${gb},${BLOCK_GLOW.alpha})`,
+  };
+  lookCache.set(key, look);
+  return look;
+}
+
+/** Stile del blocco di una voce colore (criterio o eccezione), più il bordo
+ * delle guide automatiche quando serve (REG-622). */
+export type AgendaBlockStyle = AgendaBlockLook & {
+  /** = `fill` (nome storico, usato dall'anteprima del pannello). */
   backgroundColor: string;
-  shadowColor: string;
-  /** Colore pieno della barretta (REG-639). */
-  barColor?: string;
-  /** Tinta leggerissima di fondo (REG-639). */
-  washColor?: string;
   borderWidth?: number;
   borderColor?: string;
 };
 
-/**
- * Colore del blocco per una voce (default o override del titolare), reso in
- * tinta "Airbnb soft" (vedi `softenTint`). L'override (hex saturo dal picker
- * web) viene ammorbidito come i default, così la resa resta pulita e leggibile.
- */
+/** Colore del blocco per una voce (default o override del titolare). */
 export function agendaBlockStyle(
   entry: AgendaColorEntry,
   overrideHex?: string | null,
 ): AgendaBlockStyle {
-  const bg = softenTint(overrideHex || entry.bgHex);
-  const vivid = vividHex(entry, overrideHex);
-  return { backgroundColor: bg, shadowColor: bg, barColor: vivid, washColor: mixWithWhite(vivid, WASH_WHITE) };
+  const look = agendaBlockLook(vividHex(entry, overrideHex));
+  return { ...look, backgroundColor: look.fill };
 }
 
-/**
- * REG-639 (notte 28/10): nei blocchi il colore dell'autoscuola è una BARRETTA
- * piena a sinistra + una tinta leggerissima dello stesso colore come fondo,
- * testo nero. `WASH_WHITE` = quanto bianco nella tinta di fondo (0.88 = 12% di
- * colore). Per tornare al fondo pastello pieno: `AGENDA_BLOCK_BAR = false`
- * (unico interruttore, letto da `utils/agendaLook`).
- */
-export const AGENDA_BLOCK_BAR = false; // Tiziano 29/10: la barretta su bianco è bocciata → fondo pieno pastello
-const WASH_WHITE = 0.88;
 export function mixWithWhite(hex: string, white: number): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return hex;
@@ -384,7 +441,7 @@ function resolveGuideTint(ctx: GuideColorContext, config: AgendaColorConfig): Ag
 // ─── Editing (pannello "Aspetto agenda" owner) ────────────────────────────────
 // Palette curata del picker — stessi 16 swatch del web (`INSTRUCTOR_COLOR_CHOICES`)
 // così la scelta resta coerente cross-platform. Nei blocchi vengono poi
-// ammorbiditi da `softenTint`.
+// resi «brillanti» da `agendaBlockLook`.
 export type AgendaSwatch = { hex: string; name: string };
 export const AGENDA_SWATCHES: AgendaSwatch[] = [
   { hex: '#EC4899', name: 'Rosa' },
@@ -422,7 +479,7 @@ export function exceptionsForCriterion(criterion: AgendaColorCriterion): AgendaC
   return AGENDA_COLOR_EXCEPTIONS.filter((e) => e.criteria.includes(criterion));
 }
 
-/** Colore di anteprima (soft, come sui blocchi) per una voce + eventuale override. */
+/** Colore di anteprima (il fondo del blocco) per una voce + eventuale override. */
 export function previewColor(entry: AgendaColorEntry, overrideHex?: string | null): string {
   return agendaBlockStyle(entry, overrideHex).backgroundColor;
 }
@@ -437,7 +494,7 @@ const rgbaToHex = (rgba: string): string | null => {
  * Colore IDENTITÀ pieno/vivo di una voce (per swatch e pallini del pannello
  * "Aspetto agenda"): la hue satura da cui deriva la tinta soft del blocco. Con
  * override si usa direttamente l'hex scelto (già vivo). NB: i blocchi in agenda
- * restano in tinta soft (`agendaBlockStyle`) — qui serve la versione riconoscibile.
+ * prendono la resa «brillante» (`agendaBlockLook`) — qui serve la versione riconoscibile.
  */
 export function vividHex(entry: AgendaColorEntry, overrideHex?: string | null): string {
   if (overrideHex) return overrideHex.toUpperCase();

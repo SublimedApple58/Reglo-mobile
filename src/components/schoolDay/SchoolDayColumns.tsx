@@ -20,7 +20,7 @@ import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
 import { useAutoscuolaSettings } from '../../hooks/queries/useAutoscuolaSettings';
 import { AUTOMATIC_MARKER_WIDTH, resolveAgendaColorConfig, type AgendaColorConfig } from '../../utils/agendaColors';
-import { EXAM_LOOK, GROUP_LOOK, GROUP_MOTO_LOOK, NO_SHOW_INK, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
+import { EXAM_LOOK, GROUP_LOOK, GROUP_MOTO_LOOK, NO_SHOW_INK, agendaBlockShadow, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
 import { agendaVehicleLabel, showVehicleOnBlocks } from '../../utils/agendaVehicle';
 import { BLOCK_PRESENTATION, blockKindOf, isExamPlaceholder } from '../../utils/weeklyAgenda';
 import { BlockTitle } from '../agenda/BlockTitle';
@@ -72,7 +72,7 @@ const LANE_GAP = 2;
 const GROUP_CAPACITY = 3; // fallback — real capacity comes from the BE row annotation
 
 const yOf = (min: number) => ((min - DAY_MIN) / 60) * ROW_H;
-const tintShadow = (color: string) => [{ offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: -3, color }];
+const tintShadow = agendaBlockShadow;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const spanOf = (startsAt: string, endsAt: string | null | undefined): [number, number] => {
   const sm = minutesOf(startsAt);

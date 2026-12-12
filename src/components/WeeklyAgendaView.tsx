@@ -32,9 +32,9 @@ import {
   type AgendaColorConfig,
 } from '../utils/agendaColors';
 import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
-import { EXAM_LOOK as CLAY_EXAM, GROUP_LOOK as CLAY_GROUP, GROUP_MOTO_LOOK as CLAY_GROUP_MOTO, NO_SHOW_INK, blockLabel, guideLook } from '../utils/agendaLook';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
-import { V2, V2_TYPE } from '../theme/v2';
+import { EXAM_LOOK as V2_EXAM, GROUP_LOOK as V2_GROUP, GROUP_MOTO_LOOK as V2_GROUP_MOTO, NO_SHOW_INK, agendaBlockShadow, blockLabel, guideLook } from '../utils/agendaLook';
+import { V2 } from '../theme/v2';
+import { StripeFill } from './agenda/StripeFill';
 import { SkeletonPulse } from './v2/Skeleton';
 import { useReveal } from './v2/reveal';
 import { useTabBarOverlap } from './tabBarSpace';
@@ -119,6 +119,8 @@ type WeeklyAgendaViewProps = {
   onGhostActiveChange?: (active: boolean) => void;
   /** Fired when the visible week settles (swipe / "Oggi"). */
   onDateChange?: (weekStart: Date) => void;
+  /** Cambia → la griglia torna alla settimana di oggi («Oggi» nel menu del titolo). */
+  todayTick?: number;
   loading?: boolean;
   /** Availability windows keyed by YYYY-MM-DD (minutes since midnight). */
   weekAvailabilityByDate?: Record<string, AvailWindow[]>;
@@ -135,9 +137,11 @@ const FIRST_HOUR = 7;
 // Upper boundary of the grid. With LAST_HOUR = 24 the last visible row is
 // labeled "23:00" and covers 23:00–24:00, so events ending up to midnight render.
 const LAST_HOUR = 24;
-const ROW_H = 56;
-const GUTTER_W = 32;
-const COL_GAP = 3;        // gap between day columns (Airbnb-ish breathing room)
+// v2 (13/12/2026, tavola 31 sul calendario di Airbnb Host): un'ora 48, colonna
+// delle ore 44, colonne attaccate separate da un filo, blocchi rientrati di 2.
+const ROW_H = 48;
+const GUTTER_W = 44;
+const COL_GAP = 0;
 const GRID_TOP_PAD = 12;  // breathing room so the first hour label isn't clipped
 // Corsie affiancate (09/11/2026): una corsia sotto LANE_MIN_W non è leggibile
 // (oltre si passa alla cella «+N»); sotto WIDE_LANE si mostrano solo le iniziali.
@@ -157,7 +161,7 @@ const MONTH_NAMES = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
   'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
 ];
-const DAY_LABELS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const DAY_LABELS = ['L', 'M', 'M', 'G', 'V', 'S'];
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -205,32 +209,22 @@ const formatWeekLabel = (monday: Date): string => {
 
 type LessonLook = { bg: string; text: string; sub: string; pressed: string; ring?: string | null };
 
-// Active guides are navy-filled pills; "spent" states (cancelled / no_show) recede
-// to a muted grey so the eye reads the live week at a glance.
-
 const getLessonLook = (
   appt: AutoscuolaAppointmentWithRelations,
   colorConfig: AgendaColorConfig,
-): LessonLook & { bar: string | null; muted: boolean; glow: string } => {
-  // REG-639: un solo punto per l'aspetto (barretta + tinta leggerissima).
+): LessonLook & { muted: boolean; glow: string } => {
+  // Un solo punto per l'aspetto: `utils/agendaLook` (resa «brillante», tavola 34).
   const l = guideLook(appt, colorConfig);
-  return { bg: l.wash, text: l.text, sub: l.sub, pressed: l.wash, ring: l.ring, bar: l.bar, muted: l.muted, glow: l.glow };
+  return { bg: l.wash, text: l.text, sub: l.sub, pressed: l.wash, ring: l.ring, muted: l.muted, glow: l.glow };
 };
 
-// Dedicated tinted looks for exams (indigo) and group lessons (teal) — same
-// palettes as the day/week views, so the event type reads at a glance.
-// Palette allineata alla web app (e alla vista giornaliera): esame lavanda,
-// gruppo teal, gruppo moto arancio. Il bordo è la versione satura del fondo.
-// `shadow` = l'accento dell'ombra in tinta, gli stessi hex della web app
-// (`--agenda-card-shadow` in globals.css) e delle card della giornaliera.
-// REG-639 clay: niente viola/teal saturi — stesse tinte della vista Giorno
-// (`utils/agendaLook`): fondo leggerissimo, barretta piena, testo nero.
-const EXAM_LOOK = { bg: CLAY_EXAM.wash, bar: CLAY_EXAM.bar, text: '#111111', glow: CLAY_EXAM.glow };
-const GROUP_LOOK = { bg: CLAY_GROUP.wash, bar: CLAY_GROUP.bar, text: '#111111', glow: CLAY_GROUP.glow };
-// Moto group lessons: identical style, ambra.
-const GROUP_MOTO_LOOK = { bg: CLAY_GROUP_MOTO.wash, bar: CLAY_GROUP_MOTO.bar, text: '#111111', glow: CLAY_GROUP_MOTO.glow };
-/** Ombra morbida in tinta del blocco (REG-639, 29/10): niente bordo, solo tinta + ombra. */
-const tintShadow = (color: string) => [{ offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: -3, color }];
+// Esami viola come il blocco esame della web app, gruppi verde foglia, gruppi
+// moto ambra: stessa ricetta delle guide (`agendaBlockLook`).
+const EXAM_LOOK = { bg: V2_EXAM.wash, text: V2_EXAM.text, sub: V2_EXAM.sub, glow: V2_EXAM.glow };
+const GROUP_LOOK = { bg: V2_GROUP.wash, text: V2_GROUP.text, sub: V2_GROUP.sub, glow: V2_GROUP.glow };
+const GROUP_MOTO_LOOK = { bg: V2_GROUP_MOTO.wash, text: V2_GROUP_MOTO.text, sub: V2_GROUP_MOTO.sub, glow: V2_GROUP_MOTO.glow };
+/** Ombra dei blocchi come `.agenda-card` della web app. */
+const tintShadow = agendaBlockShadow;
 const GROUP_CAPACITY = 3; // fallback — real capacity comes from the BE row annotation
 
 /**
@@ -436,6 +430,16 @@ const WeekPage = React.memo(function WeekPage({
     return merged;
   }), [weekDays, weekAvailabilityByDate]);
 
+  const hasAvailability = useMemo(
+    () => weekDays.some((d) => Object.prototype.hasOwnProperty.call(weekAvailabilityByDate, toDateKey(d))),
+    [weekDays, weekAvailabilityByDate],
+  );
+  // Il complemento delle fasce: quello che si grigia.
+  const offByCol = useMemo(
+    () => availTintByCol.map((wins) => freeSegments(wins, FIRST_HOUR * 60, LAST_HOUR * 60)),
+    [availTintByCol],
+  );
+
   // Bookable free segments = whole day (07–24) minus occupied (non-cancelled guide + blocks).
   const bookableByCol = useMemo(() => {
     const DAY_START = FIRST_HOUR * 60;
@@ -584,40 +588,32 @@ const WeekPage = React.memo(function WeekPage({
 
   return (
     <View style={{ width: pageWidth, height: pageHeight }}>
-      {/* Day header (slides with the week) */}
+      {/* Striscia dei giorni (scorre con la settimana), come la testata del
+          calendario di Airbnb Host: lettera grigia 13, numero 18 nel cerchio
+          da 28 (oggi nero), puntino sotto i giorni con qualcosa. */}
       <View style={styles.dayHeaderRow}>
         <View style={{ width: GUTTER_W }} />
         {weekDays.map((day, idx) => {
           const isToday = isSameDay(day, today);
           const isPast = day < today && !isToday;
           const isHoliday = holidayCols.has(idx);
+          const busy = appointmentsByCol[idx].some((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled') || blocksByCol[idx].length > 0;
           return (
-            <View key={idx} style={[styles.dayHeaderCell, { width: colW, marginLeft: idx === 0 ? 0 : COL_GAP }]}>
-              <Text
-                style={[
-                  styles.dayLetter,
-                  isPast && !isHoliday && { color: '#CCCCCC' },
-                  isToday && { color: '#111111' },
-                  isHoliday && { color: '#B4B4B4', textDecorationLine: 'line-through' },
-                ]}
-              >
-                {DAY_LABELS[idx]}
-              </Text>
-              {isToday ? (
-                <View style={styles.todayCircle}>
-                  <Text style={styles.todayCircleText}>{day.getDate()}</Text>
-                </View>
-              ) : (
+            <View key={idx} style={[styles.dayHeaderCell, { width: colW }]}>
+              <Text style={[styles.dayLetter, isHoliday && styles.dayStrike]}>{DAY_LABELS[idx]}</Text>
+              <View style={[styles.dayCircle, isToday && styles.dayCircleOn]}>
                 <Text
                   style={[
                     styles.dayNumber,
-                    isPast && !isHoliday && { color: '#CCCCCC' },
-                    isHoliday && { color: '#B4B4B4', textDecorationLine: 'line-through' },
+                    isPast && styles.dayNumberPast,
+                    isHoliday && styles.dayStrike,
+                    isToday && styles.dayNumberOn,
                   ]}
                 >
                   {day.getDate()}
                 </Text>
-              )}
+              </View>
+              {busy ? <View style={styles.dayDot} /> : <View style={styles.dayDotSpace} />}
             </View>
           );
         })}
@@ -635,14 +631,12 @@ const WeekPage = React.memo(function WeekPage({
               <Pressable
                 key={`tl-${colIdx}`}
                 onPress={() => onPressExam?.(timeless)}
-                style={({ pressed }) => [styles.examBanner, pressed && { opacity: 0.94, transform: [{ scale: 0.992 }] }]}
+                style={({ pressed }) => [styles.examBanner, { backgroundColor: EXAM_LOOK.bg, boxShadow: tintShadow(EXAM_LOOK.glow) }, pressed && { opacity: 0.8 }]}
               >
-                <View style={styles.examBannerClip} pointerEvents="none">
-                  <View style={styles.examBannerBar} />
-                </View>
+                <Ionicons name="school" size={16} color={EXAM_LOOK.text} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.examBannerLabel}>Esame · {dayLabel}</Text>
-                  <Text style={styles.examBannerTitle} numberOfLines={1}>
+                  <Text style={[styles.examBannerLabel, { color: EXAM_LOOK.sub }]}>Esame · {dayLabel}</Text>
+                  <Text style={[styles.examBannerTitle, { color: EXAM_LOOK.text }]} numberOfLines={1}>
                     {n === 0 ? 'Nessun allievo' : `${n} ${n === 1 ? 'allievo' : 'allievi'}`} · Orario da definire
                   </Text>
                 </View>
@@ -656,7 +650,7 @@ const WeekPage = React.memo(function WeekPage({
       <ScrollView
         style={styles.scrollView}
         nestedScrollEnabled
-        contentContainerStyle={{ height: gridHeight + GRID_TOP_PAD + 110 + barOverlap, paddingHorizontal: 12, paddingTop: GRID_TOP_PAD }}
+        contentContainerStyle={{ height: gridHeight + GRID_TOP_PAD + 110 + barOverlap }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           onRefresh ? (
@@ -669,41 +663,39 @@ const WeekPage = React.memo(function WeekPage({
           ) : undefined
         }
       >
-        {/* Column canvases — recessed grey = closed/unavailable */}
-        {weekDays.map((_day, colIdx) => {
-          const isHoliday = holidayCols.has(colIdx);
-          const isTodayCol = colIdx === todayColIdx;
-          return (
-            <View
-              key={`canvas-${colIdx}`}
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: colX(colIdx),
-                width: colW,
-                height: gridHeight,
-                // REG-639 clay: colonne bianche separate da un filetto (niente grigio).
-                backgroundColor: '#FFFFFF',
-                borderLeftWidth: colIdx === 0 ? 0 : StyleSheet.hairlineWidth,
-                borderLeftColor: isHoliday || isTodayCol ? 'rgba(17,17,17,0.14)' : 'rgba(17,17,17,0.08)',
-              }}
-            />
-          );
-        })}
+        {/* Tutto il disegno della griglia sta in un piano spostato di GRID_TOP_PAD:
+            i figli assoluti ignorano il padding, e l'etichetta «07» finiva tagliata. */}
+        <View style={{ position: 'absolute', top: GRID_TOP_PAD, left: 0, right: 0, height: gridHeight }} pointerEvents="box-none">
+        {/* Colonne bianche separate da un filo (tavola 31). */}
+        {weekDays.map((_day, colIdx) => (
+          <View
+            key={`canvas-${colIdx}`}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: colX(colIdx),
+              width: colW,
+              height: gridHeight,
+              backgroundColor: '#FFFFFF',
+              borderLeftWidth: colIdx === 0 ? 0 : 1,
+              borderLeftColor: '#F2F2F2',
+            }}
+          />
+        ))}
 
-        {/* Availability veil — faint light hint only (does not gate booking).
-            Rendered BEFORE the hour gridlines so the lines stay visible on top
-            of the white availability blocks. */}
-        {availTintByCol.map((wins, colIdx) =>
+        {/* Libero bianco, non disponibile grigio chiaro (decisione di Tiziano,
+            tavola 31): si grigia ciò che sta FUORI dalle fasce di disponibilità.
+            Settimana senza alcun dato di disponibilità: tutto bianco. */}
+        {hasAvailability && offByCol.map((wins, colIdx) =>
           wins.map(([sMin, eMin], i) => {
             const top = ((sMin - FIRST_HOUR * 60) / 60) * ROW_H;
             const height = ((eMin - sMin) / 60) * ROW_H;
             return (
               <View
-                key={`avt-${colIdx}-${i}`}
+                key={`off-${colIdx}-${i}`}
                 pointerEvents="none"
-                style={[styles.availTint, { top, height, left: colX(colIdx), width: colW }]}
+                style={[styles.offTint, { top, height, left: colX(colIdx) + (colIdx === 0 ? 0 : 1), width: colW - (colIdx === 0 ? 0 : 1) }]}
               />
             );
           }),
@@ -717,9 +709,7 @@ const WeekPage = React.memo(function WeekPage({
             style={{ position: 'absolute', top: idx * ROW_H, left: 0, right: 0, height: ROW_H }}
           >
             <Text style={styles.hourLabel}>{pad(hour)}</Text>
-            {idx > 0 && (
-              <View style={{ position: 'absolute', top: 0, left: GUTTER_W, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: '#E2E2E2' }} />
-            )}
+            <View style={{ position: 'absolute', top: 0, left: GUTTER_W, right: 0, height: 1, backgroundColor: '#EBEBEB' }} />
           </View>
         ))}
 
@@ -751,9 +741,9 @@ const WeekPage = React.memo(function WeekPage({
                     position: 'absolute',
                     top: sk.top * ROW_H,
                     height: sk.h * ROW_H,
-                    left: colX(sk.col) + 3,
+                    left: colX(sk.col) + 2,
                     width: colW - 4,
-                    borderRadius: 10,
+                    borderRadius: 8,
                     backgroundColor: V2.fill,
                   }}
                 />
@@ -813,7 +803,6 @@ const WeekPage = React.memo(function WeekPage({
                   look.ring ? { borderWidth: AUTOMATIC_MARKER_WIDTH, borderColor: look.ring } : null,
                 ]}
               >
-                {look.bar ? <View style={[styles.eventBar, { backgroundColor: look.bar }]} /> : null}
                 <View style={[styles.lessonInner, box.narrow && styles.innerNarrow, box.tiny && styles.innerTiny]}>
                   <Text style={[styles.lessonName, initialsFirst && styles.laneInitials, initialsFirst && box.tiny && styles.laneInitialsTiny, { color: look.text }]} numberOfLines={1} ellipsizeMode={initialsFirst ? 'clip' : 'tail'}>{line1}</Text>
                   {line2 ? (
@@ -865,14 +854,15 @@ const WeekPage = React.memo(function WeekPage({
                   { top, height, left: box.left, width: box.width, backgroundColor: EXAM_LOOK.bg, opacity: pressed ? 0.8 : 1, boxShadow: tintShadow(EXAM_LOOK.glow) },
                 ]}
               >
-                {EXAM_LOOK.bar ? <View style={[styles.eventBar, { backgroundColor: EXAM_LOOK.bar }]} /> : null}
                 <View style={[styles.eventInner, box.narrow && styles.innerNarrow, box.tiny && styles.innerTiny, { backgroundColor: EXAM_LOOK.bg }]}>
                 {/* In colonna da ~39pt utili il titolo a parole non ci sta: il
                     tipo lo dicono colore e icona, le parole restano nello sheet. */}
                 <View style={styles.eventHead}>
-                  <Ionicons name="school" size={12} color={EXAM_LOOK.text} />
-                  {examCount > 0 && !box.tiny ? (
-                    <Text style={[styles.eventCount, { color: EXAM_LOOK.text }]} numberOfLines={1}>{examCount}</Text>
+                  <Ionicons name="school" size={11} color={EXAM_LOOK.text} />
+                  {!box.tiny ? (
+                    <Text style={[styles.eventCount, { color: EXAM_LOOK.text }]} numberOfLines={1}>
+                      {box.narrow ? (examCount > 0 ? examCount : '') : 'Esame'}
+                    </Text>
                   ) : null}
                   <View style={{ flex: 1 }} />
                   {withNames.length ? <Ionicons name="link" size={9} color={EXAM_LOOK.text} /> : null}
@@ -881,7 +871,7 @@ const WeekPage = React.memo(function WeekPage({
                   <Text style={[styles.laneInitials, box.tiny && styles.laneInitialsTiny, { color: EXAM_LOOK.text, marginTop: 2 }]} numberOfLines={1} ellipsizeMode="clip">{examInitials}</Text>
                 ) : null}
                 {height >= 40 && !box.narrow && (
-                  <Text style={[styles.eventTime, { color: EXAM_LOOK.text }]} numberOfLines={1}>
+                  <Text style={[styles.eventTime, { color: EXAM_LOOK.sub }]} numberOfLines={1}>
                     {pad(start.getHours())}:{pad(start.getMinutes())}
                   </Text>
                 )}
@@ -925,7 +915,6 @@ const WeekPage = React.memo(function WeekPage({
                   { top, height, left: box.left, width: box.width, backgroundColor: look.bg, opacity: pressed ? 0.8 : 1, boxShadow: tintShadow(look.glow) },
                 ]}
               >
-                {look.bar ? <View style={[styles.eventBar, { backgroundColor: look.bar }]} /> : null}
                 <View style={[styles.eventInner, box.narrow && styles.innerNarrow, box.tiny && styles.innerTiny, { backgroundColor: look.bg }]}>
                 {/* Stessa regola dell'esame: niente parole, il tipo sta nel
                     colore e nell'icona. Per i gruppi moto l'icona è già quella
@@ -952,7 +941,7 @@ const WeekPage = React.memo(function WeekPage({
                   <Text style={[styles.laneInitials, box.tiny && styles.laneInitialsTiny, { color: look.text, marginTop: 2 }]} numberOfLines={1} ellipsizeMode="clip">{glInitials}</Text>
                 ) : null}
                 {height >= 40 && !box.narrow && (
-                  <Text style={[styles.eventTime, { color: look.text }]} numberOfLines={1}>
+                  <Text style={[styles.eventTime, { color: look.sub }]} numberOfLines={1}>
                     {pad(start.getHours())}:{pad(start.getMinutes())}
                   </Text>
                 )}
@@ -979,7 +968,7 @@ const WeekPage = React.memo(function WeekPage({
             const p = BLOCK_PRESENTATION[bKind];
             // REG-639 clay: blocchi neutri e quieti (bianco, tratteggio grigio,
             // testo grigio); la pausa tra guide si legge «Pausa».
-            const tint = { bg: '#FFFFFF', border: 'rgba(17,17,17,0.18)', text: '#6A6A6A', icon: p.icon as any };
+            const tint = { text: '#6A6A6A' };
             const box = laneBox(colIdx, `b:${block.id}`);
             if (!box) return null;
             const blockInitials = showInstructor ? instructorInitials(instructorDirectory[block.instructorId]?.name) : '';
@@ -1003,9 +992,10 @@ const WeekPage = React.memo(function WeekPage({
                   box.narrow && styles.blockNarrow,
                   box.tiny && styles.innerTiny,
                   titled && styles.blockTitled,
-                  { top, height, left: box.left, width: box.width, backgroundColor: tint.bg, borderColor: isTheory ? tint.bg : tint.border },
+                  { top, height, left: box.left, width: box.width },
                 ]}
               >
+                {isTheory ? null : <StripeFill />}
                 {/* Teorica: niente icona (in colonna stretta si sovrappone al titolo) */}
                 {/* Spazio utile = altezza − bordo (2×1.5). Sotto 13pt niente scritta
                     (resta il tratteggio), sotto 20pt carattere più piccolo. */}
@@ -1076,6 +1066,7 @@ const WeekPage = React.memo(function WeekPage({
             <View style={{ position: 'absolute', top: -4, left: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: '#111111' }} />
           </View>
         )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -1107,6 +1098,7 @@ export default function WeeklyAgendaView({
   allowedDurations,
   onGhostActiveChange,
   onDateChange,
+  todayTick = 0,
   loading = false,
   weekAvailabilityByDate = {},
   refreshing = false,
@@ -1164,6 +1156,11 @@ export default function WeeklyAgendaView({
     listRef.current?.scrollToIndex({ index: WEEK_SPAN, animated: true });
     settle(WEEK_SPAN);
   }, [settle]);
+  // «Oggi» sta nel menu del titolo dell'Agenda (v2): il genitore alza todayTick.
+  const firstTick = useRef(todayTick);
+  useEffect(() => {
+    if (todayTick !== firstTick.current) goToday();
+  }, [todayTick, goToday]);
 
   // Durate consentite (stesse del foglio di prenotazione): il fantasma nasce con `defaultDur`.
   const { defaultDur } = useGhostDurations(allowedDurations);
@@ -1205,21 +1202,6 @@ export default function WeeklyAgendaView({
 
   return (
     <View style={styles.container}>
-      {/* ── Header (Airbnb-clean): week range + "Oggi"; navigate by swipe ── */}
-      <View style={styles.header}>
-        <Text style={styles.weekLabel}>{formatWeekLabel(visibleMonday)}</Text>
-        {!isCurrentWeek && (
-          <Pressable
-            onPress={goToday}
-            hitSlop={8}
-            style={({ pressed }) => pressed && { opacity: 0.55 }}
-            accessibilityRole="button"
-          >
-            <Text style={styles.todayLink}>Oggi</Text>
-          </Pressable>
-        )}
-      </View>
-
       <View style={{ flex: 1 }} onLayout={(e) => setListH(e.nativeEvent.layout.height)}>
         {listH > 0 && (
           <FlatList
@@ -1254,54 +1236,39 @@ export default function WeeklyAgendaView({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingTop: 2,
-    paddingBottom: 12,
-  },
-  // Design system v2: titolo di sezione 18/600 Figtree, «Oggi» come bottone testuale 14/600.
-  weekLabel: { ...V2_TYPE.headline },
-  todayLink: { ...V2_TYPE.buttonSmall, textDecorationLine: 'underline' },
-  // Nessun padding orizzontale: le colonne della griglia sono assolute (colX =
-  // GUTTER_W + i·(colW + COL_GAP)) e ignorano il padding dello scroll; qui
-  // spacer GUTTER_W + celle colW/COL_GAP → ogni etichetta è centrata sulla sua colonna.
-  dayHeaderRow: { flexDirection: 'row', paddingBottom: 10 },
+  // Striscia dei giorni (tavola 31 = testata di Airbnb Host).
+  dayHeaderRow: { flexDirection: 'row', paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
   dayHeaderCell: { alignItems: 'center' },
-  dayLetter: { fontSize: 12.5, fontWeight: '500', color: '#6A6A6A', marginBottom: 4 },
-  // Numero e cerchio di oggi nella stessa scatola alta 26: stessa linea di base.
-  dayNumber: { fontSize: 15, fontWeight: '600', color: '#111111', height: 26, lineHeight: 26, textAlign: 'center' },
-  todayCircle: {
-    width: 26, height: 26, borderRadius: 13, backgroundColor: '#111111',
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#111111', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,
-  },
-  todayCircleText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF', lineHeight: 26 },
+  dayLetter: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
+  dayCircle: { width: 28, height: 28, borderRadius: 14, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  dayCircleOn: { backgroundColor: V2.ink },
+  dayNumber: { fontSize: 18, lineHeight: 22, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
+  dayNumberPast: { color: V2.ink2 },
+  dayNumberOn: { color: '#FFFFFF' },
+  dayStrike: { color: '#B0B0B0', textDecorationLine: 'line-through' },
+  dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
+  dayDotSpace: { height: 10 },
   scrollView: { flex: 1 },
+  // Ore «08» 12/600 nere a destra della colonna, centrate sulla riga.
   hourLabel: {
-    position: 'absolute', top: -7, left: 4, width: GUTTER_W - 8,
-    fontSize: 10, fontWeight: '500', color: '#B0B0B0', fontVariant: ['tabular-nums'],
+    position: 'absolute', top: -8, left: 0, width: GUTTER_W - 8, textAlign: 'right',
+    fontSize: 12, lineHeight: 16, fontWeight: '600', color: V2.ink, fontVariant: ['tabular-nums'],
   },
-  // REG-639 clay: la disponibilità è una tinta di fondo appena accennata.
-  availTint: {
-    position: 'absolute',
-    backgroundColor: 'rgba(17,17,17,0.028)',
-  },
+  // Non disponibile: grigio chiaro (libero = bianco).
+  offTint: { position: 'absolute', backgroundColor: '#F7F7F7' },
   // Fondo pieno pastello, niente bordo; l'ombra morbida in tinta è inline (`tintShadow`).
+  // Blocco: raggio 8 come il calendario di Airbnb Host e la web app; niente
+  // bordo, alone in tinta inline (`tintShadow`).
   lesson: {
     position: 'absolute',
-    borderRadius: 10,
+    borderRadius: 8,
     zIndex: 4,
   },
   revealLayer: { zIndex: 4 },
-  // Barretta del colore (REG-639): a filo sinistro, raggio come il blocco.
-  eventBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: 10, borderBottomLeftRadius: 10, zIndex: 1 },
-  lessonName: { fontSize: 11, fontWeight: '600', lineHeight: 14 },
-  lessonTime: { fontSize: 9, fontWeight: '500', marginTop: 2 },
+  lessonName: { fontSize: 12, fontWeight: '600', lineHeight: 15 },
+  lessonTime: { fontSize: 11, fontWeight: '400', lineHeight: 14 },
   lessonAbsent: { color: NO_SHOW_INK, fontWeight: '600' },
-  lessonVehicle: { fontSize: 9, fontWeight: '600', marginTop: 1 },
+  lessonVehicle: { fontSize: 11, fontWeight: '400', lineHeight: 14 },
   // Card evento (esame / gruppo). Stile allineato UNO A UNO alla web app
   // (`.agenda-card` in assets/styles/globals.css + `rounded-[8px]` sui blocchi
   // della griglia) e a `examGroupCard` della vista giornaliera:
@@ -1319,67 +1286,59 @@ const styles = StyleSheet.create({
   // interno che ritaglia il contenuto.
   eventCard: {
     position: 'absolute',
-    borderRadius: 10,
+    borderRadius: 8,
     zIndex: 4,
   },
   eventInner: {
     flex: 1,
-    borderRadius: 10,
-    paddingLeft: 7,
-    paddingRight: 5,
-    paddingVertical: 5,
+    borderRadius: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
     overflow: 'hidden',
   },
   lessonInner: {
     flex: 1,
-    borderRadius: 13,
+    borderRadius: 8,
     paddingHorizontal: 5,
-    paddingVertical: 5,
+    paddingVertical: 4,
     overflow: 'hidden',
   },
   // Blocco in colonna stretta: icona del tipo a sinistra, catena "condivisa"
   // a destra, poi orario e conteggio uno sotto l'altro. Niente parole lunghe:
   // in ~39pt utili si spezzavano a meta'.
   eventHead: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 13 },
-  eventCount: { flexShrink: 1, fontSize: 9, fontWeight: '700', opacity: 0.9 },
-  eventTime: { fontSize: 11, fontWeight: '600', marginTop: 1, letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
-  eventNames: { marginTop: 3 },
-  eventNameLine: { fontSize: 8.5, fontWeight: '500', lineHeight: 11, opacity: 0.9 },
+  eventCount: { flexShrink: 1, fontSize: 12, lineHeight: 15, fontWeight: '600' },
+  eventTime: { fontSize: 11, lineHeight: 14, fontWeight: '400', fontVariant: ['tabular-nums'] },
+  eventNames: { marginTop: 2 },
+  eventNameLine: { fontSize: 11, fontWeight: '400', lineHeight: 14 },
   // Timeless exams — canonical lavender exam card (matches day-detail style).
-  timelessWrap: { paddingHorizontal: 16, paddingBottom: 10, gap: 8 },
+  // Esami senza orario: una riga-blocco viola sopra la griglia (come la
+  // fascia «Esame 19:00-20:00» della web app).
+  timelessWrap: { paddingHorizontal: 12, paddingTop: 10, gap: 8 },
   examBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingVertical: 12,
-    paddingRight: 14,
-    paddingLeft: 18,
-    // Niente `overflow: 'hidden'` qui: taglierebbe l'ombra clay (§0.3). Si
-    // ritaglia un figlio (`examBannerClip`) con la barretta.
-    ...CLAY_SHADOW.raise,
+    gap: 10,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
-  examBannerClip: { ...StyleSheet.absoluteFillObject, borderRadius: 18, overflow: 'hidden' },
-  examBannerBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: '#111111' },
-  examBannerLabel: { fontSize: 13, fontWeight: '500', color: '#6A6A6A', textTransform: 'capitalize' },
-  examBannerTitle: { fontSize: 16, fontWeight: '600', color: '#111111', letterSpacing: -0.2, marginTop: 2 },
+  examBannerLabel: { fontSize: 13, lineHeight: 17, fontWeight: '400' },
+  examBannerTitle: { fontSize: 15, lineHeight: 19, fontWeight: '600' },
+  // Pausa e blocchi istruttore: righine grigie (`StripeFill`), niente bordo
+  // (tavola 31, «Pausa senza bordo nero»), testo grigio in alto.
   block: {
     position: 'absolute',
-    borderRadius: 13,
-    paddingHorizontal: 8,
-    // Testo centrato in verticale: nei blocchi bassi (pausa da 5', alti 24pt)
-    // il padding verticale tagliava la scritta.
-    justifyContent: 'center',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingTop: 4,
     overflow: 'hidden',
     zIndex: 5,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
   },
-  // Lezione teorica in griglia: pieno, bordo solido (override del dashed).
-  blockSolid: { borderStyle: 'solid', borderWidth: 0, ...CLAY_SHADOW.raiseSm },
-  blockName: { fontSize: 10, fontWeight: '600', lineHeight: 13 },
-  blockNameSm: { fontSize: 8.5, lineHeight: 11 },
+  // Lezione teorica: è un evento, blocco bianco pieno con l'alone neutro.
+  blockSolid: { backgroundColor: '#FFFFFF', overflow: 'visible', boxShadow: agendaBlockShadow('rgba(17,17,17,0.10)') },
+  blockName: { fontSize: 12, fontWeight: '400', lineHeight: 15 },
+  blockNameSm: { fontSize: 10, lineHeight: 12 },
   // Blocco con titolo: margini interni stretti, il titolo va a capo tra parole.
   blockTitled: { paddingHorizontal: 4 },
   // Corsie affiancate (09/11/2026): meno margine interno, iniziali leggibili.
@@ -1391,13 +1350,13 @@ const styles = StyleSheet.create({
   laneInitialsTiny: { fontSize: 9.5, letterSpacing: -0.4, textAlign: 'center' },
   laneMore: {
     position: 'absolute',
-    borderRadius: 10,
+    borderRadius: 8,
     zIndex: 6,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    paddingTop: 5,
-    ...CLAY_SHADOW.raiseSm,
+    paddingTop: 4,
+    boxShadow: agendaBlockShadow('rgba(17,17,17,0.10)'),
   },
-  laneMoreTx: { fontSize: 11, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  blockTime: { fontSize: 8.5, fontWeight: '500', marginTop: 2, opacity: 0.85 },
+  laneMoreTx: { fontSize: 12, fontWeight: '600', color: V2.ink },
+  blockTime: { fontSize: 11, fontWeight: '400', lineHeight: 14 },
 });
