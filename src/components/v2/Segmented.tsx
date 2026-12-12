@@ -20,29 +20,40 @@ export function Segmented<T extends string>({
   testID,
 }: {
   options: Array<{ value: T; label: string; testID?: string }>;
-  value: T;
+  /** `null` = niente scelto ancora: binario vuoto, il cursore compare alla prima scelta. */
+  value: T | null;
   onChange: (v: T) => void;
   testID?: string;
 }) {
   const n = options.length;
   const [w, setW] = useState(0);
   const seg = w > 0 ? (w - 4) / n : 0;
-  const idx = Math.max(0, options.findIndex((o) => o.value === value));
+  const found = options.findIndex((o) => o.value === value);
+  const idx = Math.max(0, found);
+  const has = useSharedValue(found >= 0 ? 1 : 0);
   const x = useSharedValue(0);
   const ready = useSharedValue(0);
   const start = useSharedValue(0);
-  const last = useSharedValue(idx);
+  const last = useSharedValue(found);
 
   useEffect(() => {
     if (!seg) return;
-    if (ready.value === 0) {
+    if (found < 0) {
+      has.value = withTiming(0, V2_MOTION.segment);
+      last.value = -1;
+      ready.value = 1;
+      return;
+    }
+    if (ready.value === 0 || has.value === 0) {
+      // Primo valore (o primo dopo il vuoto): il cursore compare lì, in dissolvenza.
       x.value = idx * seg;
       ready.value = 1;
+      has.value = withTiming(1, V2_MOTION.segment);
     } else {
       x.value = withTiming(idx * seg, V2_MOTION.segment);
     }
     last.value = idx;
-  }, [idx, seg, x, ready, last]);
+  }, [found, idx, seg, x, ready, last, has]);
 
   const tick = () => Haptics.selectionAsync().catch(() => undefined);
   const commit = (i: number) => onChange(options[i].value);
@@ -78,27 +89,27 @@ export function Segmented<T extends string>({
     }
   });
 
-  const thumb = useAnimatedStyle(() => ({ opacity: ready.value, transform: [{ translateX: x.value }] }));
+  const thumb = useAnimatedStyle(() => ({ opacity: ready.value * has.value, transform: [{ translateX: x.value }] }));
 
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
       <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
         {seg ? <Animated.View style={[s.thumb, V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
         {options.map((o, i) => (
-          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} testID={o.testID} />
+          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} has={has} testID={o.testID} />
         ))}
       </View>
     </GestureDetector>
   );
 }
 
-function SegLabel({ label, i, seg, x, testID }: { label: string; i: number; seg: number; x: SharedValue<number>; testID?: string }) {
+function SegLabel({ label, i, seg, x, has, testID }: { label: string; i: number; seg: number; x: SharedValue<number>; has: SharedValue<number>; testID?: string }) {
   // Il peso non si anima: si incrociano due testi (normale → forte) guidati dal cursore.
   const strong = useAnimatedStyle(() => ({
-    opacity: seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0,
+    opacity: has.value * (seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0),
   }));
   const normal = useAnimatedStyle(() => ({
-    opacity: seg ? Math.min(1, Math.abs(x.value / seg - i)) : i === 0 ? 0 : 1,
+    opacity: 1 - has.value * (seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0),
   }));
   return (
     <View style={s.segItem} accessibilityRole="tab" accessibilityLabel={label} testID={testID}>

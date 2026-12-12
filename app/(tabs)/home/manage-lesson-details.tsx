@@ -1,27 +1,12 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  ReduceMotion,
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
-import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
-import { Ionicons } from '@expo/vector-icons';
+import Animated, { Easing, FadeIn, FadeInDown, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useRouter, useSegments } from 'expo-router';
 
 import { lessonDetailsStore, lessonPagellinoStore, type LessonDetailsStore } from '../../../src/stores/lessonDetailsStore';
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
-import { Icon3D } from '../../../src/components/clay/Icon3D';
-import { VITA_ART } from '../../../src/theme/vitaArt';
-import { formatDay, formatTime } from '../../../src/utils/date';
+import { formatDay, formatShortDay, formatTime, formatTimeRange } from '../../../src/utils/date';
 import { StarRating } from '../../../src/components/StarRating';
 import { LESSON_TYPE_OPTIONS, resolveInitialLessonTypes } from '../../../src/utils/lessonTypes';
 import {
@@ -37,12 +22,16 @@ import { cachedRoadEvaluation } from '../../../src/road/offlineLesson';
 import { roadQueue } from '../../../src/road/queue';
 import type { EvaluationItem } from '../../../src/types/regloApi';
 import { isMotoLicenseCategory } from '../../../src/utils/license';
-import { Button, FormSheet, ListRow, ListSection, RowCard } from '../../../src/components/v2';
+import { Button, FormSheet, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
 import { paymentHistoryStore } from '../../../src/stores/paymentHistoryStore';
-import { V2, V2_GUTTER, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../../src/theme/v2';
+import { lessonActionsStore, lessonNoteStore, lessonTypesStore, type LessonAction } from '../../../src/stores/guideSheetsStore';
+import { rescheduleStore } from '../../../src/stores/rescheduleStore';
+import { cancelFaultStore } from '../../../src/stores/cancelFaultStore';
+import { V2, V2_THUMB, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { GroupWhoRow } from '../../../src/components/road/GroupParts';
 import { useEvaluationAutosave } from '../../../src/hooks/useEvaluationAutosave';
-import { PresenceSwitch, type PresenceValue } from '../../../src/components/PresenceSwitch';
+import type { PresenceValue } from '../../../src/components/PresenceSwitch';
 import { trackRegion } from '../../../src/components/road/RoadTabParts';
 import { RouteThumbStatic } from '../../../src/components/road/RouteThumbStatic';
 import { ROAD_ASSETS } from '../../../src/road/markerArt';
@@ -54,7 +43,6 @@ import {
   isPenaltyPaid,
 } from '../../../src/utils/lessonPayments';
 import { formatPaymentEventWhen, lastEventMatchesState } from '../../../src/utils/paymentHistory';
-import type { PaymentHistoryEvent } from '../../../src/types/regloApi';
 import { SOFT_LAYOUT } from '../../../src/utils/motion';
 import { SHEET_NIGHT, useSheetNight } from '../../../src/theme/night';
 
@@ -166,35 +154,6 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const [payPending, setPayPending] = useState<'paid' | 'unpaid' | null>(null);
   /** REG-830: «Fatto» nel foglio «Pagellino»: si chiude senza la conferma d'uscita. */
   const [leaving, setLeaving] = useState(false);
-  // While the notes field is focused we collapse the sections above it so the
-  // sheet shrinks enough to float fully above the keyboard on iOS (a tall
-  // fitToContents form sheet can't lift far enough otherwise → notes stay
-  // covered). They fade back on blur (incl. via the "Fatto" toolbar button).
-  const [notesFocused, setNotesFocused] = useState(false);
-  const { accessoryID, accessory } = useDoneAccessory();
-
-  // Smooth height/opacity collapse of the sections above the notes. Kept mounted
-  // and animated to height 0 (measured once while expanded) so the fitToContents
-  // sheet compacts fluidly instead of snapping.
-  const collapse = useSharedValue(0); // 0 = expanded, 1 = collapsed
-  const collapsibleH = useSharedValue(0);
-  useEffect(() => {
-    collapse.value = withTiming(notesFocused ? 1 : 0, {
-      duration: 300,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notesFocused]);
-  const collapsibleStyle = useAnimatedStyle(() => {
-    const h = collapsibleH.value;
-    const p = collapse.value;
-    return {
-      opacity: 1 - p,
-      height: h > 0 ? h * (1 - p) : undefined,
-      transform: [{ translateY: -8 * p }],
-    };
-  });
-
   const fromRoad = !!data?.road;
   useEffect(() => {
     const id = lesson?.id;
@@ -460,18 +419,6 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       // Il pagellino che si salva da solo non chiede conferma: chiudendo parte.
       (!evalAutosave && currentEvalKey !== savedEvalKey));
 
-  const toggleType = (value: string) => {
-    if (!editable || locked) return;
-    void Haptics.selectionAsync().catch(() => undefined);
-    setTypes((prev) => {
-      if (prev.includes(value)) {
-        const next = prev.filter((t) => t !== value);
-        return next.length ? next : [value];
-      }
-      return [...prev, value];
-    });
-  };
-
   // ── REG-825: foglio «Guida» ──────────────────────────────────────────────
   const guide = road ? null : data.guide ?? null;
   const nothingToSave = !dirty && currentEvalKey === savedEvalKey;
@@ -516,19 +463,18 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   const hasPagellino = evalItems.length > 0 && (isDetailsEditable || hasSavedScores);
 
-  // ── REG-828: una sola cosa protagonista ──────────────────────────────────
-  // Da pagare → il pagamento (salvadanaio + CTA). Altrimenti, pagellino da
-  // compilare → il pagellino (stella + CTA). Con tutto fatto restano due righe
-  // calme. Il pagellino si compila in un foglio a parte (`lesson-pagellino`).
+  // ── v2, proposta A (12/12/2026): il dettaglio di una prenotazione Airbnb ──
+  // In alto il giorno («Mer 4 nov»), sotto orario e durata, poi la riga di
+  // stato con in nero solo ciò che è da fare. Poi il riquadro grigio a due
+  // colonne (Istruttore / Veicolo), la card Road e righe di dettaglio che
+  // aprono ognuna il suo foglio. «Salva» compare solo alla prima modifica.
   const payTodo = showPayment && unpaid && canPay;
   const pagTodo = hasPagellino && editable && ratedCount === 0;
-  // REG-830: segnata pagata qui (in attesa di «Salva») il pagellino NON sale a
-  // protagonista: restano due righe calme, come nell'anteprima approvata.
-  const hero: 'pay' | 'pag' | null = payTodo ? 'pay' : pagTodo && payPending !== 'paid' ? 'pag' : null;
   const ratedScores = evalRows.map((item) => scores[item.id]).filter((v): v is number => v != null);
   const scaleMax = Math.max(5, ...evalRows.map((item) => item.scaleMax ?? 5));
   const average = ratedScores.length ? ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length : null;
   const voicesLabel = `${evalRows.length} ${evalRows.length === 1 ? 'voce' : 'voci'}`;
+  const stack = studentSheetStack(segments);
 
   const openPagellino = () => {
     if (locked) return;
@@ -549,65 +495,165 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       },
       onSaveDetails: async () => true,
     });
-    router.push(studentSheetHref(studentSheetStack(segments), 'lesson-pagellino') as never);
+    router.push(studentSheetHref(stack, 'lesson-pagellino') as never);
   };
 
   const avgText = average != null
     ? `${average.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/${scaleMax}`
     : null;
-  const pagellinoRow = hasPagellino ? (
-    <ListRow
-      key="pagellino"
-      icon="chart"
-      label="Pagellino"
-      subtitle={
-        ratedCount === 0
-          ? editable ? 'Da compilare' : voicesLabel
-          : `${ratedCount} ${ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`
-      }
-      subtitleTodo={ratedCount === 0 && editable}
-      aside={avgText}
-      chevron
-      onPress={openPagellino}
-      testID="guide-pagellino-row"
-    />
-  ) : null;
 
-  // Lo storico del pagamento si apre in un foglio sopra (niente blocchi che
-  // si espandono dentro il foglio, design system v2).
-  const openPayHistory = () => {
-    paymentHistoryStore.set({ events: payEvents });
-    router.push(studentSheetHref(studentSheetStack(segments), 'lesson-payment-history') as never);
+  // Pagamento: stato, comando e storico nel foglio «Pagamento».
+  const payStatus = unpaid
+    ? 'Da pagare'
+    : covered ? 'A credito'
+    : payPending === 'paid' ? 'Pagata oggi'
+    : lastPayWhen ? `Pagata il ${lastPayWhen.day}`
+    : 'Pagata';
+  const openPayment = () => {
+    if (locked) return;
+    paymentHistoryStore.set({
+      events: payEvents,
+      status: payStatus,
+      statusSub: payPending ? 'Si salva con «Salva»' : lastPay?.actorName ? `Segnata da ${lastPay.actorName}` : null,
+      action: !canPay || covered
+        ? null
+        : unpaid
+          ? { label: 'Segna come pagata', primary: true, onPress: () => setPayment('paid') }
+          : { label: 'Segna da pagare', primary: false, onPress: () => setPayment('unpaid') },
+    });
+    router.push(studentSheetHref(stack, 'lesson-payment-history') as never);
   };
-  const paymentRow = showPayment && hero !== 'pay' ? (
-    <ListRow
-      key="payment"
-      icon="wallet"
-      label="Pagamento"
-      subtitle={
-        unpaid ? 'Da pagare'
-          : covered ? 'A credito'
-          : payPending === 'paid' ? 'Pagata oggi'
-          : lastPayWhen ? `Pagata il ${lastPayWhen.day}`
-          : 'Pagata'
-      }
-      subtitleTodo={unpaid}
-      trailing={
-        !unpaid && !covered && canPay ? (
-          // REG-828: bottone secondario vero (non un testo), sotto le CTA nere.
-          <Button label="Segna da pagare" variant="secondary" size="small" onPress={() => setPayment('unpaid')} testID="guide-mark-unpaid" />
-        ) : undefined
-      }
-      // Chi ha segnato e quando: un tocco sulla riga apre il foglio «Pagamento».
-      onPress={payEvents.length > 0 ? openPayHistory : undefined}
-      testID="guide-payment"
-    />
-  ) : null;
+
+  const typeLabels = types
+    .map((v) => LESSON_TYPE_OPTIONS.find((o) => o.value === v)?.label ?? null)
+    .filter(Boolean)
+    .join(' · ');
+  const openTypes = () => {
+    if (locked) return;
+    lessonTypesStore.set({
+      options: LESSON_TYPE_OPTIONS,
+      value: types,
+      editable,
+      onDone: (next) => setTypes(next),
+    });
+    router.push(studentSheetHref(stack, 'lesson-types') as never);
+  };
+  const openNote = () => {
+    if (locked) return;
+    lessonNoteStore.set({ value: notes, editable, onDone: (next) => setNotes(next) });
+    router.push(studentSheetHref(stack, 'lesson-note') as never);
+  };
+
+  // ── Altre azioni (sposta, elimina): stesse regole dell'agenda ────────────
+  const statusLc = (lesson.status ?? '').trim().toLowerCase();
+  const startMs = new Date(lesson.startsAt).getTime();
+  const future = startMs > Date.now();
+  const actionList: LessonAction[] = [];
+  if (guide?.actions && statusLc !== 'cancelled') {
+    if (['scheduled', 'confirmed', 'proposal'].includes(statusLc) && future) actionList.push({ key: 'sposta', label: 'Sposta guida' });
+    actionList.push({ key: 'elimina', label: 'Elimina guida', danger: true });
+  }
+  const needsFault = (() => {
+    const tl = lessonTypeLc;
+    if (tl === 'esame' || tl === 'group_lesson' || lesson.groupLessonId) return false;
+    if (statusLc !== 'scheduled' && statusLc !== 'confirmed') return false;
+    if (!future || !lesson.penaltyCutoffAt) return false;
+    return Date.now() > new Date(lesson.penaltyCutoffAt).getTime();
+  })();
+  const studentFull = `${lesson.student?.firstName ?? ''} ${lesson.student?.lastName ?? ''}`.trim() || 'L’allievo';
+  const runAction = (key: string) => {
+    if (key === 'sposta') {
+      rescheduleStore.set({
+        lesson,
+        onSuccess: () => {
+          void guide?.onChanged?.();
+          // Il foglio «Guida» mostrerebbe l'orario vecchio: si chiude anche lui.
+          setTimeout(() => router.back(), 350);
+        },
+        onError: () => undefined,
+      });
+      router.push(studentSheetHref(stack, 'reschedule-lesson') as never);
+      return;
+    }
+    if (key !== 'elimina') return;
+    if (needsFault) {
+      const mins = Math.max(0, Math.round((startMs - Date.now()) / 60000));
+      const h = Math.floor(mins / 60);
+      cancelFaultStore.set({
+        studentName: studentFull,
+        whenLabel: `${formatDay(lesson.startsAt)} · ${formatTime(lesson.startsAt)}`,
+        countdownLabel: h > 0 ? (mins % 60 ? `${h}h ${mins % 60}min` : `${h}h`) : `${mins} min`,
+        countdownMinutes: mins,
+        coverage: lesson.creditApplied ? 'credit' : lesson.paymentRequired ? 'money' : 'none',
+        onPick: (fault) => {
+          void (async () => {
+            try {
+              await regloApi.annulAppointment(lesson.id, fault);
+            } catch (e) {
+              Alert.alert('Non è andata', e instanceof Error ? e.message : 'Riprova tra un attimo.');
+            }
+            void guide?.onChanged?.();
+          })();
+        },
+      });
+      router.push(studentSheetHref(stack, 'cancel-fault') as never);
+      return;
+    }
+    Alert.alert(
+      'Elimina definitivamente',
+      'Sei sicuro di voler eliminare definitivamente questa guida? All’allievo verrà restituito il credito.',
+      [
+        { text: 'Annulla', style: 'cancel' },
+        {
+          text: 'Elimina',
+          style: 'destructive',
+          onPress: async () => {
+            setSaving(true);
+            try {
+              await regloApi.permanentlyCancelAppointment(lesson.id);
+              void guide?.onChanged?.();
+              router.back();
+            } catch (e) {
+              setSaving(false);
+              // La cancellazione spesso passa anche se la chiamata scade: chi ha aperto rilegge.
+              void guide?.onChanged?.();
+              Alert.alert('Non è andata', e instanceof Error ? e.message : 'Riprova tra un attimo.');
+            }
+          },
+        },
+      ],
+    );
+  };
+  const openActions = () => {
+    if (locked) return;
+    lessonActionsStore.set({ title: 'Altre azioni', lead: 'Cosa vorresti fare con questa guida?', actions: actionList, onPick: runAction });
+    router.push(studentSheetHref(stack, 'lesson-actions') as never);
+  };
 
   const roadRow = guide?.road ?? null;
   const exam = guide?.exam ?? null;
 
-  /** Le voci del pagellino: righe senza fili né card, stelle nere (v2). */
+  // Riga di stato: lo stato della guida in grigio, in nero solo ciò che è da fare.
+  const endMs = lesson.endsAt ? new Date(lesson.endsAt).getTime() : startMs + 30 * 60000;
+  const stateWord =
+    statusLc === 'cancelled' ? 'Annullata'
+      : esito === 'checked_in' ? 'Fatta'
+      : esito === 'no_show' ? 'Assente'
+      : future ? 'In programma'
+      : Date.now() < endMs ? 'In corso'
+      : 'Finita';
+  const todos = [
+    showEsito && !presence && editable ? 'presenza da segnare' : null,
+    payTodo ? 'da pagare' : null,
+    exam && !exam.label && exam.onRecord ? 'esito da registrare' : null,
+    pagTodo ? 'pagellino da compilare' : null,
+  ].filter((x): x is string => !!x);
+
+  const vehicleName = [lesson.vehicle?.name, ...(lesson.extraMotoVehicles ?? []).map((v) => v.name), lesson.followVehicle?.name]
+    .filter(Boolean)
+    .join(' + ');
+
+  /** Le voci del pagellino (da Road e dal foglio «Pagellino»): righe senza card, stelle nere. */
   const voices = (
     <>
       {evalRows.map((item) => {
@@ -615,8 +661,6 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
         const isNa = legacyNa[item.id] === true;
         const off = isNa || !scores[item.id];
         return (
-          // entering/exiting + layout: aggiungere o togliere una voce non fa
-          // saltare la lista, le altre scorrono al loro posto.
           <Animated.View
             key={item.id}
             layout={LAYOUT}
@@ -672,7 +716,6 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 />
               </View>
             )}
-            {/* R2: da dove vengono le stelle chiare (solo se l'allievo ha già un livello). */}
             {!isNa && Object.keys(previous).length > 0 ? (
               <Text style={[s.voiceSub, night && n.ink3]} numberOfLines={1}>
                 {previousCaption(previous[item.id], item.scaleMax, !!scores[item.id])}
@@ -687,305 +730,206 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     </>
   );
 
-  const head = road
-    ? { title: 'Pagellino', sub: data.road ? road.subtitle : null }
-    : { title: guide ? guide.title : 'Dettagli guida', sub: guide?.subtitle ?? null };
+  // Il foglio «Guida» mostra «Salva» solo quando c'è qualcosa da salvare.
+  const showCta = road ? true : editable && (!nothingToSave || saving);
+
 
   return (
-    // IL form sheet v2 (testata vuota con la X, titolo nel contenuto) sia da
-    // Road (solo pagellino) sia dalla home/note (presenza, pagamento,
-    // pagellino, nota, tipo).
     <FormSheet
       testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
       dirty={dirty}
       busy={saving}
       cta={
-        // REG-830: niente da salvare = «Salva» attenuato e fermo.
-        <DimWhen dim={!road && editable && nothingToSave && !saving}>
-          <Button
-            label={data.pagellinoOnly?.onDone ? 'Fatto' : 'Salva'}
-            onPress={handleSave}
-            disabled={!editable}
-            busy={saving}
-            testID={road ? 'pagellino-save' : 'lesson-details-save'}
-          />
-        </DimWhen>
+        showCta ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button
+              label={data.pagellinoOnly?.onDone ? 'Fatto' : 'Salva'}
+              onPress={handleSave}
+              disabled={!editable}
+              busy={saving}
+              testID={road ? 'pagellino-save' : 'lesson-details-save'}
+            />
+          </Animated.View>
+        ) : undefined
       }
     >
-      <Text style={[s.title, night && n.ink]} accessibilityRole="header">{head.title}</Text>
-      {/* Da Road il sottotitolo dice di chi è il pagellino; dal foglio «Guida»
-          sarebbe un doppione del contesto (niente sottotitoli, 12/12). */}
-      {head.sub && !data.pagellinoOnly ? <Text style={[s.sub, night && n.ink3]}>{head.sub}</Text> : null}
-
       {road ? (
-        <View style={s.voices}>
-          {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
-          {road.people && road.people.length > 1 && road.onPickPerson ? (
-            <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
-          ) : null}
-          {/* Tutte le voci subito, ognuna con le sue stelle; si valutano solo
-              quelle che si vuole (QA Road 27/10). Fuori solo dalle guide
-              annullate senza voti. */}
-          {evalItems.length > 0 && (isDetailsEditable || hasSavedScores) ? (
-            <Animated.View layout={LAYOUT} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}>
-              {voices}
-            </Animated.View>
-          ) : null}
-        </View>
+        <>
+          <Text style={[s.title, night && n.ink]} accessibilityRole="header">Pagellino</Text>
+          {/* Da Road il sottotitolo dice di chi è il pagellino; dal foglio «Guida» no (12/12). */}
+          {data.road && !data.pagellinoOnly ? <Text style={[s.sub, night && n.ink3]}>{road.subtitle}</Text> : null}
+          <View style={s.voices}>
+            {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
+            {road.people && road.people.length > 1 && road.onPickPerson ? (
+              <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
+            ) : null}
+            {evalItems.length > 0 && (isDetailsEditable || hasSavedScores) ? (
+              <Animated.View layout={LAYOUT} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}>
+                {voices}
+              </Animated.View>
+            ) : null}
+          </View>
+        </>
       ) : (
         <>
-          {/* Tutto ciò che sta sopra la nota si chiude mentre si scrive, così
-              il foglio si accorcia e il campo resta sopra la tastiera. */}
-          <Animated.View style={[s.collapsible, collapsibleStyle]} pointerEvents={notesFocused ? 'none' : 'auto'}>
-            <View
-              onLayout={(e) => {
-                const h = e.nativeEvent.layout.height;
-                if (h > 0) collapsibleH.value = h + COLLAPSE_ROOM_TOP + SHADOW_ROOM;
-              }}
-            >
-              {roadRow ? (
-                <RowCard
-                  // Mai una MapView in un foglio: tracciato in SVG o icona Road.
-                  thumb={trackRegion(roadRow.item.thumb) ? <RouteThumbStatic thumb={roadRow.item.thumb} size={V2_THUMB.row} /> : undefined}
-                  icon={ROAD_ASSETS.road}
-                  title="Percorso Road"
-                  subtitle={[
-                    `${formatKm(roadRow.item.distanceMeters)} km`,
-                    `${Math.max(1, Math.round(roadRow.item.durationSec / 60))} min`,
-                    `${roadRow.item.markerCount} ${roadRow.item.markerCount === 1 ? 'segnalazione' : 'segnalazioni'}`,
-                  ].join(' · ')}
-                  onPress={roadRow.onOpen}
-                  style={s.roadCard}
-                  testID="guide-road"
-                />
-              ) : null}
+          {/* Testa come «Kira Suites Hotel Milano / Double room»: 25/600 + 16 grigio. */}
+          <Text style={s.title} accessibilityRole="header" testID="guide-title">
+            {guide?.title ?? formatShortDay(lesson.startsAt)}
+          </Text>
+          <Text style={s.sub}>{guide ? guide.subtitle : formatTimeRange(lesson.startsAt, lesson.endsAt)}</Text>
+          <Text style={s.state} testID="guide-state">
+            {stateWord}
+            {todos.map((t) => (
+              <Text key={t}>
+                {' · '}
+                <Text style={s.stateTodo}>{t}</Text>
+              </Text>
+            ))}
+          </Text>
 
-              {/* REG-828: il protagonista, l'unica card con la CTA nera. Cambia in
-                  dissolvenza quando lo stato cambia. */}
-              {hero ? (
-                <Animated.View
-                  key={`hero-${hero}`}
-                  entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}
-                  style={[s.hero, V2_SHADOW.card]}
-                  testID={hero === 'pay' ? 'guide-payment' : 'guide-pagellino-hero'}
-                >
-                  <View style={s.heroTop}>
-                    <View style={s.heroMain}>
-                      <Text style={s.heroTitle} testID={hero === 'pay' ? 'guide-payment-state' : undefined}>
-                        {hero === 'pay' ? 'Da pagare' : 'Pagellino da compilare'}
-                      </Text>
-                      {hero === 'pag' ? <Text style={s.heroSub}>{`${voicesLabel}, un tocco per voce`}</Text> : null}
-                    </View>
-                    <Icon3D source={hero === 'pay' ? VITA_ART.salvadanaio : VITA_ART.stella} size={ab(56)} />
-                  </View>
-                  {hero === 'pay' ? (
-                    <Button label="Segna come pagata" onPress={() => setPayment('paid')} testID="guide-mark-paid" />
-                  ) : (
-                    <Button label="Compila il pagellino" onPress={openPagellino} testID="guide-pagellino-open" />
-                  )}
-                </Animated.View>
-              ) : null}
-
-              <ListSection flush first detail>
-                {hero !== 'pag' ? pagellinoRow : null}
-                {paymentRow}
-                {exam ? (
-                  <ListRow
-                    key="esito"
-                    icon="flag"
-                    label="Esito"
-                    subtitle={exam.label ?? 'Da registrare'}
-                    subtitleTodo={!exam.label}
-                    trailing={
-                      exam.onRecord ? (
-                        <Button
-                          label={exam.label ? 'Cambia esito' : 'Registra esito'}
-                          variant={exam.label ? 'secondary' : 'primary'}
-                          size="small"
-                          onPress={exam.onRecord}
-                          testID="guide-exam-outcome"
-                        />
-                      ) : undefined
-                    }
-                  />
-                ) : null}
-                {showEsito ? (
-                  <ListRow
-                    key="presenza"
-                    icon="personCheck"
-                    label="Presenza"
-                    // REG-830: chi l'ha segnata e quando, sempre.
-                    subtitle={presence ? presenceBy ?? undefined : 'Da segnare'}
-                    subtitleTodo={!presence}
-                    trailing={
-                      <PresenceSwitch value={presence} disabled={!editable || locked} onPick={pickPresence} testID="guide-presence" />
-                    }
-                    testID={presenceBy ? 'guide-presence-by' : undefined}
-                  />
-                ) : null}
-              </ListSection>
-            </View>
-          </Animated.View>
-
-          <Text style={s.sectionTitle}>Nota</Text>
-          <TextInput
-            value={notes}
-            onChangeText={setNotes}
-            onFocus={() => setNotesFocused(true)}
-            onBlur={() => setNotesFocused(false)}
-            placeholder="Aggiungi note operative o osservazioni."
-            placeholderTextColor={V2.ink3}
-            multiline
-            editable={editable}
-            inputAccessoryViewID={accessoryID}
-            accessibilityLabel="Nota"
-            style={s.note}
-            testID="lesson-details-notes"
+          <InfoPair
+            style={s.pair}
+            left={{ title: 'Istruttore', value: lesson.instructor?.name ?? 'Da assegnare', empty: !lesson.instructor?.name }}
+            right={{ title: 'Veicolo', value: vehicleName || 'Da assegnare', empty: !vehicleName }}
+            testID="guide-pair"
           />
 
-          {showTypes ? (
-            <View testID="guide-types">
-              <Text style={s.sectionTitle}>Tipo di guida</Text>
-              <View style={s.checks}>
-                {LESSON_TYPE_OPTIONS.map((option) => {
-                  const on = types.includes(option.value);
-                  return (
-                    <Pressable
-                      key={option.value}
-                      onPress={() => toggleType(option.value)}
-                      disabled={!editable}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: on, disabled: !editable }}
-                      accessibilityLabel={option.label}
-                      style={({ pressed }) => [s.check, pressed && { opacity: 0.6 }]}
-                      testID={`lesson-type-${option.value}`}
-                    >
-                      <TypeCheckBox on={on} />
-                      <Text style={s.checkTx} numberOfLines={1}>{option.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
+          {roadRow ? (
+            <RowCard
+              // Mai una MapView in un foglio: tracciato in SVG o icona Road.
+              thumb={trackRegion(roadRow.item.thumb) ? <RouteThumbStatic thumb={roadRow.item.thumb} size={V2_THUMB.row} /> : undefined}
+              icon={ROAD_ASSETS.road}
+              title="Percorso Road"
+              subtitle={[
+                `${formatKm(roadRow.item.distanceMeters)} km`,
+                `${Math.max(1, Math.round(roadRow.item.durationSec / 60))} min`,
+                `${roadRow.item.markerCount} ${roadRow.item.markerCount === 1 ? 'segnalazione' : 'segnalazioni'}`,
+              ].join(' · ')}
+              onPress={roadRow.onOpen}
+              style={s.roadCard}
+              testID="guide-road"
+            />
           ) : null}
+
+          <ListSection flush first detail style={s.rows}>
+            {showEsito ? (
+              <ListRow
+                key="presenza"
+                icon="personCheck"
+                label="Presenza"
+                // REG-830: chi l'ha segnata e quando, sempre.
+                subtitle={presence ? presenceBy ?? (presence === 'present' ? 'Presente' : 'Assente') : 'Da segnare'}
+                subtitleTodo={!presence}
+                trailing={
+                  editable ? (
+                    <View style={s.seg}>
+                      <Segmented
+                        options={[
+                          { value: 'present', label: 'Presente', testID: 'guide-presence-present' },
+                          { value: 'absent', label: 'Assente', testID: 'guide-presence-absent' },
+                        ]}
+                        value={presence}
+                        onChange={(v) => pickPresence(v as PresenceValue)}
+                        testID="guide-presence"
+                      />
+                    </View>
+                  ) : undefined
+                }
+                testID={presenceBy ? 'guide-presence-by' : undefined}
+              />
+            ) : null}
+            {showPayment ? (
+              <ListRow
+                key="payment"
+                icon="wallet"
+                label="Pagamento"
+                subtitle={payStatus}
+                subtitleTodo={unpaid}
+                chevron
+                onPress={openPayment}
+                testID="guide-payment"
+              />
+            ) : null}
+            {hasPagellino ? (
+              <ListRow
+                key="pagellino"
+                icon="chart"
+                label="Pagellino"
+                subtitle={
+                  ratedCount === 0
+                    ? editable ? 'Da compilare' : voicesLabel
+                    : `${ratedCount} ${ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`
+                }
+                subtitleTodo={ratedCount === 0 && editable}
+                aside={avgText}
+                chevron
+                onPress={openPagellino}
+                testID="guide-pagellino-row"
+              />
+            ) : null}
+            {exam ? (
+              <ListRow
+                key="esito"
+                icon="flag"
+                label="Esito"
+                subtitle={exam.label ?? 'Da registrare'}
+                subtitleTodo={!exam.label}
+                chevron={!!exam.onRecord}
+                onPress={exam.onRecord ?? undefined}
+                testID="guide-exam-outcome"
+              />
+            ) : null}
+            {showTypes ? (
+              <ListRow
+                key="tipo"
+                icon="car"
+                label="Tipo di guida"
+                subtitle={typeLabels || 'Da scegliere'}
+                chevron
+                onPress={openTypes}
+                testID="guide-types"
+              />
+            ) : null}
+            <ListRow
+              key="nota"
+              icon="pencil"
+              label="Nota"
+              subtitle={notes.trim() ? notes.trim() : editable ? 'Aggiungi una nota' : 'Nessuna nota'}
+              chevron={editable || !!notes.trim()}
+              onPress={editable || notes.trim() ? openNote : undefined}
+              testID="guide-note"
+            />
+            {actionList.length ? (
+              <ListRow
+                key="azioni"
+                icon="calendar"
+                label="Altre azioni"
+                subtitle={actionList.length > 1 ? 'Sposta o elimina la guida' : 'Elimina la guida'}
+                chevron
+                onPress={openActions}
+                testID="guide-actions"
+              />
+            ) : null}
+          </ListSection>
         </>
       )}
-      {accessory}
     </FormSheet>
   );
 }
 
-/**
- * CTA attenuata e ferma finché non c'è niente da salvare: l'opacità cambia in
- * dissolvenza (200 ms), mai di botto.
- */
-function DimWhen({ dim, children }: { dim: boolean; children: React.ReactNode }) {
-  const v = useSharedValue(dim ? 1 : 0);
-  useEffect(() => {
-    v.value = withTiming(dim ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dim]);
-  const style = useAnimatedStyle(() => ({ opacity: 1 - 0.68 * v.value }));
-  return (
-    <Animated.View style={style} pointerEvents={dim ? 'none' : 'auto'} accessibilityState={{ disabled: dim }}>
-      {children}
-    </Animated.View>
-  );
-}
-
-/**
- * REG-828: la casella di «Tipo di guida». Il nero entra in dissolvenza mentre
- * la spunta si traccia (200 ms, niente rimbalzo) e allo stesso modo esce; alla
- * prima comparsa è già nello stato giusto.
- */
-function TypeCheckBox({ on }: { on: boolean }) {
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    p.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic) });
-  }, [on, p]);
-  const fill = useAnimatedStyle(() => ({ opacity: p.value }));
-  // Il segno si traccia (e si ritira) insieme al nero: trattino lungo quanto il
-  // segno, che scorre via.
-  const stroke = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LEN * (1 - p.value) }));
-  return (
-    <View style={s.checkBox}>
-      <Animated.View style={[s.checkFill, fill]}>
-        <Svg width={24} height={24} viewBox="0 0 24 24">
-          <AnimatedPath
-            d={CHECK_PATH}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={2.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={[CHECK_LEN, CHECK_LEN]}
-            animatedProps={stroke}
-          />
-        </Svg>
-      </Animated.View>
-    </View>
-  );
-}
-
-/** Spunta cicciotta e arrotondata nel riquadro da 24: lunghezza del tratto ≈ 17,4. */
-const CHECK_PATH = 'M6.6 12.6 L10.4 16.3 L17.6 8.2';
-const CHECK_LEN = 17.4;
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-/** Spazio sotto l'ultima card per l'ombra `raise` (scende ~24 pt). */
-const SHADOW_ROOM = 28;
-/** Spazio sopra la prima card per il bordo di luce (il guscio ritaglia). */
-const COLLAPSE_ROOM_TOP = 4;
-
 const s = StyleSheet.create({
-  // Titolo nel contenuto, testata vuota con la X (design system v2, §2.6).
   empty: { backgroundColor: V2.bg, height: 1 },
+  // Testa misurata sulla prenotazione Airbnb (set 4): titolo 25/600, riga 16 grigia a 4.
   title: { ...V2_TYPE.title },
   sub: { ...V2_TYPE.callout, marginTop: ab(4) },
+  state: { ...V2_TYPE.callout, marginTop: ab(12) },
+  stateTodo: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  pair: { marginTop: ab(24) },
+  roadCard: { marginTop: ab(16) },
+  rows: { marginTop: ab(12) },
+  seg: { width: ab(184), marginTop: -ab(2) },
   who: { marginBottom: ab(8) },
   voices: { marginTop: ab(16) },
-  // Si ritaglia per chiudersi in altezza; il margine interno (compensato)
-  // lascia sfumare l'ombra delle card invece di tagliarla sul bordo.
-  collapsible: {
-    marginTop: ab(24) - COLLAPSE_ROOM_TOP,
-    paddingTop: COLLAPSE_ROOM_TOP,
-    overflow: 'hidden',
-    marginHorizontal: -V2_GUTTER,
-    paddingHorizontal: V2_GUTTER,
-    marginBottom: -SHADOW_ROOM,
-    paddingBottom: SHADOW_ROOM,
-  },
-  roadCard: { marginBottom: ab(16) },
-  // REG-828: il protagonista — card bianca vera con ombra, titolo 18/600,
-  // icona 3D e la CTA nera a tutta larghezza.
-  hero: { backgroundColor: V2.bg, borderRadius: V2_RADIUS, padding: ab(16), marginBottom: ab(8) },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ab(12), marginBottom: ab(16) },
-  heroMain: { flex: 1, minWidth: 0 },
-  heroTitle: { ...V2_TYPE.headline },
-  heroSub: { ...V2_TYPE.meta, marginTop: ab(2) },
-  sectionTitle: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(12) },
-  // Campo di testo come quelli di Airbnb: filo grigio, raggio 12, testo 16 nero.
-  note: {
-    ...V2_TYPE.body,
-    minHeight: ab(112),
-    borderWidth: 1,
-    borderColor: V2.lineStrong,
-    borderRadius: V2_RADIUS_SMALL,
-    paddingHorizontal: ab(16),
-    paddingTop: ab(12),
-    paddingBottom: ab(12),
-    textAlignVertical: 'top',
-  },
-  // REG-828: casella 24, testo 17, voce alta 44 e tutta toccabile; griglia
-  // a 2 colonne di pari larghezza.
-  checks: { flexDirection: 'row', flexWrap: 'wrap' },
-  check: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: 44, paddingRight: 8 },
-  checkBox: {
-    width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-    borderWidth: 1.5, borderColor: V2.ink3,
-  },
-  checkFill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
-  checkTx: { flexShrink: 1, ...V2_TYPE.body, fontSize: 17 },
   // Voci del pagellino: righe senza fili né card (v2).
   voice: { paddingVertical: ab(16) },
   voiceTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: ab(12) },
@@ -996,7 +940,6 @@ const s = StyleSheet.create({
 });
 
 const n = StyleSheet.create({
-  card: { backgroundColor: SHEET_NIGHT.surface },
   ink: { color: SHEET_NIGHT.ink },
   ink3: { color: SHEET_NIGHT.ink3 },
 });

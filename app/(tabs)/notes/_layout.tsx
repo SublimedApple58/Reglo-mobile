@@ -40,6 +40,11 @@ export default function NotesLayout() {
       <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
       <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
       <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-types" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-note" options={FORM_SHEET} />
+      <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
+      <Stack.Screen name="reschedule-lesson" options={FORM_SHEET} />
+      <Stack.Screen name="cancel-fault" options={FORM_SHEET} />
       {/* REG-426: il pannello «per percorso» allunga il form: form sheet la cui radice è lo scroll (REG-639, §13.2.1). */}
       <Stack.Screen name="booking-rules" options={FORM_SHEET} />
       {/* Prenotazione «solo eccezioni»: i casi in cui gli allievi prenotano da soli. */}

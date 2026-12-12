@@ -26,10 +26,10 @@ const DetailCtx = React.createContext(false);
  * Niente grassetti dentro le righe: anche «da fare» resta regolare, in nero.
  */
 /** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
-export function ListSection({ title, children, first, flush, detail }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean }) {
+export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; style?: object }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={[s.section, first && s.sectionFirst, flush && s.flush]}>
+    <View style={[s.section, first && s.sectionFirst, flush && s.flush, style]}>
       {title ? (
         <Text style={s.title} accessibilityRole="header">
           {title}

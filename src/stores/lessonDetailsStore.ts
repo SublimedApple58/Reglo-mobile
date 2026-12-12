@@ -31,8 +31,12 @@ export type LessonDetailsData = {
    * dell'agenda (pagellino, nota, tipo).
    */
   guide?: {
+    /** v2 (12/12/2026, proposta A): il giorno corto, «Mer 4 nov». */
     title: string;
+    /** v2: l'orario e la durata, «18:59 – 19:29 · 30 min» (o «Esame», «Guida di gruppo»). */
     subtitle?: string | null;
+    /** Riga «Altre azioni» (sposta, elimina) che apre il foglio d'azione. */
+    actions?: boolean;
     /** Sessione Road della guida: la riga in cima apre «Percorso Road». */
     road?: { item: RoadStudentItem; onOpen: () => void } | null;
     /** Riga «Pagamento»: impostazioni dell'autoscuola e permesso di chi guarda. */

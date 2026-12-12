@@ -103,3 +103,12 @@ Foglio «Guida» (`app/(tabs)/home/manage-lesson-details.tsx`, aperto dalla sche
 ## Pagellino (v2, 12/12/2026)
 
 Una riga «Pagellino» (voto medio a destra, «Da allenare: …» in grigio) apre il foglio `student-pagellino` (`src/screens/StudentPagellinoSheet.tsx`, seed `src/stores/studentPagellinoStore.ts`, rotte in home, notes e road). Il foglio: voto grande, «Livelli delle voci» a barre, voci dalla più debole con barra, data dell'ultimo voto e fino a 3 voti precedenti (`studentEvaluationHistory` in `src/utils/evaluationSheet.ts`). Nessuna icona sulle voci: le voci sono dell'autoscuola, senza chiave stabile.
+
+## Foglio «Guida» v2 (12/12/2026, proposta A approvata)
+
+Modellato sul dettaglio di una prenotazione in Viaggi di Airbnb (form sheet, niente copertina):
+- testa: giorno corto 25/600 («Mer 4 nov», `formatShortDay`), sotto orario e durata 16 grigio (`formatTimeRange`), poi la riga di stato (stato in grigio, in nero 600 solo ciò che è da fare);
+- riquadro grigio a due colonne Istruttore / Veicolo (`InfoPair`, v2); card «Percorso Road» con la miniatura SVG;
+- righe di dettaglio senza fili: Presenza (segmentato v2 grigio, vuoto finché non si segna), Pagamento → `lesson-payment-history` (stato, «Segna come pagata»/«Segna da pagare», storico), Pagellino → `lesson-pagellino`, Esito (esami), Tipo di guida → `lesson-types`, Nota → `lesson-note`, Altre azioni → `lesson-actions` (foglio d'azione: Sposta → `reschedule-lesson`, Elimina → `cancel-fault` o conferma nativa);
+- niente scrive al tocco (REG-830): i fogli riportano il valore e «Salva» compare in fondo solo alla prima modifica.
+I fogli `lesson-types`, `lesson-note`, `lesson-actions`, `reschedule-lesson`, `cancel-fault` sono registrati negli stack home, notes e road (seed in `src/stores/guideSheetsStore.ts`, `rescheduleStore`, `cancelFaultStore`).

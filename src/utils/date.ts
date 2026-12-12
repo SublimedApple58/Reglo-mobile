@@ -62,3 +62,18 @@ export const formatRelativeTime =(isoDate: string): string => {
     month: 'short',
   });
 };
+
+const SHORT_WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const SHORT_MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+/** «Mer 4 nov» (l'anno solo se non è quello corrente): titolo del foglio «Guida» v2. */
+export const formatShortDay = (iso: string) => {
+  const d = new Date(iso);
+  const y = d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '';
+  return `${SHORT_WD[d.getDay()]} ${d.getDate()} ${SHORT_MON[d.getMonth()]}${y}`;
+};
+
+/** «18:59 – 19:29 · 30 min»: sottotitolo del foglio «Guida» v2. */
+export const formatTimeRange = (startsAt: string, endsAt: string | null | undefined) =>
+  [endsAt ? `${formatTime(startsAt)} – ${formatTime(endsAt)}` : formatTime(startsAt), formatLessonDuration(startsAt, endsAt)]
+    .filter(Boolean)
+    .join(' · ');

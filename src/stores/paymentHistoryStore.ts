@@ -1,11 +1,18 @@
 import type { PaymentHistoryEvent } from '../types/regloApi';
 
 /**
- * Seed del foglio «Pagamento» (storico di chi ha segnato pagata / da pagare e
- * quando), aperto dalla riga «Pagamento» del foglio «Guida» (v2, 12/12/2026):
- * prima era un blocco che si apriva dentro il foglio.
+ * Seed del foglio «Pagamento», aperto dalla riga «Pagamento» del foglio
+ * «Guida» (v2, 12/12/2026): lo stato, il comando che lo cambia (mette in
+ * attesa, salva il «Salva» del foglio «Guida», REG-830) e lo storico di chi
+ * ha segnato pagata / da pagare e quando.
  */
-export type PaymentHistoryData = { events: PaymentHistoryEvent[] };
+export type PaymentHistoryData = {
+  events: PaymentHistoryEvent[];
+  status?: string;
+  statusTodo?: boolean;
+  statusSub?: string | null;
+  action?: { label: string; primary: boolean; onPress: () => void } | null;
+};
 
 let _data: PaymentHistoryData | null = null;
 const _listeners = new Set<() => void>();

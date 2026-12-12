@@ -642,6 +642,17 @@ segmentato.
   larghezza, alta 48, raggio 12**, 16 sotto la linea;
 - niente grabber; si chiude con la X, trascinando giù o toccando fuori.
 
+**Riquadro a due colonne** (`InfoPair`, Airbnb «Check-in / Check-out», set 4):
+fondo `#F7F7F7`, raggio 18, 24 ai lati e 20 sopra e sotto, filo verticale
+`#DDDDDD`; titolo 16/600, valore 16/400 nero (grigio se vuoto), colonna di
+destra allineata a destra. Per due dati affiancati di un dettaglio (Istruttore
+/ Veicolo, Adesso / Nuova); mai per ripetere il titolo.
+
+**Selettori nei fogli**: niente rotelle né blocchi che si aprono dentro il
+foglio; data e ora con il selettore nativo compatto a destra della riga (iOS),
+su Android la riga apre il dialogo di sistema. Una scelta multipla è una lista
+di righe con la casella a destra, mai una griglia di caselle.
+
 **Foglio d'azione** (scelta rapida aperta da una riga, Airbnb «Modifica
 posizione»): niente testata a barra; X semplice in alto a destra, titolo
 `title` 26/600 **a sinistra**, una riga `callout` grigia («Cosa vorresti

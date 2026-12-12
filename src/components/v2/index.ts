@@ -28,3 +28,6 @@ export { LineIcon, LINE_ICON_NAMES } from './LineIcon';
 export type { LineIconName } from './LineIcon';
 export { SummaryPill } from './SummaryPill';
 export type { SummaryPillItem } from './SummaryPill';
+export { InfoPair, INFO_PAIR_BG } from './InfoPair';
+export type { InfoPairItem } from './InfoPair';
+export { Checkbox } from './Checkbox';

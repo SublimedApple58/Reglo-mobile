@@ -62,6 +62,11 @@ export default function RoadLayout() {
         <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
         <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
         <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-types" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-note" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
+        <Stack.Screen name="reschedule-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="cancel-fault" options={FORM_SHEET} />
         <Stack.Screen name="student-settings" options={DAY_HUG_SHEET} />
         {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
         <Stack.Screen name="student-availability" options={FORM_SHEET} />

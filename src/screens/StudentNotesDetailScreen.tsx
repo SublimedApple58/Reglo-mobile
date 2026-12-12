@@ -52,7 +52,7 @@ import {
   EXAM_OUTCOME_TONE,
   type ExamOutcome,
 } from '../utils/examOutcome';
-import { formatDay, formatLessonDuration, formatTime } from '../utils/date';
+import { formatDay, formatLessonDuration, formatShortDay, formatTime } from '../utils/date';
 import { trackRegion } from '../components/road/RoadTabParts';
 import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
 import { formatKm } from '../road/format';
@@ -362,24 +362,24 @@ export const StudentNotesDetailScreen = () => {
       const sheetStack = studentSheetStack(segments);
       const roadItem = ctx.roadByLesson.get(appt.id);
       const examOutcome = isExam ? asExamOutcome(appt.examOutcome) : null;
-      const day = formatDay(appt.startsAt);
-      const vehicles = [appt.vehicle?.name, ...(appt.extraMotoVehicles ?? []).map((v) => v.name), appt.followVehicle?.name]
-        .filter(Boolean)
-        .join(' + ');
       lessonDetailsStore.set({
         lesson: appt,
         showEsito: canSetOutcome,
         isDetailsEditable: status !== 'cancelled',
         guide: {
-          title: `${day.charAt(0).toUpperCase()}${day.slice(1)}${examTimeIsTbd(appt) ? '' : ` · ${formatTime(appt.startsAt)}`}`,
-          subtitle:
-            [
-              isExam ? 'Esame' : isGroup ? 'Guida di gruppo' : formatLessonDuration(appt.startsAt, appt.endsAt),
-              isExam ? null : appt.instructor?.name ?? null,
-              vehicles || null,
-            ]
-              .filter(Boolean)
-              .join(' · ') || null,
+          // v2, proposta A (12/12/2026): titolo = il giorno corto («Mer 4 nov»),
+          // sotto orario e durata («18:59 – 19:29 · 30 min»). Istruttore e
+          // veicolo stanno nel riquadro grigio del foglio.
+          title: formatShortDay(appt.startsAt),
+          subtitle: isExam
+            ? examTimeIsTbd(appt) ? 'Esame · orario da definire' : `Esame · ${formatTime(appt.startsAt)}`
+            : [
+                appt.endsAt ? `${formatTime(appt.startsAt)} – ${formatTime(appt.endsAt)}` : formatTime(appt.startsAt),
+                isGroup ? 'Guida di gruppo' : formatLessonDuration(appt.startsAt, appt.endsAt),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+          actions: true,
           road: roadItem ? { item: roadItem, onOpen: () => openRoadPercorso(router, sheetStack, appt.id) } : null,
           payment: { settings: ctx.paymentSettings, canManage: canManageLessonPayments(ctx.autoscuolaRole) },
           exam: isExam
