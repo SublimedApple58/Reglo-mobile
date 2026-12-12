@@ -17,6 +17,14 @@ import { LineIcon, type LineIconName } from './LineIcon';
 const DetailCtx = React.createContext(false);
 
 /**
+ * Il contenitore dà già il margine laterale di pagina (24): `PushPage`,
+ * `FormSheet` v2. Dentro, `ListSection` non ne aggiunge un altro: icona sul
+ * bordo sinistro del titolo, chevron sul bordo destro, fili sulla stessa linea
+ * (Profilo di Airbnb 1:1; Tiziano 12/12/2026, «Il mio gruppo» era rientrato).
+ */
+export const PageGutterCtx = React.createContext(false);
+
+/**
  * Righe del Profilo e delle impostazioni di Airbnb (set 3, «Modifica
  * profilo»): niente card; a sinistra l'icona a linea monocromatica 24 `#222`
  * (facoltativa), poi la voce 16 REGOLARE `#222`, a destra il valore (nero se
@@ -28,8 +36,9 @@ const DetailCtx = React.createContext(false);
 /** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
 export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; style?: object }) {
   const rows = React.Children.toArray(children).filter(Boolean);
+  const padded = React.useContext(PageGutterCtx);
   return (
-    <View style={[s.section, first && s.sectionFirst, flush && s.flush, style]}>
+    <View style={[s.section, first && s.sectionFirst, (flush || padded) && s.flush, style]}>
       {title ? (
         <Text style={s.title} accessibilityRole="header">
           {title}

@@ -24,6 +24,7 @@ import { IS_PAD, SHEET_BOTTOM, SHEET_SYSTEM_BOTTOM } from '../utils/sheetPresent
 import { useSheetPresence } from './sheetPresence';
 import { ClayIconButton } from './clay/ClayIconButton';
 import { IconButton as V2IconButton } from './v2/IconButton';
+import { PageGutterCtx } from './v2/List';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 import { SOFT_LAYOUT, SOFT_TEXT_IN, SOFT_TEXT_OUT, softEnter } from '../utils/motion';
@@ -280,7 +281,7 @@ export function FormSheet({
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
           alwaysBounceVertical={false}
-          ListHeaderComponent={<SheetAnticipateContext.Provider value={anticipate}>{children}</SheetAnticipateContext.Provider>}
+          ListHeaderComponent={<SheetAnticipateContext.Provider value={anticipate}><PageGutterCtx.Provider value={look === 'v2'}>{children}</PageGutterCtx.Provider></SheetAnticipateContext.Provider>}
           onLayout={(e) => {
             viewH.current = e.nativeEvent.layout.height;
             updateEdges();
@@ -340,7 +341,7 @@ export function FormSheet({
             setInnerH((prev) => (prev === h ? prev : h));
           }}
         >
-          <SheetAnticipateContext.Provider value={anticipate}>{children}</SheetAnticipateContext.Provider>
+          <SheetAnticipateContext.Provider value={anticipate}><PageGutterCtx.Provider value={look === 'v2'}>{children}</PageGutterCtx.Provider></SheetAnticipateContext.Provider>
         </Animated.View>
       </ScrollView>
       )}

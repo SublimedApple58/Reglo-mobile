@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from './IconButton';
+import { PageGutterCtx } from './List';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 
 /**
@@ -44,7 +45,7 @@ export function PushPage({
       >
         <Text style={s.title} accessibilityRole="header">{title}</Text>
         {lead ? <Text style={s.lead}>{lead}</Text> : null}
-        {children}
+        <PageGutterCtx.Provider value>{children}</PageGutterCtx.Provider>
       </ScrollView>
     </View>
   );
