@@ -9,13 +9,14 @@ import { PressableScale } from './PressableScale';
  * «Ordina la spesa»): miniatura a sinistra + titolo + 1–2 righe grigie, ombra
  * morbida `card`. Si impilano con 12 pt di spazio.
  *
- * - `tone="plain"` (default): cosa confermata, fondo bianco; l'icona 3D sta su
- *   un quadrato grigio chiarissimo (`V2.fillSoft`).
+ * - `tone="plain"` (default): cosa confermata, fondo bianco.
  * - `tone="suggestion"`: consiglio che si può chiudere (`onDismiss` → X in
  *   alto a destra), fondo grigio `V2.fill` con bordo bianco.
  *
- * Miniatura: `icon` = PNG 3D (§0.9), oppure `thumb` = una foto/illustrazione
- * vera, che prende bordo bianco e ombra leggera come una foto appoggiata.
+ * Miniatura: `icon` = PNG 3D (§0.9), sempre DIRETTAMENTE sul fondo della card
+ * (niente riquadro colorato attorno, Tiziano 12/12/2026), in un posto da 64 pt
+ * così titoli e testi restano allineati tra le righe; oppure `thumb` = una
+ * foto/mappa vera, con angoli tondi, bordo bianco e ombra leggera.
  * Mai una riga-card senza contenuto: titolo e sottotitolo sono il contenuto.
  */
 export function RowCard({
@@ -47,7 +48,7 @@ export function RowCard({
           <View style={s.photoClip}>{thumb}</View>
         </View>
       ) : icon ? (
-        <View style={[s.iconBox, suggestion && s.iconBoxBare]}>
+        <View style={s.iconSlot}>
           <Image source={icon} style={s.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
       ) : null}
@@ -89,8 +90,7 @@ const s = StyleSheet.create({
   plain: { backgroundColor: V2.bg },
   suggestion: { backgroundColor: V2.fill, borderWidth: 1, borderColor: V2.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 36, minHeight: 84 },
-  iconBox: { width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: V2.fillSoft, alignItems: 'center', justifyContent: 'center' },
-  iconBoxBare: { backgroundColor: 'transparent' },
+  iconSlot: { width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 48, height: 48 },
   photo: { width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: V2.bg, padding: 2, ...V2_SHADOW.card },
   photoClip: { flex: 1, borderRadius: 10, overflow: 'hidden' },

@@ -23,7 +23,6 @@
 | `V2.ink` | `#222222` | testo principale, **CTA primaria piatta**, spunte (supera `#111111` + volume clay) |
 | `V2.ink2` / `V2.ink3` | `#6A6A6A` / `#929292` | secondario / terziario e placeholder |
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | binario segmentato, skeleton, bottone secondario, raggruppare senza rilievo (`Card tone="fill"`) |
-| `V2.fillSoft` | `#F7F7F7` | quadrato della miniatura 3D nelle righe-card bianche (§V2.6) |
 | `V2.line` | `#EBEBEB` | divisori 0.5 pt |
 | `V2.lime` | `#C8F169` | **colore tema**, solo riempimento con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). **Mai sulle CTA, mai testo lime sul bianco** |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
@@ -102,7 +101,7 @@ Riferimento: `src/screens/dev/uiV2/`.
 | `Segmented` | binario `V2.fill`, cursore bianco trascinabile, haptic a ogni voce, `onChange` al rilascio | `ClaySegmented` |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera, respiro lento in opacità | spinner |
 | `Card` | `hero` (default: bianca + ombra `card`; solo contenuti toccabili o l'unica protagonista con contenuto vero, mai card decorative) · `fill` (tenue piatta) · `plain` (senza fondo) | card clay |
-| `RowCard` | riga-card (§V2.6): miniatura 3D su quadrato `fillSoft` o foto con bordino bianco, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
+| `RowCard` | riga-card (§V2.6): icona 3D direttamente sul fondo (niente riquadro) o foto/mappa con angoli tondi e bordino bianco, titolo, 1–2 righe grigie, ombra `card`; `tone="suggestion"` = fondo `fill` + X (`onDismiss`) | card clay con icona |
 | `ZoomCard` / `ZoomDetail` / `ZOOM_DETAIL_OPTIONS` | zoom dalla card (§V2.2): iOS nativo, Android Reanimated | — |
 | `FormSheet` | lo stesso `FormSheet` di §13.2 con `look="v2"`: X piatta (`IconButton`), titolo `#222`; stessi gesti, `busy`, `dirty`, CTA nel footer | `FormSheet` clay |
 | `V2_NATIVE_HEADER` | opzioni della testata nativa che collassa | `ClayLargeTitleScroll` |
@@ -135,11 +134,13 @@ e sono un'unità toccabile o un pannello:
 
 **3. Icone 3D** (§0.9), calde e sature, solo in due modi:
 - **piccole**, miniatura (64 pt, icona ~48) a sinistra di una riga-card con
-  titolo in grassetto e 1–2 righe grigie: su un quadrato grigio chiarissimo
-  (`V2.fillSoft`) nelle righe bianche, direttamente sul fondo nei
-  suggerimenti grigi. Al posto dell'icona va bene una **foto vera** (o
-  un'illustrazione nostra, es. la mappa del percorso) con bordino bianco e ombra
-  leggera, come una foto appoggiata. Una per riga: più righe = più icone, va
+  titolo in grassetto e 1–2 righe grigie: **sempre direttamente sul fondo
+  della card** (bianco o grigio del suggerimento), **mai su un riquadro/tile
+  colorato** (Tiziano 12/12/2026); l'icona occupa comunque il posto da 64 pt,
+  così testi e titoli restano allineati tra le righe. Al posto dell'icona va
+  bene una **foto vera** (o un'illustrazione nostra, es. la mappa del percorso):
+  quella sì ha angoli tondi, bordino bianco e ombra leggera, come una foto
+  appoggiata. Una per riga: più righe = più icone, va
   bene. Variante Airbnb: piccola a destra di una card promozionale che ha già
   testo e un'azione.
 - **grandi** (~132 pt) al centro di un **momento a tutta pagina** (attesa,
@@ -152,9 +153,12 @@ e sono un'unità toccabile o un pannello:
 **4. Righe-card** (`RowCard`): miniatura a sinistra + titolo (16/600) +
 sottotitolo grigio (14), raggio 20, padding 10, alte almeno 84, impilate con
 **12 pt** di spazio. Due toni, come Airbnb:
-- **confermata** (`plain`): fondo bianco, icona sul quadrato `fillSoft`;
+- **confermata** (`plain`): fondo bianco, icona 3D direttamente sul bianco;
 - **suggerimento** chiudibile (`tone="suggestion"`): fondo `V2.fill` con bordo
-  bianco 1 pt e X grigia in alto a destra.
+  bianco 1 pt e X grigia in alto a destra; icona 3D direttamente sul grigio.
+
+La regola vale per **tutte** le righe-card: sta in `RowCard` (componente unico),
+mai riquadri attorno all'icona aggiunti a mano in una schermata.
 
 **5. Niente card decorative**: una card esiste solo se si tocca (si apre, si
 allarga) oppure è l'unica protagonista con contenuto vero. Mai una card fatta
