@@ -1,11 +1,12 @@
 # Agenda istruttore / titolare (clay v2, REG-639; «La mia · Tutti» REG-794)
 
 La prima tab dell'app istruttore e titolare: guide, esami, guide di gruppo,
-blocchi e disponibilità in **una sola vista, la Settimana** (la griglia oraria
-lun–sab), come dopo REG-638. REG-639 ne ha rifatto lo stile (clay v2:
+blocchi e disponibilità. Dal v2 (13/12/2026, tavola fase6/31) due viste scelte
+dal titolo «mese ⌄»: **Settimana** (all'apertura) e **Giorno**. REG-639 ne ha rifatto lo stile (clay v2:
 `docs/design-system.md` §0, riassunto in §6.20), non la struttura.
 
-> Storia: la notte del 28/10 era stata aggiunta una vista Giorno a lista
+> Storia (superata dal v2 del 13/12/2026, che riporta il Giorno in stile Airbnb
+> Host, con blocchi pieni e senza barretta): la notte del 28/10 era stata aggiunta una vista Giorno a lista
 > (`AgendaDayView` + `AgendaDayStrip`, commit `de4124a`) con la barretta di
 > colore sui blocchi. Tiziano l'ha bocciata il 29/10: **solo Settimana**, blocchi
 > a **riempimento pastello pieno** (commit `7361d96`). I componenti della vista
@@ -23,7 +24,8 @@ lun–sab), come dopo REG-638. REG-639 ne ha rifatto lo stile (clay v2:
 | `src/utils/agendaLook.ts` | Aspetto di un evento (un solo punto): `guideLook`, `EXAM_LOOK`, `GROUP_LOOK`, `GROUP_MOTO_LOOK`, `blockLabel`. Vedi [agenda-block-colors.md](agenda-block-colors.md). |
 | `src/utils/agendaColors.ts` | Criterio colore (da «Aspetto agenda») e `agendaBlockLook(hex)`, l'unica funzione che dà fondo, testo e ombra di ogni blocco. |
 | `src/components/agenda/ScopeCapsules.tsx` · `AgendaTitleMenu.tsx` · `StripeFill.tsx` | Testata v2: capsule «La mia · Tutti», titolo «mese ⌄» col menu delle viste, righine delle pause. |
-| `app/(tabs)/home/add-action.tsx` | Foglio «Nuovo» del «+» (`FORM_SHEET` + `<FormSheet>`): `ClayList` di solo testo — Guida, Guida di gruppo (se `groupLessonsEnabled`), Esame, Lezione teorica, Blocca un orario, Malattia. Al tocco chiude e lancia l'azione a foglio chiuso (iOS +380 ms). Dati da `homeAddSheetStore`. |
+| `src/components/schoolDay/SchoolDayColumns.tsx` (+ `SchoolDayStrip.tsx`) | Vista **Giorno** v2 (tavola 31): `single` = «La mia» a una colonna a tutta larghezza; senza = «Tutti» a colonne-istruttore. Striscia L…D in cima. |
+| `app/(tabs)/home/add-action.tsx` | Foglio «Nuovo» v2 (`FORM_SHEET` + `<FormSheet>` v2: titolo centrato 16/600, X nel tondo grigio da 40, altezza che segue il contenuto, niente grabber). Righe `ChoiceRow` (`src/components/v2/ChoiceRow.tsx`) come «Dove?» di Airbnb: miniatura 56 grigio tenue con l'oggetto 3D, voce 16 regolare, chevron, passo 72; misure in `ab()`. Guida (volante, sotto «Sulla <auto>»), Guida di gruppo (se `groupLessonsEnabled`), Esame, Lezione teorica, Blocca un orario, Malattia; niente sottotitoli di servizio. Al tocco chiude e lancia l'azione a foglio chiuso (iOS +380 ms). Dati da `homeAddSheetStore`. |
 | `app/(tabs)/home/quick-student.tsx` · `quick-guide.tsx` · `quick-block.tsx` | Creazione dal blocco fantasma della griglia (REG-671): [quick-book.md](quick-book.md). Il vecchio `quick-book` (segmentato) è stato tolto. |
 | `src/components/InboxBellButton.tsx` (+ `AvailabilityButton`) | Campanella e orologio in testata (solo app istruttore, non `ownerMode`), cerchi bianchi clay `raiseSm`. Aprono `home/notifications` e `home/availability` come push (swipe indietro). Al tocco di un blocco l'Agenda chiede già il percorso Road della guida (`prefetchRoadForAppointment`). |
 
@@ -39,9 +41,11 @@ stili `hd` in `IstruttoreHomeScreen`):
 - poi il titolo **«dicembre ⌄»** 26/600 (il mese della settimana mostrata;
   l'anno solo se non è quello in corso) che apre un menu sotto il titolo
   (`src/components/agenda/AgendaTitleMenu.tsx`: dissolvenza + leggero
-  ingrandimento in 160 ms, voce scelta con la spunta). Voci oggi: la vista
-  corrente e, se non si è su oggi, «Oggi» (la griglia torna su oggi con
-  `todayTick`). «Giorno» arriva nella fase B;
+  ingrandimento in 160 ms, mai spente da «Riduci movimento», voce scelta con la
+  spunta). In «La mia»: **Giorno** e **Settimana** (da Settimana a Giorno si
+  apre oggi se la settimana è quella di oggi, se no il giorno scelto), più
+  «Oggi» se non si è su oggi. In «Tutti» la vista è sempre Giorno; nella
+  settimana di un collega sempre Settimana;
 - a destra orologio (Disponibilità) e campanella, tondi grigi da 40
   (`look="v2"`). Niente più «Agenda», saluto né card «Oggi»
   (`AgendaTodayCard` è uscita dalla testata: la guida in corso si apre dal suo
@@ -49,8 +53,12 @@ stili `hd` in `IstruttoreHomeScreen`):
 - nella settimana di un collega (focus): riga «← volto nome · settimana» sopra
   il titolo, l'orologio apre «Disponibilità di …».
 
-**«Nuovo»**: capsula nera al centro sopra la tab bar (alta 48, raggio 24,
-«+ Nuovo» 15/600 bianco, ombra `0 6 16 rgba(0,0,0,.2)`), come «Mappa» di Airbnb;
+**«Nuovo»**: capsula nera al centro, **24 pt sopra il bordo della tab bar**
+come il bottone fisso di Airbnb (misurato sul «+» di Viaggi), alta 48, raggio
+24, «+ Nuovo» 15/600 bianco, ombra `0 6 16 rgba(0,0,0,.2)`. La distanza viene
+da `useTabBarTopFromBottom()` (`tabBarSpace.ts`): su iOS dentro la scena della
+tab la safe area in basso comprende già la barra (83), quindi
+`useTabBarOverlap()` (132) non va bene per ciò che galleggia sopra la barra;
 `testID="agenda-fab"` → foglio «Nuovo» (`home/add-action`). Si nasconde col
 blocco fantasma attivo, nel focus e per il titolare puro.
 
@@ -70,6 +78,20 @@ blocco fantasma attivo, nel focus e per il titolare puro.
 - esami senza orario: riga viola sopra la griglia («Esame · giorno»);
 - linea dell'ora nera col pallino, tocco/trascinamento su uno spazio libero →
   blocco fantasma (REG-671, [quick-book.md](quick-book.md)).
+
+**Giorno** (`SchoolDayView`, v2, tavola 31):
+- striscia L…D come la Settimana, il giorno scelto nel cerchio nero; il tocco
+  cambia giorno;
+- un'ora alta 49, ore «08:00» 12/600 nere a destra in una colonna da 60,
+  griglia fino a 18 dal bordo destro; non disponibile `#F7F7F7` (in «La mia»
+  raggio 8), libero bianco;
+- «La mia» (`single`): una colonna sola, blocchi grandi con nome 15/600 e sotto
+  «10:00 – 11:00 · Manovre · Fiat Panda» 15/400 (padding 5/12); sotto i 44 pt
+  tutto su una riga centrata;
+- «Tutti»: fila dei volti (28, nome 12/600 sotto, «Tu» per sé) ferma in alto,
+  colonne da 104 (tre in vista), scorrono in orizzontale; tocco sul volto =
+  settimana di quell'istruttore;
+- pause a righine (`StripeFill`), linea dell'ora 2 nera col pallino da 8.
 
 ## Quale agenda (REG-794, 26/11/2026)
 
