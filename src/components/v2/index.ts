@@ -18,3 +18,7 @@ export { ZoomCard, ZoomDetail, ZoomHero, ZOOM_DETAIL_OPTIONS, listReveal, useZoo
 export { useReveal, FadeInView } from './reveal';
 export { SectionHeader, Carousel } from './Section';
 export { PhotoLabel } from './PhotoLabel';
+export { ProfileHeroCard } from './ProfileHeroCard';
+export type { HeroStat } from './ProfileHeroCard';
+export { ListSection, ListRow } from './List';
+export { TabPage } from './TabPage';

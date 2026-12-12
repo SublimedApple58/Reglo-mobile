@@ -334,6 +334,34 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
     centrato, contenuto a 24); `Segmented` a capsula con etichette 13. Regola
     13 pt, etichette e «la funzione viene prima» in §V2.0; tabella dei pattern
     sopra. Catture in `/tmp/hiro-anteprime/ui-v2/fase5/`.
-- **In corso — fase 6 «Migrazione»** (12/12): si parte dalle schermate istruttore
-  seguendo la tabella dei pattern.
-- **Prossimo passo**: ricognizione di `IstruttoreHomeScreen` e migrazione a Esplora + giornata Viaggio.
+- **In corso — fase 6 «Migrazione»** (12/12, in PAUSA su richiesta di Tiziano):
+  primo gruppo = schermate istruttore.
+  - Ricognizione fatta. Le tab istruttore sono Agenda (`IstruttoreHomeScreen`,
+    anche titolare con `ownerMode`), Road, Allievi (`InstructorNotesScreen`),
+    Tu (`MoreScreen`); l'istruttore NON ha una tab «Guide».
+  - **Correzione alla tabella dei pattern**: l'Agenda è una griglia
+    settimanale operativa (doc `docs/features/agenda-istruttore.md`: la vista
+    a lista del giorno è stata provata e scartata il 29/10). Va quindi come
+    «componente rapido»: la griglia resta, si porta a v2 la testata (titolo
+    32, tondi grigi 40 per orologio e campanella, `Segmented` «La mia · Tutti»,
+    avviso «fuori disponibilità» come riga-card con icona 3D) e il «+».
+    L'Esplora della demo Guide non ha una tab istruttore: da riproporre a
+    Tiziano. Da correggere nella tabella prima di procedere.
+  - Elenco completo delle azioni dell'Agenda da non perdere: header (indietro
+    dalla settimana di un istruttore, orologio → disponibilità, campanella →
+    notifiche, «La mia/Tutti»), banner fuori disponibilità, giorno e
+    settimana, tocco su guida/esame/gruppo/blocco, blocco fantasma per creare,
+    «+» con Guida/Blocca/Teorica/Esame/Gruppo/Malattia, richieste dal titolare
+    (`ownerAgendaRequestStore`).
+  - Fatto (WIP, commit locale, non ancora usato da nessuna schermata):
+    componenti v2 `TabPage` (pagina di tab con titolo grande 32 e comandi
+    tondi in alto a destra), `ProfileHeroCard` (card protagonista del Profilo
+    Airbnb: volto, nome, fino a tre numeri), `ListSection`/`ListRow` (righe
+    semplici 17 con chevron, filo `#EBEBEB`, `Switch` nero).
+- **Prossimo passo**: migrare «Tu» (`MoreScreen`) con `TabPage` +
+  `ProfileHeroCard` (volto che cambia foto, nome, autoscuola; numeri del
+  mese: ore e guide, tocco → «Ore di guida», dove resta il grafico delle
+  settimane) + `ListSection`/`ListRow` per Contatti, Lavoro/Autoscuola,
+  Preferenze, Account (tutte le righe di oggi, nessuna in meno). Poi la
+  testata dell'Agenda, poi Allievi; catture affiancate in
+  `/tmp/hiro-anteprime/ui-v2/fase6/`.
