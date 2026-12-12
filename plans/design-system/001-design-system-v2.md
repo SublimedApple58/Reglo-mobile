@@ -243,8 +243,13 @@ Cosa comporta:
     una fascia grigia che si accorcia (il resto del dettaglio dentro lo zoom
     nativo, anche lei con angoli tondi). Android NON provato.
     Catture in `/tmp/hiro-anteprime/ui-v2/fase4/` (1–4).
-- **Prossimo passo**: ok di Tiziano sulla correzione; poi punto 4 del giro
-  (expo-image), poi catture Allievi (skeleton e caricata).
+  - Correzione zoom approvata da Tiziano (12/12; la fascia grigia del ritorno va bene).
+  - Punto 4 fatto: `FadeImage` su expo-image (`memory-disk`, `cacheKey` senza
+    firma, skeleton v2 come placeholder, 200 ms, niente dissolvenza se in
+    memoria; `private` = solo memoria per `DocumentViewer`); `expo-image`
+    ~55.0.11 diretta; `clearPhotoDiskCache` svuota anche expo-image. Doc:
+    `features/notes.md` (dati della tab Allievi), impact-map, §V2.3, swaps.md.
+- **Prossimo passo**: catture Allievi (skeleton e caricata) in `fase4/`.
 - **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
   del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
   Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio

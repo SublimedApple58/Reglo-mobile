@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useCachedPhotoUri } from '../services/photoDiskCache';
 import { ImageProps, ImageSourcePropType, ImageStyle, StyleProp, StyleSheet, View } from 'react-native';
+import { Image, ImageContentFit, ImageLoadEventData } from 'expo-image';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -10,21 +10,34 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { useCachedPhotoUri } from '../services/photoDiskCache';
+import { V2, V2_MOTION } from '../theme/v2';
 
-const FADE_MS = 200;
 /** Dispari: finisce sul grigio pieno (opacità 1). */
 const SKELETON_HALF_CYCLES = 5;
-// Ease morbida e simmetrica: con un out-cubic l'80% arrivava nei primi 60 ms
-// e la foto sembrava comparire di botto (Tiziano 28/10).
-const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+
+const FIT: Record<NonNullable<ImageProps['resizeMode']>, ImageContentFit> = {
+  cover: 'cover',
+  contain: 'contain',
+  stretch: 'fill',
+  repeat: 'cover',
+  center: 'scale-down',
+  none: 'none',
+};
+
+/** Stessa foto anche con firma diversa (URL R2 firmati, rinnovati ogni ora). */
+const cacheKeyOf = (uri: string) => (/^https?:\/\//.test(uri) ? uri.split('?')[0] : undefined);
 
 /**
- * Foto che non compare mai a scatto (giro Road, Tiziano 28/10): sotto uno
- * skeleton clay sobrio, la foto entra in dissolvenza (~200 ms) appena è
- * decodificata. Gli URL remoti chiedono la cache del sistema (`force-cache`
- * su iOS) e passano dalla cache su disco di `photoDiskCache`: alla seconda
- * apertura arrivano dal file). Niente expo-image: è un
- * modulo nativo che il binario 2.4.0 non ha (un OTA lo farebbe crashare).
+ * Foto che non compare mai a scatto (giro Road, Tiziano 28/10; fase 4 «zero
+ * spinner» del design system v2): **expo-image** con cache su memoria e disco
+ * (`memory-disk`, chiave senza la firma dell'URL), sotto lo skeleton v2 come
+ * placeholder; la foto entra in dissolvenza di 200 ms appena è decodificata.
+ * Se arriva dalla memoria (già vista in questa sessione) è subito lì, senza
+ * dissolvenza. Le foto profilo passano anche dalla cache su file di
+ * `photoDiskCache` (svuotata all'uscita dall'account).
+ *
+ * `private` (documenti dell'allievo): niente copie su disco, solo memoria.
  * «Riduci movimento» non spegne la dissolvenza (regola fissa).
  */
 export function FadeImage({
@@ -32,6 +45,7 @@ export function FadeImage({
   style,
   resizeMode = 'cover',
   skeleton = true,
+  private: isPrivate = false,
   onError,
   testID,
 }: {
@@ -39,12 +53,14 @@ export function FadeImage({
   style?: StyleProp<ImageStyle>;
   resizeMode?: ImageProps['resizeMode'];
   skeleton?: boolean;
+  private?: boolean;
   onError?: () => void;
   testID?: string;
 }) {
   const remote = typeof source === 'object' && source && 'uri' in source ? source.uri : undefined;
   // Foto remota → file locale se già salvato (cache su disco, `photoDiskCache`).
-  const uri = useCachedPhotoUri(remote);
+  const cached = useCachedPhotoUri(isPrivate ? undefined : remote);
+  const uri = isPrivate ? remote : cached;
   const opacity = useSharedValue(0);
   const [shown, setShown] = useState(false);
 
@@ -63,39 +79,41 @@ export function FadeImage({
   const flat = StyleSheet.flatten(style) ?? {};
   const radius = typeof flat.borderRadius === 'number' ? flat.borderRadius : 0;
 
+  const onLoad = (e: ImageLoadEventData) => {
+    if (e.cacheType === 'memory') {
+      opacity.value = 1;
+      setShown(true);
+      return;
+    }
+    opacity.value = withTiming(1, V2_MOTION.fade, (done) => {
+      if (done) runOnJS(setShown)(true);
+    });
+  };
+
   return (
     <View style={[style as object, s.wrap]} testID={testID}>
       {skeleton && !shown ? <SkeletonFill radius={radius} /> : null}
       {remote && !uri ? null : (
-        <Animated.Image
-          source={uri ? { uri, cache: 'force-cache' } : source}
-          resizeMode={resizeMode}
-          style={[StyleSheet.absoluteFill, { borderRadius: radius }, anim]}
-          onLoad={() => {
-            opacity.value = withTiming(
-              1,
-              {
-                duration: FADE_MS,
-                easing: EASE,
-                reduceMotion: ReduceMotion.Never,
-              },
-              (done) => {
-                if (done) runOnJS(setShown)(true);
-              },
-            );
-          }}
-          onError={onError}
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, anim]}>
+          <Image
+            source={uri ? { uri, cacheKey: cacheKeyOf(remote ?? uri) } : source}
+            cachePolicy={isPrivate ? 'memory' : 'memory-disk'}
+            contentFit={FIT[resizeMode] ?? 'cover'}
+            style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
+            onLoad={onLoad}
+            onError={onError}
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
       )}
     </View>
   );
 }
 
 /**
- * Skeleton clay bianco: grigio appena percettibile che respira piano (lo
- * stesso ritmo di `SkeletonBlock`), riempie il posto della foto.
- * Respira al massimo ~4 s (5 mezzi cicli) e poi resta fermo al grigio pieno:
- * mai un'animazione infinita per ogni volto in attesa (fluidità 29/10).
+ * Skeleton v2 sobrio (fase 4): grigio tenue `V2.fill` che respira piano, riempie
+ * il posto della foto. Respira al massimo ~4 s (5 mezzi cicli) e poi resta
+ * fermo: mai un'animazione infinita per ogni volto in attesa (fluidità 29/10).
  */
 export function SkeletonFill({ radius = 0 }: { radius?: number }) {
   const pulse = useSharedValue(0.55);
@@ -118,7 +136,5 @@ export function SkeletonFill({ radius = 0 }: { radius?: number }) {
 
 const s = StyleSheet.create({
   wrap: { overflow: 'hidden' },
-  // Grigio clay percettibile anche dentro il volto bianco con l'ombra (prima,
-  // al 3–7%, sul telefono non si vedeva: Tiziano 28/10).
-  skeleton: { backgroundColor: 'rgba(17,17,17,0.10)' },
+  skeleton: { backgroundColor: V2.fill },
 });

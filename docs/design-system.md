@@ -71,9 +71,15 @@ Riferimento: `src/screens/dev/uiV2/`.
 
 1. Cache prima di tutto (React Query + persister): l'ultimo dato subito,
    aggiornamento in silenzio.
-2. **Prefetch al tocco** (`onPressIn` → `prefetchQuery`): supera la regola
-   «nessun fetch al tocco» di §15 (il prefetch non blocca e non ridisegna).
+2. **Nessun fetch al tocco** (§15, confermato 12/12/2026): i dati del
+   dettaglio si preparano prima, con un prefetch quando la lista si carica,
+   mai su `onPressIn`.
 3. Ciò che la card sa si vede subito nel dettaglio; solo il resto ha lo skeleton.
+   Skeleton → contenuto con `useReveal(pending)` (`src/components/v2/reveal.tsx`):
+   i due si incrociano in 200 ms solo in opacità (niente `entering`, ok anche su
+   contenitori con ombre); ciò che compare dopo entra con `FadeInView`. Esempi:
+   tab Allievi (`useStudentsTab`, riassunti in cache persistita), settimana e
+   «Giorno della scuola» dell'Agenda. Foto: `FadeImage` (expo-image).
 4. **Skeleton con la forma vera** (blocchi `V2.fill`, respiro lento in opacità),
    mai uno spinner a pagina o a sezione.
 
@@ -2780,7 +2786,7 @@ Abbinare sempre animazioni con feedback tattile (`expo-haptics`):
 - Animazioni: usare `useNativeDriver: true` dove possibile
 - Ombre: specificare sempre **sia** `shadowColor/Opacity/Radius/Offset` (iOS) **sia** `elevation` (Android)
 - **Icone 3D**: poche, generate con l'AI in stile unico, mai Fluent (§0.9)
-- **Foto e dati che caricano (giro Road, 28/10/2026)**: mai a scatto. Dati → skeleton sobrio con la forma del contenuto (`SkeletonBlock`, grigio clay che respira, niente rotelle dove c'è un layout noto). Foto remote → sempre `FadeImage` (`src/components/FadeImage.tsx`): skeleton sotto, dissolvenza ~200 ms, mai spenta da Riduci movimento. Avatar → `UserPhotoCircle`/`Avatar` (skeleton finché non si sa se c'è la foto, poi foto o iniziali). Cache: mappa id→URL in AsyncStorage (`userPhotos`) + file su disco (`photoDiskCache`, `cacheDirectory/photos/`): alla seconda apertura i volti sono già lì. Niente expo-image finché non c'è una build nativa che lo includa.
+- **Foto e dati che caricano (giro Road, 28/10/2026)**: mai a scatto. Dati → skeleton sobrio con la forma del contenuto (`SkeletonBlock`, grigio clay che respira, niente rotelle dove c'è un layout noto). Foto remote → sempre `FadeImage` (`src/components/FadeImage.tsx`): skeleton sotto, dissolvenza ~200 ms, mai spenta da Riduci movimento. Avatar → `UserPhotoCircle`/`Avatar` (skeleton finché non si sa se c'è la foto, poi foto o iniziali). Cache: mappa id→URL in AsyncStorage (`userPhotos`) + file su disco (`photoDiskCache`, `cacheDirectory/photos/`): alla seconda apertura i volti sono già lì. **Dal design system v2 (fase 4, 12/12/2026) `FadeImage` usa expo-image** (memoria + disco, placeholder = skeleton v2, dissolvenza 200 ms; SDK 55, build nativa nuova).
 - **Icone Ionicons** per UI funzionale: navigazione, bottoni, badge stato
 - **Inset shadow** (`boxShadow` con `inset: true`) per card informative non tappabili
 - **Ombre esterne** per CTA e card tappabili

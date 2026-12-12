@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -104,6 +105,9 @@ export function useCachedPhotoUri(url: string | null | undefined): string | null
 /** Uscita dall'account: via le foto salvate. */
 export function clearPhotoDiskCache() {
   onDisk = new Set();
+  // Anche la cache di expo-image (`FadeImage`, memoria + disco).
+  void Image.clearMemoryCache().catch(() => {});
+  void Image.clearDiskCache().catch(() => {});
   void FileSystem.deleteAsync(DIR, { idempotent: true })
     .then(() => FileSystem.makeDirectoryAsync(DIR, { intermediates: true }))
     .catch(() => {});

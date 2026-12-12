@@ -274,7 +274,7 @@ function ZoomablePage({
         <Animated.View style={[s.page, imageStyle]}>
           {signature ? (
             <View style={[s.signatureBox, { width: width - 48 }]}>
-              <FadeImage source={{ uri: page.url }} style={s.fill} resizeMode="contain" skeleton={false} onError={onError} />
+              <FadeImage source={{ uri: page.url }} style={s.fill} resizeMode="contain" skeleton={false} private onError={onError} />
             </View>
           ) : (
             <FadeImage
@@ -282,6 +282,7 @@ function ZoomablePage({
               style={{ width, height }}
               resizeMode="contain"
               skeleton={false}
+              private
               onError={onError}
             />
           )}

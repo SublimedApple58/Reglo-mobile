@@ -15,8 +15,15 @@ Segnalazione Robatto (30/11): da REG-786/791 (25/11) la tab «Note» dell'alliev
 ## REG-825 (2/12/2026)
 La riga dello storico non ha più la matita: si tocca la riga e si apre il foglio «Guida» (stesso `manage-lesson-details`, con presenza e pagamento che scrivono subito, nota e tipo con «Salva»). Vedi [dettaglio-allievo.md](dettaglio-allievo.md).
 
+## Tab «Allievi»: dati dalla cache, niente attese (design system v2, fase 4, 12/12/2026)
+- **Dati**: `useStudentsTab` (`src/hooks/queries/useStudentsTab.ts`, chiave `queryKeys.studentsTab(companyId, instructorId)`), React Query nella cache persistita su file (`app/_layout.tsx`). La query fa le stesse chiamate di prima (bootstrap agenda, 500 guide, impostazioni istruttore, pratiche, impostazioni autoscuola, obbligo guide) ma in cache finiscono SOLO i riassunti per allievo: `students` (campi minimi), `info` (guide e obbligo), `steps` (prossima guida, da pagare), `exams`, `remaining`, `weekIds` (chi guida con me questa settimana), `autonomousMode`. Niente guide intere su disco.
+- **Quando si aggiorna**: alla riapertura la lista c'è subito dalla cache; si riaggiorna in silenzio a ogni montaggio (`refetchOnMount: 'always'`), al ritorno dell'app in primo piano (`focusManager`) e col trascina-per-aggiornare. La cache si svuota all'uscita dall'account (`queryClient.clear()`).
+- **Prima apertura senza cache**: skeleton v2 con la forma delle righe (cerchio 46 + due barre `Bone`, dentro la stessa superficie bianca della lista, nello stesso posto). All'arrivo dei dati `useReveal` incrocia skeleton e righe in 200 ms, solo in opacità (le righe moltiplicano la loro opacità per `reveal.progress`). Volti della settimana e card dell'esame entrano con `FadeInView` (200 ms, niente `entering`). Errore senza cache: stato vuoto + toast «Errore nel caricamento».
+- **Foto**: i volti passano da `Avatar` → `UserPhotoCircle` → `FadeImage` (expo-image, memoria + disco).
+
 ## Key files
-- `src/screens/InstructorNotesScreen.tsx` (17KB) — student list with notes
+- `src/screens/InstructorNotesScreen.tsx` — student list with notes
+- `src/hooks/queries/useStudentsTab.ts` — dati della tab (cache persistita, riassunti per allievo)
 - `src/screens/StudentNotesDetailScreen.tsx` (19KB) — note detail
 - `src/components/StarRating.tsx` — 5-star rating component
 
