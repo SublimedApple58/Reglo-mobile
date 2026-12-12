@@ -218,7 +218,7 @@ Cosa comporta:
     per tutte le righe-card. Cattura `fase3/4-righe-card-v2.png`. Riga SDK 55
     di CLAUDE.md in commit.
   - fase 3 approvata da Tiziano (12/12).
-- **In corso — fase 4 «Zero spinner», primo giro: Agenda e Allievi** (12/12).
+- **Fase 4 «Zero spinner» — CHIUSA** (approvata da Tiziano 12/12: Allievi con cache e skeleton ok). I giri rimasti (scheda allievo, guide allievo, altri file con `ActivityIndicator`) passano nella fase 6, schermata per schermata. Storia del primo giro: Agenda e Allievi (12/12).
   Vincoli di Tiziano: nessuno spinner che aspetta i dati; cache + aggiornamento
   in silenzio; skeleton sobri v2 (bianco, niente grigi pesanti); contenuti in
   dissolvenza 150–250 ms (mai di botto, mai lenti); immagini con expo-image
@@ -266,8 +266,8 @@ Cosa comporta:
     prime due (seconda passata della FlatList), dentro la dissolvenza.
   - **Fase 4, primo giro (Agenda e Allievi): chiuso.** Restano per giri futuri:
     scheda allievo, guide allievo, gli altri file con `ActivityIndicator`.
-- **In corso — fase 5 «Airbnb 1:1»** (12/12): primo giro FATTO, in attesa
-  dell'ok di Tiziano sulle catture.
+- **In corso — fase 5 «Airbnb 1:1»** (12/12): primo giro approvato da Tiziano
+  (Guide Esplora + giornata Viaggio). Secondo giro in corso: vedi sotto.
   - Misure prese dai riferimenti (`/tmp/hiro-anteprime/ui-v2/riferimenti/`,
     390 pt a 3x) con script sui pixel: tabella in `docs/design-system.md`
     §V2.0 con la regola «copia 1:1 di Airbnb». Raggi 20/24/12, CTA 48 a
@@ -293,6 +293,12 @@ Cosa comporta:
     (da confermare con Tiziano).
   - Non fatto: Android non provato; `FormSheet`/`Segmented` non ancora
     rimisurati; schermate vere non toccate (fase 6).
-- **Prossimo passo**: ok di Tiziano sulle catture Airbnb (e sulle tre
-  decisioni sopra); poi `FormSheet` e `Segmented` 1:1 e i giri rimasti della
-  fase 4.
+  - **Secondo giro** (richiesta 12/12): (1) affinare l'uguaglianza pixel per
+    pixel alla stessa scala (font e peso dei titoli, anche oltre 600 se Cereal
+    è più pieno, purché coerente; spaziature, interlinee, ombre, grigi,
+    raggi); rimisurare `FormSheet` con la X e `Segmented`. (2) Testo sotto le
+    foto a 13 pt come Airbnb: regola in docs. (3) Etichetta sulla foto
+    («Amato dagli ospiti») come componente, solo se dice qualcosa di vero e
+    utile («Esame vicino»); chip decorativi sempre vietati. Catture in
+    `/tmp/hiro-anteprime/ui-v2/fase5/`.
+- **Prossimo passo**: confronto pixel per pixel Guide/giornata vs riferimenti.
