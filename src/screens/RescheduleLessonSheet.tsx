@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import { Button, FormSheet, InfoPair, ListRow, ListSection } from '../components/v2';
@@ -19,7 +20,8 @@ const timeOnly = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
  * sinistra, poi il riquadro grigio a due colonne «Adesso / Nuova» (il
  * Check-in / Check-out di Airbnb), poi le righe «Data» e «Orario» col
  * selettore nativo a destra (iOS compatto; Android apre il suo). Niente
- * rotelle che si aprono dentro il foglio. CTA nera «Sposta la guida».
+ * rotelle che si aprono dentro il foglio. CTA nera «Sposta la guida» solo
+ * quando il nuovo orario è valido e diverso.
  */
 export function RescheduleLessonSheet() {
   const router = useRouter();
@@ -116,14 +118,13 @@ export function RescheduleLessonSheet() {
       onClose={() => { if (!pending) router.back(); }}
       busy={pending}
       testID="reschedule-lesson-sheet"
+      // Il bottone compare alla prima modifica valida (mai grigio fisso in fondo).
       cta={
-        <Button
-          label="Sposta la guida"
-          onPress={handleSubmit}
-          busy={pending}
-          disabled={!canSubmit}
-          testID="reschedule-lesson-confirm"
-        />
+        canSubmit || pending ? (
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Sposta la guida" onPress={handleSubmit} busy={pending} testID="reschedule-lesson-confirm" />
+          </Animated.View>
+        ) : undefined
       }
     >
       <Text style={s.title} accessibilityRole="header">Sposta guida</Text>

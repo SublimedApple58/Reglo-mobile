@@ -98,7 +98,7 @@ export function ListRow({
             {label}
           </Text>
           {sub == null || sub === '' ? null : typeof sub === 'string' ? (
-            <Text style={[s.dSub, subtitleTodo && s.subTodo]} numberOfLines={2}>
+            <Text style={[s.dSub, subtitleTodo && s.subTodo]} numberOfLines={trailing ? 1 : 2}>
               {sub}
             </Text>
           ) : (

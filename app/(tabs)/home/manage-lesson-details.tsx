@@ -62,6 +62,12 @@ const evalKeyOf = (
     .sort()
     .join('|');
 
+/** «Chiara M.»: nella riga Presenza, accanto al selettore, il nome sta su una riga. */
+function shortName(full: string) {
+  const parts = full.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1].charAt(0)}.` : full.trim();
+}
+
 function outcomeFromStatus(status?: string | null): 'checked_in' | 'no_show' | null {
   const s = (status ?? '').toLowerCase();
   if (s === 'checked_in' || s === 'completed') return 'checked_in';
@@ -425,7 +431,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const presence: PresenceValue | null = esito === 'checked_in' ? 'present' : esito === 'no_show' ? 'absent' : null;
   const presenceBy =
     esito === outcomeFromStatus(lesson.status) && lesson.outcomeBy?.name && lesson.outcomeAt
-      ? `${lesson.outcomeBy.name} · ${formatPaymentEventWhen(lesson.outcomeAt).day}`
+      ? `${shortName(lesson.outcomeBy.name)} · ${formatPaymentEventWhen(lesson.outcomeAt).day}`
       : null;
 
   const pickPresence = (next: PresenceValue) => {
@@ -469,7 +475,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // colonne (Istruttore / Veicolo), la card Road e righe di dettaglio che
   // aprono ognuna il suo foglio. «Salva» compare solo alla prima modifica.
   const payTodo = showPayment && unpaid && canPay;
-  const pagTodo = hasPagellino && editable && ratedCount === 0;
+  // Il pagellino si compila a guida iniziata: prima non è «da fare».
+  const lessonStarted = new Date(lesson.startsAt).getTime() <= Date.now();
+  const pagTodo = hasPagellino && editable && ratedCount === 0 && lessonStarted;
   const ratedScores = evalRows.map((item) => scores[item.id]).filter((v): v is number => v != null);
   const scaleMax = Math.max(5, ...evalRows.map((item) => item.scaleMax ?? 5));
   const average = ratedScores.length ? ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length : null;
@@ -626,7 +634,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   };
   const openActions = () => {
     if (locked) return;
-    lessonActionsStore.set({ title: 'Altre azioni', lead: 'Cosa vorresti fare con questa guida?', actions: actionList, onPick: runAction });
+    lessonActionsStore.set({ title: 'Altre azioni', actions: actionList, onPick: runAction });
     router.push(studentSheetHref(stack, 'lesson-actions') as never);
   };
 
@@ -857,10 +865,10 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 label="Pagellino"
                 subtitle={
                   ratedCount === 0
-                    ? editable ? 'Da compilare' : voicesLabel
+                    ? editable && lessonStarted ? 'Da compilare' : editable ? 'Dopo la guida' : voicesLabel
                     : `${ratedCount} ${ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`
                 }
-                subtitleTodo={ratedCount === 0 && editable}
+                subtitleTodo={pagTodo}
                 aside={avgText}
                 chevron
                 onPress={openPagellino}
@@ -927,7 +935,7 @@ const s = StyleSheet.create({
   pair: { marginTop: ab(24) },
   roadCard: { marginTop: ab(16) },
   rows: { marginTop: ab(12) },
-  seg: { width: ab(184), marginTop: -ab(2) },
+  seg: { width: ab(164), marginTop: -ab(2) },
   who: { marginBottom: ab(8) },
   voices: { marginTop: ab(16) },
   // Voci del pagellino: righe senza fili né card (v2).

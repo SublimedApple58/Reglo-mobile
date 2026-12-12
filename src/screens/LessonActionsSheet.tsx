@@ -8,7 +8,7 @@ import { V2_TYPE, ab } from '../theme/v2';
 
 /**
  * Foglio d'azione (design system §2.6, Airbnb «Modifica posizione»): X in
- * alto, titolo 25/600 a sinistra, una riga grigia, poi i bottoni bordati
+ * alto, titolo 25/600 a sinistra (niente frase sotto, 12/12), poi i bottoni bordati
  * impilati a 16 con quello distruttivo per ultimo. Il tocco chiude il foglio
  * e poi esegue l'azione (che può aprire il suo foglio, es. «Sposta guida»).
  */
