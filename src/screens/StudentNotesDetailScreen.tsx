@@ -476,7 +476,8 @@ export const StudentNotesDetailScreen = () => {
   const openLocationPicker = useCallback(() => {
     const custom = locations.filter((l) => !l.isDefault);
     optionsPickerStore.set({
-      title: 'Luogo di default',
+      title: 'Luogo predefinito',
+      look: 'v2',
       multi: false,
       selected: [defaultLocationId ?? SEDE_OPTION],
       options: [

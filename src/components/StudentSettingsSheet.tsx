@@ -49,9 +49,10 @@ export function StudentSettingsSheet() {
                 <ListRow
                   key="luogo"
                   icon="pin"
-                  label={data.location.title ?? 'Luogo di default'}
+                  label={data.location.title ?? 'Luogo predefinito'}
                   subtitle={data.location.label}
                   onPress={data.location.onPress}
+                  chevron
                   testID="student-settings-location"
                 />
               ) : null}

@@ -9,6 +9,7 @@ import { FormSheet } from './SheetScaffold';
 import { Avatar, ClayButton, ClayList, ClaySearchField } from './clay';
 import { SettingCheckRow } from './SettingsRows';
 import { CLAY } from '../theme/clay';
+import { OptionsPickerSheetV2 } from './OptionsPickerSheetV2';
 
 const SUCCESS = '#2F7A4A';
 const ACCENT = '#C2410C';
@@ -39,6 +40,7 @@ export function OptionsPickerSheet({ scrollable }: { scrollable: boolean }) {
   );
 
   if (!data) return <View style={s.root} />;
+  if (data.look === 'v2') return <OptionsPickerSheetV2 data={data} />;
 
   const pickSingle = (value: string) => {
     data.onConfirm([value]);

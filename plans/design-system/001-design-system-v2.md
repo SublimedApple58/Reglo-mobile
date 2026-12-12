@@ -447,10 +447,10 @@ ramo vicino.
   - ✅ `manage-lesson-details` la guida aperta (da riga guida, anche in «Tutte le guide»; tavole 13–14 approvate 12/12)
     - ✅ `lesson-pagellino` · ✅ `lesson-payment-history` · ✅ `lesson-types` · ✅ `lesson-note` · ✅ `lesson-actions` → ✅ `reschedule-lesson`, ✅ `cancel-fault`
   - ✅ `student-availability` disponibilità (tavola 16 approvata 12/12)
-  - [ ] `student-settings` impostazioni allievo (HUG_SHEET, legacy colors.ts: da fare dopo Road)
-    - [ ] `select-options(-long)` luogo di default (OptionsPickerSheet, condiviso; ancora legacy)
+  - ◐ `student-settings` impostazioni allievo (già v2; freccia sulla riga del luogo; tavola 20)
+    - ◐ `select-options` luogo predefinito (`OptionsPickerSheetV2` con `look: 'v2'`; l'Agenda resta legacy finché non si rifà)
     - ✅ `student-locations` luoghi (tavola 16 approvata 12/12)
-  - ◐ `road-allievo` Road dell'allievo (v2 fatto, tavola 17 in attesa dell'ok)
+  - ✅ `road-allievo` Road dell'allievo (tavole 17–19 approvate 12/12; «⋯» tolti, la riga apre la segnalazione)
     - ◐ `road-percorso` percorso di una guida (v2)
       - ◐ `road-segnalazioni` → ◐ `road-segnalazione` (v2, `RoadMarkerSheetV2`) → ◐ `road-tipo` (nuovo foglio) · ◐ `lesson-note` (condiviso) · ◐ `road-sposta`
       - ◐ `road-aggiungi` → ◐ `road-aggiungi-tipo`

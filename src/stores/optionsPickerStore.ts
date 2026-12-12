@@ -45,6 +45,12 @@ export type OptionsPickerData = {
    * Reglo Road, dove nessun bottone è navy (REG-638).
    */
   tone?: 'mono';
+  /**
+   * v2 (12/12/2026): il foglio del design system v2 (titolo a sinistra, righe
+   * con il cerchio di scelta o la casella a destra). Per ora lo chiede chi è già
+   * migrato (scheda allievo); l'Agenda passa a v2 quando si rifà.
+   */
+  look?: 'v2';
   onConfirm: (values: string[]) => void;
 };
 
