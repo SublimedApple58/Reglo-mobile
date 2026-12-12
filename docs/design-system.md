@@ -498,6 +498,10 @@ riprovare più tardi.
 | `Card` | `hero` (bianca, ombra `card`, raggio 24, padding 24: solo l'unica protagonista con contenuto vero) · `white` (con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` | `ClaySurface` |
 | `RowCard` | riga-card (§2.9) | card clay con icona |
 | `ZoomCard` / `ZoomDetail` | card piatta che si apre con lo zoom (§2.10, §4.1) | — |
+| `PushPage` | pagina spinta da destra: tondo «indietro» (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida | header nativo + `Screen` |
+| `TextField` | campo con etichetta piccola dentro il bordo (Airbnb «Modifica profilo»); lo `style` va all'input, i margini su un `View` attorno | `ClayInput` |
+| `Radio` / `Checkbox` | scelta singola (cerchio pieno `#222`) / multipla, a destra della riga | segni fatti a mano |
+| `LoadingDots` / `BusyLabel` | tre puntini di caricamento (§4.3 punti 5–6); `BusyLabel` per i bottoni fatti a mano | `ActivityIndicator` |
 | `PhotoLabel` | etichetta sulla foto (§2.11) | — |
 | `SectionHeader` / `Carousel` | titolo di sezione 18/600 + freccia tonda 28 (solo se porta da qualche parte); carosello con margine 24, 12 fra le card, aggancio su ogni card, l'ultima sporge | — |
 | `SkeletonPulse` + `Bone` | skeleton con la forma vera (§4.3) | spinner, `SkeletonBlock` |
