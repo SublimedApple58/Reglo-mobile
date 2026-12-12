@@ -249,7 +249,15 @@ Cosa comporta:
     memoria; `private` = solo memoria per `DocumentViewer`); `expo-image`
     ~55.0.11 diretta; `clearPhotoDiskCache` svuota anche expo-image. Doc:
     `features/notes.md` (dati della tab Allievi), impact-map, §V2.3, swaps.md.
-- **Prossimo passo**: catture Allievi (skeleton e caricata) in `fase4/`.
+  - Catture Allievi fatte (`fase4/5-allievi-skeleton.png`, `6-allievi-caricata.png`,
+    da cache vuota con un ritardo locale poi tolto). Dal video: il segmentato
+    «I miei · Tutti» compariva solo coi dati e spingeva giù la lista → ora la
+    modalità autonoma si legge prima dalla cache di `useInstructorSettings`
+    (la stessa dell'Agenda). Resta: le righe 3–6 arrivano un istante dopo le
+    prime due (seconda passata della FlatList), dentro la dissolvenza.
+  - **Fase 4, primo giro (Agenda e Allievi): chiuso.** Restano per giri futuri:
+    scheda allievo, guide allievo, gli altri file con `ActivityIndicator`.
+- **Prossimo passo**: fase 4b «Airbnb 1:1» (sotto).
 - **Da sapere (fase 3)**: durante la prima registrazione è crashato SpringBoard
   del simulatore (stack in `XCTAutomationSupport`, cioè l'automazione di
   Maestro), non l'app: al secondo giro identico tutto regolare. Il tasto Invio

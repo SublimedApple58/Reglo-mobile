@@ -33,6 +33,7 @@ import {
   StudentsTabStudent as StudentEntry,
   useStudentsTab,
 } from '../hooks/queries/useStudentsTab';
+import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
 import {
   REQUIRED_DRIVING_MINUTES,
   drivingHoursRemainingLabel,
@@ -66,7 +67,12 @@ export const InstructorNotesScreen = () => {
   const data = tab.data;
   const loading = tab.isPending;
   const students = data?.students ?? EMPTY;
-  const autonomousMode = data?.autonomousMode ?? false;
+  // «I miei / Tutti» e il filtro dipendono dalla modalità autonoma: la si
+  // prende subito dalla cache delle impostazioni istruttore (la stessa
+  // dell'Agenda), così il segmentato c'è già sopra lo skeleton e la lista non
+  // salta giù quando arrivano i dati.
+  const instrSettings = useInstructorSettings();
+  const autonomousMode = data?.autonomousMode ?? (instructorId ? instrSettings.data?.autonomousMode : false) ?? false;
   const info = data?.info ?? NO_INFO;
   const steps = data?.steps ?? NO_STEPS;
   const exams = data?.exams ?? NO_DATES;
