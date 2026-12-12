@@ -17,10 +17,12 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  testID,
 }: {
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (v: T) => void;
+  testID?: string;
 }) {
   const n = options.length;
   const [w, setW] = useState(0);
@@ -80,7 +82,7 @@ export function Segmented<T extends string>({
 
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-      <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+      <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
         {seg ? <Animated.View style={[s.thumb, V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
         {options.map((o, i) => (
           <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} />

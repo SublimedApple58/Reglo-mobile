@@ -6,6 +6,13 @@ import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useStackBase } from '../hooks/useStackBase';
 import { CLAY_SHADOW } from '../theme/clay';
 
+/**
+ * Design system v2 (fase 6): tondo grigio piatto da 40 come la campanella del
+ * Profilo di Airbnb (§V2.0), glifo 20 `#222`.
+ */
+const headerCircleV2: ViewStyle = { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F2F2' };
+const pressedV2: ViewStyle = { opacity: 0.6, transform: [{ scale: 0.94 }] };
+
 /** Cerchio bianco clay in rilievo delle azioni in testa (orologio, campanella). */
 export const headerCircle: ViewStyle = {
   width: 44,
@@ -26,8 +33,10 @@ export const headerCircle: ViewStyle = {
 export function AvailabilityButton({
   style,
   instructor,
+  look = 'clay',
 }: {
   style?: StyleProp<ViewStyle>;
+  look?: 'clay' | 'v2';
   /** REG-794: la disponibilità di un altro istruttore, curata dal titolare. */
   instructor?: { id: string; name: string; phone: string | null };
 }) {
@@ -43,12 +52,12 @@ export function AvailabilityButton({
           : router.push('/(tabs)/home/availability')
       }
       hitSlop={8}
-      style={({ pressed }) => [headerCircle, pressed && CLAY_SHADOW.sink, style]}
+      style={({ pressed }) => (look === 'v2' ? [headerCircleV2, pressed && pressedV2, style] : [headerCircle, pressed && CLAY_SHADOW.sink, style])}
       accessibilityRole="button"
       accessibilityLabel={instructor ? `Disponibilità di ${instructor.name}` : 'Disponibilità'}
       testID="availability-button"
     >
-      <Ionicons name="time-outline" size={22} color="#111111" />
+      <Ionicons name="time-outline" size={look === 'v2' ? 20 : 22} color={look === 'v2' ? '#222222' : '#111111'} />
     </Pressable>
   );
 }
@@ -58,7 +67,7 @@ export function AvailabilityButton({
  * «Notifiche» non è più nella barra e si apre da qui, come push dello stack
  * Agenda o Road (`home/notifications`, `drive/notifications`): swipe indietro nativo.
  */
-export function InboxBellButton({ style }: { style?: StyleProp<ViewStyle> }) {
+export function InboxBellButton({ style, look = 'clay' }: { style?: StyleProp<ViewStyle>; look?: 'clay' | 'v2' }) {
   const router = useRouter();
   const unread = useUnreadNotifications();
   // Push nello stack da cui si tocca (Agenda o Road): indietro torna lì.
@@ -67,12 +76,12 @@ export function InboxBellButton({ style }: { style?: StyleProp<ViewStyle> }) {
     <Pressable
       onPress={() => router.push(`/(tabs)/${stackBase}/notifications` as never)}
       hitSlop={8}
-      style={({ pressed }) => [headerCircle, pressed && CLAY_SHADOW.sink, style]}
+      style={({ pressed }) => (look === 'v2' ? [headerCircleV2, pressed && pressedV2, style] : [headerCircle, pressed && CLAY_SHADOW.sink, style])}
       accessibilityRole="button"
       accessibilityLabel={unread ? `Notifiche, ${unread} da leggere` : 'Notifiche'}
       testID="inbox-bell"
     >
-      <Ionicons name="notifications-outline" size={22} color="#111111" />
+      <Ionicons name="notifications-outline" size={look === 'v2' ? 20 : 22} color={look === 'v2' ? '#222222' : '#111111'} />
       {unread > 0 ? (
         <View style={s.badge}>
           <Text style={s.badgeTx}>{unread > 9 ? '9+' : String(unread)}</Text>

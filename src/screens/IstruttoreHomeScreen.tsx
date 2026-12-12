@@ -38,7 +38,9 @@ import { SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
-import { Avatar, ClayIconButton, ClaySegmented, ClaySurface } from '../components/clay';
+import { Avatar } from '../components/clay';
+import { IconButton, RowCard, Segmented } from '../components/v2';
+import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
 import { VITA_ART, greetingFor } from '../theme/vitaArt';
 import { CLAY, CLAY_CTA } from '../theme/clay';
@@ -2200,14 +2202,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         <View style={hd.wrap}>
           {focusInfo && focusId ? (
             <View style={hd.focusBar}>
-              <ClayIconButton
-                icon="back"
+              <IconButton
+                icon="arrow-back"
                 onPress={() => applyScope({ kind: 'all' })}
-                accessibilityLabel="Torna a tutti gli istruttori"
+                label="Torna a tutti gli istruttori"
                 testID="agenda-focus-back"
               />
               {/* REG-794: l'orologio dell'istruttore apre «Disponibilità di …» (per sé: la propria). */}
               <AvailabilityButton
+                look="v2"
                 instructor={focusId === instructorId ? undefined : { id: focusId, name: focusInfo.name, phone: focusInfo.phone }}
               />
             </View>
@@ -2215,26 +2218,24 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           <View style={hd.top}>
             {focusInfo ? <Avatar userId={focusInfo.userId} name={focusInfo.name} size={48} /> : null}
             <View style={hd.titles}>
-              {focusInfo ? null : (
-                <Text style={hd.greet} numberOfLines={1}>
-                  {greeting}
-                </Text>
-              )}
               <Text style={[hd.title, focusInfo && hd.titleFocus]} numberOfLines={1} accessibilityRole="header">
                 {focusInfo ? focusInfo.name : 'Agenda'}
               </Text>
-              {focusInfo ? <Text style={hd.focusSub} numberOfLines={1}>{focusWeekLabel}</Text> : null}
+              {/* v2 (Airbnb): una riga grigia sotto il titolo, mai sopra. */}
+              <Text style={hd.greet} numberOfLines={1}>
+                {focusInfo ? focusWeekLabel : greeting}
+              </Text>
             </View>
             {headerActions && !focusInfo ? (
               <View style={styles.headerActions}>
-                <AvailabilityButton />
-                <InboxBellButton />
+                <AvailabilityButton look="v2" />
+                <InboxBellButton look="v2" />
               </View>
             ) : null}
           </View>
           {canSwitchScope && !focusInfo ? (
             <View style={hd.seg}>
-              <ClaySegmented
+              <Segmented
                 options={SCOPE_OPTIONS}
                 value={currentScope.kind === 'personal' ? 'personal' : 'all'}
                 onChange={(v) => applyScope({ kind: v })}
@@ -2252,10 +2253,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             />
           ) : null}
           {outOfAvailAppointments.length > 0 && !focusInfo && (
-            <ClaySurface
-              size="sm"
-              padded={false}
-              radius={18}
+            <RowCard
+              icon={VITA_ART.campanella}
+              title={`${outOfAvailCount} guid${outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità`}
+              subtitle="Gestisci: spostale o tienile"
               style={hd.oob}
               onPress={() => {
                 outOfAvailStore.set({
@@ -2265,15 +2266,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                 });
                 router.push('/(tabs)/home/out-of-availability');
               }}
-              accessibilityLabel={`${outOfAvailCount} guide fuori disponibilità, gestisci`}
-            >
-              <Image source={VITA_ART.campanella} style={hd.oobArt} />
-              <Text style={hd.oobTx} numberOfLines={1}>
-                {outOfAvailCount} guid{outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità
-              </Text>
-              <Text style={hd.oobAction}>Gestisci</Text>
-              <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
-            </ClaySurface>
+              testID="agenda-out-of-availability"
+            />
           )}
         </View>
 
@@ -2512,7 +2506,7 @@ const FabMenu = ({
       testID="agenda-fab"
       accessibilityLabel="Nuovo"
     >
-      <Ionicons name="add" size={28} color="#FFFFFF" />
+      <Ionicons name="add" size={26} color={V2.ink} />
     </AnimatedPressable>
   );
 };
@@ -2528,7 +2522,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xxl * 2 + spacing.md,
   },
-  headerActions: { marginLeft: 'auto', flexDirection: 'row', gap: 10 },
+  headerActions: { marginLeft: 'auto', flexDirection: 'row', gap: 12 },
   greetRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4028,32 +4022,31 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 24,
     right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    // REG-639: nero clay gonfio, come la CTA primaria (variante A).
-    ...CLAY_CTA.primary,
+    // v2 (fase 6): il «+» tondo bianco che galleggia, come in Viaggi di Airbnb.
+    backgroundColor: '#FFFFFF',
+    ...V2_SHADOW.float,
     zIndex: 52,
   },
 });
 
 
-/* Testata dell'Agenda — REG-639 clay (notte 28/10/2026). */
+/* Testata dell'Agenda — design system v2 (fase 6, 12/12/2026): titolo 32
+ * bold con la riga grigia sotto, tondi grigi da 40 a destra, segmentato v2,
+ * avvisi come righe-card di Viaggi. Margine 24 come Airbnb. La griglia resta. */
 const hd = StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12 },
+  wrap: { paddingHorizontal: V2_GUTTER, paddingTop: 6, paddingBottom: 12 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titles: { flex: 1, minWidth: 0 },
-  title: { fontSize: 32, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.9 },
-  titleFocus: { fontSize: 26, letterSpacing: -0.6 },
-  greet: { fontSize: 15, fontWeight: '500', color: CLAY.ink3, marginBottom: 1 },
-  focusSub: { fontSize: 15, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
+  title: { ...V2_TYPE.largeTitle },
+  titleFocus: { ...V2_TYPE.title },
+  greet: { ...V2_TYPE.callout, marginTop: 2 },
   focusBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  // «La mia · Tutti» (REG-794): segmentato nativo a tutta larghezza.
-  seg: { marginTop: 14 },
-  oob: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 10, paddingHorizontal: 14 },
-  oobArt: { width: 30, height: 30 },
-  oobTx: { flex: 1, fontSize: 15, fontWeight: '500', color: CLAY.ink },
-  oobAction: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
+  // «La mia · Tutti» (REG-794): segmentato v2 a tutta larghezza.
+  seg: { marginTop: 16 },
+  oob: { marginTop: 12 },
 });

@@ -1,9 +1,6 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { ClaySurface } from '../clay';
-import { CLAY } from '../../theme/clay';
+import { StyleSheet } from 'react-native';
+import { RowCard } from '../v2/RowCard';
 import { VITA_ART } from '../../theme/vitaArt';
 import { MORALE_ART } from '../../theme/moraleArt';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
@@ -14,7 +11,8 @@ const sameDay = (a: Date, b: Date) =>
 const hhmm = (d: Date) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
 /**
- * Card «Oggi» in testa all'Agenda (direzione D · Mix, REG-639): calendario 3D,
+ * Card «Oggi» in testa all'Agenda (direzione D · Mix, REG-639; dal 12/12 riga-card
+ * v2 di Viaggi, piano design-system 001 fase 6): calendario 3D,
  * quante guide oggi e una riga umana che segue la giornata (giro «memorabile»):
  * la prima con chi, quella in corso e quando finisce, la prossima, la pausa; a
  * giornata finita l'espresso e, se è già in agenda, domani. Solo dati già
@@ -100,34 +98,22 @@ export function AgendaTodayCard({
     };
   }, [appointments, instructorBlocks, instructorId, now]);
 
+  // Design system v2 (fase 6): riga-card di Viaggi con l'icona 3D del momento.
+  const title = mine
+    ? (count ? withDrivingTime(`Le tue guide: ${count}`, minutes) : 'Oggi nessuna guida tua')
+    : (count ? withDrivingTime(`Oggi ${count} guid${count === 1 ? 'a' : 'e'}`, minutes) : 'Oggi nessuna guida');
   return (
-    <ClaySurface padded={false} radius={22} style={s.card} onPress={onPress} testID="agenda-today-card">
-      {/* A giornata finita il calendario lascia il posto all'espresso (pausa meritata). */}
-      <Animated.Image
-        key={done ? 'done' : count ? 'day' : 'free'}
-        entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}
-        source={done ? MORALE_ART.espresso : count ? VITA_ART.orologio : VITA_ART.volante}
-        style={s.art}
-      />
-      <View style={s.main}>
-        <Text style={s.title} numberOfLines={1}>
-          {mine
-            ? (count ? withDrivingTime(`Le tue guide: ${count}`, minutes) : 'Oggi nessuna guida tua')
-            : (count ? withDrivingTime(`Oggi ${count} guid${count === 1 ? 'a' : 'e'}`, minutes) : 'Oggi nessuna guida')}
-        </Text>
-        <Text style={s.sub} numberOfLines={2}>
-          {line}
-        </Text>
-      </View>
-      {onPress ? <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} /> : null}
-    </ClaySurface>
+    <RowCard
+      icon={done ? MORALE_ART.espresso : count ? VITA_ART.orologio : VITA_ART.volante}
+      title={title}
+      subtitle={line}
+      onPress={onPress}
+      style={s.card}
+      testID="agenda-today-card"
+    />
   );
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 14, marginTop: 14 },
-  art: { width: 52, height: 52, borderRadius: 12 },
-  main: { flex: 1, minWidth: 0 },
-  title: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  sub: { fontSize: 14, color: CLAY.ink3, marginTop: 2 },
+  card: { marginTop: 16 },
 });
