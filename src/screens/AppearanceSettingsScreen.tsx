@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
-
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { ClayEmpty, ClayList, ClayListRow, ClaySection, ClaySegmented, ClayToggle } from '../components/clay';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { CLAY } from '../theme/clay';
+import { Bone, PushPage, Segmented, SkeletonPulse, Toggle } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { useSession } from '../context/SessionContext';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { queryKeys } from '../hooks/queries/queryKeys';
@@ -42,14 +39,15 @@ const CRITERIA_LABEL: Record<AgendaColorCriterion, string> = {
 
 
 /**
- * Aspetto agenda — REG-639 clay: testata grande con l'indietro clay, criterio
- * come segmentato clay, colori ed eccezioni come liste clay (il pallino del
- * colore è un dato di prodotto: resta, a destra), interruttori clay, note
- * sotto le sezioni. Auto-save con rollback, come prima.
+ * Aspetto agenda — v2 (12/12/2026), pagina spinta (`PushPage`): titolo a
+ * sinistra; «Criterio» col selettore v2; i colori come righe con il pallino del
+ * colore (dato di prodotto) e la freccia, che aprono il foglio dei colori; le
+ * eccezioni e le opzioni come righe con l'interruttore v2; note grigie sotto le
+ * sezioni, niente card. Si salva da sola con ritorno indietro se fallisce; la
+ * rotella in testata è stata tolta (§4.3).
  */
 export const AppearanceSettingsScreen = () => {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { activeCompanyId, autoscuolaRole } = useSession();
   const queryClient = useQueryClient();
   const settingsQ = useAutoscuolaSettings();
@@ -64,7 +62,7 @@ export const AppearanceSettingsScreen = () => {
   });
   // REG-633: nome del veicolo nei blocchi del calendario.
   const [showVehicle, setShowVehicle] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
 
   // Seed una sola volta dai settings company (poi la UI è la source of truth,
@@ -221,128 +219,132 @@ export const AppearanceSettingsScreen = () => {
     : 'Nero';
 
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-      <ClayLargeTitleScroll
-        title="Aspetto agenda"
-        onBack={() => router.back()}
-        actions={saving ? <ActivityIndicator size="small" color={CLAY.ink3} /> : null}
-        contentContainerStyle={s.scroll}
-      >
-
+    <>
+      <PushPage title="Aspetto agenda" testID="appearance">
         {!canEdit ? (
-          <ClayEmpty title="Riservato allo staff dell'autoscuola." />
+          <Text style={s.lead}>Riservato allo staff dell'autoscuola.</Text>
         ) : loading ? (
-          <View style={s.center}><ActivityIndicator color={CLAY.ink} /></View>
+          <SkeletonPulse style={s.skel}>
+            <Bone w="30%" h={18} />
+            <Bone w="100%" h={ab(40)} r={12} style={{ marginTop: ab(12) }} />
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={s.skRow}>
+                <Bone w="45%" h={16} />
+                <Bone w={24} h={24} r={12} />
+              </View>
+            ))}
+          </SkeletonPulse>
         ) : (
           <>
-            <ClaySection title="Criterio">
-              <ClaySegmented
-                options={AGENDA_COLOR_CRITERIA.map((c) => ({ value: c, label: CRITERIA_LABEL[c] }))}
-                value={criterion}
-                onChange={(c) => { if (c !== criterion) apply({ criterion: c }); }}
-                testID="appearance-criterion"
-              />
-            </ClaySection>
+            <Text style={s.section}>Criterio</Text>
+            <Segmented
+              options={AGENDA_COLOR_CRITERIA.map((c) => ({ value: c, label: CRITERIA_LABEL[c] }))}
+              value={criterion}
+              onChange={(c) => { if (c !== criterion) apply({ criterion: c }); }}
+              testID="appearance-criterion"
+            />
 
-            <ClaySection title="Colori">
-              <ClayList>
-                {entries.map((e) => (
-                  <ClayListRow
-                    key={e.key}
-                    title={e.label}
-                    trailing={<Swatch color={vividHex(e, resolveColorOverride(e, overrides[ns]))} />}
-                    onPress={() => openEntryPicker(e.label, e.key)}
-                  />
-                ))}
-              </ClayList>
-            </ClaySection>
+            <Text style={s.section}>Colori</Text>
+            {entries.map((e) => (
+              <Pressable
+                key={e.key}
+                onPress={() => openEntryPicker(e.label, e.key)}
+                style={({ pressed }) => [s.row, pressed && s.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`Colore di ${e.label}`}
+              >
+                <Text style={s.rowLabel}>{e.label}</Text>
+                <Swatch color={vividHex(e, resolveColorOverride(e, overrides[ns]))} />
+                <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+              </Pressable>
+            ))}
 
             {activeExceptions.length > 0 ? (
-              <ClaySection
-                title="Eccezioni"
-                action={activeExcCount > 0 ? <Text style={s.count}>{activeExcCount === 1 ? '1 attiva' : `${activeExcCount} attive`}</Text> : null}
-              >
-                <ClayList>
-                  {activeExceptions.map((exc) => {
-                    const on = exceptions[exc.key] ?? exc.defaultEnabled;
-                    return (
-                      <ToggleRow
-                        key={exc.key}
-                        title={exc.label}
-                        value={on}
-                        onValueChange={(v) => apply({ exceptions: { ...exceptions, [exc.key]: v } })}
-                        accessory={
-                          on ? (
-                            <Pressable
-                              onPress={() => openExceptionPicker(exc.label, exc.key)}
-                              hitSlop={8}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Colore di ${exc.label}`}
-                            >
-                              <Swatch color={vividHex(exc.entry, overrides.eccezioni?.[exc.key])} />
-                            </Pressable>
-                          ) : null
-                        }
-                      />
-                    );
-                  })}
-                </ClayList>
-              </ClaySection>
+              <>
+                <View style={s.head}>
+                  <Text style={s.sectionInline}>Eccezioni</Text>
+                  {activeExcCount > 0 ? (
+                    <Text style={s.count}>{activeExcCount === 1 ? '1 attiva' : `${activeExcCount} attive`}</Text>
+                  ) : null}
+                </View>
+                {activeExceptions.map((exc) => {
+                  const on = exceptions[exc.key] ?? exc.defaultEnabled;
+                  return (
+                    <ToggleRow
+                      key={exc.key}
+                      title={exc.label}
+                      value={on}
+                      onValueChange={(v) => apply({ exceptions: { ...exceptions, [exc.key]: v } })}
+                      accessory={
+                        on ? (
+                          <Pressable
+                            onPress={() => openExceptionPicker(exc.label, exc.key)}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Colore di ${exc.label}`}
+                          >
+                            <Swatch color={vividHex(exc.entry, overrides.eccezioni?.[exc.key])} />
+                          </Pressable>
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+              </>
             ) : null}
 
             {/* ── Guide automatiche (REG-622): bordo, non colore ── */}
-            <ClaySection
-              title="Guide automatiche"
-              footnote="Le guide con veicolo o percorso a cambio automatico tengono il loro colore e hanno in più un bordo."
-            >
-              <ClayList>
-                <ToggleRow
-                  title="Contrassegna le guide con mezzi automatici"
-                  value={marker.enabled}
-                  onValueChange={(v) => applyMarker({ ...marker, enabled: v })}
+            <Text style={s.section}>Guide automatiche</Text>
+            <ToggleRow
+              title="Contrassegna le guide con mezzi automatici"
+              value={marker.enabled}
+              onValueChange={(v) => applyMarker({ ...marker, enabled: v })}
+            />
+            {marker.enabled ? (
+              <Pressable
+                onPress={openMarkerPicker}
+                style={({ pressed }) => [s.row, pressed && s.pressed]}
+                accessibilityRole="button"
+              >
+                <View style={s.texts}>
+                  <Text style={s.rowLabel}>Colore del bordo</Text>
+                  <Text style={s.rowSub}>{markerName}</Text>
+                </View>
+                <View
+                  style={[
+                    s.markerPreview,
+                    {
+                      backgroundColor: previewColor(DURATION_COLOR_ENTRIES[2], overrides.durata?.[DURATION_COLOR_ENTRIES[2].key]),
+                      borderColor: marker.color ?? DEFAULT_AUTOMATIC_MARKER_COLOR,
+                    },
+                  ]}
                 />
-                {marker.enabled ? (
-                  <ClayListRow
-                    title="Colore del bordo"
-                    subtitle={markerName}
-                    trailing={
-                      <View
-                        style={[
-                          s.markerPreview,
-                          {
-                            backgroundColor: previewColor(DURATION_COLOR_ENTRIES[2], overrides.durata?.[DURATION_COLOR_ENTRIES[2].key]),
-                            borderColor: marker.color ?? DEFAULT_AUTOMATIC_MARKER_COLOR,
-                          },
-                        ]}
-                      />
-                    }
-                    onPress={openMarkerPicker}
-                  />
-                ) : null}
-              </ClayList>
-            </ClaySection>
+                <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+              </Pressable>
+            ) : null}
+            <Text style={s.foot}>
+              Le guide con veicolo o percorso a cambio automatico tengono il loro colore e hanno in più un bordo.
+            </Text>
 
             {/* ── Veicolo nei blocchi (REG-633), solo col modulo veicoli ── */}
             {settingsQ.data?.vehiclesEnabled !== false ? (
-              <ClaySection
-                title="Veicolo"
-                footnote="Sotto il nome dell'allievo compare il mezzo della guida, nel calendario e sul web. Per le guide moto anche l'auto al seguito."
-              >
-                <ClayList>
-                  <ToggleRow
-                    title="Mostra il veicolo nei blocchi delle guide"
-                    value={showVehicle}
-                    onValueChange={applyShowVehicle}
-                  />
-                </ClayList>
-              </ClaySection>
+              <>
+                <Text style={s.section}>Veicolo</Text>
+                <ToggleRow
+                  title="Mostra il veicolo nei blocchi delle guide"
+                  value={showVehicle}
+                  onValueChange={applyShowVehicle}
+                />
+                <Text style={s.foot}>
+                  Sotto il nome dell'allievo compare il mezzo della guida, nel calendario e sul web. Per le guide moto anche l'auto al seguito.
+                </Text>
+              </>
             ) : null}
           </>
         )}
-      </ClayLargeTitleScroll>
+      </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-    </View>
+    </>
   );
 };
 
@@ -359,35 +361,37 @@ function ToggleRow({
   value,
   onValueChange,
   accessory,
-  divider,
 }: {
   title: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
   accessory?: React.ReactNode;
-  divider?: boolean;
 }) {
   return (
     <View style={s.toggleRow}>
-      {divider ? <View style={s.divider} /> : null}
-      <Text style={s.toggleTitle}>{title}</Text>
+      <Text style={s.rowLabel}>{title}</Text>
       {accessory}
-      <ClayToggle value={value} onValueChange={onValueChange} accessibilityLabel={title} />
+      <Toggle value={value} onChange={onValueChange} label={title} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 140 },
-  center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
-  count: { fontSize: 14, color: CLAY.ink3 },
-
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(17,17,17,0.12)' },
+  lead: { ...V2_TYPE.callout, marginTop: ab(16) },
+  skel: { marginTop: ab(24) },
+  skRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: ab(56) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(8) },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: ab(28), marginBottom: ab(8) },
+  sectionInline: { ...V2_TYPE.sectionTitle },
+  count: { ...V2_TYPE.meta },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56), paddingVertical: ab(8) },
+  pressed: { opacity: 0.55 },
+  texts: { flex: 1, minWidth: 0 },
+  rowLabel: { ...V2_TYPE.body, flex: 1, minWidth: 0 },
+  rowSub: { ...V2_TYPE.meta, marginTop: 2 },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
   // Mini blocco guida col bordo: anteprima a colpo d'occhio di come appare in agenda.
   markerPreview: { width: 34, height: 24, borderRadius: 7, borderWidth: AUTOMATIC_MARKER_WIDTH },
-
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 13, paddingHorizontal: 18, minHeight: 56 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  toggleTitle: { flex: 1, minWidth: 0, fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25, lineHeight: 21 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56), paddingVertical: ab(8) },
+  foot: { ...V2_TYPE.meta, marginTop: ab(8) },
 });

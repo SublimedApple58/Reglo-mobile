@@ -1,15 +1,19 @@
 import React, { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayList, ClayListRow } from '../../../src/components/clay';
+import { FormSheet, Radio } from '../../../src/components/v2';
 import { colorPickerStore } from '../../../src/stores/colorPickerStore';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 
 /**
- * Scelta del colore di una voce agenda — REG-639 clay: il form sheet unico.
+ * v2 (12/12/2026): titolo a sinistra (la voce), il colore standard come riga
+ * col cerchio di scelta, poi i colori a griglia (dato di prodotto: pallini
+ * veri, scelto = anello nero piatto, nome sotto 12/400, scelto 600). Tocca →
+ * applica e chiude.
+ *
+ * Prima: scelta del colore di una voce agenda — REG-639 clay: il form sheet unico.
  * Il «colore standard» è una riga di lista clay con la spunta; i colori sono
  * dati di prodotto e restano pallini colorati (scelto = anello nero). Tocca →
  * applica e chiude.
@@ -27,21 +31,20 @@ export default function ColorPickerScreen() {
   };
 
   return (
-    <FormSheet title={title} subtitle={subtitle} testID="color-picker-sheet">
-      <ClayList>
-        <ClayListRow
-          title={resetLabel ?? 'Colore standard'}
-          chevron={false}
-          trailing={
-            <View style={s.resetTrailing}>
-              {resetHex ? <View style={[s.resetDot, { backgroundColor: resetHex }]} /> : null}
-              {currentHex == null ? <Ionicons name="checkmark" size={20} color={CLAY.ink} /> : null}
-            </View>
-          }
-          onPress={() => pick(null)}
-          testID="color-picker-reset"
-        />
-      </ClayList>
+    <FormSheet testID="color-picker-sheet">
+      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>{title}</Text>
+      {subtitle ? <Text style={s.lead}>{subtitle}</Text> : null}
+      <Pressable
+        onPress={() => pick(null)}
+        style={({ pressed }) => [s.resetRow, pressed && { opacity: 0.55 }]}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: currentHex == null }}
+        testID="color-picker-reset"
+      >
+        {resetHex ? <View style={[s.resetDot, { backgroundColor: resetHex }]} /> : null}
+        <Text style={s.resetLabel}>{resetLabel ?? 'Colore standard'}</Text>
+        <Radio on={currentHex == null} />
+      </Pressable>
 
       <View style={s.grid}>
         {swatches.map((sw) => {
@@ -71,14 +74,17 @@ export default function ColorPickerScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  resetTrailing: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  resetDot: { width: 22, height: 22, borderRadius: 11 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, marginTop: 22 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  resetRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56), marginTop: ab(16) },
+  resetLabel: { ...V2_TYPE.body, flex: 1 },
+  resetDot: { width: 24, height: 24, borderRadius: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: ab(16), marginTop: ab(16) },
   swatchCell: { width: '25%', alignItems: 'center', gap: 6 },
   // Anello di selezione: nero, staccato dal pallino da 3pt di bianco.
-  ring: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: 'transparent' },
-  ringOn: { borderColor: CLAY.ink },
+  ring: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  ringOn: { borderColor: V2.ink },
   swatch: { width: 42, height: 42, borderRadius: 21 },
-  swatchName: { fontSize: 12, color: CLAY.ink3 },
-  swatchNameOn: { color: CLAY.ink, fontWeight: '600' },
+  swatchName: { ...V2_TYPE.footnote, fontSize: 12, lineHeight: 16 },
+  swatchNameOn: { color: V2.ink, fontFamily: V2_FONT.semibold },
 });

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { evaluationItemStore } from '../stores/evaluationItemStore';
 import {
@@ -10,10 +11,8 @@ import {
   asEvaluationScale,
   type EvaluationScale,
 } from '../utils/evaluationSheet';
-import { FormSheet } from './SheetScaffold';
-import { ClayButton, ClayField, ClaySegmented } from './clay';
-import { CLAY_DANGER } from './ClayAccountParts';
-import { CLAY } from '../theme/clay';
+import { Button, FormSheet, Segmented, TextField } from './v2';
+import { V2_TYPE, ab } from '../theme/v2';
 
 /** Pausa dopo l'ultimo tasto prima di salvare il nome di una voce. */
 const LABEL_DEBOUNCE_MS = 600;
@@ -23,7 +22,13 @@ const LABEL_DEBOUNCE_MS = 600;
 const GOLD = '#FACC15';
 
 /**
- * Foglio "voce del pagellino" — REG-639 clay: il form sheet unico (FORM_SHEET
+ * v2 (12/12/2026): titolo a sinistra (il nome della voce), campo v2, scala col
+ * selettore v2 e l'anteprima delle stelline; voce nuova = «Aggiungi voce» che
+ * compare col nome scritto; voce esistente = «Elimina voce» rossa bordata nel
+ * footer (foglio d'azione, §2.6), le modifiche si salvano da sole (detto in
+ * grigio in fondo).
+ *
+ * Prima: foglio "voce del pagellino" — REG-639 clay: il form sheet unico (FORM_SHEET
  * + FormSheet). Nome (campo clay) + scala (segmentato clay, con l'anteprima
  * delle stelline), più l'eliminazione sulle voci già in elenco come testo
  * rosso. Restituisce i valori alla schermata, che li salva subito.
@@ -116,56 +121,43 @@ export function EvaluationItemSheet() {
 
   return (
     <FormSheet
-      title={isNew ? 'Nuova voce' : 'Modifica voce'}
-      subtitle={
-        isNew
-          ? 'Gli istruttori la aggiungono al pagellino delle guide che la toccano.'
-          : 'Le modifiche si salvano da sole.'
-      }
       testID="evaluation-item-sheet"
       cta={
-        <View style={s.ctas}>
-          {isNew ? (
-            <ClayButton
-              title="Aggiungi voce"
-              onPress={submit}
-              disabled={!canSave}
-              testID="evaluation-item-save"
-            />
-          ) : null}
-          {data.onDelete ? (
-            <Pressable
-              onPress={confirmDelete}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Elimina voce"
-              testID="evaluation-item-delete"
-              style={({ pressed }) => [s.delete, pressed && { opacity: 0.5 }]}
-            >
-              <Text style={s.deleteTx}>Elimina voce</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        isNew ? (
+          canSave ? (
+            <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
+              <Button label="Aggiungi voce" onPress={submit} testID="evaluation-item-save" />
+            </Animated.View>
+          ) : undefined
+        ) : data.onDelete ? (
+          <Button label="Elimina voce" variant="danger" onPress={confirmDelete} testID="evaluation-item-delete" />
+        ) : undefined
       }
     >
-      <ClayField
-        label="Nome della voce"
-        value={label}
-        onChangeText={changeLabel}
-        autoFocus={isNew}
-        maxLength={MAX_EVALUATION_LABEL_LENGTH}
-        placeholder="Es. Manovre e parcheggio"
-        returnKeyType="done"
-        onSubmitEditing={submit}
-        hint={remaining <= 12 ? `${remaining} caratteri rimasti` : undefined}
-        testID="evaluation-item-label"
-      />
+      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
+        {isNew ? 'Nuova voce' : data.initial?.label || 'Voce'}
+      </Text>
 
-      <Text style={s.label}>Scala</Text>
-      <ClaySegmented
-        options={EVALUATION_SCALES.map((scale) => ({ value: scale, label: `${scale} stelline` }))}
-        value={scaleMax}
-        onChange={changeScale}
+      <View style={s.field}>
+        <TextField
+          label="Nome della voce"
+          value={label}
+          onChangeText={changeLabel}
+          autoFocus={isNew}
+          maxLength={MAX_EVALUATION_LABEL_LENGTH}
+          placeholder="Es. Manovre e parcheggio"
+          returnKeyType="done"
+          onSubmitEditing={submit}
+          testID="evaluation-item-label"
+        />
+        {remaining <= 12 ? <Text style={s.hint}>{`${remaining} caratteri rimasti`}</Text> : null}
+      </View>
+
+      <Text style={s.section}>Scala</Text>
+      <Segmented
+        options={EVALUATION_SCALES.map((scale) => ({ value: String(scale), label: `${scale} stelline` }))}
+        value={String(scaleMax)}
+        onChange={(v) => changeScale(asEvaluationScale(Number(v)))}
         testID="evaluation-item-scale"
       />
       <View style={s.stars} accessibilityLabel={`${scaleMax} stelline`}>
@@ -173,15 +165,22 @@ export function EvaluationItemSheet() {
           <Ionicons key={i} name="star" size={20} color={GOLD} />
         ))}
       </View>
+
+      <Text style={s.foot}>
+        {isNew
+          ? 'Gli istruttori la valutano nel pagellino di ogni guida.'
+          : 'Le modifiche si salvano da sole.'}
+      </Text>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 22, marginBottom: 8, paddingHorizontal: 2 },
-  stars: { flexDirection: 'row', justifyContent: 'center', gap: 3, marginTop: 14 },
-  ctas: { gap: 4 },
-  delete: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  deleteTx: { fontSize: 16, fontWeight: '500', color: CLAY_DANGER },
+  title: { ...V2_TYPE.title },
+  field: { marginTop: ab(24) },
+  hint: { ...V2_TYPE.meta, marginTop: ab(8) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
+  stars: { flexDirection: 'row', justifyContent: 'center', gap: 3, marginTop: ab(16) },
+  foot: { ...V2_TYPE.meta, marginTop: ab(24) },
 });
