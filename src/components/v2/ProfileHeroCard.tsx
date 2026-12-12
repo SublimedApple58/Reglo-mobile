@@ -1,13 +1,26 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
+import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 import { Bone, SkeletonPulse } from './Skeleton';
 
 /** `value: null` = dato in arrivo: osso della misura del numero (mai rotelle). */
 
-/** Volto della card (Airbnb 102,7 pt a 390, col righello; scalato per difetto). */
-export const HERO_FACE = ab(102);
+/**
+ * Misure prese come RAPPORTI sulla card di Airbnb (`airbnb-profilo`, px a 3x:
+ * card 1025 × 682, volto 308, colonna del volto 646, distintivo 95) e
+ * riportate sulla nostra card, arrotondando per difetto al mezzo punto: così
+ * volto e distintivo occupano la stessa parte della card qualunque sia lo
+ * schermo (Tiziano 12/12: «sembra più grande», era la cattura più larga).
+ */
+const floorHalf = (n: number) => Math.floor(n * 2) / 2;
+const CARD_W = Math.min(Dimensions.get('window').width, 430) - V2_GUTTER * 2;
+/** Volto: 308 / 1025 della larghezza della card. */
+export const HERO_FACE = floorHalf(CARD_W * (308 / 1025));
+/** Distintivo sul volto (cambia foto): 95 / 308 del volto. */
+export const HERO_BADGE = floorHalf(HERO_FACE * (95 / 308));
+/** Colonna del volto: 646 / 1025 della larghezza della card. */
+const WHO_W = floorHalf(CARD_W * (646 / 1025));
 export type HeroStat = { value: string | null; label: string };
 
 /**
@@ -94,7 +107,7 @@ const s = StyleSheet.create({
     backgroundColor: V2.bg,
     borderRadius: V2_RADIUS_HERO,
   },
-  who: { width: ab(215), alignItems: 'center', paddingTop: ab(34), paddingBottom: ab(34) },
+  who: { width: WHO_W, alignItems: 'center', paddingTop: ab(34), paddingBottom: ab(34) },
   whoAlone: { width: undefined, flex: 1 },
   name: { ...V2_TYPE.heroName, textAlign: 'center', marginTop: ab(10), paddingHorizontal: ab(12) },
   sub: { ...V2_TYPE.footnote, fontSize: ab(12), lineHeight: ab(16), letterSpacing: -0.1, textAlign: 'center', marginTop: ab(1), paddingHorizontal: ab(12) },
