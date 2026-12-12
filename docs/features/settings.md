@@ -28,7 +28,7 @@ Role-conditional settings screen + instructor cluster settings.
 >
 > **Design system v2 (12/12/2026, piano design-system/001 fase 6)**: «Tu» è
 > `TabPage` + `ProfileHeroCard` (volto 104 col tondino lime della fotocamera (rapporti della card Airbnb, `HERO_FACE`/`HERO_BADGE`, per difetto; ex bottoncino «Modifica»)
-> con la fotocamera, nome 26/700, numeri del mese) + `ListSection`/`ListRow` v2:
+> con la fotocamera, nome 25/700, numeri del mese 21/700) + `ListSection`/`ListRow` v2:
 > ogni riga ha l'**icona a linea 24** a sinistra (persona, telefono, busta,
 > fumetto, calendario, auto, segnaposto, cartellina, tavolozza, orologio,
 > campanella, chiave inglese, uscita, cestino), voce 16/400, valore nero se
