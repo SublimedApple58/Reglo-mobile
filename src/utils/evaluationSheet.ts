@@ -269,3 +269,34 @@ export const evaluationLevelDate = (iso: string | null | undefined): string => {
   if (diff === 1) return 'ieri';
   return `${d.getDate()} ${LEVEL_MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''}`;
 };
+
+/** Un voto passato di una voce: per lo storico del foglio «Pagellino». */
+export type StudentEvaluationPoint = { score: number; scaleMax: number; at: string | null };
+
+/**
+ * Foglio «Pagellino» del dettaglio allievo (v2, 12/12/2026): per ogni voce
+ * tutti i voti dati, dal più recente. Stesse regole del livello: guide
+ * annullate e voci «non valutabili» non contano.
+ */
+export const studentEvaluationHistory = (
+  lessons: ReadonlyArray<{
+    startsAt?: string | null;
+    cancelledAt?: string | null;
+    evaluations?: ReadonlyArray<EvaluationRowLike & { itemId: string }> | null;
+  }> | null | undefined,
+): Map<string, StudentEvaluationPoint[]> => {
+  const out = new Map<string, StudentEvaluationPoint[]>();
+  if (!lessons?.length) return out;
+  const at = (d: string | null | undefined) => (d ? new Date(d).getTime() : 0);
+  const sorted = [...lessons].sort((a, b) => at(b.startsAt) - at(a.startsAt));
+  for (const lesson of sorted) {
+    if (lesson.cancelledAt) continue;
+    for (const row of lesson.evaluations ?? []) {
+      if (row.notApplicable || row.score == null) continue;
+      const list = out.get(row.itemId) ?? [];
+      list.push({ score: Math.min(row.score, row.scaleMax), scaleMax: row.scaleMax, at: lesson.startsAt ?? null });
+      out.set(row.itemId, list);
+    }
+  }
+  return out;
+};

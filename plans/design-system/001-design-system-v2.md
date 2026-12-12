@@ -202,6 +202,7 @@ Stile 1:1 Airbnb, pattern scelto per quello che si fa nella schermata
 
 ## Stato
 
+- 12/12 sera: matita piena con fessura; via i sottotitoli dei fogli; Pagellino del dettaglio = una riga + foglio `student-pagellino` (niente icone sulle voci). In attesa dell'ok (cattura 8), poi ramo guida aperta → pagellino, disponibilità, luoghi, Road.
 - 12/12 sera: set di icone a linea `LineIcon` (24, tratto 1,6, stile Airbnb) al posto delle Ionicons nelle righe v2; capsula `SummaryPill` (patente, cambio, gruppo, esame, luogo + matita) sotto la card del dettaglio al posto della riga «Impostazioni»; foglio «Impostazioni» allievo rifatto in v2 (FORM_SHEET, righe di dettaglio con Toggle). Card protagonista alleggerita: nome e numeri 600, etichette 400, iniziali 500. In attesa delle catture 5/6/7.
 - **Fatto**:
   - fase 1 (`240fc75`, stato in `91c4b50`): token, piano, §V2, demo, FlashList 2.

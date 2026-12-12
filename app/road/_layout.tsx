@@ -58,6 +58,7 @@ export default function RoadLayout() {
             (`studentSheetHref`). Sono fogli di giorno anche di notte (`dayOnly`). */}
         <Stack.Screen name="allievo" options={FORM_SHEET} />
         <Stack.Screen name="lesson-history" options={FORM_SHEET} />
+        <Stack.Screen name="student-pagellino" options={FORM_SHEET} />
         <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
         <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
         <Stack.Screen name="student-settings" options={DAY_HUG_SHEET} />

@@ -611,6 +611,8 @@ segmentato.
 
 ### 2.6 Foglio — `FormSheet` + `FORM_SHEET`
 
+**Niente blocchi che si espandono dentro una pagina o un foglio** (Tiziano 12/12/2026): al loro posto UNA riga come il Profilo (icona, titolo, valore a destra, chevron, una riga grigia) che apre un foglio sopra. Esempio: «Pagellino» del dettaglio allievo → foglio «Pagellino» (voto grande, distribuzione a barre nere sottili su grigio, voci senza icona perché le scrive l'autoscuola).
+
 **Niente sottotitolo sotto il titolo di un foglio** (Tiziano 12/12/2026): né il nome dell'allievo («Impostazioni · Aurora Costa») né conteggi («22 guide»). Il foglio si apre sopra la scheda di cui parla: il contesto è già lì.
 
 **Un solo foglio per tutto** (Tiziano 28/10/2026): rotta con `FORM_SHEET` +

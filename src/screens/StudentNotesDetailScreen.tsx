@@ -19,8 +19,8 @@ import { lessonHistoryStore } from '../stores/lessonHistoryStore';
 import { isCompanyManualMode, isLessonUnpaid, canManageLessonPayments } from '../utils/lessonPayments';
 import { useSession } from '../context/SessionContext';
 import { resolveInitialLessonTypes } from '../utils/lessonTypes';
-import { evaluationLevelDate, studentEvaluationLevels } from '../utils/evaluationSheet';
-import { StarRating } from '../components/StarRating';
+import { studentEvaluationHistory, studentEvaluationLevels } from '../utils/evaluationSheet';
+import { studentPagellinoStore } from '../stores/studentPagellinoStore';
 import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
 import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, LineIcon, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkeletonPulse, SummaryPill, type HeroStat, type SummaryPillItem } from '../components/v2';
@@ -184,8 +184,6 @@ export const StudentNotesDetailScreen = () => {
   /** Modalità di incasso dell'autoscuola: decide se esiste il "segna pagata". */
   const [paymentSettings, setPaymentSettings] = useState<StudentPaymentsSettings | null>(null);
   /** Guida con il pagellino espanso nello storico (una alla volta). */
-  /** Blocco pagellino aggregato: a riposo è una riga sola. */
-  const [pagellinoOpen, setPagellinoOpen] = useState(false);
   const [cases, setCases] = useState<AutoscuolaCase[]>([]);
   const [license, setLicense] = useState<{ category: string | null; transmission: string | null } | null>(null);
   // REG-458 — le patenti già conseguite, dalla più recente. Vuoto per chi è al
@@ -675,6 +673,15 @@ export const StudentNotesDetailScreen = () => {
   // R2 (Road novembre): il pagellino è il LIVELLO del ragazzo, l'ultimo voto
   // di ogni voce; sostituisce la media su tutte le guide.
   const pagellino = useMemo(() => studentEvaluationLevels(appointments), [appointments]);
+  const pagellinoHistory = useMemo(() => studentEvaluationHistory(appointments), [appointments]);
+  // Seed del foglio «Pagellino», ripubblicato a ogni ricarica (dati già pronti).
+  useEffect(() => {
+    if (pagellino) studentPagellinoStore.set({ levels: pagellino, history: pagellinoHistory });
+  }, [pagellino, pagellinoHistory]);
+  const openPagellino = useCallback(
+    () => router.push(studentSheetHref(studentSheetStack(segments), 'student-pagellino') as never),
+    [router, segments],
+  );
 
   const avgRating = useMemo(() => {
     // Il numero «pagellino» è il livello medio (R2: media degli ultimi voti per
@@ -1036,50 +1043,31 @@ export const StudentNotesDetailScreen = () => {
           </CascadeItem>
         ) : null}
 
-        {/* Pagellino: una riga, il dettaglio si apre al tocco */}
+        {/* Pagellino: UNA riga come il Profilo (Tiziano 12/12); il tocco apre il
+            foglio «Pagellino», niente espansione qui. */}
         {!loading && pagellino ? (
-          <CascadeItem index={5}>
-            <ListSection flush title="Pagellino">
-              <Pressable
-                onPress={() => setPagellinoOpen((v) => !v)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: pagellinoOpen }}
-                style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.55 }]}
-              >
-                <LineIcon name="chart" />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.pagTitle}>Livello attuale</Text>
-                  <Text style={s.pagSub}>l'ultimo voto di ogni voce</Text>
-                </View>
-                {pagellino.average != null ? (
-                  <Text style={s.pagBig}>
-                    {pagellino.average.toFixed(1).replace('.', ',')}/{pagellino.scaleMax}
-                  </Text>
+          <CascadeItem index={5} style={s.pagWrap}>
+            <Pressable
+              onPress={openPagellino}
+              accessibilityRole="button"
+              accessibilityLabel={`Pagellino${pagellino.average != null ? `, ${pagellino.average.toFixed(1).replace('.', ',')} su ${pagellino.scaleMax}` : ''}${pagellino.weakest ? `, da allenare ${pagellino.weakest.label}` : ''}`}
+              testID="student-pagellino-row"
+              style={({ pressed }) => [s.pagHead, pressed && { opacity: 0.55 }]}
+            >
+              <LineIcon name="chart" />
+              <View style={{ flex: 1 }}>
+                <Text style={s.pagTitle}>Pagellino</Text>
+                {pagellino.weakest ? (
+                  <Text style={s.pagSub} numberOfLines={2}>Da allenare: {pagellino.weakest.label}</Text>
                 ) : null}
-                <Ionicons name={pagellinoOpen ? 'chevron-up' : 'chevron-down'} size={20} color={V2.ink2} />
-              </Pressable>
-              {pagellinoOpen ? (
-                <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.Never)} style={s.pagBody}>
-                  {pagellino.items.map((item) => (
-                    <View key={item.itemId} style={s.levelRow}>
-                      <Text style={s.pagName} numberOfLines={2}>{item.label}</Text>
-                      <View style={s.levelRight}>
-                        <StarRating value={item.score} total={item.scaleMax} tone="gold" size={13} readOnly />
-                        <Text style={s.pagVal}>
-                          {item.score}/{item.scaleMax} · {evaluationLevelDate(item.lastAt)}
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
-                  {pagellino.weakest ? (
-                    <Text style={s.pagFoot}>
-                      Da allenare: <Text style={s.pagFootInk}>{pagellino.weakest.label}</Text>
-                      {` (${pagellino.weakest.score}/${pagellino.weakest.scaleMax})`}
-                    </Text>
-                  ) : null}
-                </Animated.View>
+              </View>
+              {pagellino.average != null ? (
+                <Text style={s.pagBig}>
+                  {pagellino.average.toFixed(1).replace('.', ',')}/{pagellino.scaleMax}
+                </Text>
               ) : null}
-            </ListSection>
+              <Ionicons name="chevron-forward" size={20} color={V2.ink2} style={s.pagChevron} />
+            </Pressable>
           </CascadeItem>
         ) : null}
 
@@ -1152,13 +1140,10 @@ const s = StyleSheet.create({
   pagTitle: { ...V2_TYPE.rowTitle },
   pagSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   pagBig: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
-  pagBody: { paddingBottom: ab(8), paddingLeft: ab(37) },
-  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: ab(8) },
-  levelRight: { alignItems: 'flex-end' },
-  pagName: { ...V2_TYPE.body, flex: 1 },
-  pagVal: { ...V2_TYPE.footnote },
-  pagFoot: { ...V2_TYPE.meta, marginTop: ab(8) },
-  pagFootInk: { color: V2.ink },
+  // Voto e chevron sulla riga del titolo (come i valori delle righe del Profilo).
+  pagChevron: { marginTop: 0 },
+  // Dalla card Road alla riga come dalla card del profilo alle righe (set 4).
+  pagWrap: { marginTop: ab(23.5) },
   ctaRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
   callBtn: {
     width: V2_CTA_HEIGHT,

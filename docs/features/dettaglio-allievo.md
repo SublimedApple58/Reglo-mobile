@@ -98,3 +98,8 @@ Foglio «Guida» (`app/(tabs)/home/manage-lesson-details.tsx`, aperto dalla sche
 - **Storico.** Sotto «Presenza» c'è sempre «Nome · data» (`lesson.outcomeBy`, `lesson.outcomeAt`); sparisce mentre la si sta cambiando. Assente sulle guide segnate prima del REG-830 o in automatico.
 - **Dalla notifica.** La scheda accetta `openLesson=<id guida>` e apre da sé il foglio di quella guida (`src/utils/openEditedLesson.ts`).
 - «Dettagli guida» dell'agenda (senza `guide`) salva ancora con `onSaveDetails`; anche lì il pagellino torna dal foglio con «Fatto».
+
+
+## Pagellino (v2, 12/12/2026)
+
+Una riga «Pagellino» (voto medio a destra, «Da allenare: …» in grigio) apre il foglio `student-pagellino` (`src/screens/StudentPagellinoSheet.tsx`, seed `src/stores/studentPagellinoStore.ts`, rotte in home, notes e road). Il foglio: voto grande, «Livelli delle voci» a barre, voci dalla più debole con barra, data dell'ultimo voto e fino a 3 voti precedenti (`studentEvaluationHistory` in `src/utils/evaluationSheet.ts`). Nessuna icona sulle voci: le voci sono dell'autoscuola, senza chiave stabile.
