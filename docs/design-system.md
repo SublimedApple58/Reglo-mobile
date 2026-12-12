@@ -5,7 +5,85 @@
 
 ---
 
+## V2. Design system v2 — piatto, nero morbido, lime, zoom dalla card (IN ARRIVO, 12/12/2026)
+
+> **Stato**: direzione decisa da Tiziano il 12/12/2026, in costruzione sul
+> branch `feat/ui-v2-design-system` (piano `plans/design-system/001-design-system-v2.md`).
+> Finché una schermata non è migrata resta com'è (clay, §0). **Le schermate
+> nuove o ridisegnate seguono già questa sezione**; dove §0 dice altro su
+> colori, volume, ombre e raggi, vince questa. Restano valide di §0: le regole
+> comuni (§0.0), le icone 3D (§0.9), le regole di testo e di gerarchia.
+
+**Riferimento**: Airbnb. Fluidità nativa al massimo.
+
+### V2.1 Token — `src/theme/v2.ts`
+
+| Token | Valore | Uso |
+|---|---|---|
+| `V2.ink` | `#222222` | testo principale, **CTA primaria piatta**, spunte (supera `#111111` + volume clay) |
+| `V2.ink2` / `V2.ink3` | `#6A6A6A` / `#929292` | secondario / terziario e placeholder |
+| `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | binario segmentato, skeleton, bottone secondario, card protagonista |
+| `V2.line` | `#EBEBEB` | divisori 0.5 pt |
+| `V2.lime` | `#C8F169` | **colore tema**, solo riempimento con `#222` sopra, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). **Mai sulle CTA, mai testo lime sul bianco** |
+| `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
+| `V2_RADIUS` | **16, unico** | card, CTA, campi, foto, segmentato; i tondi sono cerchi |
+| `V2_CTA_HEIGHT` | 52 | CTA |
+| `V2_SHADOW.float` | 0/1/2 α.06 + 0/4/12 α.08 | SOLO ciò che galleggia (X sopra una foto, barra fissa). Card di lista: niente ombra, niente bordo |
+| `V2_MOTION` | press 160 · segment 220 · fade 200 · zoomOpen 300 · zoomClose 260 ms | curva unica `V2_EASE` bezier(.2,0,0,1), niente overshoot, `ReduceMotion.Never` |
+| `V2_TYPE` | largeTitle 32/600 · title 26/600 · headline 19/600 · body 17 · callout 15 · footnote 13/500 | pesi 400–600 |
+
+Niente blu, sfondo bianco. **Niente clay**: niente luci interne, niente
+riflessi bianchi, niente ombre interne; il 3D resta solo nelle icone e nelle
+illustrazioni.
+
+### V2.2 Movimento — una sola grammatica
+
+| Cosa | Movimento |
+|---|---|
+| Aprire un dettaglio | **zoom dalla card**: la card si allarga e diventa il dettaglio; si chiude con la X, trascinando giù (dall'inizio dello scroll) o verso destra, e rientra nella card (dov'è ADESSO; se non è più in lista, dissolvenza) |
+| Azione rapida | **form sheet nativo** (`FORM_SHEET`): alto quanto il contenuto, niente grabber, X piatta in alto a destra |
+| Cambio tab | **nessuna animazione** |
+| Dati che arrivano | dissolvenza 200 ms skeleton → contenuto |
+
+Lo zoom è fatto con Reanimated 4.1 (solo JS, va in OTA, uguale su Android): il
+dettaglio è una rotta `transparentModal` con `animation: 'none'` che parte dal
+rettangolo della card misurato al tocco; posizione, misura, raggio, ritaglio
+della copertina e scala dell'illustrazione girano sul thread UI. Card e
+copertina disegnano la **stessa** illustrazione alla stessa misura, così non
+c'è stacco. Lo zoom nativo di iOS 18 (`Link.AppleZoom`, expo-router 55) e le
+shared transitions di Reanimated 4.2+ richiedono una build nativa: confronto
+rimandato (piano, «Prova»). Riferimento: `src/screens/dev/uiV2/`.
+
+### V2.3 Dati senza spinner
+
+1. Cache prima di tutto (React Query + persister): l'ultimo dato subito,
+   aggiornamento in silenzio.
+2. **Prefetch al tocco** (`onPressIn` → `prefetchQuery`): supera la regola
+   «nessun fetch al tocco» di §15 (il prefetch non blocca e non ridisegna).
+3. Ciò che la card sa si vede subito nel dettaglio; solo il resto ha lo skeleton.
+4. **Skeleton con la forma vera** (blocchi `V2.fill`, respiro lento in opacità),
+   mai uno spinner a pagina o a sezione.
+
+### V2.4 Liste e testata
+
+- Testata **nativa** che collassa (`headerLargeTitle` + `headerTransparent`,
+  scroll come primo figlio con `contentInsetAdjustmentBehavior="automatic"`).
+  Supera `ClayLargeTitleScroll` (§0.5) per le schermate migrate.
+- Liste lunghe: **FlashList 2** (`@shopify/flash-list` 2.0.2, solo JS), righe
+  memo; funziona con la testata nativa (intestazione come prima cella).
+- Card di lista piatte: illustrazione/foto con raggio 16 + testo sotto.
+- Segmentato v2: binario `V2.fill`, cursore bianco con ombra `thumb`,
+  trascinabile come iOS (sostituirà `ClaySegmented`).
+
+---
+
 ## 0. Clay leggero — il design system dell'app (REG-639, in produzione dal 28/10/2026)
+
+> **In via di superamento (12/12/2026)**: colori, volume, ombre, raggi, CTA e
+> componenti clay di questa sezione (§0.3, §0.4, §0.7, §0.10) sono superati
+> dal **design system v2 (§V2)** per ogni schermata nuova o ridisegnata.
+> Restano valide §0.0 (regole comuni), §0.9 (icone 3D) e le regole di
+> gerarchia e testo.
 
 Questo è il design system **com'è oggi in produzione** (master `88c7b1a`, ultimo
 OTA iOS 2.4.0 gruppo `6d38f144`). **Dove questa sezione e le successive sono in
@@ -175,6 +253,8 @@ piccolo momento di gioia dove c'è un traguardo vero.
 
 ### 0.3 Token — `src/theme/clay.ts`, `src/theme/spacing.ts`
 
+> ⚠️ Superata dal design system v2 (§V2) per le schermate nuove o ridisegnate (12/12/2026).
+
 | Token | Valore | Uso |
 |---|---|---|
 | `CLAY.bg` / `CLAY.surface` | `#FFFFFF` | fondo pagina e superfici |
@@ -195,6 +275,8 @@ piccolo momento di gioia dove c'è un traguardo vero.
 | `CLAY_DANGER` | `#C13515` | SOLO testo di azioni distruttive («Esci», «Elimina») |
 
 ### 0.4 Volume clay — ombre, luce interna, CTA
+
+> ⚠️ Superata dal design system v2 (§V2) per le schermate nuove o ridisegnate (12/12/2026).
 
 Ombre (`CLAY_SHADOW`, si stendono nello style: `[s.card, CLAY_SHADOW.raise]`):
 
@@ -296,6 +378,8 @@ allineare quando si ridisegna l'Agenda.
 - Su Android il form sheet taglia la CTA: `TALL_SHEET` + `SheetScaffold`.
 
 ### 0.7 Liste e scelte — righe in card clay, spunte, stepper, segmentato
+
+> ⚠️ Superata dal design system v2 (§V2) per le schermate nuove o ridisegnate (12/12/2026).
 
 - **Righe in card clay**: `ClayList` è UNA superficie in rilievo con le righe
   dentro; i divisori li mette la lista (`divider`/`first`/`last` passati a ogni
@@ -581,6 +665,8 @@ Gemini può rifiutare tutto («I'm having a hard time…») senza avviso di quot
 riprovare più tardi.
 
 ### 0.10 Componenti — `src/components/clay/` (import da `src/components/clay`)
+
+> ⚠️ Superata dal design system v2 (§V2) per le schermate nuove o ridisegnate (12/12/2026).
 
 | Componente | Cosa | Note |
 |---|---|---|

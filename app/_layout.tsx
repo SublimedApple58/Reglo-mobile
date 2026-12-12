@@ -119,6 +119,9 @@ const AuthGate = () => {
   useEffect(() => {
     if (status === 'loading') return;
     const [root, leaf] = segments as unknown as string[];
+    // Design system v2 (plans/design-system/001): le schermate dimostrative in
+    // `app/dev` si aprono con un link anche senza sessione, SOLO in sviluppo.
+    if (__DEV__ && root === 'dev') return;
     const inAuth = root === '(auth)';
     const inTabs = root === '(tabs)';
     // REG-638: la modalità Road vive fuori dalle tab (`app/road`), a tutto schermo.
