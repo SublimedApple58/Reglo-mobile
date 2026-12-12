@@ -1,18 +1,23 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE } from '../../theme/v2';
+import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 import { Bone, SkeletonPulse } from './Skeleton';
 
 /** `value: null` = dato in arrivo: osso della misura del numero (mai rotelle). */
+
+/** Volto della card (Airbnb 102,7 pt a 390, col righello; scalato per difetto). */
+export const HERO_FACE = ab(102);
 export type HeroStat = { value: string | null; label: string };
 
 /**
- * Card protagonista del Profilo di Airbnb (§V2.0, `airbnb-profilo`): bianca,
- * raggio 24, ombra `card`. A sinistra il volto 104 (con il suo comando, es.
- * cambia foto), il nome 26/700 e una riga grigia 14 regolare; a destra fino a
- * tre numeri 22/700 con l'etichetta 13/500 sotto, separati da un filo `#DDDDDD`.
- * Senza numeri il volto e il nome stanno al centro. `onStatsPress` rende
+ * Card protagonista del Profilo di Airbnb (`airbnb-profilo`), misurata col
+ * righello (12/12/2026, «misure Airbnb 1:1, mai più grandi»): a 390 pt la card
+ * è alta 227 e larga 342; colonna del volto larga 215 col volto 102 al centro,
+ * 34 dal bordo alto; nome 25/700 a 16 sotto il volto; riga grigia 12; colonna
+ * dei numeri da 215 a 24 dal bordo destro, numeri 21/700, etichette 12/500,
+ * passo 62 con un filo `#DDDDDD`; tutto centrato in verticale. Ogni misura
+ * passa da `ab()` (scala alla larghezza, mai per eccesso). `onStatsPress` rende
  * toccabile la colonna dei numeri (push nativo, mai zoom).
  */
 export function ProfileHeroCard({
@@ -76,26 +81,28 @@ export function ProfileHeroCard({
   );
 }
 
+// Le misure in pt sono quelle di Airbnb a 390 (px / 3), poi `ab()`. I margini
+// del testo compensano lo spazio sopra le maiuscole e sotto la linea di base
+// di Figtree (ascendente 0,95, discendente 0,25), così le distanze VISIBILI
+// sono quelle misurate: volto → maiuscole del nome 16, linee di base nome →
+// riga grigia 19, linea di base → bordo 36; nei numeri: filo → maiuscole 15,
+// linee di base numero → etichetta 17, etichetta → filo 15.
 const s = StyleSheet.create({
-  // Misure a 3x su `airbnb-profilo`: card 342, alta ~227, padding ~32 sopra.
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: V2.bg,
     borderRadius: V2_RADIUS_HERO,
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    gap: 16,
   },
-  who: { flex: 1.15, alignItems: 'center' },
-  whoAlone: { flex: 1 },
-  name: { ...V2_TYPE.heroName, textAlign: 'center', marginTop: 12 },
-  sub: { ...V2_TYPE.footnote, fontSize: 14, lineHeight: 18, textAlign: 'center', marginTop: 2 },
-  statsWrap: { flex: 1 },
+  who: { width: ab(215), alignItems: 'center', paddingTop: ab(34), paddingBottom: ab(34) },
+  whoAlone: { width: undefined, flex: 1 },
+  name: { ...V2_TYPE.heroName, textAlign: 'center', marginTop: ab(10), paddingHorizontal: ab(12) },
+  sub: { ...V2_TYPE.footnote, fontSize: ab(12), lineHeight: ab(16), letterSpacing: -0.1, textAlign: 'center', marginTop: ab(1), paddingHorizontal: ab(12) },
+  statsWrap: { flex: 1, paddingRight: ab(24) },
   stats: {},
-  stat: { paddingVertical: 12 },
+  stat: { paddingTop: ab(10), paddingBottom: ab(11) },
   statLine: { borderTopWidth: 1, borderTopColor: V2.lineStrong },
   statValue: { ...V2_TYPE.stat },
   statBone: { marginVertical: 2 },
-  statLabel: { ...V2_TYPE.statLabel, marginTop: 2 },
+  statLabel: { ...V2_TYPE.statLabel },
 });

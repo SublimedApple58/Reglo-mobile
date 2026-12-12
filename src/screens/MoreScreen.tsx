@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppVersionFooter, SessionFace } from '../components/ClayAccountParts';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { Bone, Cascade, CascadeItem, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
+import { HERO_FACE } from '../components/v2/ProfileHeroCard';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useProfilePhoto } from '../profile/useProfilePhoto';
 import { useStaffSettings } from '../profile/useStaffSettings';
@@ -13,7 +14,7 @@ import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
-import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
+import { V2, V2_GUTTER, V2_SHADOW, ab } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -25,11 +26,11 @@ const hoursText = (min: number) => `${String(Math.round((min / 60) * 2) / 2).rep
 /**
  * Tab «Tu» di istruttore e titolare — design system v2, pattern «Profilo» di
  * Airbnb (fase 6, §V2.0: impostazioni e profilo → card protagonista + righe
- * semplici). Titolo grande, card protagonista (volto che cambia la foto, nome,
+ * semplici). Titolo grande, card protagonista (volto col tondino della foto, nome,
  * autoscuola; per chi guida i numeri del mese, che aprono «Ore di guida» col
  * grafico delle settimane), poi Contatti, Autoscuola (titolare) o Lavoro
  * (istruttore), Preferenze, Account: le stesse righe di prima, nessuna in
- * meno. Niente icone nelle righe; «Esci» nero, rosso solo «Elimina account».
+ * meno. Righe con l'icona a linea; «Esci» nero, rosso solo «Elimina account».
  */
 export const MoreScreen = () => {
   const router = useRouter();
@@ -238,19 +239,21 @@ function useMonthStats(instructorId: string | null | undefined) {
 }
 
 /**
- * Il volto da 104 col bottoncino bianco «Modifica» che si sovrappone in basso
- * (Airbnb, «Modifica profilo»: fotocamera + «Modifica», ombra `float`).
- * Tocco su volto o bottoncino = cambia la foto.
+ * Il volto della card col tondino che cambia la foto, nello stesso punto e
+ * della stessa misura del distintivo di Airbnb (32 su un volto da 102, in
+ * basso a destra, a filo del volto): lime pieno con la fotocamera `#222` (il
+ * nostro colore al posto del rosa), ombra `thumb`. La pillola bianca
+ * «Modifica» resta per i volti grandi dei fogli (§2.7).
+ * Tocco su volto o tondino = cambia la foto.
  */
 function EditableFace() {
   const { user } = useSession();
   const { choose, uploading } = useProfilePhoto();
   return (
-    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo" style={s.face}>
-      <SessionFace user={user} size={104} />
-      <View style={[s.edit, V2_SHADOW.float]}>
-        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={14} color={V2.ink} />}
-        <Text style={s.editText}>Modifica</Text>
+    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
+      <SessionFace user={user} size={HERO_FACE} />
+      <View style={[s.badge, V2_SHADOW.thumb]}>
+        {uploading ? <ActivityIndicator size="small" color={V2.ink} /> : <Ionicons name="camera" size={ab(15)} color={V2.ink} />}
       </View>
     </PressableScale>
   );
@@ -258,18 +261,16 @@ function EditableFace() {
 
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
-  face: { alignItems: 'center', marginBottom: 14 },
-  edit: {
+  badge: {
     position: 'absolute',
-    bottom: -14,
-    height: 28,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    flexDirection: 'row',
+    right: 0,
+    bottom: 0,
+    width: ab(32),
+    height: ab(32),
+    borderRadius: ab(16),
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: V2.bg,
+    justifyContent: 'center',
+    backgroundColor: V2.lime,
   },
-  editText: { ...V2_TYPE.buttonSmall, fontSize: 13 },
   error: { fontSize: 14, lineHeight: 20, color: '#C13515', marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

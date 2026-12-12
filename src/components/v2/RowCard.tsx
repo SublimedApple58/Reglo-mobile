@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { V2, V2_CARD_PAD, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE } from '../../theme/v2';
+import { V2, V2_CARD_PAD, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 
 /**
@@ -91,9 +91,9 @@ const s = StyleSheet.create({
   card: { borderRadius: V2_RADIUS, ...V2_SHADOW.card },
   plain: { backgroundColor: V2.bg },
   suggestion: { backgroundColor: V2.fill, borderWidth: 1, borderColor: V2.bg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: V2_CARD_PAD, paddingRight: 36, minHeight: THUMB + V2_CARD_PAD * 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), padding: V2_CARD_PAD, paddingRight: ab(36), minHeight: THUMB + V2_CARD_PAD * 2 },
   iconSlot: { width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 48, height: 48 },
+  icon: { width: ab(48), height: ab(48) },
   photo: { width: THUMB, height: THUMB, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: V2.fill },
   photoClip: { flex: 1 },
   text: { flex: 1 },

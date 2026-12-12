@@ -1,5 +1,5 @@
 import { Easing, ReduceMotion } from 'react-native-reanimated';
-import type { BoxShadowValue } from 'react-native';
+import { Dimensions, type BoxShadowValue } from 'react-native';
 import { V2_FONT } from './fonts';
 
 /**
@@ -11,6 +11,17 @@ import { V2_FONT } from './fonts';
  * ombre morbide e diffuse solo sulle card vere (toccabili) e su ciò che galleggia. Il 3D resta
  * solo nelle icone e nelle illustrazioni. Vedi docs/design-system.md §V2.
  */
+
+/**
+ * MISURE AIRBNB 1:1, MAI PIÙ GRANDI (Tiziano 12/12/2026). Ogni misura v2 è
+ * presa col righello sulle catture Airbnb (iPhone largo 390 pt, schermate a
+ * 3x: pt = px / 3) e scalata alla larghezza di questo schermo, arrotondando
+ * SOLO per difetto al mezzo punto. I testi si misurano sulla larghezza delle
+ * parole (Figtree è più largo di Cereal: a pari corpo verrebbe più grande).
+ * Oltre 430 pt (iPad) la scala si ferma. `ab(16)` = 16 pt di Airbnb qui.
+ */
+export const AB_SCALE = Math.min(Dimensions.get('window').width, 430) / 390;
+export const ab = (pt: number) => Math.floor(pt * AB_SCALE * 2) / 2;
 
 export const V2 = {
   /** Fondo pagina e superfici. */
@@ -53,32 +64,32 @@ export const V2_RADIUS = 20;
 export const V2_RADIUS_HERO = 24;
 /** Raggio delle miniature dentro una card, dei bottoni piccoli e dei campi. */
 export const V2_RADIUS_SMALL = 12;
-/** CTA a tutta larghezza: alta 48, a capsula (raggio 24, «Inizia»). */
-export const V2_CTA_HEIGHT = 48;
+/** CTA a tutta larghezza: alta 48 (raggio `V2_CTA_RADIUS`). Le misure qui sotto passano da `ab()`. */
+export const V2_CTA_HEIGHT = ab(48);
 /** Raggio della CTA e dei bottoni a tutta larghezza (Airbnb: 12, non capsula; Tiziano 12/12/2026). */
 export const V2_CTA_RADIUS = 12;
 /** Bottone piccolo grigio («Invita ospiti»): alto 40, raggio 12. */
-export const V2_BUTTON_SMALL = 40;
+export const V2_BUTTON_SMALL = ab(40);
 /** Bottone tondo grigio della testata (indietro, X, campanella): 40. */
-export const V2_ICON_BUTTON = 40;
+export const V2_ICON_BUTTON = ab(40);
 /** Freccia tonda accanto al titolo di sezione: 28. */
-export const V2_ARROW_BUTTON = 28;
+export const V2_ARROW_BUTTON = ab(28);
 /** Margine laterale delle schermate (24) e dei bottoni di testata (16). */
-export const V2_GUTTER = 24;
-export const V2_HEADER_INSET = 16;
+export const V2_GUTTER = ab(24);
+export const V2_HEADER_INSET = ab(16);
 /** Spazio fra card in carosello e fra card impilate. */
-export const V2_GAP = 12;
+export const V2_GAP = ab(12);
 /** Spazio fra una sezione e la successiva (fine del testo → titolo). */
-export const V2_SECTION_GAP = 32;
+export const V2_SECTION_GAP = ab(32);
 /** Padding interno di una card bianca con miniatura (Viaggio: 8). */
-export const V2_CARD_PAD = 8;
+export const V2_CARD_PAD = ab(8);
 /** Card in carosello (Esplora): foto grande 165 × 157, piccola 106 × 100. */
 export const V2_CAROUSEL = {
-  large: { w: 165, h: 157 },
-  small: { w: 106, h: 100 },
+  large: { w: ab(165), h: ab(157) },
+  small: { w: ab(106), h: ab(100) },
 } as const;
 /** Miniature dentro le card bianche: riga 64, card con foto 106 (raggio 12). */
-export const V2_THUMB = { row: 64, card: 106 } as const;
+export const V2_THUMB = { row: ab(64), card: ab(106) } as const;
 
 const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
   offsetX: 0,
@@ -154,10 +165,10 @@ export const V2_PRESS_SCALE = { cta: 0.97, card: 0.98, small: 0.92 } as const;
  * Il peso sta nella famiglia (`V2_FONT`), mai `fontWeight`.
  */
 const T = (size: number, family: string, color: string, lineHeight: number, letterSpacing = 0) => ({
-  fontSize: size,
+  fontSize: ab(size),
   fontFamily: family,
   color,
-  lineHeight,
+  lineHeight: ab(lineHeight),
   letterSpacing,
 });
 /**
@@ -170,21 +181,21 @@ const T = (size: number, family: string, color: string, lineHeight: number, lett
  */
 export const V2_TYPE = {
   /** «Profilo», «Agenda»: titolo grande della tab. */
-  largeTitle: T(32, V2_FONT.bold, V2.ink, 38, -1),
-  /** Nome nella card protagonista («Tiziano»): 26/700. */
-  heroName: T(26, V2_FONT.bold, V2.ink, 32, -0.5),
-  /** Titolo di un foglio d'azione o di un dettaglio, a sinistra («Modifica posizione»): 26/600. */
-  title: T(26, V2_FONT.semibold, V2.ink, 32, -0.5),
-  /** Titolo di sezione di una pagina o di un foglio («Il mio profilo», «Contatti»): 22/600. */
-  sectionTitle: T(22, V2_FONT.semibold, V2.ink, 28, -0.3),
-  /** Numero in evidenza nella card protagonista («7 viaggi»): 22/700. */
-  stat: T(22, V2_FONT.bold, V2.ink, 26, -0.3),
+  largeTitle: T(29.5, V2_FONT.bold, V2.ink, 36, -0.8),
+  /** Nome nella card protagonista («Tiziano»): 25/700. */
+  heroName: T(25, V2_FONT.bold, V2.ink, 30, -0.5),
+  /** Titolo di un foglio d'azione o di un dettaglio, a sinistra («Modifica posizione»): 25/600. */
+  title: T(25, V2_FONT.semibold, V2.ink, 30, -0.5),
+  /** Titolo di sezione di una pagina o di un foglio («I miei timbri di viaggio», «Contatti»): 18/600. */
+  sectionTitle: T(18, V2_FONT.semibold, V2.ink, 24, -0.2),
+  /** Numero in evidenza nella card protagonista («7 viaggi»): 21/700. */
+  stat: T(21, V2_FONT.bold, V2.ink, 25, -0.3),
   /** Titolo di sezione con la freccia tonda (Esplora) e titolo di una card bianca: 18/600. */
   headline: T(18, V2_FONT.semibold, V2.ink, 24, -0.15),
   /** Titolo centrato nella testata di un foglio («Modifica profilo»): 16/600. */
   subhead: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
-  /** Titolo di una riga-card («Check-in»): 15/600. */
-  bodyStrong: T(15, V2_FONT.semibold, V2.ink, 20, -0.4),
+  /** Titolo di una riga-card («Check-in»): 14/600. */
+  bodyStrong: T(14, V2_FONT.semibold, V2.ink, 19, -0.3),
   /** Testo: voce di una riga, corpo, valore compilato: 16/400 nero. */
   body: T(16, V2_FONT.regular, V2.ink, 24, -0.2),
   /** Testo grigio: sottotitolo, spiegazione, valore vuoto o segnaposto: 16/400. */
@@ -195,8 +206,8 @@ export const V2_TYPE = {
   caption: T(13, V2_FONT.semibold, V2.ink, 19),
   /** Righe grigie sotto la foto, sottotitolo di una riga-card, città sotto il nome: 13/400. */
   footnote: T(13, V2_FONT.regular, V2.ink2, 19, -0.3),
-  /** Etichetta dei numeri della card protagonista («viaggi»): 13/500. */
-  statLabel: T(13, V2_FONT.medium, V2.ink, 17),
+  /** Etichetta dei numeri della card protagonista («viaggi»): 12/500. */
+  statLabel: T(12, V2_FONT.medium, V2.ink, 16),
   /** Etichetta della CTA: 16/600. */
   button: T(16, V2_FONT.semibold, V2.ink, 20, -0.2),
   /** Etichetta di bottone secondario e bottone piccolo («Mostra tutti», «Modifica»): 14/600. */

@@ -18,6 +18,11 @@ const hhmm = (d: Date) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minut
  * giornata finita l'espresso e, se è già in agenda, domani. Solo dati già
  * caricati dall'agenda: nessuna chiamata in più. Giornata vuota = volante 3D e
  * «giornata libera».
+ *
+ * Con `onOpenLesson` (Agenda v2, regola «niente card decorative» del 12/12):
+ * la card esiste SOLO se c'è una guida in corso o in arrivo oggi; titolo =
+ * quella guida, riga sotto = il riepilogo del giorno, il tocco la apre. Senza
+ * guide da fare non si mostra niente (il saluto sotto il titolo basta).
  */
 export function AgendaTodayCard({
   appointments,
@@ -26,6 +31,7 @@ export function AgendaTodayCard({
   now,
   mine,
   onPress,
+  onOpenLesson,
 }: {
   appointments: AutoscuolaAppointmentWithRelations[];
   instructorBlocks: InstructorBlock[];
@@ -35,8 +41,10 @@ export function AgendaTodayCard({
   mine?: boolean;
   /** Con il tocco compare la freccia (da «Oggi» porta all'Agenda «La mia»). */
   onPress?: () => void;
+  /** Agenda v2: card solo con la guida in corso o la prossima, che apre. */
+  onOpenLesson?: (lesson: AutoscuolaAppointmentWithRelations) => void;
 }) {
-  const { count, minutes, line, done } = useMemo(() => {
+  const { count, minutes, line, done, target, main: focusLine } = useMemo(() => {
     const live = (s: string | null | undefined) => {
       const v = (s ?? '').toLowerCase();
       return v !== 'cancelled' && v !== 'no_show';
@@ -58,7 +66,7 @@ export function AgendaTodayCard({
     const who = (a: AutoscuolaAppointmentWithRelations) =>
       a.groupLessonId ? ' di gruppo' : a.student?.firstName ? ` con ${a.student.firstName}` : '';
     const lessons = lessonsOn(now);
-    if (!lessons.length) return { count: 0, minutes: 0, line: 'Giornata libera in agenda', done: false };
+    if (!lessons.length) return { count: 0, minutes: 0, line: 'Giornata libera in agenda', done: false, target: null, main: '' };
     // REG-639 «memorabile»: la riga segue la giornata, chi e quando.
     const current = lessons.find((a) => {
       const start = new Date(a.startsAt);
@@ -95,8 +103,25 @@ export function AgendaTodayCard({
       minutes,
       line: pause && next && !current ? `${main} · pausa alle ${hhmm(pause)}` : main,
       done: !current && !next,
+      target: current ?? next ?? null,
+      main,
     };
   }, [appointments, instructorBlocks, instructorId, now]);
+
+  if (onOpenLesson) {
+    if (!target) return null;
+    const summary = withDrivingTime(`Oggi ${count} guid${count === 1 ? 'a' : 'e'}`, minutes);
+    return (
+      <RowCard
+        icon={VITA_ART.orologio}
+        title={focusLine}
+        subtitle={summary}
+        onPress={() => onOpenLesson(target)}
+        style={s.card}
+        testID="agenda-today-card"
+      />
+    );
+  }
 
   // Design system v2 (fase 6): riga-card di Viaggi con l'icona 3D del momento.
   const title = mine

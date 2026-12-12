@@ -647,11 +647,13 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       setError(err instanceof Error ? err.message : 'Errore nel caricamento');
       return [];
     } finally {
+      // L'ultima richiesta finita spegne SEMPRE lo skeleton: se una richiesta
+      // nuova (stessa finestra) parte mentre la prima che l'aveva acceso è in
+      // volo, la prima viene scartata e con una settimana vuota lo skeleton
+      // restava acceso per sempre.
       if (requestId === loadRequestRef.current) {
         setInitialLoading(false);
-        if (shouldShowRangeSkeleton) {
-          setRangeLoading(false);
-        }
+        setRangeLoading(false);
       }
     }
   }, [loadRange, instructorId, ownerMode, effectiveInstructorId, queryClient, activeCompanyId]);
@@ -2199,7 +2201,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
       {/* Agenda REG-639: solo la settimana (griglia) con testata clay. */}
       <View style={{ flex: 1, paddingTop: safeInsets.top }}>
-        {/* Entrata a cascata v2: card «Oggi» e avvisi; testata e griglia sono l'impalcatura. */}
+        {/* Entrata a cascata v2: card della guida in corso/prossima e avvisi; testata e griglia sono l'impalcatura. */}
         <Cascade fast={appointments.length > 0} pending={initialLoading}>
         <View style={hd.wrap}>
           {focusInfo && focusId ? (
@@ -2253,6 +2255,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               instructorBlocks={instructorBlocks}
               instructorId={effectiveInstructorId}
               now={now}
+              onOpenLesson={openLessonDrawer}
             />
             </CascadeItem>
           ) : null}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { V2, V2_GUTTER, V2_TYPE } from '../../theme/v2';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { Toggle } from './Toggle';
 
 /**
@@ -66,7 +66,7 @@ export function ListRow({
   const body = (
     <>
       {icon ? <Ionicons name={icon} size={24} color={danger ? V2.danger : V2.ink} style={s.icon} /> : null}
-      <View style={s.texts}>
+      <View style={[s.texts, value ? s.textsWithValue : null]}>
         <Text style={[s.label, danger && s.danger]} numberOfLines={1}>
           {label}
         </Text>
@@ -93,6 +93,9 @@ export function ListRow({
         />
       ) : onPress && !noChevron ? (
         <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+      ) : value ? (
+        // Il valore finisce sempre allo stesso bordo destro, anche senza freccina.
+        <View style={s.chevronSlot} />
       ) : null}
     </>
   );
@@ -118,20 +121,23 @@ export function ListRow({
 }
 
 const s = StyleSheet.create({
-  section: { paddingHorizontal: V2_GUTTER, marginTop: 40 },
+  section: { paddingHorizontal: V2_GUTTER, marginTop: ab(40) },
   sectionFirst: { marginTop: 0 },
   title: { ...V2_TYPE.sectionTitle, marginBottom: 4 },
   line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingVertical: 20, gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: ab(72), paddingVertical: ab(20), gap: ab(13) },
   pressed: { opacity: 0.55 },
   disabled: { opacity: 0.45 },
   icon: { width: 24 },
+  chevronSlot: { width: 20 },
   texts: { flex: 1, minWidth: 0 },
+  // Con un valore la voce tiene la sua larghezza e il valore si tronca coi puntini.
+  textsWithValue: { flex: 0, flexShrink: 0, maxWidth: '55%' },
   label: { ...V2_TYPE.body },
   danger: { color: V2.danger },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
   subTodo: { color: V2.ink },
   subNode: { marginTop: 6 },
-  value: { ...V2_TYPE.body, flexShrink: 1, maxWidth: '58%' },
+  value: { ...V2_TYPE.body, flex: 1, minWidth: 0, textAlign: 'right' },
   valueEmpty: { color: V2.ink2 },
 });

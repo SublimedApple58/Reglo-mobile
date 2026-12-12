@@ -87,6 +87,16 @@ Eccezioni volute: **il nostro colore** al posto del rosa (`#222` per CTA e
 accenti, lime solo come riempimento), **la nostra tab bar nativa** liquid glass
 (§2.14), **niente pillole né filtri a capsula con l'icona**, niente fondo crema.
 
+**Misure Airbnb 1:1, mai più grandi** (Tiziano 12/12/2026: «noi tendiamo a
+fare tutto troppo grande»). Ogni misura si prende col righello sulla cattura
+Airbnb (390 pt di larghezza, 3x: pt = px / 3) e si riporta uguale: misure,
+spazi, foto, corpi del testo. Si scala in proporzione alla larghezza dello
+schermo con `ab()` (`src/theme/v2.ts`: `ab(n) = floor(n × larghezza / 390)` al
+mezzo punto, ferma a 430) e **non si arrotonda mai per eccesso**. I testi si
+misurano sulla **larghezza delle parole**: Figtree è più largo di Cereal, a
+pari corpo verrebbe più grande. Prima di dire «fatto», si rimisura la cattura
+nostra contro quella di Airbnb (stesso script, numeri a confronto).
+
 La **funzione** viene prima: per ogni schermata si sceglie il pattern Airbnb
 adatto a quello che l'utente fa lì (§3), mai una schermata Airbnb a caso.
 Nessuna funzione esistente sparisce o diventa più lenta da raggiungere (stessi
@@ -173,25 +183,26 @@ mai `fontWeight` (su Android non sceglie il file).
 
 | Token | Misura / peso | Dove (Airbnb) |
 |---|---|---|
-| `largeTitle` | 32/700, interlinea 38, -1 | titolo della tab («Profilo») |
-| `heroName` | 26/700 | nome nella card protagonista («Tiziano») |
-| `title` | 26/600, a sinistra | titolo di un foglio d'azione o di un dettaglio («Modifica posizione») |
-| `sectionTitle` | 22/600 | titolo di sezione di una pagina o di un foglio («Il mio profilo», «Contatti») |
-| `stat` | 22/700 | numero della card protagonista («7») |
+| `largeTitle` | 29,5/700, interlinea 36 | titolo della tab («Profilo») |
+| `heroName` | 25/700 | nome nella card protagonista («Tiziano») |
+| `title` | 25/600, a sinistra | titolo di un foglio d'azione o di un dettaglio («Modifica posizione») |
+| `sectionTitle` | 18/600 | titolo di sezione di una pagina o di un foglio («I miei timbri di viaggio», «Contatti») |
+| `stat` | 21/700 | numero della card protagonista («7») |
 | `headline` | 18/600 | titolo di sezione con la freccia tonda (Esplora), titolo di card bianca, intervallo della settimana in Agenda |
 | `subhead` | 16/600 | titolo centrato nella testata di un foglio («Modifica profilo») |
-| `bodyStrong` | 15/600 | titolo di una riga-card («Check-in») |
+| `bodyStrong` | 14/600 | titolo di una riga-card («Check-in») |
 | `body` | 16/400 nero, interlinea 24 | voce di riga, corpo, valore compilato |
 | `callout` | 16/400 grigio | sottotitolo, spiegazione («Cosa vorresti fare?»), valore vuoto |
 | `meta` | 14/400 grigio | riga sotto una voce di lista («Prossima guida…», «5 da pagare») |
 | `caption` | 13/600 | titolo sotto la foto di un carosello |
 | `footnote` | 13/400 grigio | righe sotto la foto, sottotitolo di riga-card, città sotto il nome |
-| `statLabel` | 13/500 | etichetta sotto il numero («viaggi») |
+| `statLabel` | 12/500 | etichetta sotto il numero («viaggi») |
 | `button` | 16/600 | CTA |
 | `buttonSmall` | 14/600 | bottoni secondari, a capsula e piccoli («Mostra tutti», «Modifica») |
 
-Il testo sotto le foto dei caroselli e il sottotitolo delle righe-card restano
-a 13 (Tiziano 12/12/2026). Cifre che cambiano: `fontVariant: ['tabular-nums']`.
+Tutti i corpi della tabella sono le misure di Airbnb a 390 pt e passano da
+`ab()`. Il testo sotto le foto dei caroselli e il sottotitolo delle righe-card
+restano a 13 (Tiziano 12/12/2026), anche se il righello su Airbnb dà 12. Cifre che cambiano: `fontVariant: ['tabular-nums']`.
 
 ### 1.3 Spazi
 
@@ -474,7 +485,7 @@ riprovare più tardi.
 
 | Componente | Cosa | Sostituisce |
 |---|---|---|
-| `TabPage` | pagina di una tab: titolo 32/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora, trascina per aggiornare | `ClayLargeTitleScroll` |
+| `TabPage` | pagina di una tab: titolo 29,5/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora, trascina per aggiornare | `ClayLargeTitleScroll` |
 | `ListSection` / `ListRow` | righe di profilo e impostazioni (§2.1) | `ProfileSection`/`ProfileRow`, `ClayList`, `SettingsRows` |
 | `Toggle` | interruttore (§2.4) | `ClayToggle`, `Switch` |
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
@@ -503,20 +514,23 @@ Misure di Airbnb «Modifica profilo» (set 3):
   `meta` 14 grigia (nera, sempre regolare, se c'è qualcosa da fare);
 - a destra il **valore**: nero se compilato, grigio se vuoto o segnaposto
   (`valueEmpty`); poi il **chevron grigio** 20 se la riga apre qualcosa;
+  **tutti i valori finiscono allo stesso bordo destro**, quello prima della
+  colonna dei chevron, anche nelle righe senza chevron (lo spazio resta
+  riservato); un valore troppo lungo si tronca coi puntini;
 - **alta 72** (20 sopra e sotto), toccabile per intero, premuta = opacità;
 - **filo `#EBEBEB`** fra le righe nelle liste da modificare e nelle
   impostazioni; nella vista di un profilo in sola lettura le righe
   d'informazione non hanno filo e stanno a passo 40;
 - interruttore a destra = `Toggle`; `danger` = testo e icona `#C13515`, solo
   per le azioni distruttive;
-- sezione (`ListSection`) = titolo `sectionTitle` 22/600, 40 dal blocco sopra.
+- sezione (`ListSection`) = titolo `sectionTitle` 18/600, 40 dal blocco sopra.
 
 Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 16/400, riga `meta` 14 grigia, filo dal testo in poi, chevron.
 
 ### 2.2 Testata della tab e comandi in alto
 
-- Titolo grande `largeTitle` 32/700 con la riga grigia `callout` sotto.
+- Titolo grande `largeTitle` 29,5/700 con la riga grigia `callout` sotto.
 - Comandi in alto a destra come **tondi grigi 40** (`IconButton`), 16 dal
   bordo; un comando a parole è un **bottone testuale a capsula**
   (`Button size="pill" variant="secondary"`: alto 40, `#F2F2F2`, 14/600,
@@ -576,7 +590,7 @@ segmentato.
 - **testata** alta 60: titolo 16/600 centrato, X in un tondo grigio 40 a 16 dal
   bordo destro, linea `#EBEBEB` sotto, sempre;
 - **contenuto che scorre**, a 24 dai bordi; i titoli di sezione dentro il
-  foglio sono `sectionTitle` 22/600 con la spiegazione `callout` sotto;
+  foglio sono `sectionTitle` 18/600 con la spiegazione `callout` sotto;
 - **piede FISSO** con la linea `#EBEBEB` sopra e la **CTA nera a tutta
   larghezza, alta 48, raggio 12**, 16 sotto la linea;
 - niente grabber; si chiude con la X, trascinando giù o toccando fuori.
@@ -782,19 +796,24 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 ### 2.7 Volto e foto profilo — `Face`
 
 Volto piatto: foto (`UserPhotoCircle` → `FadeImage`, cache in memoria e su
-disco) o iniziali `#222` 600 su `#F2F2F2`, niente ombra né colori. Misure: 104
-nella card protagonista, 48 nelle liste di persone, 58 nella striscia dei
-volti. **Cambiare la foto** (Airbnb): un **bottoncino bianco «Modifica»** con la
-fotocamera, a capsula, ombra `float`, che si sovrappone al bordo basso del
-volto (sul volto da 104: alto 28, 13/600, metà fuori; sui volti grandi da ~200
-dei fogli: alto 36, 16/600). Tocco su volto o bottoncino = scegli la foto.
+disco) o iniziali `#222` 600 su `#F2F2F2`, niente ombra né colori. Misure: 102
+nella card protagonista (`HERO_FACE`), 48 nelle liste di persone, 58 nella
+striscia dei volti. **Cambiare la foto** (Airbnb): nella card protagonista il
+tondino lime 32 in basso a destra (§2.8); sui volti grandi da ~200 dei fogli
+il **bottoncino bianco «Modifica»** con la fotocamera, a capsula, alto 36,
+16/600, ombra `float`, sovrapposto al bordo basso del volto. Tocco su volto o bottoncino = scegli la foto.
 
 ### 2.8 Card protagonista del Profilo — `ProfileHeroCard`
 
-Bianca, raggio 24, ombra `card`, padding 28 × 20. A sinistra il volto 104 (col
-bottoncino «Modifica»), il nome `heroName` 26/700 su una riga (nome breve) e
-la riga grigia 14/400 (l'autoscuola); a destra fino a tre numeri `stat` 22/700
-con l'etichetta `statLabel` 13/500 sotto, separati da un filo `#DDDDDD`.
+Misurata col righello su `airbnb-profilo` (a 390 pt, poi `ab()`): bianca,
+raggio 24, ombra `card`, larga 342 e alta 227. Colonna del volto larga 215:
+volto 102 a 34 dal bordo alto, col **tondino della foto** (32, lime con la
+fotocamera `#222`, in basso a destra a filo del volto, dove Airbnb ha il
+distintivo); nome `heroName` 25/700 con le maiuscole a 16 sotto il volto;
+riga grigia 12/400 (l'autoscuola). Colonna dei numeri da 215 a 24 dal bordo
+destro: `stat` 21/700, `statLabel` 12/500, passo 62, filo `#DDDDDD`; tutto
+centrato in verticale. Verificata sulla cattura (12/12): alta 232 su 234,
+volto 105 su 105, passo 64 su 64.
 Numeri in arrivo = osso della loro misura. La colonna dei numeri si tocca e
 apre il dettaglio con un push.
 
@@ -802,7 +821,7 @@ apre il dettaglio con un push.
 
 Miniatura a sinistra (icona 3D direttamente sul fondo, oppure foto/mappa 64
 raggio 12 con bordino bianco e ombra leggera, come una foto appoggiata), poi
-titolo `bodyStrong` 15/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
+titolo `bodyStrong` 14/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
 padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:
 **confermata** (bianca) e **suggerimento** chiudibile (`tone="suggestion"`:
 fondo `#F2F2F2`, bordo bianco 1, X grigia). Se apre un dettaglio: push nativo
@@ -922,7 +941,7 @@ sola in rosso. Le modifiche si fanno in un foglio (un campo per foglio).
 
 Feature doc: [features/agenda-istruttore.md](features/agenda-istruttore.md).
 La griglia settimanale resta (la vista Giorno a lista è stata bocciata il
-29/10/2026). Testata: «Agenda» 32/700 con il saluto `callout` sotto (nella
+29/10/2026). Testata: «Agenda» 29,5/700 con il saluto `callout` sotto (nella
 settimana di un istruttore il suo nome `title` e «N guide in questa
 settimana»), orologio (Disponibilità) e campanella come tondi grigi 40,
 «La mia · Tutti» col `Segmented`, la card «Oggi» e l'avviso «fuori
