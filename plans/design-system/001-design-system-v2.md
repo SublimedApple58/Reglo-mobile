@@ -429,12 +429,31 @@ foglio usa ancora `look="v2"` tranne quelli segnati ✅. Solo-allievo esclusi.
 - `select-options(-long)` in more: nessuno lo apre più (da togliere)
 - Nativi: foto profilo, elimina account, notifiche, WhatsApp, action sheet di veicoli/luoghi (restano nativi)
 
+**Regola di metodo (Tiziano 12/12/2026): si chiude un RAMO intero.** Quando
+si sistema una schermata o un foglio si sistemano anche tutti quelli che si
+aprono da lì, ricorsivamente, fino in fondo. Un ramo è ✅ solo se lo sono
+tutte le sue foglie. Ordine: si scende in profondità prima di passare al
+ramo vicino.
+
 **Allievi** (`app/(tabs)/notes`, le stesse route esistono anche in `home/` via `studentSheetHref`)
-- ✅ `index` · ✅ `[studentId]` (dettaglio) · ✅ `lesson-history`
-- [ ] `manage-lesson-details` (la guida aperta) + `lesson-pagellino`
-- [ ] `student-availability` · [ ] `student-settings` (HUG_SHEET, legacy colors.ts) · [ ] `student-locations` · [ ] `select-options(-long)` (OptionsPickerSheet, condiviso)
-- [ ] Road: `road-allievo`, `road-percorso`, `road-segnalazioni`, `road-segnalazione`, `road-sposta`, `road-aggiungi`, `road-aggiungi-tipo`, `road-map`
-- [ ] Modo autonomo: `cluster-settings` (push) + `group-students`, `time-picker` (legacy + GradientCTA), `booking-rules`, `booking-exceptions`, `limits`, `extras`
+- ✅ `index` (lista)
+- ◐ `[studentId]` dettaglio allievo (v2 ✅, ramo aperto)
+  - ✅ `lesson-history` «Tutte le guide» (upcoming / unpaid / past)
+    - [ ] `manage-lesson-details` (la stessa foglia sotto)
+  - [ ] `manage-lesson-details` la guida aperta (da riga guida, anche in «Tutte le guide»)
+    - [ ] `lesson-pagellino`
+  - [ ] `student-availability` disponibilità
+  - [ ] `student-settings` impostazioni allievo (HUG_SHEET, legacy colors.ts)
+    - [ ] `select-options(-long)` luogo di default (OptionsPickerSheet, condiviso)
+    - [ ] `student-locations` luoghi
+  - [ ] `road-allievo` Road dell'allievo
+    - [ ] `road-percorso` percorso di una guida
+      - [ ] `road-segnalazioni` → [ ] `road-segnalazione` → [ ] `road-sposta`
+      - [ ] `road-aggiungi` → [ ] `road-aggiungi-tipo`
+      - [ ] `road-map`
+  - nativi (restano): chiama, WhatsApp, email
+- [ ] Modo autonomo: `cluster-settings` (push)
+  - [ ] `group-students`, `time-picker` (legacy + GradientCTA), `booking-rules` → `booking-exceptions`, `limits`, `extras`
 
 **Agenda** (`app/(tabs)/home`, alla FINE)
 - `index` (griglia; da riprogettare con vista giornaliera) · `availability` (push) + `publish-day`, `availability-exception`
@@ -445,7 +464,9 @@ foglio usa ancora `look="v2"` tranne quelli segnati ✅. Solo-allievo esclusi.
 - Altro: `sick-leave`, `notifications` (push), `out-of-availability`, Road d'ingresso (`giro`, `road-invite`, `road-group-*`, `road-privacy`)
 - Codice morto: `NativePageSheet` «N guide contemporanee» in IstruttoreHomeScreen (mai aperto)
 
-- **Prossimo passo**: ok di Tiziano sulle catture del dettaglio allievo; poi
-  `manage-lesson-details` (guida aperta dal dettaglio), `student-settings`,
-  `student-availability`, `road-allievo`; poi i fogli di Tu in ordine
-  d'inventario. Agenda per ultima.
+- **Prossimo passo**: ok di Tiziano sulle catture set 4 (dettaglio, X, badge
+  bianco/nero); poi chiudere il RAMO del dettaglio allievo in profondità:
+  `manage-lesson-details` → `lesson-pagellino`, `student-availability`,
+  `student-settings` → `select-options`/`student-locations`, `road-allievo` →
+  `road-percorso` → segnalazioni/aggiungi/mappa. Poi i rami di Tu. Agenda
+  per ultima.
