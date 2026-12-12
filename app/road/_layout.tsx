@@ -64,6 +64,7 @@ export default function RoadLayout() {
         <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
         <Stack.Screen name="lesson-types" options={FORM_SHEET} />
         <Stack.Screen name="lesson-note" options={FORM_SHEET} />
+        <Stack.Screen name="road-tipo" options={FORM_SHEET} />
         <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
         <Stack.Screen name="reschedule-lesson" options={FORM_SHEET} />
         <Stack.Screen name="cancel-fault" options={FORM_SHEET} />

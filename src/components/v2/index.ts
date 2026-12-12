@@ -31,3 +31,5 @@ export type { SummaryPillItem } from './SummaryPill';
 export { InfoPair, INFO_PAIR_BG } from './InfoPair';
 export type { InfoPairItem } from './InfoPair';
 export { Checkbox } from './Checkbox';
+export { StatBox } from './StatBox';
+export type { StatBoxItem } from './StatBox';

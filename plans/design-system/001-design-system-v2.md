@@ -450,11 +450,12 @@ ramo vicino.
   - [ ] `student-settings` impostazioni allievo (HUG_SHEET, legacy colors.ts: da fare dopo Road)
     - [ ] `select-options(-long)` luogo di default (OptionsPickerSheet, condiviso; ancora legacy)
     - ✅ `student-locations` luoghi (tavola 16 approvata 12/12)
-  - ◐ `road-allievo` Road dell'allievo (in corso)
-    - [ ] `road-percorso` percorso di una guida
-      - [ ] `road-segnalazioni` → [ ] `road-segnalazione` → [ ] `road-sposta`
-      - [ ] `road-aggiungi` → [ ] `road-aggiungi-tipo`
-      - [ ] `road-map`
+  - ◐ `road-allievo` Road dell'allievo (v2 fatto, tavola 17 in attesa dell'ok)
+    - ◐ `road-percorso` percorso di una guida (v2)
+      - ◐ `road-segnalazioni` → ◐ `road-segnalazione` (v2, `RoadMarkerSheetV2`) → ◐ `road-tipo` (nuovo foglio) · ◐ `lesson-note` (condiviso) · ◐ `road-sposta`
+      - ◐ `road-aggiungi` → ◐ `road-aggiungi-tipo`
+      - ◐ `road-map`
+      - Navigazione (§4.1, 12/12): tutto parte da fogli → solo altri fogli; le mappe da muovere restano a tutto schermo; lo zoom da un foglio è stato provato e non va (la rotta finisce sotto il foglio).
   - nativi (restano): chiama, WhatsApp, email
 - [ ] Modo autonomo: `cluster-settings` (push)
   - [ ] `group-students`, `time-picker` (legacy + GradientCTA), `booking-rules` → `booking-exceptions`, `limits`, `extras`

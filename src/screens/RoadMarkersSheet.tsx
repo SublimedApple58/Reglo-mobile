@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSegments } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { FormSheet } from '../components/SheetScaffold';
+import { FormSheet as FormSheetV2 } from '../components/v2';
+import { V2, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
+import { formatShortDay } from '../utils/date';
 import { RoadRouteMap, roadMarkerKey } from '../components/road/RoadMiniMap';
-import { RoadMarkerRow, toMarkerItem, type RoadMarkerItem } from '../components/road/RoadMarkerList';
+import { MARKER_ROW_V2_H, RoadMarkerRow, toMarkerItem, type RoadMarkerItem } from '../components/road/RoadMarkerList';
 import { CLAY, CLAY_SHADOW } from '../theme';
 import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../theme/night';
 import { lessonStudentName, useRoadSelector } from '../road/roadStore';
@@ -29,6 +32,9 @@ const ROW_H = 58;
  *   a guida finita «⋯» corregge anche qui (`detail.edit.allowed`).
  */
 export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' }) {
+  // v2 (12/12/2026): dallo storico (scheda allievo, dettaglio guida). Il
+  // riepilogo di fine guida resta com'è finché non si rifà Road dal vivo.
+  const v2 = source === 'percorso';
   // Ricca 7: aperto da Road di notte (fuori da Road sempre false).
   const night = useSheetNight();
   const summary = useRoadSelector((s) => s.summary);
@@ -115,14 +121,52 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
         onPress={onRow}
         onMore={correctable ? onMore : undefined}
         selected={item.key === selected}
+        look={v2 ? 'v2' : undefined}
       />
     ),
-    [onRow, onMore, correctable, selected],
+    [onRow, onMore, correctable, selected, v2],
   );
 
   if (!data) return <View style={[s.root, night && { backgroundColor: SHEET_NIGHT.bg }]} />;
 
   const n = data.markers.length;
+  const rowH = v2 ? MARKER_ROW_V2_H : ROW_H;
+  const list = {
+    data: items,
+    renderItem,
+    keyExtractor: (i: RoadMarkerItem) => i.key,
+    extraData: selected,
+    getItemLayout: (_: unknown, index: number) => ({ length: rowH, offset: rowH * index, index }),
+    initialNumToRender: 12,
+    windowSize: 7,
+  };
+  if (v2 && percorso) {
+    // Titolo a sinistra e mappa fissi in alto, l'elenco scorre sotto (niente sottotitolo di testata).
+    return (
+      <FormSheetV2
+        testID="road-markers-sheet"
+        listRef={listRef}
+        fixedTop={
+          <View>
+            <Text style={w.title} accessibilityRole="header">{n === 1 ? '1 segnalazione' : `${n} segnalazioni`}</Text>
+            <Text style={w.lead}>{formatShortDay(percorso.startedAt)}</Text>
+            <View style={w.mapWrap}>
+              <RoadRouteMap
+                track={data.track}
+                markers={data.markers}
+                stops={data.stops}
+                selectedId={selected}
+                onPressMarker={onPin}
+                onPressMap={onMap}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+          </View>
+        }
+        list={list}
+      />
+    );
+  }
   return (
     <FormSheet
       title={n === 1 ? '1 segnalazione' : `${n} segnalazioni`}
@@ -143,15 +187,7 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
           />
         </View>
       }
-      list={{
-        data: items,
-        renderItem,
-        keyExtractor: (i: RoadMarkerItem) => i.key,
-        extraData: selected,
-        getItemLayout: (_: unknown, index: number) => ({ length: ROW_H, offset: ROW_H * index, index }),
-        initialNumToRender: 12,
-        windowSize: 7,
-      }}
+      list={list}
     />
   );
 }
@@ -160,4 +196,10 @@ const s = StyleSheet.create({
   root: { backgroundColor: CLAY.bg },
   mapWrap: { borderRadius: 24, backgroundColor: CLAY.surface, marginTop: 2, marginBottom: 8 },
   map: { height: 236, borderRadius: 24, overflow: 'hidden' },
+});
+
+const w = StyleSheet.create({
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  mapWrap: { height: ab(236), borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill, marginTop: ab(20), marginBottom: ab(8) },
 });

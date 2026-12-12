@@ -62,6 +62,7 @@ export default function NotesLayout() {
       <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
       {/* REG-832: a guida finita le segnalazioni si correggono e si aggiungono dal «Percorso». */}
       <Stack.Screen name="road-segnalazione" options={FORM_SHEET} />
+      <Stack.Screen name="road-tipo" options={FORM_SHEET} />
       <Stack.Screen name="road-sposta" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />

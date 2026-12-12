@@ -45,8 +45,10 @@ export function LessonNoteSheet() {
       <TextInput
         value={value}
         onChangeText={setValue}
-        placeholder="Note operative o osservazioni sulla guida."
+        placeholder={data?.placeholder ?? 'Note operative o osservazioni sulla guida.'}
         placeholderTextColor={V2.ink3}
+        selectionColor={V2.ink}
+        cursorColor={V2.ink}
         multiline
         ref={input}
         editable={!!data?.editable}

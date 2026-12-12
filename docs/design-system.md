@@ -1092,6 +1092,31 @@ transform e opacità, mai le ombre; **«Riduci movimento» non spegne niente**
 
 ### 4.1 Navigazione
 
+**Regola generale (Tiziano 12/12/2026, come Airbnb): per passare da una
+schermata all'altra ci sono SOLO tre modi, in quest'ordine di scelta.**
+
+1. **Zoom**, ovunque ha senso e rende l'esperienza più fluida (card,
+   anteprime, elementi che si aprono in un dettaglio). Si esclude solo dove
+   il ritorno diventerebbe meno fluido: l'ombra della card sparisce e
+   ricompare di scatto (card bianche con ombra, righe). Nel dubbio si prova
+   sul simulatore guardando proprio il ritorno.
+2. **Un altro foglio** (form sheet, `FORM_SHEET`).
+3. **Push nativo da destra**, se nessuno dei due è adatto.
+
+Ogni volta che si tocca una schermata o un foglio, per OGNI cosa che da lì si
+apre si decide esplicitamente quale dei tre, ragionando come Airbnb, e lo si
+scrive nel resoconto («da dove → verso cosa: quale, perché»).
+
+**Dentro un form sheet** (verificato sul simulatore 12/12/2026, «Percorso» →
+mappa grande): zoom e push non si possono usare, perché la rotta spinta da un
+foglio finisce nello stack SOTTO il foglio (la schermata compare dietro). Da
+un foglio si apre solo un altro foglio. Eccezione: le mappe da muovere col
+dito (mappa grande del percorso, «Sposta sulla mappa», il mirino di
+«Aggiungi segnalazione») restano a tutto schermo (`fullScreenModal`), perché
+nel foglio il trascinamento della mappa e quello che chiude il foglio si
+contendono lo stesso gesto.
+
+
 | Cosa | Movimento |
 |---|---|
 | Aprire un dettaglio da una card piatta | **zoom**: la foto si allarga e diventa la copertina. iOS: zoom nativo di iOS 18 (`Link.AppleZoom` sulla foto, `Link.AppleZoomTarget` sulla copertina), si torna coi gesti di sistema. Android: zoom Reanimated (rotta `transparentModal`; posizione, misura, raggio e ritaglio sul thread UI), si chiude con la X o trascinando giù o a destra, e rientra nella card |

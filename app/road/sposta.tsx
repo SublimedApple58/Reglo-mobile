@@ -3,10 +3,10 @@ import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
 
-import { ClayButton, ClayIconButton } from '../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
+import { Button, IconButton } from '../../src/components/v2';
+import { V2, V2_SHADOW, V2_TYPE } from '../../src/theme/v2';
 import { markerArt } from '../../src/road/markerArt';
 import { haversineMeters } from '../../src/road/format';
 import { ANDROID_DAY_STYLE } from '../../src/road/night';
@@ -108,18 +108,22 @@ export default function SpostaScreen() {
           <View style={s.dot} />
         </View>
 
-        <View style={[s.top, CLAY_SHADOW.raise, { top: insets.top + 8 }]}>
+        <View style={[s.top, V2_SHADOW.float, { top: insets.top + 8 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.title} numberOfLines={1}>Sposta «{marker.label}»</Text>
             <Text style={s.sub}>Muovi la mappa sotto il mirino</Text>
           </View>
-          <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="road-move-close" />
+          <IconButton icon="close" onPress={() => router.back()} label="Chiudi" testID="road-move-close" />
         </View>
 
-        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: Math.max(insets.bottom - 14, 12) }]}>
+        <View style={[s.bottom, V2_SHADOW.float, { bottom: Math.max(insets.bottom - 14, 12) }]}>
           <Text style={s.label}>Nuovo punto</Text>
           <Text style={s.where}>{where}</Text>
-          <ClayButton title="Metti qui" onPress={() => void place()} loading={saving} disabled={moved < 3} testID="road-move-place" />
+          {moved >= 3 || saving ? (
+            <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)} style={s.cta}>
+              <Button label="Metti qui" onPress={() => void place()} busy={saving} testID="road-move-place" />
+            </Animated.View>
+            ) : null}
         </View>
       </View>
     </SheetNightContext.Provider>
@@ -128,12 +132,12 @@ export default function SpostaScreen() {
 
 const DISC = 48;
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: V2.bg },
   crossWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: CLAY.ink, backgroundColor: 'rgba(255,255,255,0.25)' },
-  h: { position: 'absolute', width: 64, height: 2, backgroundColor: CLAY.ink },
-  v: { position: 'absolute', width: 2, height: 64, backgroundColor: CLAY.ink },
-  dot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: CLAY.ink },
+  ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: V2.ink, backgroundColor: 'rgba(255,255,255,0.25)' },
+  h: { position: 'absolute', width: 64, height: 2, backgroundColor: V2.ink },
+  v: { position: 'absolute', width: 2, height: 64, backgroundColor: V2.ink },
+  dot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: V2.ink },
   // Sopra il centro: disco + gambo che arriva al bordo dell'anello.
   lifted: { position: 'absolute', bottom: '50%', marginBottom: 22, alignItems: 'center' },
   disc: {
@@ -150,7 +154,7 @@ const s = StyleSheet.create({
   good: { borderColor: '#16A34A' },
   bad: { borderColor: '#DC2626' },
   discImg: { width: 32, height: 32 },
-  stem: { width: 2, height: 14, backgroundColor: CLAY.ink },
+  stem: { width: 2, height: 14, backgroundColor: V2.ink },
   ghost: {
     width: 30,
     height: 30,
@@ -174,11 +178,12 @@ const s = StyleSheet.create({
     paddingLeft: 18,
     paddingRight: 12,
     borderRadius: 24,
-    backgroundColor: CLAY.surface,
+    backgroundColor: '#FFFFFF',
   },
-  title: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  sub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 1 },
-  bottom: { position: 'absolute', left: 12, right: 12, padding: 18, borderRadius: 30, backgroundColor: CLAY.surface },
-  label: { fontSize: 13, color: CLAY.ink3 },
-  where: { fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 2, marginBottom: 14 },
+  title: { ...V2_TYPE.rowTitle },
+  sub: { ...V2_TYPE.meta, marginTop: 2 },
+  bottom: { position: 'absolute', left: 12, right: 12, padding: 24, borderRadius: 24, backgroundColor: '#FFFFFF' },
+  label: { ...V2_TYPE.meta },
+  where: { ...V2_TYPE.sectionTitle, marginTop: 4, },
+  cta: { marginTop: 16 },
 });

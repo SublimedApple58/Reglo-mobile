@@ -6,6 +6,7 @@ import { formatHm } from '../../road/format';
 import { SentimentBadge, type Sentiment } from './RoadSentiment';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { ExpandableText } from './ExpandableText';
+import { V2, V2_TYPE } from '../../theme/v2';
 
 export type RoadMarkerItem = {
   key: string;
@@ -71,6 +72,7 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
   onMore,
   selected = false,
   correctable = false,
+  look,
 }: {
   item: RoadMarkerItem;
   index: number;
@@ -79,36 +81,44 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
   selected?: boolean;
   /** La riga intera apre la correzione (riepilogo, REG-696). */
   correctable?: boolean;
+  /**
+   * v2 (12/12/2026, storico e scheda allievo): riga di dettaglio alta 72 senza
+   * fili, titolo 16/600, riga grigia 14 col segno in parole («Fatto bene» /
+   * «Da migliorare», niente pallini verdi o rossi), ora grigia a destra.
+   */
+  look?: 'v2';
 }) {
-  const sub = [m.extentM ? `Tratto ${m.extentM} m` : null, m.street, m.note].filter(Boolean).join(' · ');
+  const v2 = look === 'v2';
+  const mood = v2 && m.sentiment ? (m.sentiment === 'good' ? 'Fatto bene' : 'Da migliorare') : null;
+  const sub = [mood, m.extentM ? `Tratto ${m.extentM} m` : null, m.street, m.note].filter(Boolean).join(' · ');
   // Ricca 7: fogli di Road di notte.
   const night = useSheetNight();
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress ? () => onPress(m.key) : undefined}
-      style={({ pressed }) => [s.row, index > 0 && s.sep, index > 0 && night && n.sep, selected && s.selected, selected && night && n.pressed, pressed && (night ? n.pressed : s.pressed)]}
+      style={({ pressed }) => v2 ? [w.row, selected && w.selected, pressed && w.pressed] : [s.row, index > 0 && s.sep, index > 0 && night && n.sep, selected && s.selected, selected && night && n.pressed, pressed && (night ? n.pressed : s.pressed)]}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={onMore ? { selected } : undefined}
       accessibilityHint={correctable ? 'Correggi o elimina la segnalazione' : onMore ? 'Mostra sulla mappa' : undefined}
       testID={onPress ? `road-marker-row-${index}` : undefined}
     >
-      <View style={s.sy}>
-        <Image source={markerArt(m.kind)} style={s.img} resizeMode="contain" />
-        {m.sentiment ? <SentimentBadge sentiment={m.sentiment} size={19} style={s.sg} /> : null}
+      <View style={v2 ? w.sy : s.sy}>
+        <Image source={markerArt(m.kind)} style={v2 ? w.img : s.img} resizeMode="contain" />
+        {m.sentiment && !v2 ? <SentimentBadge sentiment={m.sentiment} size={19} style={s.sg} /> : null}
       </View>
       <View style={s.tx}>
-        <Text style={[s.title, night && n.ink]} numberOfLines={1}>{m.label}</Text>
+        <Text style={v2 ? w.title : [s.title, night && n.ink]} numberOfLines={1}>{m.label}</Text>
         {sub ? (
           onPress ? (
             // Riga che si tocca: la nota intera è nel menu / nel ripasso.
-            <Text style={[s.sub, night && n.ink3]} numberOfLines={1}>{sub}</Text>
+            <Text style={v2 ? w.sub : [s.sub, night && n.ink3]} numberOfLines={1}>{sub}</Text>
           ) : (
-            <ExpandableText text={sub} numberOfLines={1} style={[s.sub, night && n.ink3]} />
+            <ExpandableText text={sub} numberOfLines={1} style={v2 ? w.sub : [s.sub, night && n.ink3]} />
           )
         ) : null}
       </View>
-      <Text style={[s.time, night && n.ink3]}>{formatHm(m.recordedAt)}</Text>
+      <Text style={v2 ? w.time : [s.time, night && n.ink3]}>{formatHm(m.recordedAt)}</Text>
       {onMore ? (
         <Pressable
           onPress={() => onMore(m.key)}
@@ -118,7 +128,7 @@ export const RoadMarkerRow = React.memo(function RoadMarkerRow({
           accessibilityLabel={`Correggi «${m.label}»`}
           testID={`road-marker-more-${index}`}
         >
-          <Ionicons name="ellipsis-horizontal" size={20} color={night ? SHEET_NIGHT.ink3 : '#6A6A6A'} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={v2 ? V2.ink : night ? SHEET_NIGHT.ink3 : '#6A6A6A'} />
         </Pressable>
       ) : null}
     </Pressable>
@@ -148,4 +158,19 @@ const n = StyleSheet.create({
   ink3: { color: SHEET_NIGHT.ink3 },
   sep: { borderTopColor: SHEET_NIGHT.hair },
   pressed: { backgroundColor: SHEET_NIGHT.pressed },
+});
+
+/** Altezza della riga v2 (per `getItemLayout`). */
+export const MARKER_ROW_V2_H = 72;
+
+const w = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, height: MARKER_ROW_V2_H },
+  pressed: { opacity: 0.55 },
+  // Riga scelta sulla mappa: un velo grigio che sborda ai lati, niente bordo.
+  selected: { backgroundColor: '#F7F7F7', marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 12 },
+  sy: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  img: { width: 40, height: 40 },
+  title: { ...V2_TYPE.rowTitle },
+  sub: { ...V2_TYPE.meta, marginTop: 3 },
+  time: { ...V2_TYPE.meta, fontVariant: ['tabular-nums'] },
 });

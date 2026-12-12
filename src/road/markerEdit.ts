@@ -1,3 +1,4 @@
+import { formatHm } from './format';
 import { useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
@@ -130,4 +131,14 @@ export async function applyMarkerEdit(t: MarkerEditTarget, change: { patch: Upda
     void refreshRoadSummary();
   }
   return true;
+}
+
+/** REG-832: «Modificata da Chiara Marino · 3 dic, 17:40» (o «Aggiunta da …»). */
+export function editSignature(edited: { by: string | null; at: string; added: boolean } | null | undefined): string | null {
+  if (!edited) return null;
+  const d = new Date(edited.at);
+  if (Number.isNaN(d.getTime())) return null;
+  const day = d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
+  const what = edited.added ? 'Aggiunta' : 'Modificata';
+  return `${what}${edited.by ? ` da ${edited.by}` : ''} · ${day}, ${formatHm(edited.at)}`;
 }

@@ -2,13 +2,14 @@ import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import * as Location from 'expo-location';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClayButton, ClayIconButton } from '../components/clay';
+import { Button, IconButton } from '../components/v2';
 import { RoadTrack } from '../components/road/RoadMapParts';
 import { SENTIMENT_BAD, SENTIMENT_GOOD } from '../components/road/RoadSentiment';
-import { CLAY, CLAY_SHADOW } from '../theme';
+import { V2, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { SheetNightContext } from '../theme/night';
 import { markerArt } from '../road/markerArt';
 import { formatHm } from '../road/format';
@@ -130,20 +131,24 @@ export function RoadAddMarkerScreen() {
           <View style={s.dot} />
         </View>
 
-        <View style={[s.top, CLAY_SHADOW.raise, { top: insets.top + 8 }]}>
+        <View style={[s.top, V2_SHADOW.float, { top: insets.top + 8 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.title} numberOfLines={1}>Dove è successo?</Text>
             <Text style={s.sub}>Muovi la mappa sotto il mirino</Text>
           </View>
-          <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="road-add-close" />
+          <IconButton icon="close" onPress={() => router.back()} label="Chiudi" testID="road-add-close" />
         </View>
 
-        <View style={[s.bottom, CLAY_SHADOW.raise, { bottom: Math.max(insets.bottom - 14, 12) }]}>
+        <View style={[s.bottom, V2_SHADOW.float, { bottom: Math.max(insets.bottom - 14, 12) }]}>
           <Text style={s.label} numberOfLines={1}>{street ?? (onRoute ? 'Sul percorso' : 'Avvicina il mirino al percorso')}</Text>
           <Text style={s.where} testID="road-add-where">
             {onRoute && near ? `Passato qui alle ${formatHm(near.ms)}` : 'Fuori dal percorso'}
           </Text>
-          <ClayButton title="Metti qui" onPress={place} disabled={!onRoute} testID="road-add-place" />
+          {onRoute ? (
+            <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)} style={s.cta}>
+              <Button label="Metti qui" onPress={place} testID="road-add-place" />
+            </Animated.View>
+            ) : null}
         </View>
       </View>
     </SheetNightContext.Provider>
@@ -151,12 +156,12 @@ export function RoadAddMarkerScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: V2.bg },
   crossWrap: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: CLAY.ink, backgroundColor: 'rgba(255,255,255,0.25)' },
-  h: { position: 'absolute', width: 64, height: 2, backgroundColor: CLAY.ink },
-  v: { position: 'absolute', width: 2, height: 64, backgroundColor: CLAY.ink },
-  dot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: CLAY.ink },
+  ring: { position: 'absolute', width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: V2.ink, backgroundColor: 'rgba(255,255,255,0.25)' },
+  h: { position: 'absolute', width: 64, height: 2, backgroundColor: V2.ink },
+  v: { position: 'absolute', width: 2, height: 64, backgroundColor: V2.ink },
+  dot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, backgroundColor: V2.ink },
   pin: {
     width: 30,
     height: 30,
@@ -182,11 +187,12 @@ const s = StyleSheet.create({
     paddingLeft: 18,
     paddingRight: 12,
     borderRadius: 24,
-    backgroundColor: CLAY.surface,
+    backgroundColor: '#FFFFFF',
   },
-  title: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  sub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 1 },
-  bottom: { position: 'absolute', left: 12, right: 12, padding: 18, borderRadius: 30, backgroundColor: CLAY.surface },
-  label: { fontSize: 13, color: CLAY.ink3 },
-  where: { fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 2, marginBottom: 14 },
+  title: { ...V2_TYPE.rowTitle },
+  sub: { ...V2_TYPE.meta, marginTop: 2 },
+  bottom: { position: 'absolute', left: 12, right: 12, padding: 24, borderRadius: 24, backgroundColor: '#FFFFFF' },
+  label: { ...V2_TYPE.meta },
+  where: { ...V2_TYPE.sectionTitle, marginTop: 4, },
+  cta: { marginTop: 16 },
 });

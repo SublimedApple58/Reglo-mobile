@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClayIconButton } from '../../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme';
+import { IconButton } from '../../../src/components/v2';
+import { V2, V2_SHADOW, V2_TYPE } from '../../../src/theme/v2';
 import { RoadRouteMap } from '../../../src/components/road/RoadMiniMap';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
 import { formatKm, formatMinutes } from '../../../src/road/format';
@@ -37,19 +37,20 @@ export default function RoadMapScreen() {
         edgePadding={56}
       />
       <View style={[s.bar, { top: insets.top + 8 }]}>
-        <View style={[s.chip, CLAY_SHADOW.raiseSm]}>
+        {/* Come la mappa a tutto schermo di Airbnb: chiudi a sinistra, i numeri a destra. */}
+        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi" testID="sheet-close" />
+        <View style={[s.chip, V2_SHADOW.float]}>
           <Text style={s.chipTx}>
             {formatKm(detail.distanceMeters)} km · {formatMinutes(detail.durationSec)} min
           </Text>
         </View>
-        <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi" testID="sheet-close" />
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: V2.bg },
   bar: {
     position: 'absolute',
     left: 16,
@@ -64,7 +65,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 20,
     justifyContent: 'center',
-    backgroundColor: CLAY.surface,
+    backgroundColor: '#FFFFFF',
   },
-  chipTx: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
+  chipTx: { ...V2_TYPE.meta, fontFamily: V2_TYPE.rowTitle.fontFamily, color: V2.ink, fontVariant: ['tabular-nums'] },
 });

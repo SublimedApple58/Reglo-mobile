@@ -16,6 +16,8 @@ export const lessonTypesStore = createSheetSeedStore<{
 export const lessonNoteStore = createSheetSeedStore<{
   value: string;
   editable: boolean;
+  /** Segnaposto del campo (default: quello della guida). Riusato dalle segnalazioni Road. */
+  placeholder?: string;
   onDone: (next: string) => void;
 }>();
 

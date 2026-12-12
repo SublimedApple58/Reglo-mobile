@@ -12,7 +12,8 @@ import * as Haptics from '../../src/utils/haptics';
 import { CUSTOM_KIND_PREFIX, markerArt, shortMarkerLabel } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
 import { useRoadSelector } from '../../src/road/roadStore';
-import { applyMarkerEdit, markerEditHref, useEditedMarker, useMarkerEditTarget } from '../../src/road/markerEdit';
+import { applyMarkerEdit, editSignature, markerEditHref, useEditedMarker, useMarkerEditTarget } from '../../src/road/markerEdit';
+import { RoadMarkerSheetV2 } from '../../src/screens/RoadMarkerSheetV2';
 import { ROAD_MARKER_EXTENTS, type UpdateRoadMarkerInput } from '../../src/types/regloApi';
 
 type Mode = 'main' | 'kind' | 'note';
@@ -28,6 +29,13 @@ type Busy = null | 'sentiment' | 'kind' | 'note' | 'extent' | 'remove';
  * su iOS e con un campo nel foglio su Android.
  */
 export default function SegnalazioneSheet() {
+  // v2 (12/12/2026): la segnalazione di una guida finita (storico, scheda
+  // allievo, dettaglio guida). In guida e nel riepilogo resta quello di Road.
+  const t = useMarkerEditTarget();
+  return t?.percorso ? <RoadMarkerSheetV2 /> : <SegnalazioneSheetLive />;
+}
+
+function SegnalazioneSheetLive() {
   const router = useRouter();
   const night = useSheetNight();
   const target = useMarkerEditTarget();
@@ -267,16 +275,6 @@ export default function SegnalazioneSheet() {
       ) : null}
     </FormSheet>
   );
-}
-
-/** REG-832: «Modificata da Chiara Marino · 3 dic, 17:40» (o «Aggiunta da …»). */
-function editSignature(edited: { by: string | null; at: string; added: boolean } | null | undefined): string | null {
-  if (!edited) return null;
-  const d = new Date(edited.at);
-  if (Number.isNaN(d.getTime())) return null;
-  const day = d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
-  const what = edited.added ? 'Aggiunta' : 'Modificata';
-  return `${what}${edited.by ? ` da ${edited.by}` : ''} · ${day}, ${formatHm(edited.at)}`;
 }
 
 const s = StyleSheet.create({
