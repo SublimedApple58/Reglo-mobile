@@ -1,6 +1,6 @@
+import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -170,7 +170,7 @@ const CtaButton = ({
   >
     {tone === 'black' && <GradientCTABackground radius={15} />}
     {loading ? (
-      <ActivityIndicator color={tone === 'black' ? '#FFFFFF' : NAVY} />
+      <LoadingDots color={tone === 'black' ? '#FFFFFF' : NAVY} />
     ) : (
       <Text style={[styles.ctaText, { color: tone === 'black' ? '#FFFFFF' : NAVY }]}>{label}</Text>
     )}

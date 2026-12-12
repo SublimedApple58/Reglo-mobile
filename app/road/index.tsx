@@ -1,6 +1,6 @@
+import { BusyLabel } from '../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   AppState,
   Image,
@@ -1852,7 +1852,7 @@ function LiveTop({
             style={({ pressed }) => [s.undo, pressed && { opacity: 0.7 }]}
             testID="road-free-undo"
           >
-            {undoing ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={s.undoTx}>Annulla</Text>}
+            <BusyLabel busy={undoing} color={'#FFFFFF'}><Text style={s.undoTx}>Annulla</Text></BusyLabel>
           </Pressable>
         </RoadToastFrame>
       ) : null}
@@ -1986,7 +1986,7 @@ function ExamTryCard({ top }: { top: number }) {
         accessibilityLabel="Togli il percorso d'esame"
         testID="road-exam-try-off"
       >
-        {busy ? <ActivityIndicator size="small" color={CLAY.ink} /> : <Text style={s.tryOffTx}>Togli</Text>}
+        <BusyLabel busy={busy} color={CLAY.ink}><Text style={s.tryOffTx}>Togli</Text></BusyLabel>
       </Pressable>
     </RoadToastFrame>
   );

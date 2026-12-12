@@ -1,3 +1,4 @@
+import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -205,7 +206,7 @@ export const ExamSchedeListScreen: React.FC = () => {
                   ]}
                 >
                   {isStarting ? (
-                    <ActivityIndicator size="small" color={th.accent} />
+                    <LoadingDots color={th.accent} />
                   ) : (
                     <>
                       <Text style={[st.tileLabel, { color: th.accent }]}>Scheda</Text>

@@ -1,6 +1,6 @@
+import { BusyLabel } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -190,11 +190,9 @@ export default function SignatureScreen() {
               disabled={!hasInk || saving}
               style={({ pressed }) => [s.doneBtn, pressed && { opacity: 0.85 }, !hasInk && { opacity: 0.4 }]}
             >
-              {saving ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
+              <BusyLabel busy={saving} color="#FFFFFF">
                 <Text style={s.doneText}>Fatto</Text>
-              )}
+              </BusyLabel>
             </Pressable>
           </View>
         </View>

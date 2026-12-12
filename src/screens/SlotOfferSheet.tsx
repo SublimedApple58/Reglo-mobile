@@ -18,8 +18,9 @@
  * guida: per dire PERCHÉ un'offerta non c'è più si usano i suggerimenti della
  * notifica (`startsAt`, `endsAt`, `expiresAt`) e le guide dell'allievo.
  */
+import { BusyLabel } from '../components/v2/LoadingDots';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -477,7 +478,7 @@ export default function SlotOfferSheet() {
             accessibilityState={{ busy: declining }}
             testID="slot-offer-decline"
           >
-            {declining ? <ActivityIndicator color={CLAY.ink3} /> : <Text style={s.textBtnTx}>No, grazie</Text>}
+            <BusyLabel busy={declining} color={CLAY.ink3}><Text style={s.textBtnTx}>No, grazie</Text></BusyLabel>
           </Pressable>
         </View>
       );

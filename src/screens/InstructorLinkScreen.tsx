@@ -1,3 +1,4 @@
+import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -76,7 +77,7 @@ function PrimaryButton({ label, onPress, disabled, loading }: { label: string; o
       disabled={disabled || loading}
       style={({ pressed }) => [s.btn, { backgroundColor: disabled ? '#d4d4da' : NAVY }, pressed && !disabled && { opacity: 0.9 }]}
     >
-      {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={s.btnPrimaryText}>{label}</Text>}
+      {loading ? <LoadingDots color={'#ffffff'} /> : <Text style={s.btnPrimaryText}>{label}</Text>}
     </Pressable>
   );
 }

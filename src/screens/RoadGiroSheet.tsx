@@ -1,6 +1,7 @@
+import { BusyLabel } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ExpandableText } from '../components/road/ExpandableText';
-import { ActivityIndicator, Animated as RNAnimated, InteractionManager, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated as RNAnimated, InteractionManager, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -306,8 +307,9 @@ export default function RoadGiroSheet() {
                 accessibilityRole="button"
                 testID="giro-reset"
               >
-                {busy === 'reset' ? <ActivityIndicator size="small" color={CLAY.ink} /> : null}
-                <Text style={s.resetTx}>Torna al giro suggerito</Text>
+                <BusyLabel busy={busy === 'reset'} color={CLAY.ink}>
+                  <Text style={s.resetTx}>Torna al giro suggerito</Text>
+                </BusyLabel>
               </Pressable>
             </View>
           ) : null}

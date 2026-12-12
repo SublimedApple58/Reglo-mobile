@@ -1,3 +1,4 @@
+import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -313,7 +314,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               <Text style={s.ctaSub}>30 domande</Text>
               {starting === 'PRACTICE' && (
                 <View style={s.ctaLoading}>
-                  <ActivityIndicator color={colors.primary} />
+                  <LoadingDots color={colors.primary} />
                 </View>
               )}
             </Pressable>
@@ -330,7 +331,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 <Text style={s.ctaReviewSub}>Rivedi le domande sbagliate</Text>
               </View>
               {starting === 'REVIEW'
-                ? <ActivityIndicator color={colors.primary} />
+                ? <LoadingDots color={colors.primary} />
                 : <Ionicons name="arrow-forward" size={18} color={colors.textMuted} />}
             </Pressable>
           )}

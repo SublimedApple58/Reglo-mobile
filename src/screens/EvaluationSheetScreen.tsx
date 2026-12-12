@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -13,13 +12,9 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SkeletonBlock } from '../components/Skeleton';
-import { ClayButton, ClayList, ClaySection, ClaySurface, ClayToggle } from '../components/clay';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
-import { VITA_ART } from '../theme/vitaArt';
+import { Bone, Button, PushPage, SkeletonPulse, Toggle } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { SOFT_LAYOUT, SOFT_SPRING, SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 import { regloApi } from '../services/regloApi';
 import { useSession } from '../context/SessionContext';
@@ -38,8 +33,8 @@ import { ImpactFeedbackStyle, impactAsync } from '../utils/haptics';
 /** Altezza fissa della card voce + distanza fra una e l'altra: il riordino
  *  lavora su un passo costante, quindi il nome sta su una riga sola (per
  *  esteso lo si legge e modifica nel foglio). */
-const ROW_H = 74;
-const GAP = 10;
+const ROW_H = 72;
+const GAP = 0;
 const STEP = ROW_H + GAP;
 
 /** Riga in elenco: `id` assente = voce non ancora salvata a DB (il suo id
@@ -131,15 +126,18 @@ const SortableRow = ({
 
   // L'ombra clay è fissa (non si anima mai): la voce presa si stacca solo
   // con la scala.
+  // v2: righe piatte; la voce presa si stacca con scala e un'ombra morbida
+  // (elemento che fluttua, §1.5), che sparisce quando la si posa.
   const style = useAnimatedStyle(() => ({
     top: top.value,
     zIndex: active.value ? 20 : 1,
+    shadowOpacity: withTiming(active.value ? 0.14 : 0, { duration: 140 }),
     transform: [{ scale: withTiming(active.value ? 1.03 : 1, { duration: 140 }) }],
   }));
 
   return (
     <Animated.View
-      style={[s.row, CLAY_SHADOW.raiseSm, style]}
+      style={[s.row, style]}
       entering={SOFT_SWAP_IN}
       exiting={SOFT_SWAP_OUT}
     >
@@ -156,7 +154,7 @@ const SortableRow = ({
       </Pressable>
       <GestureDetector gesture={pan}>
         <View style={s.handle} accessibilityLabel={`Sposta ${item.label}`}>
-          <Ionicons name="reorder-two" size={22} color={CLAY.chevron} />
+          <Ionicons name="reorder-two" size={22} color={V2.ink2} />
         </View>
       </GestureDetector>
     </Animated.View>
@@ -166,15 +164,15 @@ const SortableRow = ({
 /* ── Schermata ───────────────────────────────────────────────────────────── */
 
 /**
- * Pagellino — REG-639 clay: testata grande con l'indietro clay, interruttore
- * su una superficie clay, voci come card clay trascinabili (ombra fissa, si
- * stacca solo con la scala). Niente «Salva»: ogni modifica si salva da sola
+ * Pagellino — v2 (12/12/2026), pagina spinta (`PushPage`): titolo a sinistra,
+ * l'interruttore come riga di impostazione, le voci come righe piatte
+ * trascinabili dalla maniglia (la voce presa fluttua con un'ombra morbida);
+ * la riga apre il foglio della voce. «Aggiungi voce» secondario. Niente «Salva»: ogni modifica si salva da sola
  * (ottimistica, con ritorno indietro se fallisce). Prima apertura: il modello base in una
  * lista clay, «Usa il modello base» / «Parti da zero». Stelline gialle.
  */
 export const EvaluationSheetScreen = () => {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const { data, isLoading } = useEvaluationSheet();
@@ -344,177 +342,157 @@ export const EvaluationSheetScreen = () => {
   const full = items.length >= MAX_EVALUATION_ITEMS;
 
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-
-      <ClayLargeTitleScroll
-        title="Pagellino" subtitle="Come valuti ogni guida" onBack={() => router.back()}
-        scrollEnabled={!dragging}
-        contentContainerStyle={[s.scroll, { paddingBottom: 40 + insets.bottom }]}
-        showsVerticalScrollIndicator={false}
-      >
-
-        {isLoading && !data ? (
-          <View style={s.skel}>
-            <SkeletonBlock height={96} radius={28} />
-            <SkeletonBlock height={ROW_H} radius={22} />
-            <SkeletonBlock height={ROW_H} radius={22} />
-            <SkeletonBlock height={ROW_H} radius={22} />
+    <PushPage
+      title="Pagellino"
+      lead="Come valuti ogni guida."
+      scrollProps={{ scrollEnabled: !dragging }}
+      testID="evaluation-sheet"
+    >
+      {isLoading && !data ? (
+        <SkeletonPulse style={s.skel}>
+          <Bone w="60%" h={16} />
+          <Bone w="85%" h={14} style={{ marginTop: 8 }} />
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={s.skRow}>
+              <Bone w="50%" h={16} />
+              <Bone w="35%" h={14} style={{ marginTop: 8 }} />
+            </View>
+          ))}
+        </SkeletonPulse>
+      ) : (
+        <>
+          {/* Interruttore: è la domanda prima di tutte le altre. */}
+          <View style={s.toggleRow}>
+            <View style={s.toggleText}>
+              <Text style={s.toggleTitle}>Pagellino attivo</Text>
+              <Text style={s.toggleSub}>
+                {enabled
+                  ? 'Ogni guida si valuta su queste voci.'
+                  : 'Spento: nessuna valutazione nel foglio della guida. Quelle già date restano.'}
+              </Text>
+            </View>
+            <Toggle
+              value={enabled}
+              onChange={(v) => {
+                void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
+                apply((prev) => ({ ...prev, enabled: v }));
+              }}
+              label="Pagellino attivo"
+              testID="evaluation-enabled"
+            />
           </View>
-        ) : (
-          <>
-            {/* Interruttore: è la domanda prima di tutte le altre. */}
-            <ClaySurface style={s.toggleCard}>
-              {/* REG-639 «vita»: la cartellina 3D del pagellino. */}
-              <Image source={VITA_ART.pagellino} style={s.toggleArt} />
-              <View style={s.toggleText}>
-                <Text style={s.toggleTitle}>Pagellino attivo</Text>
-                <Text style={s.toggleSub}>
-                  {enabled
-                    ? 'Ogni guida si valuta su queste voci.'
-                    : 'Spento: nessuna valutazione nel foglio della guida. Quelle già date restano.'}
-                </Text>
+
+          {failed ? (
+            <Animated.Text
+              entering={SOFT_SWAP_IN}
+              exiting={SOFT_SWAP_OUT}
+              style={s.failNote}
+              accessibilityLiveRegion="polite"
+              testID="evaluation-save-failed"
+            >
+              Modifica non salvata. Controlla la connessione e riprova.
+            </Animated.Text>
+          ) : null}
+
+          {pristine && items.length === 0 ? (
+            /* Prima apertura: il modello base pronto da adottare. */
+            <Animated.View entering={SOFT_SWAP_IN}>
+              <Text style={s.section}>Modello base</Text>
+              {BASE_EVALUATION_TEMPLATE.map((t) => (
+                <TemplateRow key={t.label} label={t.label} total={t.scaleMax} />
+              ))}
+              <Text style={s.footNote}>
+                Le cinque voci più usate dalle autoscuole, tutte a 5 stelline. Puoi rinominarle, cambiarne la scala o toglierle quando vuoi.
+              </Text>
+              <View style={s.templateCtas}>
+                <Button label="Usa il modello base" onPress={useTemplate} testID="evaluation-use-template" />
+                <Button
+                  label="Parti da zero"
+                  variant="secondary"
+                  onPress={() => {
+                    setPristine(false);
+                    openItemSheet(null);
+                  }}
+                  testID="evaluation-from-scratch"
+                />
               </View>
-              <ClayToggle
-                value={enabled}
-                onValueChange={(v) => {
-                  void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
-                  apply((prev) => ({ ...prev, enabled: v }));
-                }}
-                accessibilityLabel="Pagellino attivo"
-                testID="evaluation-enabled"
-              />
-            </ClaySurface>
-
-            {failed ? (
-              <Animated.Text
-                entering={SOFT_SWAP_IN}
-                exiting={SOFT_SWAP_OUT}
-                style={s.failNote}
-                accessibilityLiveRegion="polite"
-                testID="evaluation-save-failed"
-              >
-                Modifica non salvata. Controlla la connessione e riprova.
-              </Animated.Text>
-            ) : null}
-
-            {pristine && items.length === 0 ? (
-              /* Prima apertura: il modello base pronto da adottare, invece di
-                 una lista vuota da riempire a mano. */
-              <Animated.View entering={SOFT_SWAP_IN}>
-                <ClaySection
-                  title="Modello base"
-                  footnote="Le cinque voci più usate dalle autoscuole, tutte a 5 stelline. Puoi rinominarle, cambiarne la scala o toglierle quando vuoi."
-                >
-                  <ClayList>
-                    {BASE_EVALUATION_TEMPLATE.map((t) => (
-                      <TemplateRow key={t.label} label={t.label} total={t.scaleMax} />
-                    ))}
-                  </ClayList>
-                </ClaySection>
-                <View style={s.templateCtas}>
-                  <ClayButton title="Usa il modello base" onPress={useTemplate} testID="evaluation-use-template" />
-                  <ClayButton
-                    title="Parti da zero"
-                    variant="secondary"
-                    onPress={() => {
-                      setPristine(false);
-                      openItemSheet(null);
-                    }}
-                    testID="evaluation-from-scratch"
+            </Animated.View>
+          ) : (
+            <Animated.View layout={SOFT_LAYOUT}>
+              <View style={s.head}>
+                <Text style={s.sectionInline}>Voci</Text>
+                {items.length ? (
+                  <Animated.Text key={items.length} entering={SOFT_SWAP_IN} style={s.listCount}>
+                    {items.length === 1 ? '1 voce' : `${items.length} voci`}
+                  </Animated.Text>
+                ) : null}
+              </View>
+              <Animated.View layout={SOFT_LAYOUT} style={{ height: listHeight }}>
+                {items.map((item) => (
+                  <SortableRow
+                    key={item.key}
+                    item={item}
+                    count={items.length}
+                    positions={positions}
+                    onPress={() => openItemSheet(item)}
+                    onDragStart={() => setDragging(true)}
+                    onDragEnd={() => setDragging(false)}
+                    onCommit={commitOrder}
                   />
-                </View>
+                ))}
               </Animated.View>
-            ) : (
-              <Animated.View layout={SOFT_LAYOUT}>
-                <ClaySection
-                  title="Voci"
-                  action={
-                    items.length ? (
-                      <Animated.Text key={items.length} entering={SOFT_SWAP_IN} style={s.listCount}>
-                        {items.length === 1 ? '1 voce' : `${items.length} voci`}
-                      </Animated.Text>
-                    ) : null
-                  }
-                >
-                  <Animated.View layout={SOFT_LAYOUT} style={{ height: listHeight }}>
-                    {items.map((item) => (
-                      <SortableRow
-                        key={item.key}
-                        item={item}
-                        count={items.length}
-                        positions={positions}
-                        onPress={() => openItemSheet(item)}
-                        onDragStart={() => setDragging(true)}
-                        onDragEnd={() => setDragging(false)}
-                        onCommit={commitOrder}
-                      />
-                    ))}
-                  </Animated.View>
 
-                  {full ? (
-                    <Animated.Text entering={SOFT_SWAP_IN} style={s.note}>
-                      Massimo {MAX_EVALUATION_ITEMS} voci raggiunto.
-                    </Animated.Text>
-                  ) : (
-                    <Animated.View layout={SOFT_LAYOUT} entering={SOFT_SWAP_IN} style={s.add}>
-                      <ClayButton
-                        title="Aggiungi voce"
-                        variant="secondary"
-                        compact
-                        onPress={() => openItemSheet(null)}
-                        testID="evaluation-add-item"
-                      />
-                    </Animated.View>
-                  )}
+              {items.length === 0 ? (
+                <Animated.Text layout={SOFT_LAYOUT} entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.note}>
+                  Nessuna voce: gli istruttori non hanno niente da valutare.
+                </Animated.Text>
+              ) : null}
 
-                  {items.length === 0 ? (
-                    <Animated.Text layout={SOFT_LAYOUT} entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.note}>
-                      Nessuna voce: gli istruttori non hanno niente da valutare.
-                    </Animated.Text>
-                  ) : null}
+              {full ? (
+                <Animated.Text entering={SOFT_SWAP_IN} style={s.note}>
+                  Massimo {MAX_EVALUATION_ITEMS} voci raggiunto.
+                </Animated.Text>
+              ) : (
+                <Animated.View layout={SOFT_LAYOUT} entering={SOFT_SWAP_IN} style={s.add}>
+                  <Button label="Aggiungi voce" variant="secondary" onPress={() => openItemSheet(null)} testID="evaluation-add-item" />
+                </Animated.View>
+              )}
 
-                  <Text style={s.footNote}>
-                    Le voci tolte non si cancellano: le valutazioni già date restano
-                    leggibili nello storico dell&apos;allievo.
-                  </Text>
-                </ClaySection>
-              </Animated.View>
-            )}
-          </>
-        )}
-      </ClayLargeTitleScroll>
-
-    </View>
+              <Text style={s.footNote}>
+                Le voci tolte non si cancellano: le valutazioni già date restano leggibili nello storico dell&apos;allievo.
+              </Text>
+            </Animated.View>
+          )}
+        </>
+      )}
+    </PushPage>
   );
 };
 
 /** Riga del modello base: nome + stelline, non premibile. */
-function TemplateRow({ label, total, divider }: { label: string; total: number; divider?: boolean }) {
+function TemplateRow({ label, total }: { label: string; total: number }) {
   return (
     <View style={s.templateRow}>
-      {divider ? <View style={s.templateDivider} /> : null}
-      <Text style={s.templateLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={s.rowLabel} numberOfLines={1}>{label}</Text>
       <Text style={s.rowScale}>da 1 a {total} stelle</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  scroll: { paddingHorizontal: 20 },
-  skel: { gap: 12, marginTop: 20 },
+  skel: { marginTop: ab(24) },
+  skRow: { height: ROW_H, justifyContent: 'center' },
 
-  toggleCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 20 },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16), marginTop: ab(8) },
   toggleText: { flex: 1, minWidth: 0 },
-  toggleArt: { width: 54, height: 54, marginVertical: -4 },
-  toggleTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.25 },
-  toggleSub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 3, lineHeight: 18 },
+  toggleTitle: { ...V2_TYPE.rowTitle },
+  toggleSub: { ...V2_TYPE.rowDetail, marginTop: 4 },
 
-  listCount: { fontSize: 14, color: CLAY.ink3 },
-  failNote: { fontSize: 13.5, color: CLAY.ink2, lineHeight: 18, marginTop: 12, paddingHorizontal: 4 },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(24), marginBottom: ab(4) },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: ab(24), marginBottom: ab(4) },
+  sectionInline: { ...V2_TYPE.sectionTitle },
+  listCount: { ...V2_TYPE.meta },
+  failNote: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(8) },
 
   row: {
     position: 'absolute',
@@ -523,27 +501,22 @@ const s = StyleSheet.create({
     height: ROW_H,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 22,
-    backgroundColor: CLAY.surface,
-    paddingLeft: 18,
-    paddingRight: 6,
+    backgroundColor: V2.bg,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 16,
+    shadowOpacity: 0,
   },
   rowBody: { flex: 1, minWidth: 0, height: '100%', justifyContent: 'center', alignItems: 'flex-start' },
-  // lineHeight esplicito: senza, la scatola del testo cambia col font e le due
-  // righe della card non tengono la stessa distanza fra una voce e l'altra.
-  rowScale: { fontSize: 13.5, color: CLAY.ink3, marginTop: 3 },
-  rowLabel: { fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2, lineHeight: 20 },
-  // marginLeft -1.5: il glifo stella ha un margine interno, senza compensarlo
-  // la fila parte più a destra del nome e le due righe non sono a filo.
-  handle: { width: 46, height: ROW_H, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { ...V2_TYPE.rowTitle },
+  rowScale: { ...V2_TYPE.rowDetail, fontSize: 14, lineHeight: 19, marginTop: 4 },
+  handle: { width: 44, height: ROW_H, alignItems: 'flex-end', justifyContent: 'center' },
 
-  add: { marginTop: 16 },
-  note: { fontSize: 13.5, color: CLAY.ink3, textAlign: 'center', marginTop: 14, lineHeight: 18 },
-  footNote: { fontSize: 13, color: CLAY.ink3, lineHeight: 18, marginTop: 18, paddingHorizontal: 4 },
+  add: { marginTop: ab(16) },
+  note: { ...V2_TYPE.meta, marginTop: ab(12) },
+  footNote: { ...V2_TYPE.meta, marginTop: ab(16) },
 
-  templateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 14, paddingHorizontal: 18 },
-  templateDivider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  templateLabel: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: '500', color: CLAY.ink },
-  templateCtas: { gap: 10, marginTop: 22 },
-
+  templateRow: { height: ROW_H, justifyContent: 'center' },
+  templateCtas: { gap: ab(12), marginTop: ab(24) },
 });

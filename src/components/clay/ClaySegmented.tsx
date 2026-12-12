@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { LoadingDots } from '../v2/LoadingDots';
 import Animated, {
   SharedValue,
   runOnJS,
@@ -261,7 +262,7 @@ export function ClaySegmented<T extends string | number>({
             testID={o.testID}
           >
             {busy === o.value ? (
-              <ActivityIndicator size="small" color={o.tone?.ink ?? (night ? '#111111' : '#FFFFFF')} />
+              <LoadingDots color={o.tone?.ink ?? (night ? '#111111' : '#FFFFFF')} />
             ) : (
               <SegmentLabel label={o.label} index={i} pos={pos} shown={shown} night={night} fontSize={fontSize} onColor={o.tone?.ink} />
             )}

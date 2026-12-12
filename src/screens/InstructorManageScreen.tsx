@@ -1,3 +1,4 @@
+import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -1309,7 +1310,7 @@ export const InstructorManageScreen = () => {
                 >
                   <GradientCTABackground radius={radii.sm} />
                   {settingsSaving ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <LoadingDots color={'#FFFFFF'} />
                   ) : (
                     <Text style={styles.saveCtaText}>Salva impostazioni</Text>
                   )}

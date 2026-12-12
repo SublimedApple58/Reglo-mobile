@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LoadingDots } from './v2/LoadingDots';
 import { colors, radii, spacing, typography } from '../theme';
 import { GradientCTA, primaryCtaShadow } from './GradientCTA';
 
@@ -56,8 +57,15 @@ export const Button = ({
   const isDisabled = disabled || loading;
   const isPrimary = tone === 'primary';
 
+  // In caricamento i tre puntini (design system §4.3) al posto dell'etichetta,
+  // che resta invisibile e tiene la misura.
   const content = loading ? (
-    <ActivityIndicator size="small" color={t.text} />
+    <View>
+      <Text style={[styles.label, { opacity: 0 }]}>{label}</Text>
+      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <LoadingDots color={t.text} />
+      </View>
+    </View>
   ) : (
     <Text
       style={[

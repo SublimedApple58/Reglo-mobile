@@ -1,5 +1,6 @@
+import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -175,7 +176,7 @@ export default function GroupLessonDetailScreen() {
             accessibilityLabel="Ritira iscrizione"
           >
             {busy ? (
-              <ActivityIndicator color="#E5484D" />
+              <LoadingDots color={'#E5484D'} />
             ) : (
               <>
                 <MaterialCommunityIcons name="exit-run" size={20} color="#E5484D" />

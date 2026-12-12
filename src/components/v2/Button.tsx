@@ -64,7 +64,7 @@ export function Button({
       {leading ? <View style={[s.leading, { opacity: busy ? 0 : 1 }]}>{leading}</View> : null}
       <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
       {busy ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, s.dots]} pointerEvents="none">
           <LoadingDots color={fg} />
         </View>
       ) : null}
@@ -74,6 +74,8 @@ export function Button({
 
 const s = StyleSheet.create({
   leading: { marginRight: 8 },
+  // Puntini al posto dell'etichetta (resta invisibile e tiene la misura).
+  dots: { alignItems: 'center', justifyContent: 'center' },
   cta: {
     flexDirection: 'row',
     height: V2_CTA_HEIGHT,

@@ -1,3 +1,4 @@
+import { BusyLabel } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -428,11 +429,9 @@ export default function ManageGroupLessonParticipantsScreen() {
               testID="group-participants-all-present"
               style={({ pressed }) => pressed && { opacity: 0.5 }}
             >
-              {allPresentBusy ? (
-                <ActivityIndicator size="small" color={CLAY.ink} />
-              ) : (
+              <BusyLabel busy={allPresentBusy} color={CLAY.ink}>
                 <Text style={s.textAction}>Segna tutti presenti</Text>
-              )}
+              </BusyLabel>
             </Pressable>
           ) : undefined
         }

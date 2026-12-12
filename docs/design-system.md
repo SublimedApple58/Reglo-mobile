@@ -1164,7 +1164,21 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    con `FadeInView`.
 4. **Foto** sempre con `FadeImage` (expo-image, memoria + disco, placeholder
    skeleton, dissolvenza 200 ms); volti con `UserPhotoCircle`.
-5. Bottoni in attesa: tre puntini al posto dell'etichetta (§2.3).
+5. **Bottoni in attesa — REGOLA FONDAMENTALE (Tiziano, 12/12/2026)**: lo stato
+   di caricamento di TUTTE le CTA e i bottoni, primari e secondari («Salva»,
+   «Metti qui», «Fatto», «Annulla», «No, grazie»…), sono i **tre puntini
+   animati di Airbnb** al posto dell'etichetta, MAI una rotella
+   (`ActivityIndicator`). Il bottone tiene la stessa misura: l'etichetta resta
+   invisibile sotto i puntini. Componente unico `LoadingDots`
+   (`src/components/v2/LoadingDots.tsx`), copia 1:1 della web app
+   (`reglo/components/ui/loading-dots.tsx` + `@keyframes loading-dots-pulse`):
+   puntini 7 con 6 fra l'uno e l'altro, ridotti a 0,85 nel bottone; giro da 1 s,
+   0/80/100% scala 0,4 e opacità 0,35, al 40% scala 1 e opacità 1; ogni puntino
+   0,16 s avanti al successivo; colore = colore del testo del bottone; «Riduci
+   movimento» non li ferma. Già dentro `Button busy` (v2), `ClayButton loading`,
+   il `Button loading` legacy e `ClaySegmented busy`; per un bottone fatto a
+   mano si avvolge l'etichetta in `<BusyLabel busy color>`. Mai un bottone con
+   la rotella, mai il cambio d'etichetta («Salvataggio…»).
 
 ### 4.4 Fluidità e prestazioni (regola permanente, Tiziano 29/10/2026)
 

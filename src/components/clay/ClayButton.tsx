@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { LoadingDots } from '../v2/LoadingDots';
 import { CLAY, CLAY_CTA, CLAY_SHADOW } from '../../theme/clay';
 import { CTA_HEIGHT, CTA_RADIUS } from '../../theme/spacing';
 import { ClayPressable } from './ClayPressable';
@@ -82,18 +83,21 @@ export function ClayButton({
         style,
       ]}
     >
+      {/* In caricamento i tre puntini (§4.3) prendono il posto dell'etichetta,
+          che resta invisibile e tiene la misura del bottone. */}
+      <View style={[s.row, loading && s.hidden]}>
+        {leading}
+        {children ?? (
+          <Text style={[s.tx, compact && s.txCompact, { color: fg }]} numberOfLines={1}>
+            {title}
+          </Text>
+        )}
+      </View>
       {loading ? (
-        <ActivityIndicator color={fg} />
-      ) : (
-        <View style={s.row}>
-          {leading}
-          {children ?? (
-            <Text style={[s.tx, compact && s.txCompact, { color: fg }]} numberOfLines={1}>
-              {title}
-            </Text>
-          )}
+        <View style={[StyleSheet.absoluteFill, s.dots]} pointerEvents="none">
+          <LoadingDots color={fg} />
         </View>
-      )}
+      ) : null}
     </ClayPressable>
   );
 }
@@ -104,6 +108,8 @@ export function PlayGlyph({ color = '#FFFFFF' }: { color?: string }) {
 }
 
 const s = StyleSheet.create({
+  hidden: { opacity: 0 },
+  dots: { alignItems: 'center', justifyContent: 'center' },
   base: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   tx: { fontSize: 17, fontWeight: '600', letterSpacing: -0.2 },

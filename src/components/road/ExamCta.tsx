@@ -1,5 +1,6 @@
+import { BusyLabel } from '../v2/LoadingDots';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CLAY_EXAM } from '../../theme/clay';
 
@@ -33,7 +34,7 @@ export function ExamCta({
       testID={testID}
       style={({ pressed }) => [s.cta, { height, borderRadius: height / 2 }, pressed && s.pressed, style]}
     >
-      {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.tx}>{title}</Text>}
+      <BusyLabel busy={!!loading} color={'#FFFFFF'}><Text style={s.tx}>{title}</Text></BusyLabel>
     </Pressable>
   );
 }
