@@ -9,29 +9,28 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import * as Haptics from '../../utils/haptics';
-import { CLAY } from '../../theme/clay';
+import { V2 } from '../../theme/v2';
 import { fmtLongDay } from '../agenda/ghost';
 import { mondayOf, toDateKey } from './schoolDayModel';
 
 /**
- * Striscia della settimana del giorno della scuola (REG-794, anteprima A):
- * in alto il giorno a parole e, a destra, quante guide o «Oggi» per tornarci;
- * sotto lun–dom, il giorno scelto nel cerchio nero. Si scorre di settimana in
- * settimana col dito; il tocco su un giorno lo apre (nessuna chiamata: i dati
- * della finestra sono già in memoria).
+ * Striscia della settimana della vista Giorno (v2, 13/12/2026, tavola fase6/31
+ * sul calendario di Airbnb Host): lettera 13 grigia, numero 18/500 nel cerchio
+ * da 28 (il giorno scelto nero col numero bianco), passati grigi, festivi
+ * barrati, puntino da 4 sotto i giorni con qualcosa, filo sotto. Niente
+ * intestazione a parole: il mese sta nel titolo «mese ⌄», «Oggi» nel suo menu.
+ * Si scorre di settimana in settimana col dito; il tocco su un giorno lo apre
+ * (nessuna chiamata: i dati della finestra sono già in memoria).
  */
 
 const WEEK_SPAN = 26;
-const DAY_LETTERS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
-const H_PAD = 20;
+const DAY_LETTERS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
 const addDays = (d: Date, n: number) => {
   const r = new Date(d);
   r.setDate(r.getDate() + n);
   return r;
 };
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 const WeekCells = React.memo(function WeekCells({
   monday,
@@ -39,6 +38,7 @@ const WeekCells = React.memo(function WeekCells({
   selectedKey,
   todayKey,
   holidays,
+  busy,
   onSelect,
 }: {
   monday: Date;
@@ -46,6 +46,7 @@ const WeekCells = React.memo(function WeekCells({
   selectedKey: string;
   todayKey: string;
   holidays: Set<string>;
+  busy: Set<string>;
   onSelect: (d: Date) => void;
 }) {
   return (
@@ -60,19 +61,20 @@ const WeekCells = React.memo(function WeekCells({
           <Pressable
             key={key}
             onPress={() => onSelect(day)}
-            style={s.cell}
+            style={({ pressed }) => [s.cell, pressed && !on && s.pressed]}
             hitSlop={4}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={fmtLongDay(day)}
             testID={`school-day-${key}`}
           >
-            <Text style={[s.letter, past && s.dim, holiday && s.holiday]}>{letter}</Text>
+            <Text style={[s.letter, holiday && s.holiday]}>{letter}</Text>
             <View style={[s.num, on && s.numOn]}>
-              <Text style={[s.numTx, past && !on && s.dim, holiday && !on && s.holiday, on && s.numTxOn]}>
+              <Text style={[s.numTx, past && !on && s.past, holiday && !on && s.holiday, on && s.numTxOn]}>
                 {day.getDate()}
               </Text>
             </View>
+            {busy.has(key) ? <View style={s.dot} /> : <View style={s.dotSpace} />}
           </Pressable>
         );
       })}
@@ -84,18 +86,18 @@ export function SchoolDayStrip({
   date,
   width,
   holidays,
-  countLabel,
+  busy = EMPTY,
   onSelect,
 }: {
   date: Date;
   /** Larghezza della schermata. */
   width: number;
   holidays: Set<string>;
-  /** «46 guide» del giorno scelto (a destra quando il giorno è oggi). */
-  countLabel: string;
+  /** Giorni (YYYY-MM-DD) con guide, esami o blocchi: il puntino sotto. */
+  busy?: Set<string>;
   onSelect: (d: Date) => void;
 }) {
-  const pageW = width - H_PAD * 2;
+  const pageW = width;
   const today = useMemo(() => new Date(), []);
   const todayKey = toDateKey(today);
   const base = useRef(mondayOf(date)).current;
@@ -133,34 +135,17 @@ export function SchoolDayStrip({
 
   const selectedKey = toDateKey(date);
   const renderItem = useCallback(({ item }: { item: Date }) => (
-    <WeekCells monday={item} width={pageW} selectedKey={selectedKey} todayKey={todayKey} holidays={holidays} onSelect={select} />
-  ), [pageW, selectedKey, todayKey, holidays, select]);
+    <WeekCells monday={item} width={pageW} selectedKey={selectedKey} todayKey={todayKey} holidays={holidays} busy={busy} onSelect={select} />
+  ), [pageW, selectedKey, todayKey, holidays, busy, select]);
 
-  const isToday = sameDay(date, today);
   return (
-    <View style={s.wrap}>
-      <View style={s.head}>
-        <Text style={s.day} numberOfLines={1}>{fmtLongDay(date)}</Text>
-        {isToday ? (
-          <Text style={s.count} numberOfLines={1}>{countLabel}</Text>
-        ) : (
-          <Pressable
-            onPress={() => select(new Date())}
-            hitSlop={8}
-            style={({ pressed }) => pressed && { opacity: 0.55 }}
-            accessibilityRole="button"
-            testID="school-day-today"
-          >
-            <Text style={s.todayLink}>Oggi</Text>
-          </Pressable>
-        )}
-      </View>
+    <View style={s.wrap} testID="agenda-day-strip">
       <FlatList
         ref={listRef}
         data={pages}
         keyExtractor={(d) => String(d.getTime())}
         renderItem={renderItem}
-        extraData={selectedKey}
+        extraData={[selectedKey, busy]}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -172,36 +157,26 @@ export function SchoolDayStrip({
         initialNumToRender={1}
         maxToRenderPerBatch={2}
         decelerationRate="fast"
-        style={{ width: pageW, alignSelf: 'center' }}
+        style={{ width: pageW }}
       />
     </View>
   );
 }
 
+const EMPTY = new Set<string>();
+
 const s = StyleSheet.create({
-  wrap: { paddingBottom: 8 },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: H_PAD,
-    marginTop: 14,
-    marginBottom: 8,
-  },
-  day: { flexShrink: 1, fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
-  count: { fontSize: 15, fontWeight: '500', color: CLAY.ink3 },
-  todayLink: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  week: { flexDirection: 'row', justifyContent: 'space-between' },
-  cell: { width: 40, alignItems: 'center' },
-  letter: { fontSize: 12.5, fontWeight: '500', color: CLAY.ink3, marginBottom: 4 },
-  num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  numOn: {
-    backgroundColor: CLAY.ink,
-    boxShadow: [{ offsetX: 0, offsetY: 3, blurRadius: 8, spreadDistance: 0, color: 'rgba(17,17,17,0.2)' }],
-  },
-  numTx: { fontSize: 15, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
+  wrap: { paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, alignItems: 'center' },
+  pressed: { opacity: 0.55 },
+  letter: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
+  num: { width: 28, height: 28, borderRadius: 14, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  numOn: { backgroundColor: V2.ink },
+  numTx: { fontSize: 18, lineHeight: 22, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
   numTxOn: { color: '#FFFFFF' },
-  dim: { color: '#B5B5B5' },
-  holiday: { color: '#B4B4B4', textDecorationLine: 'line-through' },
+  past: { color: V2.ink2 },
+  holiday: { color: '#B0B0B0', textDecorationLine: 'line-through' },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
+  dotSpace: { height: 10 },
 });

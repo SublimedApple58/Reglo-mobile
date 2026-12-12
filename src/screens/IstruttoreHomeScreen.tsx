@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -791,6 +791,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       ? { kind: 'personal' }
       : { kind: 'all' };
   const showSchoolDay = currentScope.kind === 'all';
+  // «Giorno · La mia» (v2, tavola 31): il titolo «mese ⌄» sceglie fra Giorno e
+  // Settimana; l'Agenda si apre sulla Settimana. Solo per la propria agenda:
+  // «Tutti» è già un giorno, la settimana di un collega resta settimana.
+  const [personalView, setPersonalView] = useState<'week' | 'day'>('week');
+  const showMyDay = currentScope.kind === 'personal' && personalView === 'day';
+  const showDay = showSchoolDay || showMyDay;
   // Colonne del giorno della scuola: «Tu» per primo, poi l'ordine scelto sul web.
   const schoolInstructors = useMemo(
     () => orderInstructors(scopeInstructors, settings?.agendaInstructorOrder, canSwitchScope ? instructorId : null),
@@ -804,18 +810,30 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     () => (focusId ? schoolAvailability[focusId] ?? {} : null),
     [focusId, schoolAvailability],
   );
-  const schoolDayCount = useMemo(() => {
-    if (!showSchoolDay) return '';
-    const key = schoolDateKey(selectedDate);
-    const seen = new Set<string>();
-    for (const a of appointments) {
-      if (a.type === 'esame' || schoolDateKey(new Date(a.startsAt)) !== key) continue;
+  // Puntino sotto i giorni con qualcosa (guide, esami, gruppi, blocchi) nella striscia del Giorno.
+  const dayStripBusy = useMemo(() => {
+    const out = new Set<string>();
+    if (!showDay) return out;
+    const appts = showMyDay ? gridAppointments : appointments;
+    const blocks = showMyDay ? gridBlocks : instructorBlocks;
+    for (const a of appts) {
       if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
-      seen.add(a.groupLessonId ?? a.id);
+      out.add(schoolDateKey(new Date(a.startsAt)));
     }
-    const n = seen.size;
-    return n ? `${n} guid${n === 1 ? 'a' : 'e'}` : 'Nessuna guida';
-  }, [showSchoolDay, selectedDate, appointments]);
+    for (const b of blocks) out.add(schoolDateKey(new Date(b.startsAt)));
+    return out;
+  }, [showDay, showMyDay, gridAppointments, appointments, gridBlocks, instructorBlocks]);
+  // La colonna sola del Giorno: l'istruttore stesso.
+  const myDayInstructors = useMemo(() => {
+    const id = effectiveInstructorId ?? instructorId;
+    if (!id) return [];
+    const me = scopeDirectory[id];
+    return [{ id, name: me?.name ?? 'Tu', userId: me?.userId ?? null, isMe: true }];
+  }, [effectiveInstructorId, instructorId, scopeDirectory]);
+  const myDayAvailability = useMemo(
+    () => (myDayInstructors[0] ? { [myDayInstructors[0].id]: weekAvailability } : {}),
+    [myDayInstructors, weekAvailability],
+  );
   // Cambio di agenda o di giorno: la griglia si abbassa appena e torna piena
   // (240 ms, niente salti), mentre i blocchi cambiano sotto.
   const scopeFadeSV = useSharedValue(1);
@@ -2181,15 +2199,36 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // l'ora; la data di oggi la dice la card «Oggi» e la griglia.
   // v2 (tavola 31): il titolo è il mese («dicembre ⌄», come «May ⌄» di Airbnb
   // Host) e apre il menu delle viste; l'anno solo se non è quello in corso.
-  const titleDate = showSchoolDay ? selectedDate : new Date(mondayOf(selectedDate).getTime() + 2 * 86400000);
+  const titleDate = showDay ? selectedDate : new Date(mondayOf(selectedDate).getTime() + 2 * 86400000);
   const monthTitle = titleDate.toLocaleDateString('it-IT', titleDate.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' });
-  const onToday = showSchoolDay
+  const onToday = showDay
     ? selectedDate.toDateString() === now.toDateString()
     : mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
+  const openMyDay = () => {
+    if (personalView === 'day') return;
+    fadeGrid();
+    // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
+    if (mondayOf(selectedDate).getTime() === mondayOf(now).getTime()) setSelectedDate(new Date());
+    setPersonalView('day');
+  };
+  const openMyWeek = () => {
+    if (personalView === 'week') return;
+    fadeGrid();
+    setPersonalView('week');
+  };
+  const viewItems =
+    currentScope.kind === 'personal'
+      ? [
+          { key: 'day', label: 'Giorno', checked: personalView === 'day', onPress: openMyDay },
+          { key: 'week', label: 'Settimana', checked: personalView === 'week', onPress: openMyWeek },
+        ]
+      : showSchoolDay
+        ? [{ key: 'day', label: 'Giorno', checked: true, onPress: () => undefined }]
+        : [{ key: 'week', label: 'Settimana', checked: true, onPress: () => undefined }];
   const titleItems = [
-    { key: 'week', label: showSchoolDay ? 'Giorno della scuola' : 'Settimana', checked: true, onPress: () => undefined },
+    ...viewItems,
     ...(!onToday
-      ? [{ key: 'today', label: 'Oggi', separated: true, onPress: () => (showSchoolDay ? selectSchoolDay(new Date()) : setTodayTick((n) => n + 1)) }]
+      ? [{ key: 'today', label: 'Oggi', separated: true, onPress: () => (showDay ? selectSchoolDay(new Date()) : setTodayTick((n) => n + 1)) }]
       : []),
   ];
   // Settimana di un istruttore scelto (REG-794): volto, nome e quante guide.
@@ -2285,12 +2324,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
         </Cascade>
 
-        {showSchoolDay ? (
+        {showDay ? (
           <SchoolDayStrip
             date={selectedDate}
             width={screenWidth}
             holidays={holidays}
-            countLabel={schoolDayCount}
+            busy={dayStripBusy}
             onSelect={selectSchoolDay}
           />
         ) : null}
@@ -2313,6 +2352,31 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               onPressGroupLesson={openGroupLessonFromGrid}
               onPressBlock={handlePressBlock}
               onPressInstructor={openInstructorWeek}
+              onCreateAt={handleCreateAt}
+              createKinds={createKinds}
+              carColor={myVehicle?.color ?? null}
+              ghostResetKey={ghostResetKey}
+              allowedDurations={bookingDurations}
+              onGhostActiveChange={setGhostCtaActive}
+            />
+          ) : showMyDay ? (
+            /* «Giorno · La mia» (v2, tavola 31): la propria colonna a tutta larghezza. */
+            <SchoolDayView
+              single
+              date={selectedDate}
+              instructors={myDayInstructors}
+              appointments={gridAppointments}
+              instructorBlocks={gridBlocks}
+              availability={myDayAvailability}
+              holidays={holidays}
+              loading={appointmentsLoading}
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              onPressAppointment={openLessonDrawer}
+              onPressExam={openExamFromAgenda}
+              onPressGroupLesson={openGroupLessonFromGrid}
+              onPressBlock={handlePressBlock}
+              onPressInstructor={() => undefined}
               onCreateAt={handleCreateAt}
               createKinds={createKinds}
               carColor={myVehicle?.color ?? null}
@@ -2493,6 +2557,19 @@ const FabMenu = ({
 }) => {
   const router = useRouter();
   const barOverlap = useTabBarOverlap();
+  const { height: windowH } = useWindowDimensions();
+  // «Nuovo» 24 pt sopra la tab bar, come il bottone fisso di Airbnb (misurato
+  // sulle catture di Viaggi: 72 px a 3x fra il fondo del bottone e il bordo
+  // della barra). Il contenitore non finisce sul fondo dello schermo: si misura
+  // dove finisce e si calcola da lì (bordo della barra = schermo − barOverlap).
+  const anchorRef = useRef<View>(null);
+  const [anchorBottom, setAnchorBottom] = useState<number | null>(null);
+  const measureAnchor = useCallback(() => {
+    anchorRef.current?.measureInWindow((_x, y, _w, h) => {
+      if (h > 0) setAnchorBottom(Math.round(y + h));
+    });
+  }, []);
+  const fabBottom = anchorBottom == null ? null : anchorBottom - (windowH - barOverlap) + FAB_GAP_ABOVE_TAB_BAR;
   const fabScale = useSharedValue(1);
   const fabStyle = useAnimatedStyle(() => ({ transform: [{ scale: fabScale.value }] }));
 
@@ -2513,11 +2590,14 @@ const FabMenu = ({
   }, [myVehicle, canBook, canGroupLesson, onBookLesson, onBlockSlot, onTheoryLesson, onCreateExam, onCreateGroupLesson, onSickLeave, router]);
 
   return (
+    <View ref={anchorRef} onLayout={measureAnchor} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    {fabBottom == null ? null : (
     <AnimatedPressable
       onPress={disabled ? undefined : openMenu}
       onPressIn={() => { fabScale.value = withTiming(0.92, { duration: 90 }); }}
       onPressOut={() => { fabScale.value = withTiming(1, { duration: 120 }); }}
-      style={[styles.fab, { bottom: 16 + barOverlap }, disabled && { opacity: 0.5 }, fabStyle]}
+      entering={FadeIn.duration(160).reduceMotion(ReduceMotion.Never)}
+      style={[styles.fab, { bottom: fabBottom }, disabled && { opacity: 0.5 }, fabStyle]}
       testID="agenda-fab"
       accessibilityRole="button"
       accessibilityLabel="Nuovo"
@@ -2525,9 +2605,13 @@ const FabMenu = ({
       <Ionicons name="add" size={22} color="#FFFFFF" />
       <Text style={styles.fabTx}>Nuovo</Text>
     </AnimatedPressable>
+    )}
+    </View>
   );
 };
 
+/** Distanza fra «Nuovo» e il bordo superiore della tab bar (Airbnb, 24 pt). */
+const FAB_GAP_ABOVE_TAB_BAR = 24;
 const LARGE_TITLE_H = 64;
 // Max height for the in-sheet picker formsheets (instructor / location): hugs
 // content for short lists, scrolls beyond this.

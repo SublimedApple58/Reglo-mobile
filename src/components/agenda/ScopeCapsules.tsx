@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import * as Haptics from '../../utils/haptics';
 import { V2 } from '../../theme/v2';
@@ -42,7 +42,7 @@ export function ScopeCapsules<T extends string>({
 }
 
 function Capsule({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
-  const bg = useAnimatedStyle(() => ({ backgroundColor: withTiming(on ? '#383838' : '#F2F2F2', { duration: 160 }) }), [on]);
+  const bg = useAnimatedStyle(() => ({ backgroundColor: withTiming(on ? '#383838' : '#F2F2F2', { duration: 160, reduceMotion: ReduceMotion.Never }) }), [on]);
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={testID} hitSlop={4}>
       {({ pressed }) => (

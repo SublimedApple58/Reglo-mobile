@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
 import * as Haptics from '../../utils/haptics';
@@ -49,12 +49,12 @@ export function AgendaTitleMenu({ title, items, testID }: { title: string; items
       <Modal visible={anchor != null} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
         {anchor ? (
           <View style={StyleSheet.absoluteFill}>
-            <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(120)} style={[StyleSheet.absoluteFill, s.dim]}>
+            <Animated.View entering={FadeIn.duration(140).reduceMotion(ReduceMotion.Never)} exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.Never)} style={[StyleSheet.absoluteFill, s.dim]}>
               <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Chiudi il menu" />
             </Animated.View>
             <Animated.View
-              entering={ZoomIn.duration(160).withInitialValues({ transform: [{ scale: 0.94 }] })}
-              exiting={FadeOut.duration(100)}
+              entering={ZoomIn.duration(160).withInitialValues({ transform: [{ scale: 0.94 }] }).reduceMotion(ReduceMotion.Never)}
+              exiting={FadeOut.duration(100).reduceMotion(ReduceMotion.Never)}
               style={[s.menu, { left: anchor.x, top: anchor.y }]}
               testID={testID ? `${testID}-menu` : undefined}
             >

@@ -49,4 +49,9 @@ export type SchoolDayViewProps = {
   ghostResetKey: number;
   allowedDurations?: number[];
   onGhostActiveChange?: (active: boolean) => void;
+  /**
+   * «Giorno · La mia» (v2, tavola 31): una colonna sola a tutta larghezza
+   * (l'istruttore stesso), niente fila dei volti, blocchi grandi.
+   */
+  single?: boolean;
 };

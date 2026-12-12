@@ -16,7 +16,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import * as Haptics from '../../utils/haptics';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
 import { useAutoscuolaSettings } from '../../hooks/queries/useAutoscuolaSettings';
 import { AUTOMATIC_MARKER_WIDTH, resolveAgendaColorConfig, type AgendaColorConfig } from '../../utils/agendaColors';
@@ -27,7 +26,9 @@ import { BlockTitle } from '../agenda/BlockTitle';
 import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } from '../../utils/agendaLanes';
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
 import { useTabBarOverlap } from '../tabBarSpace';
-import { Avatar } from '../clay/Avatar';
+import { Face } from '../v2/Face';
+import { StripeFill } from '../agenda/StripeFill';
+import { formatLessonType, resolveAppointmentTypes } from '../../utils/lessonTypes';
 import { SkeletonPulse } from '../v2/Skeleton';
 import { useReveal } from '../v2/reveal';
 import { V2 } from '../../theme/v2';
@@ -48,11 +49,15 @@ import { buildSchoolDay, emptyInstructorDay, minutesOf, toDateKey, type Instruct
 import type { AvailWindow, SchoolDayViewProps, SchoolInstructor } from './types';
 
 /**
- * Concetto A del giorno della scuola (REG-794, anteprime 26/11): una colonna
- * per istruttore a larghezza fissa che scorre in orizzontale, come la vista
- * Giorno della web app su telefono. La colonna delle ore resta ferma a sinistra,
- * la fila dei volti resta ferma in alto e segue lo scorrimento orizzontale sul
- * thread UI. Si disegnano solo le colonne vicine a quelle in vista.
+ * Vista Giorno dell'Agenda (v2, 13/12/2026, tavola fase6/31 sul calendario di
+ * Airbnb Host). Due usi, stesso disegno:
+ * - «Tutti» (REG-794): una colonna per istruttore che scorre in orizzontale; la
+ *   fila dei volti (28, nome 12/600 sotto) resta ferma in alto e segue lo
+ *   scorrimento sul thread UI. Si disegnano solo le colonne vicine.
+ * - «La mia» (`single`): una colonna sola a tutta larghezza, blocchi grandi
+ *   (nome e «08:30 – 09:30 · Manovre · Fiat Panda» a 15/19, padding 5/12).
+ * Ore «08:00» 12/600 nere in una colonna da 60, un'ora alta 49, griglia fino a
+ * 18 dal bordo destro, non disponibile grigio #F7F7F7, blocchi raggio 8.
  * Il fantasma crea per l'istruttore della colonna toccata.
  */
 
@@ -60,12 +65,19 @@ const FIRST_HOUR = 7;
 const LAST_HOUR = 24;
 const DAY_MIN = FIRST_HOUR * 60;
 const DAY_MAX = LAST_HOUR * 60;
-const ROW_H = 60;
-const GUTTER_W = 44;
-const COL_W = 132;
-const HEAD_H = 58;
+const ROW_H = 49;
+/** Colonna delle ore: etichetta larga 46 allineata a destra, poi 14 d'aria. */
+const GUTTER_W = 60;
+const HOUR_LABEL_W = 46;
+/** Margine destro della griglia (tavola 31). */
+const RIGHT_PAD = 18;
+/** Colonna minima di «Tutti»: tre istruttori in vista su un telefono da 390. */
+const MIN_COL_W = 104;
+const HEAD_H = 56;
 const TOP_PAD = 12;
 const GRID_H = (LAST_HOUR - FIRST_HOUR) * ROW_H;
+/** Sotto questa altezza il blocco grande sta su una riga sola. */
+const ONE_LINE_UNDER = 44;
 /** Corsie dentro una colonna (sovrapposizioni dello stesso istruttore, rare). */
 const LANE_MIN_W = 40;
 const LANE_GAP = 2;
@@ -81,6 +93,12 @@ const spanOf = (startsAt: string, endsAt: string | null | undefined): [number, n
 };
 const studentName = (a: AutoscuolaAppointmentWithRelations) =>
   [a.student?.firstName, a.student?.lastName].filter(Boolean).join(' ') || 'Guida';
+/** Tipi della guida a parole («Manovre»), senza il generico «Guida». */
+const lessonTypesLabel = (a: AutoscuolaAppointmentWithRelations) =>
+  resolveAppointmentTypes(a)
+    .filter((x) => !['guida', 'esame', 'group_lesson'].includes(x.trim().toLowerCase()))
+    .map(formatLessonType)
+    .join(', ');
 
 /* ------------------------------------------------------------------ */
 /*  Testata di una colonna: volto, nome, guide del giorno              */
@@ -89,11 +107,13 @@ const studentName = (a: AutoscuolaAppointmentWithRelations) =>
 const InstructorHead = React.memo(function InstructorHead({
   ins,
   left,
+  width,
   sub,
   onPress,
 }: {
   ins: SchoolInstructor;
   left: number;
+  width: number;
   sub: string;
   onPress: (id: string) => void;
 }) {
@@ -101,16 +121,13 @@ const InstructorHead = React.memo(function InstructorHead({
   return (
     <Pressable
       onPress={() => onPress(ins.id)}
-      style={({ pressed }) => [s.head, { left }, pressed && { opacity: 0.55 }]}
+      style={({ pressed }) => [s.head, { left, width }, pressed && { opacity: 0.55 }]}
       accessibilityRole="button"
       accessibilityLabel={`${ins.isMe ? 'La tua settimana' : `Settimana di ${ins.name}`}, ${sub}`}
       testID={`school-head-${ins.id}`}
     >
-      <Avatar userId={ins.userId} name={ins.name} size={28} />
-      <View style={s.headTx}>
-        <Text style={s.headName} numberOfLines={1}>{label}</Text>
-        <Text style={s.headSub} numberOfLines={1}>{sub}</Text>
-      </View>
+      <Face userId={ins.userId} name={ins.name} size={28} />
+      <Text style={s.headName} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 });
@@ -130,7 +147,8 @@ type ColumnProps = {
   ins: SchoolInstructor;
   day: InstructorDay;
   date: Date;
-  avail: AvailWindow[];
+  /** Fasce del giorno; `null` = nessun dato di disponibilità (tutto bianco). */
+  avail: AvailWindow[] | null;
   colorConfig: AgendaColorConfig;
   showVehicle: boolean;
   onPressAppointment: (a: AutoscuolaAppointmentWithRelations) => void;
@@ -139,14 +157,20 @@ type ColumnProps = {
   onPressBlock?: (b: InstructorBlock) => void;
   /** Opacità dei blocchi all'arrivo dei dati (`useReveal`, fase 4). */
   revealStyle: ReturnType<typeof useAnimatedStyle>;
+  colW: number;
+  /** «La mia»: una colonna sola, blocchi grandi. */
+  single: boolean;
 };
 
 const SchoolColumn = React.memo(function SchoolColumn({
   colIdx, ins, day, date, avail, colorConfig, showVehicle,
-  onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock, revealStyle,
+  onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock, revealStyle, colW, single,
 }: ColumnProps) {
   const router = useRouter();
-  const x = colIdx * COL_W;
+  const x = colIdx * colW;
+  // Rientro dei blocchi: 2 per lato nelle colonne di «Tutti», nessuno nella colonna sola.
+  const inset = single ? 0 : 2;
+  const inner = colW - inset * 2;
 
   // Corsie (come il calendario iOS) solo se lo stesso istruttore ha due impegni insieme.
   const lanes = useMemo(() => {
@@ -170,15 +194,18 @@ const SchoolColumn = React.memo(function SchoolColumn({
       if (em <= sm) continue;
       add(`b:${b.id}`, [sm, em], blockLabel(b.reason, BLOCK_PRESENTATION[blockKindOf(b.reason)].short), () => onPressBlock?.(b));
     }
-    return { ...layoutLanes(items, Math.floor((COL_W - 8) / LANE_MIN_W)), detail };
-  }, [day, date, onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock]);
+    return { ...layoutLanes(items, Math.floor(inner / LANE_MIN_W)), detail };
+  }, [day, date, onPressAppointment, onPressExam, onPressGroupLesson, onPressBlock, inner]);
 
   const box = (key: string) => {
     const p = lanes.places.get(key);
     if (!p) return null;
-    const w = (COL_W - 8) / p.lanes;
-    return { left: x + 4 + p.lane * w, width: p.lanes > 1 ? w - LANE_GAP : w };
+    const w = inner / p.lanes;
+    return { left: x + inset + p.lane * w, width: p.lanes > 1 ? w - LANE_GAP : w, big: single && p.lanes === 1 };
   };
+  // Un blocco occupa la sua durata meno 1 sopra e 1 sotto (tavola 31).
+  const topOf = (sm: number) => yOf(sm) + 1;
+  const hOf = (sm: number, em: number, min: number) => Math.max(yOf(em) - yOf(sm) - 2, min);
 
   const openSlot = useCallback((ov: LaneOverflow) => {
     const rows = ov.all
@@ -197,13 +224,21 @@ const SchoolColumn = React.memo(function SchoolColumn({
 
   return (
     <>
-      <View pointerEvents="none" style={[s.col, { left: x }, colIdx === 0 && s.colFirst]} />
-      {avail.map((w, i) => {
-        const sm = Math.max(w.startMinutes, DAY_MIN);
-        const em = Math.min(w.endMinutes, DAY_MAX);
-        if (em <= sm) return null;
-        return <View key={`av-${i}`} pointerEvents="none" style={[s.avail, { left: x, top: yOf(sm), height: yOf(em) - yOf(sm) }]} />;
-      })}
+      <View pointerEvents="none" style={[s.col, { left: x, width: colW }, colIdx === 0 && s.colFirst]} />
+      {/* Libero bianco, non disponibile grigio (tavola 31): si grigia il
+          complemento delle fasce. Senza dati di disponibilità: tutto bianco. */}
+      {avail ? freeSegments(avail.map((w) => [w.startMinutes, w.endMinutes] as [number, number]), DAY_MIN, DAY_MAX).map(([sm, em], i) => (
+        <View
+          key={`off-${i}`}
+          pointerEvents="none"
+          style={[
+            s.off,
+            single
+              ? { left: x, width: colW, top: yOf(sm) + 1, height: yOf(em) - yOf(sm) - 1, borderRadius: 8 }
+              : { left: x + (colIdx === 0 ? 0 : 1), width: colW - (colIdx === 0 ? 0 : 1), top: yOf(sm) + 1, height: yOf(em) - yOf(sm) - 1 },
+          ]}
+        />
+      )) : null}
 
       {/* Impegni in un livello che entra in dissolvenza (zIndex 3 come i
           blocchi: sopra le fasce prenotabili, sotto fantasma e linea dell'ora). */}
@@ -218,10 +253,11 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={a.id}
             appt={a}
             look={guideLook(a, colorConfig)}
-            top={yOf(sm) + 1.5}
-            height={Math.max(yOf(em) - yOf(sm) - 3, 24)}
+            top={topOf(sm)}
+            height={hOf(sm, em, 22)}
             left={b.left}
             width={b.width}
+            big={b.big}
             startMin={sm}
             endMin={em}
             vehicle={showVehicle ? agendaVehicleLabel(a) : null}
@@ -241,11 +277,12 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={`e-${a0.id}`}
             look={EXAM_LOOK}
             title="Esame"
-            sub={`${plural(n, 'allievo', 'allievi')} · ${fmtMin(sm)}`}
-            top={yOf(sm) + 1.5}
-            height={Math.max(yOf(em) - yOf(sm) - 3, 24)}
+            sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${plural(n, 'allievo', 'allievi')}` : `${plural(n, 'allievo', 'allievi')} · ${fmtMin(sm)}`}
+            top={topOf(sm)}
+            height={hOf(sm, em, 22)}
             left={b.left}
             width={b.width}
+            big={b.big}
             onPress={() => onPressExam(appts)}
           />
         );
@@ -263,11 +300,12 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={`gr-${groupLessonId ?? a0.id}`}
             look={moto ? GROUP_MOTO_LOOK : GROUP_LOOK}
             title={moto ? 'Gruppo moto' : 'Guida di gruppo'}
-            sub={`${n}/${a0.groupLessonCapacity ?? GROUP_CAPACITY} · ${fmtMin(sm)}`}
-            top={yOf(sm) + 1.5}
-            height={Math.max(yOf(em) - yOf(sm) - 3, 24)}
+            sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${n} su ${a0.groupLessonCapacity ?? GROUP_CAPACITY}` : `${n}/${a0.groupLessonCapacity ?? GROUP_CAPACITY} · ${fmtMin(sm)}`}
+            top={topOf(sm)}
+            height={hOf(sm, em, 22)}
             left={b.left}
             width={b.width}
+            big={b.big}
             onPress={() => { if (groupLessonId) onPressGroupLesson(groupLessonId); }}
           />
         );
@@ -278,7 +316,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
         if (!b) return null;
         const [sm, em] = blockSpan(block, date);
         const theory = blockKindOf(block.reason) === 'theory';
-        const height = Math.max(yOf(em) - yOf(sm) - 3, 22);
+        const height = hOf(sm, em, 20);
         const short = BLOCK_PRESENTATION[blockKindOf(block.reason)].short;
         const label = blockLabel(block.reason, short);
         // Titolo scritto a mano: a capo tra parole, al posto dell'orario.
@@ -288,22 +326,28 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={`b-${block.id}`}
             onPress={() => onPressBlock?.(block)}
             disabled={!onPressBlock}
-            style={[s.block, theory && s.blockSolid, { top: yOf(sm) + 1.5, height, left: b.left, width: b.width }]}
+            style={[s.block, b.big && s.blockBig, theory && s.blockSolid, { top: topOf(sm), height, left: b.left, width: b.width }]}
           >
+            {theory ? null : <StripeFill />}
             {titled ? (
-              <BlockTitle title={label} style={s.blockName} width={b.width - 14 - 2} height={height - 8 - 2} />
+              <BlockTitle title={label} style={b.big ? { ...s.blockName, ...s.blockNameBig } : s.blockName} width={b.width - (b.big ? 24 : 12) - 2} height={height - 8 - 2} />
+            ) : b.big ? (
+              <Text style={[s.blockName, s.blockNameBig]} numberOfLines={1}>
+                {label}
+                {height < ONE_LINE_UNDER ? `  ${fmtMin(sm)} – ${fmtMin(em)}` : ''}
+              </Text>
             ) : (
               <Text style={s.blockName} numberOfLines={1}>{label}</Text>
             )}
-            {height >= 40 && !titled ? (
-              <Text style={s.blockTime} numberOfLines={1}>{fmtMin(sm)} – {fmtMin(em)}</Text>
+            {height >= ONE_LINE_UNDER && !titled ? (
+              <Text style={[s.blockTime, b.big && s.blockNameBig]} numberOfLines={1}>{fmtMin(sm)} – {fmtMin(em)}</Text>
             ) : null}
           </Pressable>
         );
       })}
 
       {lanes.overflows.map((ov, i) => {
-        const w = (COL_W - 8) / ov.lanes;
+        const w = inner / ov.lanes;
         return (
           <Pressable
             key={`more-${i}`}
@@ -312,7 +356,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
             accessibilityLabel={`Altri ${ov.hidden.length} impegni di ${ins.name}`}
             style={({ pressed }) => [
               s.more,
-              { top: yOf(ov.start) + 1.5, height: Math.max(yOf(ov.end) - yOf(ov.start) - 3, 24), left: x + 4 + ov.lane * w, width: w - LANE_GAP, opacity: pressed ? 0.8 : 1 },
+              { top: topOf(ov.start), height: hOf(ov.start, ov.end, 22), left: x + inset + ov.lane * w, width: w - LANE_GAP, opacity: pressed ? 0.8 : 1 },
             ]}
           >
             <Text style={s.moreTx}>+{ov.hidden.length}</Text>
@@ -339,40 +383,67 @@ function blockSpan(b: InstructorBlock, date: Date): [number, number] {
 /*  Blocchi                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Guida: nome e cognome, orario (o «Assente»), mezzo se l'autoscuola lo mostra. */
+/**
+ * Guida. Colonna di «Tutti»: cognome (o nome e cognome se c'è posto) 12/600 e
+ * sotto l'orario 11. Colonna sola (`big`): nome e cognome 15/600 e sotto
+ * «08:30 – 09:30 · Manovre · Fiat Panda» 15/400, padding 5/12; sotto i 44 pt
+ * tutto su una riga.
+ */
 const GuideBlock = React.memo(function GuideBlock({
-  appt, look, top, height, left, width, startMin, endMin, vehicle, onPress,
+  appt, look, top, height, left, width, startMin, endMin, vehicle, big, onPress,
 }: {
   appt: AutoscuolaAppointmentWithRelations;
   look: AgendaLook;
   top: number; height: number; left: number; width: number;
   startMin: number; endMin: number;
   vehicle: string | null;
+  big: boolean;
   onPress: (a: AutoscuolaAppointmentWithRelations) => void;
 }) {
   const noShow = (appt.status ?? '').trim().toLowerCase() === 'no_show';
-  const compact = height < 34;
+  const time = `${fmtMin(startMin)} – ${fmtMin(endMin)}`;
+  const box = [
+    s.blk,
+    big && s.blkBig,
+    { top, height, left, width, backgroundColor: look.wash, opacity: look.muted ? 0.7 : 1, boxShadow: tintShadow(look.glow) },
+    look.ring ? { borderWidth: AUTOMATIC_MARKER_WIDTH, borderColor: look.ring } : null,
+  ];
+  const a11y = `${studentName(appt)}, ${time}${noShow ? ', assente' : ''}`;
+  if (big) {
+    const sub = [noShow ? null : time, lessonTypesLabel(appt) || null, vehicle].filter(Boolean).join(' · ');
+    const oneLine = height < ONE_LINE_UNDER;
+    return (
+      <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
+        {oneLine ? (
+          <Text style={[s.bigName, { color: look.text }]} numberOfLines={1}>
+            {studentName(appt)}{'  '}
+            <Text style={[s.bigSub, { color: noShow ? NO_SHOW_INK : look.sub }]}>{noShow ? 'Assente' : sub}</Text>
+          </Text>
+        ) : (
+          <>
+            <Text style={[s.bigName, { color: look.text }]} numberOfLines={1}>{studentName(appt)}</Text>
+            <Text style={[s.bigSub, { color: look.sub }]} numberOfLines={1}>
+              {noShow ? <><Text style={s.absent}>Assente</Text>{sub ? ` · ${sub}` : ''}</> : sub}
+            </Text>
+          </>
+        )}
+      </Pressable>
+    );
+  }
+  const compact = height < 30;
+  const name = width < 90 ? (appt.student?.lastName || studentName(appt)) : studentName(appt);
   return (
-    <Pressable
-      onPress={() => onPress(appt)}
-      style={({ pressed }) => [
-        s.blk,
-        { top, height, left, width, backgroundColor: look.wash, opacity: pressed ? 0.8 : look.muted ? 0.7 : 1, boxShadow: tintShadow(look.glow) },
-        look.ring ? { borderWidth: AUTOMATIC_MARKER_WIDTH, borderColor: look.ring } : null,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`${studentName(appt)}, ${fmtMin(startMin)} – ${fmtMin(endMin)}${noShow ? ', assente' : ''}`}
-    >
+    <Pressable onPress={() => onPress(appt)} style={({ pressed }) => [...box, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={a11y}>
       {compact ? (
-        <Text style={[s.blkName, s.blkCompact, { color: look.text }]} numberOfLines={1}>
-          {appt.student?.lastName || studentName(appt)}{' '}
+        <Text style={[s.blkName, { color: look.text }]} numberOfLines={1}>
+          {name}{' '}
           <Text style={[s.blkSub, { color: noShow ? NO_SHOW_INK : look.sub }]}>{noShow ? 'Assente' : fmtMin(startMin)}</Text>
         </Text>
       ) : (
         <>
-          <Text style={[s.blkName, { color: look.text }]} numberOfLines={1}>{studentName(appt)}</Text>
-          <Text style={[s.blkSub, { color: look.sub }]} numberOfLines={1}>
-            {noShow ? <>{fmtMin(startMin)} · <Text style={s.absent}>Assente</Text></> : `${fmtMin(startMin)} – ${fmtMin(endMin)}`}
+          <Text style={[s.blkName, { color: look.text }]} numberOfLines={1}>{name}</Text>
+          <Text style={[s.blkSub, { color: noShow ? NO_SHOW_INK : look.sub }]} numberOfLines={1}>
+            {noShow ? 'Assente' : fmtMin(startMin)}
           </Text>
           {vehicle && height >= 52 ? (
             <Text style={[s.blkSub, { color: look.sub }]} numberOfLines={1}>{vehicle}</Text>
@@ -385,26 +456,39 @@ const GuideBlock = React.memo(function GuideBlock({
 
 /** Esame e guida di gruppo: tipo a parole, conteggio e ora. */
 const EventBlock = React.memo(function EventBlock({
-  look, title, sub, top, height, left, width, onPress,
+  look, title, sub, top, height, left, width, big, onPress,
 }: {
   look: AgendaLook;
   title: string;
   sub: string;
   top: number; height: number; left: number; width: number;
+  big: boolean;
   onPress: () => void;
 }) {
+  const oneLine = height < (big ? ONE_LINE_UNDER : 30);
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         s.blk,
-        { top, height, left, width, backgroundColor: look.wash, opacity: pressed ? 0.8 : 1, boxShadow: tintShadow(look.glow) },
+        big && s.blkBig,
+        { top, height, left, width, backgroundColor: look.wash, boxShadow: tintShadow(look.glow) },
+        pressed && s.pressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${sub}`}
     >
-      <Text style={[s.blkName, { color: look.text }]} numberOfLines={1}>{title}</Text>
-      {height >= 34 ? <Text style={[s.blkSub, { color: look.sub }]} numberOfLines={1}>{sub}</Text> : null}
+      {oneLine ? (
+        <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>
+          {title}{big ? '  ' : ' '}
+          <Text style={[big ? s.bigSub : s.blkSub, { color: look.sub }]}>{sub}</Text>
+        </Text>
+      ) : (
+        <>
+          <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>{title}</Text>
+          <Text style={[big ? s.bigSub : s.blkSub, { color: look.sub }]} numberOfLines={1}>{sub}</Text>
+        </>
+      )}
     </Pressable>
   );
 });
@@ -434,6 +518,7 @@ export function SchoolDayColumns({
   ghostResetKey,
   allowedDurations,
   onGhostActiveChange,
+  single = false,
 }: SchoolDayViewProps) {
   const { width } = useWindowDimensions();
   const barOverlap = useTabBarOverlap();
@@ -441,6 +526,10 @@ export function SchoolDayColumns({
   // blocchi entrano in dissolvenza sopra lo skeleton che sfuma (200 ms).
   const reveal = useReveal(loading && appointments.length === 0);
   const n = instructors.length;
+  // Larghezza di colonna: la colonna sola prende tutto lo spazio; in «Tutti»
+  // tre colonne in vista (104 su un telefono da 390), di più scorrono.
+  const avail_W = width - GUTTER_W - RIGHT_PAD;
+  const COL_W = single ? avail_W : Math.max(MIN_COL_W, Math.floor(avail_W / Math.max(1, Math.min(n, 3))));
   const dateKey = toDateKey(date);
   const model = useMemo(
     () => buildSchoolDay(date, instructors, appointments, instructorBlocks),
@@ -467,12 +556,14 @@ export function SchoolDayColumns({
 
   /* ── Scorrimento orizzontale: testata che segue + colonne vicine ── */
   const scrollX = useSharedValue(0);
+  const colWSV = useSharedValue(COL_W);
+  useEffect(() => { colWSV.value = COL_W; }, [COL_W, colWSV]);
   const lastCol = useSharedValue(0);
   const [firstCol, setFirstCol] = useState(0);
   const onHScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       scrollX.value = e.contentOffset.x;
-      const c = Math.max(0, Math.floor(e.contentOffset.x / COL_W));
+      const c = Math.max(0, Math.floor(e.contentOffset.x / colWSV.value));
       if (c !== lastCol.value) {
         lastCol.value = c;
         runOnJS(setFirstCol)(c);
@@ -506,7 +597,7 @@ export function SchoolDayColumns({
   const geo = useMemo((): GhostGeometry => ({
     rowH: ROW_H, dayMin: DAY_MIN, dayMax: DAY_MAX,
     x0: 0, colW: COL_W, stride: COL_W, maxCol: Math.max(0, n - 1), edgeLabel: false,
-  }), [n]);
+  }), [n, COL_W]);
   const canBook = !!onCreateAt;
 
   // Spazi liberi di ogni colonna = la giornata meno gli impegni di quell'istruttore.
@@ -565,7 +656,7 @@ export function SchoolDayColumns({
   }, [instructors, dayOf]);
 
   const hours = useMemo(() => Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i), []);
-  const contentW = Math.max(n * COL_W, width - GUTTER_W);
+  const contentW = Math.max(n * COL_W + RIGHT_PAD, width - GUTTER_W);
   const holiday = holidays.has(dateKey);
 
   return (
@@ -592,30 +683,31 @@ export function SchoolDayColumns({
       ) : null}
 
       {/* Fila dei volti: ferma in alto, segue lo scorrimento orizzontale */}
-      <View style={s.headRow}>
-        <View style={s.headClip}>
-          <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>
-            {instructors.map((ins, i) => (
-              <InstructorHead key={ins.id} ins={ins} left={i * COL_W} sub={headSub(dayOf(ins.id))} onPress={onPressInstructor} />
-            ))}
-          </Animated.View>
+      {single ? null : (
+        <View style={s.headRow}>
+          <View style={s.headClip}>
+            <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>
+              {instructors.map((ins, i) => (
+                <InstructorHead key={ins.id} ins={ins} left={i * COL_W} width={COL_W} sub={headSub(dayOf(ins.id))} onPress={onPressInstructor} />
+              ))}
+            </Animated.View>
+          </View>
         </View>
-      </View>
+      )}
 
       <ScrollView
         ref={vRef}
         style={s.root}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: barOverlap + 24 }}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink} colors={[CLAY.ink]} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink} colors={[V2.ink]} /> : undefined}
       >
         <View style={{ flexDirection: 'row', height: GRID_H + TOP_PAD * 2 }}>
           {/* Colonna delle ore, ferma a sinistra */}
           <View style={s.gutter} pointerEvents="none">
-            {hours.map((h) => (showNow && Math.abs(h * 60 - nowMin) < 14 ? null : (
-              <Text key={h} style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 7 }]}>{String(h).padStart(2, '0')}</Text>
-            )))}
-            {showNow ? <Text style={[s.hour, s.hourNow, { top: TOP_PAD + yOf(nowMin) - 7 }]}>{fmtMin(nowMin)}</Text> : null}
+            {hours.map((h) => (
+              <Text key={h} style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 8 }]}>{String(h).padStart(2, '0')}:00</Text>
+            ))}
           </View>
 
           <Animated.ScrollView
@@ -625,6 +717,7 @@ export function SchoolDayColumns({
             showsHorizontalScrollIndicator={false}
             snapToInterval={COL_W}
             decelerationRate="fast"
+            scrollEnabled={!single && n * COL_W > avail_W + 1}
             nestedScrollEnabled
             testID="school-day-columns"
           >
@@ -643,7 +736,7 @@ export function SchoolDayColumns({
                       ins={ins}
                       day={dayOf(ins.id)}
                       date={date}
-                      avail={availability[ins.id]?.[dateKey] ?? EMPTY_AVAIL}
+                      avail={availOf(availability[ins.id], dateKey)}
                       colorConfig={colorConfig}
                       showVehicle={showVehicle}
                       onPressAppointment={onPressAppointment}
@@ -651,6 +744,8 @@ export function SchoolDayColumns({
                       onPressGroupLesson={onPressGroupLesson}
                       onPressBlock={onPressBlock}
                       revealStyle={reveal.content}
+                      colW={COL_W}
+                      single={single}
                     />
                   );
                 })}
@@ -662,8 +757,8 @@ export function SchoolDayColumns({
                     page={ghost}
                     top={yOf(sm)}
                     height={yOf(em) - yOf(sm)}
-                    left={i * COL_W + 2}
-                    width={COL_W - 4}
+                    left={i * COL_W + (single ? 0 : 2)}
+                    width={COL_W - (single ? 0 : 4)}
                     windowStart={sm}
                     windowEnd={em}
                     colIdx={i}
@@ -675,10 +770,10 @@ export function SchoolDayColumns({
                 {reveal.skeleton ? (
                   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.revealLayer, reveal.bones]}>
                     <SkeletonPulse style={StyleSheet.absoluteFill}>
-                      {SKELETON.map((sk, k) => (
+                      {SKELETON.filter((sk) => !single || sk.col === 0).map((sk, k) => (
                         <View
                           key={`sk-${k}`}
-                          style={[s.skBlock, { top: yOf(sk.start), height: sk.h * ROW_H, left: sk.col * COL_W + 4, width: COL_W - 8 }]}
+                          style={[s.skBlock, { top: yOf(sk.start) + 1, height: sk.h * ROW_H - 2, left: sk.col * COL_W + (single ? 0 : 2), width: COL_W - (single ? 0 : 4) }]}
                         />
                       ))}
                     </SkeletonPulse>
@@ -687,7 +782,11 @@ export function SchoolDayColumns({
 
                 {ghost.ghostOn && canBook ? <GhostBlock geo={geo} page={ghost} onDismiss={dismissGhost} /> : null}
 
-                {showNow ? <View pointerEvents="none" style={[s.nowLine, { top: yOf(nowMin) - 0.75 }]} /> : null}
+                {showNow ? (
+                  <View pointerEvents="none" style={[s.nowLine, { top: yOf(nowMin) - 1 }]}>
+                    <View style={s.nowDot} />
+                  </View>
+                ) : null}
               </View>
             </View>
           </Animated.ScrollView>
@@ -699,7 +798,16 @@ export function SchoolDayColumns({
   );
 }
 
-const EMPTY_AVAIL: AvailWindow[] = [];
+/**
+ * Fasce di un istruttore nel giorno. Se per lui ci sono dati della settimana,
+ * un giorno senza fasce è tutto non disponibile (grigio); senza alcun dato,
+ * `null` = tutto bianco.
+ */
+const NO_WINDOWS: AvailWindow[] = [];
+function availOf(byDay: Record<string, AvailWindow[]> | undefined, key: string): AvailWindow[] | null {
+  if (!byDay || Object.keys(byDay).length === 0) return null;
+  return byDay[key] ?? NO_WINDOWS;
+}
 const SKELETON = [
   { col: 0, start: 8 * 60, h: 1 }, { col: 0, start: 9 * 60, h: 1 }, { col: 0, start: 11 * 60, h: 1.5 },
   { col: 1, start: 8 * 60 + 30, h: 1 }, { col: 1, start: 10 * 60, h: 1 }, { col: 1, start: 12 * 60, h: 1 },
@@ -708,92 +816,95 @@ const SKELETON = [
 
 const s = StyleSheet.create({
   root: { flex: 1 },
-  notes: { paddingHorizontal: 20, paddingBottom: 8, gap: 6 },
-  note: { fontSize: 14, fontWeight: '500', color: CLAY.ink3 },
-  noteStrong: { color: CLAY.ink, fontWeight: '600' },
+  notes: { paddingHorizontal: 24, paddingTop: 10, paddingBottom: 2, gap: 6 },
+  note: { fontSize: 14, lineHeight: 18, fontWeight: '400', color: V2.ink2 },
+  noteStrong: { color: V2.ink, fontWeight: '600' },
   examRow: { paddingVertical: 2 },
+  // Fila dei volti (tavola 31): volto 28 centrato, nome 12/600 sotto, filo.
   headRow: {
     height: HEAD_H,
     paddingLeft: GUTTER_W,
     backgroundColor: '#FFFFFF',
-    borderBottomWidth: 0.5,
-    borderBottomColor: 'rgba(17,17,17,0.12)',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EBEBEB',
   },
   headClip: { flex: 1, overflow: 'hidden' },
   head: {
     position: 'absolute',
     top: 0,
-    width: COL_W,
     height: HEAD_H,
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingHorizontal: 4,
   },
-  headTx: { flex: 1, minWidth: 0 },
-  headName: { fontSize: 13.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  headSub: { fontSize: 11.5, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
+  headName: { fontSize: 12, lineHeight: 15, fontWeight: '600', color: V2.ink, marginTop: 3 },
   gutter: { width: GUTTER_W, backgroundColor: '#FFFFFF' },
+  // «08:00» 12/600 nero, allineato a destra, centrato sulla riga dell'ora.
   hour: {
     position: 'absolute',
     left: 0,
-    width: GUTTER_W - 6,
+    width: HOUR_LABEL_W,
     textAlign: 'right',
-    fontSize: 10.5,
-    fontWeight: '500',
-    color: '#A8A8A8',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    color: V2.ink,
     fontVariant: ['tabular-nums'],
   },
-  hourNow: { color: CLAY.ink, fontWeight: '600', backgroundColor: '#FFFFFF' },
   grid: { position: 'absolute', top: TOP_PAD, left: 0, height: GRID_H },
-  hline: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.09)' },
+  hline: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#EBEBEB' },
   col: {
     position: 'absolute',
     top: 0,
-    width: COL_W,
     height: GRID_H,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: 'rgba(17,17,17,0.10)',
+    borderLeftWidth: 1,
+    borderLeftColor: '#F2F2F2',
   },
   colFirst: { borderLeftWidth: 0 },
-  avail: { position: 'absolute', width: COL_W, backgroundColor: 'rgba(17,17,17,0.028)' },
+  off: { position: 'absolute', backgroundColor: '#F7F7F7' },
+  pressed: { opacity: 0.8 },
+  // Blocco: raggio 8, niente bordo, ombra in tinta (resa «brillante»).
   blk: {
     position: 'absolute',
-    borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
+    borderRadius: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
     overflow: 'hidden',
     zIndex: 3,
   },
-  blkName: { fontSize: 12.5, fontWeight: '600', lineHeight: 15, letterSpacing: -0.2 },
-  blkCompact: { fontSize: 11.5, lineHeight: 14 },
-  blkSub: { fontSize: 11, fontWeight: '500', lineHeight: 14, marginTop: 1, fontVariant: ['tabular-nums'] },
+  blkBig: { paddingHorizontal: 12, paddingVertical: 5, justifyContent: 'flex-start' },
+  blkName: { fontSize: 12, fontWeight: '600', lineHeight: 15 },
+  blkSub: { fontSize: 11, fontWeight: '400', lineHeight: 14, fontVariant: ['tabular-nums'] },
+  bigName: { fontSize: 15, fontWeight: '600', lineHeight: 19 },
+  bigSub: { fontSize: 15, fontWeight: '400', lineHeight: 19, fontVariant: ['tabular-nums'] },
   absent: { color: NO_SHOW_INK, fontWeight: '600' },
+  // Pausa e blocchi istruttore: righine grigie (StripeFill), niente bordo.
   block: {
     position: 'absolute',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(17,17,17,0.18)',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 7,
-    paddingVertical: 4,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingTop: 4,
+    overflow: 'hidden',
     zIndex: 3,
   },
-  blockSolid: { borderStyle: 'solid', borderWidth: 0, ...CLAY_SHADOW.raiseSm },
-  blockName: { fontSize: 11.5, fontWeight: '600', color: CLAY.ink3, lineHeight: 14 },
-  blockTime: { fontSize: 10.5, fontWeight: '500', color: CLAY.ink3, marginTop: 1, fontVariant: ['tabular-nums'] },
+  blockBig: { paddingHorizontal: 12, paddingTop: 5 },
+  blockSolid: { backgroundColor: '#FFFFFF', overflow: 'visible', boxShadow: agendaBlockShadow('rgba(17,17,17,0.10)') },
+  blockName: { fontSize: 12, fontWeight: '400', color: V2.ink2, lineHeight: 15 },
+  blockNameBig: { fontSize: 15, lineHeight: 19 },
+  blockTime: { fontSize: 11, fontWeight: '400', color: V2.ink2, lineHeight: 14, fontVariant: ['tabular-nums'] },
   more: {
     position: 'absolute',
-    borderRadius: 10,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 3,
-    ...CLAY_SHADOW.raiseSm,
+    boxShadow: agendaBlockShadow('rgba(17,17,17,0.10)'),
   },
-  moreTx: { fontSize: 12, fontWeight: '600', color: CLAY.ink },
+  moreTx: { fontSize: 12, fontWeight: '600', color: V2.ink },
   revealLayer: { zIndex: 3 },
-  skBlock: { position: 'absolute', borderRadius: 10, backgroundColor: V2.fill },
-  nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: CLAY.ink, zIndex: 10 },
+  skBlock: { position: 'absolute', borderRadius: 8, backgroundColor: V2.fill },
+  // Linea dell'ora: 2 nera col pallino da 8 a sinistra.
+  nowLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: V2.ink, zIndex: 10 },
+  nowDot: { position: 'absolute', left: -4, top: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: V2.ink },
 });
