@@ -237,7 +237,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
         />
       }
     >
-      <ListSection flush detail>
+      <ListSection first flush detail>
         {!quick ? (
           <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(date)} chevron onPress={guard(openDatePicker)} testID="block-day" />
         ) : null}

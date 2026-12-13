@@ -149,7 +149,7 @@ export default function SickLeaveScreen() {
         />
       }
     >
-      <ListSection flush detail>
+      <ListSection first flush detail>
         {!multiDay ? (
           <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(startDate)} chevron onPress={guard(() => openDatePicker(startDate, (d) => { setStartDate(d); setEndDate(d); }))} testID="sick-day" />
         ) : (

@@ -1044,6 +1044,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
           leading={<Face userId={shownId || null} name={name} size={ab(48)} />}
           label={name}
           sub={studentLine}
+          trailing={<View />}
           onPress={guard(() => router.back())}
           testID="quick-guide-student"
         />
