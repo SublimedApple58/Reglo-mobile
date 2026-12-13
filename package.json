@@ -14,6 +14,7 @@
     "web": "expo start --web",
     "postinstall": "patch-package",
     "test:road": "npx -y tsx --test tests/road/*.test.ts",
+    "test:home": "npx -y tsx --test tests/home/*.test.ts",
     "test:flow": "npx -y tsx --test tests/flow/*.test.ts",
     "test:availability": "npx -y tsx --test tests/availability/*.test.ts",
     "test:dossier": "npx -y tsx --test tests/dossier/*.test.ts",

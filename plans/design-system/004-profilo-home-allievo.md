@@ -57,11 +57,18 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     rettangolo alto (ora `alignmentRect` = riquadro reale dell'immagine nel visore). Resta un lampo di
     ~2 fotogrammi all'avvio dello zoom (rettangolo chiaro): di sistema, accettato.
     Catture: `/tmp/hiro-anteprime/004-fase3/zoom-doc/` (shots, open, close).
-- **In corso**: niente (fase 3 chiusa).
-- **Prossimo passo**: fase 4. (a) `homeModel.ts` puro con la scala della mappa; (b) vista v2 della
-  Home pratica dal modello (card protagonista stile Viaggi, card piccola `RowCard`, CTA unica, righe);
-  (c) rotta locale `app/dev/home.tsx` (mai in commit) con `?stato=P1…P8`; (d) AWAITING, TEORIA,
-  PATENTATO in v2; (e) ogni variante vista sul simulatore, catture in `/tmp/hiro-anteprime/004-fase4/`.
+- **In corso**: fase 4.
+  - (a) FATTO: `src/screens/allievoHome/homeModel.ts`, funzione pura con la scala P1–P8 (input → protagonista,
+    card piccola, unico nero, righe e sezioni, umore); 16 prove in `tests/home/homeModel.test.ts` (`npm run test:home`).
+  - (b) IN ATTESA: Tiziano (14/12 notte, via Hiro) NON vuole più la copertina del quartiere: Home TOTALMENTE nuova,
+    il più possibile Airbnb (pagina bianca, titolo grande nativo che collassa, card protagonista Viaggi con miniatura e
+    piede, righe e caroselli di card piccole). Manda gli screenshot della Home di Airbnb come riferimento: NON
+    impaginare la vista finché non arrivano. Bozza già scritta e non in commit: `allievoHome/PracticeHome.tsx` (su
+    `TabPage`, «Prossime guide» a carosello), `AllievoHomeScreen` già collegata al modello (`onAction`), rotta
+    `app/dev/home.tsx?stato=P1…P8teoria|caricamento`. Catture della prima bozza (con copertina, superata) in
+    `/tmp/hiro-anteprime/004-fase4/`.
+- **Prossimo passo**: ricevuti gli screenshot Airbnb, misurarli e rifare `PracticeHome` 1:1 su quelli; poi (c) ogni
+  variante con la rotta dev, (d) AWAITING, TEORIA, PATENTATO, (e) catture.
 - **Da verificare quando capita**: editor della disponibilità dentro registrazione e onboarding;
   indietro del dettaglio guida che a volte non risponde dopo molti giri Maestro.
 - **Decisioni**:
@@ -76,6 +83,9 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     protagonista ha già la sua CTA (fascicolo, posto liberato), altrimenti scende a riga.
   - Posto liberato sotto la prossima guida = card piccola (era riga): scade in 15 minuti.
   - Scala della Home in una funzione pura: si provano tutte le varianti con dati finti senza toccare staging.
+  - Scala (fase 4): il posto liberato sotto la prossima guida o l'esame è la card piccola e tiene «Prenota» nero
+    sotto; sotto l'esame la card piccola è la prossima guida con la pausa o i crediti nel piede (`RowCard footer`).
+  - Home senza copertina (Tiziano 14/12): pagina bianca alla Airbnb; la vista aspetta i suoi screenshot.
 - **File toccati (fase 3)**: `src/profile/{DocumentViewer,ProfileDocumentsScreen}.tsx` (zoom del visore),
   `plans/design-system/003-dati-allievo6.ts` (documenti, non in commit).
 - **File toccati (fase 2)**: `src/components/v2/{PushPage,List,LineIcon,IconButton}.tsx`,
@@ -154,9 +164,10 @@ finti dello stato scelto. Per questo la scala diventa una funzione pura
 `src/screens/allievoHome/homeModel.ts` (input → protagonista, card piccola, CTA, sezioni)
 e la vista disegna dal modello.
 
-**Fuori da questo piano** (proposta): il flusso del fascicolo (`FascicoloScreen` e le ~15
-schermate di cattura) è un ramo a sé con le sue regole (piano gestionale): qui si rifà
-solo la sua card in Home. Da confermare con Tiziano a fine fase.
+**Fuori da questo piano** (deciso da Tiziano, 14/12): il flusso del fascicolo (`FascicoloScreen` e
+le ~15 schermate di cattura) è del modulo Gestionale ed è un **ramo da fare dopo**: qui si rifà solo
+la sua card in Home. Ogni altro foglio o schermata che si apre dalla Home rientra (fase 5), con la
+scelta zoom / foglio / push annotata.
 
 ## Aperture (zoom / foglio / push)
 
