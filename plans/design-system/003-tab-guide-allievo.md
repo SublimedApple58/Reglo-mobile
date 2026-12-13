@@ -27,6 +27,16 @@ aprono da lì, ricorsivamente, con la scelta motivata zoom / foglio / push.
 3. **Codice dei fogli** — dalla tavola approvata, foglie comprese; catture finali
    affiancate in `/tmp/hiro-anteprime/ui-v2/guide-allievo/finale/`; simulatore e
    Metro spenti.
+4. **Zoom della guida fatta, iOS** (tavole 91 e 92, approvate 13/12) — dalla lista
+   alla guida fatta con lo zoom nativo: con Road la sorgente è la miniatura e si
+   allarga nella copertina mappa (sotto la mappa viva c'è il tracciato disegnato,
+   la mappa compare dopo l'arrivo e sfuma alla partenza del ritorno); senza Road la
+   sorgente è la riga intera e la pagina non ha copertina. Secondo zoom dalla
+   copertina alla mappa a tutto schermo (tondo «espandi» o tocco sulla mappa), la
+   tab bar scende; si torna con la X o trascinando giù. Typecheck e commit; catture
+   vere col via sul simulatore.
+5. **Zoom della guida fatta, Android** — lo stesso con lo zoom Reanimated
+   (`transparentModal`, come `ZoomDetail`), stessi due capi.
 
 ## Stato
 
@@ -42,9 +52,30 @@ aprono da lì, ricorsivamente, con la scelta motivata zoom / foglio / push.
   `road-map` invariata. Pezzi in `src/components/studentLesson/V2LessonParts.tsx`; doc
   `docs/features/student-lesson-sheets.md`. Finali affiancate in `/tmp/hiro-anteprime/ui-v2/guide-allievo/finale/`
   (01–04 + 05 foglie: pagina scorsa, conferma del ritiro, mappa a tutto schermo).
-- **In corso**: niente. Piano 003 finito, in attesa dell'ok di Tiziano.
-- **Prossimo passo**: ok di Tiziano sulle finali; da decidere il sottotitolo delle righe (tavola 14, `ListRow` del
-  design system 16: per ora 16 ovunque).
+- **Fatto dopo la fase 3** (13/12 notte, commit locali): rifiniture tavola 90 (cd3e5b7); tessera della
+  zona col pin di Airbnb #222 per le guide senza Road, miniature coi capi lime, mappe del percorso nere
+  con la V1 dei capi (tondo lime / goccia nera a scacchi) (eff572d). Tavole 91–95 in
+  `/tmp/hiro-anteprime/ui-v2/guide-allievo/`. Icona della tab «Guide»: nessuna scelta, ferma.
+- **Fatto**: fase 4 (zoom iOS, codice; typecheck pulito, NON ancora provata sul simulatore):
+  - lista: `Link` + `Link.AppleZoom` nelle righe di `StudentGuideScreen` (sorgente = miniatura col percorso,
+    altrimenti la riga intera con fondo bianco); `openDone(lesson, navigate)` prepara solo il seed su iOS;
+  - pagina: `Link.AppleZoomTarget` sulla copertina di `DoneLessonPage`; `CoverRoute` = tracciato disegnato
+    (`RouteArt`) sotto la mappa viva, che compare dopo `transitionEnd` (+200 ms) e sfuma a `transitionStart`
+    di chiusura / `beforeRemove`; tondo «espandi» sulla copertina;
+  - secondo zoom: spazio trasparente sopra la copertina = sorgente, `guide/road-map` push su iOS con la tab
+    bar coperta (`useTabBarCover`), modale su Android;
+  - pezzi condivisi in `src/components/studentLesson/RouteThumb.tsx` (`routePath`, `RouteArt`, `RouteThumb`, `ZoneTile`);
+  - principio header (Tiziano 13/12): a scroll 0 solo i comandi; titolo piccolo e filo entrano insieme quando
+    il titolo grande passa sotto la barra. Corretto in `DoneLessonPage` (senza copertina era sempre acceso) e in
+    `ClayLargeTitle` (il filo entrava a 8 pt, prima del titolo): vale per tutte le schermate che lo usano.
+- **In corso**: niente.
+- **Prossimo passo**: col via sul simulatore, catture vere tutte insieme: tessera in lista, mappe V1 accanto ad
+  Airbnb, zoom andata/ritorno (con e senza Road), secondo zoom, header a scroll 0 e scorso. Poi fase 5 (Android).
+- **Da verificare in cattura**: che `Link.AppleZoom` dentro la `FlatList` e la sorgente trasparente del secondo
+  zoom diano l'effetto atteso; che gli eventi `transitionStart/End` arrivino col gesto di ritorno; il trascinamento
+  in giù sulla mappa grande muove la mappa (si chiude con la X o dal bordo).
+- **Simulatore**: è di Tiziano (iPhone 17 Pro, Metro in «Metro Reglo» dal worktree): mai spegnerli né
+  riavviarli; catture solo col via. L'app punta a staging grazie a `.env.development.local` (locale, ignorato).
 - **Decisioni (fase 3)**: sottotitoli a 16 come `ListRow` (il design system dice 16, la tavola 14): da confermare.
   La guida passata aperta dalla home resta un foglio (`DoneLessonSheetView mode="sheet"`) con la mappa piatta
   in cima. «Cerca sostituto» compare solo quando il server lo permette (`canSwap`).
@@ -70,5 +101,7 @@ aprono da lì, ricorsivamente, con la scelta motivata zoom / foglio / push.
 - **File toccati**: `src/screens/StudentGuideScreen.tsx`, `src/components/v2/Capsules.tsx`
   (da `src/components/agenda/ScopeCapsules.tsx`), `src/components/v2/RowCard.tsx`,
   `src/components/v2/index.ts`, `src/screens/IstruttoreHomeScreen.tsx`,
-  `src/stores/guideSeenStore.ts`, `docs/features/student-tabs.md`,
+  `src/stores/guideSeenStore.ts`, `docs/features/student-tabs.md`, fase 4: `src/components/studentLesson/RouteThumb.tsx`,
+  `src/screens/StudentDoneLessonSheet.tsx`, `app/(tabs)/guide/_layout.tsx`, `app/(tabs)/guide/road-map.tsx`,
+  `src/components/ClayLargeTitle.tsx`, `docs/features/student-lesson-sheets.md`,
   `docs/features/agenda-istruttore.md`, `docs/impact-map.md`.

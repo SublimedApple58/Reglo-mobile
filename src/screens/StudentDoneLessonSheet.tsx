@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle } from 'react-native-reanimated';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { Link, useNavigation, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bone, FormSheet, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
@@ -20,7 +21,8 @@ import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
-import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../theme/v2';
+import { ROUTE_PAPER, RouteArt } from '../components/studentLesson/RouteThumb';
 import {
   durationWords,
   LESSON_STATUS_LINE,
@@ -49,6 +51,8 @@ const PANEL_OVERLAP = 24;
  * basta a stare sotto l'ora: la barra di stato, non anche il tondo indietro.
  */
 const COVER_PAD = 14;
+/** Zoom nativo di iOS 18 (`Link.AppleZoom`); altrove push normale. */
+const ZOOM = Platform.OS === 'ios';
 
 export const roadForAppointmentKey = (companyId: string | null, appointmentId: string) =>
   ['road-appointment', companyId, appointmentId] as const;
@@ -303,8 +307,20 @@ export function DoneLessonSheetView({
       <DoneLessonPage
         title={longDay(lesson.startsAt)}
         lead={subtitle}
-        cover={hasRoad ? (h, top) => map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD) : null}
+        cover={
+          hasRoad
+            ? (h, top) =>
+                road && !yard ? (
+                  <CoverRoute road={road} under={turns ? turns.track : undefined} height={h}>
+                    {map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD)}
+                  </CoverRoute>
+                ) : (
+                  map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD)
+                )
+            : null
+        }
         onCover={road && !yard ? openMap : undefined}
+        mapHref={road && !yard ? `/(tabs)/${stack}/road-map` : undefined}
       >
         {body}
       </DoneLessonPage>
@@ -342,12 +358,15 @@ function DoneLessonPage({
   lead,
   cover,
   onCover,
+  mapHref,
   children,
 }: {
   title: string;
   lead: string;
   cover: ((height: number, insetTop: number) => React.ReactNode) | null;
   onCover?: () => void;
+  /** iOS: la mappa grande si apre con il secondo zoom dalla copertina (`Link.AppleZoom`). */
+  mapHref?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -360,17 +379,33 @@ function DoneLessonPage({
   // Uscita la copertina, in cima compare la fascia bianca (come la pagina di un
   // annuncio di Airbnb): il testo non passa più sotto l'ora e il tondo indietro.
   const barH = insets.top + ab(52);
-  const fadeFrom = Math.max(0, coverH - PANEL_OVERLAP - barH - 24);
+  // Header nativo (Tiziano 13/12/2026, principio): a scroll 0 c'è solo il tondo
+  // indietro; fascia, titolo piccolo e filo entrano insieme, in dissolvenza
+  // veloce, quando il titolo grande passa sotto la barra. Con la copertina:
+  // quando la copertina è uscita; senza: quando il titolo grande (che parte
+  // sotto l'indietro) arriva sotto il bordo della barra.
+  const titleBottom = cover ? coverH - PANEL_OVERLAP + ab(28) + ab(32) : insets.top + ab(56) + ab(4) + ab(32);
+  const fadeTo = Math.max(1, titleBottom - barH);
+  const fadeFrom = Math.max(0, fadeTo - 20);
   const scrollY = stretch.scrollY;
   const barStyle = useAnimatedStyle(() => ({
-    opacity: cover ? interpolate(scrollY.value, [fadeFrom, fadeFrom + 24], [0, 1], 'clamp') : 1,
+    opacity: interpolate(scrollY.value, [fadeFrom, fadeTo], [0, 1], 'clamp'),
   }));
   return (
     <View style={s.root} onLayout={(e) => setViewH(Math.round(e.nativeEvent.layout.height))} testID="done-lesson-page">
       <StatusBar style="dark" />
       {cover ? (
         <StretchyCover style={stretch.coverStyle} testID="done-lesson-cover">
-          {cover(coverH, Math.max(0, insets.top - 26))}
+          {/* Fase 4: arrivo dello zoom dalla miniatura della lista (iOS 18+). */}
+          {ZOOM ? (
+            <Link.AppleZoomTarget>
+              <View collapsable={false} style={{ height: coverH }}>
+                {cover(coverH, Math.max(0, insets.top - 26))}
+              </View>
+            </Link.AppleZoomTarget>
+          ) : (
+            cover(coverH, Math.max(0, insets.top - 26))
+          )}
         </StretchyCover>
       ) : null}
       <Animated.ScrollView
@@ -380,7 +415,23 @@ function DoneLessonPage({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: barOverlap + ab(32) }}
       >
-        {cover ? (
+        {cover && ZOOM && mapHref ? (
+          // Secondo zoom (tavola 91): la copertina si allarga nella mappa a tutto
+          // schermo. La sorgente è lo spazio trasparente sopra la copertina, che ha
+          // la sua stessa misura: UIKit parte da quel rettangolo.
+          <Link href={mapHref as never} onPress={onCover ? () => onCover() : undefined} asChild>
+            <Pressable accessibilityRole="button" accessibilityLabel="Apri la mappa del percorso" testID="done-lesson-map">
+              <Link.AppleZoom>
+                <View collapsable={false} style={{ marginBottom: COVER_OVERLAP - PANEL_OVERLAP }}>
+                  <StretchySpacer style={stretch.spacerStyle} />
+                  <View pointerEvents="none" style={s.expand}>
+                    <Ionicons name="expand-outline" size={18} color={V2.ink} />
+                  </View>
+                </View>
+              </Link.AppleZoom>
+            </Pressable>
+          </Link>
+        ) : cover ? (
           <Pressable
             onPress={onCover}
             disabled={!onCover}
@@ -388,7 +439,14 @@ function DoneLessonPage({
             accessibilityLabel="Apri la mappa del percorso"
             testID="done-lesson-map"
           >
-            <StretchySpacer style={[stretch.spacerStyle, { marginBottom: COVER_OVERLAP - PANEL_OVERLAP }]} />
+            <View style={{ marginBottom: COVER_OVERLAP - PANEL_OVERLAP }}>
+              <StretchySpacer style={stretch.spacerStyle} />
+              {onCover ? (
+                <View pointerEvents="none" style={s.expand}>
+                  <Ionicons name="expand-outline" size={18} color={V2.ink} />
+                </View>
+              ) : null}
+            </View>
           </Pressable>
         ) : (
           <View style={{ height: insets.top + ab(56) }} />
@@ -419,6 +477,75 @@ function DoneLessonPage({
   );
 }
 
+/**
+ * Fase 4 (tavola 91) — la copertina durante lo zoom. La mappa viva (MapLibre)
+ * non si anima né si fotografa bene: sotto c'è sempre il tracciato disegnato,
+ * lo stesso della miniatura della lista, ingrandito. All'arrivo la mappa
+ * compare sopra in dissolvenza (dopo 200 ms); appena parte il ritorno sfuma
+ * (150 ms), così a richiudersi nella miniatura è un'immagine ferma.
+ */
+function CoverRoute({
+  road,
+  under,
+  height,
+  children,
+}: {
+  road: RoadDetail;
+  under?: Array<[number, number]>;
+  height: number;
+  children: React.ReactNode;
+}) {
+  const navigation = useNavigation();
+  const { width } = useWindowDimensions();
+  const live = useSharedValue(0);
+  useEffect(() => {
+    const show = () => {
+      live.value = withDelay(200, withTiming(1, { duration: 200, reduceMotion: ReduceMotion.Never }));
+    };
+    const hide = () => {
+      live.value = withTiming(0, { duration: 150, reduceMotion: ReduceMotion.Never });
+    };
+    // Ripiego: se la transizione non manda l'evento (aperta senza animazione), la mappa arriva lo stesso.
+    const t = setTimeout(show, 700);
+    const nav = navigation as unknown as {
+      addListener: (e: string, cb: (ev: { data?: { closing?: boolean } }) => void) => () => void;
+    };
+    const offs = [
+      nav.addListener('transitionEnd', (ev) => {
+        if (!ev.data?.closing) {
+          clearTimeout(t);
+          show();
+        }
+      }),
+      nav.addListener('transitionStart', (ev) => {
+        if (ev.data?.closing) hide();
+      }),
+      nav.addListener('beforeRemove', hide),
+    ];
+    return () => {
+      clearTimeout(t);
+      offs.forEach((off) => off());
+    };
+  }, [navigation, live]);
+  const liveStyle = useAnimatedStyle(() => ({ opacity: live.value }));
+  return (
+    <View style={{ height, backgroundColor: ROUTE_PAPER }}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <RouteArt
+          track={road.track}
+          segments={road.mode === 'group' ? road.segments : undefined}
+          under={under}
+          w={width}
+          h={height}
+          pad={COVER_PAD + 12}
+          k={1.6}
+        />
+      </View>
+      <Animated.View style={[StyleSheet.absoluteFill, liveStyle]}>{children}</Animated.View>
+    </View>
+  );
+}
+
 /** «3 su 5 bene»: il riassunto accanto al titolo del pagellino. */
 const evalShort = (items: Array<{ score: number; scaleMax: number }>) => {
   const n = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
@@ -437,6 +564,18 @@ function Stat({ value, label, first }: { value: string; label: string; first?: b
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   back: { position: 'absolute', left: ab(16) },
+  expand: {
+    position: 'absolute',
+    right: ab(16),
+    bottom: ab(12),
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: V2.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...V2_SHADOW.float,
+  },
   barTitle: { ...V2_TYPE.subhead, position: 'absolute', left: ab(72), right: ab(72), height: 40, lineHeight: 40, textAlign: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
   panel: { backgroundColor: V2.bg, paddingHorizontal: V2_GUTTER, paddingTop: ab(4) },

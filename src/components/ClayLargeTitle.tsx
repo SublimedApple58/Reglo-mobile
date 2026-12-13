@@ -80,9 +80,13 @@ export function ClayNavBar({
   const inlineTitle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [titleAt * 0.6, titleAt], [0, 1], Extrapolation.CLAMP),
   }));
-  const lineFrom = overlay ? overlay - 8 : 0;
+  // Header nativo (Tiziano 13/12/2026, principio): a scroll 0 solo i comandi; il
+  // titolo piccolo e il filo entrano INSIEME, in dissolvenza, quando il titolo
+  // grande passa sotto la barra. Mai il filo prima del titolo.
+  const lineFrom = overlay ? overlay - 8 : titleAt * 0.6;
+  const lineTo = overlay ? overlay : titleAt;
   const hairline = useAnimatedStyle(() => ({
-    opacity: searching ? 1 : interpolate(scrollY.value, [lineFrom, lineFrom + 8], [0, 1], Extrapolation.CLAMP),
+    opacity: searching ? 1 : interpolate(scrollY.value, [lineFrom, lineTo], [0, 1], Extrapolation.CLAMP),
   }));
   const overlayBg = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [titleAt * 0.55, titleAt * 0.9], [0, 1], Extrapolation.CLAMP),

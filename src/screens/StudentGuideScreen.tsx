@@ -1,16 +1,16 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { Bone, Button, Capsules, NewDot, RowCard, SkeletonPulse } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
+import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
 import { GroupDots, initialsOf } from '../components/studentLesson/GroupDots';
@@ -46,13 +46,12 @@ import {
   weekdayWord,
 } from '../utils/studentLessons';
 import { fetchRoadForAppointment, roadForAppointmentKey } from './StudentDoneLessonSheet';
-import type { AutoscuolaAppointmentWithRelations, RoadDetail } from '../types/regloApi';
+import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 
 const STELLA = require('../../assets/vita/stella.png');
 
 const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
-const THUMB_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 /** Guide fatte mostrate prima di «Mostra tutte». */
 const DONE_PREVIEW = 8;
 /** Percorsi Road pronti in cache prima del tocco (le ultime guide fatte). */
@@ -110,111 +109,8 @@ const ProgressCard = memo(function ProgressCard({ items, onPress }: { items: Stu
 // ── Le guide fatte: righe con la miniatura (B) ───────────────────────────────
 
 const THUMB = V2_THUMB.row;
-const THUMB_PAD = ab(12);
-
-/** La traccia della guida dentro la tessera: proiezione piana, punti ridotti, nessuna mappa. */
-const routePath = (track: RoadDetail['track'], segments?: RoadDetail['segments'], under?: Array<[number, number]>) => {
-  const step = Math.max(1, Math.floor(track.length / 80));
-  // REG-801: guida di gruppo = i tratti dell'allievo, staccati (ogni tratto riparte con «M»).
-  const breaks = new Set<number>();
-  let n = 0;
-  for (const g of segments ?? []) {
-    breaks.add(n);
-    n += g.length;
-  }
-  const keep = track.map((_, i) => i % step === 0 || i === track.length - 1 || breaks.has(i) || breaks.has(i + 1));
-  const starts: number[] = [];
-  let k2 = 0;
-  keep.forEach((on, i) => {
-    if (!on) return;
-    if (breaks.has(i) && k2 > 0) starts.push(k2);
-    k2 += 1;
-  });
-  const pts = track.filter((_, i) => keep[i]);
-  const lat0 = (pts[0][0] * Math.PI) / 180;
-  const xy = pts.map(([lat, lng]) => [lng * Math.cos(lat0), -lat] as const);
-  // Il giro dell'uscita entra nelle misure: i suoi tratti restano al loro posto dentro il giro.
-  const uStep = Math.max(1, Math.floor((under?.length ?? 0) / 80));
-  const uxy = (under ?? [])
-    .filter((_, i, a) => i % uStep === 0 || i === a.length - 1)
-    .map(([lat, lng]) => [lng * Math.cos(lat0), -lat] as const);
-  const xs = [...xy, ...uxy].map((p) => p[0]);
-  const ys = [...xy, ...uxy].map((p) => p[1]);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  const w = Math.max(...xs) - minX || 1e-6;
-  const h = Math.max(...ys) - minY || 1e-6;
-  const box = THUMB - THUMB_PAD * 2;
-  const k = box / Math.max(w, h);
-  const ox = THUMB_PAD + (box - w * k) / 2;
-  const oy = THUMB_PAD + (box - h * k) / 2;
-  const out = xy.map(([x, y]) => [ox + (x - minX) * k, oy + (y - minY) * k] as const);
-  const d = out.map(([x, y], i) => `${i && !starts.includes(i) ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-  const underD =
-    uxy.length > 1
-      ? uxy.map(([x, y], i) => `${i ? 'L' : 'M'}${(ox + (x - minX) * k).toFixed(1)} ${(oy + (y - minY) * k).toFixed(1)}`).join('')
-      : null;
-  return { d, under: underD, start: out[0], end: out[out.length - 1] };
-};
-
-const RouteThumb = memo(function RouteThumb({
-  track,
-  segments,
-  under,
-}: {
-  track: RoadDetail['track'];
-  segments?: RoadDetail['segments'];
-  /** REG-801: il giro dell'uscita di gruppo, in grigio sotto i tratti dell'allievo. */
-  under?: Array<[number, number]>;
-}) {
-  const r = useMemo(() => routePath(track, segments, under), [track, segments, under]);
-  return (
-    <Animated.View entering={THUMB_IN}>
-      <Svg width={THUMB} height={THUMB}>
-        {r.under ? (
-          <Path d={r.under} stroke="rgba(34,34,34,0.22)" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        ) : null}
-        <Path d={r.d} stroke="#FFFFFF" strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d={r.d} stroke={V2.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Tavola 92: nelle miniature i capi sono lime con l'anello nero; la fine ha il punto. */}
-        <Circle cx={r.start[0]} cy={r.start[1]} r={4.5} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5} />
-        <Circle cx={r.end[0]} cy={r.end[1]} r={5} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5} />
-        <Circle cx={r.end[0]} cy={r.end[1]} r={1.6} fill={V2.ink} />
-      </Svg>
-    </Animated.View>
-  );
-});
-
-/**
- * Tavola 93 (Tiziano 13/12/2026) — la guida senza percorso Road: una tessera
- * della zona quasi vuota (fondo carta, una strada, un filo di verde) con il pin
- * della casa IDENTICO a quello della mappa di Airbnb: disco #222 Ø 43 con la
- * coda corta e la casa bianca, ombra morbida. Qui scalato con le stesse
- * proporzioni (34 su 64). Un SVG fisso: mai mappe né snapshot nelle liste.
- */
-const ZONE_PIN = THUMB * 0.53;
-const ZoneTile = memo(function ZoneTile() {
-  const pinH = (ZONE_PIN * 50) / 44;
-  return (
-    <View style={s.zone}>
-      <Svg width={THUMB} height={THUMB} viewBox="0 0 46 46" style={StyleSheet.absoluteFill}>
-        <Path d="M-4 33C10 30 20 26 50 14" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" />
-        <Path d="M30 -4C28 14 31 30 36 50" stroke="#FFFFFF" strokeWidth={1.6} fill="none" />
-        <Ellipse cx={38} cy={38} rx={9} ry={6} fill="#E3ECDC" />
-      </Svg>
-      <Svg width={ZONE_PIN} height={pinH} viewBox="0 0 44 50" style={{ position: 'absolute', left: (THUMB - ZONE_PIN) / 2, top: THUMB / 2 - (ZONE_PIN * 23) / 44 }}>
-        {/* Ombra morbida sotto il pin (0 2 5, nero al 22% su Airbnb). */}
-        <Path d={AB_PIN} fill="rgba(0,0,0,0.10)" transform="translate(0 2.4) scale(1.0)" />
-        <Path d={AB_PIN} fill="rgba(0,0,0,0.12)" transform="translate(0 1.2)" />
-        <Path d={AB_PIN} fill={V2.ink} />
-        <Path d={AB_HOUSE} fill="#FFFFFF" fillRule="evenodd" />
-      </Svg>
-    </View>
-  );
-});
-const AB_PIN = 'M22 0.5A21.5 21.5 0 0 1 25.8 43.2L22 47.3L18.2 43.2A21.5 21.5 0 0 1 22 0.5Z';
-const AB_HOUSE =
-  'M22 13.2C22.4 13.2 22.8 13.35 23.1 13.6L30.1 19.7C30.6 20.1 30.3 21 29.6 21H28.2V28.6C28.2 29.3 27.6 29.8 27 29.8H17C16.4 29.8 15.8 29.3 15.8 28.6V21H14.4C13.7 21 13.4 20.1 13.9 19.7L20.9 13.6C21.2 13.35 21.6 13.2 22 13.2ZM20.2 29.8V24.6C20.2 24.1 20.6 23.7 21.1 23.7H22.9C23.4 23.7 23.8 24.1 23.8 24.6V29.8Z';
+/** Zoom nativo (iOS 18+ via `Link.AppleZoom`; su iOS più vecchi expo-router fa un push normale). */
+const ZOOM = Platform.OS === 'ios';
 
 /** Una guida fatta: miniatura del percorso (o l'auto a linea), giorno e tipo, poi «Da pagare · durata · istruttore · km». */
 const DoneRow = memo(function DoneRow({
@@ -235,7 +131,7 @@ const DoneRow = memo(function DoneRow({
   companyId: string | null;
   manualMode: boolean;
   myInitials: string;
-  onOpen: (lesson: AutoscuolaAppointmentWithRelations) => void;
+  onOpen: (lesson: AutoscuolaAppointmentWithRelations, navigate: boolean) => void;
 }) {
   const completed = lessonStatus(lesson) === 'completed';
   const road = useQuery({
@@ -267,26 +163,31 @@ const DoneRow = memo(function DoneRow({
     .filter(Boolean)
     .join(' · ');
 
-  return (
-    <Pressable
-      onPress={() => onOpen(lesson)}
-      style={({ pressed }) => [s.doneRow, pressed && s.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}${fresh ? ', pagellino nuovo' : ''}, ${due ? 'da pagare, ' : ''}${rest}`}
-      testID={`guide-done-${lesson.id}`}
-    >
+  // Fase 4 (tavole 91–92): su iOS la guida si apre con lo zoom nativo. Con il
+  // percorso la sorgente è la sola miniatura (piatta) e si allarga nella
+  // copertina mappa; senza percorso è la riga intera, che diventa la pagina.
+  const routeThumb = !!road && road.track.length > 1;
+  const thumbArt = routeThumb ? (
+    <RouteThumb
+      track={road!.track}
+      segments={road!.mode === 'group' ? road!.segments : undefined}
+      under={road!.mode === 'group' && road!.outing?.mine.length ? road!.outing.track : undefined}
+    />
+  ) : waitingRoad ? null : (
+    <ZoneTile />
+  );
+  const inner = (
+    <>
       <View style={s.thumbWrap}>
-        <View style={s.thumb}>
-          {road && road.track.length > 1 ? (
-            <RouteThumb
-              track={road.track}
-              segments={road.mode === 'group' ? road.segments : undefined}
-              under={road.mode === 'group' && road.outing?.mine.length ? road.outing.track : undefined}
-            />
-          ) : waitingRoad ? null : (
-            <ZoneTile />
-          )}
-        </View>
+        {ZOOM && routeThumb ? (
+          <Link.AppleZoom>
+            <View collapsable={false} style={s.thumb}>
+              {thumbArt}
+            </View>
+          </Link.AppleZoom>
+        ) : (
+          <View style={s.thumb}>{thumbArt}</View>
+        )}
         {fresh ? <NewDot style={s.thumbDot} /> : null}
       </View>
       <View style={s.doneText}>
@@ -312,7 +213,33 @@ const DoneRow = memo(function DoneRow({
         </View>
       </View>
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+    </>
+  );
+  const row = (
+    <Pressable
+      onPress={ZOOM ? undefined : () => onOpen(lesson, true)}
+      style={({ pressed }) => [ZOOM && !routeThumb ? s.doneRowShell : s.doneRow, pressed && s.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}${fresh ? ', pagellino nuovo' : ''}, ${due ? 'da pagare, ' : ''}${rest}`}
+      testID={`guide-done-${lesson.id}`}
+    >
+      {ZOOM && !routeThumb ? (
+        <Link.AppleZoom>
+          <View collapsable={false} style={s.doneRowZoom}>
+            {inner}
+          </View>
+        </Link.AppleZoom>
+      ) : (
+        inner
+      )}
     </Pressable>
+  );
+  if (!ZOOM) return row;
+  // Il Link naviga; prima `onOpen` prepara la pagina (seed) senza spingerla.
+  return (
+    <Link href="/(tabs)/guide/lesson" onPress={() => onOpen(lesson, false)} asChild>
+      {row}
+    </Link>
   );
 });
 
@@ -527,9 +454,10 @@ export function StudentGuideScreen() {
     [done],
   );
   const openDone = useCallback(
-    (lesson: AutoscuolaAppointmentWithRelations) => {
+    (lesson: AutoscuolaAppointmentWithRelations, navigate: boolean) => {
       doneLessonStore.set({ lesson, manualMode, roadVisible, completedCount });
-      router.push('/(tabs)/guide/lesson');
+      // Su iOS naviga il `Link` della riga (zoom nativo): qui solo il seed.
+      if (navigate) router.push('/(tabs)/guide/lesson');
       // Il puntino si spegne dietro il foglio, non sotto il dito.
       setTimeout(() => guideSeenStore.markSeen(lesson.id), 400);
     },
@@ -696,18 +624,20 @@ const s = StyleSheet.create({
 
   // Tavola 82: righe alte 76 (il passo delle righe di dettaglio v2).
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(76) },
+  // Senza percorso la sorgente dello zoom è la riga intera: fondo bianco pieno (piatta, niente ombra).
+  doneRowShell: { minHeight: ab(76) },
+  doneRowZoom: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(76), backgroundColor: V2.bg },
   thumbWrap: { width: THUMB, height: THUMB },
   thumb: {
     width: THUMB,
     height: THUMB,
     borderRadius: V2_RADIUS_SMALL,
-    backgroundColor: '#F1EEE7',
+    backgroundColor: ROUTE_PAPER,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   thumbDot: { position: 'absolute', top: -4, right: -4 },
-  zone: { width: THUMB, height: THUMB, backgroundColor: '#F4F2EE' },
   doneText: { flex: 1, minWidth: 0 },
   doneTitle: { ...V2_TYPE.body, lineHeight: 20 },
   doneSubRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
