@@ -6,6 +6,8 @@ import Svg, { Path } from 'react-native-svg';
 import { Avatar, CLAY_ROW_PRESSED, clayRowPadding, markClayRow, type ClayRowPosition } from '../clay';
 import { CLAY, CLAY_SHADOW } from '../../theme';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
+import { Face } from '../v2';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { SENTIMENT_BAD, SENTIMENT_GOOD } from './RoadSentiment';
 import { moto34Art, YARD_HERO_ART, YARD_SYMBOL } from '../../road/markerArt';
 import { firstNameOf } from '../../road/group';
@@ -83,6 +85,77 @@ export const GroupRow = markClayRow(
     );
   }),
 );
+
+/**
+ * v2 (13/12/2026) — riga di una persona del gruppo nei fogli di Road, come le
+ * righe-persona di Airbnb («Messaggi», ospiti): niente card, volto 48, nome
+ * 16/600, sotto il grigio 14; a destra il segno (spunta, «⋯», «È qui»).
+ * Assente = volto e nome attenuati, resta premibile. Scura sopra Road di notte.
+ */
+export const GroupRowV2 = React.memo(function GroupRowV2({
+  person,
+  title,
+  subtitle,
+  muted,
+  trailing,
+  onPress,
+  selected,
+  accessibilityLabel,
+  testID,
+}: {
+  /** Volto; senza = nessun volto (es. «Nessuno alla guida»: cerchio grigio vuoto). */
+  person?: { studentId: string; name: string } | null;
+  title: string;
+  subtitle?: string | null;
+  muted?: boolean;
+  trailing?: React.ReactNode;
+  onPress?: () => void;
+  selected?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  const night = useSheetNight();
+  const body = (
+    <>
+      <View style={muted && s.rowDim}>
+        {person ? (
+          <Face userId={person.studentId} name={person.name} size={ab(48)} />
+        ) : (
+          <View style={[v.noFace, night && n.noFace]}>
+            <Ionicons name="pause" size={20} color={night ? SHEET_NIGHT.ink : V2.ink} />
+          </View>
+        )}
+      </View>
+      <View style={s.rowMain}>
+        <Text style={[v.title, night && n.ink, muted && (night ? n.ink4 : v.muted)]} numberOfLines={1}>{title}</Text>
+        {subtitle ? <Text style={[v.sub, night && n.ink3]} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
+      {trailing}
+    </>
+  );
+  if (!onPress) return <View style={v.row} testID={testID}>{body}</View>;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [v.row, pressed && v.pressed]}
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle].filter(Boolean).join(', ')}
+      testID={testID}
+    >
+      {body}
+    </Pressable>
+  );
+});
+
+const v = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10), minHeight: 44 },
+  pressed: { opacity: 0.55 },
+  noFace: { width: ab(48), height: ab(48), borderRadius: ab(24), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  title: { ...V2_TYPE.rowTitle },
+  muted: { color: V2.ink3 },
+  sub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+});
 
 /** Casella clay: nera con la spunta = presente, incavata = assente. */
 export function GroupCheck({ on }: { on: boolean }) {
@@ -275,10 +348,10 @@ const s = StyleSheet.create({
   boxOn: { backgroundColor: CLAY.ink },
   who: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginTop: 2, marginBottom: 16 },
   wp: { alignItems: 'center', gap: 5, maxWidth: 72 },
-  wpTx: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink3 },
-  wpOn: { color: CLAY.ink, fontWeight: '600' },
-  wpSub: { fontSize: 12, fontWeight: '400', color: CLAY.ink4, marginTop: -3 },
-  whoHint: { flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 17 },
+  wpTx: { ...V2_TYPE.footnote },
+  wpOn: { color: V2.ink, fontFamily: V2_TYPE.rowTitle.fontFamily },
+  wpSub: { ...V2_TYPE.footnote, fontSize: 12, color: V2.ink3, marginTop: -3 },
+  whoHint: { ...V2_TYPE.footnote, flex: 1, textAlign: 'right', marginTop: 17 },
   stack: { flexDirection: 'row' },
   stackItem: { borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#FFFFFF' },
   dim: { opacity: 0.4 },
@@ -289,6 +362,7 @@ const s = StyleSheet.create({
 });
 
 const n = StyleSheet.create({
+  noFace: { backgroundColor: SHEET_NIGHT.surface },
   div: { backgroundColor: SHEET_NIGHT.hair },
   pressed: { backgroundColor: SHEET_NIGHT.pressed },
   inkStrong: { color: SHEET_NIGHT.ink, fontWeight: '600' },

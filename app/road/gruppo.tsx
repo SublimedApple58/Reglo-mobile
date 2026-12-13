@@ -4,10 +4,9 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import { FormSheet } from '../../src/components/SheetScaffold';
-import { Avatar, ClayList } from '../../src/components/clay';
-import { GroupRow } from '../../src/components/road/GroupParts';
-import { CLAY } from '../../src/theme';
+import { FormSheet } from '../../src/components/v2';
+import { GroupRowV2 } from '../../src/components/road/GroupParts';
+import { V2, V2_TYPE } from '../../src/theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import * as Haptics from '../../src/utils/haptics';
 import { useRoadSelector, type RoadLocalMarker } from '../../src/road/roadStore';
@@ -20,6 +19,9 @@ import type { RoadParticipant, RoadTurn } from '../../src/types/regloApi';
  * REG-801 — «Il gruppo» (dalla testata in guida): chi c'è, chi guida, le
  * segnalazioni di ognuno. «⋯» = menu di sistema (Pagellino, Nota, Ha finito);
  * chi era assente o arriva dopo si rimette con «È qui».
+ *
+ * v2 (13/12/2026): titolo centrato, righe-persona senza card (volto 48),
+ * «È qui» sottolineato come i link di Airbnb.
  */
 export default function GruppoSheet() {
   const router = useRouter();
@@ -55,11 +57,9 @@ export default function GruppoSheet() {
 
   return (
     <FormSheet title="Il gruppo" subtitle={presentLine(participants)} testID="road-group-sheet">
-      <ClayList>
-        {participants.map((p) => (
-          <PersonRow key={p.appointmentId} p={p} turns={turns} markers={markers} now={now} busy={busy === p.appointmentId} onHere={onHere} onMore={onMore} />
-        ))}
-      </ClayList>
+      {participants.map((p) => (
+        <PersonRow key={p.appointmentId} p={p} turns={turns} markers={markers} now={now} busy={busy === p.appointmentId} onHere={onHere} onMore={onMore} />
+      ))}
     </FormSheet>
   );
 }
@@ -72,7 +72,6 @@ const PersonRow = React.memo(function PersonRow({
   busy,
   onHere,
   onMore,
-  ...pos
 }: {
   p: RoadParticipant;
   turns: RoadTurn[];
@@ -81,12 +80,9 @@ const PersonRow = React.memo(function PersonRow({
   busy: boolean;
   onHere: (p: RoadParticipant) => void;
   onMore: (p: RoadParticipant) => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 }) {
   const night = useSheetNight();
-  const ink = night ? SHEET_NIGHT.ink : CLAY.ink;
+  const ink = night ? SHEET_NIGHT.ink : V2.ink;
   const present = p.attendance === 'present';
   const trailing = busy ? (
     <LoadingDots color={ink} />
@@ -105,9 +101,8 @@ const PersonRow = React.memo(function PersonRow({
     </Pressable>
   );
   return (
-    <GroupRow
-      {...pos}
-      leading={<Avatar userId={p.studentId} name={p.name} size={42} />}
+    <GroupRowV2
+      person={p}
       title={p.name}
       subtitle={rosterLine(p, turns, markers, now)}
       muted={!present}
@@ -120,5 +115,5 @@ const PersonRow = React.memo(function PersonRow({
 });
 
 const s = StyleSheet.create({
-  act: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
+  act: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
 });

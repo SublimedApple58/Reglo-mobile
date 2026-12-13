@@ -1,28 +1,29 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { LoadingDots } from '../../src/components/v2/LoadingDots';
-import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useState } from "react";
+import { LoadingDots } from "../../src/components/v2/LoadingDots";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
-import { FormSheet } from '../../src/components/SheetScaffold';
-import { Avatar, ClayList } from '../../src/components/clay';
-import { GroupRow } from '../../src/components/road/GroupParts';
-import { CLAY } from '../../src/theme';
-import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
-import * as Haptics from '../../src/utils/haptics';
-import { useRoadSelector } from '../../src/road/roadStore';
-import { setRoadGroupDriver } from '../../src/road/roadActions';
-import { currentDriverId, driverLine, presentOf } from '../../src/road/group';
-import type { RoadParticipant } from '../../src/types/regloApi';
+import { FormSheet } from "../../src/components/v2";
+import { GroupRowV2 } from "../../src/components/road/GroupParts";
+import { V2 } from "../../src/theme/v2";
+import { SHEET_NIGHT, useSheetNight } from "../../src/theme/night";
+import * as Haptics from "../../src/utils/haptics";
+import { useRoadSelector } from "../../src/road/roadStore";
+import { setRoadGroupDriver } from "../../src/road/roadActions";
+import { currentDriverId, driverLine, presentOf } from "../../src/road/group";
+import type { RoadParticipant } from "../../src/types/regloApi";
 
 /** Chiave della riga «Nessuno alla guida». */
-const NOBODY = '-';
+const NOBODY = "-";
 
 /**
  * REG-801 — «Chi guida adesso?» (gruppi auto). Un tocco segna il cambio turno
  * all'ora del tocco e chiude: da lì il percorso è di chi si è scelto. «Nessuno
  * alla guida» per i cambi in corso e le soste. Niente aggiornamento
  * ottimistico: la spunta arriva con la risposta del server.
+ *
+ * v2 (13/12/2026): titolo centrato, righe-persona senza card, spunta a destra;
+ * «Nessuno alla guida» in fondo alla stessa lista, col cerchio grigio.
  */
 export default function ChiGuidaSheet() {
   const router = useRouter();
@@ -44,38 +45,58 @@ export default function ChiGuidaSheet() {
         router.back();
         return;
       }
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+        () => undefined,
+      );
       setBusy(studentId ?? NOBODY);
       const ok = await setRoadGroupDriver(studentId);
       if (ok) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+        Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        ).catch(() => undefined);
         router.back();
       } else setBusy(null);
     },
     [busy, driver, router],
   );
 
-  const ink = night ? SHEET_NIGHT.ink : CLAY.ink;
+  const ink = night ? SHEET_NIGHT.ink : V2.ink;
   const mark = (key: string, on: boolean) =>
-    busy === key ? <LoadingDots color={ink} /> : on ? <Ionicons name="checkmark" size={22} color={ink} accessibilityLabel="Alla guida" /> : null;
+    busy === key ? (
+      <LoadingDots color={ink} />
+    ) : on ? (
+      <Ionicons
+        name="checkmark"
+        size={22}
+        color={ink}
+        accessibilityLabel="Alla guida"
+      />
+    ) : null;
 
   return (
-    <FormSheet title="Chi guida adesso?" subtitle="Il percorso da qui in poi è di chi scegli" testID="road-driver-sheet" busy={!!busy}>
-      <ClayList>
-        {presentOf(participants).map((p) => (
-          <DriverRow key={p.studentId} p={p} line={driverLine(turns, p.studentId, now)} trailing={mark(p.studentId, driver === p.studentId)} on={driver === p.studentId} onPick={pick} />
-        ))}
-      </ClayList>
-      <View style={s.gap} />
-      <ClayList>
-        <GroupRow
-          title="Nessuno alla guida"
-          subtitle="Cambio in corso o sosta"
-          trailing={mark(NOBODY, false)}
-          onPress={() => void pick(null)}
-          testID="road-driver-nobody"
+    <FormSheet
+      title="Chi guida adesso?"
+      subtitle="Il percorso da qui in poi è di chi scegli"
+      testID="road-driver-sheet"
+      busy={!!busy}
+    >
+      {presentOf(participants).map((p) => (
+        <DriverRow
+          key={p.studentId}
+          p={p}
+          line={driverLine(turns, p.studentId, now)}
+          trailing={mark(p.studentId, driver === p.studentId)}
+          on={driver === p.studentId}
+          onPick={pick}
         />
-      </ClayList>
+      ))}
+      <GroupRowV2
+        title="Nessuno alla guida"
+        subtitle="Cambio in corso o sosta"
+        trailing={mark(NOBODY, false)}
+        onPress={() => void pick(null)}
+        testID="road-driver-nobody"
+      />
     </FormSheet>
   );
 }
@@ -86,21 +107,16 @@ const DriverRow = React.memo(function DriverRow({
   trailing,
   on,
   onPick,
-  ...pos
 }: {
   p: RoadParticipant;
   line: string | null;
   trailing: React.ReactNode;
   on: boolean;
   onPick: (studentId: string) => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 }) {
   return (
-    <GroupRow
-      {...pos}
-      leading={<Avatar userId={p.studentId} name={p.name} size={42} />}
+    <GroupRowV2
+      person={p}
       title={p.name}
       subtitle={line}
       trailing={trailing}
@@ -109,8 +125,4 @@ const DriverRow = React.memo(function DriverRow({
       testID={`road-driver-${p.studentId}`}
     />
   );
-});
-
-const s = StyleSheet.create({
-  gap: { height: 14 },
 });
