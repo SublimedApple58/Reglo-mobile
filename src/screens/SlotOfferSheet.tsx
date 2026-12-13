@@ -14,8 +14,13 @@
  *   offer    → biglietto, «Si è liberato un posto», quando/con chi/dove,
  *              «Scade tra…» con la barra che si svuota, CTA lime + «No, grazie»
  *   overlap  → hai già una guida in quella fascia: «Chiudi»
- *   taken    → «Posto già preso» + altri posti liberi come righe
- *   expired  → «Tempo scaduto» come riga sotto Inizio | Fine spenti
+ *   taken    → momento con la BARRIERA 3D (tavola 65): «Posto già preso»,
+ *              una riga, CTA «Vedi i posti liberi» (un solo posto: lo apre;
+ *              più posti: `alternatives`, le righe nel foglio); nessun posto:
+ *              «Chiudi»
+ *   alternatives → «Posti liberi»: gli altri posti come righe
+ *   expired  → momento con la CLESSIDRA 3D (tavola 65): «Tempo scaduto»,
+ *              una riga, «Chiudi»
  *   success  → solo riaprendo un'offerta già presa: riepilogo della guida.
  *              Appena presa, invece, il foglio si chiude e resta il quadratino
  *              «È tua!» (`closeAndCelebrate`), come «Prenotata».
@@ -80,6 +85,7 @@ type State =
   | { kind: 'offer'; offer: AutoscuolaWaitlistOfferWithSlot }
   | { kind: 'overlap'; slot: { startsAt: string; endsAt: string | null; sentAt?: string; expiresAt?: string }; lesson: Lesson | null }
   | { kind: 'taken'; race: boolean; alternatives: Alternative[] | null }
+  | { kind: 'alternatives'; alternatives: Alternative[] }
   | { kind: 'expired'; slot: Slot | null }
   | { kind: 'success'; info: SuccessInfo }
   | { kind: 'error'; message: string };
@@ -87,6 +93,10 @@ type State =
 const N = ReduceMotion.Never;
 /** Il biglietto 3D vero (assets/icons3d-ai, stile §1.6), scelto da Tiziano per la tavola 64. */
 const TICKET_ART = require('../../assets/icons3d-ai/biglietto.png');
+/** Tavola 65 (scelta da Tiziano il 13/12/2026): barriera per «Posto già preso», clessidra per «Tempo scaduto». */
+const BARRIER_ART = require('../../assets/icons3d-ai/barriera-grande.png');
+const HOURGLASS_ART = require('../../assets/icons3d-ai/clessidra.png');
+const POSTI = ['', 'un posto libero', 'due posti liberi', 'tre posti liberi'];
 const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const shortDay = (iso: string) => {
@@ -489,61 +499,67 @@ export default function SlotOfferSheet() {
       break;
     }
     case 'taken': {
-      title = 'Posto già preso';
-      subtitle = hint.startsAt ? sheetWhen(hint.startsAt, hint.endsAt) : undefined;
+      // Tavola 65: barriera 3D, titolo, una riga, CTA.
       const alts = state.alternatives;
       const count = alts?.length ?? 0;
-      const lead = state.race ? "Un altro allievo l'ha preso qualche secondo prima di te." : "Un altro allievo l'ha preso prima di te.";
+      const lead = state.race ? "Un altro allievo l'ha preso qualche secondo\nprima di te." : "Un altro allievo l'ha preso prima di te.";
       const more =
         alts === null
           ? ''
           : count === 0
             ? ' Al prossimo ti avvisiamo subito.'
             : count === 1
-              ? " C'è ancora un posto libero:"
-              : ` Ci sono ancora ${count === 2 ? 'due' : 'tre'} posti liberi:`;
+              ? " C'è ancora un posto libero."
+              : ` Ci sono ancora ${POSTI[Math.min(count, 3)]}.`;
       body = (
-        <View testID="slot-offer-taken">
-          <Text style={s.text}>{`${lead}${more}`}</Text>
-          {alts === null ? (
-            <SkeletonPulse style={s.rows}>
-              <Bone w="70%" h={ab(16)} />
-              <Bone w="45%" h={ab(14)} style={{ marginTop: ab(8) }} />
-            </SkeletonPulse>
-          ) : count ? (
-            <ListSection detail flush style={s.altRows}>
-              {alts.map((a) => (
-                <ListRow key={a.key} icon={a.icon} label={a.title} subtitle={a.subtitle} onPress={a.open} chevron />
-              ))}
-            </ListSection>
-          ) : null}
+        <View style={s.moment} testID="slot-offer-taken">
+          <Image source={BARRIER_ART} style={s.art} contentFit="contain" accessibilityIgnoresInvertColors />
+          <Text style={s.momentTitle} accessibilityRole="header">
+            Posto già preso
+          </Text>
+          <Text style={s.momentLine}>{`${lead}${more}`}</Text>
         </View>
+      );
+      cta =
+        alts !== null && count === 0 ? (
+          <Button label="Chiudi" onPress={() => router.back()} />
+        ) : (
+          <Button
+            label="Vedi i posti liberi"
+            disabled={alts === null}
+            onPress={() => {
+              if (!alts?.length) return;
+              if (alts.length === 1) alts[0].open();
+              else setState({ kind: 'alternatives', alternatives: alts });
+            }}
+            testID="slot-offer-alternatives"
+          />
+        );
+      break;
+    }
+    case 'alternatives':
+      title = 'Posti liberi';
+      body = (
+        <ListSection detail flush style={s.altRows}>
+          {state.alternatives.map((a) => (
+            <ListRow key={a.key} icon={a.icon} label={a.title} subtitle={a.subtitle} onPress={a.open} chevron />
+          ))}
+        </ListSection>
       );
       cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
       break;
-    }
     case 'expired':
-      title = 'Si è liberato un posto';
-      subtitle = 'Vince chi conferma per primo';
+      // Tavola 65: clessidra 3D, titolo, una riga, «Chiudi».
       body = (
-        <View testID="slot-offer-expired">
-          {state.slot ? (
-            <InfoPair
-              style={s.pairTop}
-              left={{ title: 'Inizio', value: `${shortDay(state.slot.startsAt)}\n${hm(state.slot.startsAt)}`, muted: true }}
-              right={{
-                title: 'Fine',
-                value: state.slot.endsAt ? `${shortDay(state.slot.endsAt)}\n${hm(state.slot.endsAt)}` : '—',
-                muted: true,
-              }}
-            />
-          ) : null}
-          <ListSection detail flush style={state.slot ? s.expiredRow : s.expiredRowAlone}>
-            <ListRow icon="clock" label="Tempo scaduto" subtitle="Il posto resta aperto 15 minuti. Al prossimo ti avvisiamo subito." />
-          </ListSection>
+        <View style={s.moment} testID="slot-offer-expired">
+          <Image source={HOURGLASS_ART} style={s.art} contentFit="contain" accessibilityIgnoresInvertColors />
+          <Text style={s.momentTitle} accessibilityRole="header">
+            Tempo scaduto
+          </Text>
+          <Text style={s.momentLine}>{'Il posto restava aperto 15 minuti.\nAl prossimo ti avvisiamo subito.'}</Text>
         </View>
       );
-      cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
+      cta = <Button label="Chiudi" onPress={() => router.back()} />;
       break;
     case 'success': {
       // Solo riaprendo un'offerta già presa: il riepilogo della guida.
@@ -597,8 +613,8 @@ export default function SlotOfferSheet() {
       // Offerta aperta: chiudere (gesto, tocco fuori, X) vale «No, grazie».
       closeOnGesture={offerOpen}
       onClose={offerOpen ? decline : undefined}
-      // Il momento col biglietto (anche le sue ossa): niente filo sopra la CTA.
-      footLine={!(state.kind === 'offer' || state.kind === 'loading')}
+      // I momenti col 3D (offerta e sue ossa, posto già preso, tempo scaduto): niente filo sopra la CTA.
+      footLine={!(state.kind === 'offer' || state.kind === 'loading' || state.kind === 'taken' || state.kind === 'expired')}
       testID="slot-offer-sheet"
     >
       {body}
@@ -665,10 +681,6 @@ const s = StyleSheet.create({
   text: { ...V2_TYPE.body, marginTop: ab(14) },
   grey: { ...V2_TYPE.callout, marginTop: ab(4) },
   rows: { marginTop: ab(16) },
-  // Righe di dettaglio (16 sopra e sotto di suo) alle distanze della tavola 64:
-  // il testo, la riga, poi subito il footer.
+  // «Posti liberi»: righe di dettaglio, poi subito il footer.
   altRows: { marginTop: 0, marginBottom: -ab(16) },
-  pairTop: { marginTop: ab(12) },
-  expiredRow: { marginTop: ab(7), marginBottom: -ab(16) },
-  expiredRowAlone: { marginBottom: -ab(16) },
 });
