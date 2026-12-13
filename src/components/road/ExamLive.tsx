@@ -10,7 +10,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { CLAY, CLAY_EXAM, CLAY_SHADOW } from '../../theme/clay';
+import { CLAY_EXAM } from '../../theme/clay';
+import { V2_SHADOW, V2_TYPE } from '../../theme/v2';
 import { formatKm } from '../../road/format';
 import { useRoadSelector } from '../../road/roadStore';
 import { ExamCta } from './ExamCta';
@@ -30,7 +31,7 @@ export function ExamTopCard({ top }: { top: number }) {
   const who = (exam?.examiners?.length ? exam.examiners : examiners ?? []).join(', ');
   const sub = [who, exam?.place].filter(Boolean).join(' · ');
   return (
-    <View pointerEvents="none" style={[s.top, CLAY_SHADOW.raise, { top }]} testID="road-exam-top">
+    <View pointerEvents="none" style={[s.top, V2_SHADOW.float, { top }]} testID="road-exam-top">
       <Text style={s.topTitle} numberOfLines={1}>
         {n === 1 ? 'Esame · 1 allievo' : n > 1 ? `Esame · ${n} allievi` : 'Esame di guida'}
       </Text>
@@ -101,7 +102,7 @@ export function ExamPanel({
   const minutes = startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 60_000)) : 0;
   return (
     <View
-      style={[s.panel, CLAY_SHADOW.raise, { paddingBottom: Math.max(16, insetsBottom) }]}
+      style={[s.panel, V2_SHADOW.float, { paddingBottom: Math.max(16, insetsBottom) }]}
       onLayout={(e) => onLayoutH(e.nativeEvent.layout.height)}
       testID="road-exam-panel"
     >
@@ -123,20 +124,22 @@ const s = StyleSheet.create({
     position: 'absolute',
     left: 12,
     right: 12,
-    borderRadius: 24,
-    backgroundColor: CLAY.surface,
+    // v2 (13/12/2026): card bianca raggio 16 con l'ombra sospesa, testi v2; il viola dell'esame resta.
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     paddingVertical: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
-  topTitle: { fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
-  topSub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 1 },
+  topTitle: { ...V2_TYPE.rowTitle },
+  topSub: { ...V2_TYPE.meta, marginTop: 2 },
   panel: {
     position: 'absolute',
     left: 8,
     right: 8,
     bottom: 8,
-    borderRadius: 36,
-    backgroundColor: CLAY.surface,
+    // Come il pannello della guida in corso v2: raggio 32, bianco, ombra sospesa.
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
     paddingTop: 20,
     paddingHorizontal: 22,
   },
@@ -148,7 +151,7 @@ const s = StyleSheet.create({
   nums: { flexDirection: 'row', gap: 34, marginTop: 12 },
   numRow: { flexDirection: 'row', alignItems: 'baseline' },
   num: { fontSize: 30, fontWeight: '600', letterSpacing: -0.8, color: CLAY_EXAM.ink, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 15, fontWeight: '500', color: CLAY_EXAM.label, marginLeft: 2 },
-  label: { fontSize: 13, color: CLAY_EXAM.label, marginTop: 1 },
+  unit: { fontSize: 15, fontWeight: '400', color: CLAY_EXAM.label, marginLeft: 2 },
+  label: { fontSize: 13, fontWeight: '400', color: CLAY_EXAM.label, marginTop: 1 },
   cta: { marginTop: 18 },
 });
