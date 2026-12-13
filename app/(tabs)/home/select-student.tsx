@@ -1,29 +1,26 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { studentPickerStore } from '../../../src/stores/studentPickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayList, ClayListRow, ClaySearchField } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
+import { EmptyState, Face, FormSheet, PickRow, SearchField } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { pathPhrase } from '../../../src/utils/license';
+import { VITA_ART } from '../../../src/theme/vitaArt';
 
 const normalize = (v: string) => v.trim().toLowerCase();
 /** Righe mostrate al massimo (le autoscuole hanno centinaia di allievi): oltre, si cerca. */
 const MAX_ROWS = 80;
 
 /**
- * Scelta di un allievo — REG-639 clay: il form sheet unico che scorre da sé,
- * ricerca clay sopra, righe clay (volto, nome, gruppo · patente in testo) con
- * la spunta nera sull'allievo già scelto. Le righe sono un `.map` dentro il
- * foglio (niente lista interna), limitate alle prime MAX_ROWS corrispondenze.
- * Tocco = sceglie e chiude.
+ * Scelta dell'allievo di «Nuova guida» — v2 (blocco B, 13/12/2026): come
+ * «Con chi guidi?»: titolo centrato, ricerca v2, righe col volto 48, nome e
+ * percorso in grigio, il tondo pieno sull'allievo già scelto. Tocco = sceglie
+ * e chiude. Righe limitate alle prime MAX_ROWS corrispondenze.
  */
 export default function SelectStudentScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(studentPickerStore.subscribe, studentPickerStore.get);
-
   const [query, setQuery] = useState('');
 
   const options = data?.options ?? [];
@@ -39,44 +36,38 @@ export default function SelectStudentScreen() {
     data.onSelect(value);
     router.back();
   };
-
   const shown = filtered.slice(0, MAX_ROWS);
   const hidden = filtered.length - shown.length;
 
   return (
-    <FormSheet title="Seleziona allievo" testID="select-student-sheet">
-      <ClaySearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo..." />
-
+    <FormSheet title="Con chi guidi?" testID="select-student-sheet">
+      <SearchField value={query} onChangeText={setQuery} placeholder="Cerca un allievo" />
       {filtered.length === 0 ? (
-        <Text style={s.none}>Nessun allievo trovato.</Text>
+        <EmptyState icon={VITA_ART.volante} title="Nessun risultato" text={`Nessun allievo si chiama «${query.trim()}».`} />
       ) : (
-        <ClayList style={s.list}>
+        <View style={s.list}>
           {shown.map((o) => {
-            const selected = o.value === data.selectedId;
-            const meta = [o.subtitle, o.licenseCategory ? pathPhrase(o.licenseCategory) : null].filter(Boolean).join(' · ');
+            const meta = [o.licenseCategory ? pathPhrase(o.licenseCategory) : null, o.subtitle].filter(Boolean).join(' · ');
             return (
-              <ClayListRow
+              <PickRow
                 key={o.value}
-                leading={<Avatar userId={o.value} name={o.label} size={42} />}
-                title={o.label}
-                subtitle={meta || undefined}
+                leading={<Face userId={o.value} name={o.label} size={ab(48)} />}
+                label={o.label}
+                sub={meta || null}
+                on={o.value === data.selectedId}
                 onPress={() => pick(o.value)}
-                chevron={false}
-                trailing={selected ? <Ionicons name="checkmark" size={22} color={CLAY.ink} /> : undefined}
               />
             );
           })}
-        </ClayList>
+        </View>
       )}
-
-      {hidden > 0 ? <Text style={s.more}>Altri {hidden} allievi. Scrivi per cercare.</Text> : null}
+      {hidden > 0 ? <Text style={s.more}>{`Altri ${hidden} allievi: scrivi per cercare.`}</Text> : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  list: { marginTop: 14 },
-  none: { fontSize: 15, color: CLAY.ink3, textAlign: 'center', paddingVertical: 32 },
-  more: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4, textAlign: 'center' },
+  list: { marginTop: ab(8) },
+  more: { ...V2_TYPE.meta, marginTop: ab(12), textAlign: 'center' },
 });

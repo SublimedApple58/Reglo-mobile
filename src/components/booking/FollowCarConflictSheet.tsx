@@ -9,12 +9,10 @@ import {
 } from '../../stores/followCarConflictStore';
 import { optionsPickerPath, optionsPickerStore } from '../../stores/optionsPickerStore';
 import { transmissionLabel } from '../../utils/license';
-import { FormSheet } from '../SheetScaffold';
-import { ClayButton, ClayList, ClayListRow, ClaySection } from '../clay';
-import { CLAY } from '../../theme/clay';
+import { Button, FormSheet, ListRow, ListSection } from '../v2';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 
 /** Rosso solo per il problema ancora aperto e per «Togli la guida». */
-const RED = '#C13515';
 
 /** Sentinella del picker: "nessuna auto al seguito" e' una risposta valida. */
 const NO_FOLLOW_CAR = '__none__';
@@ -104,7 +102,6 @@ export function FollowCarConflictSheet() {
     followConflicts.length === conflicts.length ? followConflicts[0]?.conflict?.vehicleName : undefined;
   const pendingFollow = followConflicts.filter((e) => choice[e.index] === undefined);
   const showSuggestion = Boolean(data.suggestedForAll) && pendingFollow.length > 1;
-  const anyChoosable = conflicts.some((e) => (e.freeFollowCars?.length ?? 0) > 0);
   const pendingCount = conflicts.filter((e) => choice[e.index] === undefined).length;
   const keptCount = data.entries.filter((e) => choice[e.index] !== 'remove').length;
   // Il numero sulla CTA e' quello che nascerebbe premendo adesso.
@@ -136,6 +133,7 @@ export function FollowCarConflictSheet() {
     const cars = entry.freeFollowCars ?? [];
     optionsPickerStore.set({
       title: 'Auto al seguito',
+      look: 'v2',
       hint: formatSlot(entry.startsAt, entry.endsAt),
       multi: false,
       selected: current === null ? [NO_FOLLOW_CAR] : current && current !== 'remove' ? [current] : [],
@@ -194,11 +192,10 @@ export function FollowCarConflictSheet() {
 
     if (removed) {
       return (
-        <ClayListRow
+        <ListRow
           key={entry.index}
-          title={title}
+          label={title}
           subtitle="Guida tolta dal gruppo"
-          dimmed
           trailing={
             <Pressable
               hitSlop={8}
@@ -214,9 +211,10 @@ export function FollowCarConflictSheet() {
     }
     if (canSwap) {
       return (
-        <ClayListRow
+        <ListRow
           key={entry.index}
-          title={title}
+          label={title}
+          chevron
           subtitle={
             answered ? (
               <Text style={s.sub} numberOfLines={1}>
@@ -233,12 +231,12 @@ export function FollowCarConflictSheet() {
       );
     }
     if (answered) {
-      return <ClayListRow key={entry.index} title={title} subtitle="Senza auto al seguito" />;
+      return <ListRow key={entry.index} label={title} subtitle="Senza auto al seguito" />;
     }
     return (
-      <ClayListRow
+      <ListRow
         key={entry.index}
-        title={title}
+        label={title}
         subtitle={
           <View style={s.decide}>
             <Text style={s.alarm}>{reason}</Text>
@@ -277,8 +275,8 @@ export function FollowCarConflictSheet() {
       testID="follow-car-conflict-sheet"
       cta={
         <View style={s.ctas}>
-          <ClayButton
-            title={`Prenota ${creatableCount} guid${creatableCount === 1 ? 'a' : 'e'}`}
+          <Button
+            label={`Prenota ${creatableCount} guid${creatableCount === 1 ? 'a' : 'e'}`}
             onPress={() => confirm(false)}
             disabled={ctaDisabled}
             testID="follow-car-conflict-confirm"
@@ -286,9 +284,9 @@ export function FollowCarConflictSheet() {
           {/* Senza nemmeno una data libera la scorciatoia non ha senso:
               "Prenota solo le 0 libere" e' un bottone che non fa niente. */}
           {data.freeCount > 0 ? (
-            <ClayButton
+            <Button
               variant="secondary"
-              title={`Prenota solo le ${data.freeCount} liber${data.freeCount === 1 ? 'a' : 'e'}`}
+              label={`Prenota solo le ${data.freeCount} liber${data.freeCount === 1 ? 'a' : 'e'}`}
               onPress={() => confirm(true)}
               testID="follow-car-conflict-only-free"
             />
@@ -310,48 +308,37 @@ export function FollowCarConflictSheet() {
       </Text>
 
       {showSuggestion && data.suggestedForAll ? (
-        <ClayList style={s.suggest}>
-          <ClayListRow
-            title={`Usa la ${data.suggestedForAll.name} per tutte e ${pendingFollow.length}`}
+        <ListSection flush detail style={s.suggest}>
+          <ListRow
+            label={`Usa la ${data.suggestedForAll.name} per tutte e ${pendingFollow.length}`}
             subtitle="È libera in tutte le date in conflitto"
             onPress={applyToAll}
-            chevron={false}
             trailing={<Text style={s.action}>Applica a tutte</Text>}
             testID="follow-car-conflict-apply-all"
           />
-        </ClayList>
+        </ListSection>
       ) : null}
 
-      <ClaySection
-        title={`Da sistemare · ${conflicts.length}`}
-        action={
-          <Text style={s.hint}>
-            {anyChoosable
-              ? showSuggestion
-                ? 'oppure scegli data per data'
-                : "Scegli un'altra auto"
-              : 'Serve una decisione'}
-          </Text>
-        }
-      >
-        <ClayList>{rows}</ClayList>
-      </ClaySection>
+      <ListSection title={`Da sistemare · ${conflicts.length}`} flush detail style={s.section}>
+        {rows}
+      </ListSection>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  lead: { fontSize: 15, lineHeight: 21, color: CLAY.ink2 },
-  leadStrong: { fontWeight: '600', color: CLAY.ink },
-  suggest: { marginTop: 18 },
-  hint: { fontSize: 13, color: CLAY.ink3 },
-  sub: { flexShrink: 1, fontSize: 13.5, color: CLAY.ink3 },
-  alarm: { flexShrink: 1, fontSize: 13.5, lineHeight: 18, color: RED },
+  lead: { ...V2_TYPE.body, color: V2.ink2 },
+  leadStrong: { color: V2.ink },
+  suggest: { marginTop: ab(16) },
+  section: { marginTop: ab(24) },
+  sub: { ...V2_TYPE.rowDetail, flexShrink: 1 },
+  alarm: { ...V2_TYPE.rowDetail, flexShrink: 1, color: V2.danger },
   decide: { flex: 1, minWidth: 0 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 8 },
-  action: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink },
-  danger: { color: RED },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: ab(18), marginTop: ab(8) },
+  // Comandi in riga come i link di Airbnb: testo #222 sottolineato.
+  action: { ...V2_TYPE.body, textDecorationLine: 'underline' },
+  danger: { color: V2.danger },
   pressed: { opacity: 0.55 },
-  ctas: { gap: 10 },
+  ctas: { gap: ab(10) },
 });

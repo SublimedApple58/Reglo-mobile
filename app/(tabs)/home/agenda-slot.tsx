@@ -2,8 +2,9 @@ import React, { useCallback, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayList, ClayListRow, markClayRow } from '../../../src/components/clay';
+import { Ionicons } from '@expo/vector-icons';
+import { Face, FormSheet, PickRow } from '../../../src/components/v2';
+import { V2, ab } from '../../../src/theme/v2';
 import { agendaSlotSheetStore, type AgendaSlotRow } from '../../../src/stores/agendaSlotSheetStore';
 import * as Haptics from '../../../src/utils/haptics';
 
@@ -40,45 +41,30 @@ export default function AgendaSlotSheet() {
         data: [data.rows],
         keyExtractor: () => 'rows',
         renderItem: ({ item }: { item: AgendaSlotRow[] }) => (
-          <ClayList>
+          <View>
             {item.map((r) => (
               <SlotRow key={r.key} row={r} onPick={pick} />
             ))}
-          </ClayList>
+          </View>
         ),
       }}
     />
   );
 }
 
-const SlotRow = markClayRow(
-  React.memo(function SlotRow({
-    row,
-    onPick,
-    divider,
-    first,
-    last,
-  }: {
-    row: AgendaSlotRow;
-    onPick: (key: string) => void;
-    divider?: boolean;
-    first?: boolean;
-    last?: boolean;
-  }) {
-    return (
-      <ClayListRow
-        divider={divider}
-        first={first}
-        last={last}
-        leading={<Avatar userId={row.instructorUserId} name={row.instructorName} size={42} />}
-        title={row.instructorName}
-        subtitle={row.detail}
-        onPress={() => onPick(row.key)}
-        testID="agenda-slot-row"
-      />
-    );
-  }),
-);
+/** v2: volto 48, istruttore, «Allievo · orario» in grigio, freccia (come le righe di «Con chi guidi?»). */
+const SlotRow = React.memo(function SlotRow({ row, onPick }: { row: AgendaSlotRow; onPick: (key: string) => void }) {
+  return (
+    <PickRow
+      leading={<Face userId={row.instructorUserId ?? null} name={row.instructorName} size={ab(48)} />}
+      label={row.instructorName}
+      sub={row.detail}
+      trailing={<Ionicons name="chevron-forward" size={20} color={V2.ink2} />}
+      onPress={() => onPick(row.key)}
+      testID="agenda-slot-row"
+    />
+  );
+});
 
 const s = StyleSheet.create({
   blank: { backgroundColor: '#FFFFFF', height: 1 },

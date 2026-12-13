@@ -53,6 +53,7 @@ export function useRangeLocations() {
       const span = `${fmt(args.range.startMinutes)}–${fmt(args.range.endMinutes)}`;
       optionsPickerStore.set({
         title: 'Luogo della fascia',
+        look: 'v2',
         hint: `${args.dayLabel ? `${args.dayLabel} ` : ''}${span} vale per gli allievi di questo luogo.`,
         multi: false,
         tone: 'mono',

@@ -3,7 +3,7 @@ import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
-import { FORM_SHEET, HUG_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
+import { FORM_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
 
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
@@ -30,7 +30,7 @@ export default function SettingsLayout() {
         <Stack.Screen name="availability" />
         <Stack.Screen name="student-day" options={FORM_SHEET} />
         <Stack.Screen name="le-tue-guide" options={SCROLL_SHEET} />
-        <Stack.Screen name="time-picker" options={HUG_SHEET} />
+        <Stack.Screen name="time-picker" options={FORM_SHEET} />
       </Stack>
     </TabSceneInsets>
   );

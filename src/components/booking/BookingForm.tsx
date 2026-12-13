@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDrivingMinutes } from '../../utils/weeklyLimit';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
@@ -20,18 +20,12 @@ import { regloApi } from '../../services/regloApi';
 import { useLocations } from '../../hooks/queries/useLocations';
 import { lessonLicense, resolvePrefilledLocation } from '../../utils/locationForLicense';
 import type { CheckInstructorBookingBatchResult, MobileBookingOptions } from '../../types/regloApi';
-import { FormSheet } from '../SheetScaffold';
 import { Button as V2Button, Face, FormSheet as V2FormSheet, ListRow, ListSection, PickRow } from '../v2';
-import { V2_TYPE, ab } from '../../theme/v2';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
+import { Ionicons } from '@expo/vector-icons';
 import { formatDrivingTime } from '../../utils/date';
-import { Avatar, ClayButton, ClayList, ClayListRow, ClaySection, ClaySurface, ClayToggle, markClayRow } from '../clay';
-import { SettingStepperRow, SettingValueRow } from '../SettingsRows';
-import { VITA_ART } from '../../theme/vitaArt';
-import { car34Art } from '../../road/markerArt';
 
-const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
-import { CLAY } from '../../theme/clay';
-import { SOFT_EXIT, SOFT_LAYOUT, SOFT_SWAP_IN, SOFT_SWAP_OUT, softEnter } from '../../utils/motion';
+import { SOFT_EXIT, SOFT_LAYOUT, softEnter } from '../../utils/motion';
 import { LESSON_TYPE_OPTIONS } from '../../utils/lessonTypes';
 import { loadLastBookingSelection, saveLastBookingSelection, type LastBookingSelection } from '../../utils/lastBookingSelection';
 import { isMotoLicenseCategory, vehicleServesStudent, licenseCategoryLabel, pathPhrase, transmissionLabel } from '../../utils/license';
@@ -892,121 +886,103 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
     setEntries((p) => [...p, { id: String(p.length) + '-' + newDate.getTime(), date: newDate, startTime: newTime, duration: lastDuration }]);
   };
 
+  // v2 (blocco B, 13/12/2026): come il riepilogo di una prenotazione Airbnb —
+  // la riga dell'allievo col volto in testa, poi «Quando» e «Dettagli» in
+  // righe con l'icona (valore in grigio, «Da scegliere» in nero), un solo
+  // selettore per giorno, ora e durata; «Prenota guida» nero nel piede fisso.
+  const studentRow = (
+    <PickRow
+      leading={<Face userId={studentId || null} name={selectedStudentLabel ?? 'Allievo'} size={ab(48)} />}
+      label={selectedStudentLabel ?? 'Allievo'}
+      sub={selectedStudentLabel ? selectedStudentSubtitle ?? null : 'Da scegliere'}
+      trailing={<Ionicons name="chevron-forward" size={20} color={V2.ink2} />}
+      onPress={guard(openStudentPicker)}
+      testID="booking-student"
+    />
+  );
+  const whenRows = (d: Date, t: Date, min: number, onDay: () => void, onTime: () => void, onDur: () => void) => [
+    <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(d)} chevron onPress={guard(onDay)} />,
+    <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(t)} chevron onPress={guard(onTime)} />,
+    <ListRow key="durata" icon="sliders" label="Durata" subtitle={formatDrivingTime(min)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(onDur) : undefined} />,
+  ];
+
   const body = (
     <>
-      {/* Allievo — priorità massima. REG-639 «vita»: la card ha in testa la
-          cartina Road con il mezzo della guida (auto 3D nel colore del veicolo,
-          moto per le moto; senza veicolo l'auto rossa), come la card «Guida»
-          del foglio «Nuovo». */}
-      <ClaySurface padded={false} radius={26}>
-        <View style={s.mapClip}>
-          <Image source={VITA_ART.cartinaRoad} style={s.map} resizeMode="cover" />
-          <View pointerEvents="none" style={s.glow} />
-          {selectedVehicle && isMotoLicenseCategory(selectedVehicle.licenseCategory) ? (
-            <Image source={MOTO_ART} style={s.moto} resizeMode="contain" />
-          ) : (
-            <Image source={car34Art(selectedVehicle?.color ?? 'rosso')} style={s.car} resizeMode="contain" />
-          )}
-        </View>
-        <ClayListRow
-          title={selectedStudentLabel ?? 'Allievo'}
-          subtitle={selectedStudentLabel ? 'Allievo della guida · tocca per cambiarlo' : studentValue}
-          leading={selectedStudentLabel ? <Avatar userId={studentId || null} name={selectedStudentLabel} size={46} /> : undefined}
-          onPress={guard(openStudentPicker)}
-          dimmed={!studentOptions.length}
-          last
-          testID="booking-student"
+      {studentRow}
+      <ListSection title="Quando" flush detail style={s.v2Section}>
+        <ListRow
+          label="Più guide insieme"
+          subtitle="Prenota più giorni in una volta"
+          toggle={{ value: multiMode, busy: pending, onChange: setMulti }}
+          testID="booking-multi"
         />
-      </ClaySurface>
-
-      {/* Quando: una guida (giorno · ora · durata) o più guide insieme */}
-      <ClaySection title="Quando">
-        <ClayList>
-          <ClayListRow
-            title="Prenotazione multipla"
-            subtitle="Aggiungi più guide insieme"
-            trailing={
-              <ClayToggle value={multiMode} onValueChange={setMulti} disabled={pending} accessibilityLabel="Prenotazione multipla" testID="booking-multi-toggle" />
-            }
-          />
-        </ClayList>
-        <Animated.View key={multiMode ? 'multi' : 'single'} entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-          {!multiMode ? (
-            <ClayList style={s.gap}>
-              <ClayListRow title="Giorno" subtitle={fmtDay(date)} onPress={guard(() => openDatePicker(date, setDate))} />
-              <ClayListRow title="Ora" subtitle={fmtTime(startTime)} onPress={guard(() => openTimePicker(startTime, setStartTime))} />
-              <ClayListRow title="Durata" subtitle={`${duration} min`} onPress={guard(openDuration)} />
-            </ClayList>
-          ) : (
-            <>
-              {entries.map((entry, i) => (
-                <Animated.View key={entry.id} entering={softEnter()} exiting={SOFT_EXIT} layout={SOFT_LAYOUT}>
-                  <ClaySection
-                    title={`Guida ${i + 1}`}
-                    style={s.entry}
-                    action={
-                      entries.length > 1 ? (
-                        <Pressable
-                          hitSlop={8}
-                          onPress={guard(() => setEntries((p) => p.filter((e) => e.id !== entry.id)))}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Togli la guida ${i + 1}`}
-                          style={({ pressed }) => pressed && s.pressed}
-                        >
-                          <Text style={s.remove}>Togli</Text>
-                        </Pressable>
-                      ) : undefined
-                    }
+        {!multiMode ? whenRows(date, startTime, duration, () => openDatePicker(date, setDate), () => openTimePicker(startTime, setStartTime), openDuration) : null}
+      </ListSection>
+      {multiMode ? (
+        <>
+          {entries.map((entry, i) => (
+            <Animated.View key={entry.id} entering={softEnter()} exiting={SOFT_EXIT} layout={SOFT_LAYOUT}>
+              <View style={s.entryHead}>
+                <Text style={s.entryTitle}>{`Guida ${i + 1}`}</Text>
+                {entries.length > 1 ? (
+                  <Pressable
+                    hitSlop={10}
+                    onPress={guard(() => setEntries((p) => p.filter((e) => e.id !== entry.id)))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Togli la guida ${i + 1}`}
+                    style={({ pressed }) => pressed && s.pressed}
                   >
-                    <ClayList>
-                      <ClayListRow title="Giorno" subtitle={fmtDay(entry.date)} onPress={guard(() => openDatePicker(entry.date, (d) => updateEntry(entry.id, { date: d })))} />
-                      <ClayListRow title="Ora" subtitle={fmtTime(entry.startTime)} onPress={guard(() => openTimePicker(entry.startTime, (d) => updateEntry(entry.id, { startTime: d })))} />
-                      <ClayListRow title="Durata" subtitle={`${entry.duration} min`} onPress={guard(() => openEntryDuration(entry))} />
-                    </ClayList>
-                  </ClaySection>
-                </Animated.View>
-              ))}
-              {entries.length < 20 ? (
-                <Animated.View layout={SOFT_LAYOUT} style={s.add}>
-                  <ClayButton title="Aggiungi guida" variant="secondary" compact onPress={addEntry} disabled={pending} testID="booking-add-entry" />
-                </Animated.View>
-              ) : null}
-            </>
-          )}
-        </Animated.View>
-      </ClaySection>
+                    <Text style={s.link}>Togli</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <ListSection flush detail>
+                {whenRows(
+                  entry.date,
+                  entry.startTime,
+                  entry.duration,
+                  () => openDatePicker(entry.date, (d) => updateEntry(entry.id, { date: d })),
+                  () => openTimePicker(entry.startTime, (d) => updateEntry(entry.id, { startTime: d })),
+                  () => openEntryDuration(entry),
+                )}
+              </ListSection>
+            </Animated.View>
+          ))}
+          {entries.length < 20 ? (
+            <Animated.View layout={SOFT_LAYOUT} style={s.add}>
+              <V2Button label="Aggiungi guida" variant="secondary" size="medium" onPress={addEntry} disabled={pending} testID="booking-add-entry" />
+            </Animated.View>
+          ) : null}
+        </>
+      ) : null}
 
-      {/* Dettagli — priorità inferiore */}
-      <ClaySection title="Dettagli" footnote={locationRequiredText ?? undefined}>
-        <ClayList>
-          <ClayListRow title="Luogo" subtitle={locationValue} onPress={guard(openLocationPicker)} />
-          {vehiclesEnabled && studentId ? (
-            <SoftRow title="Veicolo" subtitle={vehicleValue ?? 'Seleziona veicolo'} onPress={guard(openVehicle)} dimmed={!eligibleVehicles.length} />
-          ) : null}
-          {needFollowCar ? (
-            <SoftRow title="Auto al seguito" subtitle={followCarValue ?? 'Seleziona auto al seguito'} onPress={guard(openFollowCar)} dimmed={!followCarOptions.length} />
-          ) : null}
-          {primaryIsMoto && extraMotoOptions.length ? (
-            <SoftRow title="Moto aggiuntive" subtitle={extraMotosValue ?? 'Nessuna'} onPress={guard(openExtraMotos)} />
-          ) : null}
-          {primaryIsMoto ? (
-            <SoftRow title="Tipo guida moto" subtitle={motoLessonTypeValue ?? 'Non specificato'} onPress={guard(openMotoLessonType)} />
-          ) : null}
-          {/* Il "Tipo di guida" generico (attività) è ridondante per le moto,
-              che usano "Tipo guida moto" (birilli/strada) → nascosto se moto. */}
-          {!primaryIsMoto ? (
-            <SoftRow title="Tipo di guida" subtitle={typeValue} onPress={guard(openType)} />
-          ) : null}
-        </ClayList>
-      </ClaySection>
+      <ListSection title="Dettagli" flush detail style={s.v2Section}>
+        <ListRow icon="pin" label="Luogo" subtitle={locationRequired ? 'Da scegliere' : locationValue} subtitleTodo={locationRequired} chevron onPress={guard(openLocationPicker)} />
+        {vehiclesEnabled && studentId ? (
+          <ListRow icon="car" label="Veicolo" subtitle={vehicleValue ?? 'Da scegliere'} subtitleTodo={!vehicleValue} chevron disabled={!eligibleVehicles.length} onPress={guard(openVehicle)} />
+        ) : null}
+        {needFollowCar ? (
+          <ListRow icon="car" label="Auto al seguito" subtitle={followCarValue ?? 'Da scegliere'} subtitleTodo={!followCarValue} chevron disabled={!followCarOptions.length} onPress={guard(openFollowCar)} />
+        ) : null}
+        {primaryIsMoto && extraMotoOptions.length ? (
+          <ListRow icon="car" label="Moto aggiuntive" subtitle={extraMotosValue ?? 'Nessuna'} chevron onPress={guard(openExtraMotos)} />
+        ) : null}
+        {primaryIsMoto ? (
+          <ListRow icon="flag" label="Tipo guida moto" subtitle={motoLessonTypeValue ?? 'Non specificato'} chevron onPress={guard(openMotoLessonType)} />
+        ) : null}
+        {!primaryIsMoto ? (
+          <ListRow icon="clipboard" label="Tipo" subtitle={typeValue} chevron onPress={guard(openType)} />
+        ) : null}
+      </ListSection>
+      {locationRequiredText ? <Text style={s.v2Note}>{locationRequiredText}</Text> : null}
     </>
   );
 
   const summary = summarySub ? `${summaryMain} · ${summarySub}` : summaryMain;
   const cta = (
-    <ClayButton
-      title={ctaLabel}
-      loading={pending}
+    <V2Button
+      label={ctaLabel}
+      busy={pending}
       disabled={!canConfirm}
       onPress={multiMode ? confirmMulti : confirmSingle}
       testID="booking-submit"
@@ -1078,7 +1054,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
   }
 
   return (
-    <FormSheet
+    <V2FormSheet
       title="Nuova guida"
       subtitle={summary}
       onClose={() => { if (!pending) router.back(); }}
@@ -1087,45 +1063,19 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
       testID="new-booking-sheet"
     >
       {body}
-    </FormSheet>
+    </V2FormSheet>
   );
 }
 
-/** Riga che compare/sparisce (veicolo, moto…) in dissolvenza, mai di botto. */
-function SoftRow(props: React.ComponentProps<typeof ClayListRow>) {
-  return (
-    <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-      <ClayListRow {...props} />
-    </Animated.View>
-  );
-}
-markClayRow(SoftRow);
 
 const s = StyleSheet.create({
-  // Card «Allievo» con la cartina (stesse misure della card «Guida» di «Nuovo»).
-  mapClip: { height: 104, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' },
-  map: { ...StyleSheet.absoluteFillObject, width: undefined, height: undefined },
-  glow: {
-    position: 'absolute',
-    right: 24,
-    bottom: 12,
-    width: 120,
-    height: 70,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255,255,255,0.62)',
-    boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: 30, spreadDistance: 16, color: 'rgba(255,255,255,0.9)' }],
-  },
-  car: { position: 'absolute', right: 16, bottom: 2, width: 128, height: 100 },
-  moto: { position: 'absolute', right: 30, bottom: 6, width: 92, height: 92 },
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  gap: { marginTop: 14 },
-  entry: { marginTop: 22 },
-  add: { marginTop: 18 },
-  remove: { fontSize: 15, fontWeight: '500', color: '#C13515' },
   pressed: { opacity: 0.55 },
-  quickGap: { marginTop: 16 },
+  v2Section: { marginTop: ab(24) },
   v2Rows: { marginTop: ab(8) },
   v2Note: { ...V2_TYPE.meta, marginTop: ab(8) },
-  value: { fontSize: 16.5, color: CLAY.ink3 },
-  note: { fontSize: 14, lineHeight: 19, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4 },
+  entryHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: ab(24) },
+  entryTitle: { ...V2_TYPE.sectionTitle },
+  link: { ...V2_TYPE.body, textDecorationLine: 'underline' },
+  add: { marginTop: ab(16), alignItems: 'flex-start' },
 });
