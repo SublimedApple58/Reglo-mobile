@@ -32,6 +32,7 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
 
   return (
     <FormSheet
+      title={data.title}
       testID="options-picker"
       dirty={changed && !closing}
       cta={
@@ -49,7 +50,6 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">{data.title}</Text>
       {data.hint ? <Text style={s.lead}>{data.hint}</Text> : null}
       <View style={s.list}>
         {data.options.map((o) => {
@@ -79,9 +79,8 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(8) },
-  list: { marginTop: ab(16) },
+  lead: { ...V2_TYPE.callout, marginBottom: ab(8) },
+  list: {},
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) },
   pressed: { opacity: 0.55 },
   texts: { flex: 1, minWidth: 0 },

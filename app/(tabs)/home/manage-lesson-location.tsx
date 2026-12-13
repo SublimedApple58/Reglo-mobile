@@ -64,11 +64,11 @@ export default function ManageLessonLocationScreen() {
 
   return (
     <FormSheet
+      title="Luogo"
       contentKey={state}
       testID="manage-lesson-location-sheet"
       cta={<Button label="Aggiungi luogo" variant="secondary" onPress={data.onRequestCreate} testID="location-add" />}
     >
-      <Text style={s.title} accessibilityRole="header">Luogo</Text>
       {state === 'loading' ? (
         <PickRowsSkeleton />
       ) : state === 'empty' ? (
@@ -89,7 +89,6 @@ export default function ManageLessonLocationScreen() {
 
 const s = StyleSheet.create({
   blank: { backgroundColor: '#FFFFFF', height: 1 },
-  title: { ...V2_TYPE.title, marginBottom: ab(8) },
-  group: { ...V2_TYPE.rowTitle, marginTop: ab(16), marginBottom: ab(4) },
+  group: { ...V2_TYPE.rowTitle, marginTop: ab(8), marginBottom: ab(4) },
   empty: { ...V2_TYPE.callout, paddingVertical: ab(16) },
 });

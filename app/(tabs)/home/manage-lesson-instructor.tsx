@@ -32,8 +32,7 @@ export default function ManageLessonInstructorScreen() {
   const state = list === null ? 'loading' : active.length === 0 ? 'empty' : 'list';
 
   return (
-    <FormSheet contentKey={state} testID="manage-lesson-instructor-sheet">
-      <Text style={s.title} accessibilityRole="header">Istruttore</Text>
+    <FormSheet title="Istruttore" contentKey={state} testID="manage-lesson-instructor-sheet">
       {state === 'loading' ? (
         <PickRowsSkeleton leading />
       ) : state === 'empty' ? (
@@ -58,6 +57,5 @@ export default function ManageLessonInstructorScreen() {
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title, marginBottom: ab(8) },
   empty: { ...V2_TYPE.callout, paddingVertical: ab(16) },
 });

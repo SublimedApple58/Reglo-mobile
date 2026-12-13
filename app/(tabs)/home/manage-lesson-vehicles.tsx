@@ -114,10 +114,9 @@ export default function ManageLessonVehiclesScreen() {
   const canAddExtra = !readOnly && availableExtraCount > 0;
 
   return (
-    <FormSheet testID="manage-lesson-vehicles-sheet">
-      <Text style={s.title} accessibilityRole="header">Veicoli</Text>
+    <FormSheet title="Veicoli" testID="manage-lesson-vehicles-sheet">
 
-      <Text style={s.group}>Moto</Text>
+      <Text style={[s.group, s.groupFirst]}>Moto</Text>
       <ListSection flush first detail>
         {primaryVehicle ? (
           <ListRow
@@ -180,6 +179,6 @@ export default function ManageLessonVehiclesScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  title: { ...V2_TYPE.title },
   group: { ...V2_TYPE.rowTitle, color: V2.ink2, marginTop: ab(24) },
+  groupFirst: { marginTop: ab(4) },
 });

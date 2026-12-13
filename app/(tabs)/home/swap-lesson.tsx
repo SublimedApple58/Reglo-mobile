@@ -65,8 +65,7 @@ export default function SwapLessonScreen() {
   // per giorno: volto 48, nome, veicolo in grigio, orario a destra. Il tocco
   // chiede conferma (avviso nativo) e scambia.
   return (
-    <FormSheet testID="swap-lesson-sheet">
-      <Text style={s.title} accessibilityRole="header">Scambia con</Text>
+    <FormSheet title="Scambia con" testID="swap-lesson-sheet">
       {candidates.length > 8 ? (
         <View style={s.search}>
           <SearchField placeholder="Cerca allievo" value={search} onChangeText={setSearch} />
@@ -76,9 +75,9 @@ export default function SwapLessonScreen() {
       {grouped.length === 0 ? (
         <Text style={s.empty}>{search ? 'Nessun allievo trovato.' : 'Nessuna guida da scambiare.'}</Text>
       ) : (
-        grouped.map((section) => (
+        grouped.map((section, gi) => (
           <View key={section.title}>
-            <Text style={s.group}>{capitalize(section.title)}</Text>
+            <Text style={[s.group, gi === 0 && candidates.length <= 8 && s.groupFirst]}>{capitalize(section.title)}</Text>
             {section.data.map((appt) => {
               const start = new Date(appt.startsAt);
               const end = appt.endsAt ? new Date(appt.endsAt) : new Date(start.getTime() + 60 * 60 * 1000);
@@ -103,9 +102,9 @@ export default function SwapLessonScreen() {
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  search: { marginTop: ab(16) },
+  search: { marginTop: ab(4) },
   group: { ...V2_TYPE.rowTitle, color: V2.ink2, marginTop: ab(24), marginBottom: ab(4) },
-  empty: { ...V2_TYPE.callout, paddingTop: ab(16) },
+  groupFirst: { marginTop: ab(4) },
+  empty: { ...V2_TYPE.callout, paddingTop: ab(4) },
   time: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
 });

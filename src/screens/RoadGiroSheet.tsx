@@ -237,8 +237,7 @@ export default function RoadGiroSheet() {
 
   if (!sel || !plan) {
     return (
-      <FormSheet testID="giro-sheet">
-        <Text style={s.title} accessibilityRole="header">Il giro</Text>
+      <FormSheet title="Il giro" testID="giro-sheet">
         <Text style={s.muted}>Giro non disponibile.</Text>
       </FormSheet>
     );
@@ -252,6 +251,7 @@ export default function RoadGiroSheet() {
 
   return (
     <FormSheet
+      title={step === 'add' ? 'Aggiungi una tappa' : 'Il giro'}
       contentKey={step}
       dirty={dirty}
       busy={busy !== null}
@@ -266,7 +266,6 @@ export default function RoadGiroSheet() {
       }
       testID="giro-sheet"
     >
-      <Text style={s.title} accessibilityRole="header">{step === 'add' ? 'Aggiungi una tappa' : 'Il giro'}</Text>
       <Text style={s.lead}>{subtitle}</Text>
       {step === 'edit' ? (
         <View>
@@ -433,8 +432,7 @@ const StopRow = React.memo(function StopRow({
 });
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  lead: { ...V2_TYPE.callout },
   muted: { ...V2_TYPE.callout, paddingVertical: ab(8) },
   map: { height: ab(280), borderRadius: ab(16), overflow: 'hidden', backgroundColor: V2.fill, marginTop: ab(16) },
   list: { marginTop: ab(8) },

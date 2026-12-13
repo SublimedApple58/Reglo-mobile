@@ -26,8 +26,7 @@ export function LessonActionsSheet() {
   const ordered = [...data.actions.filter((a) => !a.danger), ...data.actions.filter((a) => a.danger)];
 
   return (
-    <FormSheet testID="lesson-actions-sheet">
-      <Text style={s.title} accessibilityRole="header">{data.title}</Text>
+    <FormSheet title={data.title} testID="lesson-actions-sheet">
       {data.lead ? <Text style={s.lead}>{data.lead}</Text> : null}
       <View style={s.buttons}>
         {ordered.map((a) => (
@@ -46,7 +45,6 @@ export function LessonActionsSheet() {
 
 const s = StyleSheet.create({
   empty: { height: 1 },
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(8) },
-  buttons: { marginTop: ab(24), gap: ab(16) },
+  lead: { ...V2_TYPE.callout },
+  buttons: { marginTop: ab(8), gap: ab(16) },
 });
