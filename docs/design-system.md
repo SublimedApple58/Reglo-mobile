@@ -167,7 +167,7 @@ pagellino.
 Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`. Testo **nero** `#222`, mai bianco (Tiziano 13/12/2026, tavola 41c: nero circa 12:1 sul lime, bianco circa 1,3:1).
 
 **Regola del lime, i due soli modi di usarlo** (riferimenti di Tiziano 13/12/2026, Airbnb qui non aiuta):
-1. **Pieno** (`V2.lime`, brillante): CTA della barra fissa in fondo, tondino della foto, voce accesa. Il testo sopra è **nero `#222` a peso REGOLARE**, non grassetto (`Button variant="brand"` usa `V2_FONT.regular`); le icone sopra sono nere.
+1. **Pieno** (`V2.lime`, brillante): CTA della barra fissa in fondo, tondino della foto, voce accesa. Testo sopra **nero `#222`**, con **font, peso e misure identici alle CTA di Airbnb** (i riferimenti lime di Tiziano valgono solo per il colore): 16/600 semibold, alta 48, raggio 12, padding 24, larga almeno 130 (misurati a 3x su «Avanti» e «Ricerca», 13/12/2026). Le icone sopra sono nere.
 2. **Chiaro** (`V2.limeSoft` `#E4F8B4`): etichetta tipo «NEWS» o dato messo in luce. Il testo sopra è **lo stesso verde ma scuro** (`V2.limeInk` `#3D5A0B`), mai nero e mai lime pieno. Un'etichetta resta un'eccezione: la regola «niente pillole decorative» vale sempre, si usa solo quando l'etichetta dice qualcosa che non sta nel titolo.
 
 Mai testo lime sul bianco, mai lime a metà strada fra i due (niente trasparenze).

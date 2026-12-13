@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { V2, V2_BUTTON_SMALL, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_PRESS_SCALE, V2_RADIUS_SMALL, V2_TYPE } from '../../theme/v2';
-import { V2_FONT } from '../../theme/fonts';
 import { PressableScale } from './PressableScale';
 import { LoadingDots } from './LoadingDots';
 
@@ -23,7 +22,7 @@ import { LoadingDots } from './LoadingDots';
  * - `brand`: LIME pieno, testo `#222` — SOLO la CTA principale di una barra
  *   d'azione fissa in fondo che compie l'azione chiave della schermata (dove
  *   Airbnb usa il suo rosa: «Controlla la disponibilità», «Prenota»). Mai
- *   altrove (design system §1.1.1). Testo nero `#222` a peso regolare.
+ *   altrove (design system §1.1.1). Testo nero `#222`; font, peso, misure identici alle CTA di Airbnb (16/600, alta 48, raggio 12, padding 24, largo almeno 130).
  * Spento = grigio tenue con testo terziario. In attesa: l'etichetta non cambia,
  * compaiono tre puntini al suo posto (mai uno spinner). Lime solo con `brand`.
  */
@@ -64,10 +63,10 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       testID={testID}
-      style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, style]}
+      style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, variant === 'brand' && s.brandBox, style]}
     >
       {leading ? <View style={[s.leading, { opacity: busy ? 0 : 1 }]}>{leading}</View> : null}
-      <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText, variant === 'brand' && s.brandText]}>{label}</Text>
+      <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
       {busy ? (
         <View style={[StyleSheet.absoluteFill, s.dots]} pointerEvents="none">
           <LoadingDots color={fg} />
@@ -116,6 +115,6 @@ const s = StyleSheet.create({
   text: { ...V2_TYPE.button },
   smallText: { ...V2_TYPE.buttonSmall },
   plainText: { textDecorationLine: 'underline' },
-  // Sul lime il nero sta a peso REGOLARE, non grassetto (riferimento di Tiziano 13/12).
-  brandText: { fontFamily: V2_FONT.regular },
+  // Barra fissa in fondo: largo almeno 130 come «Avanti» / «Ricerca» di Airbnb (misurati a 3x).
+  brandBox: { minWidth: 130 },
 });
