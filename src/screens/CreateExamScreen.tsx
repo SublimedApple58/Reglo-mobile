@@ -100,7 +100,10 @@ export const CreateExamScreen = () => {
   // Re-seed the default day whenever the sheet is (re)opened.
   useEffect(() => {
     if (!data) return;
-    setExamDate(new Date(data.initialDate));
+    // Dall'Agenda arriva il giorno scelto a mezzanotte: l'ora proposta è le 9.
+    const start = new Date(data.initialDate);
+    if (start.getHours() === 0 && start.getMinutes() === 0) start.setHours(9, 0, 0, 0);
+    setExamDate(start);
     setSelectedIds([]);
     setTimeSet(true);
     // REG-671: dal fantasma dell'agenda la durata è la sua, sulla più vicina consentita.

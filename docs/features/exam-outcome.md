@@ -63,3 +63,7 @@ con un avviso *"X è ora patentato"* quando la promozione avviene davvero.
 È reversibile dal web riportando la fase a PRATICA.
 
 Documentazione web: `reglo/docs/features/exam-outcome.md`.
+
+## v2 (13/12/2026, ramo design system)
+
+Nel foglio esame v2 il ••• dell'allievo apre il foglio d'azione v2 (`lesson-actions`) col nome dell'allievo: **Idoneo**, **Respinto**, **Togli esito** (se c'è) e **Rimuovi dall'esame** (se gli iscritti sono più di uno). L'esito si registra in un tocco, senza il passaggio «Registra esito». Lo stato in testa al foglio dice «Finito · esito da registrare» finché manca un esito; nella riga dell'allievo «Esito da registrare» è in nero.
