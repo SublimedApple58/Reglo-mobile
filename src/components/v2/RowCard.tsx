@@ -20,6 +20,8 @@ import { PressableScale } from './PressableScale';
  * così titoli e testi restano allineati tra le righe; oppure `thumb` = una
  * foto/mappa vera con raggio 12 (come la porta di «Check-in»).
  * Mai una riga-card senza contenuto: titolo e sottotitolo sono il contenuto.
+ * Al massimo DUE righe: titolo + una riga sotto, entrambe su una riga sola
+ * (Tiziano 13/12/2026, vale per tutte le card con l'icona 3D).
  */
 export function RowCard({
   icon,
@@ -36,7 +38,7 @@ export function RowCard({
   icon?: ImageSourcePropType;
   thumb?: React.ReactNode;
   title: string;
-  /** Riga nera sotto il titolo, prima del sottotitolo grigio (ciò che conta: «Da rifinire: …»). */
+  /** Riga nera sotto il titolo (ciò che conta: «Da rifinire: …»). Se c'è, il `subtitle` non si mostra: la card ha al massimo 2 righe. */
   lead?: string;
   subtitle?: string;
   tone?: 'plain' | 'suggestion';
@@ -58,17 +60,13 @@ export function RowCard({
         </View>
       ) : null}
       <View style={s.text}>
-        <Text style={s.title} numberOfLines={2}>
+        <Text style={s.title} numberOfLines={1}>
           {title}
         </Text>
-        {lead ? (
-          <Text style={[s.subtitle, s.lead]} numberOfLines={1}>
-            {lead}
-          </Text>
-        ) : null}
-        {subtitle ? (
-          <Text style={s.subtitle} numberOfLines={lead ? 1 : 2}>
-            {subtitle}
+        {/* Al massimo 2 righe: titolo + UNA riga (Tiziano 13/12/2026). `lead` (nera) vince su `subtitle`. */}
+        {lead || subtitle ? (
+          <Text style={[s.subtitle, lead ? s.lead : null]} numberOfLines={1}>
+            {lead || subtitle}
           </Text>
         ) : null}
       </View>

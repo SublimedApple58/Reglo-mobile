@@ -97,8 +97,8 @@ const ProgressCard = memo(function ProgressCard({ items, onPress }: { items: Stu
     <RowCard
       icon={STELLA}
       title="Come stai andando"
+      // Due righe al massimo: solo la riga più utile (ciò che c'è da rifinire, o «Bene in tutte le voci»).
       lead={lead}
-      subtitle={weak.length ? headline : undefined}
       onPress={onPress}
       style={s.progress}
       testID="guide-progress"
