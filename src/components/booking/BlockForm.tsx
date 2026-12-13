@@ -10,7 +10,7 @@ import { timePickerStore } from '../../stores/timePickerStore';
 import { dayPickerStore } from '../../stores/dayPickerStore';
 import { regloApi } from '../../services/regloApi';
 import { optionsPickerPath, optionsPickerStore } from '../../stores/optionsPickerStore';
-import { V2, V2_TYPE, ab } from '../../theme/v2';
+import { V2, V2_SECTION_GAP, V2_TYPE, ab } from '../../theme/v2';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../utils/motion';
 
 const WEEK_OPTIONS = [2, 4, 8, 12];
@@ -294,7 +294,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
           multiline
           maxLength={500}
           inputAccessoryViewID={accessoryID}
-          style={s.field}
+          containerStyle={[s.field, recurring && !isEditing && s.fieldAfterWeeks]}
           testID="block-description"
         />
       ) : (
@@ -306,7 +306,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
           editable={!pending}
           returnKeyType="done"
           inputAccessoryViewID={accessoryID}
-          style={s.field}
+          containerStyle={[s.field, recurring && !isEditing && s.fieldAfterWeeks]}
           testID="block-reason"
         />
       )}
@@ -324,6 +324,9 @@ const s = StyleSheet.create({
   empty: { backgroundColor: V2.bg, height: 1 },
   weeks: { marginTop: ab(16) },
   weeksTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(12) },
-  field: { marginTop: ab(24) },
+  // Dopo le righe basta il loro respiro; dopo il segmentato (niente padding
+  // sotto) serve lo stacco pieno fra sezioni del design system.
+  field: { marginTop: ab(4) },
+  fieldAfterWeeks: { marginTop: V2_SECTION_GAP },
   del: { marginTop: ab(16) },
 });

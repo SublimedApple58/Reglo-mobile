@@ -513,4 +513,5 @@ ramo vicino.
 - 13/12 (15), fase Agenda-N (`c94242a`): Notifiche `PushPage` (anche tab allievo/titolare con `noBack`), righe come i messaggi Airbnb.
 - Tavola 40 (L+M+N insieme): `/tmp/hiro-anteprime/ui-v2/fase6/40-agenda-LMN.png`. Cattura «Eccezione» rifatta con «Salva» spento.
 - 13/12 (16): `AbsencesSection` (titolare, disponibilità di un istruttore) in v2 (`3581da3`): righe con l'icona, periodi senza card, tocco sul periodo = conferma nativa (resta il trascinamento), via la nota. Tavola 40b: `/tmp/hiro-anteprime/ui-v2/fase6/40b-assenze.png`.
-- **Prossimo passo**: correzioni dalla tavola 40, poi la fase successiva del piano dopo il via di Hiro.
+- 13/12 (17), tavola 41 (principi per tutta l'app): (1) mai due cose flottanti sovrapposte — «Nuovo» si dissolve (220 ms, `ghostBarShown` sul thread UI in `agenda/ghost.tsx`) mentre c'è la barra della bozza e torna allo stesso modo; `useGhostDraft` avvisa il genitore solo ai cambi della propria istanza (le settimane vicine rimettevano «Nuovo»). (2) `TextField` v2: i margini vanno al riquadro (`containerStyle`), prima finivano nel testo; dopo un segmentato stacco `V2_SECTION_GAP`. (3) Zoom nei passaggi di creazione valutato e scartato (sorgente nella griglia, arrivo in form sheet: il ritorno sarebbe meno fluido).
+- **Prossimo passo**: la fase successiva del piano dopo il via di Hiro.

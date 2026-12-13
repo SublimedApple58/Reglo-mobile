@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
 
 /**
@@ -7,14 +7,18 @@ import { V2, V2_TYPE, ab } from '../../theme/v2';
  * telefono»): riquadro con il filo grigio e raggio 12, l'etichetta piccola
  * grigia DENTRO in alto e il valore 16 nero sotto; acceso = filo nero da 2.
  * Cursore e selezione neri (mai il blu di sistema).
+ *
+ * Margini e spaziature vanno in `containerStyle` (il riquadro); `style` resta
+ * al testo che si scrive. Prima i margini finivano dentro e il campo restava
+ * attaccato a ciò che sta sopra (tavola 41).
  */
-export const TextField = forwardRef<TextInput, TextInputProps & { label: string; error?: boolean }>(function TextField(
-  { label, error, style, onFocus, onBlur, ...rest },
+export const TextField = forwardRef<TextInput, TextInputProps & { label: string; error?: boolean; containerStyle?: StyleProp<ViewStyle> }>(function TextField(
+  { label, error, style, containerStyle, onFocus, onBlur, ...rest },
   ref,
 ) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[s.box, focus && s.on, error && s.err]}>
+    <View style={[s.box, focus && s.on, error && s.err, containerStyle]}>
       <Text style={s.label} numberOfLines={1}>{label}</Text>
       <TextInput
         ref={ref}

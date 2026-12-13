@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Animated, {
+  Easing,
+  makeMutable,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -717,6 +719,15 @@ const GhostBar = React.memo(function GhostBar({
  * prende il posto della tab bar, il «indietro» di Android che la toglie.
  * `isOutside(info)` dice se la fascia cade fuori dalla disponibilità.
  */
+/**
+ * 1 mentre la barra della bozza è a schermo, 0 altrimenti (dissolvenza 220 ms
+ * sul thread UI). La legge «Nuovo» per sparire senza sovrapporsi alla barra.
+ */
+export const ghostBarShown = makeMutable(0);
+function setGhostBarShown(on: boolean) {
+  ghostBarShown.value = withTiming(on ? 1 : 0, { duration: 220, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never });
+}
+
 export function useGhostDraft({
   createKinds,
   carColor,
@@ -736,18 +747,35 @@ export function useGhostDraft({
 }) {
   const [ghostInfo, setGhostInfo] = useState<GhostInfo | null>(null);
   const [ghostDismissTick, setGhostDismissTick] = useState(0);
-  const handleGhostChange = useCallback((info: GhostInfo | null) => setGhostInfo(info), []);
+  const reportedRef = useRef(false);
+  const handleGhostChange = useCallback((info: GhostInfo | null) => {
+    // Subito, sul thread UI: «Nuovo» si dissolve mentre la barra entra, senza
+    // aspettare che l'Agenda intera si ridisegni.
+    setGhostBarShown(info != null);
+    setGhostInfo(info);
+  }, []);
   const dismissGhost = useCallback(() => {
+    if (reportedRef.current) setGhostBarShown(false);
     setGhostInfo(null);
     setGhostDismissTick((t) => t + 1);
   }, []);
   const onGhostActiveChangeRef = useRef(onGhostActiveChange);
   onGhostActiveChangeRef.current = onGhostActiveChange;
+  // Si avvisa il genitore solo ai cambi veri di QUESTA istanza: nella
+  // settimana a pagine le settimane vicine montano e smontano anche con la
+  // bozza aperta, e un loro «false» faceva ricomparire «Nuovo» sopra la barra.
   useEffect(() => {
-    onGhostActiveChangeRef.current?.(ghostInfo != null);
+    const active = ghostInfo != null;
+    if (active === reportedRef.current) return;
+    reportedRef.current = active;
+    onGhostActiveChangeRef.current?.(active);
   }, [ghostInfo]);
-  // Unmount (e.g. switching to another view): release the parent's FAB.
-  useEffect(() => () => { onGhostActiveChangeRef.current?.(false); }, []);
+  // Smontata con la bozza aperta (cambio vista): libera «Nuovo».
+  useEffect(() => () => {
+    if (!reportedRef.current) return;
+    setGhostBarShown(false);
+    onGhostActiveChangeRef.current?.(false);
+  }, []);
   // Tipo della bozza: il primo offerto (Guida, se si può prenotare); si cambia
   // da «Cosa vuoi creare?» e torna al primo quando la bozza sparisce.
   const firstKind = createKinds[0] ?? 'block';

@@ -1135,6 +1135,8 @@ Lo zoom vive in `src/components/v2/zoom/`: `ZoomCard` in lista (`id`, `href`,
 copertina disegnano la stessa illustrazione alla stessa misura. Riferimento:
 `src/screens/dev/uiV2/`.
 
+**Elementi flottanti** (Tiziano, 13/12/2026): mai uno sopra l'altro. Quando compare una barra in fondo (es. la bozza dell'Agenda con «Continua»), il bottone flottante («Nuovo») sparisce in dissolvenza 200–250 ms e torna allo stesso modo alla chiusura, niente scatti. **Zoom nei passaggi di creazione**: no (la sorgente è nella griglia e l'arrivo è un form sheet; vedi tavola 41).
+
 ### 4.2 Caricamento — entrata a cascata (Airbnb)
 
 Video di Tiziano 12/12/2026 (`riferimenti/caricamento/`): l'**impalcatura**

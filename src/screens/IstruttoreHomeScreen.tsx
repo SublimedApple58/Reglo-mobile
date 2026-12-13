@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeIn, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -92,6 +92,7 @@ import { useTabBarOverlap, useTabBarTopFromBottom } from '../components/tabBarSp
 import { SOFT } from '../utils/motion';
 import { getAgendaBootstrapComplete } from '../services/agendaBootstrapPaged';
 import { ReduceMotion } from 'react-native-reanimated';
+import { ghostBarShown } from '../components/agenda/ghost';
 
 // REG-638: icona del bottone «Entra in Road» (stessa della live card).
 
@@ -2582,8 +2583,11 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
       {/* ── FAB Menu (nascosto per il titolare: home in sola lettura;
            e mentre la CTA del blocco fantasma occupa il fondo schermo) ── */}
-      {!ownerMode && !ghostCtaActive && !focusId && (
+      {/* Mentre c'è la barra della bozza (o il fuoco) «Nuovo» sparisce in
+          dissolvenza e ricompare allo stesso modo: mai due cose flottanti sovrapposte. */}
+      {!ownerMode && (
         <FabMenu
+          hidden={ghostCtaActive || !!focusId}
           canBook={canInstructorBook}
           canGroupLesson={settings?.groupLessonsEnabled === true}
           myVehicle={myVehicle}
@@ -2698,7 +2702,9 @@ const FabMenu = ({
   onCreateGroupLesson,
   onSickLeave,
   myVehicle,
+  hidden = false,
 }: {
+  hidden?: boolean;
   canBook: boolean;
   canGroupLesson: boolean;
   myVehicle: { name: string; color: string | null } | null;
@@ -2716,7 +2722,15 @@ const FabMenu = ({
   // della barra). Il contenitore arriva al fondo dello schermo.
   const fabBottom = useTabBarTopFromBottom() + FAB_GAP_ABOVE_TAB_BAR;
   const fabScale = useSharedValue(1);
-  const fabStyle = useAnimatedStyle(() => ({ transform: [{ scale: fabScale.value }] }));
+  // Dissolvenza morbida (220 ms) quando la barra della bozza occupa il fondo.
+  const fabShow = useSharedValue(hidden ? 0 : 1);
+  useEffect(() => {
+    fabShow.value = withTiming(hidden ? 0 : 1, { duration: 220, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never });
+  }, [hidden, fabShow]);
+  const fabStyle = useAnimatedStyle(() => ({
+    opacity: fabShow.value * (1 - ghostBarShown.value) * (disabled ? 0.5 : 1),
+    transform: [{ scale: fabScale.value * (0.94 + 0.06 * fabShow.value * (1 - ghostBarShown.value)) }],
+  }));
 
   // Seed the handlers, then open the native content-hugging formSheet route.
   const openMenu = useCallback(() => {
@@ -2737,11 +2751,14 @@ const FabMenu = ({
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
     <AnimatedPressable
-      onPress={disabled ? undefined : openMenu}
+      onPress={disabled || hidden ? undefined : openMenu}
+      pointerEvents={hidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
       onPressIn={() => { fabScale.value = withTiming(0.92, { duration: 90, reduceMotion: ReduceMotion.Never }); }}
       onPressOut={() => { fabScale.value = withTiming(1, { duration: 120, reduceMotion: ReduceMotion.Never }); }}
       entering={FadeIn.duration(160).reduceMotion(ReduceMotion.Never)}
-      style={[styles.fab, { bottom: fabBottom }, disabled && { opacity: 0.5 }, fabStyle]}
+      style={[styles.fab, { bottom: fabBottom }, fabStyle]}
       testID="agenda-fab"
       accessibilityRole="button"
       accessibilityLabel="Nuovo"

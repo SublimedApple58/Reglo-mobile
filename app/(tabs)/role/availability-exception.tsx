@@ -9,7 +9,7 @@ import { useRangeLocations } from '../../../src/hooks/useRangeLocations';
 import { availabilityExceptionStore } from '../../../src/stores/availabilityExceptionStore';
 import { regloApi } from '../../../src/services/regloApi';
 import { TimeRange } from '../../../src/types/regloApi';
-import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2, V2_SECTION_GAP, V2_TYPE, ab } from '../../../src/theme/v2';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../../src/utils/motion';
 
 const WEEK_DAYS: { label: string; value: number }[] = [
@@ -308,7 +308,7 @@ const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   after: { marginTop: ab(8) },
   calendar: { marginTop: ab(4) },
-  label: { ...V2_TYPE.rowTitle, marginTop: ab(28), marginBottom: ab(12) },
+  label: { ...V2_TYPE.rowTitle, marginTop: V2_SECTION_GAP, marginBottom: ab(12) },
   labelFirst: { marginTop: ab(8) },
   ranges: { marginTop: ab(8) },
   error: { ...V2_TYPE.meta, color: V2.danger, textAlign: 'center', marginBottom: ab(10) },
