@@ -1,21 +1,17 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { LoadingDots } from '../components/v2/LoadingDots';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
-import { SessionFace } from '../components/ClayAccountParts';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { Bone, Cascade, CascadeItem, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
-import { HERO_BADGE, HERO_FACE } from '../components/v2/ProfileHeroCard';
+import { Bone, Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
+import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
-import { useProfilePhoto } from '../profile/useProfilePhoto';
 import { useStaffSettings } from '../profile/useStaffSettings';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
-import { V2, V2_GUTTER, V2_SHADOW } from '../theme/v2';
+import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -241,39 +237,7 @@ function useMonthStats(instructorId: string | null | undefined) {
   return { stats, label, refetch: q.refetch };
 }
 
-/**
- * Il volto della card col tondino che cambia la foto, nello stesso punto e
- * nella stessa proporzione del distintivo di Airbnb (95/308 del volto, in
- * basso a destra, a filo del volto): lime pieno con la fotocamera `V2.onLime`
- * (nera, regola «lime al posto del rosa»), ombra `thumb`. La pillola bianca
- * «Modifica» resta per i volti grandi dei fogli (§2.7).
- * Tocco su volto o tondino = cambia la foto.
- */
-function EditableFace() {
-  const { user } = useSession();
-  const { choose, uploading } = useProfilePhoto();
-  return (
-    <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
-      <SessionFace user={user} size={HERO_FACE} />
-      <View style={[s.badge, V2_SHADOW.thumb]}>
-        {uploading ? <LoadingDots color={V2.onLime} size={4} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onLime} />}
-      </View>
-    </PressableScale>
-  );
-}
-
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
-  badge: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: HERO_BADGE,
-    height: HERO_BADGE,
-    borderRadius: HERO_BADGE / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: V2.lime,
-  },
   error: { fontSize: 14, lineHeight: 20, color: '#C13515', marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

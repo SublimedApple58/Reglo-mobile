@@ -15,6 +15,7 @@ import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
 import { GroupDots, initialsOf } from '../components/studentLesson/GroupDots';
 import { useAppointments } from '../hooks/queries/useAppointments';
+import { studentHistoryParams } from '../hooks/useStudentHistory';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useStudentSwaps } from '../hooks/useStudentSwaps';
@@ -377,17 +378,8 @@ export function StudentGuideScreen() {
   const notesShared = settings?.studentNotesEnabled === true;
   const roadVisible = notesShared && settings?.roadEnabled === true;
 
-  // Tre anni indietro, quattro mesi avanti: lo storico intero di un allievo.
-  const params = useMemo(() => {
-    if (!studentId) return null;
-    const from = new Date();
-    from.setMonth(from.getMonth() - 36);
-    from.setHours(0, 0, 0, 0);
-    const to = new Date();
-    to.setDate(to.getDate() + 120);
-    to.setHours(23, 59, 59, 999);
-    return { studentId, from: from.toISOString(), to: to.toISOString(), limit: 500 };
-  }, [studentId]);
+  // Tre anni indietro, quattro mesi avanti: lo storico intero (stessa chiave del Profilo).
+  const params = useMemo(() => studentHistoryParams(studentId), [studentId]);
   const query = useAppointments(params);
   const all = useMemo(() => query.data ?? [], [query.data]);
   const ready = !!query.data || query.isError;

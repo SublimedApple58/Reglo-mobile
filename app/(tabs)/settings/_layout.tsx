@@ -16,6 +16,7 @@ export default function SettingsLayout() {
         <Stack.Screen name="index" />
         {/* REG-966: il form sheet unico, come more/profile-edit. */}
         <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+        <Stack.Screen name="about" options={FORM_SHEET} />
         {/* REG-966: «I tuoi dati» e «Documenti» del Profilo allievo, pagine piene col titolo grande. */}
         <Stack.Screen name="profilo-dati" />
         <Stack.Screen name="profilo-documenti" />

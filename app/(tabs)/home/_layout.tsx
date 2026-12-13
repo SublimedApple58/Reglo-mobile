@@ -32,6 +32,7 @@ export default function HomeLayout() {
         <Stack.Screen name="fascicolo-foto" options={FORM_SHEET} />
         {/* REG-966: il profilo dell'allievo in attesa (dal volto della home) e il suo «Modifica profilo». */}
         <Stack.Screen name="profilo" />
+        <Stack.Screen name="about" options={FORM_SHEET} />
         <Stack.Screen name="profile-edit" options={FORM_SHEET} />
         <Stack.Screen name="profilo-dati" />
         <Stack.Screen name="profilo-documenti" />
