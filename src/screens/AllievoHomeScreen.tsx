@@ -1056,7 +1056,6 @@ export const AllievoHomeScreen = () => {
   const nextLesson = shownUpcoming[0];
   // REG-791 (anteprima H1): sotto le card, le guide dopo la prossima (che è
   // già nella card grande o piccola). Al massimo 3; le altre in «In programma».
-  const laterLessons = useMemo(() => shownUpcoming.slice(1, 4), [shownUpcoming]);
   // REG-792: dove sta la card della prossima guida e dove comincia la sezione
   // delle righe (coordinate del contenuto), per le righe che scendono o salgono.
   const nextSlot = useRef({ y: 0, h: 0 });
@@ -1967,6 +1966,10 @@ export const AllievoHomeScreen = () => {
   } else {
     primaryCard = emptyCard;
   }
+  // «Prossime guide»: se in cima c'è la prossima guida si parte dalla seconda;
+  // se in cima c'è altro (fascicolo, esame…) si parte dalla prima, così nessuna
+  // guida sparisce (13/12/2026: con il fascicolo aperto la guida del 16/12 non c'era).
+  const laterLessons = shownUpcoming.slice(primaryKind === 'next' ? 1 : 0, primaryKind === 'next' ? 4 : 3);
 
   // Livello 2: quello che viene subito dopo la card grande, in UNA card piccola.
   // Sotto l'esame è la prossima guida, e la cosa dopo ancora (pausa, crediti,

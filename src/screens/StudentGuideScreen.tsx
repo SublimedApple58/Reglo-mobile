@@ -48,7 +48,8 @@ import {
 import { fetchRoadForAppointment, roadForAppointmentKey } from './StudentDoneLessonSheet';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 
-const STELLA = require('../../assets/vita/stella.png');
+/** La cartellina del pagellino (la stessa `esame-3d` della web app): scelta B di Tiziano, 13/12/2026. */
+const PAGELLINO = require('../../assets/vita/esame.png');
 
 const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
@@ -95,7 +96,7 @@ const ProgressCard = memo(function ProgressCard({ items, onPress }: { items: Stu
     : headline;
   return (
     <RowCard
-      icon={STELLA}
+      icon={PAGELLINO}
       title="Come stai andando"
       // Due righe al massimo: solo la riga più utile (ciò che c'è da rifinire, o «Bene in tutte le voci»).
       lead={lead}
