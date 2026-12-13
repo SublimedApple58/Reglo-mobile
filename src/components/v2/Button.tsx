@@ -63,7 +63,7 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       testID={testID}
-      style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, variant === 'brand' && s.brandBox, style]}
+      style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, size === 'large' && (variant === 'brand' || variant === 'primary') && s.ctaMin, style]}
     >
       {leading ? <View style={[s.leading, { opacity: busy ? 0 : 1 }]}>{leading}</View> : null}
       <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
@@ -115,6 +115,7 @@ const s = StyleSheet.create({
   text: { ...V2_TYPE.button },
   smallText: { ...V2_TYPE.buttonSmall },
   plainText: { textDecorationLine: 'underline' },
-  // Barra fissa in fondo: largo almeno 130 come «Avanti» / «Ricerca» di Airbnb (misurati a 3x).
-  brandBox: { minWidth: 130 },
+  // CTA primaria (nera o lime): larga almeno 130 come «Avanti» / «Ricerca» di
+  // Airbnb nelle barre fisse (misurati a 3x); a tutta larghezza non cambia nulla.
+  ctaMin: { minWidth: 130 },
 });
