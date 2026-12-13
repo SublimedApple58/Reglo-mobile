@@ -1,13 +1,11 @@
 import React from 'react';
 import { Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
-import { FormSheet } from '../../src/components/SheetScaffold';
-import { ClaySegmented } from '../../src/components/clay';
+import { FormSheet, ListRow, ListSection, Segmented } from '../../src/components/v2';
 import { GroupMoto } from '../../src/components/road/GroupParts';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
-import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../../src/theme/night';
+import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../src/theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import * as Haptics from '../../src/utils/haptics';
 import { roadStore, useRoadSelector, type RoadSentiment } from '../../src/road/roadStore';
 import { recordRoadMarker } from '../../src/road/roadActions';
@@ -25,6 +23,10 @@ type Item = { kind: string; label: string; short: string };
  * (fatto bene / da migliorare), gli esercizi (griglia a 3) e sotto Pagellino,
  * Nota e «Ha finito». Tocco su un esercizio = segnato per lui, senza posizione;
  * pressione lunga = con una nota. Nessuna riga d'aiuto (Tiziano 29/11).
+ *
+ * v2 (13/12/2026): come «Segnala» — segmentato v2, tessere grigio tenue
+ * raggio 12 (categorie di Airbnb), righe di dettaglio v2 per Pagellino, Nota e
+ * «Ha finito».
  */
 export default function PiazzaleAllievoSheet() {
   const router = useRouter();
@@ -87,7 +89,7 @@ export default function PiazzaleAllievoSheet() {
       headerStyle={s.head}
       testID="road-yard-student"
     >
-      <ClaySegmented
+      <Segmented
         options={[
           { value: 'good' as RoadSentiment, label: 'Fatto bene', testID: 'road-sentiment-good' },
           { value: 'bad' as RoadSentiment, label: 'Da migliorare', testID: 'road-sentiment-bad' },
@@ -110,7 +112,7 @@ export default function PiazzaleAllievoSheet() {
           >
             {({ pressed }) => (
               <>
-                <View style={[s.sq, night && n.sq, pressed ? [night ? SHEET_NIGHT_SHADOW.sink : CLAY_SHADOW.sink, s.sqPressed] : night ? SHEET_NIGHT_SHADOW.raise : CLAY_SHADOW.raiseSm]}>
+                <View style={[s.sq, night && n.sq, pressed && s.sqPressed]}>
                   <Image source={markerArt(item.kind)} style={s.sqImg} resizeMode="contain" fadeDuration={0} />
                 </View>
                 <Text style={[s.tileTx, night && n.ink2]} numberOfLines={2}>{item.short}</Text>
@@ -120,88 +122,53 @@ export default function PiazzaleAllievoSheet() {
         ))}
       </View>
 
-      <View style={s.rows}>
+      <ListSection flush detail style={s.rows}>
         {evaluationOn ? (
-          <Row
-            title="Pagellino"
-            sub={pg ? (pg.complete ? 'Completo' : pg.done === 0 ? 'Ancora da compilare' : `${pg.done} su ${pg.total}`) : 'Ancora da compilare'}
+          <ListRow
+            icon="clipboard"
+            label="Pagellino"
+            subtitle={pg ? (pg.complete ? 'Completo' : pg.done === 0 ? 'Ancora da compilare' : `${pg.done} su ${pg.total}`) : 'Ancora da compilare'}
+            subtitleTodo={!pg || pg.done === 0}
+            chevron
             onPress={() => openParticipantPagellino(router, p, true)}
             testID="road-yard-pagellino"
           />
         ) : null}
         <NoteRow lesson={participantLesson(lesson, p)} onPress={() => openParticipantNotes(router, p)} />
-        <Row title="Ha finito" onPress={onLeft} chevron={false} testID="road-yard-left" />
-      </View>
+        <ListRow icon="flag" label="Ha finito" onPress={onLeft} testID="road-yard-left" />
+      </ListSection>
     </FormSheet>
-  );
-}
-
-function Row({
-  title,
-  sub,
-  onPress,
-  chevron = true,
-  testID,
-}: {
-  title: string;
-  sub?: string | null;
-  onPress: () => void;
-  chevron?: boolean;
-  testID?: string;
-}) {
-  const night = useSheetNight();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [s.row, !sub && s.rowSingle, night && n.sep, pressed && { opacity: 0.6 }]}
-      accessibilityRole="button"
-      accessibilityLabel={sub ? `${title}, ${sub}` : title}
-      testID={testID}
-    >
-      <View style={s.rowTx}>
-        <Text style={[s.rowTitle, night && n.ink]}>{title}</Text>
-        {sub ? <Text style={[s.rowSub, night && n.ink3]} numberOfLines={1}>{sub}</Text> : null}
-      </View>
-      {chevron ? <Ionicons name="chevron-forward" size={17} color={night ? SHEET_NIGHT.chevron : CLAY.chevron} /> : null}
-    </Pressable>
   );
 }
 
 function NoteRow({ lesson, onPress }: { lesson: RoadLesson; onPress: () => void }) {
   const note = useRoadNotes(lesson);
-  return <Row title="Nota" sub={note === undefined ? ' ' : note || 'Cosa ricordare di questa guida'} onPress={onPress} testID="road-yard-note" />;
+  return (
+    <ListRow
+      icon="pencil"
+      label="Nota"
+      subtitle={note === undefined ? ' ' : note || 'Cosa ricordare di questa guida'}
+      chevron
+      onPress={onPress}
+      testID="road-yard-note"
+    />
+  );
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
+  root: { backgroundColor: '#FFFFFF' },
   head: { alignItems: 'center' },
   lead: { marginLeft: -6, marginRight: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 20, rowGap: 16, marginHorizontal: -3 },
-  tile: { width: '33.333%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
-  sq: { width: 74, height: 74, borderRadius: 24, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  sqPressed: { transform: [{ scale: 0.96 }] },
-  sqImg: { width: 58, height: 58 },
-  tileTx: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink2, textAlign: 'center', lineHeight: 15, letterSpacing: -0.1 },
-  rows: { marginTop: 22 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(60,60,67,0.18)',
-  },
-  rowSingle: { minHeight: 54 },
-  rowTx: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  rowSub: { fontSize: 13, fontWeight: '400', color: CLAY.ink3, marginTop: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: ab(20), rowGap: ab(16), marginHorizontal: -4 },
+  tile: { width: '33.333%', alignItems: 'center', gap: ab(8), paddingHorizontal: 4 },
+  sq: { width: ab(72), height: ab(72), borderRadius: V2_RADIUS_SMALL, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  sqPressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
+  sqImg: { width: ab(52), height: ab(52) },
+  tileTx: { ...V2_TYPE.footnote, color: V2.ink, textAlign: 'center' },
+  rows: { marginTop: ab(16) },
 });
 
 const n = StyleSheet.create({
   sq: { backgroundColor: SHEET_NIGHT.surface },
-  ink: { color: SHEET_NIGHT.ink },
   ink2: { color: SHEET_NIGHT.ink2 },
-  ink3: { color: SHEET_NIGHT.ink3 },
-  sep: { borderTopColor: SHEET_NIGHT.hair },
 });
