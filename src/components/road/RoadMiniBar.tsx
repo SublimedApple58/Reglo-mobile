@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated from 'react-native-reanimated';
 
-import { CLAY, CLAY_SHADOW } from '../../theme';
-import { ClayButton } from '../clay';
-import { Icon3D } from '../clay/Icon3D';
+import { V2, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
+import { Button } from '../v2';
 import { ROAD_ASSETS } from '../../road/markerArt';
 import { ROAD_FADE_IN, ROAD_FADE_OUT } from '../../road/motion';
 import { formatMinutes } from '../../road/format';
@@ -29,6 +28,10 @@ function useNow(everyMs: number) {
  * mini-player di Musica): «Guida con <Nome> · N min» e «Torna in Road».
  * Tutta la barra si tocca. Compare e sparisce in dissolvenza; la tab bar la
  * misura, quindi le schermate si tengono lo spazio da sole.
+ *
+ * v2 (13/12/2026): card bianca raggio 16 con l'ombra sospesa, miniatura 40
+ * grigio tenue raggio 8 con l'icona di Road, nome 15/600 e minuti grigi 13,
+ * «Torna in Road» bottone nero piccolo v2.
  */
 export const RoadMiniBar = React.memo(function RoadMiniBar() {
   const minimized = useRoadMinimized();
@@ -50,12 +53,14 @@ function Bar({ startedAt, name }: { startedAt: string; name: string }) {
     <Animated.View entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} style={st.wrap}>
       <Pressable
         onPress={back}
-        style={({ pressed }) => [st.card, CLAY_SHADOW.raiseSm, pressed && st.pressed]}
+        style={({ pressed }) => [st.card, V2_SHADOW.float, pressed && st.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`Guida con ${first} in corso da ${formatMinutes(elapsedSec)} minuti. Torna in Road`}
         testID="road-mini-bar"
       >
-        <Icon3D source={ROAD_ASSETS.road} size={34} />
+        <View style={st.thumb}>
+          <Image source={ROAD_ASSETS.road} style={st.thumbImg} resizeMode="contain" />
+        </View>
         <View style={st.text}>
           <Text style={st.title} numberOfLines={1}>
             Guida con {first}
@@ -64,7 +69,7 @@ function Bar({ startedAt, name }: { startedAt: string; name: string }) {
             {formatMinutes(elapsedSec)} min
           </Text>
         </View>
-        <ClayButton title="Torna in Road" compact onPress={back} testID="road-mini-back" />
+        <Button label="Torna in Road" size="small" onPress={back} testID="road-mini-back" />
       </Pressable>
     </Animated.View>
   );
@@ -75,15 +80,17 @@ const st = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingLeft: 10,
+    gap: ab(12),
+    paddingLeft: 8,
     paddingRight: 8,
     paddingVertical: 8,
-    borderRadius: 18,
-    backgroundColor: CLAY.surface,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
   },
   pressed: { transform: [{ scale: 0.98 }] },
+  thumb: { width: 40, height: 40, borderRadius: 8, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  thumbImg: { width: 30, height: 30 },
   text: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  meta: { fontSize: 13, color: CLAY.ink3, marginTop: 1, fontVariant: ['tabular-nums'] },
+  title: { ...V2_TYPE.rowTitle, fontSize: 15, lineHeight: 19 },
+  meta: { ...V2_TYPE.meta, fontSize: 13, lineHeight: 17, marginTop: 1, color: V2.ink2, fontVariant: ['tabular-nums'] },
 });
