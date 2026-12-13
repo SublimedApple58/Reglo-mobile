@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { FormSheet } from '../../src/components/SheetScaffold';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -21,8 +20,8 @@ import { openRoadMarkerSheet } from '../../src/road/markerEdit';
 import { dayLabel, formatHm, formatKm, formatMinutes } from '../../src/road/format';
 import { regloApi } from '../../src/services/regloApi';
 import { roadFreeStarted } from '../../src/road/freeStartStore';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
-import { ClayButton, ClayStat } from '../../src/components/clay';
+import { Button, FormSheet, LineIcon, StatBox, type LineIconName } from '../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../src/theme/v2';
 import Animated from 'react-native-reanimated';
 import { ROAD_EXIT, ROAD_LAYOUT, ROAD_TEXT_IN, roadEnter } from '../../src/road/motion';
 import { openRoadNotes, useRoadNotes } from '../../src/road/roadNotes';
@@ -30,7 +29,7 @@ import { planOutcomeLine } from '../../src/road/planAlerts';
 import { roadQueue } from '../../src/road/queue';
 import { cachedRoadEvaluation } from '../../src/road/offlineLesson';
 import type { AppointmentEvaluation, RoadLesson } from '../../src/types/regloApi';
-import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../../src/theme/night';
+import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 
 /**
  * REG-694 (1.7): il pagellino non sparisce più se la lettura fallisce. Se in
@@ -209,31 +208,30 @@ function LessonSummary() {
       closeOnGesture
       // Footer leggero (Tiziano 04/11): UNA sola CTA. Chiudere = la X del foglio.
       cta={
-        <ClayButton
-          title={primary.title}
-          onPress={primary.onPress}
-          testID={primary.testID}
-        />
+        <Button label={primary.title} onPress={primary.onPress} testID={primary.testID} />
       }
     >
 
-      {/* La mappa si ritaglia nel figlio: l'ombra clay sta sul contenitore. */}
+      {/* v2 (13/12/2026): mappa raggio 16 senza rilievo, come le foto delle card Airbnb. */}
       <Pressable
         onPress={hasMarkers ? openAll : undefined}
         disabled={!hasMarkers}
         accessibilityRole={hasMarkers ? 'button' : undefined}
         accessibilityLabel={hasMarkers ? 'Apri tutte le segnalazioni sulla mappa' : undefined}
         testID="road-summary-map"
-        style={({ pressed }) => [s.miniWrap, night ? [n.surface, SHEET_NIGHT_SHADOW.raise] : CLAY_SHADOW.raise, pressed && s.mapPressed]}
+        style={({ pressed }) => [s.miniWrap, night && n.surface, pressed && s.mapPressed]}
       >
         <RoadRouteMap track={summary.track} markers={summary.markers} stops={summary.stops} style={s.mini} />
       </Pressable>
 
-      <View style={s.sum}>
-        <ClayStat value={formatKm(summary.distanceMeters)} unit="km" label="Distanza" />
-        <ClayStat value={formatMinutes(summary.durationSec)} unit="min" label="Di guida" />
-        <ClayStat value={summary.markers.length} label="Segnalazioni" />
-      </View>
+      <StatBox
+        style={s.sum}
+        items={[
+          { value: formatKm(summary.distanceMeters), unit: 'km', label: 'Distanza' },
+          { value: formatMinutes(summary.durationSec), unit: 'min', label: 'Di guida' },
+          { value: String(summary.markers.length), label: 'Segnalazioni' },
+        ]}
+      />
 
       {/* REG-836: chiusa da sola alla scadenza; in agenda resta la fine prenotata. */}
       {autoClosedLine(summary) ? (
@@ -256,11 +254,12 @@ function LessonSummary() {
 
       <SentimentCounts {...countSentiments(summary.markers)} style={{ marginTop: 14 }} />
 
-      {/* Pagellino e note: righe native con divisore e chevron (niente card né bottoni). */}
+      {/* Pagellino e note: righe di dettaglio v2 (icona, titolo, grigio, freccia; niente fili). */}
       <View style={s.rows}>
         {showPagellino ? (
           <Animated.View entering={ROAD_TEXT_IN} exiting={ROAD_EXIT}>
             <SummaryRow
+              icon="clipboard"
               title="Pagellino"
               onPress={
                 ev?.status === 'error'
@@ -318,6 +317,7 @@ function LessonSummary() {
       {shown.length ? (
         <View style={{ marginTop: 6 }}>
           <RoadMarkerList
+            look="v2"
             items={shown.map(toMarkerItem)}
             // REG-696: si corregge anche dopo i 5 s dell'«Annulla».
             onPressItem={(key) => {
@@ -326,15 +326,13 @@ function LessonSummary() {
             }}
           />
           {more > 0 ? (
-            <Pressable
+            <Button
+              label={`Mostra tutte e ${summary.markers.length}`}
+              variant="outline"
               onPress={openAll}
-              style={({ pressed }) => [s.allRow, night && n.sep, pressed && { opacity: 0.6 }]}
-              accessibilityRole="button"
+              style={[s.all, night && n.allNight]}
               testID="road-summary-all"
-            >
-              <Text style={[s.allTx, night && n.ink]}>Tutte le {summary.markers.length} segnalazioni</Text>
-              <Ionicons name="chevron-forward" size={17} color={night ? SHEET_NIGHT.chevron : CLAY.chevron} />
-            </Pressable>
+            />
           ) : null}
         </View>
       ) : null}
@@ -342,14 +340,16 @@ function LessonSummary() {
   );
 }
 
-/** Riga nativa del riepilogo: titolo, stato in grigio, chevron; divisore sottile sopra. */
+/** Riga di dettaglio v2 del riepilogo: icona 24, titolo 16/600, stato in grigio, freccia; niente fili. */
 function SummaryRow({
+  icon,
   title,
   children,
   onPress,
   testID,
   accessibilityHint,
 }: {
+  icon: LineIconName;
   title: string;
   children: React.ReactNode;
   onPress: () => void;
@@ -360,17 +360,20 @@ function SummaryRow({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.row, night && n.sep, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [s.row, pressed && { opacity: 0.55 }]}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={accessibilityHint}
       testID={testID}
     >
+      <View style={s.rowIcon}>
+        <LineIcon name={icon} color={night ? SHEET_NIGHT.ink : V2.ink} />
+      </View>
       <View style={s.rowTx}>
         <Text style={[s.rowTitle, night && n.ink]}>{title}</Text>
         {children}
       </View>
-      <Ionicons name="chevron-forward" size={17} color={night ? SHEET_NIGHT.chevron : CLAY.chevron} />
+      <Ionicons name="chevron-forward" size={20} color={night ? SHEET_NIGHT.ink3 : V2.ink2} />
     </Pressable>
   );
 }
@@ -380,7 +383,7 @@ function NotesRow({ lesson, onPress }: { lesson: RoadLesson; onPress: () => void
   const note = useRoadNotes(lesson);
   const night = useSheetNight();
   return (
-    <SummaryRow title="Note sulla guida" onPress={onPress} testID="road-notes-card">
+    <SummaryRow icon="pencil" title="Note sulla guida" onPress={onPress} testID="road-notes-card">
       {note === undefined ? (
         <View style={[s.skel, night && n.skel]} />
       ) : (
@@ -393,42 +396,28 @@ function NotesRow({ lesson, onPress }: { lesson: RoadLesson; onPress: () => void
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
-  miniWrap: { borderRadius: 24, backgroundColor: CLAY.surface },
-  mini: { height: 172, borderRadius: 24, overflow: 'hidden' },
-  agendaLine: { marginTop: 14 },
-  planTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  syncTx: { fontSize: 13, fontWeight: '400', color: CLAY.ink3, marginTop: 10, lineHeight: 18 },
-  queuedTx: { fontSize: 13, fontWeight: '400', color: CLAY.ink3, marginTop: 8, lineHeight: 18 },
-  rows: { marginTop: 10 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(60,60,67,0.18)',
-  },
+  root: { backgroundColor: '#FFFFFF' },
+  miniWrap: { borderRadius: 16, backgroundColor: V2.fill, overflow: 'hidden' },
+  mini: { height: ab(172), borderRadius: 16, overflow: 'hidden' },
+  agendaLine: { marginTop: ab(16) },
+  planTx: { ...V2_TYPE.body },
+  syncTx: { ...V2_TYPE.meta, marginTop: ab(12) },
+  queuedTx: { ...V2_TYPE.meta, marginTop: ab(8) },
+  rows: { marginTop: ab(8) },
+  // Righe di dettaglio di Airbnb: 16 sopra e sotto, icona 24 a 16 dal testo, niente fili.
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
+  rowIcon: { width: 24, alignItems: 'center' },
   rowTx: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  rowSub: { fontSize: 13, fontWeight: '400', color: CLAY.ink3, marginTop: 2 },
-  retry: { color: CLAY.ink, fontWeight: '500' },
+  rowTitle: { ...V2_TYPE.rowTitle },
+  rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+  retry: { color: V2.ink },
   // Stessa altezza della riga di testo: la riga non cambia misura quando arriva lo stato.
-  skel: { width: 120, height: 12, borderRadius: 6, backgroundColor: 'rgba(17,17,17,0.08)', marginTop: 5, marginBottom: 1 },
-  agendaTx: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, lineHeight: 19 },
+  skel: { width: 120, height: 12, borderRadius: 6, backgroundColor: V2.fill, marginTop: 6, marginBottom: 0 },
+  agendaTx: { ...V2_TYPE.meta },
   mapPressed: { transform: [{ scale: 0.98 }] },
-  // Riga «Tutte le N segnalazioni»: come le righe sopra (divisore, 52 di altezza), chevron a destra.
-  allRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 52,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(60,60,67,0.18)',
-  },
-  allTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  sum: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  // «Mostra tutte e N»: bordato nero come nella home di Road (tavola 46 A).
+  all: { marginTop: ab(12), borderRadius: 8, borderColor: V2.ink },
+  sum: { marginTop: ab(16) },
 });
 
 /** Ricca 7: il riepilogo sopra Road di notte. */
@@ -437,6 +426,6 @@ const n = StyleSheet.create({
   surface: { backgroundColor: SHEET_NIGHT.surface },
   ink: { color: SHEET_NIGHT.ink },
   ink3: { color: SHEET_NIGHT.ink3 },
-  sep: { borderTopColor: SHEET_NIGHT.hair },
+  allNight: { borderColor: SHEET_NIGHT.ink },
   skel: { backgroundColor: SHEET_NIGHT.pressed },
 });
