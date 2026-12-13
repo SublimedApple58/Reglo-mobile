@@ -10,7 +10,9 @@ import { useRouter } from 'expo-router';
 import type { RoadHotspot, RoadHotspotDetail } from '../types/regloApi';
 import { Bone, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
 import { PersonRowV2, ThumbArt } from '../components/road/RoadRowsV2';
-import { HotspotPin } from '../components/road/RoadMapParts';
+import { HomeHotspotDisc, HotspotPin } from '../components/road/RoadMapParts';
+import { RoadVectorMap } from '../components/road/RoadVectorMap';
+import { hasMapLibre } from '../road/maplibre';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import { dayLabel, formatHm } from '../road/format';
@@ -167,9 +169,19 @@ const HotspotMiniMap = React.memo(function HotspotMiniMap({ hotspot, onPress }: 
     [hotspot.lat, hotspot.lng],
   );
   const coordinate = useMemo(() => ({ latitude: hotspot.lat, longitude: hotspot.lng }), [hotspot.lat, hotspot.lng]);
+  // Piano 002: MapLibre (tavola 49 A) col solo disco nero, nessuna scritta; senza modulo nativo la mappa di prima.
+  const vector = hasMapLibre();
+  const [initial] = useState(() => ({ center: { lat: hotspot.lat, lng: hotspot.lng }, zoom: 15.5 }));
+  const pins = useMemo(
+    () => [{ id: 'h', lat: hotspot.lat, lng: hotspot.lng, node: <HomeHotspotDisc kind={hotspot.kind} selected /> }],
+    [hotspot.lat, hotspot.lng, hotspot.kind],
+  );
   return (
     <Pressable onPress={onPress} style={s.mini} accessibilityRole="button" accessibilityLabel="Apri sulla mappa" testID="hotspot-sheet-map">
       <View style={s.miniClip} pointerEvents="none">
+        {vector ? (
+          <RoadVectorMap initial={initial} pins={pins} />
+        ) : (
         <MapView
           style={StyleSheet.absoluteFill}
           initialRegion={region}
@@ -189,6 +201,7 @@ const HotspotMiniMap = React.memo(function HotspotMiniMap({ hotspot, onPress }: 
         >
           <HotspotPin coordinate={coordinate} kind={hotspot.kind} name={hotspot.label} errors={hotspot.errors} size={44} selected />
         </MapView>
+        )}
       </View>
       <View style={s.miniExpand} pointerEvents="none">
         <Ionicons name="expand-outline" size={17} color={V2.ink} />

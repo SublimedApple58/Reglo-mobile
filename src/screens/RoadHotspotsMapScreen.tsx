@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, startTransition, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { FlatList, InteractionManager, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Polyline, type Region } from 'react-native-maps';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -12,7 +12,9 @@ import { StatusBar } from 'expo-status-bar';
 import type { RoadHotspot } from '../types/regloApi';
 import { Bone, ChoiceChips, IconButton, SkeletonPulse } from '../components/v2';
 import { ThumbArt } from '../components/road/RoadRowsV2';
-import { HotspotPin } from '../components/road/RoadMapParts';
+import { HomeHotspotDisc, HotspotPin } from '../components/road/RoadMapParts';
+import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from '../components/road/RoadVectorMap';
+import { hasMapLibre } from '../road/maplibre';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import {
@@ -68,8 +70,6 @@ export default function RoadHotspotsMapScreen() {
   const [shown, setShown] = useState<HotspotPeriod>(DEFAULT_HOTSPOT_PERIOD);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const shownRef = useRef(shown);
-  shownRef.current = shown;
 
   const data = hotspotsStore.list(shown);
   const routes = hotspotsStore.routes();
@@ -138,34 +138,11 @@ export default function RoadHotspotsMapScreen() {
   );
   const sheetStyle = useAnimatedStyle(() => ({ height: sheetH.value }));
 
-  // ── mappa ──
-  const mapRef = useRef<MapView>(null);
-  const regionRef = useRef<Region>(FALLBACK);
+  // ── mappa ── (MapLibre se c'è il modulo nativo, se no Apple/Google: piano 002)
+  const mapRef = useRef<HotspotsMapHandle>(null);
   const [ready, setReady] = useState(false);
-  const fitAll = useCallback(
-    (animated: boolean) => {
-      const pts = (hotspots ?? []).slice(0, MAP_SLOTS).map((h) => ({ latitude: h.lat, longitude: h.lng }));
-      if (!pts.length) return;
-      mapRef.current?.fitToCoordinates(pts, {
-        // Il foglio è già fuori dall'area utile (`mapPadding`): qui solo il respiro dei segnaposti.
-        edgePadding: { top: 70, right: 56, bottom: 40, left: 56 },
-        animated,
-      });
-    },
-    [hotspots, insets.top, sheetMid],
-  );
-  /** Porta il punto al centro della parte di mappa libera sopra il foglio, stesso zoom. */
-  const centerOn = useCallback(
-    (h: RoadHotspot) => {
-      const r = regionRef.current;
-      const lift = (sheetVisible / height / 2) * r.latitudeDelta;
-      mapRef.current?.animateToRegion(
-        { latitude: h.lat - lift + (insets.top / height / 2) * r.latitudeDelta, longitude: h.lng, latitudeDelta: r.latitudeDelta, longitudeDelta: r.longitudeDelta },
-        260,
-      );
-    },
-    [sheetVisible, height, insets.top],
-  );
+  const fitAll = useCallback((animated: boolean) => mapRef.current?.fitAll(animated), []);
+  const centerOn = useCallback((h: RoadHotspot) => mapRef.current?.centerOn(h), []);
 
   // Primo inquadro: tutti i punti, o quello chiesto da chi ha aperto la mappa.
   const framed = useRef(false);
@@ -214,24 +191,6 @@ export default function RoadHotspotsMapScreen() {
     },
     [selected, select, openDetail],
   );
-  // Tocchi sui punti: aree React trasparenti sopra i segnaposto, rimesse al
-  // loro posto a ogni fine movimento della mappa. I tocchi sui `Marker` di
-  // react-native-maps (iOS, New Architecture) non arrivavano in modo affidabile;
-  // così il tocco non dipende dalla mappa e funziona anche sul punto già scelto.
-  const [hits, setHits] = useState<Array<{ h: RoadHotspot; x: number; y: number }>>([]);
-  const placeHits = useCallback(async () => {
-    const list = (hotspotsStore.list(shownRef.current)?.hotspots ?? []).slice(0, MAP_SLOTS);
-    const pts = await Promise.all(
-      list.map((h) => mapRef.current?.pointForCoordinate({ latitude: h.lat, longitude: h.lng }).catch(() => null) ?? null),
-    );
-    // Il primo della lista (più errori) sta sopra: va per ultimo.
-    setHits(
-      list
-        .map((h, i) => (pts[i] ? { h, x: pts[i]!.x, y: pts[i]!.y } : null))
-        .filter((v): v is { h: RoadHotspot; x: number; y: number } => !!v)
-        .reverse(),
-    );
-  }, []);
   const onRow = useCallback(
     (h: RoadHotspot) => {
       Haptics.selectionAsync().catch(() => undefined);
@@ -260,11 +219,6 @@ export default function RoadHotspotsMapScreen() {
     startTransition(() => setShown(p));
   }, []);
 
-  const routeLines = useMemo(
-    () => (routes ?? []).map((r) => ({ id: r.id, coords: r.path.map(([latitude, longitude]) => ({ latitude, longitude })) })),
-    [routes],
-  );
-  const center = regionRef.current;
 
   const title = hotspots
     ? hotspots.length
@@ -288,62 +242,30 @@ export default function RoadHotspotsMapScreen() {
       }}
     >
       <StatusBar style="dark" />
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        initialRegion={FALLBACK}
-        onMapReady={() => setReady(true)}
-        // Un solo gestore per i tocchi sui punti: arriva da qualunque segnaposto
-        // (disco o alone, che è più grande e spesso prende il tocco) con le sue
-        // coordinate, e scatta anche sul punto già scelto (secondo tocco = dettaglio).
-        onRegionChangeComplete={(r) => {
-          regionRef.current = r;
-          void placeHits();
-        }}
-        mapPadding={{ top: insets.top, right: 0, bottom: sheetVisible - 24, left: 10 }}
-        mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-        customMapStyle={ANDROID_MUTED_STYLE}
-        showsPointsOfInterests={false}
-        showsBuildings={false}
-        showsIndoors={false}
-        showsCompass={false}
-        showsScale={false}
-        showsTraffic={false}
-        showsUserLocation={false}
-        toolbarEnabled={false}
-        pitchEnabled={false}
-        rotateEnabled={false}
-        userInterfaceStyle="light"
-        testID="hotspots-fullmap"
-      >
-        {routeLines.map((r) => (
-          <Polyline
-            key={r.id}
-            coordinates={r.coords}
-            strokeColor="rgba(17,17,17,0.5)"
-            strokeWidth={3}
-            lineDashPattern={[6, 6]}
-            lineCap="round"
-            zIndex={1}
-          />
-        ))}
-        {Array.from({ length: MAP_SLOTS }, (_, i) => (
-          <PinSlot key={`p${i}`} hotspot={hotspots?.[i] ?? null} fallback={center} selected={!!hotspots?.[i] && hotspots[i].key === selected} />
-        ))}
-      </MapView>
-
-      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        {hits.map(({ h, x, y }) => (
-          <Pressable
-            key={h.key}
-            onPress={() => onPin(h)}
-            style={[s.hit, { left: x - HIT / 2, top: y - HIT / 2 }]}
-            accessibilityRole="button"
-            accessibilityLabel={`${h.label}, ${h.errors} errori`}
-            testID={`hotspot-pin-${h.key}`}
-          />
-        ))}
-      </View>
+      {hasMapLibre() ? (
+        <HotspotsVectorMap
+          ref={mapRef}
+          hotspots={hotspots}
+          routes={routes}
+          selected={selected}
+          topInset={insets.top}
+          sheetVisible={sheetVisible}
+          onPin={onPin}
+          onReady={() => setReady(true)}
+        />
+      ) : (
+        <HotspotsAppleMap
+          ref={mapRef}
+          hotspots={hotspots}
+          routes={routes}
+          selected={selected}
+          topInset={insets.top}
+          sheetVisible={sheetVisible}
+          height={height}
+          onPin={onPin}
+          onReady={() => setReady(true)}
+        />
+      )}
 
       <View style={[s.topRight, { top: insets.top + 8 }]}>
         <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi" testID="hotspots-map-close" />
@@ -418,6 +340,202 @@ null
   );
 }
 
+type HotspotsMapHandle = { fitAll: (animated: boolean) => void; centerOn: (h: RoadHotspot) => void };
+type HotspotsMapProps = {
+  hotspots: RoadHotspot[] | null;
+  routes: ReturnType<typeof hotspotsStore.routes>;
+  selected: string | null;
+  topInset: number;
+  /** Altezza del foglio in vista: la mappa utile è sopra. */
+  sheetVisible: number;
+  onPin: (h: RoadHotspot) => void;
+  onReady: () => void;
+};
+/** Respiro dei segnaposti attorno a «tutti i punti» (oltre a barra e foglio). */
+const FIT_PAD = { top: 70, right: 56, bottom: 40, left: 56 };
+
+/**
+ * Piano 002 (fase 3) — la mappa in MapLibre, stile della tavola 49 A. I pin
+ * sono i dischi della home (scelto = nero 48), toccabili sul `Marker`, tutti
+ * i punti (niente posti fissi) e nessuna scritta sulla mappa: il nome del
+ * punto scelto sta nella riga evidenziata del foglio.
+ */
+const HotspotsVectorMap = React.memo(
+  forwardRef<HotspotsMapHandle, HotspotsMapProps>(function HotspotsVectorMap(
+    { hotspots, routes, selected, topInset, sheetVisible, onPin, onReady },
+    ref,
+  ) {
+    const mapRef = useRef<RoadVectorMapRef>(null);
+    const listRef = useRef(hotspots);
+    listRef.current = hotspots;
+    const covered = useRef({ topInset, sheetVisible });
+    covered.current = { topInset, sheetVisible };
+    useImperativeHandle(ref, () => ({
+      fitAll: (animated) => {
+        const pts = (listRef.current ?? []).slice(0, MAP_SLOTS);
+        const c = covered.current;
+        mapRef.current?.fit(
+          pts,
+          { top: c.topInset + FIT_PAD.top, right: FIT_PAD.right, bottom: c.sheetVisible - 24 + FIT_PAD.bottom, left: 10 + FIT_PAD.left },
+          animated ? 400 : 0,
+        );
+      },
+      centerOn: (h) => {
+        const c = covered.current;
+        mapRef.current?.centerOn(h, { top: c.topInset, right: 0, bottom: c.sheetVisible, left: 0 });
+      },
+    }));
+    const [initial] = useState(() => ({ center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 12 }));
+    const lines = useMemo(() => (routes ?? []).map((r) => ({ id: r.id, path: r.path })), [routes]);
+    const pins = useMemo<RoadVectorPin[]>(() => {
+      if (!hotspots) return [];
+      // Il primo della lista (più errori) sopra gli altri, lo scelto sopra tutti.
+      const order = hotspots.map((h, i) => ({ h, i })).reverse();
+      const sel = order.findIndex(({ h }) => h.key === selected);
+      if (sel >= 0) order.push(order.splice(sel, 1)[0]);
+      return order.map(({ h }) => ({
+        id: `h${h.key}`,
+        lat: h.lat,
+        lng: h.lng,
+        onPress: () => onPin(h),
+        node: (
+          <View style={s.vHit} accessibilityRole="button" accessibilityLabel={`${h.label}, ${h.errors} errori`} testID={`hotspot-pin-${h.key}`}>
+            <HomeHotspotDisc kind={h.kind} selected={h.key === selected} />
+          </View>
+        ),
+      }));
+    }, [hotspots, selected, onPin]);
+    return (
+      <RoadVectorMap
+        ref={mapRef}
+        initial={initial}
+        pins={pins}
+        dashedLines={lines}
+        interactive
+        onReady={onReady}
+        testID="hotspots-fullmap"
+      />
+    );
+  }),
+);
+
+/**
+ * Ripiego senza MapLibre (binari vecchi): Apple/Google Maps attenuata, come
+ * prima del piano 002. Segnaposto in posti fissi e tocchi su aree React
+ * sopra la mappa (i `Marker` di react-native-maps non li davano affidabili).
+ */
+const HotspotsAppleMap = React.memo(
+  forwardRef<HotspotsMapHandle, HotspotsMapProps & { height: number }>(function HotspotsAppleMap(
+    { hotspots, routes, selected, topInset, sheetVisible, height, onPin, onReady },
+    ref,
+  ) {
+    const mapRef = useRef<MapView>(null);
+    const regionRef = useRef<Region>(FALLBACK);
+    const listRef = useRef(hotspots);
+    listRef.current = hotspots;
+    const covered = useRef({ topInset, sheetVisible, height });
+    covered.current = { topInset, sheetVisible, height };
+    useImperativeHandle(ref, () => ({
+      fitAll: (animated) => {
+        const pts = (listRef.current ?? []).slice(0, MAP_SLOTS).map((h) => ({ latitude: h.lat, longitude: h.lng }));
+        if (!pts.length) return;
+        // Il foglio è già fuori dall'area utile (`mapPadding`): qui solo il respiro dei segnaposti.
+        mapRef.current?.fitToCoordinates(pts, { edgePadding: FIT_PAD, animated });
+      },
+      /** Porta il punto al centro della parte di mappa libera sopra il foglio, stesso zoom. */
+      centerOn: (h) => {
+        const r = regionRef.current;
+        const c = covered.current;
+        const lift = (c.sheetVisible / c.height / 2) * r.latitudeDelta;
+        mapRef.current?.animateToRegion(
+          { latitude: h.lat - lift + (c.topInset / c.height / 2) * r.latitudeDelta, longitude: h.lng, latitudeDelta: r.latitudeDelta, longitudeDelta: r.longitudeDelta },
+          260,
+        );
+      },
+    }));
+    // Tocchi sui punti: aree React trasparenti sopra i segnaposto, rimesse al
+    // loro posto a ogni fine movimento della mappa. I tocchi sui `Marker` di
+    // react-native-maps (iOS, New Architecture) non arrivavano in modo affidabile;
+    // così il tocco non dipende dalla mappa e funziona anche sul punto già scelto.
+    const [hits, setHits] = useState<Array<{ h: RoadHotspot; x: number; y: number }>>([]);
+    const placeHits = useCallback(async () => {
+      const list = (listRef.current ?? []).slice(0, MAP_SLOTS);
+      const pts = await Promise.all(
+        list.map((h) => mapRef.current?.pointForCoordinate({ latitude: h.lat, longitude: h.lng }).catch(() => null) ?? null),
+      );
+      // Il primo della lista (più errori) sta sopra: va per ultimo.
+      setHits(
+        list
+          .map((h, i) => (pts[i] ? { h, x: pts[i]!.x, y: pts[i]!.y } : null))
+          .filter((v): v is { h: RoadHotspot; x: number; y: number } => !!v)
+          .reverse(),
+      );
+    }, []);
+    const routeLines = useMemo(
+      () => (routes ?? []).map((r) => ({ id: r.id, coords: r.path.map(([latitude, longitude]) => ({ latitude, longitude })) })),
+      [routes],
+    );
+    const center = regionRef.current;
+    return (
+      <>
+        <MapView
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          initialRegion={FALLBACK}
+          onMapReady={onReady}
+          onRegionChangeComplete={(r) => {
+            regionRef.current = r;
+            void placeHits();
+          }}
+          mapPadding={{ top: topInset, right: 0, bottom: sheetVisible - 24, left: 10 }}
+          mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
+          customMapStyle={ANDROID_MUTED_STYLE}
+          showsPointsOfInterests={false}
+          showsBuildings={false}
+          showsIndoors={false}
+          showsCompass={false}
+          showsScale={false}
+          showsTraffic={false}
+          showsUserLocation={false}
+          toolbarEnabled={false}
+          pitchEnabled={false}
+          rotateEnabled={false}
+          userInterfaceStyle="light"
+          testID="hotspots-fullmap"
+        >
+          {routeLines.map((r) => (
+            <Polyline
+              key={r.id}
+              coordinates={r.coords}
+              strokeColor="rgba(17,17,17,0.5)"
+              strokeWidth={3}
+              lineDashPattern={[6, 6]}
+              lineCap="round"
+              zIndex={1}
+            />
+          ))}
+          {Array.from({ length: MAP_SLOTS }, (_, i) => (
+            <PinSlot key={`p${i}`} hotspot={hotspots?.[i] ?? null} fallback={center} selected={!!hotspots?.[i] && hotspots[i].key === selected} />
+          ))}
+        </MapView>
+
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          {hits.map(({ h, x, y }) => (
+            <Pressable
+              key={h.key}
+              onPress={() => onPin(h)}
+              style={[s.hit, { left: x - HIT / 2, top: y - HIT / 2 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`${h.label}, ${h.errors} errori`}
+              testID={`hotspot-pin-${h.key}`}
+            />
+          ))}
+        </View>
+      </>
+    );
+  }),
+);
+
 const keyOf = (h: RoadHotspot) => h.key;
 const itemLayout = (_: unknown, index: number) => ({ length: ROW_H, offset: ROW_H * index, index });
 
@@ -479,6 +597,8 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.fill },
   topRight: { position: 'absolute', right: 16, alignItems: 'center' },
   hit: { position: 'absolute', width: HIT, height: HIT, borderRadius: HIT / 2 },
+  // Pin MapLibre: area toccabile 52 attorno al disco (36, scelto 48).
+  vHit: { width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' },
   btnGap: { marginTop: 12 },
   // La lista sopra la mappa della ricerca di Airbnb: raggio 24, ombra morbida.
   sheet: {

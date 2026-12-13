@@ -7,7 +7,9 @@ import Animated from 'react-native-reanimated';
 
 import { studentSheetStack } from '../utils/studentSheetRoute';
 import { Bone, Button, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
-import { HomeHotspotPin } from '../components/road/RoadMapParts';
+import { HomeHotspotDisc, HomeHotspotPin } from '../components/road/RoadMapParts';
+import { RoadVectorMap } from '../components/road/RoadVectorMap';
+import { hasMapLibre } from '../road/maplibre';
 import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
 import { trackRegion } from '../components/road/RoadTabParts';
 import { ROAD_FADE_IN } from '../road/motion';
@@ -261,9 +263,24 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
   }, []);
   const shown = hotspots.slice(0, 8);
   const [region] = useState(() => regionFor(shown));
+  // Piano 002: MapLibre (tavola 49 A) se c'è il modulo nativo, se no la mappa di prima.
+  const vector = hasMapLibre();
+  const [initial] = useState(() => ({ fit: shown, padding: { top: 32, right: 32, bottom: 32, left: 32 }, minSpan: 0.012 }));
+  const pins = useMemo(
+    () =>
+      shown
+        .map((h, i) => ({ id: `p${h.key}`, lat: h.lat, lng: h.lng, node: <HomeHotspotDisc kind={h.kind} selected={i === 0} /> }))
+        .reverse(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hotspots],
+  );
   return (
     <View style={s.map}>
-      {mounted ? (
+      {mounted && vector ? (
+        <Animated.View entering={ROAD_FADE_IN} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <RoadVectorMap initial={initial} pins={pins} />
+        </Animated.View>
+      ) : mounted ? (
         <Animated.View entering={ROAD_FADE_IN} style={StyleSheet.absoluteFill}>
           <MapView
             style={StyleSheet.absoluteFill}
