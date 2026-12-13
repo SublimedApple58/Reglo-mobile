@@ -35,9 +35,23 @@ aprono da lì, ricorsivamente, con la scelta motivata zoom / foglio / push.
   `/tmp/hiro-anteprime/ui-v2/guide-allievo/finale/01-fatte.png`, `02-in-programma.png`,
   `03-caricamento.png` (allievo6 su staging; pagellino, 3 guide future e tracciati finti
   dall'harness locale `app/dev/guide.tsx`, mai in commit).
-- **In corso**: —
-- **Prossimo passo**: fase 2, la tavola dei 5 fogli (oggi con la X / dopo, scelta
-  zoom/foglio/push motivata) in `/tmp/hiro-anteprime/ui-v2/guide-allievo/`, poi ok di Tiziano.
+- **In corso**: fase 2. La tavola è pronta (13/12 sera), manca l'ok di Tiziano:
+  `/tmp/hiro-anteprime/ui-v2/guide-allievo/90-fogli-della-tab.png` (sorgente
+  `guide-allievo/fogli/90.html`, catture di oggi `fogli/o-*.png`). Proposte: guida fatta
+  da foglio a PAGINA con push da destra (mappa come copertina elastica, tocco = mappa a
+  tutto schermo); «Come stai andando», guida in programma e posto di gruppo restano FOGLI
+  v2 ad altezza adattiva (Inizio | Fine, righe di dettaglio, «Annulla guida» / «Ritira
+  iscrizione» bottone col contorno rosso); `road-map` resta a tutto schermo, invariata.
+  Il posto di gruppo «oggi» è ricostruito dal codice (allievo6 non ha guide di gruppo).
+- **Prossimo passo**: ok di Tiziano alla tavola 90 (o correzioni), poi fase 3.
+- **Offerta**: tavola 65 implementata e committata (07be4a1), finali
+  `offerta/finale/05-posto-gia-preso-65.png`, `06-tempo-scaduto-65.png`.
+- **Catture**: harness locale non committato `app/dev/guide.tsx` (deep link
+  `com.tiziano.developer.reglo-mobile:///dev/guide?view=done|upcoming&fresh=1&slow=1`):
+  finge impostazioni, 3 guide future, pagellino e tracciati su allievo6 (staging). Per
+  entrare come allievo6 (senza telefono) serve di nuovo, solo in locale, `if (role) return
+  null; // FORZATURA LOCALE` in `resolveOnboarding` (`src/utils/onboarding.ts`), da togliere
+  prima di ogni commit.
 - **Decisioni**:
   - Capsule = `Capsules` (ex `ScopeCapsules` dell'Agenda, spostata in `src/components/v2/`),
     rese trascinabili (la capsula sotto il dito si accende, haptic a ogni cambio, scelta
