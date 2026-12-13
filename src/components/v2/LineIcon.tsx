@@ -36,13 +36,22 @@ export type LineIconName =
   | 'flag'
   | 'camera'
   | 'wallet'
-  | 'personCheck';
+  | 'personCheck'
+  | 'info';
 
 const STROKE = 1.6;
 
 const P = (d: string) => <Path d={d} />;
 
 const ICONS: Record<LineIconName, React.ReactNode> = {
+  // «Informazioni» della tab Tu (fase 5 del piano 002): cerchio, asta e puntino.
+  info: (
+    <>
+      <Circle cx={12} cy={12} r={8.75} />
+      {P('M12 11v5.25')}
+      <Circle cx={12} cy={7.9} r={0.45} />
+    </>
+  ),
   phone: P('M7.6 3.5H5.5a2 2 0 0 0-2 2.1c.5 8 6.9 14.4 14.9 14.9a2 2 0 0 0 2.1-2v-2.1a1.5 1.5 0 0 0-1.2-1.5l-3-.6a1.5 1.5 0 0 0-1.4.4l-1.4 1.4a12.5 12.5 0 0 1-5.7-5.7l1.4-1.4a1.5 1.5 0 0 0 .4-1.4l-.6-3a1.5 1.5 0 0 0-1.5-1.2z'),
   mail: (
     <>

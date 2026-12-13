@@ -565,6 +565,13 @@ guida, esame…), mentre Profilo e impostazioni restano col filo.
 - **titolo 16/600** (`rowTitle`) e sotto la **descrizione 16/400 grigia**
   (`rowDetail`, al massimo due righe), 23,5 fra le due righe; un `value`
   diventa la descrizione;
+- **righe voce + valore** (un dato e il suo valore, es. «Versione» / «Reglo
+  2.5.0»): la voce è **16/400 nera**, mai in grassetto, e il valore 16/400
+  grigio sotto, stesse misure e stesso passo (`ListSection detail="value"`).
+  Regola di Tiziano 13/12/2026: «testo 400 quasi ovunque, niente etichette in
+  grassetto». Per ora la usa solo il foglio «Informazioni» della tab «Tu»; le
+  righe di dettaglio già approvate restano a 16/600 finché non si decide di
+  portarle;
 - **icona a linea 24 allineata in alto** (alla prima riga), **16 dal testo**;
 - niente chevron: tutta la riga si tocca;
 - **dal blocco in alto (card protagonista) al primo titolo 44** (23,5 di

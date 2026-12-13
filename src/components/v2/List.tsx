@@ -14,8 +14,14 @@ import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
  * testo, niente chevron (tutta la riga si tocca). Un `value` diventa la
  * descrizione. Per schede e dettagli (allievo, guida…); il Profilo e le
  * impostazioni restano col filo.
+ * `detail="value"` = righe voce + valore (Tiziano 13/12/2026, «testo 400
+ * quasi ovunque, niente etichette in grassetto»): la voce è 16/400 nera, il
+ * valore 16/400 grigio sotto; misure e passo identici. Per ora solo dove è
+ * stato approvato (foglio «Informazioni»); le altre righe di dettaglio restano
+ * col titolo 16/600 finché Tiziano non decide.
  */
-const DetailCtx = React.createContext(false);
+type DetailMode = false | true | 'value';
+const DetailCtx = React.createContext<DetailMode>(false);
 
 /**
  * Il contenitore dà già il margine laterale di pagina (24): `PushPage`,
@@ -35,7 +41,7 @@ export const PageGutterCtx = React.createContext(false);
  * Niente grassetti dentro le righe: anche «da fare» resta regolare, in nero.
  */
 /** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
-export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; style?: object }) {
+export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean | 'value'; style?: object }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   const padded = React.useContext(PageGutterCtx);
   // Sopra Road di notte (`SheetNightContext`) titolo chiaro e fili scuri.
@@ -47,7 +53,7 @@ export function ListSection({ title, children, first, flush, detail, style }: { 
           {title}
         </Text>
       ) : null}
-      <DetailCtx.Provider value={!!detail}>
+      <DetailCtx.Provider value={detail ?? false}>
         {rows.map((row, i) => (
           <View key={(React.isValidElement(row) && row.key) || i}>
             {i > 0 && !detail ? <View style={[s.line, night && sn.line]} /> : null}
@@ -109,7 +115,7 @@ export function ListRow({
       <>
         {icon ? <View style={s.icon}><LineIcon name={icon} color={ink} /></View> : null}
         <View style={s.texts}>
-          <Text style={[s.dLabel, night && sn.ink, danger && s.danger]} numberOfLines={1}>
+          <Text style={[s.dLabel, detail === 'value' && s.dLabelPlain, night && sn.ink, danger && s.danger]} numberOfLines={1}>
             {label}
           </Text>
           {sub == null || sub === '' ? null : typeof sub === 'string' ? (
@@ -228,6 +234,8 @@ const s = StyleSheet.create({
   subNode: { marginTop: 6 },
   dRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: ab(16), gap: ab(16) },
   dLabel: { ...V2_TYPE.rowTitle },
+  // Voce regolare delle righe voce + valore (`detail="value"`): stessa misura, peso 400.
+  dLabelPlain: { ...V2_TYPE.rowDetail, color: V2.ink },
   dAside: { ...V2_TYPE.body, lineHeight: 20, fontVariant: ['tabular-nums'] },
   // L'interruttore sta al centro della riga (titolo + descrizione).
   dToggle: { alignSelf: 'center' },

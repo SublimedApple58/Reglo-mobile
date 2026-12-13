@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { AppVersionFooter, SessionFace } from '../components/ClayAccountParts';
+import { SessionFace } from '../components/ClayAccountParts';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { Bone, Cascade, CascadeItem, ListRow, ListSection, PressableScale, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
 import { HERO_BADGE, HERO_FACE } from '../components/v2/ProfileHeroCard';
@@ -195,6 +195,8 @@ export const MoreScreen = () => {
                 testID="more-maintenance"
               />
             ) : null}
+            {/* Piano 002 fase 5: versione e attribuzione delle mappe (prima la versione era in fondo alla pagina). */}
+            <ListRow key="about" icon="info" label="Informazioni" onPress={() => go('about')} testID="more-about" />
             <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
             <ListRow
               key="elimina"
@@ -208,7 +210,6 @@ export const MoreScreen = () => {
             />
           </ListSection>
           </CascadeItem>
-          <AppVersionFooter />
         </Cascade>
       </TabPage>
     </>

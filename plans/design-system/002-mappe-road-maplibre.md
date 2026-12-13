@@ -70,11 +70,6 @@ o un dev client vecchio non crasha.
     (`RoadHotspotSheet`, mini-mappa zoom 15,5) e «Road di <Nome>»
     (`StudentRoadSheet`, fit sui punti con 32 di margine, minimo ~1,3 km) su
     MapLibre col ripiego. Solo tsc: mai visto a schermo.
-- **In corso**: —
-- **Prossimo passo**: Fase 5 — riga v2 «Informazioni» nella tab «Tu» che
-  apre un foglio semplice (versione dell'app, «© OpenStreetMap contributors ·
-  OpenFreeMap»), stile righe del Profilo Airbnb: PRIMA un'anteprima da far
-  approvare, poi il codice.
   - Fase 4 (13/12, solo tsc, mai vista a schermo):
     - `RoadVectorMap`: `lines` (`VectorLine`: GeoJSON + bordo sotto, ordine di
       montaggio), `VectorPin`, `onPressMap`, `onUserMove` (gesto del dito),
@@ -92,12 +87,30 @@ o un dev client vecchio non crasha.
       col ripiego.
     - Viste dei pin separate dai `Marker` in `RoadMapParts`: `MarkerDiscView`,
       `MarkerDiscSelectedView`, `EndpointView`, `StopGlyph`.
+  - Fase 5 (13/12, anteprima approvata da Tiziano, solo tsc): riga
+    «Informazioni» (icona a linea nuova `info`) in «Account» prima di «Esci»;
+    foglio `app/(tabs)/more/about.tsx` (`FORM_SHEET`, titolo centrato):
+    «Versione» / «Reglo x.y.z» e «Mappe» / «© OpenStreetMap contributors ·
+    OpenFreeMap», toccabile verso openstreetmap.org/copyright. Tolta la
+    scritta della versione in fondo alla tab «Tu» (`AppVersionFooter` resta
+    solo nel Profilo dell'allievo). Righe voce + valore a 16/400 con
+    `ListSection detail="value"`; DS §2.1 aggiornato (le altre righe di
+    dettaglio restano a 600 finché Tiziano non decide).
+- **In corso**: —
+- **Prossimo passo**: Fase 6 — doc: DS §1.1.2 (mappe di Road su MapLibre),
+  `docs/features/reglo-road.md`, `docs/git-flow.md` (modulo nativo MapLibre →
+  build nativa e runtimeVersion nuova, niente OTA verso i binari senza il
+  modulo), `docs/impact-map.md`, feature doc della tab «Tu» con
+  «Informazioni»; poi Stato finale.
 - **Da verificare a schermo (build nativa)**: tocco sui `Marker` MapLibre
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple); margini della
   copertina; tratteggio dei percorsi; zoom della scelta nel «Percorso»
   (`FOCUS_ZOOM`) e di «Sposta»/«Aggiungi» (15,5–16,3); frecce del verso sopra
   la mappa MapLibre; ordine delle linee (bordo sotto).
 - **Decisioni**:
+  - **Righe voce + valore a 16/400** (Tiziano 13/12: «testo 400 quasi
+    ovunque, niente etichette in grassetto»): modalità a parte
+    (`detail="value"`) per non cambiare le righe di dettaglio già approvate.
   - **Guida in corso resta com'è, Tiziano 13/12**: `app/road/index.tsx`,
     `RoadLiveCar`, `RoadGuideOverlay` e la sua mappa restano su
     react-native-maps, non passano a MapLibre (le modifiche iniziate sono
@@ -133,4 +146,6 @@ o un dev client vecchio non crasha.
   src/screens/RoadHotspotSheet.tsx, src/screens/StudentRoadSheet.tsx, package.json, package-lock.json, app.json,
   src/road/mapStyle.ts, src/road/maplibre.ts,
   src/components/road/RoadVectorMap.tsx, src/components/road/RoadMapParts.tsx,
-  app/(tabs)/drive/index.tsx, CLAUDE.md, questo piano.
+  app/(tabs)/drive/index.tsx, CLAUDE.md, questo piano,
+  app/(tabs)/more/about.tsx, app/(tabs)/more/_layout.tsx, src/screens/MoreScreen.tsx,
+  src/components/v2/List.tsx, src/components/v2/LineIcon.tsx, docs/design-system.md.

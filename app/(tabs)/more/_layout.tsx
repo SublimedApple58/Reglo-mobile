@@ -38,6 +38,8 @@ export default function MoreLayout() {
         <Stack.Screen name="hours-period" options={FORM_SHEET} />
         {/* REG-773: conferma della modalità manutenzione (titolare). */}
         <Stack.Screen name="maintenance" options={FORM_SHEET} />
+        {/* Piano 002 fase 5: versione dell'app e attribuzione delle mappe. */}
+        <Stack.Screen name="about" options={FORM_SHEET} />
       </Stack>
     </TabSceneInsets>
   );
