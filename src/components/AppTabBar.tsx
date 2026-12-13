@@ -152,8 +152,9 @@ export const AppTabBar = ({
   const covered = useTabBarCovered();
   const hidden = sheetOpen || covered;
   const hideStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(hidden ? 0 : 1, { duration: hidden ? 150 : 200, reduceMotion: ReduceMotion.Never }),
-    transform: [{ translateY: withTiming(covered ? 10 : 0, { duration: covered ? 150 : 220, reduceMotion: ReduceMotion.Never }) }],
+    opacity: withTiming(hidden ? 0 : 1, { duration: covered ? 230 : hidden ? 150 : 230, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never }),
+    // Scende di tutta la sua altezza mentre sfuma (come la tab bar nativa di iOS).
+    transform: [{ translateY: withTiming(covered ? 60 : 0, { duration: 230, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never }) }],
   }));
   return (
     // «B · vetro a tutta larghezza» (Tiziano 28/10): la barra sta sopra le

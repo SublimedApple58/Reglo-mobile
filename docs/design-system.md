@@ -1135,7 +1135,7 @@ Lo zoom vive in `src/components/v2/zoom/`: `ZoomCard` in lista (`id`, `href`,
 copertina disegnano la stessa illustrazione alla stessa misura. Riferimento:
 `src/screens/dev/uiV2/`.
 
-**Elementi flottanti** (Tiziano, 13/12/2026): mai uno sopra l'altro. Quando compare una barra in fondo (es. la bozza dell'Agenda con «Continua»), il bottone flottante («Nuovo») sparisce in dissolvenza 200–250 ms e torna allo stesso modo alla chiusura, niente scatti. **Zoom nei passaggi di creazione**: no (la sorgente è nella griglia e l'arrivo è un form sheet; vedi tavola 41).
+**Elementi flottanti** (Tiziano, 13/12/2026): mai uno sopra l'altro. **Barre d'azione temporanee in fondo** (bozza dell'Agenda, come «Ripristina / Avanti» di Airbnb): prendono il posto della tab bar, che scende e sfuma (220–250 ms) e torna allo stesso modo; la barra sta in fondo a tutta larghezza, bianca, filo sottile sopra, safe area rispettata, nessun buco. Si chiede con `useTabBarCover(true)` (`components/sheetPresence`). Quando compare una barra in fondo (es. la bozza dell'Agenda con «Continua»), il bottone flottante («Nuovo») sparisce in dissolvenza 200–250 ms e torna allo stesso modo alla chiusura, niente scatti. **Zoom nei passaggi di creazione**: no (la sorgente è nella griglia e l'arrivo è un form sheet; vedi tavola 41).
 
 ### 4.2 Caricamento — entrata a cascata (Airbnb)
 

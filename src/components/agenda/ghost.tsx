@@ -194,7 +194,7 @@ const GHOST_OUT = FadeOut.duration(150).easing(SOFT).reduceMotion(ReduceMotion.N
 // sfuma via (150 ms), così a metà le due si sovrappongono e non c'è mai un vuoto.
 const BAR_IN = FadeInDown.duration(240).delay(60).easing(SOFT).reduceMotion(ReduceMotion.Never)
   .withInitialValues({ opacity: 0, transform: [{ translateY: 14 }] });
-const BAR_OUT = FadeOutDown.duration(160).easing(SOFT).reduceMotion(ReduceMotion.Never);
+const BAR_OUT = FadeOutDown.duration(220).easing(SOFT).reduceMotion(ReduceMotion.Never);
 
 /* ------------------------------------------------------------------ */
 /*  Ghost label store — tiny pub/sub (same pattern as scrubOverlay)    */
@@ -675,7 +675,7 @@ const GhostBar = React.memo(function GhostBar({
   onContinue,
 }: {
   bottomPad: number;
-  /** iOS, barra nativa: la barra poggia sopra la tab bar (che non si nasconde). */
+  /** Sempre 0: la barra prende il posto della tab bar. */
   bottom: number;
   onChangeKind: () => void;
   onContinue: () => void;
@@ -806,17 +806,18 @@ export function useGhostDraft({
     onCreateAt(draftKind, { date, startMin, durMin, outsideAvailability: isOutside(ghostInfo), instructorId: instructorId ?? null });
   }, [ghostInfo, onCreateAt, isOutside, draftKind]);
 
-  // La barra prende il posto della tab bar dove la griglia ci passa sotto
-  // (istruttore); altrimenti (titolare) sta sopra la tab bar, che resta.
-  // REG-800: la tab bar nativa di iOS non si toglie, quindi lì la barra le
-  // sta sopra (come per il titolare su Android).
+  // La barra PRENDE IL POSTO della tab bar (Tiziano 13/12, come «Ripristina /
+  // Avanti» di Airbnb): la tab bar scende e sfuma (iOS nativa: `hidden` con la
+  // patch animata di react-native-screens; Android: AppTabBar), la barra sta
+  // in fondo a tutta larghezza con la safe area, niente buchi. Dove la griglia
+  // non passa sotto la tab bar (titolare su Android) resta sopra di lei.
   const insets = useSafeAreaInsets();
   const nativeBar = useTabBarKind() === 'native';
   const barActive = !!ghostInfo && !!onCreateAt;
-  const covers = barOverlap > 0 && !nativeBar;
+  const covers = barOverlap > 0 || nativeBar;
   useTabBarCover(barActive && covers);
   const barBottomPad = covers ? Math.max(insets.bottom, 12) : 12;
-  const barBottom = nativeBar ? barOverlap : 0;
+  const barBottom = 0;
 
   // Android: «indietro» toglie la bozza prima di uscire dalla schermata.
   useEffect(() => {

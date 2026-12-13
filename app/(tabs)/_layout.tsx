@@ -25,6 +25,7 @@ import { TAB_ICON_PNG, tabIconKey } from '../../src/components/tabIcons';
 import { TAB_ICON_OFF } from '../../src/theme/tabIconArt';
 import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
 import { useUnreadNotifications } from '../../src/hooks/useUnreadNotifications';
+import { useTabBarCovered } from '../../src/components/sheetPresence';
 
 /**
  * Tab bar «B · vetro» (Tiziano 28/10): la barra sta sopra le schermate. Solo le
@@ -127,6 +128,7 @@ export default function TabsLayout() {
   const tabBarHeight = useTabBarHeight();
   const insets = useSafeAreaInsets();
   const unreadCount = useUnreadNotifications();
+  const tabBarCovered = useTabBarCovered();
 
   // Compute hidden tabs explicitly so the Android custom tab bar can
   // filter reliably (expo-router descriptors don't update reactively).
@@ -231,7 +233,11 @@ export default function TabsLayout() {
                 = tratto grigio, accesa = icona a colori originali (PNG da
                 `tabIconArt`, `renderingMode="original"` per non tingerli). Si
                 rimpicciolisce quando si scorre in giù. */}
+            {/* Mentre una barra d'azione temporanea prende il fondo (bozza
+                dell'Agenda) la tab bar scende e sfuma (patch di
+                react-native-screens: `setTabBarHidden:animated:YES`). */}
             <NativeTabs
+              hidden={tabBarCovered}
               minimizeBehavior="onScrollDown"
               tintColor={TAB_LABEL_ON}
               labelStyle={{
