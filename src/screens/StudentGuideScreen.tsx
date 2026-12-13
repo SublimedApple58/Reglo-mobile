@@ -215,8 +215,9 @@ const DoneRow = memo(function DoneRow({
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </>
   );
-  // La disposizione in riga sta su una View interna con stile fisso: `Link asChild`
-  // (zoom iOS) sostituisce lo stile a funzione del Pressable e la riga si impilava.
+  // La disposizione in riga sta su una View interna: `Link asChild` (Slot di expo-router)
+  // appiattisce lo stile del figlio e uno stile a funzione si perdeva (riga impilata).
+  // Ogni figlio diretto di uno Slot (`Link asChild`, `Link.AppleZoom*`) vuole UN oggetto, mai un array.
   const row = (
     <Pressable
       onPress={ZOOM ? undefined : () => onOpen(lesson, true)}
@@ -229,7 +230,7 @@ const DoneRow = memo(function DoneRow({
     >
       {ZOOM && !routeThumb ? (
         <Link.AppleZoom>
-          <View collapsable={false} style={[s.doneRowZoom, pressed && s.pressed]}>
+          <View collapsable={false} style={StyleSheet.flatten([s.doneRowZoom, pressed && s.pressed])}>
             {inner}
           </View>
         </Link.AppleZoom>

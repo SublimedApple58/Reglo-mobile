@@ -35,7 +35,7 @@ export function ZoomDetail({ hero, children }: ZoomDetailProps) {
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       >
         <Link.AppleZoomTarget>
-          <View style={[s.hero, { width: W, height: heroH }]}>{hero}</View>
+          <View style={StyleSheet.flatten([s.hero, { width: W, height: heroH }])}>{hero}</View>
         </Link.AppleZoomTarget>
         {children}
       </Animated.ScrollView>
