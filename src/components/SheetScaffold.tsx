@@ -80,6 +80,7 @@ export function FormSheet({
   busy,
   dirty,
   closeOnGesture,
+  footLine: showFootLine = true,
   list,
   listRef,
   fixedTop,
@@ -128,6 +129,12 @@ export function FormSheet({
   dirty?: boolean;
   /** Il gesto di chiusura esegue `onClose` invece di chiudere da sé. */
   closeOnGesture?: boolean;
+  /**
+   * v2: `false` toglie il filo sopra la CTA (e i 16 pt che lo accompagnano):
+   * solo per i momenti con l'icona 3D grande, dove la CTA chiude il racconto
+   * come in «Novità in Viaggi» di Airbnb (offerta, tavola 64).
+   */
+  footLine?: boolean;
 }) {
   const router = useRouter();
   // Ricca 7: sopra Road di notte il foglio è scuro (`SheetNightContext`).
@@ -349,8 +356,8 @@ export function FormSheet({
 
       {/* CTA FISSA nel footer del foglio: bianco, niente fascia grigia (§13.2.1). */}
       {cta ? (
-        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, look === 'v2' && !night && fs.footV2, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
-          <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : footLine]} />
+        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, look === 'v2' && !night && fs.footV2, look === 'v2' && !night && !showFootLine && fs.footBare, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+          {showFootLine ? <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : footLine]} /> : null}
           {cta}
         </View>
       ) : null}
@@ -483,6 +490,7 @@ const fs = StyleSheet.create({
   lineV2: { opacity: 1, backgroundColor: V2.line, height: 1 },
   lineV2Color: { backgroundColor: V2.line, height: 1 },
   footV2: { paddingTop: 16 },
+  footBare: { paddingTop: 0 },
   padV2: { paddingHorizontal: V2_GUTTER },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   // Android: il centro riempie il detent fisso fra testata e footer.

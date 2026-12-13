@@ -47,7 +47,7 @@ true` + `data.lastMinuteHours`. Push `slot_fill_offer`: `data.offerId`,
 | `src/utils/studentBookingPolicy.ts` | stato della prenotazione + testi |
 | `app/(tabs)/home/slot-offer.tsx` → `src/screens/SlotOfferSheet.tsx` | foglio «Si è liberato un posto» (FORM_SHEET) |
 | `app/(tabs)/home/last-minute.tsx` → `src/screens/LastMinuteSheet.tsx` | foglio «Posti liberi a breve» / «Posti liberi» di un giorno (FORM_SHEET) |
-| `src/screens/bookingExceptionParts.tsx` | date a parole, righe chiave/valore, stato centrato, successo «È tua» (cartina + mezzo), invalidazione dopo la prenotazione, offerte accettate in SecureStore |
+| `src/screens/bookingExceptionParts.tsx` | date a parole, offerte accettate in SecureStore, invalidazione dopo la prenotazione; righe chiave/valore, stato centrato e successo «È tua» (cartina + mezzo) restano solo per «Posti liberi a breve» (`LastMinuteSheet`, ancora clay) |
 | `src/components/NotificationOverlay.tsx` | apre i due fogli da push (calde e fredde), posta, apertura automatica |
 | `app/(tabs)/home/_layout.tsx` | registra `slot-offer` e `last-minute` come `FORM_SHEET` |
 
@@ -58,20 +58,27 @@ Parametri: `offerId` (obbligatorio) e, come suggerimenti, `studentId`,
 `startsAt`, `endsAt`, `expiresAt`, `accepted=1`. L'offerta si carica con
 `getWaitlistOffers(studentId)` filtrando per id.
 
-| Stato | Quando | Anteprima |
+v2 (tavola 64, approvata da Tiziano il 13/12/2026; `/tmp/hiro-anteprime/ui-v2/offerta/`):
+form sheet v2 ad altezza adattiva, senza grabber. Mentre l'offerta è aperta,
+chiudere il foglio (trascinarlo giù, toccare fuori, la X) vale «No, grazie»
+(`closeOnGesture` + `onClose = decline`: tre puntini su «No, grazie», poi si
+chiude).
+
+| Stato | Quando | Forma |
 |---|---|---|
-| caricamento | all'apertura: scheletro della stessa forma, CTA spenta | mob-6b |
-| offerta | trovata e non scaduta: campanella oro, data, ora grande, «Ancora N minuti» con la barra che scende (lineare fino a `expiresAt`, su UI thread), righe Istruttore (solo se l'allievo è legato a un istruttore) e Luogo; «Prendi questa guida» + «No, grazie» | mob-6a |
-| successo | `respondWaitlistOffer(accept)` → `accepted: true`: «È tua, Luca!» con cartina + moto/auto, Quando · Veicolo · Luogo (presi da `getAppointments` sulla guida creata), «Fatto». Sostituisce `BookingCelebration` | mob-6c |
-| già preso | non più nell'elenco (senza altre cause) o risposta `accepted: false` / «Slot non disponibile»: «Per un soffio!» + fino a 3 altri posti (altre offerte, guide di gruppo aperte, primo posto dell'ultimo minuto di oggi) | mob-6d |
-| scaduto | `expiresAt` passato (anche mentre il foglio è aperto) o «Offerta non più valida» a tempo scaduto | mob-6e |
-| sovrapposto | l'allievo ha una guida che si sovrappone (dai suggerimenti + `getAppointments`) o l'accept risponde «Hai già una guida…» | mob-6f |
+| caricamento | all'apertura | ossa della stessa forma del momento, CTA spenta |
+| offerta | trovata e non scaduta | momento: biglietto 3D (`assets/icons3d-ai/biglietto.png`) 132, «Si è liberato un posto» 22/600, riga grigia con giorno e ora e sotto «con Nome · Luogo» (istruttore solo se l'allievo è legato a uno), «Scade tra N minuti» con la barra 200 × 4 che si svuota (lineare fino a `expiresAt`, su UI thread); CTA lime «Prendi questa guida» + «No, grazie» testo sottolineato; niente filo sopra la CTA (`FormSheet footLine={false}`) |
+| presa | `respondWaitlistOffer(accept)` → `accepted: true` | il foglio si chiude e resta il quadratino «È tua!» (`closeAndCelebrate`, lo stesso di «Prenotata») |
+| già preso | non più nell'elenco (senza altre cause) o `accepted: false` / «Slot non disponibile» | titolo «Posto già preso» con giorno e ora sotto, il perché in una riga, fino a 3 altri posti come `ListRow` con freccia (altre offerte, guide di gruppo aperte, primo posto dell'ultimo minuto di oggi), «Chiudi» |
+| scaduto | `expiresAt` passato (anche a foglio aperto) o «Offerta non più valida» a tempo scaduto | Inizio | Fine spenti (`InfoPair empty`) e la riga «Tempo scaduto» con l'orologio, «Chiudi» |
+| sovrapposto | guida dell'allievo che si sovrappone, o l'accept risponde «Hai già una guida…» | il perché in una riga nera, «Chiudi» |
+| riaperta dopo averla presa | SecureStore `reglo_accepted_notification_ids` + guida trovata | «La guida è tua»: Inizio | Fine, Istruttore, Veicolo, Punto di ritrovo, «Chiudi» |
 
 Il server toglie dall'elenco le offerte scadute, prese, sovrapposte e già
 risposte: il PERCHÉ si ricava dai suggerimenti della notifica e dalle guide
 dell'allievo. Un'offerta già accettata (SecureStore
-`reglo_accepted_notification_ids`) riapre il successo. «No, grazie» =
-`respondWaitlistOffer(decline)` e chiude. Bottoni con spinner, mai cambio
+`reglo_accepted_notification_ids`) riapre il riepilogo «La guida è tua». «No, grazie» =
+`respondWaitlistOffer(decline)` e chiude. Bottoni con i tre puntini, mai cambio
 etichetta; nessun optimistic update; transizioni fra stati in dissolvenza
 (`contentKey` di `FormSheet`, titolo con `SOFT_SWAP_IN`). Il successo mette la
 cartina come `leading` assoluto della testata (la X resta sopra, il centro

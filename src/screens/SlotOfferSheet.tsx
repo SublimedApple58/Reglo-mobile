@@ -5,23 +5,29 @@
  * `NotificationOverlay` (push `slot_fill_offer` a caldo e a freddo, posta,
  * apertura automatica).
  *
- * Stati (anteprime approvate mob-6a…6f), tutti in dissolvenza (`contentKey`):
- *   loading  → scheletro della stessa forma, CTA spenta
- *   offer    → campanella, ora grande, minuti rimasti con la barra, righe, CTA
+ * v2 (tavola 64, approvata da Tiziano il 13/12/2026): l'offerta è un momento
+ * col BIGLIETTO 3D grande in alto, nel form sheet ad altezza adattiva (come
+ * «Novità in Viaggi» di Airbnb). Chiudere il foglio (trascinarlo giù, toccare
+ * fuori, la X) mentre l'offerta è aperta vale «No, grazie».
+ * Stati, in dissolvenza (`contentKey`):
+ *   loading  → ossa della stessa forma, CTA spenta
+ *   offer    → biglietto, «Si è liberato un posto», quando/con chi/dove,
+ *              «Scade tra…» con la barra che si svuota, CTA lime + «No, grazie»
  *   overlap  → hai già una guida in quella fascia: «Chiudi»
- *   taken    → «Per un soffio!» + altri posti liberi (offerte, gruppi, ultimo minuto)
- *   expired  → «Tempo scaduto»
- *   success  → «È tua, Luca!» (sostituisce BookingCelebration in questo flusso)
+ *   taken    → «Posto già preso» + altri posti liberi come righe
+ *   expired  → «Tempo scaduto» come riga sotto Inizio | Fine spenti
+ *   success  → solo riaprendo un'offerta già presa: riepilogo della guida.
+ *              Appena presa, invece, il foglio si chiude e resta il quadratino
+ *              «È tua!» (`closeAndCelebrate`), come «Prenotata».
  *
  * Niente optimistic update: lo stato cambia solo sulla risposta del server.
  * Il server nasconde dall'elenco le offerte scadute, prese o sovrapposte a una
  * guida: per dire PERCHÉ un'offerta non c'è più si usano i suggerimenti della
  * notifica (`startsAt`, `endsAt`, `expiresAt`) e le guide dell'allievo.
  */
-import { BusyLabel } from '../components/v2/LoadingDots';
-import { V2 } from '../theme/v2';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -29,19 +35,15 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton, ClayList, ClayListRow, ClaySurface } from '../components/clay';
-import { Icon3D } from '../components/clay/Icon3D';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Bone, Button, FormSheet, InfoPair, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import type { LineIconName } from '../components/v2';
+import { closeAndCelebrate } from '../components/BookingSuccessOverlay';
 import { useSession } from '../context/SessionContext';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { regloApi } from '../services/regloApi';
 import { notificationEvents } from '../services/notificationEvents';
-import { CLAY, CLAY_SHADOW } from '../theme';
-import { MORALE_ART } from '../theme/moraleArt';
-import { VITA_ART } from '../theme/vitaArt';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import type {
   AutoscuolaAppointmentWithRelations,
   AutoscuolaStudent,
@@ -49,16 +51,7 @@ import type {
   StudentBookingPolicy,
 } from '../types/regloApi';
 import { resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
-import { SOFT_SWAP_IN } from '../utils/motion';
 import {
-  CenteredState,
-  InitialsFace,
-  KvList,
-  KvSkeletonList,
-  OFFER_BELL_ART,
-  PEOPLE_ART,
-  SuccessBody,
-  SuccessCover,
   dayWithNumber,
   dayWord,
   findLinkedStudent,
@@ -68,8 +61,8 @@ import {
   longDate,
   markOfferAccepted,
   readAcceptedOfferIds,
+  shortWhen,
   useInvalidateAfterBooking,
-  type KvItem,
   type SuccessInfo,
 } from './bookingExceptionParts';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
@@ -79,7 +72,8 @@ import { problemCode } from '../feedback/problem';
 import { fullWeekNews } from '../utils/weeklyLimit';
 
 type Hint = { startsAt?: string; endsAt?: string; expiresAt?: string };
-type Alternative = { key: string; title: string; subtitle: string; art: ImageSourcePropType; open: () => void };
+type Alternative = { key: string; title: string; subtitle: string; icon: LineIconName; open: () => void };
+type Slot = { startsAt: string; endsAt: string | null };
 type Lesson = { startsAt: string; endsAt: string | null };
 
 type State =
@@ -87,11 +81,20 @@ type State =
   | { kind: 'offer'; offer: AutoscuolaWaitlistOfferWithSlot }
   | { kind: 'overlap'; slot: { startsAt: string; endsAt: string | null; sentAt?: string; expiresAt?: string }; lesson: Lesson | null }
   | { kind: 'taken'; race: boolean; alternatives: Alternative[] | null }
-  | { kind: 'expired' }
+  | { kind: 'expired'; slot: Slot | null }
   | { kind: 'success'; info: SuccessInfo }
   | { kind: 'error'; message: string };
 
 const N = ReduceMotion.Never;
+/** Il biglietto 3D vero (assets/icons3d-ai, stile §1.6), scelto da Tiziano per la tavola 64. */
+const TICKET_ART = require('../../assets/icons3d-ai/biglietto.png');
+const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const shortDay = (iso: string) => {
+  const d = new Date(iso);
+  return `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+};
+const hintSlot = (h: Hint): Slot | null => (h.startsAt ? { startsAt: h.startsAt, endsAt: h.endsAt ?? null } : null);
 const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 const overlaps = (a: Lesson, startsAt: string, endsAt: string | null) => {
   const aStart = new Date(a.startsAt).getTime();
@@ -124,6 +127,8 @@ export default function SlotOfferSheet() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [accepting, setAccepting] = useState(false);
   const [declining, setDeclining] = useState(false);
+  /** Guida presa: il foglio si sta chiudendo da codice (niente «No, grazie»). */
+  const [closing, setClosing] = useState(false);
   const offersRef = useRef<AutoscuolaWaitlistOfferWithSlot[]>([]);
 
   const optionsQuery = useBookingOptions(studentId);
@@ -194,7 +199,7 @@ export default function SlotOfferSheet() {
           key: `offer-${o.id}`,
           title: `${dayWithNumber(o.slot.startsAt)} · ${hm(o.slot.startsAt)}`,
           subtitle: 'Si è liberato un posto',
-          art: OFFER_BELL_ART,
+          icon: 'calendar',
           open: () => {
             setOfferId(o.id);
             setHint({ startsAt: o.slot.startsAt, endsAt: o.slot.endsAt, expiresAt: o.expiresAt });
@@ -211,7 +216,7 @@ export default function SlotOfferSheet() {
             key: `group-${g.inviteId ?? g.groupLessonId}`,
             title: `${dayWithNumber(g.startsAt)} · ${hm(g.startsAt)}`,
             subtitle: g.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo',
-            art: PEOPLE_ART,
+            icon: 'people',
             open: () => {
               router.back();
               setTimeout(() => router.push('/(tabs)/home/group-lesson-invites'), 350);
@@ -231,7 +236,7 @@ export default function SlotOfferSheet() {
             key: `lm-${first.startsAt}`,
             title: `Oggi · ${hm(first.startsAt)}`,
             subtitle: first.locationName ? `Ultimo minuto · ${first.locationName}` : 'Ultimo minuto',
-            art: VITA_ART.orologio,
+            icon: 'clock',
             open: () => router.replace('/(tabs)/home/last-minute'),
           });
         }
@@ -264,7 +269,7 @@ export default function SlotOfferSheet() {
       offersRef.current = offers;
       const offer = offers.find((o) => o.id === offerId);
       if (offer) {
-        if (new Date(offer.expiresAt).getTime() <= Date.now()) setState({ kind: 'expired' });
+        if (new Date(offer.expiresAt).getTime() <= Date.now()) setState({ kind: 'expired', slot: offer.slot });
         else setState({ kind: 'offer', offer });
         return;
       }
@@ -278,7 +283,7 @@ export default function SlotOfferSheet() {
         }
       }
       if (hint.expiresAt && new Date(hint.expiresAt).getTime() <= Date.now()) {
-        setState({ kind: 'expired' });
+        setState({ kind: 'expired', slot: hintSlot(hint) });
         return;
       }
       if (hint.startsAt) {
@@ -320,18 +325,12 @@ export default function SlotOfferSheet() {
         return;
       }
       await markOfferAccepted(offer.id);
-      // Dettagli veri (istruttore, veicolo, luogo) dalla guida appena creata.
-      let info = successFrom(res.appointment, offer.locationName);
-      try {
-        const lessons = await studentLessonsAround(studentId, res.appointment.startsAt);
-        const created = lessons.find((l) => l.id === res.appointment.id);
-        if (created) info = successFrom(created, offer.locationName);
-      } catch {
-        // il successo resta con i dati della risposta
-      }
       await invalidateAfterBooking();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-      setState({ kind: 'success', info });
+      // Tavola 64: il foglio si chiude e al centro resta il quadratino «È tua!»
+      // (come «Prenotata»). La chiusura passa dopo il render che spegne la
+      // guardia del gesto (`closing`), altrimenti varrebbe «No, grazie».
+      setClosing(true);
+      void closeAndCelebrate(() => requestAnimationFrame(() => router.back()), 'È tua!');
     } catch (err) {
       // REG-784: crediti non bastano → il foglio dei crediti al posto di questo.
       const credits = lessonCreditsSheetParams(err);
@@ -354,7 +353,7 @@ export default function SlotOfferSheet() {
           lesson: clash ? { startsAt: clash.startsAt, endsAt: clash.endsAt } : null,
         });
       } else if (/non più valida|non trovata/i.test(msg)) {
-        if (new Date(offer.expiresAt).getTime() <= Date.now() + 5_000) setState({ kind: 'expired' });
+        if (new Date(offer.expiresAt).getTime() <= Date.now() + 5_000) setState({ kind: 'expired', slot: offer.slot });
         else showTaken(studentId, true);
       } else if (/slot non disponibile/i.test(msg)) {
         showTaken(studentId, true);
@@ -365,7 +364,7 @@ export default function SlotOfferSheet() {
     } finally {
       setAccepting(false);
     }
-  }, [state, studentId, accepting, declining, showTaken, successFrom, studentLessonsAround, invalidateAfterBooking, router]);
+  }, [state, studentId, accepting, declining, showTaken, studentLessonsAround, invalidateAfterBooking, router]);
 
   // ── No, grazie ──
   const decline = useCallback(async () => {
@@ -388,126 +387,105 @@ export default function SlotOfferSheet() {
   }, [state, studentId, accepting, declining, router]);
 
   const onExpire = useCallback(() => {
-    setState((prev) => (prev.kind === 'offer' && !accepting ? { kind: 'expired' } : prev));
+    setState((prev) => (prev.kind === 'offer' && !accepting ? { kind: 'expired', slot: prev.offer.slot } : prev));
   }, [accepting]);
 
-  // ── Righe dell'offerta: solo quello che il server sa prima dell'assegnazione ──
-  const offerRows = useMemo<KvItem[]>(() => {
-    if (state.kind !== 'offer') return [];
-    const rows: KvItem[] = [];
-    const opts = optionsQuery.data;
-    if (opts?.isLockedToInstructor && opts.assignedInstructorName) {
-      rows.push({
-        key: 'instr',
-        label: 'Istruttore',
-        value: (
-          <>
-            <InitialsFace name={opts.assignedInstructorName} />
-            <Text style={s.kvValue} numberOfLines={1}>
-              {opts.assignedInstructorName}
-            </Text>
-          </>
-        ),
-      });
-    }
-    if (state.offer.locationName) rows.push({ key: 'loc', label: 'Luogo', value: state.offer.locationName });
-    return rows;
-  }, [state, optionsQuery.data]);
+
+  // ── Con chi e dove: solo quello che il server sa prima dell'assegnazione ──
+  const opts = optionsQuery.data;
+  const lockedName = opts?.isLockedToInstructor ? opts.assignedInstructorName ?? null : null;
 
   const busy = accepting || declining;
-  const titled = state.kind === 'loading' || state.kind === 'offer' || state.kind === 'overlap' || state.kind === 'error';
+  const offerOpen = state.kind === 'offer' && !closing;
 
   // ── Testata, centro, CTA per stato ──
-  let subtitle: React.ReactNode;
+  let title: string | undefined;
+  let subtitle: string | undefined;
   let body: React.ReactNode;
   let cta: React.ReactNode;
-  let leading: React.ReactNode;
 
   switch (state.kind) {
     case 'loading':
-      subtitle = <SkeletonBlock width={230} height={12} radius={6} style={s.skSub} />;
       body = (
-        <View testID="slot-offer-skeleton">
-          <ClaySurface padded={false} style={s.hero}>
-            <SkeletonBlock width={78} height={78} radius={24} />
-            <View style={s.heroMain}>
-              <SkeletonBlock width={130} height={12} radius={6} />
-              <SkeletonBlock width={150} height={30} radius={10} style={{ marginTop: 10 }} />
-              <SkeletonBlock height={6} radius={3} style={{ marginTop: 14 }} />
-            </View>
-          </ClaySurface>
-          <KvSkeletonList labels={['Istruttore', 'Veicolo', 'Luogo']} widths={[120, 104, 170]} style={s.gap} />
-        </View>
+        <SkeletonPulse style={s.moment}>
+          <View testID="slot-offer-skeleton" style={s.momentInner}>
+            <Bone w={ab(132)} h={ab(132)} r={ab(28)} />
+            <Bone w={ab(220)} h={ab(22)} style={{ marginTop: ab(18) }} />
+            <Bone w={ab(250)} h={ab(16)} style={{ marginTop: ab(12) }} />
+            <Bone w={ab(200)} h={ab(16)} style={{ marginTop: ab(8) }} />
+            <Bone w={ab(140)} h={ab(16)} style={{ marginTop: ab(22) }} />
+            <Bone w={ab(200)} h={4} r={2} style={{ marginTop: ab(12) }} />
+          </View>
+        </SkeletonPulse>
       );
       cta = (
-        <View pointerEvents="none" style={s.ctaDim}>
-          <ClayButton title="Prendi questa guida" />
-          <View style={s.textBtn}>
-            <Text style={s.textBtnTx}>No, grazie</Text>
-          </View>
+        <View>
+          <Button label="Prendi questa guida" variant="brand" disabled onPress={() => undefined} />
+          <Button label="No, grazie" variant="plain" disabled onPress={() => undefined} style={s.no} />
         </View>
       );
       break;
-    case 'offer':
-      subtitle = 'Vince chi conferma per primo';
+    case 'offer': {
+      const { slot } = state.offer;
+      const when = `${longDate(slot.startsAt)}, ${hm(slot.startsAt)}${slot.endsAt ? ` – ${hm(slot.endsAt)}` : ''}`;
+      const who = [lockedName ? `con ${firstNameOf(lockedName)}` : null, state.offer.locationName].filter(Boolean).join(' · ');
       body = (
-        <View testID="slot-offer">
-          <OfferHero
-            startsAt={state.offer.slot.startsAt}
-            endsAt={state.offer.slot.endsAt}
-            sentAt={state.offer.sentAt}
-            expiresAt={state.offer.expiresAt}
-            onExpire={onExpire}
-          />
-          <KvList items={offerRows} style={s.gap} />
+        <View style={s.moment} testID="slot-offer">
+          <Image source={TICKET_ART} style={s.art} contentFit="contain" accessibilityIgnoresInvertColors />
+          <Text style={s.momentTitle} accessibilityRole="header">
+            Si è liberato un posto
+          </Text>
+          <Text style={s.momentLine}>
+            {when}
+            {who ? `\n${who}` : ''}
+          </Text>
+          {state.offer.expiresAt ? (
+            <Countdown sentAt={state.offer.sentAt} expiresAt={state.offer.expiresAt} onExpire={onExpire} />
+          ) : null}
         </View>
       );
       cta = (
         <View>
-          <ClayButton
-            title="Prendi questa guida"
+          {/* Lime: la CTA della barra fissa in fondo che compie l'azione chiave (§1.1.1). */}
+          <Button
+            label="Prendi questa guida"
+            variant="brand"
             onPress={accept}
-            loading={accepting}
+            busy={accepting}
             disabled={declining}
             testID="slot-offer-accept"
           />
-          <Pressable
+          <Button
+            label="No, grazie"
+            variant="plain"
             onPress={decline}
-            disabled={busy}
-            style={({ pressed }) => [s.textBtn, pressed && { opacity: 0.6 }]}
-            accessibilityRole="button"
-            accessibilityState={{ busy: declining }}
+            busy={declining}
+            disabled={accepting}
+            style={s.no}
             testID="slot-offer-decline"
-          >
-            <BusyLabel busy={declining} color={CLAY.ink3}><Text style={s.textBtnTx}>No, grazie</Text></BusyLabel>
-          </Pressable>
+          />
         </View>
       );
       break;
+    }
     case 'overlap': {
-      subtitle = 'Vince chi conferma per primo';
+      title = 'Si è liberato un posto';
+      subtitle = shortWhen(state.slot.startsAt, state.slot.endsAt);
       const l = state.lesson;
       const text = l
         ? `${dayWord(l.startsAt)} sei già in guida dalle ${hm(l.startsAt)}${l.endsAt ? ` alle ${hm(l.endsAt)}` : ''}, quindi questo posto non puoi prenderlo.`
         : 'A quell’ora sei già in guida, quindi questo posto non puoi prenderlo.';
       body = (
-        <View testID="slot-offer-overlap">
-          <OfferHero
-            startsAt={state.slot.startsAt}
-            endsAt={state.slot.endsAt}
-            sentAt={state.slot.sentAt}
-            expiresAt={state.slot.expiresAt}
-          />
-          <ClaySurface padded={false} style={[s.gap, s.warn]}>
-            <Icon3D source={VITA_ART.orologio} size={44} />
-            <Text style={s.warnTx}>{text}</Text>
-          </ClaySurface>
-        </View>
+        <Text style={s.text} testID="slot-offer-overlap">
+          {text}
+        </Text>
       );
-      cta = <ClayButton title="Chiudi" variant="secondary" onPress={() => router.back()} />;
+      cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
       break;
     }
     case 'taken': {
+      title = 'Posto già preso';
+      subtitle = hint.startsAt ? shortWhen(hint.startsAt, hint.endsAt) : undefined;
       const alts = state.alternatives;
       const count = alts?.length ?? 0;
       const lead = state.race ? "Un altro allievo l'ha preso qualche secondo prima di te." : "Un altro allievo l'ha preso prima di te.";
@@ -517,58 +495,81 @@ export default function SlotOfferSheet() {
           : count === 0
             ? ' Al prossimo ti avvisiamo subito.'
             : count === 1
-              ? " Ma c'è ancora un posto libero:"
-              : ` Ma ci sono ancora ${count === 2 ? 'due' : 'tre'} posti liberi:`;
+              ? " C'è ancora un posto libero:"
+              : ` Ci sono ancora ${count === 2 ? 'due' : 'tre'} posti liberi:`;
       body = (
         <View testID="slot-offer-taken">
-          <CenteredState art={MORALE_ART.espresso} artSize={96} title="Per un soffio!" text={`${lead}${more}`} />
+          <Text style={s.text}>{`${lead}${more}`}</Text>
           {alts === null ? (
-            <View style={{ height: 8 }} />
+            <SkeletonPulse style={s.rows}>
+              <Bone w="70%" h={ab(16)} />
+              <Bone w="45%" h={ab(14)} style={{ marginTop: ab(8) }} />
+            </SkeletonPulse>
           ) : count ? (
-            <ClayList style={{ marginTop: 18 }}>
+            <ListSection detail flush style={s.rows}>
               {alts.map((a) => (
-                <ClayListRow
-                  key={a.key}
-                  leading={<Icon3D source={a.art} size={36} />}
-                  title={a.title}
-                  subtitle={a.subtitle}
-                  onPress={a.open}
-                />
+                <ListRow key={a.key} icon={a.icon} label={a.title} subtitle={a.subtitle} onPress={a.open} chevron />
               ))}
-            </ClayList>
+            </ListSection>
           ) : null}
         </View>
       );
-      cta = <ClayButton title="Chiudi" variant="secondary" onPress={() => router.back()} />;
+      cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
       break;
     }
     case 'expired':
+      title = 'Si è liberato un posto';
+      subtitle = 'Vince chi conferma per primo';
       body = (
-        <CenteredState
-          art={VITA_ART.orologio}
-          title="Tempo scaduto"
-          text="Un posto liberato resta aperto 15 minuti, e questo è passato. Al prossimo ti avvisiamo subito: tieni attive le notifiche."
-          testID="slot-offer-expired"
-        />
-      );
-      cta = <ClayButton title="Ho capito" variant="secondary" onPress={() => router.back()} />;
-      break;
-    case 'success':
-      leading = <SuccessCover licenseCategory={state.info.licenseCategory} vehicleColor={state.info.vehicleColor} />;
-      body = <SuccessBody info={state.info} />;
-      cta = <ClayButton title="Fatto" onPress={() => router.back()} testID="slot-offer-done" />;
-      break;
-    case 'error':
-      subtitle = undefined;
-      body = (
-        <View testID="slot-offer-error">
-          <Text style={s.stateTitle}>Offerta non caricata</Text>
-          <Text style={s.stateTx}>{state.message}</Text>
+        <View testID="slot-offer-expired">
+          {state.slot ? (
+            <InfoPair
+              left={{ title: 'Inizio', value: `${shortDay(state.slot.startsAt)}\n${hm(state.slot.startsAt)}`, empty: true }}
+              right={{
+                title: 'Fine',
+                value: state.slot.endsAt ? `${shortDay(state.slot.endsAt)}\n${hm(state.slot.endsAt)}` : '—',
+                empty: true,
+              }}
+            />
+          ) : null}
+          <ListSection detail flush style={state.slot ? s.rows : undefined}>
+            <ListRow icon="clock" label="Tempo scaduto" subtitle="Il posto resta aperto 15 minuti. Al prossimo ti avvisiamo subito." />
+          </ListSection>
         </View>
       );
+      cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
+      break;
+    case 'success': {
+      // Solo riaprendo un'offerta già presa: il riepilogo della guida.
+      const i = state.info;
+      title = 'La guida è tua';
+      subtitle = shortWhen(i.startsAt, i.endsAt);
+      body = (
+        <View testID="slot-offer-success">
+          <InfoPair
+            left={{ title: 'Inizio', value: `${shortDay(i.startsAt)}\n${hm(i.startsAt)}` }}
+            right={{ title: 'Fine', value: i.endsAt ? `${shortDay(i.endsAt)}\n${hm(i.endsAt)}` : '—' }}
+          />
+          <ListSection detail flush style={s.rows}>
+            {i.instructorName ? <ListRow icon="person" label="Istruttore" subtitle={i.instructorName} /> : null}
+            {i.vehicleName ? <ListRow icon="car" label="Veicolo" subtitle={i.vehicleName} /> : null}
+            {i.locationName ? <ListRow icon="pin" label="Punto di ritrovo" subtitle={i.locationName} /> : null}
+          </ListSection>
+        </View>
+      );
+      cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} testID="slot-offer-done" />;
+      break;
+    }
+    case 'error':
+      title = 'Offerta non caricata';
+      body = (
+        <Text style={s.grey} testID="slot-offer-error">
+          {state.message}
+        </Text>
+      );
       cta = (
-        <ClayButton
-          title="Riprova"
+        <Button
+          label="Riprova"
           variant="secondary"
           onPress={() => {
             setState({ kind: 'loading' });
@@ -582,18 +583,16 @@ export default function SlotOfferSheet() {
 
   return (
     <FormSheet
-      title={
-        titled ? (
-          <Animated.Text entering={SOFT_SWAP_IN} style={s.title} numberOfLines={2}>
-            Si è liberato un posto
-          </Animated.Text>
-        ) : undefined
-      }
-      subtitle={typeof subtitle === 'string' ? <Text style={s.subtitle}>{subtitle}</Text> : subtitle}
-      leading={leading}
+      title={title}
+      subtitle={subtitle}
       contentKey={state.kind}
       cta={cta}
       busy={busy}
+      // Offerta aperta: chiudere (gesto, tocco fuori, X) vale «No, grazie».
+      closeOnGesture={offerOpen}
+      onClose={offerOpen ? decline : undefined}
+      // Il momento col biglietto (anche le sue ossa): niente filo sopra la CTA.
+      footLine={!(state.kind === 'offer' || state.kind === 'loading')}
       testID="slot-offer-sheet"
     >
       {body}
@@ -602,39 +601,11 @@ export default function SlotOfferSheet() {
 }
 
 /**
- * Campanella + ora grande + minuti rimasti. Solo questa parte si ridisegna
- * col tempo (una volta al secondo per il testo); la barra scende da sola sul
- * thread UI, lineare fino alla scadenza.
+ * «Scade tra 9 minuti» e la barra che si svuota. Solo questa parte si
+ * ridisegna col tempo (una volta al secondo per il testo); la barra scende da
+ * sola sul thread UI, lineare fino alla scadenza.
  */
-const OfferHero = memo(function OfferHero({
-  startsAt,
-  endsAt,
-  sentAt,
-  expiresAt,
-  onExpire,
-}: {
-  startsAt: string;
-  endsAt: string | null;
-  sentAt?: string;
-  expiresAt?: string;
-  onExpire?: () => void;
-}) {
-  return (
-    <ClaySurface padded={false} style={s.hero}>
-      <Icon3D source={OFFER_BELL_ART} size={78} />
-      <View style={s.heroMain}>
-        <Text style={s.when}>{longDate(startsAt)}</Text>
-        <Text style={s.hour}>
-          {hm(startsAt)}
-          {endsAt ? <Text style={s.hourEnd}>{`  – ${hm(endsAt)}`}</Text> : null}
-        </Text>
-        {expiresAt ? <Countdown sentAt={sentAt} expiresAt={expiresAt} onExpire={onExpire} /> : null}
-      </View>
-    </ClaySurface>
-  );
-});
-
-function Countdown({ sentAt, expiresAt, onExpire }: { sentAt?: string; expiresAt: string; onExpire?: () => void }) {
+const Countdown = memo(function Countdown({ sentAt, expiresAt, onExpire }: { sentAt?: string; expiresAt: string; onExpire?: () => void }) {
   const end = new Date(expiresAt).getTime();
   const start = sentAt ? new Date(sentAt).getTime() : end - 15 * 60_000;
   const total = Math.max(1, end - start);
@@ -665,36 +636,26 @@ function Countdown({ sentAt, expiresAt, onExpire }: { sentAt?: string; expiresAt
 
   return (
     <>
-      <Text style={s.left}>
-        Ancora <Text style={s.leftStrong}>{label}</Text>
-      </Text>
+      <Text style={s.left}>Scade tra {label}</Text>
       <View style={s.track}>
         <Animated.View style={[s.fill, bar]} />
       </View>
     </>
   );
-}
+});
 
 const s = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '600', color: '#222222', letterSpacing: -0.5, lineHeight: 28 },
-  subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
-  skSub: { marginTop: 10 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, paddingHorizontal: 18 },
-  heroMain: { flex: 1, minWidth: 0 },
-  when: { fontSize: 13.5, color: CLAY.ink3 },
-  hour: { fontSize: 34, fontWeight: '600', letterSpacing: -1.2, lineHeight: 38, color: V2.ink, fontVariant: ['tabular-nums'] },
-  hourEnd: { fontSize: 16, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.2 },
-  left: { fontSize: 13, color: CLAY.ink3, marginTop: 8 },
-  leftStrong: { color: V2.ink, fontWeight: '600' },
-  track: { height: 4, borderRadius: 2, backgroundColor: '#FFFFFF', overflow: 'hidden', marginTop: 6, ...CLAY_SHADOW.sink },
+  // Tavola 64: biglietto 132, titolo 22/600 a 18, riga 16 grigia a 6, «Scade tra» 16 a 20, barra 200 × 4 a 10.
+  moment: { alignItems: 'center', paddingHorizontal: ab(8) },
+  momentInner: { alignItems: 'center' },
+  art: { width: ab(132), height: ab(132), marginTop: ab(4) },
+  momentTitle: { ...V2_TYPE.title, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, textAlign: 'center', marginTop: ab(18) },
+  momentLine: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(6) },
+  left: { ...V2_TYPE.body, textAlign: 'center', marginTop: ab(20) },
+  track: { width: ab(200), height: 4, borderRadius: 2, backgroundColor: '#EBEBEB', overflow: 'hidden', marginTop: ab(10) },
   fill: { flex: 1, backgroundColor: V2.ink, borderRadius: 2, transformOrigin: 'left' },
-  gap: { marginTop: 14 },
-  kvValue: { flexShrink: 1, fontSize: 16, fontWeight: '500', color: V2.ink, letterSpacing: -0.2 },
-  warn: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 18 },
-  warnTx: { flex: 1, fontSize: 15, lineHeight: 21, color: V2.ink },
-  ctaDim: { opacity: 0.35 },
-  textBtn: { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  textBtnTx: { fontSize: 16, fontWeight: '500', color: CLAY.ink3 },
-  stateTitle: { fontSize: 16, fontWeight: '600', color: V2.ink, letterSpacing: -0.2 },
-  stateTx: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, marginTop: 2 },
+  no: { marginTop: ab(6) },
+  text: { ...V2_TYPE.body, marginTop: ab(8) },
+  grey: { ...V2_TYPE.callout, marginTop: ab(4) },
+  rows: { marginTop: ab(16) },
 });
