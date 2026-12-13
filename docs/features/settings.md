@@ -7,6 +7,7 @@ Role-conditional settings screen + instructor cluster settings.
 - `src/screens/MoreScreen.tsx` — tab «Tu» of instructor, owner and owner-instructor (piano 008, 11/12/2026): the whole staff profile and settings on one page
 - `src/screens/SettingsScreen.tsx` — student Profile only (`renderStudentContent`); see `student-profile.md` (REG-966)
 - `src/profile/useStaffSettings.ts` — loads autoscuola/instructor settings for «Tu» and publishes them to `instructorSettingsStore`
+- `app/(tabs)/more/about.tsx` — «Informazioni» sheet of «Tu»: app version and map attribution (OSM/OpenFreeMap), rows `ListSection detail="value"`
 - `src/profile/useAccountRows.ts` — «Notifiche» and «Elimina account» rows, shared by `SettingsScreen` and `MoreScreen`
 - `src/components/MonthHoursCard.tsx` — month card in «Tu» (instructors); week labels = days of the month («1–6», «7–13»…)
 - `src/screens/ClusterSettingsScreen.tsx` — instructor cluster config ("Il mio gruppo")
@@ -46,7 +47,7 @@ Role-conditional settings screen + instructor cluster settings.
 > 3. **Contatti**: Nome, Cellulare (un campo per foglio, `more/profile-edit?campo=`), Email, Avvisi su WhatsApp.
 > 4. **Lavoro** (istruttore) oppure **Autoscuola** (titolare e titolare-istruttore, con «Agenda · N settimane prenotabili» in cima): Veicoli (se attivi), Luoghi guida, Pagellino, Aspetto agenda.
 > 5. **Preferenze**: Disponibilità (solo chi guida → `more/availability-mode`), Notifiche.
-> 6. **Account**: Modalità manutenzione (solo titolari), «Esci» nero, «Elimina account» rosso. Poi `AppVersionFooter`.
+> 6. **Account**: Modalità manutenzione (solo titolari), «Informazioni» (foglio `more/about`: «Versione» e «Mappe» con l'attribuzione «© OpenStreetMap contributors · OpenFreeMap», toccabile verso openstreetmap.org/copyright; dal 13/12/2026, piano design-system/002 fase 5), «Esci» nero, «Elimina account» rosso. La versione non sta più in fondo alla pagina.
 >
 > Il paragrafo sotto è storico.
 

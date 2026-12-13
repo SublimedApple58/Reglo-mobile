@@ -11,6 +11,10 @@ Anteprime approvate: `/tmp/hiro-anteprime/reg-638/` (mobile-1…7, allievo-1).
 > **Build nativa obbligatoria** (niente OTA verso i 2.3.0): moduli nativi nuovi
 > `expo-location`, `expo-task-manager`, `react-native-maps`, `expo-keep-awake` + config
 > nativa → `version`/`runtimeVersion` **2.4.0**, `versionCode` 8. Vedi `docs/git-flow.md`.
+>
+> **Mappe MapLibre (13/12/2026, ramo `feat/ui-v2-maplibre`)**: `@maplibre/maplibre-react-native`
+> 11.5.2 è un modulo nativo nuovo → serve la build nativa con `runtimeVersion` nuova (vedi
+> «Mappe su MapLibre» sotto e `docs/git-flow.md`).
 
 ## Interruttore
 - `AutoscuolaSettings.roadEnabled` (sola lettura, acceso dal backoffice).
@@ -789,3 +793,33 @@ Tab Road dell'istruttore e tutti i fogli che apre passati al DS v2 (`plans/desig
 - Avvio: `avvia`, `avvia-allievo`, `avvia-parti` con `FormSheet` v2, niente sottotitoli (il dettaglio scende nel corpo), riga auto con freccia al posto di «Cambia», `RoadPlanRow`/`RoadPlanLine` con `look="v2"` (la versione clay resta per `manage-lesson-details` e `road-invite` finché non si rifà l'Agenda).
 - `punti-critici`: capsule `ChoiceChips` per il periodo, righe 84 con miniatura, via la frase di servizio. `punto-critico`: testa come il foglio «Segnalazione», mappa 200 col tasto espandi, `StatBox`.
 - `appena-finita`, `sede-mancante`, `edit-notes` (note della guida, condiviso con la home): v2; in `edit-notes` «Salva» compare solo dopo una modifica. `RoadNotesCard` = riga «Nota».
+
+## Mappe su MapLibre (piano design-system/002, 13/12/2026)
+
+Le mappe di Road fuori dalla guida in corso sono vettoriali (MapLibre, tessere OpenFreeMap,
+stile unico pastello della tavola 49 A). Regole visive in `design-system.md` §1.1.2.
+
+| Cosa | File |
+|------|------|
+| Caricamento protetto | `src/road/maplibre.ts`: `hasMapLibre()` (`TurboModuleRegistry.get('MLRNMapViewModule')`), `loadMapLibre()` con `require` pigro. **Mai** `import` di `@maplibre/maplibre-react-native` in cima a un file (solo `import type`): senza il modulo nativo il pacchetto crasha al caricamento |
+| Stile | `src/road/mapStyle.ts` (giorno + notte; niente scritte, edifici, viette, acque piccole). Tessere nostre (R2) in futuro: si cambia solo `TILES` |
+| Mappa base | `src/components/road/RoadVectorMap.tsx`: pin come `Marker` (`VectorPin`), `dashedLines`, `lines` (`VectorLine`, GeoJSON con il bordo sotto), `onPress`/`onPressMap`/`onUserMove`, `fit()`, `centerOn`, `animateCamera`/`pointForCoordinate` come react-native-maps (zoom in scala Google, −1 per MapLibre con le tessere da 512) |
+| Copertina della home | `app/(tabs)/drive/index.tsx`: `RoadHomeMap` → `RoadHomeVectorMap` o `RoadHomeAppleMap` (ripiego col velo) |
+| Punti critici | `RoadHotspotsMapScreen` (`HotspotsVectorMap`/`HotspotsAppleMap`), `RoadHotspotSheet`, `StudentRoadSheet` |
+| Percorso di una guida finita | `RoadMiniMap.tsx` (`RoadRouteMap` → `RoadRouteVectorMap.tsx` o `RoadRouteAppleMap`): riepilogo, resoconto, ripasso, «Percorso», fogli allievo, esame salvato, card della guida |
+| Altre | `RoadPlanMap` (giro e miniatura), `app/road/sposta.tsx`, `RoadAddMarkerScreen`, `LessonPlaceCard` (`studentLesson/LessonSheetParts.tsx`); frecce del verso `RoadArrowLayer` (qualunque mappa che sappia proiettare) |
+| Viste dei pin | `RoadMapParts.tsx`: `HomeHotspotDisc`, `MeDotView`, `MarkerDiscView`, `MarkerDiscSelectedView`, `EndpointView`, `StopGlyph` (le usano sia i `Marker` MapLibre sia quelli react-native-maps) |
+| Attribuzione | foglio «Informazioni» della tab «Tu» (`app/(tabs)/more/about.tsx`), mai sulla mappa |
+
+- **Esclusa la guida in corso** (`app/road/index.tsx`, `RoadLiveCar`, `RoadGuideOverlay`): resta su
+  react-native-maps (Tiziano 13/12/2026).
+- **Ripiego**: ogni mappa sceglie con `hasMapLibre()`; i binari senza il modulo (≤ 2.5.0) vedono le
+  mappe react-native-maps di prima, quindi il JS si può mandare anche a loro senza crash.
+- Le linee MapLibre si disegnano nell'ordine di montaggio: tenerle montate anche vuote.
+- `MapRef.project` restituisce `[x, y]`; `CameraRef` ha `jumpTo`, `easeTo`, `fitBounds`, `setStop`;
+  nei `ViewStateChangeEvent` c'è `userInteraction`.
+- Il path dei percorsi d'esame è `[lat, lng]` (GeoJSON vuole `[lng, lat]`).
+- **Da verificare alla prima build nativa** (tutto controllato solo con tsc): tocco sui `Marker`
+  (se non arriva: aree `Pressable` sopra come nel ripiego Apple), margini della copertina,
+  tratteggio, `FOCUS_ZOOM` e zoom di «Sposta»/«Aggiungi» (15,5–16,3), frecce del verso, bordo delle
+  linee sotto la linea.

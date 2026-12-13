@@ -50,6 +50,8 @@ Se compaiono moduli nativi nuovi → **niente OTA**, serve la build. Un OTA con 
 
 > **In attesa della prossima build (REG-842, 08/12/2026):** `expo-store-review` (recensione nativa) è un modulo nativo nuovo → alzare `runtimeVersion` (e `version`) con quella build. Il codice JS lo carica con `requireOptionalNativeModule`, quindi su un binario senza modulo è un no-op e non crasha; ma il popup esce solo dal binario nuovo. Vedi `docs/features/store-review.md`.
 
+> **In attesa della prossima build (mappe di Road, 13/12/2026, ramo `feat/ui-v2-maplibre`):** `@maplibre/maplibre-react-native` 11.5.2 (+ plugin in `app.json`) è un modulo nativo nuovo → la build che lo porta deve alzare `runtimeVersion` (e `version`) per un cohort nuovo. Il JS lo carica solo tramite `hasMapLibre()`/`loadMapLibre()` (`src/road/maplibre.ts`) e ogni mappa ha il ripiego react-native-maps: su un binario senza modulo non crasha. Ma **mai `import` diretto del pacchetto** fuori da lì, altrimenti un OTA verso i binari vecchi crasha al lancio. Build solo locale (`eas build --local`), iOS e Android insieme. Prima di rilasciare, la verifica a schermo elencata in `docs/features/reglo-road.md` › «Mappe su MapLibre».
+
 ### 2. `runtimeVersion`
 - È una **stringa fissa manuale** in `app.json` (non `policy: appVersion`, non `fingerprint`): definisce il cohort OTA.
 - Si bumpa **SOLO** su cambio nativo **o** su un cutover force-update voluto (cohort nuovo). Per OTA JS/asset resta invariato.

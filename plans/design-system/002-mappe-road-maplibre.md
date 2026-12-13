@@ -96,12 +96,19 @@ o un dev client vecchio non crasha.
     solo nel Profilo dell'allievo). Righe voce + valore a 16/400 con
     `ListSection detail="value"`; DS §2.1 aggiornato (le altre righe di
     dettaglio restano a 600 finché Tiziano non decide).
+  - Fase 6 (13/12): doc. DS §1.1.2 (regole delle mappe MapLibre; il pin
+    scelto con il nome resta solo sul ripiego Apple), `docs/features/reglo-road.md`
+    (nota build + sezione «Mappe su MapLibre» con file, trappole e verifiche
+    da fare a schermo), `docs/git-flow.md` (modulo nativo nuovo → runtime
+    nuovo alla prossima build locale), `docs/impact-map.md` (riga MapLibre,
+    `detail="value"`, `AppVersionFooter` solo nel Profilo allievo),
+    `docs/features/settings.md` (riga e foglio «Informazioni»).
 - **In corso**: —
-- **Prossimo passo**: Fase 6 — doc: DS §1.1.2 (mappe di Road su MapLibre),
-  `docs/features/reglo-road.md`, `docs/git-flow.md` (modulo nativo MapLibre →
-  build nativa e runtimeVersion nuova, niente OTA verso i binari senza il
-  modulo), `docs/impact-map.md`, feature doc della tab «Tu» con
-  «Informazioni»; poi Stato finale.
+- **Prossimo passo**: piano chiuso nel codice. Restano, su ordine di Hiro o
+  Tiziano: build nativa locale (alzando `version`/`runtimeVersion`; numero da
+  decidere col rilascio) e verifica a schermo della lista qui sotto; scelte
+  della fase 4 da confermare con Tiziano a schermo; poi catture, giro Android,
+  fast-forward di `feat/ui-v2-design-system` e rimozione dei worktree.
 - **Da verificare a schermo (build nativa)**: tocco sui `Marker` MapLibre
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple); margini della
   copertina; tratteggio dei percorsi; zoom della scelta nel «Percorso»
@@ -148,4 +155,5 @@ o un dev client vecchio non crasha.
   src/components/road/RoadVectorMap.tsx, src/components/road/RoadMapParts.tsx,
   app/(tabs)/drive/index.tsx, CLAUDE.md, questo piano,
   app/(tabs)/more/about.tsx, app/(tabs)/more/_layout.tsx, src/screens/MoreScreen.tsx,
-  src/components/v2/List.tsx, src/components/v2/LineIcon.tsx, docs/design-system.md.
+  src/components/v2/List.tsx, src/components/v2/LineIcon.tsx, docs/design-system.md,
+  docs/features/reglo-road.md, docs/features/settings.md, docs/git-flow.md, docs/impact-map.md.
