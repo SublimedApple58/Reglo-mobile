@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { InteractionManager, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, InteractionManager, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
@@ -11,7 +11,7 @@ import Animated from 'react-native-reanimated';
 import { regloApi } from '../../../src/services/regloApi';
 import type { RoadFreeOptions, RoadHotspot, RoadLesson, RoadRecentSession } from '../../../src/types/regloApi';
 import { prefetchLessonPlan, prefetchPlan, setPlanOrigin } from '../../../src/road/planStore';
-import { HeatHalo, HotspotPin, RoadCarMarker } from '../../../src/components/road/RoadMapParts';
+import { HomeHotspotPin, MeDot } from '../../../src/components/road/RoadMapParts';
 import { Bone, Button, Face, IconButton, SkeletonPulse } from '../../../src/components/v2';
 import { RouteThumbV2, ThumbArt, ThumbRow } from '../../../src/components/road/RoadRowsV2';
 import { pagellinoPrompt } from '../../../src/road/pagellinoPrompt';
@@ -33,7 +33,7 @@ import {
 import { markerArt, ROAD_ASSETS } from '../../../src/road/markerArt';
 import { InboxBellButton } from '../../../src/components/InboxBellButton';
 import { CLAY_SHADOW } from '../../../src/theme';
-import { V2, V2_CTA_HEIGHT, V2_GUTTER, V2_RADIUS_HERO, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
 import { StretchyCover, StretchySpacer, stretchyPanel, useStretchyCover, COVER_OVERLAP } from '../../../src/components/clay/StretchyCover';
 import { ClayNavBar, NAV_BAR_H } from '../../../src/components/ClayLargeTitle';
 import { ROAD_FADE_IN, ROAD_FADE_OUT } from '../../../src/road/motion';
@@ -54,25 +54,37 @@ const HOTSPOTS_ROUTE = '/(tabs)/drive/punti-critici';
 const sameOptions = (a: RoadFreeOptions | null, b: RoadFreeOptions | null) =>
   a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
 
-/** «Oggi 3 guide · la prossima alle 15:00»: lo stato del giorno in una riga. */
-function dayLine(options: RoadFreeOptions | null, current: RoadLesson | null): string {
-  if (!options) return ' ';
-  const n = options.todayCount;
-  const guide = n === 0 ? 'Nessuna guida in agenda oggi' : n === 1 ? 'Oggi 1 guida' : `Oggi ${n} guide`;
-  if (current) return guide;
-  const next = options.nextLesson?.startsAt ?? options.nextLessonAt;
-  if (next) return `${guide} · la prossima alle ${formatHm(next)}`;
-  return n === 0 ? guide : `${guide} · libero per il resto della giornata`;
+/** Titolo della card di oggi (tavola 46 A): quante guide ci sono in agenda. */
+function dayTitle(options: RoadFreeOptions | null): string {
+  const n = options?.todayCount ?? 0;
+  return n === 0 ? 'Nessuna guida in agenda' : n === 1 ? '1 guida in agenda' : `${n} guide in agenda`;
+}
+
+/** Sotto il titolo: la prossima, oppure cosa succede se parti adesso. */
+function daySub(options: RoadFreeOptions | null): string {
+  const n = options?.todayCount ?? 0;
+  const next = options?.nextLesson?.startsAt ?? options?.nextLessonAt;
+  if (next) return `La prossima alle ${formatHm(next)}`;
+  return n === 0 ? 'Allievo e auto li scegli alla partenza' : 'Libero per il resto della giornata';
+}
+
+/** «Via Roma · 6 errori di 4 allievi»: il numero ha sempre il suo nome. */
+function hotspotLine(h: RoadHotspot): string {
+  const errors = `${h.errors} ${h.errors === 1 ? 'errore' : 'errori'} di ${h.students} ${h.students === 1 ? 'allievo' : 'allievi'}`;
+  return [h.street, errors, h.examRoutes.length ? "sul percorso d'esame" : null].filter(Boolean).join(' · ');
 }
 
 /**
  * REG-661 (piano 005) — Home Road GENERICA: la Road dell'autoscuola.
  *
- * Copertina elastica in alto (mappa con sede, la tua posizione e gli aloni dei
- * punti critici dell'autoscuola) e sopra il foglio: «Road» con lo stato del
- * giorno, una sola CTA nera (Avvia guida / Entra in Road sulla guida di adesso
- * / Torna in Road), i primi punti critici e le tue ultime guide. Nessun
- * allievo selezionato: l'allievo si sceglie nel flusso di avvio.
+ * Copertina elastica in alto (mappa con sede, «sei qui» lime e i pin dei punti
+ * critici dell'autoscuola) e sopra il foglio fisso con la maniglia. v2
+ * (13/12/2026, tavola 46 A, come il foglio del viaggio di Airbnb): «Oggi»
+ * centrato, UNA card protagonista (lo stato del giorno con la sua CTA nera:
+ * Avvia guida / Entra in Road / Torna in Road), poi i punti critici in righe
+ * da 48 con «N errori di M allievi», «Mostra tutti e N» bordato e le tue
+ * ultime guide. Niente aloni colorati sulla mappa: il più segnalato è il pin
+ * nero col nome sotto. L'allievo si sceglie nel flusso di avvio.
  *
  * Fluidità (§15): sezioni in `memo`, copertina guidata da transform sul thread
  * UI, mappa montata una volta con posti fissi, dati scaldati prima del tocco.
@@ -259,7 +271,7 @@ export default function RoadTab() {
   return (
     <View style={s.root}>
       <StretchyCover style={stretch.coverStyle} testID="road-cover">
-        <RoadHomeMap topInset={insets.top} pos={pos} hq={hq} hotspots={hotspots} carColor={null} />
+        <RoadHomeMap topInset={insets.top} pos={pos} hq={hq} hotspots={hotspots} />
       </StretchyCover>
 
       <Animated.ScrollView
@@ -284,33 +296,37 @@ export default function RoadTab() {
           ) : null}
         </Pressable>
         <View style={[stretchyPanel, s.panel]} onLayout={stretch.onPanelLayout} testID="road-tab-panel">
-          <Text style={s.title}>Road</Text>
-          <Text style={s.sub} numberOfLines={1}>
-            {inRoad ? 'Guida in corso' : panelKey === 'err' ? 'Guide di oggi non caricate' : dayLine(options, current)}
+          {/* Foglio fisso sopra la mappa (come il viaggio di Airbnb): la maniglia dice che si tira su. */}
+          <View style={s.grab} />
+          <Text style={s.title} accessibilityRole="header">
+            Oggi
           </Text>
 
           {panelKey === 'load' ? (
             <Animated.View key="load" exiting={ROAD_FADE_OUT} testID="road-tab-skeleton">
               <SkeletonPulse>
-                <Bone w="100%" h={V2_CTA_HEIGHT} r={12} style={s.cta} />
+                <Bone w="100%" h={ab(148)} r={16} style={s.cardGap} />
               </SkeletonPulse>
             </Animated.View>
           ) : panelKey === 'err' ? (
             // Si parte lo stesso: il foglio «Avvia guida» carica da sé allievi e auto.
             <Animated.View key="err" entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} testID="road-tab-error">
-              <Button label="Avvia guida" onPress={openStart} style={s.cta} testID="road-tab-start" />
+              <TodayCard
+                leading={<CardArt />}
+                title="Guide di oggi non caricate"
+                subtitle="Puoi partire lo stesso"
+                cta={<Button label="Avvia guida" onPress={openStart} style={s.cardCta} testID="road-tab-start" />}
+              />
               <Button label="Riprova" variant="secondary" onPress={retry} style={s.ctaGap} testID="road-tab-retry" />
             </Animated.View>
           ) : panelKey === 'inroad' ? (
             <Animated.View key="inroad" entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT}>
-              <View style={s.lessonCard}>
-                <ThumbRow
-                  leading={<Face userId={roadSession?.lesson.student?.id} name={lessonStudentName(roadSession?.lesson)} size={ab(48)} />}
-                  title={lessonStudentName(roadSession?.lesson)}
-                  subtitle="Guida in corso"
-                />
-              </View>
-              <Button label="Torna in Road" onPress={returnToRoad} style={s.ctaGap} testID="road-tab-back" />
+              <TodayCard
+                leading={<Face userId={roadSession?.lesson.student?.id} name={lessonStudentName(roadSession?.lesson)} size={ab(64)} />}
+                title={lessonStudentName(roadSession?.lesson)}
+                subtitle="Guida in corso"
+                cta={<Button label="Torna in Road" onPress={returnToRoad} style={s.cardCta} testID="road-tab-back" />}
+              />
             </Animated.View>
           ) : panelKey === 'agenda' && current ? (
             <Animated.View key="agenda" entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} testID="road-tab-agenda">
@@ -318,7 +334,12 @@ export default function RoadTab() {
             </Animated.View>
           ) : (
             <Animated.View key="free" entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} testID="road-tab-free">
-              <Button label="Avvia guida" onPress={openStart} style={s.cta} testID="road-tab-start" />
+              <TodayCard
+                leading={<CardArt />}
+                title={dayTitle(options)}
+                subtitle={daySub(options)}
+                cta={<Button label="Avvia guida" onPress={openStart} style={s.cardCta} testID="road-tab-start" />}
+              />
             </Animated.View>
           )}
 
@@ -350,30 +371,63 @@ const AgendaNow = React.memo(function AgendaNow({ lesson, onOther }: { lesson: R
   const vehicle = lesson.vehicle ? [lesson.vehicle.name, lesson.vehicle.plate].filter(Boolean).join(' · ') : null;
   return (
     <>
-      <View style={s.lessonCard}>
-        <ThumbRow
-          leading={<Face userId={lesson.student?.id} name={lessonStudentName(lesson)} size={ab(48)} />}
-          title={lessonStudentName(lesson)}
-          subtitle={['In agenda adesso', formatRange(lesson.startsAt, lesson.endsAt), vehicle].filter(Boolean).join(' · ')}
-        />
-      </View>
-      <Button
-        label="Entra in Road"
-        onPress={() => {
-          // REG-662: prima il foglio «<Nome> su Road» (briefing, giro), poi si entra.
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-          avvioStore.set({ studentId: lesson.student?.id ?? null, lesson });
-          router.push(AVVIO_ALLIEVO_ROUTE as never);
-        }}
-        style={s.ctaGap}
-        testID="road-tab-enter"
+      <TodayCard
+        leading={<Face userId={lesson.student?.id} name={lessonStudentName(lesson)} size={ab(64)} />}
+        title={lessonStudentName(lesson)}
+        subtitle={['In agenda adesso', formatRange(lesson.startsAt, lesson.endsAt), vehicle].filter(Boolean).join(' · ')}
+        cta={
+          <Button
+            label="Entra in Road"
+            onPress={() => {
+              // REG-662: prima il foglio «<Nome> su Road» (briefing, giro), poi si entra.
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+              avvioStore.set({ studentId: lesson.student?.id ?? null, lesson });
+              router.push(AVVIO_ALLIEVO_ROUTE as never);
+            }}
+            style={s.cardCta}
+            testID="road-tab-enter"
+          />
+        }
       />
       <Button label="Avvia un'altra guida" variant="secondary" onPress={onOther} style={s.ctaGap} testID="road-tab-other" />
     </>
   );
 });
 
-/** I primi punti critici dell'autoscuola e «Vedi tutti». Nessun fetch al tocco. */
+/**
+ * La card protagonista della home (tavola 46 A), come la card del viaggio nel
+ * foglio di Airbnb: bianca raggio 16 con l'ombra delle card, miniatura 64 a
+ * sinistra, titolo 18/600 e il grigio 14 sotto, la CTA nera dentro.
+ */
+function TodayCard({ leading, title, subtitle, cta }: { leading: React.ReactNode; title: string; subtitle: string; cta: React.ReactNode }) {
+  return (
+    <View style={s.card} testID="road-tab-today">
+      <View style={s.cardHead}>
+        {leading}
+        <View style={s.cardTexts}>
+          <Text style={s.cardTitle} numberOfLines={2}>
+            {title}
+          </Text>
+          <Text style={s.cardSub} numberOfLines={2}>
+            {subtitle}
+          </Text>
+        </View>
+      </View>
+      {cta}
+    </View>
+  );
+}
+
+/** Miniatura della card: l'icona 3D di Road su grigio tenue. */
+function CardArt() {
+  return (
+    <View style={s.cardThumb}>
+      <Image source={ROAD_ASSETS.road} style={s.cardImg} resizeMode="contain" />
+    </View>
+  );
+}
+
+/** I primi punti critici dell'autoscuola e «Mostra tutti e N». Nessun fetch al tocco. */
 const HotspotsSection = React.memo(function HotspotsSection({
   hotspots,
   loaded,
@@ -402,24 +456,29 @@ const HotspotsSection = React.memo(function HotspotsSection({
         top.map((h) => (
           <ThumbRow
             key={h.key}
-            leading={<ThumbArt source={markerArt(h.kind)} />}
+            leading={<ThumbArt source={markerArt(h.kind)} small />}
             title={h.label}
-            subtitle={[h.street, h.examRoutes.length ? "sul percorso d'esame" : null].filter(Boolean).join(' · ') || `${h.students} allievi`}
-            aside={String(h.errors)}
+            subtitle={hotspotLine(h)}
             onPress={() => openOne(h)}
             testID="road-tab-hotspot-row"
           />
         ))
       ) : (
         <ThumbRow
-          leading={<ThumbArt source={ROAD_ASSETS.road} />}
+          leading={<ThumbArt source={ROAD_ASSETS.road} small />}
           title={loaded ? 'Ancora nessun punto critico' : 'Punti critici'}
           subtitle={loaded ? 'Compaiono dove gli allievi sbagliano più volte' : 'Dove gli allievi sbagliano più spesso'}
           onPress={openAll}
         />
       )}
       {top.length ? (
-        <Button label="Mostra tutti" variant="secondary" size="medium" onPress={openAll} style={s.more} testID="road-tab-hotspots-all" />
+        <Button
+          label={(hotspots?.length ?? 0) > HOME_HOTSPOTS ? `Mostra tutti e ${hotspots?.length}` : 'Mostra sulla mappa'}
+          variant="outline"
+          onPress={openAll}
+          style={s.more}
+          testID="road-tab-hotspots-all"
+        />
       ) : null}
     </View>
   );
@@ -490,9 +549,8 @@ function regionFor(pts: Array<{ latitude: number; longitude: number }>) {
 }
 
 /**
- * Copertina: sede, la tua posizione e gli aloni dei punti critici
- * dell'autoscuola (senza punti: sede e posizione). Non interattiva. Gli
- * aloni e i simboli stanno in posti FISSI sempre montati (react-native-maps
+ * Copertina: sede, «sei qui» e i pin dei punti critici dell'autoscuola
+ * (senza punti: sede e posizione). Non interattiva. I pin stanno in posti FISSI sempre montati (react-native-maps
  * 1.20 in New Architecture crasha se i figli della mappa cambiano numero).
  */
 const RoadHomeMap = React.memo(function RoadHomeMap({
@@ -500,18 +558,15 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
   pos,
   hq,
   hotspots,
-  carColor,
 }: {
   topInset: number;
   pos: { latitude: number; longitude: number } | null;
   hq: { lat: number; lng: number } | null;
   hotspots: RoadHotspot[] | null;
-  carColor: string | null;
 }) {
   const mapRef = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const shown = useMemo(() => (hotspots ?? []).slice(0, COVER_HOTSPOTS), [hotspots]);
-  const max = shown.reduce((m, h) => Math.max(m, h.errors), 0);
   const target = useMemo(() => {
     // REG-666 (QA 30/10: «copertina troppo lontana, pallini minuscoli»): si
     // inquadra la zona del punto più segnalato, cioè i punti entro 4 km da
@@ -561,30 +616,17 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       {Array.from({ length: COVER_HOTSPOTS }, (_, i) => {
         const h = shown[i];
         return (
-          <HeatHalo
-            key={`h${i}`}
-            lat={h?.lat ?? center.latitude}
-            lng={h?.lng ?? center.longitude}
-            k={h && max ? h.errors / max : 0}
-            hidden={!h}
-          />
-        );
-      })}
-      {Array.from({ length: COVER_HOTSPOTS }, (_, i) => {
-        const h = shown[i];
-        return (
-          <HotspotPin
+          <HomeHotspotPin
             key={`p${i}`}
             coordinate={{ latitude: h?.lat ?? center.latitude, longitude: h?.lng ?? center.longitude }}
             kind={h?.kind ?? 'altro'}
-            name={h?.label ?? ''}
-            errors={h?.errors ?? 0}
-            size={46}
+            label={h ? [h.label, h.street].filter(Boolean).join(' · ') : ''}
+            selected={i === 0}
             hidden={!h}
           />
         );
       })}
-      {pos ? <RoadCarMarker coordinate={pos} rotation={0} color={carColor} /> : null}
+      {pos ? <MeDot coordinate={pos} /> : null}
       {hq ? <HqMarker lat={hq.lat} lng={hq.lng} /> : null}
     </MapView>
   );
@@ -609,15 +651,24 @@ const HqMarker = React.memo(function HqMarker({ lat, lng }: { lat: number; lng: 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   // Il foglio sopra la foto di un annuncio Airbnb: raggio 24, margine 24.
-  panel: { paddingTop: ab(28), paddingHorizontal: V2_GUTTER, paddingBottom: ab(28), borderTopLeftRadius: V2_RADIUS_HERO, borderTopRightRadius: V2_RADIUS_HERO },
-  title: { ...V2_TYPE.title },
-  sub: { ...V2_TYPE.callout, marginTop: ab(4) },
-  cta: { marginTop: ab(24) },
+  panel: { paddingTop: 0, paddingHorizontal: V2_GUTTER, paddingBottom: ab(28), borderTopLeftRadius: V2_RADIUS_HERO, borderTopRightRadius: V2_RADIUS_HERO },
+  grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: '#DDDDDD', marginTop: 8 },
+  title: { ...V2_TYPE.title, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, textAlign: 'center', marginTop: ab(10) },
   ctaGap: { marginTop: ab(12) },
-  lessonCard: { marginTop: ab(16) },
-  section: { marginTop: ab(40) },
-  sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(8) },
-  more: { marginTop: ab(16) },
+  // Card protagonista (tavola 46 A): raggio 16, padding 12, miniatura 64 raggio 10.
+  card: { marginTop: ab(16), borderRadius: 16, padding: ab(12), backgroundColor: '#FFFFFF', ...V2_SHADOW.card },
+  cardGap: { marginTop: ab(16) },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: ab(14) },
+  cardThumb: { width: ab(64), height: ab(64), borderRadius: 10, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  cardImg: { width: ab(44), height: ab(44) },
+  cardTexts: { flex: 1, minWidth: 0 },
+  cardTitle: { ...V2_TYPE.rowTitle, fontSize: ab(18), lineHeight: ab(22) },
+  cardSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 2 },
+  // Bottoni a raggio 8 come nell'anteprima 46 A (approvata 1:1).
+  cardCta: { marginTop: ab(12), borderRadius: 8 },
+  section: { marginTop: ab(24) },
+  sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
+  more: { marginTop: ab(12), borderRadius: 8, borderColor: V2.ink },
   // «Espandi» sulla copertina, in basso a destra sopra il bordo del foglio.
   expand: { position: 'absolute', right: 16, bottom: 16 },
   hq: { alignItems: 'center', gap: 4 },

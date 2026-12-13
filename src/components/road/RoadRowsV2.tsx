@@ -20,15 +20,16 @@ import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 type Line = RoadBriefing['lines'][number];
 
 /** Miniatura: quadrato grigio tenue 64 col suo contenuto al centro. */
-export function Thumb({ children }: { children: React.ReactNode }) {
-  return <View style={s.thumb}>{children}</View>;
+export function Thumb({ children, small }: { children: React.ReactNode; small?: boolean }) {
+  return <View style={[s.thumb, small && s.thumbSmall]}>{children}</View>;
 }
 
 /** Icona 3D (segnalazione, Road) dentro la miniatura. */
-export function ThumbArt({ source }: { source: ImageSourcePropType }) {
+/** `small`: miniatura 48 raggio 10 con l'icona 32 (righe dei punti critici, tavola 46 A). */
+export function ThumbArt({ source, small }: { source: ImageSourcePropType; small?: boolean }) {
   return (
-    <Thumb>
-      <Image source={source} style={s.thumbArt} contentFit="contain" />
+    <Thumb small={small}>
+      <Image source={source} style={small ? s.thumbArtSmall : s.thumbArt} contentFit="contain" />
     </Thumb>
   );
 }
@@ -205,6 +206,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   thumbArt: { width: ab(40), height: ab(40) },
+  thumbSmall: { width: ab(48), height: ab(48), borderRadius: 10 },
+  thumbArtSmall: { width: ab(32), height: ab(32) },
   car: { width: ab(54), height: ab(44) },
   texts: { flex: 1, minWidth: 0 },
   title: { ...V2_TYPE.rowTitle },

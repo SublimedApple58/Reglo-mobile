@@ -624,3 +624,123 @@ const hp = StyleSheet.create({
   tagTx: { fontSize: 14, fontWeight: '600', color: '#111111', letterSpacing: -0.1 },
   tagNum: { fontWeight: '500', color: '#6A6A6A' },
 });
+
+/**
+ * v2 (13/12/2026, tavola 46 A approvata) — segnaposto di un punto critico
+ * sulla mappa della home di Road, come il pin del viaggio di Airbnb: disco
+ * bianco 36 con il simbolo 3D (24); lo SCELTO (il più segnalato) è un disco
+ * nero 48 con dentro il bianco 40 e il simbolo 28, e sotto il nome in nero 13
+ * con l'alone bianco («Precedenza · Via Roma»). Niente aloni colorati sotto.
+ * Posto fisso vuoto = `hidden` (i figli della MapView non cambiano numero).
+ */
+export const HomeHotspotPin = React.memo(function HomeHotspotPin({
+  coordinate,
+  kind,
+  label,
+  selected = false,
+  hidden = false,
+}: {
+  coordinate: LatLng;
+  kind: string;
+  /** Sotto il pin scelto. */
+  label: string;
+  selected?: boolean;
+  hidden?: boolean;
+}) {
+  const tracksViewChanges = useTracksViewChanges([kind, label, selected ? 1 : 0, hidden ? 1 : 0]);
+  const d = selected ? HH_SEL : HH_PIN;
+  const height = HH_PAD + d + HH_PAD + (selected ? HH_LABEL_GAP + HH_LABEL_H : 0);
+  const pointY = HH_PAD + d / 2;
+  return (
+    <Marker
+      coordinate={coordinate}
+      anchor={{ x: 0.5, y: pointY / height }}
+      centerOffset={{ x: 0, y: -(pointY - height / 2) }}
+      tracksViewChanges={tracksViewChanges}
+      zIndex={selected ? 9 : 4}
+      opacity={hidden ? 0 : 1}
+    >
+      <View style={[hh.wrap, { height }]} pointerEvents="none">
+        {selected ? (
+          <View style={[hh.disc, hh.sel]}>
+            <View style={hh.selIn}>
+              <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
+            </View>
+          </View>
+        ) : (
+          <View style={hh.disc}>
+            <Image source={markerArt(kind)} style={hh.img} resizeMode="contain" />
+          </View>
+        )}
+        {selected ? (
+          <Text style={hh.label} numberOfLines={1}>
+            {label}
+          </Text>
+        ) : null}
+      </View>
+    </Marker>
+  );
+});
+
+const HH_PIN = 36;
+const HH_SEL = 48;
+const HH_PAD = 6;
+const HH_LABEL_GAP = 4;
+const HH_LABEL_H = 18;
+
+const hh = StyleSheet.create({
+  wrap: { alignItems: 'center', paddingTop: HH_PAD, paddingHorizontal: 10, maxWidth: 240 },
+  disc: {
+    width: HH_PIN,
+    height: HH_PIN,
+    borderRadius: HH_PIN / 2,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0px 2px 8px rgba(0,0,0,0.18)',
+  },
+  img: { width: 24, height: 24 },
+  sel: { width: HH_SEL, height: HH_SEL, borderRadius: HH_SEL / 2, backgroundColor: V2.ink, boxShadow: '0px 4px 12px rgba(0,0,0,0.25)' },
+  selIn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  selImg: { width: 28, height: 28 },
+  label: {
+    marginTop: HH_LABEL_GAP,
+    height: HH_LABEL_H,
+    fontSize: 13,
+    lineHeight: HH_LABEL_H,
+    fontWeight: '600',
+    color: V2.ink,
+    textShadowColor: 'rgba(255,255,255,1)',
+    textShadowRadius: 3,
+    textShadowOffset: { width: 0, height: 0 },
+  },
+});
+
+/**
+ * v2 — «sei qui» sulla mappa della home di Road (DS §1.1.2): pallino lime 18
+ * con il bordo bianco 3 e il filo `limeInk` fuori, come il punto blu di
+ * Mappe ma nel colore del marchio.
+ */
+export const MeDot = React.memo(function MeDot({ coordinate }: { coordinate: LatLng }) {
+  const tracksViewChanges = useTracksViewChanges([]);
+  return (
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={6}>
+      <View style={md.box} pointerEvents="none">
+        <View style={md.dot} />
+      </View>
+    </Marker>
+  );
+});
+
+const md = StyleSheet.create({
+  box: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  dot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: V2.lime,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: `0px 0px 0px 1.5px ${V2.limeInk}, 0px 2px 6px rgba(0,0,0,0.25)`,
+  },
+});
