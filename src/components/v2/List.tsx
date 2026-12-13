@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { Toggle } from './Toggle';
 import { LineIcon, type LineIconName } from './LineIcon';
+import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 /**
  * `ListSection detail` = righe del DETTAGLIO di Airbnb (set 4, dettaglio del
@@ -37,17 +38,19 @@ export const PageGutterCtx = React.createContext(false);
 export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; style?: object }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   const padded = React.useContext(PageGutterCtx);
+  // Sopra Road di notte (`SheetNightContext`) titolo chiaro e fili scuri.
+  const night = useSheetNight();
   return (
     <View style={[s.section, first && s.sectionFirst, (flush || padded) && s.flush, style]}>
       {title ? (
-        <Text style={s.title} accessibilityRole="header">
+        <Text style={[s.title, night && sn.ink]} accessibilityRole="header">
           {title}
         </Text>
       ) : null}
       <DetailCtx.Provider value={!!detail}>
         {rows.map((row, i) => (
           <View key={(React.isValidElement(row) && row.key) || i}>
-            {i > 0 && !detail ? <View style={s.line} /> : null}
+            {i > 0 && !detail ? <View style={[s.line, night && sn.line]} /> : null}
             {row}
           </View>
         ))}
@@ -96,26 +99,29 @@ export function ListRow({
   trailing?: React.ReactNode;
   testID?: string;
 }) {
+  const night = useSheetNight();
+  const ink = danger ? V2.danger : night ? SHEET_NIGHT.ink : V2.ink;
+  const chev = night ? SHEET_NIGHT.ink3 : V2.ink2;
   const detail = React.useContext(DetailCtx);
   if (detail) {
     const sub = subtitle ?? value;
     const dbody = (
       <>
-        {icon ? <View style={s.icon}><LineIcon name={icon} color={danger ? V2.danger : V2.ink} /></View> : null}
+        {icon ? <View style={s.icon}><LineIcon name={icon} color={ink} /></View> : null}
         <View style={s.texts}>
-          <Text style={[s.dLabel, danger && s.danger]} numberOfLines={1}>
+          <Text style={[s.dLabel, night && sn.ink, danger && s.danger]} numberOfLines={1}>
             {label}
           </Text>
           {sub == null || sub === '' ? null : typeof sub === 'string' ? (
-            <Text style={[s.dSub, subtitleTodo && s.subTodo]} numberOfLines={trailing ? 1 : 2}>
+            <Text style={[s.dSub, night && sn.ink3, subtitleTodo && (night ? sn.ink : s.subTodo)]} numberOfLines={trailing ? 1 : 2}>
               {sub}
             </Text>
           ) : (
             <View style={s.subNode}>{sub}</View>
           )}
         </View>
-        {aside ? <Text style={s.dAside}>{aside}</Text> : null}
-        {chevron ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
+        {aside ? <Text style={[s.dAside, night && sn.ink]}>{aside}</Text> : null}
+        {chevron ? <Ionicons name="chevron-forward" size={20} color={chev} /> : null}
         {trailing ? <View style={s.dToggle}>{trailing}</View> : null}
         {toggle ? (
           <View style={s.dToggle}>
@@ -146,13 +152,13 @@ export function ListRow({
   }
   const body = (
     <>
-      {icon ? <View style={s.icon}><LineIcon name={icon} color={danger ? V2.danger : V2.ink} /></View> : null}
+      {icon ? <View style={s.icon}><LineIcon name={icon} color={ink} /></View> : null}
       <View style={[s.texts, value ? s.textsWithValue : null]}>
-        <Text style={[s.label, danger && s.danger]} numberOfLines={1}>
+        <Text style={[s.label, night && sn.ink, danger && s.danger]} numberOfLines={1}>
           {label}
         </Text>
         {subtitle == null || subtitle === '' ? null : typeof subtitle === 'string' ? (
-          <Text style={[s.sub, subtitleTodo && s.subTodo]} numberOfLines={1}>
+          <Text style={[s.sub, night && sn.ink3, subtitleTodo && (night ? sn.ink : s.subTodo)]} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : (
@@ -160,7 +166,7 @@ export function ListRow({
         )}
       </View>
       {value ? (
-        <Text style={[s.value, valueEmpty && s.valueEmpty]} numberOfLines={1}>
+        <Text style={[s.value, night && sn.ink, valueEmpty && (night ? sn.ink3 : s.valueEmpty)]} numberOfLines={1}>
           {value}
         </Text>
       ) : null}
@@ -173,7 +179,7 @@ export function ListRow({
           testID={testID ? `${testID}-toggle` : undefined}
         />
       ) : onPress && !noChevron ? (
-        <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+        <Ionicons name="chevron-forward" size={20} color={chev} />
       ) : value ? (
         // Il valore finisce sempre allo stesso bordo destro, anche senza freccina.
         <View style={s.chevronSlot} />
@@ -228,4 +234,10 @@ const s = StyleSheet.create({
   dSub: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   value: { ...V2_TYPE.body, flex: 1, minWidth: 0, textAlign: 'right' },
   valueEmpty: { color: V2.ink2 },
+});
+
+const sn = StyleSheet.create({
+  ink: { color: SHEET_NIGHT.ink },
+  ink3: { color: SHEET_NIGHT.ink3 },
+  line: { backgroundColor: SHEET_NIGHT.hair },
 });

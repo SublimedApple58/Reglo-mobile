@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 import { Alert, Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -34,6 +35,8 @@ export function RoadMarkerSheetV2() {
   const target = useMarkerEditTarget();
   const marker = useEditedMarker();
   const [busy, setBusy] = useState<Busy>(null);
+  // Anche durante la guida (13/12/2026): sopra Road di notte il foglio è scuro.
+  const night = useSheetNight();
 
   // Eliminata (anche da un altro foglio) o target perso: foglio vuoto, si chiude.
   if (!target || !marker) return <FormSheet testID="road-marker-sheet" />;
@@ -100,15 +103,15 @@ export function RoadMarkerSheetV2() {
     >
       <View style={s.head}>
         <View style={s.headTexts}>
-          <Text style={s.title} accessibilityRole="header" numberOfLines={2}>{marker.label}</Text>
-          {lead ? <Text style={s.lead} numberOfLines={2}>{lead}</Text> : null}
+          <Text style={[s.title, night && sn.ink]} accessibilityRole="header" numberOfLines={2}>{marker.label}</Text>
+          {lead ? <Text style={[s.lead, night && sn.ink3]} numberOfLines={2}>{lead}</Text> : null}
         </View>
-        <View style={s.thumb}>
+        <View style={[s.thumb, night && sn.thumb]}>
           <Image source={markerArt(marker.kind)} style={s.thumbImg} resizeMode="contain" />
         </View>
       </View>
 
-      <Text style={s.section}>Com'è andata</Text>
+      <Text style={[s.section, night && sn.ink]}>Com'è andata</Text>
       <Segmented
         options={[
           { value: 'bad', label: 'Da migliorare', testID: 'road-marker-bad' },
@@ -133,7 +136,7 @@ export function RoadMarkerSheetV2() {
         <ListRow
           icon="pencil"
           label="Nota"
-          subtitle={note ? note : <Text style={s.empty}>Aggiungi una nota</Text>}
+          subtitle={note ? note : <Text style={[s.empty, night && sn.ink3]}>Aggiungi una nota</Text>}
           chevron
           onPress={busy ? undefined : openNote}
           testID="road-marker-note"
@@ -149,7 +152,7 @@ export function RoadMarkerSheetV2() {
       </ListSection>
 
       {/* R7: punto o tratto della strada percorsa. */}
-      <Text style={s.section}>Dove</Text>
+      <Text style={[s.section, night && sn.ink]}>Dove</Text>
       <Segmented
         options={[
           { value: '0', label: 'Punto', testID: 'road-marker-point' },
@@ -165,7 +168,7 @@ export function RoadMarkerSheetV2() {
 
       {/* REG-832: chi l'ha toccata per ultimo e quando. */}
       {signature ? (
-        <Text style={s.signature} testID="road-marker-signature">
+        <Text style={[s.signature, night && sn.ink3]} testID="road-marker-signature">
           {signature}
         </Text>
       ) : null}
@@ -185,4 +188,10 @@ const s = StyleSheet.create({
   rows: { marginTop: ab(16) },
   empty: { ...V2_TYPE.rowDetail, color: V2.ink3 },
   signature: { ...V2_TYPE.meta, marginTop: ab(24) },
+});
+
+const sn = StyleSheet.create({
+  ink: { color: SHEET_NIGHT.ink },
+  ink3: { color: SHEET_NIGHT.ink3 },
+  thumb: { backgroundColor: SHEET_NIGHT.surface },
 });
