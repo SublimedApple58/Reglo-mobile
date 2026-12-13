@@ -268,10 +268,9 @@ export default function RoadHotspotsMapScreen() {
       )}
 
       <View style={[s.topRight, { top: insets.top + 8 }]}>
-        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi" testID="hotspots-map-close" />
+        <IconButton icon="close" onPress={() => router.back()} label="Chiudi" testID="hotspots-map-close" />
         <IconButton
           icon="scan-outline"
-          onImage
           onPress={() => {
             setSelected(null);
             fitAll(true);

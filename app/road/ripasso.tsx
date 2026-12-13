@@ -136,7 +136,7 @@ export default function RipassoScreen() {
             {i + 1} di {steps.length}
           </Text>
         </View>
-        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi il ripasso" style={V2_SHADOW.float} testID="road-ripasso-close" />
+        <IconButton icon="close" onPress={() => router.back()} label="Chiudi il ripasso" testID="road-ripasso-close" />
       </View>
 
       <Animated.View

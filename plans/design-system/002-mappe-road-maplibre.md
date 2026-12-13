@@ -109,17 +109,18 @@ o un dev client vecchio non crasha.
   decidere col rilascio) e verifica a schermo della lista qui sotto; scelte
   della fase 4 da confermare con Tiziano a schermo; poi catture, giro Android,
   fast-forward di `feat/ui-v2-design-system` e rimozione dei worktree.
-- **In coda (13/12 sera, dopo la verifica a schermo delle mappe)**:
-  1. Home di Road, proposta di Gabriele approvata da Tiziano: copertina solo
-     mappa MapLibre, SENZA i pin dei punti critici, centrata PRIMA sulla sede
-     dell'autoscuola e, solo se manca, sulla posizione del telefono; i punti
-     critici si aprono a parte con «Mostra sulla mappa» (mappa dei punti
-     critici; navigazione da scegliere e motivare). Ripiego Apple: stessa logica.
-  2. Giro su TUTTA Road (fuori dalla guida in corso, che non si tocca): ogni
-     bottone o tondo ancora clay/3D → `IconButton` v2 piatto (segnalati da
-     Tiziano: campanella delle notifiche in Road, X della mappa a tutto
-     schermo); elenco dei posti da dare a Hiro.
-  3. Catture HIRO_SHOT: home di Road, due-tre mappe, home nuova.
+- **Fatto dalla coda (13/12 sera)**:
+  1. Home di Road come da proposta di Gabriele: copertina solo mappa, senza
+     pin, centrata sulla sede o, se manca, sulla posizione; niente tocco né
+     «espandi»; «Mostra sulla mappa» apre la mappa dei punti critici
+     (modale a tutto schermo, invariata). Ripiego Apple: stessa logica.
+  2. Bottoni in rilievo di Road portati all'`IconButton` v2 piatto (fuori
+     dalla guida in corso): campanella della home, X e «inquadra tutti»
+     della mappa dei punti critici, X della mappa del percorso a tutto
+     schermo (`home/road-map`, anche da Road), X del ripasso, tondo
+     «espandi» delle mini-mappe (dettaglio del punto, «Percorso»).
+     Lasciati: `RoadHotspotCard` (solo nella guida in corso) e lo zoom delle
+     foto (`ZoomDetail`, non è Road).
 - **Verifica a schermo (13/12, build di sviluppo sul simulatore, staging)**:
   MapLibre si carica davvero (copertina, mappa dei punti critici, mini-mappa
   del dettaglio). Tocco sui `Marker` ok (disco nero + riga evidenziata),

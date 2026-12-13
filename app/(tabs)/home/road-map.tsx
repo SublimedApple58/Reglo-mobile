@@ -38,7 +38,7 @@ export default function RoadMapScreen() {
       />
       <View style={[s.bar, { top: insets.top + 8 }]}>
         {/* Come la mappa a tutto schermo di Airbnb: chiudi a sinistra, i numeri a destra. */}
-        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi" testID="sheet-close" />
+        <IconButton icon="close" onPress={() => router.back()} label="Chiudi" testID="sheet-close" />
         <View style={[s.chip, V2_SHADOW.float]}>
           <Text style={s.chipTx}>
             {formatKm(detail.distanceMeters)} km · {formatMinutes(detail.durationSec)} min

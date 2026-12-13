@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, InteractionManager, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import MapView, { Marker, Polygon } from 'react-native-maps';
+import { Image, InteractionManager, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import MapView, { Polygon } from 'react-native-maps';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
@@ -11,7 +11,6 @@ import Animated from 'react-native-reanimated';
 import { regloApi } from '../../../src/services/regloApi';
 import type { RoadFreeOptions, RoadHotspot, RoadLesson, RoadRecentSession } from '../../../src/types/regloApi';
 import { prefetchLessonPlan, prefetchPlan, setPlanOrigin } from '../../../src/road/planStore';
-import { HomeHotspotDisc, HomeHotspotPin, MeDot, MeDotView } from '../../../src/components/road/RoadMapParts';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from '../../../src/components/road/RoadVectorMap';
 import { hasMapLibre } from '../../../src/road/maplibre';
 import { Bone, Button, Face, IconButton, SkeletonPulse } from '../../../src/components/v2';
@@ -34,7 +33,6 @@ import {
 } from '../../../src/road/hotspotsStore';
 import { markerArt, ROAD_ASSETS } from '../../../src/road/markerArt';
 import { InboxBellButton } from '../../../src/components/InboxBellButton';
-import { CLAY_SHADOW } from '../../../src/theme';
 import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
 import { StretchyCover, StretchySpacer, stretchyPanel, useStretchyCover, COVER_OVERLAP } from '../../../src/components/clay/StretchyCover';
 import { ClayNavBar, NAV_BAR_H } from '../../../src/components/ClayLargeTitle';
@@ -45,8 +43,6 @@ import { ANDROID_MUTED_STYLE } from '../../../src/road/night';
 /** Dopo quanto, a app ferma, si monta la schermata (mappa) in sottofondo. */
 const ROAD_WARM_DELAY_MS = 1500;
 const FALLBACK = { latitude: 45.0703, longitude: 7.6869 };
-/** Punti critici sulla copertina: posti fissi (crash AIRMap se i figli cambiano). */
-const COVER_HOTSPOTS = 5;
 /** Righe dei punti critici nella home: i primi 3, poi «Vedi tutti». */
 const HOME_HOTSPOTS = 3;
 const HOTSPOT_SHEET_ROUTE = '/(tabs)/drive/punto-critico';
@@ -79,8 +75,8 @@ function hotspotLine(h: RoadHotspot): string {
 /**
  * REG-661 (piano 005) — Home Road GENERICA: la Road dell'autoscuola.
  *
- * Copertina elastica in alto (mappa con sede, «sei qui» lime e i pin dei punti
- * critici dell'autoscuola) e sopra il foglio fisso con la maniglia. v2
+ * Copertina elastica in alto (solo la mappa, centrata sulla sede o, se manca,
+ * su di te: proposta di Gabriele, 13/12/2026) e sopra il foglio fisso con la maniglia. v2
  * (13/12/2026, tavola 46 A, come il foglio del viaggio di Airbnb): «Oggi»
  * centrato, UNA card protagonista (lo stato del giorno con la sua CTA nera:
  * Avvia guida / Entra in Road / Torna in Road), poi i punti critici in righe
@@ -256,16 +252,10 @@ export default function RoadTab() {
   const hotspotData = hotspotsStore.list(DEFAULT_HOTSPOT_PERIOD);
   const hotspots = hotspotData?.hotspots ?? null;
 
-  // REG-666: la copertina si tocca (o «espandi») e apre la mappa dei punti critici.
-  const openHotspotsMap = useCallback(() => {
-    Haptics.selectionAsync().catch(() => undefined);
-    router.push(HOTSPOTS_ROUTE as never);
-  }, [router]);
-
   // v2 (13/12, Tiziano «la mappa è una striscia»): come i Viaggi di Airbnb il foglio parte a metà schermo e la mappa respira.
   const coverBase = Math.round(height * 0.56);
   const stretch = useStretchyCover({ base: coverBase, viewportHeight: height, bottomInset: barOverlap });
-  const bell = useMemo(() => <InboxBellButton />, []);
+  const bell = useMemo(() => <InboxBellButton look="v2" />, []);
 
   if (!armed) return <View style={s.root} />;
 
@@ -274,7 +264,7 @@ export default function RoadTab() {
   return (
     <View style={s.root}>
       <StretchyCover style={stretch.coverStyle} testID="road-cover">
-        <RoadHomeMap topInset={insets.top} pos={pos} hq={hq} hotspots={hotspots} />
+        <RoadHomeMap topInset={insets.top} pos={pos} hq={hq} />
       </StretchyCover>
 
       <Animated.ScrollView
@@ -285,19 +275,8 @@ export default function RoadTab() {
         showsVerticalScrollIndicator={false}
         testID="road-tab"
       >
-        <Pressable onPress={hotspots?.length ? openHotspotsMap : undefined} testID="road-cover-tap">
-          <StretchySpacer style={stretch.spacerStyle} />
-          {hotspots?.length ? (
-            <IconButton
-              icon="expand-outline"
-              onImage
-              onPress={openHotspotsMap}
-              label="Apri la mappa dei punti critici"
-              style={s.expand}
-              testID="road-cover-expand"
-            />
-          ) : null}
-        </Pressable>
+        {/* La copertina è solo la mappa (proposta di Gabriele): non si tocca; i punti critici da «Mostra sulla mappa». */}
+        <StretchySpacer style={stretch.spacerStyle} />
         <View style={[stretchyPanel, s.panel]} onLayout={stretch.onPanelLayout} testID="road-tab-panel">
           {/* Foglio fisso sopra la mappa (come il viaggio di Airbnb): la maniglia dice che si tira su. */}
           <View style={s.grab} />
@@ -476,7 +455,7 @@ const HotspotsSection = React.memo(function HotspotsSection({
       )}
       {top.length ? (
         <Button
-          label={(hotspots?.length ?? 0) > HOME_HOTSPOTS ? `Mostra tutti e ${hotspots?.length}` : 'Mostra sulla mappa'}
+          label="Mostra sulla mappa"
           variant="outline"
           onPress={openAll}
           style={s.more}
@@ -528,30 +507,24 @@ function sessionLine(r: RoadRecentSession): string {
   return [`${dayLabel(r.startedAt)} ${formatHm(r.lesson.startsAt)}`, `${formatKm(r.distanceMeters)} km`, bad ?? good].filter(Boolean).join(' · ');
 }
 
-/** Distanza in km (equirettangolare: basta per dire «stessa zona»). */
-/** Copertina: i punti entro questa distanza dal più segnalato (REG-666). */
-const COVER_ZONE_KM = 4;
-function kmBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }) {
-  const x = (b.longitude - a.longitude) * Math.cos(((a.latitude + b.latitude) / 2) * (Math.PI / 180));
-  const y = b.latitude - a.latitude;
-  return Math.sqrt(x * x + y * y) * 111.32;
-}
-
 /**
- * Punti da inquadrare: quelli veri più due angoli che garantiscono un minimo
- * di ~600 m (un punto solo non diventa un primo piano di un incrocio).
- * v2 13/12 (Tiziano «troppo largo, mezza Torino»): stretto sui punti, col
- * margine dato da `edgePadding`, non più lo zoom da quartiere.
+ * Copertina (proposta di Gabriele, approvata da Tiziano 13/12/2026): solo la
+ * mappa, centrata PRIMA sulla sede dell'autoscuola e, solo se manca, sulla
+ * posizione del telefono; senza nessuna delle due, Torino. Il riquadro è un
+ * quartiere (~1,2 km di lato): i punti critici stanno nella loro mappa.
  */
-const MIN_SPAN = 0.006;
-function framePoints(pts: Array<{ latitude: number; longitude: number }>) {
-  if (!pts.length) return null;
-  const lats = pts.map((p) => p.latitude);
-  const lngs = pts.map((p) => p.longitude);
-  const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
-  const cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
-  const h = MIN_SPAN / 2;
-  return [...pts, { latitude: cLat - h, longitude: cLng - h }, { latitude: cLat + h, longitude: cLng + h }];
+const COVER_SPAN = 0.012;
+function coverCenter(hq: CoverProps['hq'], pos: CoverProps['pos']) {
+  if (hq) return { latitude: hq.lat, longitude: hq.lng };
+  return pos ?? null;
+}
+/** Due angoli attorno al centro: con i margini della copertina, il centro cade nella parte visibile sopra il foglio. */
+function coverCorners(c: { latitude: number; longitude: number }) {
+  const h = COVER_SPAN / 2;
+  return [
+    { latitude: c.latitude - h, longitude: c.longitude - h },
+    { latitude: c.latitude + h, longitude: c.longitude + h },
+  ];
 }
 
 /** Rettangolo largo (Italia e dintorni) per il velo della copertina. */
@@ -562,166 +535,74 @@ const VEIL = [
   { latitude: 35, longitude: 5 },
 ];
 
-/** Distanza minima in pt fra due pin sulla copertina: sotto, resta solo il più segnalato. */
-const PIN_GAP = 44;
-
 type CoverProps = {
   topInset: number;
   pos: { latitude: number; longitude: number } | null;
   hq: { lat: number; lng: number } | null;
-  hotspots: RoadHotspot[] | null;
 };
 
 /**
  * Piano 002 (13/12/2026, tavola 49 A): con il modulo nativo MapLibre la
  * copertina è la mappa vettoriale «pastello» (niente scritte, edifici,
  * viette); su un binario vecchio resta la mappa Apple/Google col velo bianco.
+ * Stessa logica nei due casi: solo la mappa, nessun pin.
  */
 const RoadHomeMap = React.memo(function RoadHomeMap(props: CoverProps) {
   return hasMapLibre() ? <RoadHomeVectorMap {...props} /> : <RoadHomeAppleMap {...props} />;
 });
 
-/** Punti mostrati sulla copertina e punti da inquadrare (zona del più segnalato, poi sede, poi posizione). */
-function useCoverFrame(hotspots: RoadHotspot[] | null, hq: CoverProps['hq'], pos: CoverProps['pos']) {
-  const shown = useMemo(() => (hotspots ?? []).slice(0, COVER_HOTSPOTS), [hotspots]);
-  const pts = useMemo(() => {
-    // REG-666 (QA 30/10: «copertina troppo lontana, pallini minuscoli»): si
-    // inquadra la zona del punto più segnalato, cioè i punti entro 4 km da
-    // lui; gli altri restano nella mappa grande. Senza punti: sede e posizione.
-    const head = shown[0];
-    const pts = head
-      ? shown
-          .map((h) => ({ latitude: h.lat, longitude: h.lng }))
-          .filter((p) => kmBetween(p, { latitude: head.lat, longitude: head.lng }) <= COVER_ZONE_KM)
-      : [];
-    if (!pts.length && hq) pts.push({ latitude: hq.lat, longitude: hq.lng });
-    if (!pts.length && pos) pts.push(pos);
-    return pts;
-  }, [shown, hq, pos]);
-  const key = pts.map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`).join('|');
-  return { shown, pts, key };
-}
+/** Margini della copertina: in alto sotto la barra, in basso sopra il bordo del foglio. */
+const COVER_PAD = { top: 56, bottom: 40, side: 0 };
 
-/**
- * Pin che si accavallano alla scala vera della mappa: resta il più segnalato
- * (il primo). `ptPerDeg` = pt dello schermo per grado di longitudine.
- */
-function clashingPins(shown: RoadHotspot[], ptPerDeg: number, latitude: number) {
-  const kLat = 1 / Math.cos((latitude * Math.PI) / 180);
-  const kept: number[] = [];
-  const hide: number[] = [];
-  shown.forEach((h, i) => {
-    const clash = kept.some((j) => {
-      const dx = (h.lng - shown[j].lng) * ptPerDeg;
-      const dy = (h.lat - shown[j].lat) * ptPerDeg * kLat;
-      return Math.hypot(dx, dy) < PIN_GAP;
-    });
-    if (clash) hide.push(i);
-    else kept.push(i);
-  });
-  return hide;
-}
-
-/**
- * Copertina MapLibre (piano 002, tavola 49 A). Non interattiva: inquadratura
- * stretta sui punti (minimo ~600 m, lo dà `RoadVectorMap`), margine per la
- * barra in alto e il bordo del foglio in basso. Nessuna scritta: né sotto i pin
- * né sotto la sede. Qui i pin si possono togliere davvero (MapLibre non ha il
- * limite dei figli fissi di react-native-maps).
- */
-function RoadHomeVectorMap({ topInset, pos, hq, hotspots }: CoverProps) {
+/** Copertina MapLibre: solo la mappa, non interattiva, nessun pin né scritta. */
+function RoadHomeVectorMap({ topInset, pos, hq }: CoverProps) {
   const mapRef = useRef<RoadVectorMapRef>(null);
   const [ready, setReady] = useState(false);
-  const { shown, pts, key } = useCoverFrame(hotspots, hq, pos);
+  const center = coverCenter(hq, pos);
+  const key = center ? `${center.latitude.toFixed(4)},${center.longitude.toFixed(4)}` : '';
   const padding = useMemo(
     () => ({ top: topInset + COVER_PAD.top, right: COVER_PAD.side, bottom: COVER_OVERLAP + COVER_PAD.bottom, left: COVER_PAD.side }),
     [topInset],
   );
   const toLL = (p: { latitude: number; longitude: number }) => ({ lat: p.latitude, lng: p.longitude });
   const [initial] = useState(() =>
-    pts.length ? { fit: pts.map(toLL), padding } : { center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 13 },
+    center ? { fit: coverCorners(center).map(toLL), padding } : { center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 13 },
   );
   useEffect(() => {
-    if (!ready || !pts.length) return;
-    mapRef.current?.fit(pts.map(toLL), padding);
+    if (!ready || !center) return;
+    mapRef.current?.fit(coverCorners(center).map(toLL), padding);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key, padding]);
-  const { width: screenW } = useWindowDimensions();
-  const [hiddenIdx, setHiddenIdx] = useState<number[]>([]);
-  const onRegion = useCallback(
-    (r: { bounds: [number, number, number, number]; center: [number, number] }) => {
-      const span = r.bounds[2] - r.bounds[0];
-      if (!(span > 0)) return;
-      const hide = clashingPins(shown, screenW / span, r.center[1]);
-      setHiddenIdx((prev) => (prev.join() === hide.join() ? prev : hide));
-    },
-    [shown, screenW],
-  );
-  const pins = useMemo<RoadVectorPin[]>(() => {
-    const out: RoadVectorPin[] = [];
-    // Prima la sede e «sei qui», poi i punti (il più segnalato per ultimo, così sta sopra).
-    if (hq) out.push({ id: 'hq', lat: hq.lat, lng: hq.lng, node: <HqDot /> });
-    if (pos) out.push({ id: 'me', lat: pos.latitude, lng: pos.longitude, node: <MeDotView /> });
-    shown
-      .map((h, i) => ({ h, i }))
-      .filter(({ i }) => !hiddenIdx.includes(i))
-      .reverse()
-      .forEach(({ h, i }) =>
-        out.push({
-          id: `p${h.key}`,
-          lat: h.lat,
-          lng: h.lng,
-          node: (
-            <View style={s.vPin} pointerEvents="none">
-              <HomeHotspotDisc kind={h.kind} selected={i === 0} />
-            </View>
-          ),
-        }),
-      );
-    return out;
-  }, [hq, pos, shown, hiddenIdx]);
-  return <RoadVectorMap ref={mapRef} initial={initial} pins={pins} onRegion={onRegion} onReady={() => setReady(true)} testID="road-cover-map" />;
+  return <RoadVectorMap ref={mapRef} initial={initial} pins={NO_PINS} onReady={() => setReady(true)} testID="road-cover-map" />;
 }
-
-/** Margini della copertina attorno ai punti: in alto sotto la barra, in basso sopra il bordo del foglio, ai lati mezzo pin abbondante. */
-const COVER_PAD = { top: 56, bottom: 40, side: 48 };
+const NO_PINS: RoadVectorPin[] = [];
 
 /**
- * Copertina su react-native-maps (binari senza MapLibre, velo bianco): sede, «sei qui» e i pin dei punti critici dell'autoscuola
- * (senza punti: sede e posizione). Non interattiva. I pin stanno in posti FISSI sempre montati (react-native-maps
- * 1.20 in New Architecture crasha se i figli della mappa cambiano numero).
+ * Copertina su react-native-maps (binari senza MapLibre, velo bianco): stessa
+ * logica, solo la mappa. Non interattiva; l'unico figlio è il velo, sempre
+ * montato (react-native-maps 1.20 in New Architecture crasha se i figli cambiano).
  */
-const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap({ topInset, pos, hq, hotspots }: CoverProps) {
+const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap({ topInset, pos, hq }: CoverProps) {
   const mapRef = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
-  const { shown, pts, key: targetKey } = useCoverFrame(hotspots, hq, pos);
-  const target = useMemo(() => framePoints(pts), [pts]);
+  const center = coverCenter(hq, pos);
+  const key = center ? `${center.latitude.toFixed(4)},${center.longitude.toFixed(4)}` : '';
   const [initialRegion] = useState(() =>
-    target
-      ? { latitude: target[0].latitude, longitude: target[0].longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }
+    center
+      ? { ...center, latitudeDelta: COVER_SPAN, longitudeDelta: COVER_SPAN }
       : { ...FALLBACK, latitudeDelta: 0.04, longitudeDelta: 0.04 },
   );
   useEffect(() => {
-    if (!ready || !target) return;
-    // Margine: in alto la barra, in basso il bordo del foglio, ai lati mezzo pin abbondante.
-    mapRef.current?.fitToCoordinates(target, { edgePadding: { top: 56, right: 48, bottom: 40, left: 48 }, animated: false });
+    if (!ready || !center) return;
+    mapRef.current?.fitToCoordinates(coverCorners(center), { edgePadding: { top: 56, right: 0, bottom: 40, left: 0 }, animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, targetKey]);
-  // Pin che si accavallano alla scala vera della mappa: resta il più segnalato (il primo).
-  const { width: screenW } = useWindowDimensions();
-  const [hiddenIdx, setHiddenIdx] = useState<number[]>([]);
-  const declutter = (r: { longitudeDelta: number; latitude: number }) => {
-    const hide = clashingPins(shown, screenW / r.longitudeDelta, r.latitude);
-    setHiddenIdx((prev) => (prev.join() === hide.join() ? prev : hide));
-  };
-  const center = initialRegion;
+  }, [ready, key]);
   return (
     <MapView
       ref={mapRef}
       style={StyleSheet.absoluteFill}
       initialRegion={initialRegion}
       onMapReady={() => setReady(true)}
-      onRegionChangeComplete={declutter}
       // Logo «Maps» e «Legal» sopra il bordo arrotondato del foglio, mai sotto.
       mapPadding={{ top: topInset, right: 0, bottom: COVER_OVERLAP + 18, left: 10 }}
       mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
@@ -742,51 +623,9 @@ const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap({ topInset, pos, h
       pitchEnabled={false}
       userInterfaceStyle="light"
     >
-      {/* Velo bianco (13/12, Tiziano: scritte e zone di Apple Maps sono rumore): sopra
-          le etichette della mappa, sotto i pin. Sempre montato, posto fisso. */}
+      {/* Velo bianco (13/12, Tiziano: scritte e zone di Apple Maps sono rumore). */}
       <Polygon coordinates={VEIL} fillColor="rgba(255,255,255,0.5)" strokeWidth={0} strokeColor="transparent" tappable={false} zIndex={0} />
-      {Array.from({ length: COVER_HOTSPOTS }, (_, i) => {
-        const h = shown[i];
-        return (
-          <HomeHotspotPin
-            key={`p${i}`}
-            coordinate={{ latitude: h?.lat ?? center.latitude, longitude: h?.lng ?? center.longitude }}
-            kind={h?.kind ?? 'altro'}
-            selected={i === 0}
-            hidden={!h || hiddenIdx.includes(i)}
-          />
-        );
-      })}
-      {pos ? <MeDot coordinate={pos} /> : null}
-      {hq ? <HqMarker lat={hq.lat} lng={hq.lng} /> : null}
     </MapView>
-  );
-});
-
-/** Sede sulla copertina MapLibre: solo il disco, nessuna scritta (tavola 49 A). */
-function HqDot() {
-  return (
-    <View style={s.vPin} pointerEvents="none">
-      <View style={[s.hqIc, CLAY_SHADOW.raiseSm]}>
-        <View style={s.hqDot} />
-      </View>
-    </View>
-  );
-}
-
-/** Sede: punto nero in un cerchio bianco in rilievo + «Sede». */
-const HqMarker = React.memo(function HqMarker({ lat, lng }: { lat: number; lng: number }) {
-  const [ready, setReady] = useState(false);
-  const coordinate = useMemo(() => ({ latitude: lat, longitude: lng }), [lat, lng]);
-  return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={!ready} zIndex={3}>
-      <View style={s.hq} onLayout={() => setReady(true)}>
-        <View style={[s.hqIc, CLAY_SHADOW.raiseSm]}>
-          <View style={s.hqDot} />
-        </View>
-        <Text style={s.hqTx}>Sede</Text>
-      </View>
-    </Marker>
   );
 });
 
@@ -811,19 +650,4 @@ const s = StyleSheet.create({
   section: { marginTop: ab(24) },
   sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
   more: { marginTop: ab(12), borderRadius: 8, borderColor: V2.ink },
-  // «Espandi» sulla copertina, in basso a destra sopra il bordo del foglio.
-  expand: { position: 'absolute', right: 16, bottom: 16 },
-  hq: { alignItems: 'center', gap: 4 },
-  // Margine attorno ai dischi della copertina MapLibre: l'ombra non viene tagliata.
-  vPin: { padding: 8 },
-  hqIc: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  hqDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: V2.ink },
-  hqTx: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: V2.ink,
-    textShadowColor: 'rgba(255,255,255,0.95)',
-    textShadowRadius: 3,
-    textShadowOffset: { width: 0, height: 0 },
-  },
 });
