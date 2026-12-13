@@ -19,7 +19,7 @@ import * as Haptics from '../../utils/haptics';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
 import { useAutoscuolaSettings } from '../../hooks/queries/useAutoscuolaSettings';
 import { AUTOMATIC_MARKER_WIDTH, resolveAgendaColorConfig, type AgendaColorConfig } from '../../utils/agendaColors';
-import { EXAM_LOOK, GROUP_LOOK, GROUP_MOTO_LOOK, NO_SHOW_INK, agendaBlockShadow, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
+import { EXAM_LOOK, NO_SHOW_INK, groupLook, agendaBlockShadow, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
 import { agendaVehicleLabel, showVehicleOnBlocks } from '../../utils/agendaVehicle';
 import { BLOCK_PRESENTATION, blockKindOf, isExamPlaceholder } from '../../utils/weeklyAgenda';
 import { BlockTitle } from '../agenda/BlockTitle';
@@ -298,7 +298,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
         return (
           <EventBlock
             key={`gr-${groupLessonId ?? a0.id}`}
-            look={moto ? GROUP_MOTO_LOOK : GROUP_LOOK}
+            look={groupLook(appts, colorConfig)}
             title={moto ? 'Gruppo moto' : 'Guida di gruppo'}
             sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${n} su ${a0.groupLessonCapacity ?? GROUP_CAPACITY}` : `${n}/${a0.groupLessonCapacity ?? GROUP_CAPACITY} · ${fmtMin(sm)}`}
             top={topOf(sm)}

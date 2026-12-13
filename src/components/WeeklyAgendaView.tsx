@@ -32,7 +32,7 @@ import {
   type AgendaColorConfig,
 } from '../utils/agendaColors';
 import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
-import { EXAM_LOOK as V2_EXAM, GROUP_LOOK as V2_GROUP, GROUP_MOTO_LOOK as V2_GROUP_MOTO, NO_SHOW_INK, agendaBlockShadow, blockLabel, guideLook } from '../utils/agendaLook';
+import { EXAM_LOOK as V2_EXAM, NO_SHOW_INK, agendaBlockShadow, blockLabel, groupLook, guideLook } from '../utils/agendaLook';
 import { V2 } from '../theme/v2';
 import { StripeFill } from './agenda/StripeFill';
 import { SkeletonPulse } from './v2/Skeleton';
@@ -218,11 +218,9 @@ const getLessonLook = (
   return { bg: l.wash, text: l.text, sub: l.sub, pressed: l.wash, ring: l.ring, muted: l.muted, glow: l.glow };
 };
 
-// Esami viola come il blocco esame della web app, gruppi verde foglia, gruppi
-// moto ambra: stessa ricetta delle guide (`agendaBlockLook`).
+// Esami viola come il blocco esame della web app; i gruppi prendono il colore
+// di «Aspetto agenda» come le guide (`groupLook`): stessa ricetta brillante.
 const EXAM_LOOK = { bg: V2_EXAM.wash, text: V2_EXAM.text, sub: V2_EXAM.sub, glow: V2_EXAM.glow };
-const GROUP_LOOK = { bg: V2_GROUP.wash, text: V2_GROUP.text, sub: V2_GROUP.sub, glow: V2_GROUP.glow };
-const GROUP_MOTO_LOOK = { bg: V2_GROUP_MOTO.wash, text: V2_GROUP_MOTO.text, sub: V2_GROUP_MOTO.sub, glow: V2_GROUP_MOTO.glow };
 /** Ombra dei blocchi come `.agenda-card` della web app. */
 const tintShadow = agendaBlockShadow;
 const GROUP_CAPACITY = 3; // fallback — real capacity comes from the BE row annotation
@@ -898,7 +896,8 @@ const WeekPage = React.memo(function WeekPage({
             const box = laneBox(colIdx, `gr:${groupLessonId ?? a0.id}`);
             if (!box) return null;
             const glInitials = showInstructor ? instructorInitials(a0.instructor?.name ?? (a0.instructorId ? instructorDirectory[a0.instructorId]?.name : null)) : '';
-            const look = a0.groupLessonKind === 'moto' ? GROUP_MOTO_LOOK : GROUP_LOOK;
+            const gl = groupLook(appts, colorConfig);
+            const look = { bg: gl.wash, text: gl.text, sub: gl.sub, glow: gl.glow };
             const glMotoType = a0.groupLessonKind === 'moto' ? asMotoLessonType(a0.groupLessonMotoType) : null;
             const glStudents = appts.filter((a) => !String(a.id).startsWith('gl-empty:'));
             const glNames = glStudents

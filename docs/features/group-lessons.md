@@ -165,3 +165,4 @@ L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi
 - `manage-group-lesson-participants` (titolo «Allievi»): una riga per allievo, presenza a destra in testo; il tocco apre il foglio d'azione v2 (`lesson-actions`) con presenza, moto, nota, scheda, rimuovi. Il titolare in sola lettura del gruppo moto apre direttamente la scelta moto.
 - `CreateGroupLessonScreen`: segmentato «Auto | Moto», righe con icona, ora proposta alla mezz'ora successiva.
 - Blocco in agenda: testID `agenda-group-<groupLessonId>`.
+- Colore del blocco (13/12/2026): niente più verde/ambra fissi; `groupLook` usa il colore di «Aspetto agenda» del primo posto (durata della guida intera o patente, con le eccezioni), ricetta brillante della tavola 34. Verde/ambra restano solo come riserva per un gruppo senza posti.

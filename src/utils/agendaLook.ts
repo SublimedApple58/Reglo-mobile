@@ -71,9 +71,24 @@ export function guideLook(appt: AutoscuolaAppointmentWithRelations, config: Agen
 
 /** Esami: il viola del blocco esame della web app (tavola 34). */
 export const EXAM_LOOK: AgendaLook = fromHex('#8B5CF6');
-/** Guide di gruppo: verde foglia; gruppi moto: ambra (stessi accenti delle icone §0.4). */
+/** Riserva per i gruppi senza un posto leggibile: verde foglia / ambra moto. */
 export const GROUP_LOOK: AgendaLook = fromHex('#2FA36B');
 export const GROUP_MOTO_LOOK: AgendaLook = fromHex('#F5A524');
+
+/**
+ * Guida di gruppo (fase Agenda-I, 13/12/2026): lo stesso colore di «Aspetto
+ * agenda» delle guide singole (durata o patente, con le eccezioni), nella
+ * resa brillante della tavola 34 — non più un verde fisso deciso da noi. Si
+ * legge dal primo posto non annullato, con la durata della guida intera; il
+ * tipo «gruppo» lo dicono l'icona e il conteggio.
+ */
+export function groupLook(appts: AutoscuolaAppointmentWithRelations[], config: AgendaColorConfig): AgendaLook {
+  const seat = appts.find((a) => !String(a.id).startsWith('gl-empty:') && (a.status ?? '').trim().toLowerCase() !== 'cancelled');
+  const moto = appts[0]?.groupLessonKind === 'moto';
+  if (!seat) return moto ? GROUP_MOTO_LOOK : GROUP_LOOK;
+  const ctx = { ...seat, status: 'scheduled', examNextDay: false, startsAt: appts[0].startsAt, endsAt: appts[0].endsAt } as AutoscuolaAppointmentWithRelations;
+  return guideLook(ctx, config);
+}
 
 /** Codici di sistema dei blocchi istruttore: hanno un'etichetta propria. */
 const BLOCK_REASON_CODES = new Set(['sick_leave', 'ferie', 'theory_lesson', 'lesson_buffer']);

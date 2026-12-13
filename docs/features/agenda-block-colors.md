@@ -167,3 +167,6 @@ Il pannello «Aspetto agenda» mostra i pallini col colore pieno della voce
 **Colori = «Aspetto agenda» (decisione di Tiziano, 29/10 e 12/12/2026).** Mai
 cambiare palette, impostazioni o web per «evitare il blu»: il divieto del blu
 vale solo per la UI che decidiamo noi e per i dati di esempio delle anteprime.
+
+## Guide di gruppo (13/12/2026)
+Il blocco della guida di gruppo segue la stessa regola delle guide: colore di «Aspetto agenda» del primo posto (con la durata della guida intera), resa brillante della tavola 34, via `groupLook` in `src/utils/agendaLook.ts`. Verde/ambra (`GROUP_LOOK`, `GROUP_MOTO_LOOK`) restano solo come riserva per un gruppo senza posti.
