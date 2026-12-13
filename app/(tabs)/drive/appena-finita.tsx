@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Button, FormSheet } from '../../../src/components/v2';
+import { Button, Face, FormSheet, StatBox } from '../../../src/components/v2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { formatKm, formatMinutes, formatRange } from '../../../src/road/format';
 import { lessonStudentName } from '../../../src/road/roadStore';
@@ -9,8 +10,17 @@ import { openRoadPagellino } from '../../../src/road/pagellino';
 import { roadFreeStore } from '../../../src/road/freeStartStore';
 import { SHEET_HANDOFF_MS } from '../../../src/road/entryFlow';
 import { RoadNotesCard } from '../../../src/components/road/RoadNotesCard';
+import { VITA_ART } from '../../../src/theme/vitaArt';
+
+const PERSONE = require('../../../assets/icons3d-ai/persone.png') as ImageSourcePropType;
 
 /**
+ * v2 (blocco C, 13/12/2026): come il promemoria di Airbnb a fine soggiorno
+ * («Com'è andato?»): titolo «Guida finita» centrato accanto alla X, orario
+ * sotto; al centro il volto dell'allievo e il nome; i numeri nel riquadro a
+ * colonne come il foglio della guida Road; la riga Nota; UNA CTA nera
+ * «Compila il pagellino» nel piede (la X fa da «Più tardi»).
+ *
  * «Appena finita» (Tiziano 28/10/2026): la guida appena chiusa col pagellino
  * da compilare. Si apre da sola sulla tab Road una volta per guida
  * (`pagellinoPrompt`, ricordato sul telefono da R1), così nella tab resta una sola CTA primaria («Parti
@@ -41,24 +51,33 @@ export default function RoadAppenaFinitaSheet() {
     );
   };
 
-  const numbers = [`${formatKm(seed.distanceMeters)} km`, `${formatMinutes(seed.durationSec)} min`,
-    seed.markerBad ? `${seed.markerBad} da ripassare` : null].filter(Boolean).join(' · ');
+  const d = new Date(seed.lesson.startsAt).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dayLabel = d.charAt(0).toUpperCase() + d.slice(1);
+  const markers = 'markerCount' in seed ? seed.markerCount : null;
+  const name = lessonStudentName(seed.lesson);
+  const stats = [
+    { label: 'Distanza', value: formatKm(seed.distanceMeters), unit: 'km' },
+    { label: 'Di guida', value: formatMinutes(seed.durationSec), unit: 'min' },
+    ...(markers != null ? [{ label: 'Segnalazioni', value: String(markers) }] : []),
+  ];
 
   return (
     <FormSheet
+      title="Guida finita"
+      subtitle={`${dayLabel} · ${formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}`}
       testID="road-appena-finita"
-      cta={
-        <View style={s.ctas}>
-          <Button label="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />
-          <Button label="Più tardi" variant="secondary" onPress={() => router.back()} testID="road-tab-later" />
-        </View>
-      }
+      cta={<Button label="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />}
     >
-      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
-        {lessonStudentName(seed.lesson)}
-      </Text>
-      <Text style={s.lead}>Appena finita · {formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}</Text>
-      <Text style={s.lead}>{numbers}</Text>
+      <View style={s.hero}>
+        {seed.lesson.exam || seed.lesson.group ? (
+          // Esame e guida di gruppo non hanno UN allievo: l'icona 3D al posto del volto.
+          <Image source={seed.lesson.exam ? VITA_ART.esame : PERSONE} style={s.art} contentFit="contain" />
+        ) : (
+          <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(72)} />
+        )}
+        <Text style={s.name} accessibilityRole="header" numberOfLines={2}>{name}</Text>
+      </View>
+      <StatBox items={stats} style={s.stats} testID="road-appena-finita-stats" />
       {/* Giro Road (Tiziano 28/10): le note subito alla fine, nello stesso foglio. */}
       <RoadNotesCard router={router} lesson={seed.lesson} route="/(tabs)/drive/note" style={s.rows} />
     </FormSheet>
@@ -66,8 +85,9 @@ export default function RoadAppenaFinitaSheet() {
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
-  rows: { marginTop: ab(16) },
-  ctas: { gap: ab(12) },
+  art: { width: ab(72), height: ab(72) },
+  hero: { alignItems: 'center', paddingTop: ab(8) },
+  name: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(12) },
+  stats: { marginTop: ab(24) },
+  rows: { marginTop: ab(8) },
 });
