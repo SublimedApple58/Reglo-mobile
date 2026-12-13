@@ -11,6 +11,8 @@ Instructor availability management. The mode (`default` vs `publication`) is cho
 
 For instructors, `index` renders `InstructorAvailabilityScreen` (the shell).
 
+**v2 (fase Agenda-M, 13/12/2026)**: `InstructorAvailabilityScreen` è una `PushPage` (indietro tondo, titolo grande nel contenuto, niente foto della sede né card; `scrollRef` per «Assenze»). `DefaultAvailabilityEditor`: totale «50 h a settimana · 5 giorni», striscia della settimana su binario grigio tenue, sezioni «Ogni settimana» ed «Eccezioni» in righe v2, «Aggiungi eccezione» secondario; via le note di servizio. `PublicationModeEditor`: riga «7–13 dic · Da pubblicare» con frecce `IconButton sm`, «Pubblica settimana» nero, giorni in righe v2 (trascina a sinistra per attivare/riposo come prima). Fogli: `publish-day` (giorno centrato, riga «Disponibile» con interruttore, fasce), `availability-exception` («Una volta | Ogni settimana», giorno della settimana e settimane 2/4/8/12 con `Segmented`, «Rimuovi eccezione» riga rossa, in modifica «Salva» spento finché non cambia niente), `role/time-picker` v2. `RangesEditor` v2 (orari in campi col filo grigio, X nel tondo piccolo) vale anche per `InstructorManageScreen`.
+
 **Opened from the Agenda clock (REG-639 fluidità, 28/10/2026)**: the instructor
 app has no Disponibilità tab, so the clock (`AvailabilityButton`) pushes
 `home/availability` — a real push in the Agenda stack with the native swipe-back

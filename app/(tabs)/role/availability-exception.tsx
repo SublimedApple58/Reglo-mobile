@@ -68,6 +68,8 @@ export default function AvailabilityExceptionScreen() {
       ? data.editRanges
       : [...DEFAULT_RANGES],
   );
+  // In modifica «Salva» resta spento finché non cambia niente.
+  const [initialKey] = useState(() => JSON.stringify([data?.editIsAbsent ?? false, data?.editRanges ?? []]));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Calendario aperto finché non c'è una data (nuova eccezione «una volta»).
@@ -160,7 +162,8 @@ export default function AvailabilityExceptionScreen() {
     }
   };
 
-  const whenComplete = mode === 'once' ? dates.length > 0 : true;
+  const dirty = !editing || JSON.stringify([absent, absent ? data.editRanges ?? [] : ranges]) !== initialKey;
+  const whenComplete = (mode === 'once' ? dates.length > 0 : true) && dirty;
   const manyDays = mode === 'once' && dates.length > 1;
   const daysText = dates.length
     ? `${dates.map(formatShort).join(', ')}${dates.length > 1 ? ` · ${dates.length} giorni` : ''}`

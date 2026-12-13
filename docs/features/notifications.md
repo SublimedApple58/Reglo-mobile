@@ -71,6 +71,7 @@ funzionava già. `components/LessonsOverview.tsx` e `agendaLessons` /
 **codice morto** (mai importati / mai renderizzati): fuori perimetro.
 
 ## Inbox features
+- **v2 (fase Agenda-N, 13/12/2026)** — `NotificationInboxScreen` è una `PushPage` per tutti (istruttore, allievo, tab con `noBack`): titolo «Notifiche», sotto «2 da leggere» solo se c'è qualcosa, «Segna tutte come lette» in alto a destra; giorni come titoli di sezione, righe senza card come i messaggi Airbnb (volto 48 se c'è una persona, titolo 16 600 da leggere / 400 grigio letta, dettaglio 14, ora a destra), scorri a sinistra = elimina; vuoto = illustrazione + «Nessuna notifica». Non più FlatList virtualizzata per l'allievo (l'inbox è corta). Il blocco qui sotto descrive la versione clay.
 - **Clay v2 (REG-639 notte, 28/10/2026, commit `302f679`)** — `NotificationInboxScreen`:
   - testata come l'Agenda: titolo grande «Notifiche» + riga grigia («Hai
     aggiornamenti da leggere» / «Sei in pari»), «Segna tutte come lette» =
