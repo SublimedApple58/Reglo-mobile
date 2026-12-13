@@ -71,7 +71,19 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     (Home · Guide · Passaguida · Notifiche · Profilo, max 5; «Notifiche» prima di «Profilo» come
     «Messaggi» in Airbnb), badge lime col testo verde scuro (iOS `badgeTextColor`, Android `AppTabBar`);
     il tocco sulla campanella dell'overlay apre la tab (in attesa e patentato resta `home/notifications`).
-  - Catture di tutte le varianti: `/tmp/hiro-anteprime/ui-v2/home/` (tavola-1…3, confronto-P3).
+  - (c2) FATTO (14/12): fascicolo FUORI dalla scala della Home (flusso unico REG-865, reg-966
+    `docs/features/flusso-unico.md`): niente «Completa il tuo fascicolo» con le guide sotto. Non
+    approvato = AuthGate (iscrizione/WaitingRoom, mai la Home); con qualcosa da rifare la Home cede il
+    posto al momento a tutta pagina «Rifai …» di reg-966 (`WaitingRoom stage="fix"`, riusata, non
+    duplicata). File di reg-966 non toccati.
+  - (c3) FATTO: «Le tue ultime guide» (i «Visualizzati di recente» di Esplora) con il percorso vero di
+    Road (stessa cache e stesso disegno della tab Guide), solo se l'autoscuola ha Road; tocco = pagina
+    della guida fatta, freccia = tab Guide su «Fatte». Una sola guida in programma = riga, non tessera
+    isolata.
+  - Revisione di tutte le 18 varianti: `/tmp/hiro-anteprime/ui-v2/home/varianti/tavola-1…3.png`;
+    confronti `confronto-varianti.png`, `confronto-fascicolo.png`.
+  - Dati di prova staging (allievo6): `003-dati-home-allievo6.ts` (fascicolo approvato, 5 crediti,
+    4 settimane pubblicate per Chiara Marino, che è in modalità «pubblicazione»); `--remove` toglie tutto.
 - **Prossimo passo**: (d) zoom dalla card protagonista al dettaglio (§4.1) e riprova del carosello
   «Prossime guide» → dettaglio; (e) AWAITING, TEORIA, PATENTATO con la stessa struttura; (f) catture finali,
   poi commit di fine fase 4.

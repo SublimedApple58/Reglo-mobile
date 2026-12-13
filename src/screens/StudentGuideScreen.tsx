@@ -354,9 +354,9 @@ export function StudentGuideScreen() {
   const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
   useEffect(() => {
     // Arrivando dalla Home l'elenco è già quello giusto: niente dissolvenza.
-    if (view === 'upcoming') {
-      setTab('upcoming');
-      setShownTab('upcoming');
+    if (view === 'upcoming' || view === 'done') {
+      setTab(view);
+      setShownTab(view);
     }
   }, [view, at]);
   const showUpcoming = shownTab === 'upcoming';

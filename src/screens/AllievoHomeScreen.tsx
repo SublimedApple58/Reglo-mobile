@@ -48,11 +48,16 @@ import {
   resolveStudentBookingPolicy,
 } from '../utils/studentBookingPolicy';
 import { PracticeHome } from './allievoHome/PracticeHome';
-import { homeModel, type HomeAction, type HomeDossier, type HomeInput } from './allievoHome/homeModel';
-import { useContinueDossier } from '../fascicolo/useContinueDossier';
+import { homeModel, type HomeAction, type HomeInput } from './allievoHome/homeModel';
+import { WaitingRoom } from './enrollment/WaitingRoom';
+import { studentHistoryParams } from '../hooks/useStudentHistory';
+import { doneLessonStore } from '../stores/doneLessonStore';
+import { isCompanyManualMode } from '../utils/lessonPayments';
+import { isAwaitingOutcome, isDoneLesson, isExamLesson, isPastLesson, lessonStatus } from '../utils/studentLessons';
+import { enrollmentPlan } from '../fascicolo/enrollment';
+import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
-import { studentProgress } from '../fascicolo/doneMoment';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
 import { examDetailStore } from '../stores/examDetailStore';
@@ -1575,21 +1580,35 @@ export const AllievoHomeScreen = () => {
   const creditsLeft = bookingOptions?.lessonCredits?.required ? `${bookingOptions.lessonCredits.availableLabel} di credito` : null;
   const creditsTitle = creditsHold?.title ?? 'Crediti finiti';
 
-  // ── Il fascicolo (modulo Gestionale): «Continua» o «Da sistemare» ──
-  const continueDossier = useContinueDossier();
+  // ── Il fascicolo (modulo Gestionale, flusso unico REG-865) ──
+  // Non approvato: l'allievo non arriva qui (cancello di AuthGate). Approvato
+  // con qualcosa da rifare: la Home lascia il posto al momento a tutta pagina
+  // «Rifai …» di reg-966 (`WaitingRoom` stage `fix`), un solo focus e una CTA.
+  // Niente «Completa il tuo fascicolo» in Home (piano 004, Tiziano 14/12).
   const fixDossier = useFixDossier();
-  const homeDossier = useMemo<HomeDossier | null>(() => {
-    if (!dossier) return null;
-    const fixes = dossierFixes(dossier.items, extraRedos(dossier.extraDocuments));
-    if (fixes.length) return { mode: 'fix', fixes };
-    const progress = studentProgress(dossier.items);
-    const waiting = dossier.items.some((i) => i.state === 'todo')
-      ? null
-      : dossier.items.some((i) => i.key === 'guardian' && i.state === 'waiting')
-        ? 'aspetta il genitore'
-        : 'in verifica';
-    return { mode: 'progress', done: progress.done, total: progress.total, waiting };
-  }, [dossier]);
+  // Il momento «Rifai» sta sopra la tab bar di vetro, la CTA resta visibile.
+  const tabOverlap = useTabBarOverlap();
+  const dossierToFix = useMemo(
+    () => (dossier ? dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)) : []),
+    [dossier],
+  );
+  const fixSteps = useMemo(() => (dossier ? enrollmentPlan(dossier.items).steps : []), [dossier]);
+
+  // ── «Le tue ultime guide»: lo storico della tab Guide (stessa chiave, stessa cache) ──
+  const historyQuery = useAppointments(studentHistoryParams(selectedStudentId));
+  const doneLessons = useMemo(
+    () =>
+      (historyQuery.data ?? [])
+        .filter((l) => isPastLesson(l) && (isDoneLesson(l) || isAwaitingOutcome(l)))
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
+    [historyQuery.data],
+  );
+  const manualMode = isCompanyManualMode(settings);
+  const roadVisible = settings?.studentNotesEnabled === true && settings?.roadEnabled === true;
+  const completedCount = useMemo(
+    () => doneLessons.filter((l) => lessonStatus(l) === 'completed' && !isExamLesson(l)).length,
+    [doneLessons],
+  );
 
   // ── La scala (piano 004): input puro → modello → vista ──
   const model = useMemo(() => {
@@ -1597,9 +1616,9 @@ export const AllievoHomeScreen = () => {
     const now = Date.now();
     const input: HomeInput = {
       now,
-      dossier: homeDossier,
       exam: nextExam ? { startsAt: nextExam.startsAt, place: nextExam.location?.name ?? null, timeTbd: examTimeIsTbd(nextExam) } : null,
       upcoming: shownUpcoming,
+      done: doneLessons,
       swapAsked: new Set(mySwapByAppointment.keys()),
       policyMode,
       hold: policyHold,
@@ -1634,7 +1653,7 @@ export const AllievoHomeScreen = () => {
     };
     return homeModel(input);
   }, [
-    dataReady, homeDossier, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
+    dataReady, doneLessons, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
     creditsHold, creditsTitle, creditsLeft, unpaid?.big, unpaid?.label, liveOffers, canTakeGroupSeats, groupInvites,
     groupInvitesCount, lastMinute, bookingPolicy, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
     weeklyAbsenceDeclared, weeklyAbsenceLoading, assignedInstructorPhone, instructorFirstName, weekPhrase, studentPhase,
@@ -1647,10 +1666,6 @@ export const AllievoHomeScreen = () => {
           return openAnyLessonDetail(a.lesson);
         case 'exam':
           return openExam();
-        case 'dossier':
-          return continueDossier();
-        case 'dossierFix':
-          return fixDossier();
         case 'book':
           return openBookingRef.current();
         case 'offer':
@@ -1665,13 +1680,40 @@ export const AllievoHomeScreen = () => {
           return handleDeclareAbsence();
         case 'call':
           return callInstructor();
+        case 'done':
+          // La pagina della guida fatta sta nella tab Guide (zoom e foglio suoi).
+          doneLessonStore.set({ lesson: a.lesson, manualMode, roadVisible, completedCount });
+          return router.push('/(tabs)/guide/lesson');
+        case 'allDone':
+          return router.navigate({ pathname: '/(tabs)/guide', params: { view: 'done', at: String(Date.now()) } });
         case 'allLessons':
           // «Tutte» porta alla sezione Guide già su «In programma» (la tab c'è solo in pratica).
           return router.navigate({ pathname: '/(tabs)/guide', params: { view: 'upcoming', at: String(Date.now()) } });
       }
     },
-    [openAnyLessonDetail, openExam, continueDossier, fixDossier, openSlotOffer, router, creditsTitle, handleDeclareAbsence, callInstructor],
+    [openAnyLessonDetail, openExam, openSlotOffer, manualMode, roadVisible, completedCount, router, creditsTitle, handleDeclareAbsence, callInstructor],
   );
+
+  if (dossier && dossierToFix.length > 0) {
+    const company = companies.find((c) => c.id === activeCompanyId);
+    return (
+      <View style={{ flex: 1, paddingBottom: tabOverlap }}>
+        <WaitingRoom
+          name={selectedStudent?.firstName ?? null}
+          school={company?.name ?? null}
+          schoolLogoUrl={company?.logoUrl ?? null}
+          items={dossier.items}
+          steps={fixSteps}
+          stage="fix"
+          fixes={dossierToFix}
+          onFix={fixDossier}
+          onContinue={fixDossier}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+        />
+      </View>
+    );
+  }
 
   return (
     <>
@@ -1680,6 +1722,7 @@ export const AllievoHomeScreen = () => {
         refreshing={refreshing}
         onRefresh={handleRefresh}
         onAction={onAction}
+        road={{ companyId: activeCompanyId ?? null, visible: roadVisible }}
       />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </>

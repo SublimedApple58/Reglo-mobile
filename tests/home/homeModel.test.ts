@@ -1,6 +1,7 @@
 /**
  * La scala della Home allievo (piano 004, fase 4): per ogni stato della mappa
- * P1–P8 la protagonista, la card piccola, l'unico nero e le righe.
+ * P2–P8 la protagonista, la capsula, il carosello e i suggerimenti. Il fascicolo
+ * (P1) non è nella scala: cancello o momento «Rifai» a tutta pagina.
  * `npm run test:home`.
  */
 import { test } from 'node:test';
@@ -22,9 +23,9 @@ const L = [lesson('a', 2), lesson('b', 4), lesson('c', 6), lesson('d', 8), lesso
 
 const BASE: HomeInput = {
   now: NOW,
-  dossier: null,
   exam: null,
   upcoming: [],
+  done: [],
   swapAsked: new Set(),
   policyMode: 'open',
   hold: null,
@@ -44,18 +45,6 @@ const BASE: HomeInput = {
 };
 const m = (over: Partial<HomeInput>) => homeModel({ ...BASE, ...over });
 const EXAM = { startsAt: at(12, 9), place: 'Motorizzazione', timeTbd: false };
-
-test('P1 fascicolo: protagonista, la capsula porta alle guide, le guide tutte nel carosello', () => {
-  const r = m({ dossier: { mode: 'progress', done: 1, total: 7, waiting: null }, upcoming: L.slice(0, 2) });
-  assert.equal(r.primary.kind, 'dossier');
-  assert.equal(r.entry.action.kind, 'allLessons');
-  assert.deepEqual(r.later.lessons.map((l) => l.id), ['a', 'b']);
-  assert.equal(r.later.nextId, 'a');
-});
-
-test("P1 vince anche sull'esame", () => {
-  assert.equal(m({ dossier: { mode: 'fix', fixes: [] }, exam: EXAM }).primary.kind, 'dossier');
-});
 
 test('P2 esame: la prossima guida apre il carosello col giorno lime, la capsula prenota', () => {
   const r = m({ exam: EXAM, upcoming: L });
@@ -173,4 +162,11 @@ test('gruppi (prenotazione aperta) e assenza: suggerimenti; assenza segnalata se
   assert.deepEqual(r.promos.map((p) => p.key), ['groups', 'absence']);
   assert.equal(r.promos[0].title, 'Guide di gruppo: 2 posti liberi per te');
   assert.equal(r.promos[1].cta, null);
+});
+
+test('le ultime guide: le 8 più recenti fatte, col totale', () => {
+  const done = Array.from({ length: 10 }, (_, k) => lesson(`d${k}`, -k - 1, { status: 'completed' }));
+  const r = m({ upcoming: L, done });
+  assert.deepEqual(r.recent.lessons.map((l) => l.id), done.slice(0, 8).map((l) => l.id));
+  assert.equal(r.recent.total, 10);
 });

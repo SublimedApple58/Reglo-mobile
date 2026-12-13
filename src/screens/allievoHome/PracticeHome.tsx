@@ -28,13 +28,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image as PhotoImage } from 'expo-image';
 import { MINI_MAP, MiniMapBackdrop, backdropSeed } from '../../components/road/MiniMapBackdrop';
 import { useInstructorPhotoUrl } from '../../services/userPhotos';
+import { useQuery } from '@tanstack/react-query';
+import { RouteArt } from '../../components/studentLesson/RouteThumb';
+import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
+import { formatKm } from '../../road/format';
+import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
 import { Bone, Cascade, CascadeItem, PhotoLabel, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
 import { V2, V2_CAROUSEL, V2_GAP, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
-import { fixCta, fixSentence } from '../../fascicolo/redo';
 import { isMotoLicenseCategory } from '../../utils/license';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
 import {
@@ -82,9 +86,11 @@ export type PracticeHomeProps = {
   refreshing: boolean;
   onRefresh: () => void;
   onAction: (action: HomeAction) => void;
+  /** Road: i percorsi delle guide fatte (stessa cache della tab Guide). */
+  road: { companyId: string | null; visible: boolean };
 };
 
-export function PracticeHome({ model, refreshing, onRefresh, onAction }: PracticeHomeProps) {
+export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: PracticeHomeProps) {
   const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
   const scrollY = useSharedValue(0);
@@ -125,6 +131,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction }: Practic
                   onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
                   arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
                 />
+                {model.later.lessons.length === 1 ? (
+                  <LessonRow lesson={model.later.lessons[0]} next={model.later.nextId === model.later.lessons[0].id} onAction={onAction} />
+                ) : (
                 <FlatList
                   horizontal
                   data={model.later.lessons}
@@ -136,6 +145,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction }: Practic
                   snapToInterval={TILE.w + V2_GAP}
                   decelerationRate="fast"
                 />
+                )}
               </CascadeItem>
             ) : null}
 
@@ -154,6 +164,28 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction }: Practic
                   removeClippedSubviews={false}
                 />
                 {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
+              </CascadeItem>
+            ) : null}
+
+            {/* Solo con Road: senza percorsi le tessere sarebbero tutte uguali (il pin). */}
+            {road.visible && model.recent.lessons.length ? (
+              <CascadeItem index={step++} style={s.section}>
+                <SectionHeader
+                  title="Le tue ultime guide"
+                  onPress={() => onAction({ kind: 'allDone' })}
+                  arrowLabel={`Tutte le guide fatte, ${model.recent.total}`}
+                />
+                <FlatList
+                  horizontal
+                  data={model.recent.lessons}
+                  keyExtractor={(l) => l.id}
+                  renderItem={({ item }) => <DoneTile lesson={item} road={road} onAction={onAction} />}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={s.rail}
+                  ItemSeparatorComponent={Gap}
+                  snapToInterval={TILE.w + V2_GAP}
+                  decelerationRate="fast"
+                />
               </CascadeItem>
             ) : null}
 
@@ -219,31 +251,6 @@ type HeroText = {
 
 function heroText(card: PrimaryCard): HeroText {
   switch (card.kind) {
-    case 'dossier': {
-      const d = card.dossier;
-      if (d.mode === 'fix') {
-        const one = d.fixes.length === 1 ? d.fixes[0] : null;
-        return {
-          icon: 'alert-circle-outline',
-          label: 'Da sistemare',
-          title: fixCta(d.fixes),
-          sub: one ? fixSentence(one) : `${d.fixes.length} cose da rifare`,
-          art: ART.avvertenza,
-          action: { kind: 'dossierFix' },
-          testID: 'home-dossier-fix',
-        };
-      }
-      const left = d.total - d.done;
-      return {
-        icon: 'folder-open-outline',
-        label: 'Il tuo fascicolo',
-        title: d.waiting ? "L'autoscuola sta controllando il fascicolo" : 'Completa il tuo fascicolo',
-        sub: `${d.done} di ${d.total} · ${d.waiting ?? (left === 1 ? 'manca una cosa' : `mancano ${left} cose`)}`,
-        art: ART.cartellina,
-        action: { kind: 'dossier' },
-        testID: 'home-dossier-card',
-      };
-    }
     case 'exam':
       return {
         icon: 'school-outline',
@@ -449,6 +456,88 @@ const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson
   );
 });
 
+/**
+ * Guida fatta: il percorso vero di Road sulla mappa minimale (lo stesso disegno
+ * della tab Guide, `RouteArt`); senza percorso la foto dell'istruttore o la zona.
+ */
+const DoneTile = memo(function DoneTile({
+  lesson,
+  road,
+  onAction,
+}: {
+  lesson: HomeLesson;
+  road: PracticeHomeProps['road'];
+  onAction: (a: HomeAction) => void;
+}) {
+  const completed = lessonStatus(lesson) === 'completed';
+  const fetchable = road.visible && completed && !lesson.groupLessonId && lesson.type !== 'esame';
+  const detail = useQuery({
+    queryKey: roadForAppointmentKey(road.companyId, lesson.id),
+    queryFn: () => fetchRoadForAppointment(lesson.id),
+    enabled: fetchable,
+    staleTime: 5 * 60_000,
+  }).data;
+  const track = detail && detail.track.length > 1 ? detail.track : null;
+  const d = new Date(lesson.startsAt);
+  const status = LESSON_STATUS_LINE[lessonStatus(lesson)]?.label ?? null;
+  const line = completed
+    ? [durationWords(lessonMinutes(lesson)), track ? `${formatKm(detail!.distanceMeters)} km` : null].filter(Boolean).join(' · ')
+    : status ?? '';
+  return (
+    <PressableScale
+      onPress={() => onAction({ kind: 'done', lesson })}
+      accessibilityRole="button"
+      accessibilityLabel={`${weekdayWord(lesson.startsAt)} ${d.getDate()}, ${line}`}
+      style={c.card}
+      testID={`home-done-${lesson.id}`}
+    >
+      <View style={c.tile}>
+        {track ? (
+          <>
+            <MiniMapBackdrop size={TILE.w} seed={backdropSeed(track[0])} />
+            <RouteArt track={track} w={TILE.w} h={TILE.h} pad={ab(16)} k={1.1} />
+          </>
+        ) : fetchable && detail === undefined ? null : (
+          <LessonMedia lesson={lesson} size={TILE.w} />
+        )}
+      </View>
+      <Text style={c.caption} numberOfLines={1}>
+        {`${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)}`}
+      </Text>
+      <Text style={c.line} numberOfLines={1}>
+        {line}
+      </Text>
+    </PressableScale>
+  );
+});
+
+/** Una guida sola in programma: una riga a tutta larghezza, non una tessera isolata. */
+const LessonRow = memo(function LessonRow({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
+  const who = lesson.groupLessonId ? 'Guida di gruppo' : lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
+  return (
+    <PressableScale
+      onPress={() => onAction({ kind: 'lesson', lesson })}
+      accessibilityRole="button"
+      accessibilityLabel={`${longDay(lesson.startsAt)}, ${timeRange(lesson)}`}
+      style={c.row}
+      testID={`home-upcoming-${lesson.id}`}
+    >
+      <View style={c.rowThumb}>
+        <LessonMedia lesson={lesson} size={V2_THUMB.row} />
+      </View>
+      <View style={c.rowText}>
+        <Text style={c.rowTitle} numberOfLines={1}>
+          {next ? `${longDay(lesson.startsAt)}` : longDay(lesson.startsAt)}
+        </Text>
+        <Text style={c.rowSub} numberOfLines={1}>
+          {[timeRange(lesson), who].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={ab(16)} color={V2.ink3} />
+    </PressableScale>
+  );
+});
+
 // ── Livello 2: card promo col bottone grigio ─────────────────────────────────
 
 const PromoCard = memo(function PromoCard({ promo, onAction, wide }: { promo: HomePromo; onAction: (a: HomeAction) => void; wide: boolean }) {
@@ -585,6 +674,11 @@ const c = StyleSheet.create({
   tile: { width: TILE.w, height: TILE.h, borderRadius: V2_RADIUS, backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // Il punto di partenza: lime con l'anello bianco (il lime tocca solo il bianco).
   pin: { width: ab(14), height: ab(14), borderRadius: ab(7), backgroundColor: V2.lime, borderWidth: ab(3), borderColor: '#FFFFFF', ...V2_SHADOW.thumb },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginHorizontal: V2_GUTTER },
+  rowThumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: ab(12), overflow: 'hidden', backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTitle: { ...V2_TYPE.body, lineHeight: 20 },
+  rowSub: { ...V2_TYPE.meta, marginTop: 2 },
   caption: { ...V2_TYPE.caption, marginTop: ab(11), paddingHorizontal: ab(4) },
   line: { ...V2_TYPE.footnote, paddingHorizontal: ab(4) },
 });

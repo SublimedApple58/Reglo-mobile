@@ -11,7 +11,11 @@
  * - in alto la capsula bianca (l'«Inizia la ricerca»): «Prenota una guida» se
  *   si può prenotare, altrimenti «Le tue guide»;
  * - livello 1: UNA card protagonista, la prima che vale:
- *   fascicolo > esame > prossima guida > pausa > crediti > posto liberato > prenota > vuoto;
+ *   esame > prossima guida > pausa > crediti > posto liberato > prenota > vuoto.
+ *   Il fascicolo NON sta nella scala (flusso unico, REG-865, `docs/features/
+ *   flusso-unico.md`): finché non è approvato l'allievo non entra in Home
+ *   (cancello di `AuthGate`); dopo, se c'è qualcosa da rifare, la Home lascia
+ *   il posto al momento a tutta pagina «Rifai …» (`WaitingRoom` stage `fix`).
  * - le guide in programma in un carosello (i «Visualizzati di recente»);
  * - livello 2: i suggerimenti in un carosello di card bianche col bottone grigio;
  * - livello 3: righe solo informative.
@@ -19,7 +23,6 @@
  * bottoni grigi bastano.
  */
 import type { AutoscuolaAppointmentWithRelations, AutoscuolaWaitlistOfferWithSlot } from '../../types/regloApi';
-import type { DossierFix } from '../../fascicolo/redo';
 
 export type HomeLesson = AutoscuolaAppointmentWithRelations;
 export type HomeOffer = AutoscuolaWaitlistOfferWithSlot;
@@ -30,8 +33,6 @@ export type HomeIcon = 'biglietto' | 'persone' | 'orologio' | 'agenda' | 'campan
 export type HomeAction =
   | { kind: 'lesson'; lesson: HomeLesson }
   | { kind: 'exam' }
-  | { kind: 'dossier' }
-  | { kind: 'dossierFix' }
   | { kind: 'book' }
   | { kind: 'offer'; id: string }
   | { kind: 'credits' }
@@ -39,19 +40,18 @@ export type HomeAction =
   | { kind: 'lastMinute' }
   | { kind: 'absence' }
   | { kind: 'call' }
-  | { kind: 'allLessons' };
-
-export type HomeDossier =
-  | { mode: 'progress'; done: number; total: number; waiting: string | null }
-  | { mode: 'fix'; fixes: DossierFix[] };
+  | { kind: 'allLessons' }
+  | { kind: 'done'; lesson: HomeLesson }
+  | { kind: 'allDone' };
 
 export type HomeInput = {
   now: number;
-  dossier: HomeDossier | null;
   /** Il prossimo esame non annullato. */
   exam: { startsAt: string; place: string | null; timeTbd: boolean } | null;
   /** Guide in corso e future (singole e di gruppo), in ordine. */
   upcoming: HomeLesson[];
+  /** Guide fatte (anche in attesa d'esito), dalla più recente. */
+  done: HomeLesson[];
   /** Guide con una richiesta di sostituzione aperta. */
   swapAsked: ReadonlySet<string>;
   policyMode: 'open' | 'exceptions' | 'closed' | null;
@@ -86,7 +86,6 @@ export type HomeInput = {
 };
 
 export type PrimaryCard =
-  | { kind: 'dossier'; dossier: HomeDossier }
   | {
       kind: 'exam';
       /** «12» / «Oggi». */
@@ -138,6 +137,8 @@ export type HomeModel = {
   primaryNote: string | null;
   /** Le guide in programma nel carosello (la prossima ha il giorno lime se non è già la protagonista). */
   later: { lessons: HomeLesson[]; total: number; all: boolean; nextId: string | null };
+  /** «Le tue ultime guide»: i «Visualizzati di recente» di Esplora, col percorso vero. */
+  recent: { lessons: HomeLesson[]; total: number };
   /** Livello 2: carosello di suggerimenti (posti, crediti, pausa, gruppi, assenza). */
   promos: HomePromo[];
   promoNote: string | null;
@@ -201,9 +202,7 @@ export function homeModel(i: HomeInput): HomeModel {
 
   // ── Livello 1 ──
   let primary: PrimaryCard;
-  if (i.dossier) {
-    primary = { kind: 'dossier', dossier: i.dossier };
-  } else if (exam && examDays != null) {
+  if (exam && examDays != null) {
     const start = new Date(exam.startsAt);
     const span = Math.max(1, start.getTime() - i.now);
     const marks = i.upcoming
@@ -262,7 +261,7 @@ export function homeModel(i: HomeInput): HomeModel {
   // Prenotare se si può davvero (mai proporre ciò che il server rifiuterebbe);
   // altrimenti le proprie guide.
   const entry: HomeModel['entry'] =
-    canBookNow && primary.kind !== 'dossier'
+    canBookNow
       ? { label: 'Prenota una guida', action: { kind: 'book' } }
       : { label: 'Le tue guide', action: { kind: 'allLessons' } };
 
@@ -366,6 +365,7 @@ export function homeModel(i: HomeInput): HomeModel {
       // Il giorno nel tondo lime solo se la prossima non è già la protagonista.
       nextId: nextInCard ? null : next?.id ?? null,
     },
+    recent: { lessons: i.done.slice(0, 8), total: i.done.length },
     promos,
     promoNote: offersShown && i.policyMode === 'exceptions' ? 'Questi li prenoti tu. Tutte le altre guide le fissa la tua autoscuola.' : null,
     sections,
