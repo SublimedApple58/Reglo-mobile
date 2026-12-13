@@ -511,5 +511,6 @@ ramo vicino.
 - 13/12 (13), fase Agenda-L (`6c64c3f`, `8b8639c`): «Cosa vuoi creare?» (`ChoiceRow` con `selected`, volante al posto dell'auto rossa, solo i nomi), «Con chi guidi?» (SearchField, volti 48), «Guida con …» (righe con l'icona), `BlockForm` unico per blocca/teoria/modifica (un campo Motivo/Argomento, Salva spento finché non cambi, «Sblocca l'orario» riga rossa con avviso nativo), Malattia/Ferie v2 (via termometro e frasi, nota breve sopra la CTA).
 - 13/12 (14), fase Agenda-M (`97792da` + rifinitura): Disponibilità `PushPage`, editor predefinito e a pubblicazione in righe v2, fogli giorno / eccezione / orario v2, `RangesEditor` v2. L'istruttore di prova su staging è a pubblicazione; le catture delle eccezioni usano forzature locali (mai in commit).
 - 13/12 (15), fase Agenda-N (`c94242a`): Notifiche `PushPage` (anche tab allievo/titolare con `noBack`), righe come i messaggi Airbnb.
-- Tavola 40 (L+M+N insieme): `/tmp/hiro-anteprime/ui-v2/fase6/40-agenda-LMN.png`. Restano clay: `AbsencesSection` (solo titolare «per conto di»).
+- Tavola 40 (L+M+N insieme): `/tmp/hiro-anteprime/ui-v2/fase6/40-agenda-LMN.png`. Cattura «Eccezione» rifatta con «Salva» spento.
+- 13/12 (16): `AbsencesSection` (titolare, disponibilità di un istruttore) in v2 (`3581da3`): righe con l'icona, periodi senza card, tocco sul periodo = conferma nativa (resta il trascinamento), via la nota. Tavola 40b: `/tmp/hiro-anteprime/ui-v2/fase6/40b-assenze.png`.
 - **Prossimo passo**: correzioni dalla tavola 40, poi la fase successiva del piano dopo il via di Hiro.
