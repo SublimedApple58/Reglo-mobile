@@ -20,7 +20,7 @@ import { regloApi } from '../../services/regloApi';
 import { useLocations } from '../../hooks/queries/useLocations';
 import { lessonLicense, resolvePrefilledLocation } from '../../utils/locationForLicense';
 import type { CheckInstructorBookingBatchResult, MobileBookingOptions } from '../../types/regloApi';
-import { Button as V2Button, Face, FormSheet as V2FormSheet, ListRow, ListSection, PickRow } from '../v2';
+import { Button as V2Button, Face, LineIcon, FormSheet as V2FormSheet, ListRow, ListSection, PickRow } from '../v2';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDrivingTime } from '../../utils/date';
@@ -892,7 +892,13 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
   // selettore per giorno, ora e durata; «Prenota guida» nero nel piede fisso.
   const studentRow = (
     <PickRow
-      leading={<Face userId={studentId || null} name={selectedStudentLabel ?? 'Allievo'} size={ab(48)} />}
+      leading={
+        selectedStudentLabel ? (
+          <Face userId={studentId || null} name={selectedStudentLabel} size={ab(48)} />
+        ) : (
+          <View style={s.noFace}><LineIcon name="person" color={V2.ink2} /></View>
+        )
+      }
       label={selectedStudentLabel ?? 'Allievo'}
       sub={selectedStudentLabel ? selectedStudentSubtitle ?? null : 'Da scegliere'}
       trailing={<Ionicons name="chevron-forward" size={20} color={V2.ink2} />}
@@ -936,7 +942,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
                   </Pressable>
                 ) : null}
               </View>
-              <ListSection flush detail>
+              <ListSection flush detail first>
                 {whenRows(
                   entry.date,
                   entry.startTime,
@@ -1074,6 +1080,7 @@ const s = StyleSheet.create({
   v2Section: { marginTop: ab(24) },
   v2Rows: { marginTop: ab(8) },
   v2Note: { ...V2_TYPE.meta, marginTop: ab(8) },
+  noFace: { width: ab(48), height: ab(48), borderRadius: ab(24), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   entryHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: ab(24) },
   entryTitle: { ...V2_TYPE.sectionTitle },
   link: { ...V2_TYPE.body, textDecorationLine: 'underline' },
