@@ -3,6 +3,14 @@ import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { V2, V2_ARROW_BUTTON, V2_ICON_BUTTON, V2_PRESS_SCALE, V2_SHADOW } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
+import { LineIcon, type LineIconName } from './LineIcon';
+
+/**
+ * Glifi che hanno il loro disegno nel set a linea v2 (`LineIcon`, tratto 1,6 come
+ * Airbnb): si usa quello al posto della Ionicon (Tiziano 13/12/2026: la cornetta
+ * Ionicons «call-outline» era fuori stile).
+ */
+const LINE: Partial<Record<string, LineIconName>> = { 'call-outline': 'phone', call: 'phone' };
 
 /**
  * Bottone tondo v2, glifo monocromatico `#222` (misure Airbnb, §V2.0):
@@ -39,7 +47,11 @@ export function IconButton({
       testID={testID}
       style={[s.btn, size === 'sm' && s.sm, onImage ? [s.onImage, V2_SHADOW.float] : s.onWhite, style]}
     >
-      <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={V2.ink} />
+      {LINE[icon] ? (
+        <LineIcon name={LINE[icon]!} size={size === 'sm' ? 16 : 20} color={V2.ink} />
+      ) : (
+        <Ionicons name={icon} size={size === 'sm' ? 16 : 20} color={V2.ink} />
+      )}
     </PressableScale>
   );
 }

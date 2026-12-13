@@ -86,8 +86,8 @@ export default function BookingReviewScreen() {
       }
     >
       <InfoPair
-        left={{ title: 'Inizio', value: `${shortDay(start)}\n${hm(start)}` }}
-        right={{ title: 'Fine', value: `${shortDay(end)}\n${hm(end)}` }}
+        left={{ title: 'Inizio', value: shortDay(start), sub: hm(start) }}
+        right={{ title: 'Fine', value: shortDay(end), sub: hm(end) }}
         testID="booking-review-pair"
       />
       <ListSection detail flush style={s.rows}>

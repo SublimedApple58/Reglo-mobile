@@ -569,8 +569,9 @@ export default function SlotOfferSheet() {
       body = (
         <View testID="slot-offer-success">
           <InfoPair
-            left={{ title: 'Inizio', value: `${shortDay(i.startsAt)}\n${hm(i.startsAt)}` }}
-            right={{ title: 'Fine', value: i.endsAt ? `${shortDay(i.endsAt)}\n${hm(i.endsAt)}` : '—' }}
+            // Il giorno è già nel sottotitolo del foglio: qui solo l'ora.
+            left={{ title: 'Inizio', value: hm(i.startsAt) }}
+            right={{ title: 'Fine', value: i.endsAt ? hm(i.endsAt) : '—' }}
           />
           <ListSection detail flush style={s.rows}>
             {i.instructorName ? <ListRow icon="person" label="Istruttore" subtitle={i.instructorName} /> : null}

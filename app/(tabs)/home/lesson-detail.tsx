@@ -6,7 +6,7 @@ import { MOTO_LESSON_TYPE_HINTS, MOTO_LESSON_TYPE_LABELS } from '../../../src/ut
 import { Button, FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
 import { PersonRow, PlaceRow } from '../../../src/components/studentLesson/V2LessonParts';
 import { DoneLessonSheetView } from '../../../src/screens/StudentDoneLessonSheet';
-import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { durationWords, lessonMinutes, lessonTypeWord, longDay } from '../../../src/utils/studentLessons';
 
 const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -125,8 +125,9 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
       {/* Tavola 90: l'orario nel riquadro Inizio | Fine (come «La guida è tua»). */}
       <InfoPair
         style={s.pair}
-        left={{ title: 'Inizio', value: `${shortDay(start)}\n${hm(start)}` }}
-        right={{ title: 'Fine', value: end ? `${shortDay(end)}\n${hm(end)}` : '—' }}
+        // Il giorno è già nel titolo del foglio: qui solo l'ora.
+        left={{ title: 'Inizio', value: hm(start) }}
+        right={{ title: 'Fine', value: end ? hm(end) : '—' }}
       />
       {swapNote ? <Text style={s.swapNote}>{swapNote}</Text> : null}
 
@@ -150,13 +151,9 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
   );
 }
 
-const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-/** «ven 18 dic». */
-const shortDay = (d: Date) => `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
 
 const s = StyleSheet.create({
-  pair: { marginTop: ab(10), marginBottom: ab(6), backgroundColor: V2.bg, borderWidth: 1, borderColor: V2.lineStrong, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  pair: { marginTop: ab(10), marginBottom: ab(6) },
   swapNote: { ...V2_TYPE.body, marginTop: ab(6) },
   rows: { marginTop: 0 },
   note: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(4), marginBottom: ab(6) },

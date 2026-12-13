@@ -17,14 +17,7 @@ const hm = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
-const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 /** «ven 18 dic\n15:00». */
-const whenCell = (iso: string) => {
-  const d = new Date(iso);
-  return `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}\n${hm(iso)}`;
-};
-
 /**
  * Il posto dell'allievo in una guida di gruppo (condiviso fra home e tab
  * Guide). Tavola 90 (13/12/2026): FormSheet v2 ad altezza adattiva (prima
@@ -132,8 +125,9 @@ export default function GroupLessonDetailScreen() {
     <Animated.View entering={IN}>
       <InfoPair
         style={s.pair}
-        left={{ title: 'Inizio', value: whenCell(lesson.startsAt) }}
-        right={{ title: 'Fine', value: lesson.endsAt ? whenCell(lesson.endsAt) : '—' }}
+        // Il giorno è già nel sottotitolo del foglio: qui solo l'ora.
+        left={{ title: 'Inizio', value: hm(lesson.startsAt) }}
+        right={{ title: 'Fine', value: lesson.endsAt ? hm(lesson.endsAt) : '—' }}
       />
     </Animated.View>
   ) : (
@@ -209,7 +203,7 @@ export default function GroupLessonDetailScreen() {
 }
 
 /** Tavola 90: il riquadro Inizio | Fine bianco col filo, raggio 12. */
-const PAIR = { marginTop: ab(10), marginBottom: ab(6), backgroundColor: V2.bg, borderWidth: 1, borderColor: V2.lineStrong, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14 };
+const PAIR = { marginTop: ab(10), marginBottom: ab(6) };
 
 const s = StyleSheet.create({
   pair: PAIR,
