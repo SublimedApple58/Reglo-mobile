@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, InteractionManager, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, Polygon } from 'react-native-maps';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
@@ -552,6 +552,14 @@ function framePoints(pts: Array<{ latitude: number; longitude: number }>) {
   return [...pts, { latitude: cLat - h, longitude: cLng - h }, { latitude: cLat + h, longitude: cLng + h }];
 }
 
+/** Rettangolo largo (Italia e dintorni) per il velo della copertina. */
+const VEIL = [
+  { latitude: 48, longitude: 5 },
+  { latitude: 48, longitude: 20 },
+  { latitude: 35, longitude: 20 },
+  { latitude: 35, longitude: 5 },
+];
+
 /** Distanza minima in pt fra due pin sulla copertina: sotto, resta solo il più segnalato. */
 const PIN_GAP = 44;
 
@@ -647,6 +655,9 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       pitchEnabled={false}
       userInterfaceStyle="light"
     >
+      {/* Velo bianco (13/12, Tiziano: scritte e zone di Apple Maps sono rumore): sopra
+          le etichette della mappa, sotto i pin. Sempre montato, posto fisso. */}
+      <Polygon coordinates={VEIL} fillColor="rgba(255,255,255,0.5)" strokeWidth={0} strokeColor="transparent" tappable={false} zIndex={0} />
       {Array.from({ length: COVER_HOTSPOTS }, (_, i) => {
         const h = shown[i];
         return (
