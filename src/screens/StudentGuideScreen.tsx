@@ -8,7 +8,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Button, Capsules, NewDot, RowCard, SkeletonPulse } from '../components/v2';
+import { Bone, Button, Capsules, RowCard, SkeletonPulse } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
@@ -134,6 +134,7 @@ const DoneRow = memo(function DoneRow({
   onOpen: (lesson: AutoscuolaAppointmentWithRelations, navigate: boolean) => void;
 }) {
   const completed = lessonStatus(lesson) === 'completed';
+  const [pressed, setPressed] = useState(false);
   const road = useQuery({
     queryKey: roadForAppointmentKey(companyId, lesson.id),
     queryFn: () => fetchRoadForAppointment(lesson.id),
@@ -188,7 +189,6 @@ const DoneRow = memo(function DoneRow({
         ) : (
           <View style={s.thumb}>{thumbArt}</View>
         )}
-        {fresh ? <NewDot style={s.thumbDot} /> : null}
       </View>
       <View style={s.doneText}>
         <Text style={s.doneTitle} numberOfLines={1}>
@@ -215,22 +215,26 @@ const DoneRow = memo(function DoneRow({
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </>
   );
+  // La disposizione in riga sta su una View interna con stile fisso: `Link asChild`
+  // (zoom iOS) sostituisce lo stile a funzione del Pressable e la riga si impilava.
   const row = (
     <Pressable
       onPress={ZOOM ? undefined : () => onOpen(lesson, true)}
-      style={({ pressed }) => [ZOOM && !routeThumb ? s.doneRowShell : s.doneRow, pressed && s.pressed]}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={s.doneRowShell}
       accessibilityRole="button"
       accessibilityLabel={`${title}${fresh ? ', pagellino nuovo' : ''}, ${due ? 'da pagare, ' : ''}${rest}`}
       testID={`guide-done-${lesson.id}`}
     >
       {ZOOM && !routeThumb ? (
         <Link.AppleZoom>
-          <View collapsable={false} style={s.doneRowZoom}>
+          <View collapsable={false} style={[s.doneRowZoom, pressed && s.pressed]}>
             {inner}
           </View>
         </Link.AppleZoom>
       ) : (
-        inner
+        <View style={[s.doneRow, pressed && s.pressed]}>{inner}</View>
       )}
     </Pressable>
   );
@@ -321,7 +325,7 @@ const GuideSkeleton = memo(function GuideSkeleton({ withCard }: { withCard: bool
  *   La Home ci arriva con `?view=upcoming`.
  * Lime solo dove Airbnb mette il rosa: voce attiva della tab bar, giorno della
  * prossima guida, puntino «nuovo» (pagellino o nota non ancora aperti) sulla
- * riga e sulla capsula «Fatte».
+ * capsula «Fatte». Sulla miniatura della riga niente puntino (Tiziano, 13/12/2026).
  */
 export function StudentGuideScreen() {
   const router = useRouter();
@@ -637,7 +641,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  thumbDot: { position: 'absolute', top: -4, right: -4 },
   doneText: { flex: 1, minWidth: 0 },
   doneTitle: { ...V2_TYPE.body, lineHeight: 20 },
   doneSubRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
