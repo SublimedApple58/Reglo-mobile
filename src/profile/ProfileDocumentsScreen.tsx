@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { FadeImage } from '../components/FadeImage';
 import { useProfileRoutes } from '../components/StudentProfileParts';
@@ -11,6 +11,30 @@ import type { ProfileDoc } from './profileDocs';
 const LINES = ['100%', '100%', '70%', '100%', '40%'] as const;
 /** Zoom nativo di iOS 18 (`Link.AppleZoom`): la miniatura piatta diventa il visore. Altrove dissolvenza. */
 const ZOOM = Platform.OS === 'ios';
+/** Formato tessera (ID-1, 85,6 × 54 mm): carta d'identità, tessera sanitaria, permesso. */
+const CARD_ASPECT = 85.6 / 54;
+
+/**
+ * Dove sta l'immagine nel visore (che la mostra intera, `contain`, al centro):
+ * lo zoom allinea la miniatura a QUESTO riquadro e non a tutto lo schermo, così
+ * la miniatura si allarga nel documento invece di passare da un rettangolo alto.
+ */
+function useViewerRect(doc: ProfileDoc) {
+  const { width, height } = useWindowDimensions();
+  const cover = doc.pages[0]?.url ?? null;
+  const [aspect, setAspect] = useState(doc.look === 'signature' ? 2 : CARD_ASPECT);
+  useEffect(() => {
+    if (!ZOOM || !cover || doc.look !== 'photo') return;
+    let alive = true;
+    Image.getSize(cover, (w, h) => alive && w > 0 && h > 0 && setAspect(w / h), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [cover, doc.look]);
+  const w = doc.look === 'signature' ? width - 48 : Math.min(width, height * aspect);
+  const h = w / aspect;
+  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
 const RADIUS = 12;
 
 /** La miniatura: foto del documento, foglio disegnato (contratto) o firma su bianco. Piatta, senza ombra. */
@@ -40,6 +64,7 @@ function Thumb({ doc, onError }: { doc: ProfileDoc; onError: () => void }) {
 function Tile({ doc, href, onError }: { doc: ProfileDoc; href: string | null; onError: () => void }) {
   const router = useRouter();
   const [pressed, setPressed] = useState(false);
+  const rect = useViewerRect(doc);
   const texts = (
     <>
       <Text style={s.title} numberOfLines={1}>
@@ -70,7 +95,7 @@ function Tile({ doc, href, onError }: { doc: ProfileDoc; href: string | null; on
     >
       <View style={StyleSheet.flatten([s.cellInner, pressed && s.pressed])}>
         {ZOOM ? (
-          <Link.AppleZoom>
+          <Link.AppleZoom alignmentRect={rect}>
             <Thumb doc={doc} onError={onError} />
           </Link.AppleZoom>
         ) : (

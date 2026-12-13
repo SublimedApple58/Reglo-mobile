@@ -81,33 +81,47 @@ export function DocumentViewer() {
   const page: ProfileDocPage | undefined = pages[index];
   const caption = page?.label || (doc?.look === 'signature' ? doc.subtitle : '');
 
-  const viewer = (
+  const pagesView = (
+    <ScrollView
+      horizontal
+      pagingEnabled
+      scrollEnabled={!zoomed && pages.length > 1}
+      showsHorizontalScrollIndicator={false}
+      onMomentumScrollEnd={onScrollEnd}
+      bounces={false}
+    >
+      {pages.map((p, i) => (
+        <ZoomablePage
+          key={`${p.url.split('?')[0]}-${i}`}
+          page={p}
+          signature={doc?.look === 'signature'}
+          width={width}
+          height={height}
+          dragY={dragY}
+          onZoom={setZoomed}
+          onClose={close}
+          onError={retryImages}
+        />
+      ))}
+    </ScrollView>
+  );
+
+  return (
     <View style={[s.root, ZOOM && s.rootPush]} testID="document-viewer">
       <StatusBar style="light" />
       <Animated.View style={[StyleSheet.absoluteFill, s.black, backdrop]} />
 
-      <ScrollView
-        horizontal
-        pagingEnabled
-        scrollEnabled={!zoomed && pages.length > 1}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScrollEnd}
-        bounces={false}
-      >
-        {pages.map((p, i) => (
-          <ZoomablePage
-            key={`${p.url.split('?')[0]}-${i}`}
-            page={p}
-            signature={doc?.look === 'signature'}
-            width={width}
-            height={height}
-            dragY={dragY}
-            onZoom={setZoomed}
-            onClose={close}
-            onError={retryImages}
-          />
-        ))}
-      </ScrollView>
+      {/* Lo zoom arriva sulle pagine, con la misura esplicita: avvolgere la radice
+          `flex: 1` lasciava il bersaglio nativo senza misura e il visore restava nero. */}
+      {ZOOM ? (
+        <Link.AppleZoomTarget>
+          <View collapsable={false} style={{ width, height }}>
+            {pagesView}
+          </View>
+        </Link.AppleZoomTarget>
+      ) : (
+        pagesView
+      )}
 
       <Animated.View style={[s.header, { top: insets.top + 6 }, chrome]} pointerEvents="box-none">
         <Text style={s.title} numberOfLines={1}>
@@ -138,7 +152,6 @@ export function DocumentViewer() {
       </Animated.View>
     </View>
   );
-  return ZOOM ? <Link.AppleZoomTarget>{viewer}</Link.AppleZoomTarget> : viewer;
 }
 
 function ZoomablePage({

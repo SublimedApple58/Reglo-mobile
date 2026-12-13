@@ -49,10 +49,21 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     - Cornetta: `phone` a linea nelle righe, `phoneFill` piena nei tondi grigi (scelta di Tiziano 13/12).
     - Volto della card protagonista piatto (`Face`): prima le iniziali erano viola col rilievo clay.
     - Header di `TabPage` controllato anche sulla «Tu» (via rotta locale `app/dev`, poi tolta): coerente.
-- **In corso**: niente (fase 2 chiusa, attesa del via).
-- **Prossimo passo**: fase 3, la mappa degli stati della Home allievo. Leggere `AllievoHome*`/home
-  dell'allievo e gli stati che già gestisce, scrivere nel piano l'elenco degli stati con la scala di
-  priorità (UNA card protagonista, al massimo 1–2 card piccole, il resto righe) e le aperture.
+  - Fase 3: mappa degli stati della Home (sezione «Mappa degli stati» qui sotto) e aperture della Home.
+  - Zoom miniatura → visore VERIFICATO (14/12, allievo6 con 2 documenti fac-simile su staging creati con
+    `003-dati-allievo6.ts --docs=<cartella>`, tolti da `--remove`). Trovati e corretti due difetti:
+    il visore restava NERO (il bersaglio `Link.AppleZoomTarget` avvolgeva la radice `flex: 1` e restava
+    senza misura: ora avvolge solo le pagine, con misura esplicita) e la miniatura passava da un
+    rettangolo alto (ora `alignmentRect` = riquadro reale dell'immagine nel visore). Resta un lampo di
+    ~2 fotogrammi all'avvio dello zoom (rettangolo chiaro): di sistema, accettato.
+    Catture: `/tmp/hiro-anteprime/004-fase3/zoom-doc/` (shots, open, close).
+- **In corso**: niente (fase 3 chiusa).
+- **Prossimo passo**: fase 4. (a) `homeModel.ts` puro con la scala della mappa; (b) vista v2 della
+  Home pratica dal modello (card protagonista stile Viaggi, card piccola `RowCard`, CTA unica, righe);
+  (c) rotta locale `app/dev/home.tsx` (mai in commit) con `?stato=P1…P8`; (d) AWAITING, TEORIA,
+  PATENTATO in v2; (e) ogni variante vista sul simulatore, catture in `/tmp/hiro-anteprime/004-fase4/`.
+- **Da verificare quando capita**: editor della disponibilità dentro registrazione e onboarding;
+  indietro del dettaglio guida che a volte non risponde dopo molti giri Maestro.
 - **Decisioni**:
   - Profilo allievo = stesso scheletro della «Tu» (§3.1 del DS): coerenza fra ruoli.
   - Pagine del Profilo = `PushPage` come le pagine della «Tu» (Veicoli, Luoghi…), non `TabPage`.
@@ -61,8 +72,12 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
   - «Le tue guide»: niente glifi colorati né etichetta di stato a destra (pillole mascherate);
     lo stato sta nella riga grigia, solo in «Tutte».
   - QR: icone 3D `scambio`, `festa`, `barriera` già nel set; niente icone nuove.
-- **Da verificare**: lo zoom miniatura → visore non si è potuto provare (allievo6 non ha documenti;
-  niente dati nuovi senza ok). Serve un allievo con documenti caricati su staging.
+  - Home allievo = pattern Viaggi; un solo nero per schermata: «Prenota» è nero solo se nessuna card
+    protagonista ha già la sua CTA (fascicolo, posto liberato), altrimenti scende a riga.
+  - Posto liberato sotto la prossima guida = card piccola (era riga): scade in 15 minuti.
+  - Scala della Home in una funzione pura: si provano tutte le varianti con dati finti senza toccare staging.
+- **File toccati (fase 3)**: `src/profile/{DocumentViewer,ProfileDocumentsScreen}.tsx` (zoom del visore),
+  `plans/design-system/003-dati-allievo6.ts` (documenti, non in commit).
 - **File toccati (fase 2)**: `src/components/v2/{PushPage,List,LineIcon,IconButton}.tsx`,
   `src/components/tabBarSpace.ts`, `src/utils/sheetPresentation.ts` (fondo bianco di `SCROLL_SHEET`),
   `src/profile/{ProfileDataScreen,ProfileDocumentsScreen,DocumentViewer,EditableFace}.tsx`,
@@ -71,6 +86,77 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
   `src/components/LessonsOverview.tsx`, `app/(tabs)/settings/{_layout,le-tue-guide}.tsx`,
   `app/(tabs)/home/{_layout,all-lessons,fascicolo-contratto-testo}.tsx`, docs (DS §1.6 e tabella
   componenti, `student-profile`, `instructor-qr-link`, `guide-annullate`).
+
+## Mappa degli stati della Home allievo (fase 3)
+
+Fonte: `RoleHomeScreen` (sceglie la home per fase) e `AllievoHomeScreen` (pratica, scala v6
+di REG-784 + REG-786). Cattura di oggi (allievo6, staging): `/tmp/hiro-anteprime/004-fase3/oggi/both.png`
+— copertina, «Buonasera / Aurora», card clay del fascicolo con «Continua» nero, SOTTO un secondo
+bottone nero «Prenota un'altra guida» (due protagoniste: va corretto), «Prossime guide» a righe.
+
+**Pattern Airbnb: Viaggi** (§3, «capire cosa succede oggi e i prossimi passi"). Riferimento
+`ui-v2/riferimenti/airbnb-viaggio.jpg`: copertina in alto (da noi l'illustrazione del quartiere,
+come oggi), foglio bianco, UNA card bianca grande (miniatura 106 a sinistra, titolo 18/600, 1–2
+righe grigie; filo; piede con volti a sinistra e bottone grigio a destra), poi le righe.
+
+### Le home per fase (`RoleHomeScreen`)
+
+| Fase | Home | Protagonista | Note |
+|---|---|---|---|
+| `AWAITING` (iscritto, non ancora attivato) | `AllievoAwaitingScreen` | fascicolo da completare / da rifare se il modulo Gestionale è acceso, altrimenti il messaggio «Sei dei nostri» | percorso a 4 tappe sotto, a righe; niente CTA se tocca all'autoscuola |
+| `TEORIA` | `AllievoTheoryHomeScreen` | «Continua a studiare» (ultimo argomento) | fascicolo sopra se da completare; simulazione, capitoli, statistiche a righe |
+| `PRATICA` | `AllievoHomeScreen` | scala qui sotto | è la home vera, la più ricca |
+| `PATENTATO` | `AllievoLicensedScreen` | momento a tutta pagina «Congratulazioni» | icona 3D grande, una riga; nessuna CTA |
+
+### Pratica: la scala (livello 1 = UNA card protagonista, la prima che vale)
+
+| # | Stato | Quando | Protagonista | CTA nera |
+|---|---|---|---|---|
+| 1 | Fascicolo | modulo Gestionale acceso e fascicolo non completo (o cose da rifare) | card fascicolo: icona 3D blocco note, «Il tuo fascicolo» / «Da sistemare», «1 di 7 · mancano 6 cose», barra a tratti | «Continua» / «Rifai …» dentro la card |
+| 2 | Esame vicino | esame prenotato (`nextExam` + countdown) | card esame: numero grande dei giorni, «4 dic · 9:30 · sede», linea Oggi→Esame | nessuna (la card si tocca) |
+| 3 | Prossima guida | almeno una guida in programma | card guida: miniatura auto 3D del colore del veicolo, giorno lungo, orario e sede; filo; piede col volto dell'istruttore «Chiara · Toyota Yaris» (gruppo: volti impilati) | nessuna dentro; «Prenota un'altra guida» sotto (vedi CTA) |
+| 4 | Prenotazioni in pausa | `hold = blocked` (debito o segreteria) | card pausa: numero «3 guide da pagare» o «Sospese dalla segreteria», una frase | nessuna (si sblocca in segreteria) |
+| 5 | Crediti finiti | prenotazione aperta e crediti insufficienti | card crediti: salvadanaio 3D, «Crediti finiti», «Ricarica in segreteria e prenoti.» | nessuna; tocco → foglio crediti |
+| 6 | Posto liberato | offerta di posto (`liveOffers`) e niente di sopra | card offerta: biglietto 3D, giorno e ora, «Scade tra N minuti» con la barra | «Prendi questa guida» |
+| 7 | Prenota | prenotazione aperta, nessuna guida | card prenota: volante 3D, «Prenota la tua prossima guida», «Hai 3 guide di credito» | «Prenota guida» |
+| 8 | Vuoto | solo eccezioni / chiusa / hold teoria-patente, nessuna guida | stato vuoto in tipografia (niente card): «Nessuna guida in programma» + la frase della modalità | «Chiama Marco» solo se legato a un istruttore con telefono (bottone grigio) |
+
+**Livello 2 — al massimo UNA card piccola** (`RowCard`, miniatura + 2 righe):
+- sotto il fascicolo: nessuna (la prossima guida scende fra le righe «Prossime guide»);
+- sotto l'esame: la prossima guida (con la riga di pausa / crediti dentro, come oggi);
+- sotto la prossima guida: pausa, oppure crediti finiti, oppure il posto liberato
+  (oggi il posto liberato lì era una riga: scade in 15 minuti, merita la card piccola).
+
+**CTA «Prenota»** (REG-786: mai dentro la card della guida, blocco a sé sotto le card):
+nera a tutta larghezza SOLO se nessuna card ha già la sua CTA nera (stati 2, 3); con il
+fascicolo o il posto liberato sopra diventa una riga «Prenota una guida» (livello 3).
+Così c'è sempre un solo nero per schermata.
+
+**Livello 3 — righe** (niente card, filo sottile, icona 3D 34 o la tessera della data):
+- «Prossime guide» (fino a 3, tessera grigia con giorno della settimana e numero come la tab
+  Guide; la PROSSIMA ha il numero nel tondo lime solo se non è già nella card), «Tutte · N» → tab Guide;
+- «Posti liberi» / «Altri posti liberi» (offerte, gruppo con posti, ultimo minuto);
+- «Quando puoi prenotare tu» (solo eccezioni, nessun posto ora);
+- «Altro»: Guide di gruppo (prenotazione aperta), «Sarai assente questa settimana?»;
+- nota della sospensione (hold teoria / patente mancante) in grigio in fondo.
+
+**Testata**: «Buonasera» grigio + nome; sotto UNA riga di umore (esame, pausa, crediti,
+posto, modalità, settimana: le frasi di oggi). Campanella in alto a destra sulla copertina
+(tondo bianco v2); con notifiche non lette il puntino lime `NewDot`.
+
+**Varianti da vedere sul simulatore** (fase 4): P1 fascicolo + guide; P2 esame + guida;
+P3 prossima guida (+ prenota); P3+pausa; P3+crediti; P3+posto liberato; P4 pausa;
+P5 crediti; P6 posto liberato; P7 prenota; P8 vuoto chiusa (con «Chiama»); P8 vuoto
+eccezioni con «Quando puoi prenotare tu»; caricamento (skeleton); AWAITING; TEORIA;
+PATENTATO. Dati: allievo6 su staging ha fascicolo e 2 guide (P1); gli altri stati con una
+rotta locale `app/dev/home.tsx` (mai in commit) che monta la stessa vista con i dati
+finti dello stato scelto. Per questo la scala diventa una funzione pura
+`src/screens/allievoHome/homeModel.ts` (input → protagonista, card piccola, CTA, sezioni)
+e la vista disegna dal modello.
+
+**Fuori da questo piano** (proposta): il flusso del fascicolo (`FascicoloScreen` e le ~15
+schermate di cattura) è un ramo a sé con le sue regole (piano gestionale): qui si rifà
+solo la sua card in Home. Da confermare con Tiziano a fine fase.
 
 ## Aperture (zoom / foglio / push)
 
@@ -103,3 +189,28 @@ dettaglio; mai su card con ombra; foglio per azioni rapide e scelte; push per pa
 - «Scansiona QR» (schermo intero) → «Inserisci il codice a mano» e gli stati: **cambio di contenuto**
   nella stessa schermata (dissolvenza), nessuna nuova apertura; «Vai alle guide» chiude e va alla Home.
 - «Nome» / «Cellulare» (`profile-edit`) e «Informazioni»: erano già fogli v2, invariati.
+
+**Home allievo (fase 3, da applicare in 4 e 5)**
+- Card della prossima guida (e card piccola sotto l'esame, righe «Prossime guide») → `lesson-detail` /
+  `group-lesson-detail`: **foglio** (già v2, condiviso con la tab Guide). Niente zoom: la card ha l'ombra
+  e la miniatura dell'auto non ricompare più grande nel foglio.
+- «Tutte · N» → tab Guide su «In programma»: **cambio tab**, nessuna animazione.
+- Card dell'esame → `exam-detail`: **foglio** (oggi `TALL_SHEET` clay → `FormSheet` v2 in fase 5). Il
+  numero è piatto dentro la card, ma l'arrivo è un foglio: da un foglio lo zoom non c'è (§4.1).
+- Card del fascicolo, «Continua» → `fascicolo/index`: **push** (pagina lunga, voci da compilare).
+- «Prenota guida» (CTA o riga) → `booking-flow` → `booking-day` / `booking-slots` / `booking-review`:
+  **fogli** (già v2). Prenotata → quadratino «È tua» e chiusura della pila.
+- Card / riga crediti finiti → `credits-needed`: **foglio** (clay → v2 in fase 5).
+- Card pausa: nessuna apertura (si sblocca in segreteria; la frase lo dice).
+- Posto liberato (card, card piccola o riga) → `slot-offer`: **foglio** (già v2, tavola 64).
+- Riga «Prossime N ore» → `last-minute`: **foglio** (clay → v2 in fase 5).
+- Riga guida di gruppo con posti / «Guide di gruppo» → `group-lesson-invites`: **push** (elenco lungo;
+  clay → v2 in fase 5, `PushPage`).
+- «Sarai assente questa settimana?» → nessuna apertura: scrive e conferma con l'avviso.
+- «Chiama Marco» → telefono di sistema.
+- Campanella → `notifications`: **push** (pagina lunga; già v2).
+- Avviso del limite settimanale dopo una prenotazione → `news`: **foglio** (clay → v2 in fase 5).
+- Passaguida richiesto su una guida («Sostituzione richiesta») → `lesson-detail` come sopra.
+- AWAITING / TEORIA: card fascicolo come sopra; «Continua a studiare» → `quiz-session` (schermo intero,
+  com'è); «Tutti gli argomenti» → `quiz-chapters` **push**; simulazione → `quiz-session`.
+- PATENTATO: nessuna apertura.

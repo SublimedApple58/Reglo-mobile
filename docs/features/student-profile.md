@@ -27,7 +27,11 @@ avvisi WhatsApp) stanno dove l'anteprima approvata le prevede. Piano e anteprime
 - **Visore** (`documento-visore`): su iOS ci si arriva con lo **zoom nativo**
   dalla miniatura (`Link.AppleZoom` → `Link.AppleZoomTarget`, push dello stack
   con la tab bar coperta; il trascinamento di sistema è spento con
-  `usePreventZoomTransitionDismissal`), su Android `transparentModal` in
+  `usePreventZoomTransitionDismissal`). Il bersaglio avvolge SOLO le pagine,
+  con larghezza e altezza esplicite (avvolgendo la radice `flex: 1` il visore
+  restava nero); la miniatura passa `alignmentRect` = riquadro reale
+  dell'immagine nel visore (proporzioni da `Image.getSize`, ripiego formato
+  tessera), così si allarga nel documento e non in un rettangolo alto. Su Android `transparentModal` in
   dissolvenza. Fondo nero, facce Fronte/Retro scorrevoli, zoom a due dita o
   doppio tocco, chiusura con la X o trascinando giù. Legge dalla cache.
 
