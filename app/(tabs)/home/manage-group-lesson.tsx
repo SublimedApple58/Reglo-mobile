@@ -267,18 +267,14 @@ export default function ManageGroupLessonScreen() {
   const openCapacityPicker = () => {
     if (!lesson) return;
     optionsPickerStore.set({
-      title: 'Capienza',
+      title: 'Posti',
       multi: false,
       look: 'v2',
       selected: [String(capacity)],
-      options: Array.from({ length: 12 }, (_, i) => {
-        const n = i + 1;
-        return {
-          value: String(n),
-          label: `${n} ${n === 1 ? 'allievo' : 'allievi'}`,
-          subtitle: n < filled ? `Non disponibile: ${filled} iscritti` : null,
-        };
-      }),
+      // Sotto gli iscritti il server rifiuta: quei numeri non si propongono.
+      options: Array.from({ length: 12 }, (_, i) => i + 1)
+        .filter((n) => n >= Math.max(1, filled))
+        .map((n) => ({ value: String(n), label: `${n} ${n === 1 ? 'allievo' : 'allievi'}` })),
       onConfirm: (values) => {
         const next = Number(values[0] ?? capacity);
         if (!next || next === capacity) return;
@@ -312,7 +308,7 @@ export default function ManageGroupLessonScreen() {
       monthsBack: 1,
       monthsCount: 12,
       allowPast: false,
-      title: 'Sposta · data',
+      title: 'Giorno della guida',
       onSelect: (dateStr) => {
         // After date, pick the time.
         const base = new Date(lesson.startsAt);
@@ -323,7 +319,7 @@ export default function ManageGroupLessonScreen() {
             const start = new Date(y, m - 1, d, timeDate.getHours(), timeDate.getMinutes(), 0, 0);
             // Then the duration.
             optionsPickerStore.set({
-              title: 'Sposta · durata',
+              title: 'Durata',
               multi: false,
       look: 'v2',
               selected: [String(durationOf(lesson.startsAt, lesson.endsAt))],

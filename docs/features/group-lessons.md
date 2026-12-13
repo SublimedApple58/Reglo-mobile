@@ -159,3 +159,9 @@ L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi
 - **Dal server arriva solo quanti sono**: `getGroupLesson` a un allievo restituisce i posti degli altri mascherati (`studentId: ""`, `studentName: null`); la lista guide porta `groupLessonFilled`; il resoconto Road del suo posto (`GET /road/appointments/:posto`) porta solo la sua parte più `outing` (giro, durata, `present`, i suoi turni), senza nomi, segnalazioni o turni altrui.
 - **In app**: i compagni sono cerchi grigi senza nome (`GroupDots` / `GroupCluster` in `src/components/studentLesson/GroupDots.tsx`); con un volto compaiono solo l'istruttore e l'allievo stesso. Dettagli in [student-tabs.md](student-tabs.md).
 - Chi aggiunge una schermata o un campo per l'allievo in una guida di gruppo NON deve mostrare né chiedere al server l'identità degli altri. Lo staff (istruttore, titolare) vede tutti.
+
+## v2 (design system v2, fase Agenda-I, 13/12/2026)
+- `manage-group-lesson`: titolo grande, stato in nero quando ci sono presenze da segnare, riquadro Istruttore | Veicolo (moto: Moto) toccabile, riga «Allievi · n di m» coi volti sovrapposti (come l'esame) → foglio Allievi, righe Giorno e ora (ex «Sposta»), Altri istruttori, Posti (ex Capienza, solo valori ≥ iscritti), «Annulla guida di gruppo». CTA solo «Entra in Road».
+- `manage-group-lesson-participants` (titolo «Allievi»): una riga per allievo, presenza a destra in testo; il tocco apre il foglio d'azione v2 (`lesson-actions`) con presenza, moto, nota, scheda, rimuovi. Il titolare in sola lettura del gruppo moto apre direttamente la scelta moto.
+- `CreateGroupLessonScreen`: segmentato «Auto | Moto», righe con icona, ora proposta alla mezz'ora successiva.
+- Blocco in agenda: testID `agenda-group-<groupLessonId>`.

@@ -95,6 +95,10 @@ export const CreateGroupLessonScreen = () => {
     // Dall'Agenda arriva il giorno scelto a mezzanotte: l'ora proposta è le 9.
     const start = new Date(data.initialDate);
     if (start.getHours() === 0 && start.getMinutes() === 0) start.setHours(9, 0, 0, 0);
+    // Da «Nuovo» arriva adesso: si propone la mezz'ora successiva.
+    else if (start.getMinutes() % 30 !== 0 || start.getSeconds() !== 0) {
+      start.setMinutes(Math.ceil((start.getMinutes() + 1) / 30) * 30, 0, 0);
+    }
     setStartAt(start);
     // REG-671: dal fantasma dell'agenda, la durata intera più vicina (1–4 ore).
     const want = data.presetDurationMinutes;
@@ -180,7 +184,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openCapacityPicker = () => {
     optionsPickerStore.set({
-      title: 'Capienza', multi: false, look: 'v2', selected: [String(capacity)], options: CAPACITY_OPTIONS,
+      title: 'Posti', multi: false, look: 'v2', selected: [String(capacity)], options: CAPACITY_OPTIONS,
       onConfirm: (vals) => {
         if (!vals[0]) return;
         const cap = Number(vals[0]);
