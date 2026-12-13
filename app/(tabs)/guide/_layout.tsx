@@ -4,9 +4,14 @@ import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
-import { FORM_SHEET, TALL_SHEET } from '../../../src/utils/sheetPresentation';
+import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
-/** Tab «Guide» dell'allievo: una pagina sola, i dettagli sono fogli. */
+/**
+ * Tab «Guide» dell'allievo (tavola 90, 13/12/2026): la guida fatta è una
+ * pagina spinta da destra (contenuto lungo, mappa come copertina); «Come stai
+ * andando», la guida in programma e il posto di gruppo sono fogli v2; la mappa
+ * grande è a tutto schermo (si muove col dito).
+ */
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
 
@@ -18,13 +23,13 @@ export default function GuideLayout() {
     <TabSceneInsets>
       <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
         <Stack.Screen name="index" />
-        {/* Guida fatta (D1/D2): form sheet alto quanto il contenuto, senza grabber. */}
-        <Stack.Screen name="lesson" options={FORM_SHEET} />
+        {/* Guida fatta: push nativo da destra (riga della lista → pagina, §4.1). */}
+        <Stack.Screen name="lesson" />
         {/* «Come stai andando»: tutte le voci del pagellino. */}
         <Stack.Screen name="level" options={FORM_SHEET} />
         {/* Guida in arrivo e posto di gruppo: gli stessi fogli della home. */}
         <Stack.Screen name="lesson-detail" options={FORM_SHEET} />
-        <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />
+        <Stack.Screen name="group-lesson-detail" options={FORM_SHEET} />
         <Stack.Screen name="road-map" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
     </TabSceneInsets>

@@ -1,36 +1,26 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClaySurface, Icon3D } from '../components/clay';
-import { SkeletonBlock } from '../components/Skeleton';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Bone, FormSheet, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { YardHero } from '../components/road/GroupParts';
 import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
-import {
-  EvaluationLine,
-  firstName,
-  InstructorRow,
-  LESSON_ART,
-  LessonHero,
-  LessonNoteText,
-  lessonNoteTitle,
-  LessonPlaceRow,
-  MarkerRows,
-  VehicleRow,
-} from '../components/studentLesson/LessonSheetParts';
+import { firstName, lessonNoteTitle, MarkerRows } from '../components/studentLesson/LessonSheetParts';
+import { PersonRow, PlaceRow, ScoreRow, SectionHead } from '../components/studentLesson/V2LessonParts';
+import { COVER_OVERLAP, StretchyCover, StretchySpacer, useStretchyCover } from '../components/clay/StretchyCover';
+import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { storeReview } from '../services/storeReview';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
-import { car34Art } from '../road/markerArt';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
-import { CLAY } from '../theme/clay';
-import { FlatRow } from './allievoHome/HomeSections';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import {
   durationWords,
   LESSON_STATUS_LINE,
@@ -48,7 +38,11 @@ import {
 import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
 
 const IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
+/** Mappa nel foglio (home). */
 const MAP_H = 236;
+/** Copertina della pagina (tavola 90: 300, il foglio bianco ci sale sopra di 24). */
+const COVER_H = 300;
+const PANEL_OVERLAP = 24;
 
 export const roadForAppointmentKey = (companyId: string | null, appointmentId: string) =>
   ['road-appointment', companyId, appointmentId] as const;
@@ -60,13 +54,17 @@ export const fetchRoadForAppointment = async (appointmentId: string): Promise<Ro
   return d && (d.track?.length || d.surface === 'yard') ? d : null;
 };
 
-/** Rotta della tab Guide: il seed arriva da `doneLessonStore`. */
+/**
+ * Rotta della tab Guide (`guide/lesson`): dal 13/12/2026 (tavola 90) è una
+ * PAGINA spinta da destra, con la mappa come copertina elastica. Il seed
+ * arriva da `doneLessonStore`.
+ */
 export function StudentDoneLessonSheet() {
   const live = useSyncExternalStore(doneLessonStore.subscribe, doneLessonStore.get);
-  // Il seed vale per tutta la vita del foglio: chi apre un'altra guida dopo non lo cambia sotto.
+  // Il seed vale per tutta la vita della pagina: chi apre un'altra guida dopo non lo cambia sotto.
   const [data] = useState(() => live);
-  // REG-842: chiuso il foglio di una guida «Presente», con almeno 3 guide fatte,
-  // si può chiedere la recensione (il servizio aspetta che il foglio sia sceso).
+  // REG-842: tornati alla lista da una guida «Presente», con almeno 3 guide fatte,
+  // si può chiedere la recensione (il servizio aspetta che la pagina sia uscita).
   useEffect(
     () => () => {
       if (!data) return;
@@ -77,24 +75,32 @@ export function StudentDoneLessonSheet() {
     },
     [data],
   );
-  if (!data) return <FormSheet />;
-  return <DoneLessonSheetView data={data} stack="guide" />;
+  if (!data) return <View style={s.root} />;
+  return <DoneLessonSheetView data={data} stack="guide" mode="page" />;
 }
 
 /**
- * Il foglio della guida fatta: UNO solo, uguale da ovunque si apra, sempre
- * nello stesso ordine (Tiziano, 30/11/2026):
- * percorso Road (mappa in card + numeri; in piazzale gli esercizi) → esito
- * (assente, annullata, in attesa dell'istruttore) → da pagare → nota →
- * pagellino a segmenti → da ripassare e fatto bene → «La guida» (istruttore,
- * auto, luogo, pagata). I blocchi che mancano non lasciano buchi. Senza
- * percorso in testa c'è l'auto della guida nel suo colore.
- * Ogni sezione ha un titolo e, dove dà vita, un'icona 3D (`Section`).
+ * La guida fatta: UNA sola, uguale da ovunque si apra, sempre nello stesso
+ * ordine (Tiziano, 30/11/2026; v2 dalla tavola 90 del 13/12/2026):
+ * percorso Road (copertina nella pagina, mappa piatta nel foglio; in piazzale
+ * gli esercizi) → numeri → esito (assente, annullata, in attesa) → da pagare
+ * → pagellino → nota → da ripassare e fatto bene → «La guida» (istruttore,
+ * auto, luogo, pagata). I blocchi che mancano non lasciano buchi.
+ * `mode="page"`: tab Guide (push). `mode="sheet"`: guide passate aperte dalla
+ * home (`home/lesson-detail`), nello stesso FormSheet v2 di prima.
  * Il percorso c'è solo se Road è acceso e l'autoscuola condivide i percorsi
  * (lo decide il server, altrimenti risponde null); la nota e il pagellino solo
  * con `studentNotesEnabled`.
  */
-export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; stack: 'home' | 'guide' }) {
+export function DoneLessonSheetView({
+  data,
+  stack,
+  mode = 'sheet',
+}: {
+  data: DoneLessonData;
+  stack: 'home' | 'guide';
+  mode?: 'page' | 'sheet';
+}) {
   const router = useRouter();
   const { activeCompanyId, user } = useSession();
   const { lesson, manualMode, roadVisible } = data;
@@ -114,20 +120,23 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     const markers = road?.markers ?? [];
     return { review: markers.filter((m) => m.sentiment !== 'good'), good: markers.filter((m) => m.sentiment === 'good') };
   }, [road]);
-  const evaluations = useMemo<EvaluationLine[]>(
+  // Le voci deboli in cima, come in «Come stai andando».
+  const evaluations = useMemo(
     () =>
       (lesson.evaluations ?? [])
         .filter((e) => !e.notApplicable && e.score != null)
-        .map((e) => ({ key: e.itemId, label: e.label, score: e.score as number, scaleMax: e.scaleMax })),
+        .map((e) => ({ key: e.itemId, label: e.label, score: e.score as number, scaleMax: e.scaleMax }))
+        .sort((a, b) => a.score / a.scaleMax - b.score / b.scaleMax),
     [lesson],
   );
 
   const payment = lessonPayment(lesson, manualMode);
-  const statusLine = LESSON_STATUS_LINE[status] ?? (isAwaitingOutcome(lesson) ? AWAITING_OUTCOME_LINE : null);
+  const statusLine = LESSON_STATUS_LINE[status] ?? null;
+  const awaiting = !statusLine && isAwaitingOutcome(lesson);
   const minutes = lessonMinutes(lesson);
   const typeWord = lessonTypeWord(lesson);
-  const subtitle = [typeWord, timeRangeWords(lesson)].filter(Boolean).join(' · ');
   const teacher = firstName(lesson.instructor?.name);
+  const subtitle = [typeWord, timeRangeWords(lesson), teacher ? `con ${teacher}` : null].filter(Boolean).join(' · ');
 
   // L'interruttore «Mostra note e percorsi nell'app allievi» si legge dalla
   // cache delle impostazioni (già caricata dalle tab): nessuna chiamata al tocco.
@@ -137,23 +146,9 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
     enabled: false,
   }).data;
   const note = settings?.studentNotesEnabled === true ? lesson.notes?.trim() || null : null;
-  const noteSection = note ? (
-    <Section art={ART.nota} title={lessonNoteTitle(teacher)}>
-      <LessonNoteText note={note} />
-    </Section>
-  ) : null;
-
-
-  const detailRows = (
-    <>
-      <InstructorRow first instructor={lesson.instructor} subtitle={durationWords(minutes) ?? 'Istruttore'} />
-      {lesson.vehicle ? <VehicleRow vehicle={lesson.vehicle} /> : null}
-      {lesson.location ? <LessonPlaceRow location={lesson.location} /> : null}
-    </>
-  );
 
   const openMap = () => {
-    if (!road) return;
+    if (!road || road.surface === 'yard') return;
     roadRouteMapStore.set(road);
     router.push(`/(tabs)/${stack}/road-map`);
   };
@@ -162,237 +157,265 @@ export function DoneLessonSheetView({ data, stack }: { data: DoneLessonData; sta
   // tratti in cui guidava lui (staccati), le sue segnalazioni, i suoi numeri.
   const group = road?.mode === 'group';
   const yard = road?.surface === 'yard';
-  // Tiziano 29/11: che era di gruppo si deve vedere, senza dire chi c'era. La
-  // pila di cerchi (lui nero, i compagni grigi), il giro dell'uscita in grigio
-  // sotto i suoi tratti e la striscia dei turni con «N min su M».
+  // Tiziano 29/11: che era di gruppo si deve vedere, senza dire chi c'era: la
+  // pila di cerchi (lui nero, i compagni grigi) e la striscia dei turni.
   const outing = group ? road?.outing ?? null : null;
   const turns = outing?.mine.length ? outing : null;
   const dots = group ? (
-    <View style={s.dots}>
-      <GroupDots
-        count={outing?.present ?? lesson.groupLessonFilled}
-        initials={initialsOf(user?.name)}
-        size={30}
-        instructor={
-          lesson.instructor?.name
-            ? { id: lesson.instructor.userId ?? lesson.instructor.id, name: lesson.instructor.name }
-            : null
-        }
-      />
-    </View>
+    <GroupDots
+      count={outing?.present ?? lesson.groupLessonFilled}
+      initials={initialsOf(user?.name)}
+      size={30}
+      instructor={
+        lesson.instructor?.name ? { id: lesson.instructor.userId ?? lesson.instructor.id, name: lesson.instructor.name } : null
+      }
+    />
   ) : null;
 
   const hasRoad = roadLoading || !!road;
-  let top: React.ReactNode;
-  if (road && yard) {
-    top = (
-      <Animated.View entering={IN}>
-        <YardHero height={176} style={s.yardHero} />
-        {dots ? (
-          <View style={[s.yoursRow, s.yardRow]}>
-            <Text style={s.yours}>I tuoi esercizi</Text>
-            {dots}
-          </View>
-        ) : null}
-        <View style={[s.stats, s.yardStats]}>
-          <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" />
-          <Stat value={String(review.length)} label="da ripassare" />
-          <Stat value={String(good.length)} label="fatti bene" />
-        </View>
-      </Animated.View>
-    );
-  } else if (hasRoad) {
-    top = (
-      <>
-        {group ? (
-          <View style={s.yoursRow}>
-            <Text style={s.yours}>Il tuo percorso</Text>
-            {dots}
-          </View>
-        ) : null}
-        <ClaySurface padded={false} style={s.mapCard}>
-          <View style={s.mapClip}>
-            {road ? (
-              <Animated.View entering={IN}>
-                <Pressable
-                  onPress={openMap}
-                  accessibilityRole="button"
-                  accessibilityLabel="Apri la mappa del percorso"
-                  testID="done-lesson-map"
-                >
-                  <RoadRouteMap
-                    track={road.track}
-                    markers={road.markers}
-                    stops={road.stops}
-                    segments={group ? road.segments : undefined}
-                    ghost={false}
-                    under={turns ? turns.track : undefined}
-                    style={s.map}
-                  />
-                </Pressable>
-                {turns ? (
-                  <View style={s.turns}>
-                    <TurnBar mine={turns.mine} />
-                  </View>
-                ) : null}
-                <View style={s.stats}>
-                  <Stat value={`${formatKm(road.distanceMeters)} km`} label="percorsi" />
-                  <Stat
-                    value={`${formatMinutes(road.durationSec)} min`}
-                    label={turns ? `su ${formatMinutes(turns.durationSec)} alla guida` : 'alla guida'}
-                  />
-                  <Stat value={String(review.length)} label="da ripassare" />
-                </View>
-              </Animated.View>
-            ) : (
-              <View>
-                <SkeletonBlock height={MAP_H} radius={0} />
-                <View style={s.stats}>
-                  <SkeletonBlock width={70} height={34} />
-                  <SkeletonBlock width={70} height={34} />
-                  <SkeletonBlock width={70} height={34} />
-                </View>
-              </View>
-            )}
-          </View>
-        </ClaySurface>
-      </>
-    );
-  } else {
-    top = (
-      <LessonHero
-        art={lesson.vehicle ? car34Art(lesson.vehicle.color ?? 'bianco') : LESSON_ART.auto}
-        size={88}
-        title={[typeWord, durationWords(minutes)].filter(Boolean).join(' · ')}
-        subtitle={statusLine ? null : 'Guida fatta'}
-      />
-    );
-  }
+  const page = mode === 'page';
 
-  const awaiting = !LESSON_STATUS_LINE[status] && isAwaitingOutcome(lesson);
+  // ── La mappa: copertina nella pagina, piatta in cima nel foglio ──
+  const map = (h: number, insets?: { top?: number; bottom?: number }) =>
+    road && !yard ? (
+      <Animated.View entering={IN} style={{ height: h }}>
+        <RoadRouteMap
+          track={road.track}
+          markers={road.markers}
+          stops={road.stops}
+          segments={group ? road.segments : undefined}
+          ghost={false}
+          under={turns ? turns.track : undefined}
+          insets={insets}
+          style={{ height: h }}
+        />
+      </Animated.View>
+    ) : road && yard ? (
+      <Animated.View entering={IN}>
+        <YardHero height={Math.min(h, 220)} />
+      </Animated.View>
+    ) : (
+      <SkeletonPulse style={{ height: h }}>
+        <Bone w="100%" h={h} r={0} />
+      </SkeletonPulse>
+    );
+
+  const stats = road ? (
+    <Animated.View entering={IN}>
+      {turns ? (
+        <View style={s.turns}>
+          <TurnBar mine={turns.mine} />
+        </View>
+      ) : null}
+      <View style={s.stats}>
+        {yard ? (
+          <>
+            <Stat value={`${formatMinutes(road.durationSec)} min`} label="in piazzale" first />
+            <Stat value={String(review.length)} label="da ripassare" />
+            <Stat value={String(good.length)} label="fatti bene" />
+          </>
+        ) : (
+          <>
+            <Stat value={`${formatKm(road.distanceMeters)} km`} label="percorsi" first />
+            <Stat
+              value={`${formatMinutes(road.durationSec)} min`}
+              label={turns ? `su ${formatMinutes(turns.durationSec)} alla guida` : 'alla guida'}
+            />
+            <Stat value={String(review.length)} label="da ripassare" />
+          </>
+        )}
+      </View>
+    </Animated.View>
+  ) : roadLoading ? (
+    <SkeletonPulse style={s.stats}>
+      <Bone w={ab(70)} h={ab(40)} />
+      <Bone w={ab(70)} h={ab(40)} />
+      <Bone w={ab(70)} h={ab(40)} />
+    </SkeletonPulse>
+  ) : null;
+
   const body = (
     <>
-      {top}
-      {awaiting ? (
-        <View style={[s.await, !hasRoad && s.awaitCenter]}>
-          <Icon3D source={ART.attesa} size={26} />
-          <Text style={s.awaitTx}>{AWAITING_OUTCOME_LINE.label}</Text>
+      {group && dots ? (
+        <View style={s.groupRow}>
+          <Text style={s.groupTx}>{yard ? 'I tuoi esercizi' : 'Il tuo percorso'}</Text>
+          <View style={s.dots}>{dots}</View>
         </View>
+      ) : null}
+      {stats}
+      {awaiting ? (
+        <Text style={s.statusLine}>{AWAITING_OUTCOME_LINE.label}</Text>
       ) : statusLine ? (
-        <Text style={[s.statusLine, !hasRoad && s.center, { color: statusLine.color }]}>{statusLine.label}</Text>
+        <Text style={[s.statusLine, status === 'no_show' && s.statusDanger]}>{statusLine.label}</Text>
       ) : null}
       {payment === 'due' ? (
-        <Section art={ART.pagamento} title="Da pagare">
-          <Text style={s.plain}>Saldala in segreteria.</Text>
-        </Section>
+        <ListSection detail flush first style={s.firstRows}>
+          <ListRow icon="wallet" label="Da pagare" subtitle="Saldala in segreteria" />
+        </ListSection>
       ) : null}
-      {noteSection}
       {evaluations.length ? (
-        <Section art={LESSON_ART.stella} title={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'} right={evalShort(evaluations)}>
-          {evaluations.map((e, i) => (
-            <ScoreRow key={e.key} item={e} first={i === 0} />
+        <>
+          <SectionHead title={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'} right={evalShort(evaluations)} />
+          {evaluations.map((e) => (
+            <ScoreRow key={e.key} label={e.label} score={e.score} scaleMax={e.scaleMax} />
           ))}
-        </Section>
+        </>
+      ) : null}
+      {note ? (
+        <>
+          <SectionHead title={lessonNoteTitle(teacher)} />
+          <Text style={s.note} selectable testID="lesson-note">
+            {note}
+          </Text>
+        </>
       ) : null}
       {review.length ? (
-        <Section title="Da ripassare" right={String(review.length)}>
+        <>
+          <SectionHead title="Da ripassare" right={String(review.length)} />
           <MarkerRows markers={review} withTime onPress={yard ? undefined : openMap} />
-        </Section>
+        </>
       ) : null}
       {good.length ? (
-        <Section title="Fatto bene" right={String(good.length)}>
+        <>
+          <SectionHead title="Fatto bene" right={String(good.length)} />
           <MarkerRows markers={good} />
-        </Section>
+        </>
       ) : null}
-      <Section art={ART.guida} title="La guida">
-        {detailRows}
-        {payment === 'paid' ? (
-          <View style={s.divided}>
-            <FlatRow first title="Pagata" subtitle={paidHow(lesson)} />
-          </View>
-        ) : null}
-      </Section>
+      <SectionHead title="La guida" />
+      <PersonRow person={lesson.instructor} subtitle={durationWords(minutes) ?? 'Istruttore'} />
+      <ListSection detail flush first style={s.rows}>
+        {lesson.vehicle ? <ListRow icon="car" label={lesson.vehicle.name ?? 'Da assegnare'} subtitle="L'auto della guida" /> : null}
+        {lesson.location ? <PlaceRow location={lesson.location} /> : null}
+        {payment === 'paid' ? <ListRow icon="wallet" label="Pagata" subtitle={paidHow(lesson)} /> : null}
+      </ListSection>
     </>
   );
 
+  if (page) {
+    return (
+      <DoneLessonPage
+        title={longDay(lesson.startsAt)}
+        lead={subtitle}
+        cover={hasRoad ? (h, top) => map(h, { top, bottom: PANEL_OVERLAP }) : null}
+        onCover={road && !yard ? openMap : undefined}
+      >
+        {body}
+      </DoneLessonPage>
+    );
+  }
+
   return (
-    <FormSheet
-      testID="done-lesson-sheet"
-      title={longDay(lesson.startsAt)}
-      subtitle={subtitle}
-    >
+    <FormSheet testID="done-lesson-sheet" title={longDay(lesson.startsAt)} subtitle={subtitle}>
+      {hasRoad ? (
+        <Pressable
+          onPress={openMap}
+          disabled={!road || yard}
+          style={s.sheetMap}
+          accessibilityRole="button"
+          accessibilityLabel="Apri la mappa del percorso"
+          testID="done-lesson-map"
+        >
+          {map(MAP_H)}
+        </Pressable>
+      ) : null}
       {body}
     </FormSheet>
   );
 }
 
-const ART = {
-  nota: require('../../assets/icons3d-ai/blocconote.png'),
-  attesa: require('../../assets/vita/orologio.png'),
-  pagamento: LESSON_ART.salvadanaio,
-  guida: require('../../assets/vita/volante.png'),
-};
-const AMBER = '#F5A524';
-const AMBER_INK = '#A86200';
-
-/** «3 su 5 bene»: il riassunto accanto al titolo del pagellino. */
-const evalShort = (items: EvaluationLine[]) => {
-  const good = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
-  return `${good} su ${items.length} bene`;
-};
-
-/** Una sezione del foglio: icona 3D piccola, titolo, a destra un numero o una frase in grigio. */
-function Section({
-  art,
+/**
+ * La pagina della guida fatta (tavola 90): la mappa è la copertina elastica
+ * (§3.6) dietro lo scroll e si tocca per aprire la mappa grande; il foglio
+ * bianco ci sale sopra con il titolo 26/600 a sinistra. Indietro = tondo
+ * bianco 40 in alto a sinistra sulla copertina (come la pagina di un annuncio
+ * di Airbnb), tondo grigio dove non c'è copertina.
+ */
+function DoneLessonPage({
   title,
-  right,
+  lead,
+  cover,
+  onCover,
   children,
 }: {
-  art?: ImageSourcePropType;
   title: string;
-  right?: string | null;
+  lead: string;
+  cover: ((height: number, insetTop: number) => React.ReactNode) | null;
+  onCover?: () => void;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const barOverlap = useTabBarOverlap();
+  const [viewH, setViewH] = useState(0);
+  const stretch = useStretchyCover({ base: ab(COVER_H), viewportHeight: viewH || 800, bottomInset: barOverlap });
+  // Senza percorso nessuna copertina: la pagina parte dal titolo, sotto l'indietro.
+  const coverH = cover ? stretch.coverHeight : 0;
+  // Uscita la copertina, in cima compare la fascia bianca (come la pagina di un
+  // annuncio di Airbnb): il testo non passa più sotto l'ora e il tondo indietro.
+  const barH = insets.top + ab(52);
+  const fadeFrom = Math.max(0, coverH - PANEL_OVERLAP - barH - 24);
+  const scrollY = stretch.scrollY;
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: cover ? interpolate(scrollY.value, [fadeFrom, fadeFrom + 24], [0, 1], 'clamp') : 1,
+  }));
   return (
-    <View style={s.sec}>
-      <View style={s.secHead}>
-        {art ? <Icon3D source={art} size={28} /> : null}
-        <Text style={s.secTitle} accessibilityRole="header">
-          {title}
-        </Text>
-        {right ? <Text style={s.secRight}>{right}</Text> : null}
-      </View>
-      {children}
+    <View style={s.root} onLayout={(e) => setViewH(Math.round(e.nativeEvent.layout.height))} testID="done-lesson-page">
+      <StatusBar style="dark" />
+      {cover ? (
+        <StretchyCover style={stretch.coverStyle} testID="done-lesson-cover">
+          {cover(coverH, insets.top + ab(40))}
+        </StretchyCover>
+      ) : null}
+      <Animated.ScrollView
+        style={StyleSheet.absoluteFill}
+        onScroll={stretch.onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: barOverlap + ab(32) }}
+      >
+        {cover ? (
+          <Pressable
+            onPress={onCover}
+            disabled={!onCover}
+            accessibilityRole="button"
+            accessibilityLabel="Apri la mappa del percorso"
+            testID="done-lesson-map"
+          >
+            <StretchySpacer style={[stretch.spacerStyle, { marginBottom: COVER_OVERLAP - PANEL_OVERLAP }]} />
+          </Pressable>
+        ) : (
+          <View style={{ height: insets.top + ab(56) }} />
+        )}
+        <View style={[s.panel, cover ? s.panelOnCover : null]} onLayout={stretch.onPanelLayout}>
+          <Text style={s.title} accessibilityRole="header">
+            {title}
+          </Text>
+          <Text style={s.lead}>{lead}</Text>
+          {children}
+        </View>
+      </Animated.ScrollView>
+      <Animated.View pointerEvents="none" style={[s.bar, { height: barH }, barStyle]} />
+      <IconButton
+        icon="chevron-back"
+        label="Indietro"
+        onImage={!!cover}
+        onPress={() => router.back()}
+        style={[s.back, { top: insets.top + 4 }]}
+        testID="page-back"
+      />
     </View>
   );
 }
 
-/** Una voce del pagellino: il nome, la parola se non è «Bene», la scala a segmenti. */
-function ScoreRow({ item, first }: { item: EvaluationLine; first: boolean }) {
-  const word = scoreWord(item.score, item.scaleMax);
-  const weak = word !== 'Bene';
-  const total = Math.min(5, Math.max(1, item.scaleMax));
-  const filled = Math.round((item.score / item.scaleMax) * total);
-  return (
-    <View style={[s.score, !first && s.divided]} accessibilityLabel={`${item.label}: ${word}`}>
-      <View style={s.scoreText}>
-        <Text style={[s.scoreLabel, weak && s.scoreLabelWeak]} numberOfLines={1}>
-          {item.label}
-        </Text>
-        {weak ? <Text style={s.scoreWord}>{word}</Text> : null}
-      </View>
-      <View style={s.scoreSeg}>
-        {Array.from({ length: total }, (_, k) => (
-          <View key={k} style={[s.scoreCell, k < filled && (weak ? s.scoreAmber : s.scoreInk)]} />
-        ))}
-      </View>
-    </View>
-  );
-}
+/** «3 su 5 bene»: il riassunto accanto al titolo del pagellino. */
+const evalShort = (items: Array<{ score: number; scaleMax: number }>) => {
+  const n = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
+  return `${n} su ${items.length} bene`;
+};
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, first }: { value: string; label: string; first?: boolean }) {
   return (
-    <View>
+    <View style={[s.stat, !first && s.statRule]}>
       <Text style={s.statValue}>{value}</Text>
       <Text style={s.statLabel}>{label}</Text>
     </View>
@@ -400,37 +423,35 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 const s = StyleSheet.create({
-  yours: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
-  yoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 6 },
-  yardRow: { marginTop: 10, marginBottom: 0, paddingHorizontal: 4 },
+  root: { flex: 1, backgroundColor: V2.bg },
+  back: { position: 'absolute', left: ab(16) },
+  bar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
+  panel: { backgroundColor: V2.bg, paddingHorizontal: V2_GUTTER, paddingTop: ab(4) },
+  panelOnCover: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: ab(28) },
+  title: { ...V2_TYPE.title, fontSize: ab(26), lineHeight: ab(32), letterSpacing: -0.4 },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  sheetMap: { marginHorizontal: -V2_GUTTER, marginTop: ab(4), overflow: 'hidden' },
+  groupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(20) },
+  groupTx: { ...V2_TYPE.sectionTitle },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  turns: { paddingHorizontal: 20, paddingTop: 16 },
-  yardHero: { marginTop: -6 },
-  yardStats: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 4 },
-  mapCard: { marginTop: 6 },
-  mapClip: { borderRadius: 28, overflow: 'hidden' },
-  map: { height: MAP_H },
-  stats: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
-  statValue: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5 },
-  statLabel: { fontSize: 13, color: CLAY.ink3, marginTop: 1 },
-  statusLine: { fontSize: 15, fontWeight: '500', marginTop: 14 },
-  center: { textAlign: 'center', marginTop: 6 },
-  await: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, paddingHorizontal: 2 },
-  awaitCenter: { justifyContent: 'center', marginTop: 8 },
-  awaitTx: { fontSize: 15, color: CLAY.ink2 },
-  plain: { fontSize: 16, lineHeight: 22, color: CLAY.ink2, paddingHorizontal: 2 },
-  sec: { marginTop: 30 },
-  secHead: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 6, paddingHorizontal: 2 },
-  secTitle: { flex: 1, fontSize: 19, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
-  secRight: { fontSize: 15, color: CLAY.ink3 },
-  score: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 8, paddingHorizontal: 2 },
-  scoreText: { flex: 1, minWidth: 0 },
-  scoreLabel: { fontSize: 16, color: CLAY.ink2 },
-  scoreLabelWeak: { color: CLAY.ink, fontWeight: '600' },
-  scoreWord: { fontSize: 13, fontWeight: '500', color: AMBER_INK, marginTop: 1 },
-  scoreSeg: { flexDirection: 'row', gap: 4 },
-  scoreCell: { width: 20, height: 8, borderRadius: 4, backgroundColor: '#ECEBE8' },
-  scoreInk: { backgroundColor: '#1E1E1E' },
-  scoreAmber: { backgroundColor: AMBER },
-  divided: { borderTopWidth: 0.5, borderTopColor: 'rgba(17,17,17,0.12)' },
+  turns: { paddingTop: ab(16) },
+  // Tavola 90: i numeri in una fila piatta fra due fili, niente card.
+  stats: {
+    flexDirection: 'row',
+    marginTop: ab(22),
+    paddingVertical: ab(16),
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: V2.line,
+    justifyContent: 'space-between',
+  },
+  stat: { flex: 1 },
+  statRule: { borderLeftWidth: StyleSheet.hairlineWidth * 2, borderLeftColor: V2.line, paddingLeft: ab(16) },
+  statValue: { ...V2_TYPE.headline },
+  statLabel: { ...V2_TYPE.meta, marginTop: 2 },
+  statusLine: { ...V2_TYPE.body, color: V2.ink2, marginTop: ab(16) },
+  statusDanger: { color: V2.danger },
+  firstRows: { marginTop: ab(8) },
+  rows: { marginTop: 0 },
+  note: { ...V2_TYPE.body, marginTop: ab(6) },
 });

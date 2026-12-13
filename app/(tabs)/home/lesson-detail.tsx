@@ -3,13 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { lessonDetailStore } from '../../../src/stores/lessonDetailStore';
 import { MOTO_LESSON_TYPE_HINTS, MOTO_LESSON_TYPE_LABELS } from '../../../src/utils/motoLessonType';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayPressable } from '../../../src/components/clay';
-import { InstructorRow, LessonPlaceCard, VehicleRow } from '../../../src/components/studentLesson/LessonSheetParts';
+import { Button, FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
+import { PersonRow, PlaceRow } from '../../../src/components/studentLesson/V2LessonParts';
 import { DoneLessonSheetView } from '../../../src/screens/StudentDoneLessonSheet';
-import { FlatRow } from '../../../src/screens/allievoHome/HomeSections';
-import { CLAY } from '../../../src/theme/clay';
-import { CLAY_DANGER } from '../../../src/components/ClayAccountParts';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { durationWords, lessonMinutes, lessonTypeWord, longDay } from '../../../src/utils/studentLessons';
 
 const hm = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -73,8 +70,9 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
   const start = new Date(lesson.startsAt);
   const end = lesson.endsAt ? new Date(lesson.endsAt) : null;
   const minutes = lessonMinutes(lesson);
-  const instructorName = lesson.instructor?.name;
-  const meta = [lessonTypeWord(lesson), durationWords(minutes)].filter(Boolean).join(' · ');
+  const typeWord = lessonTypeWord(lesson);
+  const length = durationWords(minutes);
+  const who = ['Il tuo istruttore', typeWord && length ? `${typeWord.toLowerCase()} di ${length}` : length].filter(Boolean).join(' · ');
 
   // Le azioni chiudono prima il foglio: l'alert/il toast compaiono sulla schermata sotto.
   const after = (fn: () => void) => {
@@ -106,67 +104,61 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
       subtitle={whenWords(lesson.startsAt)}
       cta={
         showCta ? (
-          <View>
+          <View style={s.ctas}>
             {hasActiveSwap ? (
-              <ClayButton
+              <Button
                 variant="secondary"
-                title="Revoca richiesta"
+                label="Revoca richiesta"
                 onPress={() => after(() => onRevokeSwap?.(activeSwapOfferId!))}
                 testID="lesson-revoke-swap"
               />
             ) : canSwap ? (
-              <ClayButton title="Cerca sostituto" onPress={() => after(() => onSwap(lesson.id))} testID="lesson-swap" />
+              <Button label="Cerca sostituto" onPress={() => after(() => onSwap(lesson.id))} testID="lesson-swap" />
             ) : null}
             {canCancel ? (
-              <ClayPressable
-                kind="small"
-                onPress={() => after(() => onCancel(lesson.id))}
-                accessibilityRole="button"
-                style={[s.cancel, !(hasActiveSwap || canSwap) && s.cancelAlone]}
-                testID="lesson-cancel"
-              >
-                <Text style={s.cancelTx}>Annulla guida</Text>
-              </ClayPressable>
+              <Button variant="danger" label="Annulla guida" onPress={() => after(() => onCancel(lesson.id))} testID="lesson-cancel" />
             ) : null}
           </View>
         ) : undefined
       }
     >
-      <Text style={s.time} accessibilityRole="header">
-        {hm(start)}
-        {end ? ` – ${hm(end)}` : ''}
-      </Text>
-      <Text style={s.meta}>
-        {meta}
-        {instructorName ? ` con ${instructorName}` : ''}
-      </Text>
+      {/* Tavola 90: l'orario nel riquadro Inizio | Fine (come «La guida è tua»). */}
+      <InfoPair
+        style={s.pair}
+        left={{ title: 'Inizio', value: `${shortDay(start)}\n${hm(start)}` }}
+        right={{ title: 'Fine', value: end ? `${shortDay(end)}\n${hm(end)}` : '—' }}
+      />
       {swapNote ? <Text style={s.swapNote}>{swapNote}</Text> : null}
 
-      <LessonPlaceCard location={lesson.location} />
-
-      <View style={s.rows}>
-        <InstructorRow first instructor={lesson.instructor} subtitle="Il tuo istruttore" />
-        {vehiclesEnabled && lesson.vehicle ? <VehicleRow vehicle={lesson.vehicle} /> : null}
+      <PersonRow person={lesson.instructor} subtitle={who} />
+      <ListSection detail flush first style={s.rows}>
+        {vehiclesEnabled && lesson.vehicle ? (
+          <ListRow icon="car" label={lesson.vehicle.name ?? 'Da assegnare'} subtitle="L'auto della guida" />
+        ) : null}
         {lesson.motoLessonType ? (
-          <FlatRow
-            title={MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]}
+          <ListRow
+            icon="flag"
+            label={MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]}
             subtitle={MOTO_LESSON_TYPE_HINTS[lesson.motoLessonType]}
           />
         ) : null}
-      </View>
+        <PlaceRow location={lesson.location} />
+      </ListSection>
 
       {cancelNote ? <Text style={s.note}>{cancelNote}</Text> : null}
     </FormSheet>
   );
 }
 
+const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+/** «ven 18 dic». */
+const shortDay = (d: Date) => `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+
 const s = StyleSheet.create({
-  time: { fontSize: 46, lineHeight: 52, fontWeight: '600', color: CLAY.ink, letterSpacing: -1.5, marginTop: 4, fontVariant: ['tabular-nums'] },
-  meta: { fontSize: 16, lineHeight: 21, color: CLAY.ink2, marginTop: 4 },
-  swapNote: { fontSize: 15, lineHeight: 20, color: CLAY.ink, fontWeight: '500', marginTop: 12 },
-  rows: { marginTop: 12 },
-  note: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 12 },
-  cancel: { alignItems: 'center', justifyContent: 'center', height: 48, marginTop: 4 },
-  cancelAlone: { marginTop: 0 },
-  cancelTx: { fontSize: 16, fontWeight: '600', color: CLAY_DANGER },
+  pair: { marginTop: ab(10), marginBottom: ab(6), backgroundColor: V2.bg, borderWidth: 1, borderColor: V2.lineStrong, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  swapNote: { ...V2_TYPE.body, marginTop: ab(6) },
+  rows: { marginTop: 0 },
+  note: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(4), marginBottom: ab(6) },
+  ctas: { gap: ab(8) },
 });

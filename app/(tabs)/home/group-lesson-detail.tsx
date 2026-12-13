@@ -1,65 +1,40 @@
-import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { groupLessonStudentStore } from '../../../src/stores/groupLessonStudentStore';
 import { regloApi } from '../../../src/services/regloApi';
-import { formatDay, formatTime } from '../../../src/utils/date';
-import { SkeletonBlock } from '../../../src/components/Skeleton';
 import type { GroupLesson } from '../../../src/types/regloApi';
-import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS, MOTO_LESSON_TYPE_ICON } from '../../../src/utils/motoLessonType';
-import { colors } from '../../../src/theme/colors';
-import { SheetScaffold } from '../../../src/components/SheetScaffold';
-import { GlassCloseButton } from '../../../src/components/GlassCloseButton';
+import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../../../src/utils/motoLessonType';
+import { Bone, Button, FormSheet, InfoPair, ListRow, ListSection, SkeletonPulse } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { longDay } from '../../../src/utils/studentLessons';
 import { formatInstructorNames } from '../../../src/utils/coInstructors';
 
-const FADE_MS = 320;
-
-const durationOf = (startIso: string, endIso: string | null) => {
-  if (!endIso) return 180;
-  return Math.max(60, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000));
+const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
+const hm = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+/** «ven 18 dic\n15:00». */
+const whenCell = (iso: string) => {
+  const d = new Date(iso);
+  return `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}\n${hm(iso)}`;
 };
 
 /**
- * Fixed-height slot: shows a shimmer placeholder until `ready`, then cross-fades
- * the real value in. The fixed height keeps the layout (and the form-sheet
- * detent) stable so data appears as a soft dissolve, never a jump.
+ * Il posto dell'allievo in una guida di gruppo (condiviso fra home e tab
+ * Guide). Tavola 90 (13/12/2026): FormSheet v2 ad altezza adattiva (prima
+ * `TALL_SHEET` con la X fatta a mano): testata «Guida di gruppo» / giorno,
+ * Inizio | Fine, i posti come pallini anonimi (nessun nome degli altri
+ * allievi), poi righe di dettaglio; «Ritira iscrizione» in rosso a contorno
+ * nel piede, con la conferma nativa.
  */
-function Slot({
-  ready,
-  height,
-  skWidth,
-  skHeight,
-  skRadius = 8,
-  center,
-  children,
-}: {
-  ready: boolean;
-  height: number;
-  skWidth: number;
-  skHeight: number;
-  skRadius?: number;
-  center?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={{ height, justifyContent: 'center', alignItems: center ? 'center' : 'flex-start' }}>
-      {ready ? (
-        <Animated.View entering={FadeIn.duration(FADE_MS)}>{children}</Animated.View>
-      ) : (
-        <SkeletonBlock width={skWidth} height={skHeight} radius={skRadius} />
-      )}
-    </View>
-  );
-}
-
 export default function GroupLessonDetailScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const seed = useSyncExternalStore(groupLessonStudentStore.subscribe, groupLessonStudentStore.get);
 
   const [lesson, setLesson] = useState<GroupLesson | null>(null);
@@ -89,13 +64,12 @@ export default function GroupLessonDetailScreen() {
   }, []);
 
   if (!seed || !groupLessonId) {
-    return <View style={s.sheet} />;
+    return <FormSheet />;
   }
 
   const ready = !!lesson;
   const filled = lesson?.filledSeats ?? 0;
   const capacity = lesson?.capacity ?? 3;
-  const durationMin = lesson ? durationOf(lesson.startsAt, lesson.endsAt) : 180;
   // REG-585: se la guida e' condivisa si leggono tutti, non solo il primo.
   const instructorName =
     formatInstructorNames(lesson?.instructorName, lesson?.coInstructors) ?? 'Da assegnare';
@@ -154,186 +128,98 @@ export default function GroupLessonDetailScreen() {
     );
   };
 
-  return (
-    <View style={[s.sheet, Platform.OS === 'android' && { flex: 1 }]}>
-      {/* Top action bar — X close */}
-      <View style={s.topBar}>
-        <GlassCloseButton onPress={() => router.back()}>
-          <Pressable onPress={() => router.back()} hitSlop={8} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.5 }]}>
-            <Ionicons name="close" size={20} color="#222222" />
-          </Pressable>
-        </GlassCloseButton>
-      </View>
+  const when = lesson ? (
+    <Animated.View entering={IN}>
+      <InfoPair
+        style={s.pair}
+        left={{ title: 'Inizio', value: whenCell(lesson.startsAt) }}
+        right={{ title: 'Fine', value: lesson.endsAt ? whenCell(lesson.endsAt) : '—' }}
+      />
+    </Animated.View>
+  ) : (
+    <SkeletonPulse style={s.pair}>
+      <Bone w="100%" h={ab(96)} r={18} />
+    </SkeletonPulse>
+  );
 
-      <SheetScaffold
-        contentContainerStyle={s.content}
-        footer={
-          /* Ritiro */
-          <Pressable
-            onPress={confirmWithdraw}
-            disabled={!ready || busy}
-            style={({ pressed }) => [s.withdrawPill, { width: 'auto', marginTop: 28, marginHorizontal: 20, marginBottom: insets.bottom + 16 }, (pressed || busy || !ready) && { opacity: 0.85 }]}
-            accessibilityLabel="Ritira iscrizione"
-          >
-            {busy ? (
-              <LoadingDots color={'#E5484D'} />
-            ) : (
-              <>
-                <MaterialCommunityIcons name="exit-run" size={20} color="#E5484D" />
-                <Text style={s.withdrawText}>Ritira iscrizione</Text>
-              </>
-            )}
-          </Pressable>
-        }
-      >
-        {/* Hero — giorno + orario in risalto */}
-        <View style={s.hero}>
-          <Text style={s.kicker}>{isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}</Text>
-          <Slot ready={ready} height={36} skWidth={168} skHeight={30} skRadius={9}>
-            <Text style={s.heroClock}>
-              {lesson ? `${formatTime(lesson.startsAt)}${lesson.endsAt ? ` – ${formatTime(lesson.endsAt)}` : ''}` : ''}
-            </Text>
-          </Slot>
-          <Slot ready={ready} height={20} skWidth={134} skHeight={13}>
-            <Text style={s.heroDay}>
-              {lesson ? `${formatDay(lesson.startsAt)} · ${durationMin} min` : ''}
-            </Text>
-          </Slot>
-        </View>
-
-        {/* Posti — pallini anonimi (nessun nome degli altri allievi) */}
-        <View style={s.seatsBlock}>
-          <View style={s.seatsRow}>
-            {Array.from({ length: capacity }).map((_, i) =>
-              ready ? (
-                <Animated.View
-                  key={i}
-                  entering={FadeIn.duration(FADE_MS)}
-                  style={[s.seatBig, isMoto && s.seatBigMoto, i >= filled && s.seatBigEmpty]}
-                >
-                  {i < filled ? <Ionicons name="person" size={20} color={isMoto ? '#C2410C' : '#0F766E'} /> : null}
-                </Animated.View>
-              ) : (
-                <SkeletonBlock key={i} width={46} height={46} radius={16} />
-              ),
-            )}
-          </View>
-          <Slot ready={ready} height={18} skWidth={132} skHeight={12} center>
-            <Text style={s.seatsCaption}>{filled} su {capacity} posti occupati</Text>
-          </Slot>
-        </View>
-
-        {/* Istruttore + Veicolo — righe piatte, sola lettura */}
-        <View style={s.detailRows}>
-          <View style={s.detailRow}>
-            <View style={s.detailIcon}><Ionicons name="person-outline" size={23} color="#222222" /></View>
-            <View style={s.detailBody}>
-              <Text style={s.detailLabel}>Istruttore</Text>
-              <Slot ready={ready} height={19} skWidth={150} skHeight={13}>
-                <Text style={s.detailValue} numberOfLines={1}>{instructorName}</Text>
-              </Slot>
-            </View>
-          </View>
-          {/* Tipo guida moto (birilli/strada): l'allievo lo vede sul dettaglio
-              della sua guida di gruppo moto. Sola lettura. */}
-          {isMoto && lesson?.motoLessonType ? (
-            <>
-              <View style={s.rowDivider} />
-              <View style={s.detailRow}>
-                <View style={s.detailIcon}>
-                  <MaterialCommunityIcons name={MOTO_LESSON_TYPE_ICON[lesson.motoLessonType]} size={23} color="#222222" />
-                </View>
-                <View style={s.detailBody}>
-                  <Text style={s.detailLabel}>Tipo guida</Text>
-                  <Text style={s.detailValue} numberOfLines={1}>
-                    {MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]} · {MOTO_LESSON_TYPE_HINTS[lesson.motoLessonType]}
-                  </Text>
-                </View>
-              </View>
-            </>
-          ) : null}
-          {showVehicleRow ? (
-            <>
-              <View style={s.rowDivider} />
-              <View style={s.detailRow}>
-                <View style={s.detailIcon}>
-                  <MaterialCommunityIcons
-                    name={isMoto ? 'motorbike' : 'car-outline'}
-                    size={24}
-                    color="#222222"
-                  />
-                </View>
-                <View style={s.detailBody}>
-                  <Text style={s.detailLabel}>{vehicleLabel}</Text>
-                  <Slot ready={ready} height={19} skWidth={120} skHeight={13}>
-                    <Text style={s.detailValue} numberOfLines={1}>{vehicleValue}</Text>
-                  </Slot>
-                </View>
-              </View>
-            </>
-          ) : null}
-          {showFollowRow ? (
-            <>
-              <View style={s.rowDivider} />
-              <View style={s.detailRow}>
-                <View style={s.detailIcon}><MaterialCommunityIcons name="car-outline" size={24} color="#222222" /></View>
-                <View style={s.detailBody}>
-                  <Text style={s.detailLabel}>Auto al seguito</Text>
-                  <Text style={s.detailValue} numberOfLines={1}>{followVehicleName}</Text>
-                </View>
-              </View>
-            </>
-          ) : null}
-        </View>
-      </SheetScaffold>
+  const seats = (
+    <View style={s.dots} accessibilityLabel={`${filled} posti su ${capacity} occupati`}>
+      {Array.from({ length: capacity }, (_, i) => (
+        <View key={i} style={[s.dot, i < filled ? s.dotOn : s.dotOff]} />
+      ))}
     </View>
+  );
+
+  return (
+    <FormSheet
+      testID="group-lesson-sheet"
+      title={isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}
+      subtitle={lesson ? longDay(lesson.startsAt) : ' '}
+      busy={busy}
+      cta={
+        <Button
+          variant="danger"
+          label="Ritira iscrizione"
+          onPress={confirmWithdraw}
+          disabled={!ready}
+          busy={busy}
+          testID="group-withdraw"
+        />
+      }
+    >
+      {when}
+      {ready ? (
+        <Animated.View entering={IN}>
+          <ListSection detail flush first style={s.rows}>
+            <View>
+              <ListRow
+                icon="people"
+                label={`${filled} ${filled === 1 ? 'posto' : 'posti'} su ${capacity} occupati`}
+                subtitle="Gli altri allievi non si vedono"
+              />
+              {seats}
+            </View>
+            <ListRow icon="person" label={instructorName} subtitle="Istruttore" />
+            {isMoto && lesson?.motoLessonType ? (
+              <ListRow
+                icon="flag"
+                label={MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]}
+                subtitle={MOTO_LESSON_TYPE_HINTS[lesson.motoLessonType]}
+              />
+            ) : null}
+            {showVehicleRow && vehicleValue ? <ListRow icon="car" label={vehicleValue} subtitle={vehicleLabel} /> : null}
+            {showFollowRow ? <ListRow icon="car" label={followVehicleName!} subtitle="Auto al seguito" /> : null}
+          </ListSection>
+        </Animated.View>
+      ) : (
+        <SkeletonPulse style={s.skRows}>
+          {[0, 1, 2].map((k) => (
+            <View key={k} style={s.skRow}>
+              <Bone w={ab(24)} h={ab(24)} r={6} />
+              <View style={s.skTexts}>
+                <Bone w="55%" h={ab(14)} />
+                <Bone w="35%" h={ab(12)} />
+              </View>
+            </View>
+          ))}
+        </SkeletonPulse>
+      )}
+    </FormSheet>
   );
 }
 
+/** Tavola 90: il riquadro Inizio | Fine bianco col filo, raggio 12. */
+const PAIR = { marginTop: ab(10), marginBottom: ab(6), backgroundColor: V2.bg, borderWidth: 1, borderColor: V2.lineStrong, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14 };
+
 const s = StyleSheet.create({
-  sheet: { backgroundColor: colors.background },
-  topBar: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 4 },
-  iconBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EFEFF1', alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingTop: 4, gap: 24 },
-
-  // Hero — giorno + orario in risalto
-  hero: { gap: 2 },
-  kicker: { fontSize: 12, fontWeight: '600', color: '#6A6A6A', letterSpacing: 0.3, marginBottom: 4 },
-  heroClock: { fontSize: 30, fontWeight: '600', color: '#222222', letterSpacing: -0.8, lineHeight: 34 },
-  heroDay: { fontSize: 15, fontWeight: '500', color: '#717171' },
-
-  // Posti — pallini grandi
-  seatsBlock: { alignItems: 'center', gap: 12, paddingVertical: 4 },
-  // Wraps: capacity is free up to 12 now (was 3-4).
-  seatsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 },
-  seatBig: {
-    width: 46, height: 46, borderRadius: 16, backgroundColor: '#E3F4EC',
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#0F9E7A', shadowOpacity: 0.38, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 7,
-  },
-  // Moto group: orange tint, same style.
-  seatBigMoto: { backgroundColor: '#FFE9D6', shadowColor: '#F97316' },
-  seatBigEmpty: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#111111', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3,
-  },
-  seatsCaption: { fontSize: 13, fontWeight: '500', color: '#6A6A6A' },
-
-  // Righe piatte istruttore/veicolo (sola lettura)
-  detailRows: { gap: 0 },
-  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12 },
-  detailIcon: { width: 28, alignItems: 'center' },
-  detailBody: { flex: 1, gap: 2 },
-  detailLabel: { fontSize: 15, fontWeight: '600', color: '#222222' },
-  detailValue: { fontSize: 14, fontWeight: '400', color: '#717171' },
-  rowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: '#EBEBEB', marginLeft: 44 },
-
-  // Ritiro
-  withdrawPill: {
-    marginTop: 4, width: '100%', height: 54, borderRadius: 27, backgroundColor: '#FFFFFF',
-    borderWidth: StyleSheet.hairlineWidth, borderColor: '#F1D5D6',
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 6,
-  },
-  withdrawText: { fontSize: 15.5, fontWeight: '600', color: '#E5484D', letterSpacing: -0.2 },
+  pair: PAIR,
+  rows: { marginTop: 0 },
+  // Tavola 90: i pallini sotto la riga, allineati al testo (icona 24 + 16).
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 24 + ab(16), marginTop: -ab(6), marginBottom: ab(10) },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  dotOn: { backgroundColor: V2.ink },
+  dotOff: { borderWidth: 1.5, borderColor: '#B0B0B0' },
+  skRows: { marginTop: ab(8) },
+  skRow: { flexDirection: 'row', gap: ab(16), paddingVertical: ab(16) },
+  skTexts: { flex: 1, gap: 8 },
 });

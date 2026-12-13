@@ -5,6 +5,7 @@
 | Feature | Doc | Primary screens |
 |---------|-----|----------------|
 | Tab dell'allievo Home · Guide · Passaguida · Profilo (REG-786): tab Guide con pagamenti e Road, tab Passaguida (ex Scambi), «Prenota guida» nella card | [student-tabs.md](features/student-tabs.md) | `StudentGuideScreen`, `StudentDoneLessonSheet`, `StudentSwapsScreen`, `app/(tabs)/guide/*`, `app/(tabs)/swaps/*`, `AppTabBar` |
+| Guide dell'allievo v2 (tavola 90, 13/12/2026): pagina della guida fatta con copertina mappa, fogli «Come stai andando», guida in programma e posto di gruppo condivisi con la home | [student-lesson-sheets.md](features/student-lesson-sheets.md) | `StudentDoneLessonSheet`, `V2LessonParts`, `guide/level`, `home/lesson-detail`, `home/group-lesson-detail` |
 | Tab bar: iOS nativa Liquid Glass + set icone Reglo a colori (REG-800), Android `AppTabBar`, niente barra con una voce sola | [tab-bar.md](features/tab-bar.md) | `app/(tabs)/_layout.tsx`, `AppTabBar`, `tabBarSpace`, `tabIconArt` |
 | Brutte notizie: Avviso (toast unico sopra i fogli) e Foglio di notizia | [feedback.md](features/feedback.md) | `src/feedback/*`, `ToastNotice`, `home/news`, host in `app/_layout.tsx` |
 | Booking Flow | [booking-flow.md](features/booking-flow.md) | `AllievoHomeScreen` |
