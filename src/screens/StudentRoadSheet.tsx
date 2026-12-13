@@ -7,7 +7,7 @@ import Animated from 'react-native-reanimated';
 
 import { studentSheetStack } from '../utils/studentSheetRoute';
 import { Bone, Button, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
-import { HeatHalo, RoadMarkerPin } from '../components/road/RoadMapParts';
+import { HomeHotspotPin } from '../components/road/RoadMapParts';
 import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
 import { trackRegion } from '../components/road/RoadTabParts';
 import { ROAD_FADE_IN } from '../road/motion';
@@ -16,7 +16,7 @@ import { formatKm } from '../road/format';
 import { retryRoadStudent, useRoadStudentState } from '../road/avvioFlow';
 import type { RoadBriefing, RoadStudentHotspot, RoadStudentItem } from '../types/regloApi';
 import { V2, V2_RADIUS, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
-import { ANDROID_DAY_STYLE } from '../road/night';
+import { ANDROID_MUTED_STYLE } from '../road/night';
 import { ROAD_ASSETS } from '../road/markerArt';
 import { Image } from 'expo-image';
 
@@ -260,7 +260,6 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
     };
   }, []);
   const shown = hotspots.slice(0, 8);
-  const max = shown.reduce((m, h) => Math.max(m, h.errors), 0);
   const [region] = useState(() => regionFor(shown));
   return (
     <View style={s.map}>
@@ -270,8 +269,10 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
             style={StyleSheet.absoluteFill}
             initialRegion={region}
             mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-            customMapStyle={ANDROID_DAY_STYLE}
+            customMapStyle={ANDROID_MUTED_STYLE}
             showsPointsOfInterests={false}
+            showsBuildings={false}
+            showsIndoors={false}
             showsCompass={false}
             showsScale={false}
             showsTraffic={false}
@@ -282,18 +283,14 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
             pitchEnabled={false}
             userInterfaceStyle="light"
           >
-            {shown.map((h) => (
-              <HeatHalo key={`h-${h.key}`} lat={h.lat} lng={h.lng} k={max ? h.errors / max : 1} />
-            ))}
-            {shown.map((h) => (
-              <RoadMarkerPin
+            {/* v2 (13/12/2026, Tiziano): niente aloni, pin puliti come la home di Road; il primo (più errori) nero col nome sotto. */}
+            {shown.map((h, i) => (
+              <HomeHotspotPin
                 key={`p-${h.key}`}
                 coordinate={{ latitude: h.lat, longitude: h.lng }}
                 kind={h.kind}
-                label={h.label}
-                small
-                sentiment="bad"
-                dot={false}
+                label={h.street ? `${h.label} · ${h.street}` : h.label}
+                selected={i === 0}
               />
             ))}
           </MapView>

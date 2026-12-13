@@ -510,40 +510,6 @@ const car = StyleSheet.create({
 });
 
 /**
- * Alone rosso sotto il punto (più errori = più grande e più intenso), sfumato
- * senza bordi netti (Tiziano 30/10, REG-661).
- * Marker con una vista e non `Circle`: con questa versione di
- * react-native-maps sulla New Architecture il cerchio non si disegnava.
- */
-/** Anelli sovrapposti dell'alone: sommati fanno una sfumatura radiale morbida. */
-const HALO_RINGS = 24;
-
-export const HeatHalo = React.memo(function HeatHalo({ lat, lng, k, hidden = false }: { lat: number; lng: number; k: number; hidden?: boolean }) {
-  const [laid, setLaid] = useState(false);
-  const coordinate = useMemo(() => ({ latitude: lat, longitude: lng }), [lat, lng]);
-  const size = Math.round(84 + 64 * k);
-  // Ogni anello è tenue (bordo quasi invisibile); al centro si sommano tutti.
-  // REG-666: più leggeri (QA 30/10: «aloni troppo pesanti»), il simbolo conta di più.
-  const alpha = (0.009 + 0.011 * k).toFixed(3);
-  return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={!laid} zIndex={1} opacity={hidden ? 0 : 1}>
-      <View pointerEvents="none" onLayout={() => setLaid(true)} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        {Array.from({ length: HALO_RINGS }, (_, i) => {
-          const d = Math.round(size * (1 - i / HALO_RINGS));
-          return (
-            <View
-              key={i}
-              style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: `rgba(220,38,38,${alpha})` }}
-            />
-          );
-        })}
-      </View>
-    </Marker>
-  );
-});
-
-
-/**
  * REG-666 — segnaposto di un punto critico (mappa dei punti critici, dettaglio
  * del punto). v2 (13/12/2026, tavola 46 A): come `HomeHotspotPin` — disco
  * bianco col simbolo 3D; lo SCELTO è il disco nero 48 col simbolo su bianco e

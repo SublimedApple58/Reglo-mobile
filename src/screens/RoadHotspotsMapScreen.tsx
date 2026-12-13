@@ -28,7 +28,7 @@ import {
   type HotspotPeriod,
 } from '../road/hotspotsStore';
 import { V2, V2_GUTTER, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
-import { ANDROID_DAY_STYLE } from '../road/night';
+import { ANDROID_MUTED_STYLE } from '../road/night';
 
 const SHEET_ROUTE = '/(tabs)/drive/punto-critico';
 /** Posti fissi sulla mappa (react-native-maps crasha se i figli cambiano numero). */
@@ -302,8 +302,10 @@ export default function RoadHotspotsMapScreen() {
         }}
         mapPadding={{ top: insets.top, right: 0, bottom: sheetVisible - 24, left: 10 }}
         mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-        customMapStyle={ANDROID_DAY_STYLE}
+        customMapStyle={ANDROID_MUTED_STYLE}
         showsPointsOfInterests={false}
+        showsBuildings={false}
+        showsIndoors={false}
         showsCompass={false}
         showsScale={false}
         showsTraffic={false}
