@@ -37,13 +37,21 @@ export type LineIconName =
   | 'camera'
   | 'wallet'
   | 'personCheck'
-  | 'info';
+  | 'info'
+  | 'shield';
 
 const STROKE = 1.6;
 
 const P = (d: string) => <Path d={d} />;
 
 const ICONS: Record<LineIconName, React.ReactNode> = {
+  // Annullamento gratuito (riepilogo della prenotazione): scudo con la spunta.
+  shield: (
+    <>
+      {P('M12 3.25 19 5.9v5.6c0 4.5-3 7.75-7 9.25-4-1.5-7-4.75-7-9.25V5.9z')}
+      {P('M9 12.1l2.1 2.1 4-4.2')}
+    </>
+  ),
   // «Informazioni» della tab Tu (fase 5 del piano 002): cerchio, asta e puntino.
   info: (
     <>

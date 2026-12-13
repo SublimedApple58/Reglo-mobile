@@ -1,39 +1,29 @@
 import React, { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { bookingFlowStore, type BookingFlowState } from '../../../src/stores/bookingFlowStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import {
-  ClayButton,
-  ClayEmpty,
-  ClayList,
-  ClayListRow,
-  ClaySection,
-  markClayRow,
-  type ClayRowPosition,
-} from '../../../src/components/clay';
+import { Button, EmptyState, FormSheet, PickRow } from '../../../src/components/v2';
 import { MORALE_ART } from '../../../src/theme/moraleArt';
-import { CLAY } from '../../../src/theme/clay';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { isSameSlot, slotKey, slotLocationMode } from '../../../src/utils/slotLocation';
 import type { AvailableSlot } from '../../../src/types/regloApi';
 
 /**
- * «Orari liberi» (allievo) — clay (anteprima approvata mob-8b, 10/11/2026):
- * IL form sheet con il giorno nel titolo, «60 min · 5 orari liberi» sotto,
- * orari raggruppati in Mattina / Pomeriggio / Sera in liste clay, spunta nera
- * sull'orario scelto, CTA nera «Prenota alle 15:00» con lo spinner.
+ * «Orari liberi» (allievo) — v2 (13/12/2026, piano 001, anteprima
+ * `prenota/50`): foglio sopra «Prenota una guida», titolo al centro con
+ * «gio 18 dic · 60 min · sede» sotto; Mattina / Pomeriggio / Sera come titoli
+ * di sezione; ogni orario è una riga di scelta (`PickRow`, orario 16/400,
+ * istruttore grigio sotto, tondo di scelta a destra), niente card. CTA nera
+ * «Continua con le 15:00», spenta finché non scegli.
  * REG-790: scelto l'orario NON si prenota subito: «Continua» apre il foglio
  * di riepilogo (`booking-review`), che conferma con `onConfirmBooking`.
  */
 
-const WEEKDAYS_LONG = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
-const MONTHS_LONG = [
-  'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',
-  'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre',
-];
-const formatLongDay = (d: Date) => `${WEEKDAYS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS_LONG[d.getMonth()]}`;
+const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+/** «gio 18 dic» */
+const shortDay = (d: Date) => `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
 
 /** «9:00» (senza lo zero davanti, come nell'anteprima). */
 const hm = (iso: string) => {
@@ -95,8 +85,8 @@ export default function BookingSlotsScreen() {
 
   const count = slots.length;
   const subtitle = [
+    shortDay(preferredDate),
     `${durationMinutes} min`,
-    count === 1 ? '1 orario libero' : `${count} orari liberi`,
     locationMode.mode === 'single' ? locationMode.name : null,
   ]
     .filter(Boolean)
@@ -104,13 +94,13 @@ export default function BookingSlotsScreen() {
 
   return (
     <FormSheet
-      title={formatLongDay(preferredDate)}
-      subtitle={count ? subtitle : `${durationMinutes} min`}
+      title={count ? 'Orari liberi' : 'Nessun orario libero'}
+      subtitle={subtitle}
       testID="booking-slots-sheet"
       cta={
         count ? (
-          <ClayButton
-            title={selectedSlot ? `Continua con le ${hm(selectedSlot.startsAt)}` : 'Scegli un orario'}
+          <Button
+            label={selectedSlot ? `Continua con le ${hm(selectedSlot.startsAt)}` : 'Scegli un orario'}
             onPress={handleContinue}
             disabled={!selectedSlot}
             testID="booking-slots-confirm"
@@ -119,66 +109,60 @@ export default function BookingSlotsScreen() {
       }
     >
       {count === 0 ? (
-        <ClayEmpty
+        <EmptyState
           icon={MORALE_ART.espresso}
           title="Nessun orario libero"
           text="Per questo giorno non ci sono guide libere. Prova un altro giorno."
-          action={<ClayButton variant="secondary" title="Cambia giorno" onPress={() => router.back()} />}
+          action={<Button variant="secondary" size="medium" label="Cambia giorno" onPress={() => router.back()} />}
           testID="booking-slots-empty"
         />
       ) : (
         groups.map((group, gi) => (
-          <ClaySection key={group.key} title={group.title} style={gi === 0 ? s.firstSection : s.section}>
-            <ClayList>
-              {group.slots.map((slot) => (
-                <SlotRow
-                  key={slotKey(slot)}
-                  slot={slot}
-                  active={isSameSlot(selectedSlot, slot)}
-                  showLocation={locationMode.mode === 'multi'}
-                  onSelect={select}
-                />
-              ))}
-            </ClayList>
-          </ClaySection>
+          <View key={group.key} style={gi === 0 ? s.firstSection : s.section}>
+            <Text style={s.sectionTitle} accessibilityRole="header">{group.title}</Text>
+            {group.slots.map((slot) => (
+              <SlotRow
+                key={slotKey(slot)}
+                slot={slot}
+                active={isSameSlot(selectedSlot, slot)}
+                showLocation={locationMode.mode === 'multi'}
+                onSelect={select}
+              />
+            ))}
+          </View>
         ))
       )}
     </FormSheet>
   );
 }
 
-/** Riga di un orario: «9:00 – 10:00», sotto istruttore · luogo, spunta se scelto. */
-const SlotRow = markClayRow(
-  memo(function SlotRow({
-    slot,
-    active,
-    showLocation,
-    onSelect,
-    ...pos
-  }: ClayRowPosition & {
-    slot: SlotWithInstructor;
-    active: boolean;
-    showLocation: boolean;
-    onSelect: (slot: SlotWithInstructor) => void;
-  }) {
-    const meta = [slot.instructorName, showLocation ? slot.locationName : null].filter(Boolean).join(' · ');
-    return (
-      <ClayListRow
-        {...pos}
-        title={`${hm(slot.startsAt)} – ${hm(slot.endsAt)}`}
-        subtitle={meta || undefined}
-        chevron={false}
-        onPress={() => onSelect(slot)}
-        trailing={<View style={s.check}>{active ? <Ionicons name="checkmark" size={21} color={CLAY.ink} /> : null}</View>}
-        testID={`booking-slot-${hm(slot.startsAt)}`}
-      />
-    );
-  }),
-);
+/** Riga di un orario: «9:00 – 10:00», sotto istruttore · luogo, tondo di scelta. */
+const SlotRow = memo(function SlotRow({
+  slot,
+  active,
+  showLocation,
+  onSelect,
+}: {
+  slot: SlotWithInstructor;
+  active: boolean;
+  showLocation: boolean;
+  onSelect: (slot: SlotWithInstructor) => void;
+}) {
+  const meta = [slot.instructorName, showLocation ? slot.locationName : null].filter(Boolean).join(' · ');
+  return (
+    <PickRow
+      label={`${hm(slot.startsAt)} – ${hm(slot.endsAt)}`}
+      sub={meta || null}
+      on={active}
+      onPress={() => onSelect(slot)}
+      testID={`booking-slot-${hm(slot.startsAt)}`}
+    />
+  );
+});
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  firstSection: { marginTop: 6 },
-  section: { marginTop: 24 },
-  check: { width: 22, alignItems: 'center' },
+  firstSection: { marginTop: ab(8) },
+  section: { marginTop: ab(24) },
+  sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
 });

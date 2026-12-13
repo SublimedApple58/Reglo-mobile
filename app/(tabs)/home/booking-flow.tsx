@@ -1,42 +1,25 @@
-import React, { memo, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bookingFlowStore, type BookingFlowState } from '../../../src/stores/bookingFlowStore';
 import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import {
-  ClayButton,
-  ClayList,
-  ClaySection,
-  ClaySegmented,
-  CLAY_ROW_PRESSED,
-  clayRowPadding,
-  markClayRow,
-  type ClayRowPosition,
-} from '../../../src/components/clay';
-import { CalendarWeekHeader, IconButton, MonthsCalendar, isoDay } from '../../../src/components/v2';
-import { V2, V2_GUTTER, V2_TYPE } from '../../../src/theme/v2';
-
-const dateIso = (d: Date) => isoDay(d.getFullYear(), d.getMonth(), d.getDate());
-const isoDate = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
+import { Button, FormSheet, ListRow, ListSection, Segmented } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useSession } from '../../../src/context/SessionContext';
 import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
 import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
-import { CLAY } from '../../../src/theme/clay';
-import { fullWeekLine, fullWeekOf } from '../../../src/utils/weeklyLimit';
+import { fullWeekLine } from '../../../src/utils/weeklyLimit';
 
 /**
- * «Prenota una guida» (allievo) — clay (anteprima approvata mob-8a, 10/11/2026):
- * IL form sheet, righe Giorno / Tipo / Istruttore con valore e chevron (Tipo e
- * Istruttore aprono il picker condiviso con le spunte), Durata col segmentato,
- * CTA nera «Cerca orari» con lo spinner. Stato e callback restano nel
- * `bookingFlowStore` (li semina `AllievoHomeScreen`).
+ * «Prenota una guida» (allievo) — v2 (13/12/2026, piano design-system 001,
+ * anteprima `prenota/50`): IL form sheet v2 (titolo al centro, X tonda grigia),
+ * righe di dettaglio con l'icona a linea (Giorno · Tipo di guida · Istruttore)
+ * e il valore grigio sotto, Durata col `Segmented` v2, CTA nera «Cerca orari»
+ * nella barra in fondo (tre puntini in attesa). Giorno apre «Quando?»
+ * (`booking-day`), un foglio sopra questo; Tipo e Istruttore il foglio di
+ * scelta condiviso. Stato e callback nel `bookingFlowStore` (li semina
+ * `AllievoHomeScreen`).
  */
 
 const formatLessonType = (value: string | null | undefined) => {
@@ -119,6 +102,15 @@ export default function BookingFlowScreen() {
     data?.isLockedToInstructor,
   ]);
 
+  // `calendarOpen` (lo alza `AllievoHomeScreen` per aprire subito il giorno):
+  // apre «Quando?» sopra questo foglio e torna giù.
+  const calendarOpen = data?.calendarOpen ?? false;
+  useEffect(() => {
+    if (!calendarOpen) return;
+    bookingFlowStore.set({ calendarOpen: false });
+    router.push('/(tabs)/home/booking-day');
+  }, [calendarOpen, router]);
+
   if (!data) return <View style={s.empty} />;
 
   const {
@@ -126,14 +118,13 @@ export default function BookingFlowScreen() {
     loading,
     availableDurations, availableLessonTypes, canSelectLessonType, canSelectInstructor,
     isLockedToInstructor, assignedInstructorName,
-    calendarOpen, unavailableDatesSet, weeklyLimit,
+    unavailableDatesSet, weeklyLimit,
     onSearchSlots, onClose,
   } = data;
 
   // Reactive to the in-sheet date — NOT the value seeded when the sheet opened.
   const visibleInstructors = computeVisibleInstructors(data);
 
-  // Recompute availability from current preferredDate + unavailableDatesSet
   const dateKey = `${preferredDate.getFullYear()}-${preferredDate.getMonth()}-${preferredDate.getDate()}`;
   // Settimana già al completo (limite settimanale): lo si dice qui, prima di
   // cercare orari che il server rifiuterebbe alla conferma.
@@ -208,237 +199,93 @@ export default function BookingFlowScreen() {
   const notice = weekFullLine
     ?? (!isDateAvailable ? 'Nessuna disponibilità per il giorno scelto. Prova un altro giorno.' : null);
 
+  // Solo l'avviso dell'ultimo minuto sotto il titolo; niente frase di servizio.
   const subtitle = lastMinuteOnly
     ? `Puoi prenotare tu solo le guide entro ${policy!.exceptions.lastMinuteHours} ore`
-    : 'Scegli giorno e durata';
+    : undefined;
 
   return (
-    <>
-      <FormSheet
-        title="Prenota una guida"
-        subtitle={subtitle}
-        testID="booking-flow-sheet"
-        onClose={handleClose}
-        busy={loading}
-        cta={
-          <ClayButton
-            title="Cerca orari"
-            onPress={onSearchSlots}
-            loading={loading}
-            disabled={!isDateAvailable}
-            testID="booking-flow-search"
-          />
-        }
-      >
-        <ClayList>
-          <KeyValueRow
-            label="Giorno"
-            value={formatLongDay(preferredDate)}
-            strong
-            onPress={() => bookingFlowStore.set({ calendarOpen: true })}
-            testID="booking-flow-day"
-          />
-          {canSelectLessonType && availableLessonTypes.length > 1 ? (
-            <KeyValueRow label="Tipo" value={typeValue} onPress={openTypes} testID="booking-flow-type" />
-          ) : null}
-          {isLockedToInstructor && assignedInstructorName ? (
-            <KeyValueRow label="Istruttore" value={assignedInstructorName} testID="booking-flow-instructor" />
-          ) : showInstructorPicker ? (
-            <KeyValueRow
-              label="Istruttore"
-              value={instructorValue}
-              onPress={visibleInstructors.length > 1 ? openInstructors : undefined}
-              testID="booking-flow-instructor"
-            />
-          ) : null}
-          {availableDurations.length === 1 ? (
-            <KeyValueRow label="Durata" value={durationLabel(availableDurations[0])} />
-          ) : !durationSegmented && availableDurations.length > 0 ? (
-            <KeyValueRow
-              label="Durata"
-              value={durationLabel(durationMinutes)}
-              onPress={openDurations}
-              testID="booking-flow-duration"
-            />
-          ) : null}
-        </ClayList>
-
-        {durationSegmented ? (
-          <ClaySection title="Durata" style={s.section}>
-            <ClaySegmented
-              options={availableDurations.map((d) => ({ value: d, label: durationLabel(d), testID: `booking-duration-${d}` }))}
-              value={durationMinutes}
-              onChange={(d) => bookingFlowStore.set({ durationMinutes: d })}
-              testID="booking-flow-duration"
-            />
-          </ClaySection>
+    <FormSheet
+      title="Prenota una guida"
+      subtitle={subtitle}
+      testID="booking-flow-sheet"
+      onClose={handleClose}
+      busy={loading}
+      cta={
+        <Button
+          label="Cerca orari"
+          onPress={onSearchSlots}
+          busy={loading}
+          disabled={!isDateAvailable}
+          testID="booking-flow-search"
+        />
+      }
+    >
+      <ListSection detail flush first>
+        <ListRow
+          key="day"
+          icon="calendar"
+          label="Giorno"
+          subtitle={formatLongDay(preferredDate)}
+          chevron
+          onPress={() => router.push('/(tabs)/home/booking-day')}
+          testID="booking-flow-day"
+        />
+        {canSelectLessonType && availableLessonTypes.length > 1 ? (
+          <ListRow key="type" icon="car" label="Tipo di guida" subtitle={typeValue} chevron onPress={openTypes} testID="booking-flow-type" />
         ) : null}
-
-        {notice ? (
-          <Animated.Text key={notice} entering={FADE} style={s.notice} testID="booking-flow-notice">
-            {notice}
-          </Animated.Text>
+        {isLockedToInstructor && assignedInstructorName ? (
+          <ListRow key="instr" icon="person" label="Istruttore" subtitle={assignedInstructorName} testID="booking-flow-instructor" />
+        ) : showInstructorPicker ? (
+          <ListRow
+            key="instr"
+            icon="person"
+            label="Istruttore"
+            subtitle={instructorValue}
+            chevron={visibleInstructors.length > 1}
+            onPress={visibleInstructors.length > 1 ? openInstructors : undefined}
+            testID="booking-flow-instructor"
+          />
         ) : null}
-      </FormSheet>
+        {availableDurations.length === 1 ? (
+          <ListRow key="dur" icon="clock" label="Durata" subtitle={durationLabel(availableDurations[0])} />
+        ) : !durationSegmented && availableDurations.length > 0 ? (
+          <ListRow
+            key="dur"
+            icon="clock"
+            label="Durata"
+            subtitle={durationLabel(durationMinutes)}
+            chevron
+            onPress={openDurations}
+            testID="booking-flow-duration"
+          />
+        ) : null}
+      </ListSection>
 
-      <BookingDayCalendar visible={calendarOpen} data={data} lastMinuteUntil={lastMinuteUntil} />
-    </>
+      {durationSegmented ? (
+        <View style={s.section}>
+          <Text style={s.sectionTitle} accessibilityRole="header">Durata</Text>
+          <Segmented
+            options={availableDurations.map((d) => ({ value: String(d), label: durationLabel(d), testID: `booking-duration-${d}` }))}
+            value={String(durationMinutes)}
+            onChange={(v) => bookingFlowStore.set({ durationMinutes: Number(v) })}
+            testID="booking-flow-duration"
+          />
+        </View>
+      ) : null}
+
+      {notice ? (
+        <Animated.Text key={notice} entering={FADE} style={s.notice} testID="booking-flow-notice">
+          {notice}
+        </Animated.Text>
+      ) : null}
+    </FormSheet>
   );
 }
 
-/**
- * Riga chiave → valore dell'anteprima: etichetta grigia a sinistra, valore a
- * destra (nero se `strong`), chevron se si preme.
- */
-const KeyValueRow = markClayRow(function KeyValueRow({
-  label,
-  value,
-  strong,
-  onPress,
-  testID,
-  divider,
-  first,
-  last,
-}: ClayRowPosition & {
-  label: string;
-  value: string;
-  strong?: boolean;
-  onPress?: () => void;
-  testID?: string;
-}) {
-  const body = (
-    <>
-      {divider ? <View style={s.divider} /> : null}
-      <Text style={s.kvLabel} numberOfLines={1}>{label}</Text>
-      <Text style={[s.kvValue, strong && s.kvValueStrong]} numberOfLines={1}>{value}</Text>
-      {onPress ? <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} /> : null}
-    </>
-  );
-  if (!onPress) {
-    return <View style={[s.kvRow, clayRowPadding({ first, last }, KV_PAD)]} testID={testID}>{body}</View>;
-  }
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [s.kvRow, clayRowPadding({ first, last }, KV_PAD), pressed && CLAY_ROW_PRESSED]}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value}`}
-      testID={testID}
-    >
-      {body}
-    </Pressable>
-  );
-});
-
-/**
- * Scelta del giorno. Resta un modale proprio (e non la rotta condivisa
- * `select-date`) perché qui i giorni fuori finestra o senza disponibilità
- * sono spenti, cosa che il calendario condiviso non sa fare. Clay come il
- * form sheet: testata con titolo + X tonda, niente maniglia, giorno scelto =
- * cerchio nero.
- */
-const BookingDayCalendar = memo(function BookingDayCalendar({
-  visible,
-  data,
-  lastMinuteUntil,
-}: {
-  visible: boolean;
-  data: BookingFlowState;
-  lastMinuteUntil: Date | null;
-}) {
-  const insets = useSafeAreaInsets();
-  const { calendarMonths, preferredDate, bookingMaxDate, bookedDatesSet, unavailableDatesSet, weeklyLimit } = data;
-  const close = () => bookingFlowStore.set({ calendarOpen: false });
-  // v2 (12/12/2026): il calendario è `MonthsCalendar` (il «Quando?» di Airbnb).
-  const calFrom = useMemo(
-    () => (calendarMonths.length ? new Date(calendarMonths[0].year, calendarMonths[0].month, 1) : new Date()),
-    [calendarMonths],
-  );
-  const markedIso = useMemo(() => {
-    const out = new Set<string>();
-    bookedDatesSet.forEach((k) => {
-      const [y, m, d] = k.split('-').map(Number);
-      out.add(isoDay(y, m, d));
-    });
-    return out;
-  }, [bookedDatesSet]);
-
-  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, [visible]);
-  // Con l'ultimo minuto la finestra finisce prima del limite di prenotazione.
-  const maxDate = lastMinuteUntil && lastMinuteUntil < bookingMaxDate ? lastMinuteUntil : bookingMaxDate;
-  // La prima settimana piena ancora in vista: la riga sopra i giorni dice
-  // perché quei giorni sono spenti e da quando si può scegliere.
-  const fullLine = useMemo(() => {
-    if (!weeklyLimit) return null;
-    const first = Object.keys(weeklyLimit.weeks)
-      .filter((k) => weeklyLimit.weeks[k].full)
-      .sort()
-      .map((k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); })
-      .find((monday) => monday.getTime() + 7 * 86_400_000 > today.getTime() && monday <= maxDate);
-    return first ? fullWeekLine(weeklyLimit, first, today) : null;
-  }, [weeklyLimit, today, maxDate]);
-
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={close}
-    >
-      <View style={[s.calRoot, Platform.OS === 'android' && { paddingTop: insets.top + 18 }]} testID="booking-day-sheet">
-        <View style={s.calHead}>
-          <View style={s.calTitles}>
-            <Text style={s.calTitle} accessibilityRole="header">Quando?</Text>
-            <Text style={s.calSubtitle}>{formatLongDay(preferredDate)}</Text>
-          </View>
-          <IconButton icon="close" size="sm" onPress={close} label="Chiudi" testID="sheet-close" />
-        </View>
-        {fullLine ? <Text style={s.calNote} testID="booking-day-week-full">{fullLine}</Text> : null}
-        <CalendarWeekHeader style={s.calWeek} />
-        <ScrollView
-          style={s.calScroll}
-          contentContainerStyle={{ paddingHorizontal: V2_GUTTER, paddingBottom: Math.max(insets.bottom, 18) + 22 }}
-          contentInsetAdjustmentBehavior="never"
-          showsVerticalScrollIndicator={false}
-        >
-          <MonthsCalendar
-            from={calFrom}
-            count={calendarMonths.length}
-            selection={{ kind: 'single', value: dateIso(preferredDate) }}
-            onPress={(d) => bookingFlowStore.set({ preferredDate: isoDate(d), calendarOpen: false })}
-            isDisabled={(d) => {
-              const date = isoDate(d);
-              const dk = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-              return !(date >= today && date <= maxDate) || unavailableDatesSet.has(dk) || !!fullWeekOf(weeklyLimit, date);
-            }}
-            marked={markedIso}
-            testID="booking-day-calendar"
-          />
-        </ScrollView>
-      </View>
-    </Modal>
-  );
-});
-
-const KV_PAD = 16;
-
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  section: { marginTop: 24 },
-  notice: { fontSize: 15, lineHeight: 21, fontWeight: '500', color: V2.ink, marginTop: 18, paddingHorizontal: 4 },
-  // Righe chiave → valore
-  kvRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, minHeight: 56 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  kvLabel: { fontSize: 16.5, fontWeight: '400', color: CLAY.ink3, letterSpacing: -0.25 },
-  kvValue: { flex: 1, textAlign: 'right', fontSize: 16.5, fontWeight: '400', color: CLAY.ink3, letterSpacing: -0.25 },
-  kvValueStrong: { color: V2.ink, fontWeight: '500' },
-  // Calendario
-  calRoot: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 26 },
-  calHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: V2_GUTTER, paddingBottom: 14 },
-  calWeek: { paddingHorizontal: V2_GUTTER, marginTop: 10 },
-  calTitles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
-  calTitle: { ...V2_TYPE.title },
-  calNote: { ...V2_TYPE.callout, color: V2.ink2, paddingHorizontal: V2_GUTTER, paddingBottom: 16 },
-  calSubtitle: { ...V2_TYPE.callout, marginTop: 4 },
-  calScroll: { flex: 1 },
+  section: { marginTop: ab(24) },
+  sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(16) },
+  notice: { ...V2_TYPE.body, color: V2.ink, marginTop: ab(20) },
 });

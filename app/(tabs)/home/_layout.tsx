@@ -124,6 +124,7 @@ export default function HomeLayout() {
         <Stack.Screen name="last-minute" options={FORM_SHEET} />
         {/* Prenotazione allievo riallineata a Clay (M8): form sheet ad altezza adattiva. */}
         <Stack.Screen name="booking-flow" options={FORM_SHEET} />
+        <Stack.Screen name="booking-day" options={FORM_SHEET} />
         <Stack.Screen name="booking-slots" options={FORM_SHEET} />
         <Stack.Screen name="booking-review" options={FORM_SHEET} />
         <Stack.Screen name="exam-detail" options={TALL_SHEET} />
