@@ -94,6 +94,7 @@ export const GroupRow = markClayRow(
  */
 export const GroupRowV2 = React.memo(function GroupRowV2({
   person,
+  leading,
   title,
   subtitle,
   muted,
@@ -105,6 +106,8 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
 }: {
   /** Volto; senza = nessun volto (es. «Nessuno alla guida»: cerchio grigio vuoto). */
   person?: { studentId: string; name: string } | null;
+  /** Al posto del volto (piazzale: la moto 3D dell'allievo). */
+  leading?: React.ReactNode;
   title: string;
   subtitle?: string | null;
   muted?: boolean;
@@ -118,7 +121,9 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
   const body = (
     <>
       <View style={muted && s.rowDim}>
-        {person ? (
+        {leading ? (
+          leading
+        ) : person ? (
           <Face userId={person.studentId} name={person.name} size={ab(48)} />
         ) : (
           <View style={[v.noFace, night && n.noFace]}>

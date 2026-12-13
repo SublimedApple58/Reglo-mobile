@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { V2 } from '../../theme/v2';
+import { V2, V2_SHADOW } from '../../theme/v2';
 import { LoadingDots } from '../v2/LoadingDots';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 
-import { ClayButton, ClayIconButton, ClayList } from '../clay';
-import { CLAY, CLAY_SHADOW } from '../../theme';
+import { Button } from '../v2';
+import { V2_TYPE } from '../../theme/v2';
 import * as Haptics from '../../utils/haptics';
 import { minimizeRoad } from '../../road/miniStore';
 import { roadStore, useRoadSelector, type RoadLocalMarker } from '../../road/roadStore';
@@ -19,7 +19,7 @@ import { formatHm, formatMinutes } from '../../road/format';
 import { firstNameOf, tallyOf } from '../../road/group';
 import { markerArt } from '../../road/markerArt';
 import { lessonDriveEnd } from '../../road/returnEta';
-import { GroupMoto, GroupRow, GroupTally, YardHero } from './GroupParts';
+import { GroupMoto, GroupRowV2, YardHero } from './GroupParts';
 import { SentimentBadge } from './RoadSentiment';
 import type { RoadParticipant } from '../../types/regloApi';
 
@@ -72,7 +72,7 @@ export function YardLive() {
   const lesson = session.lesson;
   const end = lessonDriveEnd(lesson) ?? lesson.endsAt;
   const elapsedSec = Math.max(0, (now - new Date(session.startedAt).getTime()) / 1000);
-  const ink = night ? NIGHT.ink : CLAY.ink;
+  const ink = night ? NIGHT.ink : V2.ink;
 
   const onTermina = () => {
     if (ending) return;
@@ -112,33 +112,37 @@ export function YardLive() {
           </Text>
         </View>
 
-        <ClayList>
-          {participants.map((p) => (
-            <YardRow key={p.appointmentId} p={p} markers={markers} busy={busy === p.appointmentId} ink={ink} onOpen={openStudent} onHere={onHere} />
-          ))}
-        </ClayList>
+        {participants.map((p) => (
+          <YardRow key={p.appointmentId} p={p} markers={markers} busy={busy === p.appointmentId} ink={ink} onOpen={openStudent} onHere={onHere} />
+        ))}
       </ScrollView>
 
       {/* In alto a destra: aspetto e «riduci», come nel pannello della mappa. */}
       <View style={[s.nav, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <ClayIconButton
-          icon={<Ionicons name="contrast-outline" size={20} color={ink} />}
+        <Pressable
           onPress={() => router.push('/road/aspetto' as never)}
+          style={({ pressed }) => [s.iconBtn, night && n.iconBtn, pressed && s.pressed]}
+          accessibilityRole="button"
           accessibilityLabel="Aspetto: automatico, giorno o notte"
           testID="road-aspetto"
-        />
-        <ClayIconButton
-          icon={<Ionicons name="chevron-down" size={20} color={ink} />}
+        >
+          <Ionicons name="contrast-outline" size={20} color={ink} />
+        </Pressable>
+        <Pressable
           onPress={minimizeRoad}
+          style={({ pressed }) => [s.iconBtn, night && n.iconBtn, pressed && s.pressed]}
+          accessibilityRole="button"
           accessibilityLabel="Riduci Road e usa l'app"
           testID="road-minimize"
-        />
+        >
+          <Ionicons name="chevron-down" size={20} color={ink} />
+        </Pressable>
       </View>
 
       <YardToast bottom={insets.bottom + 34 + 60 + 12} />
 
       <View style={[s.foot, { bottom: Math.max(34, insets.bottom + 8) }]}>
-        <ClayButton variant="secondary" title="Termina guida" onPress={onTermina} loading={ending} style={s.btn} night={night} testID="road-termina" />
+        <Button variant="secondary" label="Termina guida" onPress={onTermina} busy={ending} style={s.btn} night={night} testID="road-termina" />
       </View>
     </View>
   );
@@ -151,7 +155,6 @@ const YardRow = React.memo(function YardRow({
   ink,
   onOpen,
   onHere,
-  ...pos
 }: {
   p: RoadParticipant;
   markers: RoadLocalMarker[];
@@ -159,21 +162,20 @@ const YardRow = React.memo(function YardRow({
   ink: string;
   onOpen: (p: RoadParticipant) => void;
   onHere: (p: RoadParticipant) => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 }) {
   const present = p.attendance === 'present';
   const t = tallyOf(markers, p.studentId);
+  // v2: i conteggi in parole nella riga grigia, niente pallini rossi e verdi.
+  const tally = [t.bad ? `${t.bad} da migliorare` : null, t.good ? `${t.good} ${t.good === 1 ? 'fatta bene' : 'fatte bene'}` : null].filter(Boolean).join(' · ');
   const sub = present
-    ? p.vehicle?.name ?? 'Moto a rotazione'
+    ? [p.vehicle?.name ?? 'Moto a rotazione', tally || null].filter(Boolean).join(' · ')
     : p.attendance === 'left'
       ? p.leftAt ? `Ha finito alle ${formatHm(p.leftAt)}` : 'Ha finito'
       : 'Assente';
   return (
-    <GroupRow
-      {...pos}
-      leading={<GroupMoto color={p.vehicle?.color} seed={p.studentId} />}
+    <GroupRowV2
+      person={p}
+      leading={<GroupMoto color={p.vehicle?.color} seed={p.studentId} size={52} />}
       title={p.name}
       subtitle={sub}
       muted={!present}
@@ -181,10 +183,7 @@ const YardRow = React.memo(function YardRow({
         busy ? (
           <LoadingDots color={ink} />
         ) : present ? (
-          <View style={s.trail}>
-            <GroupTally bad={t.bad} good={t.good} />
-            <Ionicons name="chevron-forward" size={16} color={CLAY.chevron} />
-          </View>
+          <Ionicons name="chevron-forward" size={20} color={ink === NIGHT.ink ? NIGHT.ink3 : V2.ink2} />
         ) : (
           <Pressable onPress={() => onHere(p)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${p.name} è qui`} testID={`road-yard-here-${p.studentId}`}>
             <Text style={[s.act, { color: ink }]}>È qui</Text>
@@ -209,7 +208,7 @@ function YardToast({ bottom }: { bottom: number }) {
   }, [id]);
   if (!toast) return null;
   return (
-    <Animated.View key={toast.clientId} entering={TOAST_IN} exiting={TOAST_OUT} style={[s.toast, CLAY_SHADOW.ink, { bottom }]} testID="road-yard-toast">
+    <Animated.View key={toast.clientId} entering={TOAST_IN} exiting={TOAST_OUT} style={[s.toast, V2_SHADOW.float, { bottom }]} testID="road-yard-toast">
       <View style={s.toastIc}>
         <Image source={markerArt(toast.kind)} style={s.toastImg} resizeMode="contain" fadeDuration={0} />
         {toast.sentiment ? <SentimentBadge sentiment={toast.sentiment} size={18} style={s.toastSg} /> : null}
@@ -234,20 +233,23 @@ function YardToast({ bottom }: { bottom: number }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   hero: { marginTop: -6, marginHorizontal: -22 },
   nav: { position: 'absolute', right: 22, flexDirection: 'row', gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6, marginBottom: 18 },
-  title: { fontSize: 32, fontWeight: '600', color: V2.ink, letterSpacing: -0.8 },
+  title: { ...V2_TYPE.title, fontSize: 28, lineHeight: 34 },
   sub: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#E5484D', marginRight: 6 },
-  subTx: { fontSize: 15, fontWeight: '400', color: CLAY.ink3 },
+  // In corso: il pallino lime col filo limeInk, come nella guida in corso (DS §1.1.2).
+  dot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk, marginRight: 6 },
+  subTx: { ...V2_TYPE.callout },
   big: { fontSize: 40, fontWeight: '600', color: V2.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
-  bigUnit: { fontSize: 19, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.5 },
-  trail: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  act: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
+  bigUnit: { fontSize: 19, fontWeight: '400', color: V2.ink2, letterSpacing: -0.5 },
+  act: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
   foot: { position: 'absolute', left: 22, right: 22 },
-  btn: { height: 60, borderRadius: 30 },
+  // Come i bottoni del pannello della guida in corso v2: 56, raggio 12 (in auto).
+  btn: { height: 56, borderRadius: 12 },
   toast: {
     position: 'absolute',
     left: 12,
@@ -256,7 +258,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 10,
-    borderRadius: 24,
+    borderRadius: 16,
     backgroundColor: V2.ink,
   },
   toastIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -272,4 +274,5 @@ const n = StyleSheet.create({
   root: { backgroundColor: '#000000' },
   ink: { color: NIGHT.ink },
   ink3: { color: NIGHT.ink3 },
+  iconBtn: { backgroundColor: NIGHT.surface2 },
 });
