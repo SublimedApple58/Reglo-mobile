@@ -121,11 +121,41 @@ IstruttoreHomeScreen
   già in memoria (mai rimpiazzato, mai svuotato su errore).
 - Lo swipe di settimana aggiorna `selectedDate` solo se cambia settimana
   (`onDateChange`).
-- Gestori: `openLessonDrawer` (guida → `manage-lesson`, o `manage-group-lesson`
+- Gestori: `openLessonDrawer` (guida → `manage-lesson-details`, o `manage-group-lesson`
   se è una riga di gruppo), `openExamFromAgenda` (→ `exam-manage`, unione dei
   colleghi su tutte le righe, REG-585), `openGroupLessonManage`,
   `handlePressBlock`, `openQuickBookSheet`. Tutti i fogli di arrivo sono
   `FORM_SHEET` + `<FormSheet>` (design-system §13.2).
+
+## Foglio della guida (v2, fase Agenda-G, 13/12/2026)
+
+Il blocco di una guida apre **lo stesso foglio «Guida» della scheda allievo**
+(`home/manage-lesson-details`, REG-828/830): un solo posto per guida, niente
+scrive al tocco, presenza/pagamento/pagellino/tipo/nota in attesa e un solo
+«Salva». L'Agenda lo semina con `lessonDetailsStore.set(buildGuideData(...))`
+(in `IstruttoreHomeScreen`), che aggiunge `guide.agenda` (`AgendaGuideExtras`):
+
+- riga **Allievo** (tocco = scheda allievo, chiama e WhatsApp a destra);
+- riquadro **Istruttore / Veicolo** tappabile (`InfoPair` con `onPress`):
+  `manage-lesson-instructor`, il picker v2 `select-options` (auto) o
+  `manage-lesson-vehicles` (moto); righe **Luogo** (`manage-lesson-location`,
+  «Aggiungi luogo» = `manage-lesson-location-form`, lo stesso foglio del
+  profilo) e **Durata** (`select-options` v2). Questi scrivono alla scelta,
+  come prima; poi `refreshAndSyncDrawer` rilegge e il foglio aperto si
+  aggiorna senza perdere ciò che è in attesa (reset solo se cambiano stato,
+  nota o tipo dal server);
+- **Il giro** (`RoadPlanRow look="v2"`, tocco = foglio `giro` v2) e
+  **«Avvia con Road»** come CTA in fondo quando non c'è niente da salvare e la
+  guida è `roadStore.eligible`; il percorso Road a guida finita come riga-card;
+- **Tipo guida moto** in sola lettura; **«Obbligatoria»** nella riga di stato;
+- «Altre azioni» con in più **Scambia guida** (`swap-lesson` v2).
+
+Ogni foglio aperto tiene la sua copia dei dati
+(`instanceLessonDetailsStore`): Agenda → scheda allievo → un'altra guida non
+svuota il foglio di sotto. Tolti `manage-lesson.tsx`, `manage-lesson-correct`
+e `correctOutcomeStore` (Presente/Assente immediati e «Correggi esito»
+diventano il selettore «Presenza» + «Salva»). `manageLessonStore` resta solo
+per il foglio «Veicoli» delle moto. Blocchi con `testID` `agenda-lesson-<id>`.
 
 ## Regole / gotcha
 

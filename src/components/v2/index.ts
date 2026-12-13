@@ -41,3 +41,4 @@ export { ToggleRow, ValueRow, Stepper, StepperRow, SearchField } from './Setting
 export { MonthsCalendar, CalendarWeekHeader, useScrollToDay, CALENDAR_WEEKDAYS as V2_CALENDAR_WEEKDAYS, isoDay, todayIso, monthHeadHeight } from './MonthsCalendar';
 export type { CalendarSelection } from './MonthsCalendar';
 export { ChoiceChips } from './ChoiceChips';
+export { PickRow, PickRowsSkeleton } from './PickRow';

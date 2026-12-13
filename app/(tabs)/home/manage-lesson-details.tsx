@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { Easing, FadeIn, FadeInDown, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useRouter, useSegments } from 'expo-router';
 
-import { lessonDetailsStore, lessonPagellinoStore, type LessonDetailsStore } from '../../../src/stores/lessonDetailsStore';
+import { instanceLessonDetailsStore, lessonDetailsStore, lessonPagellinoStore, type LessonDetailsStore } from '../../../src/stores/lessonDetailsStore';
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
 import { formatDay, formatShortDay, formatTime, formatTimeRange } from '../../../src/utils/date';
 import { StarRating } from '../../../src/components/StarRating';
@@ -22,7 +22,11 @@ import { cachedRoadEvaluation } from '../../../src/road/offlineLesson';
 import { roadQueue } from '../../../src/road/queue';
 import type { EvaluationItem } from '../../../src/types/regloApi';
 import { isMotoLicenseCategory } from '../../../src/utils/license';
-import { Button, FormSheet, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
+import { Button, FormSheet, IconButton, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
+import { RoadPlanRow } from '../../../src/components/road/RoadPlanCard';
+import { useRoadForAppointment } from '../../../src/road/roadAppointmentQuery';
+import { openRoadPercorso } from '../../../src/road/openRoadPercorso';
+import type { Router } from 'expo-router';
 import { paymentHistoryStore } from '../../../src/stores/paymentHistoryStore';
 import { lessonActionsStore, lessonNoteStore, lessonTypesStore, type LessonAction } from '../../../src/stores/guideSheetsStore';
 import { rescheduleStore } from '../../../src/stores/rescheduleStore';
@@ -89,6 +93,34 @@ function previousCaption(prev: { score: number; startsAt: string } | undefined, 
 }
 
 /**
+ * Agenda (v2, 13/12/2026): il percorso Road della guida come riga-card
+ * (miniatura del tracciato in SVG, km, minuti, segnalazioni), come nella
+ * scheda allievo. Compare solo con una sessione chiusa; i dati arrivano dalla
+ * cache (l'Agenda li chiede al tocco del blocco).
+ */
+function AgendaRoadRow({ router, appointmentId, startsAt, enabled }: { router: Router; appointmentId: string; startsAt: string; enabled: boolean }) {
+  const { data: detail } = useRoadForAppointment(appointmentId, startsAt, enabled);
+  if (!detail || detail.status === 'active') return null;
+  const thumb = (detail.track ?? []).map(([lat, lng]) => [lat, lng] as [number, number]);
+  const n = detail.markers?.length ?? 0;
+  return (
+    <RowCard
+      thumb={trackRegion(thumb) ? <RouteThumbStatic thumb={thumb} size={V2_THUMB.row} /> : undefined}
+      icon={ROAD_ASSETS.road}
+      title="Percorso Road"
+      subtitle={[
+        `${formatKm(detail.distanceMeters)} km`,
+        `${Math.max(1, Math.round(detail.durationSec / 60))} min`,
+        `${n} ${n === 1 ? 'segnalazione' : 'segnalazioni'}`,
+      ].join(' · ')}
+      onPress={() => openRoadPercorso(router, 'home', appointmentId, detail)}
+      style={{ marginTop: ab(16) }}
+      testID="guide-road"
+    />
+  );
+}
+
+/**
  * REG-801: il contenuto si rimonta quando cambia la guida (pagellino per
  * allievo nei gruppi: un tocco su un altro volto ri-semina lo store). Così voti
  * e salvataggio automatico di un allievo non passano mai al successivo; quello
@@ -102,12 +134,17 @@ export default function ManageLessonDetailsScreen() {
  * REG-828: lo stesso foglio con lo store che gli si passa. `lesson-pagellino`
  * lo monta con `lessonPagellinoStore`, sopra il foglio «Guida» ancora aperto.
  */
-export function LessonDetailsSheet({ store }: { store: LessonDetailsStore }) {
+export function LessonDetailsSheet({ store: shared }: { store: LessonDetailsStore }) {
+  // La copia di questo foglio: un'altra guida aperta sopra non la tocca.
+  const [store] = useState(() => instanceLessonDetailsStore(shared));
   const data = useSyncExternalStore(store.subscribe, store.get);
   // Clear on dismiss: il prossimo opener ri-seeda comunque prima del push.
   useEffect(() => {
     return () => {
+      // Agenda: il foglio si è chiuso, l'Agenda smette di seguire la guida.
+      store.get()?.guide?.agenda?.onClosed?.();
       store.clear();
+      store.dispose();
     };
   }, [store]);
   return <ManageLessonDetails key={data?.lesson?.id ?? 'none'} store={store} />;
@@ -238,12 +275,19 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     };
   }, [lesson?.id, fromRoad, store]);
 
+  // Si riparte dai valori del server solo quando QUELLI cambiano: un cambio
+  // d'istruttore, luogo o veicolo dall'Agenda rilegge la guida e non deve
+  // buttare via presenza, tipo e nota ancora in attesa del «Salva».
+  const serverKey = lesson
+    ? `${lesson.id}|${lesson.status ?? ''}|${lesson.notes ?? ''}|${resolveInitialLessonTypes(lesson).join(',')}`
+    : '';
   useEffect(() => {
     if (!lesson) return;
     setTypes(resolveInitialLessonTypes(lesson));
     setNotes(lesson.notes ?? '');
     setEsito(outcomeFromStatus(lesson.status));
-  }, [lesson]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverKey]);
 
   // REG-727: il pagellino si salva da solo mentre si compila (e alla chiusura
   // o in background). Righe e firma calcolate qui, prima del return anticipato
@@ -559,6 +603,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const actionList: LessonAction[] = [];
   if (guide?.actions && statusLc !== 'cancelled') {
     if (['scheduled', 'confirmed', 'proposal'].includes(statusLc) && future) actionList.push({ key: 'sposta', label: 'Sposta guida' });
+    for (const x of guide.agenda?.extraActions ?? []) actionList.push({ key: x.key, label: x.label });
     actionList.push({ key: 'elimina', label: 'Elimina guida', danger: true });
   }
   const needsFault = (() => {
@@ -581,6 +626,11 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
         onError: () => undefined,
       });
       router.push(studentSheetHref(stack, 'reschedule-lesson') as never);
+      return;
+    }
+    const extra = guide?.agenda?.extraActions?.find((x) => x.key === key);
+    if (extra) {
+      extra.run();
       return;
     }
     if (key !== 'elimina') return;
@@ -640,6 +690,14 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   const roadRow = guide?.road ?? null;
   const exam = guide?.exam ?? null;
+  const agenda = guide?.agenda ?? null;
+  const phone = agenda?.student.phone?.trim() || null;
+  const actionsSub = (() => {
+    const words = actionList.map((a) => (a.key === 'sposta' ? 'sposta' : a.key === 'elimina' ? 'elimina' : a.label.split(' ')[0].toLowerCase()));
+    const head = words.slice(0, -1).join(', ');
+    const text = words.length > 1 ? `${head} o ${words[words.length - 1]}` : words[0] ?? '';
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)} la guida`;
+  })();
 
   // Riga di stato: lo stato della guida in grigio, in nero solo ciò che è da fare.
   const endMs = lesson.endsAt ? new Date(lesson.endsAt).getTime() : startMs + 30 * 60000;
@@ -650,6 +708,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       : future ? 'In programma'
       : Date.now() < endMs ? 'In corso'
       : 'Finita';
+  // «Obbligatoria»: solo il flag del server (REG-838), sulle guide ancora da fare.
+  const stateWithFlag = lesson.mandatoryLesson && statusLc !== 'cancelled' && !esito ? `${stateWord} · Obbligatoria` : stateWord;
   const todos = [
     showEsito && !presence && editable ? 'presenza da segnare' : null,
     payTodo ? 'da pagare' : null,
@@ -740,6 +800,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   // Il foglio «Guida» mostra «Salva» solo quando c'è qualcosa da salvare.
   const showCta = road ? true : editable && (!nothingToSave || saving);
+  // Agenda: senza niente da salvare, in fondo «Avvia con Road» se è la guida che Road può avviare ora.
+  const startRoad = !showCta && !road ? agenda?.onStartRoad ?? null : null;
 
 
   return (
@@ -748,7 +810,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       dirty={dirty}
       busy={saving}
       cta={
-        showCta ? (
+        startRoad ? (
+          <Button label="Avvia con Road" onPress={startRoad} testID="manage-lesson-road" />
+        ) : showCta ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
             <Button
               label={data.pagellinoOnly?.onDone ? 'Fatto' : 'Salva'}
@@ -786,7 +850,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
           </Text>
           <Text style={s.sub}>{guide ? guide.subtitle : formatTimeRange(lesson.startsAt, lesson.endsAt)}</Text>
           <Text style={s.state} testID="guide-state">
-            {stateWord}
+            {stateWithFlag}
             {todos.map((t) => (
               <Text key={t}>
                 {' · '}
@@ -797,10 +861,39 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
           <InfoPair
             style={s.pair}
-            left={{ title: 'Istruttore', value: lesson.instructor?.name ?? 'Da assegnare', empty: !lesson.instructor?.name }}
-            right={{ title: 'Veicolo', value: vehicleName || 'Da assegnare', empty: !vehicleName }}
+            left={{
+              title: 'Istruttore',
+              value: lesson.instructor?.name ?? 'Da assegnare',
+              empty: !lesson.instructor?.name,
+              onPress: agenda?.onPickInstructor ?? null,
+              testID: 'manage-lesson-instructor',
+            }}
+            right={{
+              title: 'Veicolo',
+              value: vehicleName || 'Da assegnare',
+              empty: !vehicleName,
+              onPress: agenda?.onPickVehicle ?? null,
+              testID: 'manage-lesson-vehicle',
+            }}
             testID="guide-pair"
           />
+
+          {/* Agenda: il giro della guida che Road può avviare adesso (tocco = «Il giro»). */}
+          {agenda?.roadPlan ? (
+            <RoadPlanRow
+              look="v2"
+              appointmentId={agenda.roadPlan.appointmentId}
+              studentId={agenda.roadPlan.studentId}
+              studentName={agenda.roadPlan.studentName}
+              durationMin={agenda.roadPlan.durationMin}
+              style={s.roadCard}
+              testID="manage-lesson-plan"
+            />
+          ) : null}
+
+          {!roadRow && agenda && !agenda.roadPlan && lessonTypeLc !== 'esame' && !lesson.groupLessonId ? (
+            <AgendaRoadRow router={router} appointmentId={lesson.id} startsAt={lesson.startsAt} enabled={agenda.roadEnabled} />
+          ) : null}
 
           {roadRow ? (
             <RowCard
@@ -820,6 +913,54 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
           ) : null}
 
           <ListSection flush first detail style={s.rows}>
+            {agenda ? (
+              <ListRow
+                key="allievo"
+                icon="person"
+                label={agenda.student.name}
+                subtitle={phone ?? undefined}
+                onPress={agenda.onOpenStudent}
+                trailing={
+                  phone ? (
+                    <View style={s.contacts}>
+                      <IconButton icon="call-outline" label="Chiama" onPress={() => void Linking.openURL(`tel:${phone}`)} testID="manage-lesson-call" />
+                      <IconButton
+                        icon="logo-whatsapp"
+                        label="Scrivi su WhatsApp"
+                        onPress={() => void Linking.openURL(`https://wa.me/${phone.replace(/[^0-9]/g, '')}`)}
+                        testID="manage-lesson-whatsapp"
+                      />
+                    </View>
+                  ) : undefined
+                }
+                testID="manage-lesson-student"
+              />
+            ) : null}
+            {agenda ? (
+              <ListRow
+                key="luogo"
+                icon="pin"
+                label="Luogo"
+                subtitle={agenda.location.address ? `${agenda.location.name} · ${agenda.location.address}` : agenda.location.name}
+                chevron={!!agenda.location.onPick}
+                onPress={agenda.location.onPick ?? undefined}
+                testID="manage-lesson-location"
+              />
+            ) : null}
+            {agenda ? (
+              <ListRow
+                key="durata"
+                icon="clock"
+                label="Durata"
+                subtitle={agenda.duration.label}
+                chevron={!!agenda.duration.onPick}
+                onPress={agenda.duration.onPick ?? undefined}
+                testID="manage-lesson-duration"
+              />
+            ) : null}
+            {agenda?.motoType ? (
+              <ListRow key="moto" icon="flag" label="Tipo guida moto" subtitle={`${agenda.motoType.label} · ${agenda.motoType.hint}`} testID="manage-lesson-moto-type" />
+            ) : null}
             {showEsito ? (
               <ListRow
                 key="presenza"
@@ -912,7 +1053,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 key="azioni"
                 icon="calendar"
                 label="Altre azioni"
-                subtitle={actionList.length > 1 ? 'Sposta o elimina la guida' : 'Elimina la guida'}
+                subtitle={actionsSub}
                 chevron
                 onPress={openActions}
                 testID="guide-actions"
@@ -936,6 +1077,7 @@ const s = StyleSheet.create({
   roadCard: { marginTop: ab(16) },
   rows: { marginTop: ab(12) },
   seg: { width: ab(164), marginTop: -ab(2) },
+  contacts: { flexDirection: 'row', gap: ab(8) },
   who: { marginBottom: ab(8) },
   voices: { marginTop: ab(16) },
   // Voci del pagellino: righe senza fili né card (v2).

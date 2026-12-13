@@ -1,5 +1,7 @@
 # Instructor Manage
 
+> **13/12/2026 (v2, fase Agenda-G)**: il vecchio «Gestisci guida» (`manage-lesson.tsx`, clay) non c'è più. Il blocco dell'Agenda apre il foglio «Guida» unico `manage-lesson-details` con le parti dell'Agenda: vedi [agenda-istruttore.md](agenda-istruttore.md) § «Foglio della guida». Presente/Assente immediati e «Correggi esito» sono diventati il selettore «Presenza» + un solo «Salva» (REG-830). Le righe sotto descrivono la storia.
+
 ## What it does
 Full appointment management for instructors: create, cancel, reschedule, check-in, no-show, notes, ratings, sick leave.
 
@@ -46,7 +48,7 @@ Screen, Card, Badge, BottomSheet, CalendarDrawer, CalendarNavigatorRange, Search
 - **Scope fisso `all`**: `effectiveInstructorId = undefined` → bootstrap/appuntamenti/blocchi caricano le guide di **tutta** la scuola (non di un singolo istruttore). I chip scope sono nascosti.
 - **Guard `!instructorId` bypassati** con `&& !ownerMode` (bootstrapParams, `loadData`, render "profilo mancante", `loadOutOfAvailability`); `getInstructorBlocks` **omette** `instructorId` per l'owner.
 - **Niente azioni**: FAB nascosto, `canInstructorBook=false` (niente `BookableBand`/quick-book), live card senza check-in.
-- **Sheet di gestione in sola lettura**: `manage-lesson`, `exam-manage`, `manage-group-lesson` ricevono un flag `readOnly` (via i rispettivi store) → righe statiche, niente CTA di modifica, niente toolbar/azioni distruttive. Rimozione blocchi/malattia disattivata; overlay "in malattia" soppresso (in scope-all non ha senso).
+- **Sheet di gestione in sola lettura**: `manage-lesson-details`, `exam-manage`, `manage-group-lesson` ricevono un flag `readOnly` (via i rispettivi store) → righe statiche, niente CTA di modifica, niente toolbar/azioni distruttive. Rimozione blocchi/malattia disattivata; overlay "in malattia" soppresso (in scope-all non ha senso).
 - **Disponibilità personale assente**: niente marker "Inizio/Fine disponibilità" né band "Libero" → l'itinerario è la pura lista cronologica delle guide di tutti gli istruttori.
 - **Mantenuto**: banner + sheet "guide fuori disponibilità" (governance del titolare, già presente nella home istruttore). **Rimosso rispetto alla vecchia home titolare**: creazione festivi via long-press (i festivi restano visibili come dot, ma non si creano dalla home).
 

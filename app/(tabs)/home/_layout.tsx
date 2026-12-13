@@ -66,7 +66,6 @@ export default function HomeLayout() {
         <Stack.Screen name="create-kind" options={FORM_SHEET} />
         {/* Lista della fascia «+N» (settimana e giorno della scuola). */}
         <Stack.Screen name="agenda-slot" options={FORM_SHEET} />
-        <Stack.Screen name="manage-lesson" options={FORM_SHEET} />
         <Stack.Screen name="exam-manage" options={FORM_SHEET} />
         <Stack.Screen name="manage-group-lesson" options={FORM_SHEET} />
         <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />
@@ -107,7 +106,6 @@ export default function HomeLayout() {
         <Stack.Screen name="lesson-types" options={FORM_SHEET} />
         <Stack.Screen name="lesson-note" options={FORM_SHEET} />
         <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
-        <Stack.Screen name="manage-lesson-correct" options={FORM_SHEET} />
         {/* REG-587: "Di chi e' l'imprevisto?" sull'annullamento tardivo. */}
         <Stack.Screen name="cancel-fault" options={FORM_SHEET} />
         <Stack.Screen name="edit-notes" options={FORM_SHEET} />

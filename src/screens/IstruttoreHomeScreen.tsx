@@ -20,6 +20,19 @@ import { Card } from '../components/Card';
 import { NativePageSheet } from '../components/NativePageSheet';
 import { manageLessonStore, type ManageLessonData, type ManageLessonDetailsPayload, type ManageLessonVehicle } from '../stores/manageLessonStore';
 import { swapStore } from '../stores/swapStore';
+import { lessonDetailsStore, type LessonDetailsData } from '../stores/lessonDetailsStore';
+import { instructorPickerStore } from '../stores/instructorPickerStore';
+import { locationPickerStore } from '../stores/locationPickerStore';
+import { locationFormStore } from '../stores/locationFormStore';
+import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerStore';
+import { canManageLessonPayments } from '../utils/lessonPayments';
+import { formatShortDay } from '../utils/date';
+import { roadStore } from '../road/roadStore';
+import { SHEET_HANDOFF_MS, beginRoadEntry } from '../road/entryFlow';
+import { lessonMinutes } from '../road/planStore';
+import { isMotoLicenseCategory, vehicleServesStudent } from '../utils/license';
+import { instructorCanUseVehicle } from '../utils/vehicles';
+import { asMotoLessonType, MOTO_LESSON_TYPE_HINTS, MOTO_LESSON_TYPE_LABELS } from '../utils/motoLessonType';
 import { rescheduleStore } from '../stores/rescheduleStore';
 import { homeAddSheetStore } from '../stores/homeAddSheetStore';
 import { bookingSheetStore } from '../stores/bookingSheetStore';
@@ -1024,9 +1037,14 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     // Percorso Road chiesto subito: il foglio si apre con la card già al suo
     // posto invece di vederla comparire dopo (REG-639 fluidità).
     prefetchRoadForAppointment(queryClient, lesson, roadEnabled);
-    // Seed the store synchronously so the route paints immediately, then push.
-    manageLessonStore.set(buildManageSnapshot(lesson));
-    router.push('/(tabs)/home/manage-lesson');
+    // v2 (13/12/2026): il blocco apre il foglio «Guida» unico (lo stesso della
+    // scheda allievo, REG-828/830: tutto in attesa, un solo «Salva») con le
+    // parti dell'Agenda. `manageLessonStore` resta per il foglio «Veicoli»
+    // delle moto, che ne legge i comandi.
+    const snap = buildManageSnapshot(lesson);
+    manageLessonStore.set(snap);
+    lessonDetailsStore.set(buildGuideData(lesson, snap));
+    router.push('/(tabs)/home/manage-lesson-details');
   };
 
 
@@ -1784,10 +1802,147 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     };
   };
 
+  /**
+   * v2 (13/12/2026): i dati del foglio «Guida» aperto dal blocco. Istruttore,
+   * veicolo, luogo e durata si cambiano dai loro fogli (il tocco nel foglio
+   * scelto scrive, come prima); presenza, pagamento, pagellino, tipo e nota
+   * restano in attesa del «Salva». Ciò che il server rifiuterebbe non si
+   * propone (es. l'istruttore di una guida annullata).
+   */
+  const buildGuideData = (lesson: AutoscuolaAppointmentWithRelations, snap: ManageLessonData): LessonDetailsData => {
+    const status = normalizeStatus(lesson.status);
+    const studentName = `${lesson.student?.firstName ?? ''} ${lesson.student?.lastName ?? ''}`.trim() || 'Allievo';
+    const isExam = lesson.type === 'esame';
+    const concluded = status === 'completed' || status === 'no_show' || status === 'checked_in';
+    const isTitolare = autoscuolaRole === 'OWNER' || autoscuolaRole === 'INSTRUCTOR_OWNER';
+    const withinWindow = Date.now() - new Date(lesson.startsAt).getTime() <= CONCLUDED_INSTRUCTOR_CHANGE_DAYS * 86_400_000;
+    const canChangeInstructor =
+      !snap.readOnly && status !== 'cancelled' && (!concluded || (isTitolare && withinWindow && !isExam));
+    const editableLogistics = !snap.readOnly && status !== 'cancelled';
+
+    const openInstructorPicker = () => {
+      instructorPickerStore.set({
+        currentInstructorId: lesson.instructorId ?? null,
+        selectedInstructorId: lesson.instructorId ?? null,
+        onSelect: (it) => snap.onChangeInstructor(it),
+      });
+      router.push('/(tabs)/home/manage-lesson-instructor');
+    };
+    const openLocationPicker = () => {
+      locationPickerStore.set({
+        selectedLocationId: lesson.locationId ?? snap.defaultLocation?.id ?? null,
+        onSelect: (loc) => snap.onChangeLocation(loc),
+        onRequestCreate: () => {
+          locationFormStore.set({
+            initial: null,
+            onSubmit: async (values) => {
+              await regloApi.createLocation(values);
+            },
+          });
+          router.push('/(tabs)/home/manage-lesson-location-form');
+        },
+      });
+      router.push('/(tabs)/home/manage-lesson-location');
+    };
+    const lessonInstructorId = lesson.instructorId ?? null;
+    const autoVehicles = snap.vehicles.filter(
+      (v) => (!lessonInstructorId || instructorCanUseVehicle(v, lessonInstructorId)) && vehicleServesStudent(v, snap.studentLicense ?? {}),
+    );
+    const openVehiclePicker = () => {
+      optionsPickerStore.set({
+        title: 'Veicolo',
+        look: 'v2',
+        multi: false,
+        selected: lesson.vehicleId ? [lesson.vehicleId] : [],
+        options: autoVehicles.map((v) => ({ value: v.id, label: v.name, subtitle: v.subtitle ?? null })),
+        onConfirm: (v) => snap.onChangeVehicle(v[0] ?? null),
+      });
+      router.push(optionsPickerPath());
+    };
+    const fmtMin = (m: number) =>
+      m < 60 ? `${m} min` : m % 60 === 0 ? (m === 60 ? '1 ora' : `${m / 60} ore`) : `${Math.floor(m / 60)} h ${m % 60}`;
+    const openDurationPicker = () => {
+      const choices = Array.from(new Set([30, 45, 60, 90, 120, snap.durationMin])).sort((a, b) => a - b);
+      optionsPickerStore.set({
+        title: 'Durata',
+        look: 'v2',
+        multi: false,
+        selected: [String(snap.durationMin)],
+        options: choices.map((m) => ({ value: String(m), label: fmtMin(m), subtitle: null })),
+        onConfirm: (v) => { if (v[0]) void snap.onChangeDuration(Number(v[0])); },
+      });
+      router.push(optionsPickerPath());
+    };
+    const primaryIsMoto = snap.vehiclesEnabled && isMotoLicenseCategory(lesson.vehicle?.licenseCategory);
+    const motoType = asMotoLessonType(lesson.motoLessonType);
+    const locName = lesson.location?.name ?? snap.defaultLocation?.name ?? "Sede dell'autoscuola";
+    const locAddress = lesson.location?.address ?? snap.defaultLocation?.address ?? null;
+
+    // Road: la guida che Road può avviare adesso (lo decide il server).
+    const rs = roadStore.get();
+    const roadLesson =
+      roadEnabled && rs.phase === 'idle' && !snap.readOnly && rs.eligible?.appointmentId === lesson.id ? rs.eligible : null;
+
+    const correctable = snap.showStatusActions;
+    return {
+      lesson,
+      showEsito: correctable && !isExam && !lesson.groupLessonId,
+      isDetailsEditable: snap.isDetailsEditable,
+      onSaveDetails: snap.onSaveDetails,
+      onEvaluationAutosaved: snap.onEvaluationAutosaved,
+      guide: {
+        title: formatShortDay(lesson.startsAt),
+        subtitle: [
+          lesson.endsAt ? `${formatTime(lesson.startsAt)} – ${formatTime(lesson.endsAt)}` : formatTime(lesson.startsAt),
+          snap.durationText,
+        ].filter(Boolean).join(' · '),
+        actions: true,
+        payment: { settings: settings ?? null, canManage: canManageLessonPayments(autoscuolaRole) },
+        onChanged: () => refreshAndSyncDrawer(lesson.id),
+        agenda: {
+          student: { id: lesson.studentId, name: studentName, phone: lesson.student?.phone ?? null },
+          onOpenStudent: () =>
+            router.push({ pathname: '/(tabs)/home/student-detail', params: { studentId: lesson.studentId, name: studentName } } as never),
+          onPickInstructor: canChangeInstructor ? openInstructorPicker : null,
+          onPickVehicle: !snap.vehiclesEnabled || !editableLogistics
+            ? null
+            : primaryIsMoto
+              ? () => router.push('/(tabs)/home/manage-lesson-vehicles')
+              : autoVehicles.length ? openVehiclePicker : null,
+          location: { name: locName, address: locAddress, onPick: editableLogistics ? openLocationPicker : null },
+          duration: { label: snap.durationText, onPick: editableLogistics && !concluded ? openDurationPicker : null },
+          motoType: motoType ? { label: MOTO_LESSON_TYPE_LABELS[motoType], hint: MOTO_LESSON_TYPE_HINTS[motoType] } : null,
+          roadEnabled,
+          roadPlan: roadLesson
+            ? { appointmentId: roadLesson.appointmentId, studentId: roadLesson.student?.id ?? null, studentName: roadLesson.student?.name ?? null, durationMin: lessonMinutes(roadLesson) }
+            : null,
+          onStartRoad: roadLesson
+            ? () => {
+                router.back();
+                setTimeout(() => void beginRoadEntry(router, roadLesson), SHEET_HANDOFF_MS);
+              }
+            : null,
+          extraActions: snap.menuOptions.some((o) => o.key === 'scambia')
+            ? [{ key: 'scambia', label: 'Scambia guida', run: () => snap.onMenu('scambia') }]
+            : [],
+          onClosed: () => {
+            setSheetLesson(null);
+            manageLessonStore.clear();
+          },
+        },
+      },
+    };
+  };
+
   // Keep the route's store snapshot in sync while a lesson is being managed.
   useEffect(() => {
     if (!sheetLesson) return;
-    manageLessonStore.set(buildManageSnapshot(sheetLesson));
+    const snap = buildManageSnapshot(sheetLesson);
+    manageLessonStore.set(snap);
+    // Il foglio «Guida» aperto vede la guida riletta (istruttore, luogo, veicolo…).
+    if (lessonDetailsStore.get()?.guide?.agenda && lessonDetailsStore.get()?.lesson.id === sheetLesson.id) {
+      lessonDetailsStore.set(buildGuideData(sheetLesson, snap));
+    }
     // buildManageSnapshot reads current closure (now/settings/pending/etc.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheetLesson, pendingAction, now, settings, defaultLocation, instructorBookingMode, vehicleOptions, students]);

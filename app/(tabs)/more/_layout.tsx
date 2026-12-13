@@ -14,7 +14,7 @@ export default function MoreLayout() {
   if (gate) return gate;
   return (
     <TabSceneInsets>
-      // REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu».
+      {/* REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu». */}
       <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
         <Stack.Screen name="index" />
         <Stack.Screen name="appearance" />

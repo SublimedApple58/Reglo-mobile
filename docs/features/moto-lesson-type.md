@@ -8,7 +8,7 @@ dal mobile e modificabile dal web. Guide **individuali**
 
 ## Scope
 - **Guide moto individuali** (REG-399): selettore in creazione (`BookingForm`),
-  riga read-only in "Gestisci guida" (`manage-lesson`), chip nello storico.
+  riga read-only in "Gestisci guida" (`manage-lesson-details`), chip nello storico.
 - **Guide di GRUPPO moto** (REG-406, `kind="moto"`): stessa UX — **selettore in
   creazione** (`CreateGroupLessonScreen`, modalità Moto), **riga read-only in
   gestione** (`manage-group-lesson`), **badge in agenda** sulle card gruppo-moto.
@@ -33,7 +33,7 @@ dal mobile e modificabile dal web. Guide **individuali**
 | File | Ruolo |
 |------|-------|
 | `src/utils/motoLessonType.ts` | `MotoLessonType`, `MOTO_LESSON_TYPE_LABELS` (Birilli/Strada), `MOTO_LESSON_TYPE_HINTS`, `MOTO_LESSON_TYPE_ICON` (MaterialCommunityIcons `traffic-cone`/`road-variant`), `asMotoLessonType`, `motoLessonTypeLabel`. Mirror del modulo web `lib/autoscuole/moto-lesson-type.ts`. |
-| `app/(tabs)/home/manage-lesson.tsx` | Riga statica read-only "Tipo guida moto" (icona + label + hint) dopo il blocco Veicoli, resa solo se `lesson.motoLessonType` è valorizzato. Legge da `manageLessonStore.lesson`. |
+| `app/(tabs)/home/manage-lesson-details.tsx` | Riga statica read-only "Tipo guida moto" (icona + label + hint) dopo il blocco Veicoli, resa solo se `lesson.motoLessonType` è valorizzato. Legge da `manageLessonStore.lesson`. |
 | `src/screens/StudentNotesDetailScreen.tsx` | Chip birilli/strada (icona + label, tinta navy `#EEF0F6`/`#1A1A2E`) nella riga timeline dello storico, per le guide individuali (non esami/gruppi). |
 | `src/types/regloApi.ts` | Campo `motoLessonType` su `AutoscuolaAppointment`. |
 
@@ -48,7 +48,7 @@ dal mobile e modificabile dal web. Guide **individuali**
 | `src/types/regloApi.ts` | `GroupLesson.motoLessonType`, `CreateGroupLessonInput.motoLessonType`, `AutoscuolaAppointment.groupLessonMotoType` (annotazione bootstrap agenda). |
 
 ## UI
-- **Gestisci guida** (`manage-lesson`): riga come le altre (Istruttore/Luogo/
+- **Gestisci guida** (`manage-lesson-details`): riga come le altre (Istruttore/Luogo/
   Durata/Veicoli) — icona cono (birilli) o strada, label "Birilli"/"Strada",
   sottotitolo "Area chiusa · coni" / "Guida su strada". Sempre statica (read-only
   in v1, sia istruttore sia `ownerMode` titolare).
@@ -61,7 +61,7 @@ dal mobile e modificabile dal web. Guide **individuali**
   specificato") → picker Birilli/Strada, come la Row della guida moto singola in
   `BookingForm`.
 - **Gruppo moto — gestione** (`manage-group-lesson`): riga read-only come
-  `manage-lesson` (icona cono/strada + label), solo se il tipo è impostato.
+  `manage-lesson-details` (icona cono/strada + label), solo se il tipo è impostato.
 - **Gruppo moto — agenda**: chip pill bianca (icona cono/strada + Birilli/Strada,
   testo `#C2410C`) sulla card gruppo-moto arancio su **tutte** le superfici agenda:
   `WeeklyAgendaView` (griglia settimanale), `DayItinerary` (day-detail) e la lista

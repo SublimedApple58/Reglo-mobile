@@ -1,29 +1,17 @@
 import React, { useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { manageLessonStore } from '../../../src/stores/manageLessonStore';
 import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
+import { FormSheet, IconButton, ListRow, ListSection } from '../../../src/components/v2';
 import { isMotoLicenseCategory, vehicleServesStudent, licenseCategoryLabel, transmissionLabel } from '../../../src/utils/license';
 import { instructorCanUseVehicle } from '../../../src/utils/vehicles';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
-/** «Togli» di una riga: X monocromatica piccola (comando, non decorazione). */
+/** «Togli» di una riga: la X nel cerchio grigio 28 (comando, non decorazione). */
 function RemoveButton({ onPress, label }: { onPress: () => void; label: string }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      style={({ pressed }) => [s.remove, pressed && { opacity: 0.5 }]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Ionicons name="close" size={18} color={CLAY.ink3} />
-    </Pressable>
-  );
+  return <IconButton icon="close" size="sm" label={label} onPress={onPress} />;
 }
 
 /**
@@ -32,8 +20,10 @@ function RemoveButton({ onPress, label }: { onPress: () => void; label: string }
  * motos and the follow car (auto al seguito). Every change auto-saves through
  * the manageLessonStore callbacks (no local Salva); the store refetches and this
  * sheet re-renders. Read-only for the titolare (it just shows the set).
- * Form sheet unico (FORM_SHEET + FormSheet, REG-639 clay): righe di liste clay,
- * niente chip né tag; «principale» e «consigliata» sono testo.
+ * v2 (13/12/2026): dalla metà «Veicolo» del riquadro del foglio «Guida»
+ * (foglio sopra foglio). Titolo a sinistra, due gruppi «Moto» e «Auto al
+ * seguito» in righe di dettaglio v2 (niente fili); «principale» e «consigliata»
+ * sono testo; la X grigia toglie. Ogni modifica scrive subito, come prima.
  */
 export default function ManageLessonVehiclesScreen() {
   const router = useRouter();
@@ -79,6 +69,7 @@ export default function ManageLessonVehiclesScreen() {
   const openPrimaryMotoPicker = () => {
     optionsPickerStore.set({
       title: 'Moto principale',
+      look: 'v2',
       multi: false,
       selected: lesson.vehicleId ? [lesson.vehicleId] : [],
       options: primaryMotoCandidates
@@ -92,6 +83,7 @@ export default function ManageLessonVehiclesScreen() {
   const openExtraMotosPicker = () => {
     optionsPickerStore.set({
       title: 'Moto aggiuntive',
+      look: 'v2',
       multi: true,
       selected: extraMotoIds,
       options: extraMotoCandidates
@@ -105,6 +97,7 @@ export default function ManageLessonVehiclesScreen() {
   const openFollowCarPicker = () => {
     optionsPickerStore.set({
       title: 'Auto al seguito',
+      look: 'v2',
       multi: false,
       selected: followVehicle?.id ? [followVehicle.id] : ['__none__'],
       options: [
@@ -119,90 +112,74 @@ export default function ManageLessonVehiclesScreen() {
 
   const canPickPrimary = !readOnly && primaryMotoCandidates.length > 0;
   const canAddExtra = !readOnly && availableExtraCount > 0;
-  const hasMotoRows = !!primaryVehicle || extraMotos.length > 0 || canAddExtra;
 
   return (
-    <FormSheet
-      title="Veicoli"
-      subtitle="Moto e auto al seguito di questa guida."
-      testID="manage-lesson-vehicles-sheet"
-      cta={<ClayButton title="Fatto" onPress={() => router.back()} testID="manage-lesson-vehicles-done" />}
-    >
-      <ClaySection title="Moto" style={s.firstSection}>
-        {hasMotoRows ? (
-          <ClayList>
-            {primaryVehicle ? (
-              <ClayListRow
-                title={primaryVehicle.name}
-                subtitle="Moto principale"
-                onPress={canPickPrimary ? openPrimaryMotoPicker : undefined}
-                testID="vehicles-primary"
-              />
-            ) : null}
-            {extraMotos.map((v) => (
-              <ClayListRow
-                key={v.id}
-                title={v.name}
-                subtitle="Moto aggiuntiva"
-                trailing={
-                  !readOnly ? (
-                    <RemoveButton
-                      label={`Togli ${v.name}`}
-                      onPress={() => onChangeExtraMotos(extraMotoIds.filter((x) => x !== v.id))}
-                    />
-                  ) : null
-                }
-                testID={`vehicles-extra-${v.id}`}
-              />
-            ))}
-            {canAddExtra ? (
-              <ClayListRow title="Aggiungi moto" onPress={openExtraMotosPicker} testID="vehicles-add-moto" />
-            ) : null}
-          </ClayList>
-        ) : (
-          <Text style={s.none}>Nessuna</Text>
-        )}
-      </ClaySection>
+    <FormSheet testID="manage-lesson-vehicles-sheet">
+      <Text style={s.title} accessibilityRole="header">Veicoli</Text>
 
-      <ClaySection
-        title="Auto al seguito"
-        footnote={followRequired ? 'Consigliata per questa moto.' : undefined}
-      >
+      <Text style={s.group}>Moto</Text>
+      <ListSection flush first detail>
+        {primaryVehicle ? (
+          <ListRow
+            key="primary"
+            label={primaryVehicle.name}
+            subtitle="Moto principale"
+            chevron={canPickPrimary}
+            onPress={canPickPrimary ? openPrimaryMotoPicker : undefined}
+            testID="vehicles-primary"
+          />
+        ) : null}
+        {extraMotos.map((v) => (
+          <ListRow
+            key={v.id}
+            label={v.name}
+            subtitle="Moto aggiuntiva"
+            trailing={
+              !readOnly ? (
+                <RemoveButton label={`Togli ${v.name}`} onPress={() => onChangeExtraMotos(extraMotoIds.filter((x) => x !== v.id))} />
+              ) : undefined
+            }
+            testID={`vehicles-extra-${v.id}`}
+          />
+        ))}
+        {canAddExtra ? (
+          <ListRow key="add" label="Aggiungi moto" chevron onPress={openExtraMotosPicker} testID="vehicles-add-moto" />
+        ) : null}
+        {!primaryVehicle && !extraMotos.length && !canAddExtra ? (
+          <ListRow key="none" label="Nessuna" />
+        ) : null}
+      </ListSection>
+
+      <Text style={s.group}>Auto al seguito</Text>
+      <ListSection flush first detail>
         {followVehicle ? (
-          <ClayList>
-            <ClayListRow
-              title={followVehicle.name}
-              subtitle={readOnly ? 'Auto al seguito' : 'Tocca per cambiare'}
-              onPress={readOnly || !followCandidates.length ? undefined : openFollowCarPicker}
-              chevron={false}
-              trailing={
-                !readOnly ? (
-                  <RemoveButton label="Togli l'auto al seguito" onPress={() => onChangeFollowVehicle(null)} />
-                ) : null
-              }
-              testID="vehicles-follow"
-            />
-          </ClayList>
-        ) : !readOnly ? (
-          <ClayList>
-            <ClayListRow
-              title="Aggiungi auto al seguito"
-              onPress={openFollowCarPicker}
-              dimmed={!followCandidates.length}
-              testID="vehicles-add-follow"
-            />
-          </ClayList>
+          <ListRow
+            key="follow"
+            label={followVehicle.name}
+            subtitle={followRequired ? 'Consigliata per questa moto' : undefined}
+            onPress={readOnly || !followCandidates.length ? undefined : openFollowCarPicker}
+            trailing={!readOnly ? <RemoveButton label="Togli l'auto al seguito" onPress={() => onChangeFollowVehicle(null)} /> : undefined}
+            testID="vehicles-follow"
+          />
+        ) : !readOnly && followCandidates.length ? (
+          <ListRow
+            key="add-follow"
+            label="Aggiungi auto al seguito"
+            subtitle={followRequired ? 'Consigliata per questa moto' : undefined}
+            chevron
+            onPress={openFollowCarPicker}
+            testID="vehicles-add-follow"
+          />
         ) : (
-          <Text style={s.none}>Nessuna</Text>
+          <ListRow key="none" label="Nessuna" />
         )}
-      </ClaySection>
+      </ListSection>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  firstSection: { marginTop: 4 },
-  none: { fontSize: 15, color: CLAY.ink3, paddingHorizontal: 2 },
-  remove: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  title: { ...V2_TYPE.title },
+  group: { ...V2_TYPE.rowTitle, color: V2.ink2, marginTop: ab(24) },
 });

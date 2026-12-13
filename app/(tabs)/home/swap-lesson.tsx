@@ -1,12 +1,11 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayEmpty, ClayList, ClayListRow, ClaySearchField, ClaySection } from '../../../src/components/clay';
+import { Face, FormSheet, PickRow, SearchField } from '../../../src/components/v2';
 import { swapStore } from '../../../src/stores/swapStore';
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 const capitalize = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -61,40 +60,42 @@ export default function SwapLessonScreen() {
     );
   };
 
-  // REG-639 clay: il form sheet unico che scorre da sé. Ricerca clay, guide
-  // raggruppate per giorno in liste clay, orario a destra in testo.
+  // v2 (13/12/2026): da «Altre azioni» → «Scambia guida» del foglio «Guida»
+  // (foglio sopra foglio). Titolo a sinistra, ricerca v2 oltre 8 guide, guide
+  // per giorno: volto 48, nome, veicolo in grigio, orario a destra. Il tocco
+  // chiede conferma (avviso nativo) e scambia.
   return (
-    <FormSheet
-      title="Scambia con…"
-      subtitle="Scegli una guida con cui scambiare."
-      testID="swap-lesson-sheet"
-    >
-      <ClaySearchField placeholder="Cerca allievo…" value={search} onChangeText={setSearch} />
+    <FormSheet testID="swap-lesson-sheet">
+      <Text style={s.title} accessibilityRole="header">Scambia con</Text>
+      {candidates.length > 8 ? (
+        <View style={s.search}>
+          <SearchField placeholder="Cerca allievo" value={search} onChangeText={setSearch} />
+        </View>
+      ) : null}
 
       {grouped.length === 0 ? (
-        <ClayEmpty title="Nessuna guida disponibile per lo scambio" />
+        <Text style={s.empty}>{search ? 'Nessun allievo trovato.' : 'Nessuna guida da scambiare.'}</Text>
       ) : (
-        grouped.map((section, i) => (
-          <ClaySection key={section.title} title={capitalize(section.title)} style={i === 0 ? s.first : undefined}>
-            <ClayList>
-              {section.data.map((appt) => {
-                const start = new Date(appt.startsAt);
-                const end = appt.endsAt ? new Date(appt.endsAt) : new Date(start.getTime() + 60 * 60 * 1000);
-                const name = `${appt.student?.firstName ?? ''} ${appt.student?.lastName ?? ''}`.trim();
-                return (
-                  <ClayListRow
-                    key={appt.id}
-                    leading={<Avatar userId={appt.student?.id} name={name || '?'} size={40} />}
-                    title={name}
-                    subtitle={data?.vehiclesEnabled && appt.vehicle?.name ? appt.vehicle.name : undefined}
-                    onPress={() => confirmSwap(appt)}
-                    chevron={false}
-                    trailing={<Text style={s.time}>{hhmm(start)} – {hhmm(end)}</Text>}
-                  />
-                );
-              })}
-            </ClayList>
-          </ClaySection>
+        grouped.map((section) => (
+          <View key={section.title}>
+            <Text style={s.group}>{capitalize(section.title)}</Text>
+            {section.data.map((appt) => {
+              const start = new Date(appt.startsAt);
+              const end = appt.endsAt ? new Date(appt.endsAt) : new Date(start.getTime() + 60 * 60 * 1000);
+              const name = `${appt.student?.firstName ?? ''} ${appt.student?.lastName ?? ''}`.trim();
+              return (
+                <PickRow
+                  key={appt.id}
+                  leading={<Face userId={appt.student?.id ?? null} name={name || '?'} size={ab(48)} />}
+                  label={name || 'Allievo'}
+                  sub={data?.vehiclesEnabled && appt.vehicle?.name ? appt.vehicle.name : null}
+                  trailing={<Text style={s.time}>{hhmm(start)} – {hhmm(end)}</Text>}
+                  onPress={() => confirmSwap(appt)}
+                  testID={`swap-option-${appt.id}`}
+                />
+              );
+            })}
+          </View>
         ))
       )}
     </FormSheet>
@@ -102,6 +103,9 @@ export default function SwapLessonScreen() {
 }
 
 const s = StyleSheet.create({
-  first: { marginTop: 22 },
-  time: { fontSize: 15, fontWeight: '500', color: CLAY.ink2 },
+  title: { ...V2_TYPE.title },
+  search: { marginTop: ab(16) },
+  group: { ...V2_TYPE.rowTitle, color: V2.ink2, marginTop: ab(24), marginBottom: ab(4) },
+  empty: { ...V2_TYPE.callout, paddingTop: ab(16) },
+  time: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
 });

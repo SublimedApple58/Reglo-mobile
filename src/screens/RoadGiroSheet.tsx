@@ -7,8 +7,8 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import type { RoadHotspot, RoadPlanStop, RoadStudentHotspot } from '../types/regloApi';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton, ClaySurface, Icon3D } from '../components/clay';
+import { Button, FormSheet, IconButton } from '../components/v2';
+import { ThumbArt, ThumbRow } from '../components/road/RoadRowsV2';
 import { RoadPlanMap } from '../components/road/RoadPlanMap';
 import { markerArt } from '../road/markerArt';
 import { formatKm } from '../road/format';
@@ -28,7 +28,7 @@ import {
   usePlanRoute,
   useSavedPlan,
 } from '../road/planStore';
-import { CLAY, colors } from '../theme';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /** «alle 17:12» oggi, «il 29/10 alle 17:12» gli altri giorni. */
 function savedWhen(iso: string) {
@@ -98,6 +98,12 @@ function fromSchool(h: RoadHotspot): RoadPlanStop {
  * server risponde; errore = messaggio sotto le tappe e il foglio resta aperto.
  * Riaprendo si vede il giro salvato («Salvato alle …»), con «Torna al giro
  * suggerito». La linea si ricalcola sull'ordine scelto.
+ *
+ * v2 (13/12/2026): titolo a sinistra e sotto tappe, km e minuti; mappa a
+ * raggio 16; tappe in righe senza card (numero nero, via, motivo, maniglia),
+ * «−» e «+» nel cerchio grigio delle icone v2; «Salva» compare alla prima
+ * modifica (spento finché non cambi niente); le tappe da aggiungere sono righe
+ * con l'icona 3D nella miniatura 64.
  */
 export default function RoadGiroSheet() {
   const router = useRouter();
@@ -231,7 +237,8 @@ export default function RoadGiroSheet() {
 
   if (!sel || !plan) {
     return (
-      <FormSheet title="Il giro" testID="giro-sheet">
+      <FormSheet testID="giro-sheet">
+        <Text style={s.title} accessibilityRole="header">Il giro</Text>
         <Text style={s.muted}>Giro non disponibile.</Text>
       </FormSheet>
     );
@@ -245,26 +252,28 @@ export default function RoadGiroSheet() {
 
   return (
     <FormSheet
-      title={step === 'add' ? 'Aggiungi una tappa' : 'Il giro'}
-      subtitle={subtitle}
       contentKey={step}
       dirty={dirty}
       busy={busy !== null}
       cta={
         step === 'edit' ? (
-          <ClayButton title="Salva" onPress={save} loading={busy === 'save'} disabled={busy === 'reset'} testID="giro-save" />
+          dirty || busy === 'save' ? (
+            <Button label="Salva" onPress={save} busy={busy === 'save'} disabled={busy === 'reset'} testID="giro-save" />
+          ) : undefined
         ) : (
-          <ClayButton title="Indietro" variant="secondary" onPress={() => setStep('edit')} testID="giro-add-back" />
+          <Button label="Indietro" variant="secondary" onPress={() => setStep('edit')} testID="giro-add-back" />
         )
       }
       testID="giro-sheet"
     >
+      <Text style={s.title} accessibilityRole="header">{step === 'add' ? 'Aggiungi una tappa' : 'Il giro'}</Text>
+      <Text style={s.lead}>{subtitle}</Text>
       {step === 'edit' ? (
         <View>
           <View style={s.map} testID="giro-map">
             <RoadPlanMap line={route?.line} stops={stops} start={start} interactive edgePadding={34} />
           </View>
-          <ClaySurface padded={false} style={s.list}>
+          <View style={s.list}>
             {stops.map((st, i) => (
               <StopRow
                 key={st.key}
@@ -279,16 +288,17 @@ export default function RoadGiroSheet() {
             {stops.length < MAX_STOPS ? (
               <Pressable
                 onPress={() => setStep('add')}
-                style={({ pressed }) => [s.addRow, stops.length > 0 && s.sep, pressed && s.pressed]}
+                style={({ pressed }) => [s.addRow, pressed && s.pressed]}
+                accessibilityRole="button"
                 testID="giro-add"
               >
                 <View style={s.plus}>
-                  <Ionicons name="add" size={16} color={CLAY.ink} />
+                  <Ionicons name="add" size={18} color={V2.ink} />
                 </View>
                 <Text style={s.addTx}>Aggiungi una tappa</Text>
               </Pressable>
             ) : null}
-          </ClaySurface>
+          </View>
           {error ? (
             <Text style={s.error} testID="giro-error">
               {error}
@@ -307,7 +317,7 @@ export default function RoadGiroSheet() {
                 accessibilityRole="button"
                 testID="giro-reset"
               >
-                <BusyLabel busy={busy === 'reset'} color={CLAY.ink}>
+                <BusyLabel busy={busy === 'reset'} color={V2.ink}>
                   <Text style={s.resetTx}>Torna al giro suggerito</Text>
                 </BusyLabel>
               </Pressable>
@@ -316,27 +326,24 @@ export default function RoadGiroSheet() {
           {!start ? <Text style={s.note}>Senza la sede la linea non si può disegnare: restano le tappe.</Text> : null}
         </View>
       ) : (
-        <ClaySurface padded={false} style={s.list}>
+        <View style={s.list}>
           {candidates.length ? (
-            candidates.map((c, i) => (
-              <Pressable
+            candidates.map((c) => (
+              <ThumbRow
                 key={c.key}
+                leading={<ThumbArt source={markerArt(c.kind ?? 'altro')} />}
+                title={planStopLabel(c)}
+                subtitle={<ExpandableText text={c.reason} numberOfLines={2} style={s.reason} />}
+                chevron={false}
+                trailing={<IconButton icon="add" size="sm" label={`Aggiungi ${planStopLabel(c)}`} onPress={() => add(c)} />}
                 onPress={() => add(c)}
-                style={({ pressed }) => [s.cand, i > 0 && s.sep, pressed && s.pressed]}
                 testID="giro-candidate"
-              >
-                <Icon3D source={markerArt(c.kind ?? 'altro')} size={36} />
-                <View style={s.stopText}>
-                  <Text style={s.stopTitle} numberOfLines={1}>{planStopLabel(c)}</Text>
-                  <ExpandableText text={c.reason} numberOfLines={2} style={s.reason} />
-                </View>
-                <Ionicons name="add-circle-outline" size={22} color={CLAY.ink} />
-              </Pressable>
+              />
             ))
           ) : (
-            <Text style={[s.muted, { padding: 18 }]}>Nessun altro punto critico da aggiungere.</Text>
+            <Text style={s.muted}>Nessun altro punto critico da aggiungere.</Text>
           )}
-        </ClaySurface>
+        </View>
       )}
     </FormSheet>
   );
@@ -396,12 +403,12 @@ const StopRow = React.memo(function StopRow({
     [dy, index, count, onMove],
   );
   return (
-    <RNAnimated.View style={[s.row, index > 0 && !lifted && s.sep, lifted && s.rowLifted, { transform: [{ translateY: dy }] }]} testID="giro-stop">
+    <RNAnimated.View style={[s.row, lifted && s.rowLifted, { transform: [{ translateY: dy }] }]} testID="giro-stop">
       <Pressable
         onPress={() => onRemove(stop.key)}
         disabled={!canRemove}
         hitSlop={8}
-        style={[s.minus, !canRemove && s.minusOff]}
+        style={({ pressed }) => [s.minus, !canRemove && s.minusOff, pressed && s.pressed]}
         accessibilityLabel={`Togli ${stop.title}`}
         testID="giro-stop-remove"
       >
@@ -426,31 +433,31 @@ const StopRow = React.memo(function StopRow({
 });
 
 const s = StyleSheet.create({
-  muted: { fontSize: 15, lineHeight: 21, color: CLAY.ink3 },
-  map: { height: 280, borderRadius: 22, overflow: 'hidden', backgroundColor: '#F2F1EE', marginTop: 4 },
-  list: { marginTop: 14 },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CLAY.hairline },
-  pressed: { opacity: 0.6 },
+  title: { ...V2_TYPE.title },
+  lead: { ...V2_TYPE.callout, marginTop: ab(4) },
+  muted: { ...V2_TYPE.callout, paddingVertical: ab(8) },
+  map: { height: ab(280), borderRadius: ab(16), overflow: 'hidden', backgroundColor: V2.fill, marginTop: ab(16) },
+  list: { marginTop: ab(8) },
+  pressed: { opacity: 0.55 },
   rowLifted: { zIndex: 2, backgroundColor: '#FFFFFF', boxShadow: '0px 8px 20px rgba(0,0,0,0.16)' },
-  row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, borderRadius: 18 },
-  minus: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#F0F0EE', alignItems: 'center', justifyContent: 'center' },
+  row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: ab(12), borderRadius: ab(12) },
+  minus: { width: 28, height: 28, borderRadius: 14, backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   minusOff: { opacity: 0.35 },
-  minusBar: { width: 11, height: 2, borderRadius: 1, backgroundColor: CLAY.ink },
-  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: CLAY.ink, alignItems: 'center', justifyContent: 'center' },
+  minusBar: { width: 11, height: 2, borderRadius: 1, backgroundColor: V2.ink },
+  num: { width: 26, height: 26, borderRadius: 13, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
   numTx: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   stopText: { flex: 1, minWidth: 0 },
-  stopTitle: { fontSize: 15.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  reason: { fontSize: 13.5, color: CLAY.ink3, marginTop: 2 },
+  stopTitle: { ...V2_TYPE.rowTitle },
+  reason: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 2 },
   handle: { width: 34, height: ROW_H, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  handleBar: { width: 18, height: 2, borderRadius: 1, backgroundColor: '#B9B9B9' },
-  addRow: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  plus: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: '#CFCFCB', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  addTx: { fontSize: 15.5, fontWeight: '500', color: CLAY.ink },
-  cand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  note: { fontSize: 13, color: CLAY.ink3, marginTop: 10, paddingHorizontal: 4 },
-  error: { fontSize: 13.5, lineHeight: 19, color: colors.destructive, marginTop: 12, paddingHorizontal: 4 },
-  savedRow: { marginTop: 14, paddingHorizontal: 4, gap: 6 },
-  savedTx: { fontSize: 13.5, color: CLAY.ink3 },
+  handleBar: { width: 18, height: 2, borderRadius: 1, backgroundColor: V2.ink3 },
+  addRow: { height: 56, flexDirection: 'row', alignItems: 'center', gap: ab(12) },
+  plus: { width: 28, height: 28, borderRadius: 14, backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  addTx: { ...V2_TYPE.body },
+  note: { ...V2_TYPE.meta, marginTop: ab(12) },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(12) },
+  savedRow: { marginTop: ab(16), gap: 6 },
+  savedTx: { ...V2_TYPE.meta },
   resetBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 4 },
-  resetTx: { fontSize: 15, fontWeight: '600', color: CLAY.ink, textDecorationLine: 'underline' },
+  resetTx: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
 });

@@ -47,6 +47,14 @@ export type LessonDetailsData = {
     onPaymentWritten?: (res: { manualPaymentStatus: string | null; paymentEvent?: import('../types/regloApi').PaymentHistoryEvent | null }) => void;
     /** Presenza o pagamento scritti: chi ha aperto rilegge. */
     onChanged?: () => void | Promise<void>;
+    /**
+     * v2 (13/12/2026): il foglio aperto dal blocco dell'Agenda. È lo stesso
+     * foglio «Guida» della scheda allievo (un solo posto per guida, REG-828),
+     * con in più ciò che serve solo lì: chi è l'allievo (scheda, chiama,
+     * WhatsApp), istruttore, veicolo, luogo e durata che si cambiano dai loro
+     * fogli, il giro e «Avvia con Road», «Scambia».
+     */
+    agenda?: AgendaGuideExtras | null;
   };
   /**
    * REG-828: il pagellino in un foglio a parte, aperto dal foglio «Guida»
@@ -80,6 +88,28 @@ export type LessonDetailsData = {
     personId?: string;
     onPickPerson?: (studentId: string) => void;
   };
+};
+
+export type AgendaGuideExtras = {
+  student: { id: string; name: string; phone: string | null };
+  onOpenStudent: () => void;
+  /** `null` = in sola lettura (titolare puro). */
+  onPickInstructor?: (() => void) | null;
+  /** Auto: il picker del veicolo; moto: il foglio «Veicoli». */
+  onPickVehicle?: (() => void) | null;
+  location: { name: string; address: string | null; onPick?: (() => void) | null };
+  duration: { label: string; onPick?: (() => void) | null };
+  /** Guida moto: birilli o strada (sola lettura, si imposta dal web). */
+  motoType?: { label: string; hint: string } | null;
+  /** Road acceso: il percorso della guida, se c'è una sessione chiusa. */
+  roadEnabled: boolean;
+  /** La guida che Road può avviare adesso: il giro in cima e «Avvia con Road» in fondo. */
+  roadPlan?: { appointmentId: string; studentId: string | null; studentName: string | null; durationMin: number } | null;
+  onStartRoad?: (() => void) | null;
+  /** Azioni in più nel foglio «Altre azioni» (es. «Scambia guida»). */
+  extraActions?: Array<{ key: string; label: string; run: () => void }>;
+  /** Il foglio si è chiuso. */
+  onClosed?: () => void;
 };
 
 export type LessonDetailsStore = {
@@ -123,3 +153,43 @@ function createStore(): LessonDetailsStore {
 export const lessonDetailsStore = createStore();
 /** REG-828: il foglio «Pagellino» aperto SOPRA il foglio «Guida» ha il suo store (due fogli vivi insieme). */
 export const lessonPagellinoStore = createStore();
+
+/**
+ * La copia di un foglio aperto (13/12/2026). Lo stesso foglio «Guida» può
+ * stare due volte nella pila (Agenda → scheda allievo → un'altra guida): la
+ * copia prende i dati all'apertura e accetta solo gli aggiornamenti della SUA
+ * guida; alla chiusura svuota lo store comune solo se contiene ancora i suoi
+ * dati. Così il foglio di sotto non si svuota quando si chiude quello sopra.
+ */
+export function instanceLessonDetailsStore(shared: LessonDetailsStore): LessonDetailsStore & { dispose(): void } {
+  let data = shared.get();
+  const listeners = new Set<() => void>();
+  const unsub = shared.subscribe(() => {
+    const next = shared.get();
+    if (!next || (data && next.lesson.id !== data.lesson.id)) return;
+    data = next;
+    listeners.forEach((fn) => fn());
+  });
+  return {
+    set(next) {
+      data = next;
+      shared.set(next);
+    },
+    get: () => data,
+    patchExam(lessonId, exam) {
+      if (shared.get()?.lesson.id === lessonId) shared.patchExam(lessonId, exam);
+      else if (data?.lesson.id === lessonId && data.guide) {
+        data = { ...data, guide: { ...data.guide, exam } };
+        listeners.forEach((fn) => fn());
+      }
+    },
+    clear() {
+      if (shared.get() === data) shared.clear();
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    dispose: unsub,
+  };
+}
