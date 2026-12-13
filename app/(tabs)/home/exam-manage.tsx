@@ -9,8 +9,9 @@ import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerS
 import { examinersSheetStore } from '../../../src/stores/examinersSheetStore';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
-import { Button, Face, FormSheet, IconButton, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
-import { ThumbRow } from '../../../src/components/road/RoadRowsV2';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, Face, FormSheet, InfoPair, ListRow, ListSection, PickRow } from '../../../src/components/v2';
+import { examStudentsSheetStore } from '../../../src/stores/examStudentsSheetStore';
 import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
@@ -53,7 +54,12 @@ export default function ExamManageScreen() {
     () => seed?.appointments.find((a) => a.examiners?.length)?.examiners ?? [],
   );
 
-  useEffect(() => () => { examManageStore.clear(); }, []);
+  useEffect(() => () => { examManageStore.clear(); examStudentsSheetStore.clear(); }, []);
+  // Il foglio «Allievi» aperto (proposta A) segue esiti, aggiunte e rimozioni.
+  useEffect(() => {
+    const cur = examStudentsSheetStore.get();
+    if (cur) examStudentsSheetStore.set({ ...cur, appts: appts.filter((a) => !isExamPlaceholder(a)) });
+  }, [appts]);
   const roadEnabled = useRoadSelector((st) => st.roadEnabled);
   const [startingExam, setStartingExam] = useState(false);
 
@@ -217,20 +223,23 @@ export default function ExamManageScreen() {
    * la scheda allievo. L'ultimo iscritto non si rimuove: si annulla l'esame.
    */
   const onStudentMenu = (a: AutoscuolaAppointmentWithRelations) => {
+    if (readOnly) { openStudent(a); return; }
     const canRemove = realAppts.length > 1;
     const current = a.examOutcome === 'idoneo' || a.examOutcome === 'respinto' ? a.examOutcome : null;
     lessonActionsStore.set({
       title: studentName(a),
       lead: current ? `Esito: ${current === 'idoneo' ? 'idoneo' : 'respinto'}.` : null,
       actions: [
-        ...(current !== 'idoneo' ? [{ key: 'idoneo', label: 'Idoneo' }] : []),
-        ...(current !== 'respinto' ? [{ key: 'respinto', label: 'Respinto' }] : []),
+        ...(started && current !== 'idoneo' ? [{ key: 'idoneo', label: 'Idoneo' }] : []),
+        ...(started && current !== 'respinto' ? [{ key: 'respinto', label: 'Respinto' }] : []),
         ...(current ? [{ key: 'togli', label: 'Togli esito' }] : []),
+        { key: 'scheda', label: 'Apri scheda allievo' },
         ...(canRemove ? [{ key: 'rimuovi', label: 'Rimuovi dall’esame', danger: true }] : []),
       ],
       onPick: (key) => {
         if (key === 'idoneo' || key === 'respinto') void doOutcome(a, key);
         else if (key === 'togli') void doOutcome(a, null);
+        else if (key === 'scheda') openStudent(a);
         else if (key === 'rimuovi') {
           Alert.alert('Rimuovi allievo', `Rimuovere ${studentName(a)} dall’esame?`, [
             { text: 'Annulla', style: 'cancel' },
@@ -335,7 +344,22 @@ export default function ExamManageScreen() {
     ? null
     : realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`;
   const outcomeOf = (a: AutoscuolaAppointmentWithRelations) =>
-    a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : started ? 'Esito da registrare' : null;
+    a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : started ? 'Da registrare' : null;
+
+  // Proposta A: il foglio «Allievi» aperto resta allineato all'esame.
+  const studentsSeed = {
+    appts: realAppts,
+    started,
+    readOnly,
+    luck: readOnly ? null : luck,
+    onPick: onStudentMenu,
+    onAdd: () => void openAddStudents(),
+  };
+  const openStudentsSheet = () => {
+    examStudentsSheetStore.set(studentsSeed);
+    router.push('/(tabs)/home/exam-students');
+  };
+
 
   /**
    * v2 (fase H, 13/12/2026) — il foglio dell'esame come il foglio «Guida»
@@ -381,41 +405,66 @@ export default function ExamManageScreen() {
         }}
       />
 
-      <View style={s.headRow}>
-        <Text style={s.section} accessibilityRole="header">
-          {realAppts.length ? `Allievi · ${realAppts.length}` : 'Allievi'}
-        </Text>
-        {!readOnly ? (
-          <Button label="Aggiungi" variant="secondary" size="small" onPress={() => void openAddStudents()} testID="exam-manage-add-students" />
-        ) : null}
-      </View>
-      {realAppts.length === 0 ? (
-        <Text style={s.none}>{readOnly ? 'Nessun allievo' : 'Nessun allievo'}</Text>
-      ) : (
-        realAppts.map((a) => {
-          const outcome = outcomeOf(a);
-          return (
-            <ThumbRow
-              key={a.id}
-              leading={<Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(48)} />}
-              title={studentName(a)}
-              subtitle={outcome ?? undefined}
-              todo={outcome === 'Esito da registrare'}
-              chevron={readOnly}
-              onPress={() => openStudent(a)}
-              trailing={
-                readOnly ? undefined : (
-                  <IconButton icon="ellipsis-horizontal" size="sm" label={`Altre azioni per ${studentName(a)}`} onPress={() => onStudentMenu(a)} testID="exam-student-menu" />
-                )
-              }
-              testID="exam-student"
+      {STUDENTS_LOOK === 'B' ? (
+        <>
+          {/* Proposta B: righe semplici, l'esito a destra, niente «…». */}
+          <Text style={s.sectionB} accessibilityRole="header">Allievi</Text>
+          {realAppts.length === 0 ? <Text style={s.none}>Nessun allievo</Text> : null}
+          {realAppts.map((a) => {
+            const outcome = outcomeOf(a);
+            return (
+              <PickRow
+                key={a.id}
+                leading={<Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(40)} />}
+                label={studentName(a)}
+                trailing={outcome ? <Text style={[s.outcome, outcome === 'Da registrare' && s.todo]}>{outcome}</Text> : <View />}
+                onPress={() => onStudentMenu(a)}
+                testID="exam-student"
+              />
+            );
+          })}
+          {!readOnly ? (
+            <PickRow
+              label="Aggiungi allievi"
+              leading={<View style={s.plus}><Ionicons name="add" size={22} color={V2.ink} /></View>}
+              trailing={<View />}
+              onPress={() => void openAddStudents()}
+              testID="exam-manage-add-students"
             />
-          );
-        })
-      )}
-      {luck && !readOnly ? <Text style={s.luck}>{luck}</Text> : null}
+          ) : null}
+          {luck && !readOnly ? <Text style={s.luck}>{luck}</Text> : null}
+        </>
+      ) : null}
 
-      <ListSection flush detail style={s.rows}>
+      <ListSection flush detail style={STUDENTS_LOOK === 'B' ? s.rows : s.rowsA}>
+        {STUDENTS_LOOK === 'A' ? (
+          <ListRow
+            key="allievi"
+            icon="people"
+            label={realAppts.length ? `Allievi · ${realAppts.length}` : 'Allievi'}
+            subtitle={
+              realAppts.length ? (
+                <View style={s.facesRow}>
+                  <View style={s.faces}>
+                    {realAppts.slice(0, 4).map((a, i) => (
+                      <View key={a.id} style={[s.faceRing, i > 0 && s.faceOver]}>
+                        <Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(28)} />
+                      </View>
+                    ))}
+                  </View>
+                  {toRecord > 0 ? (
+                    <Text style={[s.facesTx, s.todo]} numberOfLines={1}>{toRecord === 1 ? '1 esito da registrare' : `${toRecord} esiti da registrare`}</Text>
+                  ) : realAppts.length > 4 ? (
+                    <Text style={s.facesTx}>+{realAppts.length - 4}</Text>
+                  ) : null}
+                </View>
+              ) : 'Nessun allievo'
+            }
+            chevron
+            onPress={openStudentsSheet}
+            testID="exam-manage-students"
+          />
+        ) : null}
         {/* Tiziano 13/12: l'esaminatore si cambia in modo evidente, con la
             riga e il chevron come gli altri dati (il riquadro resta toccabile). */}
         {!readOnly || examiners.length ? (
@@ -469,7 +518,19 @@ export default function ExamManageScreen() {
   );
 }
 
+/** PROPOSTA (13/12/2026): come mostrare gli allievi — da scegliere fra A e B. */
+const STUDENTS_LOOK: 'A' | 'B' = 'A';
+
 const s = StyleSheet.create({
+  rowsA: { marginTop: ab(12) },
+  facesRow: { flexDirection: 'row', alignItems: 'center', gap: ab(10), marginTop: ab(6) },
+  faces: { flexDirection: 'row' },
+  faceRing: { borderRadius: 999, borderWidth: 2, borderColor: V2.bg },
+  faceOver: { marginLeft: -ab(10) },
+  facesTx: { ...V2_TYPE.callout, flexShrink: 1 },
+  sectionB: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
+  outcome: { ...V2_TYPE.callout },
+  plus: { width: ab(40), height: ab(40), borderRadius: ab(20), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   empty: { backgroundColor: V2.bg, height: 1 },
   title: { ...V2_TYPE.title },
   sub: { ...V2_TYPE.callout, marginTop: ab(4) },

@@ -67,6 +67,7 @@ export default function HomeLayout() {
         {/* Lista della fascia «+N» (settimana e giorno della scuola). */}
         <Stack.Screen name="agenda-slot" options={FORM_SHEET} />
         <Stack.Screen name="exam-manage" options={FORM_SHEET} />
+        <Stack.Screen name="exam-students" options={FORM_SHEET} />
         <Stack.Screen name="manage-group-lesson" options={FORM_SHEET} />
         <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />
         <Stack.Screen name="manage-group-lesson-participants" options={FORM_SHEET} />
