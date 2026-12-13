@@ -527,4 +527,6 @@ ramo vicino.
   - C. «Appena finita» di Road → tavola 45.
   - Android solo quando lo dice Hiro.
   - ✅ A fatto (13/12): skeleton della scheda fuori dalla cascata (foglio bianco 0,7 s), stato della guida senza semibold, stelle del pagellino lime col bordo verde scuro e senza overshoot, percorso lime col bordo verde scuro sulle mappe Road di giorno, «pagellino da compilare» in nero nel Road dell'allievo, `EmptyState` v2 nella lista. Lasciati da confermare: capsula impostazioni e riga-card Road. Tavola 42.
-- **Prossimo passo**: blocco B, fogli del «+» dell'Agenda (`add-action` e figli) + un solo selettore dell'orario.
+  - ✅ Tavola 42 APPROVATA (13/12); capsula impostazioni e riga-card Road restano come sono.
+  - ✅ B fatto (13/12, `d1ee035` + rifinitura): «Nuova guida» del «+» in righe v2 (riga allievo col volto, Quando/Dettagli con l'icona, «Più guide insieme» col `Toggle`, «Togli» link sottolineato), «Con chi guidi?» (`select-student`) v2, cella «+N» (`agenda-slot`) v2, «Auto al seguito occupata» v2, ultimi option picker su `look: 'v2'`. UN solo selettore dell'orario: `src/components/v2/TimePickerSheet.tsx` per home/more/notes/role/today/settings (`exactMinutes` solo in Agenda), «Conferma» spento finché non cambi. Tavola 43.
+- **Prossimo passo**: blocco B2, Agenda + intestazione Airbnb e lime in dosi piccole (tavola 44).
