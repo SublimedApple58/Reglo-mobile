@@ -164,14 +164,14 @@ pagellino.
 
 #### 1.1.1 Lime sulle CTA: solo la barra d'azione fissa in fondo (Tiziano 13/12/2026)
 
-Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`.
+Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`. Testo **nero** `#222`, mai bianco (Tiziano 13/12/2026, tavola 41c: nero circa 12:1 sul lime, bianco circa 1,3:1).
 
 Domande per decidere, tutte e tre devono essere «sì»:
 1. È in una **barra fissa in fondo** (non in una card, non in mezzo alla pagina, non in alto)?
 2. È la **CTA principale** di quella barra (non «Annulla», non un secondario)?
 3. **Compie l'azione chiave** per cui la schermata esiste (crea, prenota), non un passo intermedio, un salvataggio di modulo o una conferma di servizio?
 
-Oggi: lime su «Continua» della barra della bozza in Agenda (crea la guida). Tutto il resto nero, compresi «Salva» dei fogli, «Avanti/Continua» dei passi intermedi, «Metti qui» di Road, «Avvia guida» (sta in una card). Niente lime sparso altrove: al massimo una CTA lime per schermata, e solo in quella barra.
+Oggi: lime su «Continua» della barra della bozza in Agenda (crea la guida) e su «Conferma prenotazione» nel riepilogo della prenotazione dell'allievo (prenota). Tutto il resto nero, compresi «Salva» dei fogli, «Avanti/Continua» dei passi intermedi, «Metti qui» di Road, «Avvia guida» (sta in una card). Niente lime sparso altrove: al massimo una CTA lime per schermata, e solo in quella barra.
 
 ### 1.2 Tipografia — `V2_TYPE` e `V2_FONT`
 
@@ -594,7 +594,7 @@ Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 | `secondary`, `size="pill"` | `#F2F2F2`, capsula alta 40, 14/600, largo quanto il testo | «Modifica» in alto a destra |
 | `secondary`, `size="small"` | `#F2F2F2`, alto 40, raggio 12, largo quanto il testo | «Invita ospiti» |
 | `plain` | solo testo `#222` sottolineato | «Annulla», «Scopri di più» |
-| `brand` | lime pieno, testo `#222` | SOLO la CTA principale della barra fissa in fondo che compie l'azione chiave (§1.1.1): «Continua» della bozza in Agenda |
+| `brand` | lime pieno, testo `#222` | SOLO la CTA principale della barra fissa in fondo che compie l'azione chiave (§1.1.1): «Continua» della bozza in Agenda, «Conferma prenotazione» |
 
 UNA primaria per schermata. Fra bottoni impilati 16. In attesa: l'etichetta
 non cambia, al suo posto tre puntini (`LoadingDots`), mai uno spinner. Spento =

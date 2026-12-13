@@ -46,8 +46,10 @@ export const V2 = {
   danger: '#C13515',
   /** LIME — colore tema, solo come RIEMPIMENTO con contenuto #222 sopra. */
   lime: '#C8F169',
-  /** Contenuto sopra il lime (icone, spunte, testo): NERO `#222` (Tiziano
-   *  12/12/2026, scelta B fra bianco e nero, confermata). */
+  /** Contenuto sopra il lime (icone, spunte, testo, anche l'etichetta delle CTA
+   *  lime `Button variant="brand"`): NERO `#222`, sempre. Scelto da Tiziano il
+   *  12/12/2026 e riconfermato il 13/12/2026 sulle CTA (tavola 41c: nero circa
+   *  12:1 sul lime, bianco circa 1,3:1). Mai bianco sul lime. */
   onLime: '#222222',
   /** Lime tenue: fondo di un dato messo in luce (una volta per schermata). */
   limeSoft: '#F1FBD9',

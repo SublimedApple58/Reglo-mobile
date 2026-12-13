@@ -2,7 +2,7 @@ import React, { useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { bookingFlowStore } from '../../../src/stores/bookingFlowStore';
 import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton } from '../../../src/components/clay';
+import { Button } from '../../../src/components/v2/Button';
 import { ReviewNote, ReviewRows, ReviewTime, atWords, whenWords } from '../../../src/components/LessonReview';
 import { durationWords, longDay } from '../../../src/utils/studentLessons';
 
@@ -56,13 +56,16 @@ export default function BookingReviewScreen() {
       subtitle={whenWords(slot.startsAt)}
       busy={busy}
       cta={
-        <ClayButton
-          title="Conferma prenotazione"
+        // Lime: CTA principale della barra fissa in fondo che compie l'azione
+        // chiave (prenota), criterio Airbnb del design system §1.1.1.
+        <Button
+          label="Conferma prenotazione"
+          variant="brand"
           onPress={() => {
             if (busy) return;
             st.onConfirmBooking();
           }}
-          loading={busy}
+          busy={busy}
           testID="booking-review-confirm"
         />
       }
