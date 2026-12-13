@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { LoadingDots } from '../../../src/components/v2/LoadingDots';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { groupLessonManageStore } from '../../../src/stores/groupLessonManageStore';
@@ -11,43 +9,31 @@ import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optio
 import { dayPickerStore } from '../../../src/stores/dayPickerStore';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
 import { regloApi } from '../../../src/services/regloApi';
-import { SkeletonBlock } from '../../../src/components/Skeleton';
-import { FormSheet } from '../../../src/components/SheetScaffold';
+import { Button, Face, FormSheet, InfoPair, ListRow, ListSection, PickRowsSkeleton } from '../../../src/components/v2';
 import { useRoadSelector } from '../../../src/road/roadStore';
 import * as Haptics from '../../../src/utils/haptics';
 import { SHEET_HANDOFF_MS, beginRoadGroupEntry } from '../../../src/road/entryFlow';
-import { ClayButton, ClayList, ClayListRow, ClayStat } from '../../../src/components/clay';
-import { formatDay, formatTime } from '../../../src/utils/date';
+import { formatDrivingTime } from '../../../src/utils/date';
 import { transmissionLabel, isMotoLicenseCategory } from '../../../src/utils/license';
 import { asMotoLessonType, MOTO_LESSON_TYPE_LABELS } from '../../../src/utils/motoLessonType';
 import type { GroupLesson } from '../../../src/types/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerStore';
 
-const DURATIONS: { value: string; label: string }[] = [
-  { value: '60', label: '1 ora' },
-  { value: '120', label: '2 ore' },
-  { value: '180', label: '3 ore' },
-  { value: '240', label: '4 ore' },
-];
+const DURATIONS: { value: string; label: string }[] = [60, 120, 180, 240].map((m) => ({ value: String(m), label: formatDrivingTime(m) }));
 
 const durationOf = (startIso: string, endIso: string | null) => {
   if (!endIso) return 180;
   return Math.max(60, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000));
 };
 
-/**
- * Detail-row value: pulsing skeleton while the lesson detail loads, then the
- * real text fades in (instead of popping in abruptly).
- */
-const RowValue = ({ text, loaded, width, lines = 1 }: { text: string; loaded: boolean; width: number; lines?: number }) =>
-  loaded ? (
-    <Animated.Text entering={FadeIn.duration(260)} style={s.rowValue} numberOfLines={lines}>
-      {text}
-    </Animated.Text>
-  ) : (
-    <SkeletonBlock width={width} height={13} radius={7} style={{ marginTop: 3, marginBottom: 2 }} />
-  );
+const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const MO = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const fmtDay = (iso: string) => { const d = new Date(iso); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
+const fmtTime = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** Volti nella riga «Allievi»: la misura degli ospiti Airbnb (come l'esame). */
+const FACE = ab(30);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toDateOnly = (iso: string) => {
@@ -142,7 +128,7 @@ export default function ManageGroupLessonScreen() {
   // Stato vuoto esplicito: "Nessuno" da solo non dice che si puo' aggiungere.
   const coInstructorsValue = isShared
     ? (lesson?.coInstructors ?? []).map((c) => c.name).join(' + ')
-    : 'Nessuno · tocca per aggiungere';
+    : 'Nessuno';
 
   // Moto group: the container has NO single vehicle (fleet + shared follow car).
   // Show/edit the moto fleet and the follow car instead of a single "Veicolo".
@@ -166,7 +152,6 @@ export default function ManageGroupLessonScreen() {
     coInstructorPickerStore.set({
       mainInstructorId: lesson.instructorId ?? null,
       selectedIds: (lesson.coInstructors ?? []).map((c) => c.id),
-      subtitle: 'Chi porta questa guida di gruppo insieme al principale.',
       // Volutamente NON passa da `run`: quello intercetta l'errore con un
       // Alert, e un Alert sopra il foglio di scelta e' sgradevole. Qui
       // l'eccezione deve risalire, cosi' la riga torna com'era e il messaggio
@@ -198,6 +183,7 @@ export default function ManageGroupLessonScreen() {
     optionsPickerStore.set({
       title: 'Veicolo',
       multi: false,
+      look: 'v2',
       selected: lesson.vehicleId ? [lesson.vehicleId] : [],
       options: standardVehicles.map((v) => {
         const tx = transmissionLabel(v.transmission);
@@ -230,6 +216,7 @@ export default function ManageGroupLessonScreen() {
     optionsPickerStore.set({
       title: 'Moto della guida',
       multi: true,
+      look: 'v2',
       selected: fleet.map((f) => f.id),
       options: motoVehicles.map((v) => ({
         value: v.id,
@@ -254,6 +241,7 @@ export default function ManageGroupLessonScreen() {
     optionsPickerStore.set({
       title: 'Auto al seguito',
       multi: false,
+      look: 'v2',
       selected: lesson.followVehicleId ? [lesson.followVehicleId] : ['__none__'],
       options: [
         { value: '__none__', label: 'Nessuna' },
@@ -281,6 +269,7 @@ export default function ManageGroupLessonScreen() {
     optionsPickerStore.set({
       title: 'Capienza',
       multi: false,
+      look: 'v2',
       selected: [String(capacity)],
       options: Array.from({ length: 12 }, (_, i) => {
         const n = i + 1;
@@ -336,6 +325,7 @@ export default function ManageGroupLessonScreen() {
             optionsPickerStore.set({
               title: 'Sposta · durata',
               multi: false,
+      look: 'v2',
               selected: [String(durationOf(lesson.startsAt, lesson.endsAt))],
               options: DURATIONS,
               onConfirm: (values) => {
@@ -395,152 +385,143 @@ export default function ManageGroupLessonScreen() {
       }
     : null;
 
+  const started = !!lesson && Date.now() >= new Date(lesson.startsAt).getTime();
+  const participants = lesson?.participants ?? [];
+  const toMark = started ? participants.filter((p) => p.attendance === 'pending').length : 0;
+  const timeLabel = lesson ? `${fmtTime(lesson.startsAt)} – ${lesson.endsAt ? fmtTime(lesson.endsAt) : ''}` : '';
+  const ro = (fn: () => void) => (readOnly ? undefined : guard(fn));
+
+  /**
+   * v2 (fase I, 13/12/2026) — la guida di gruppo come il foglio dell'esame
+   * (tavola 38): nome grande a sinistra, giorno · ora · durata, lo stato
+   * («Finita · 2 presenze da segnare» in nero), riquadro Istruttore |
+   * Veicolo (moto: Istruttore | Moto), la riga «Allievi · 2 di 3» coi volti
+   * sovrapposti (tocco = il foglio degli allievi), poi le righe di dettaglio e
+   * «Annulla guida di gruppo». «Sposta» = la riga «Giorno e ora». La CTA
+   * nera c'è solo per «Entra in Road».
+   */
   return (
-    // IL form sheet (FORM_SHEET + FormSheet, REG-639 clay): righe di testo in
-    // liste clay, posti come numeri, «Sposta» e «Annulla» in fondo.
     <FormSheet
-      title={isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}
-      subtitle={
-        lesson
-          ? `${formatDay(lesson.startsAt)} · ${formatTime(lesson.startsAt)} · ${durationMin} min`
-          : 'Caricamento…'
-      }
       testID="manage-group-lesson-sheet"
-      cta={
-        readOnly && !startRoad ? undefined : (
-          <View style={s.ctaCol}>
-            {/* REG-801: la guida di gruppo di adesso si può avviare in Road anche da qui. */}
-            {startRoad ? <ClayButton title="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" /> : null}
-            {readOnly ? null : (
-            <>
-            <ClayButton
-              title="Sposta"
-              variant="secondary"
-              onPress={openSposta}
-              disabled={!lesson || busy}
-              testID="group-lesson-move"
-            />
-            <Pressable
-              onPress={handleCancel}
-              disabled={!lesson || busy}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Annulla guida di gruppo"
-              testID="group-lesson-cancel"
-              style={({ pressed }) => [s.cancelBtn, pressed && { opacity: 0.5 }, (!lesson || busy) && { opacity: 0.4 }]}
-            >
-              <Text style={s.cancelText}>Annulla guida di gruppo</Text>
-            </Pressable>
-            </>
-            )}
-          </View>
-        )
-      }
+      busy={busy}
+      contentKey={lesson ? 'ready' : 'loading'}
+      cta={startRoad ? <Button label="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" /> : undefined}
     >
-      {/* Posti: due numeri al posto dell'anello colorato e della pillola. */}
-      <View style={s.stats}>
-        <ClayStat value={lesson ? `${filled}/${capacity}` : '–'} label="Iscritti" />
-        <ClayStat value={lesson ? openSeats : '–'} label={openSeats === 1 ? 'Posto libero' : 'Posti liberi'} />
-      </View>
+      <Text style={s.title} accessibilityRole="header">{isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}</Text>
+      {!lesson ? (
+        <PickRowsSkeleton />
+      ) : (
+        <>
+          <Text style={s.sub}>{`${fmtDay(lesson.startsAt)} · ${timeLabel} · ${formatDrivingTime(durationMin)}`}</Text>
+          <Text style={s.state}>
+            {started ? 'Finita' : 'In programma'}
+            {toMark > 0 ? (
+              <Text>
+                {' · '}
+                <Text style={s.todo}>{toMark === 1 ? 'presenza da segnare' : `${toMark} presenze da segnare`}</Text>
+              </Text>
+            ) : !started && openSeats > 0 ? ` · ${openSeats === 1 ? '1 posto libero' : `${openSeats} posti liberi`}` : null}
+          </Text>
 
-      {/* Istruttore, veicoli, capienza. Read-only (titolare) = righe statiche. */}
-      <ClayList style={s.block}>
-        <ClayListRow
-          title="Istruttore"
-          subtitle={<RowValue text={lesson?.instructorName ?? 'Nessun istruttore'} loaded={!!lesson} width={150} />}
-          onPress={readOnly ? undefined : guard(openInstructorPicker)}
-          testID="group-lesson-instructor"
-        />
-        {/* REG-585: i colleghi, assegnabili anche dal telefono. In sola lettura
-            la riga compare solo se ce ne sono. */}
-        {!readOnly || isShared ? (
-          <ClayListRow
-            title="Altri istruttori"
-            subtitle={<RowValue text={coInstructorsValue} loaded={!!lesson} width={120} lines={2} />}
-            onPress={readOnly ? undefined : guard(openCoInstructorPicker)}
-            testID="group-lesson-co-instructors"
+          <InfoPair
+            style={s.pair}
+            left={{
+              title: 'Istruttore',
+              value: lesson.instructorName ?? 'Da assegnare',
+              empty: !lesson.instructorName,
+              onPress: readOnly ? null : guard(openInstructorPicker),
+              testID: 'group-lesson-instructor',
+            }}
+            right={
+              isMoto
+                ? {
+                    title: 'Moto',
+                    value: fleet.length ? (fleet.length === 1 ? fleet[0].name : `${fleet.length} moto`) : 'Da scegliere',
+                    empty: !fleet.length,
+                    onPress: readOnly || !vehiclesEnabled ? null : guard(openFleetPicker),
+                    testID: 'group-lesson-fleet',
+                  }
+                : {
+                    title: 'Veicolo',
+                    value: lesson.vehicleName ?? 'Da assegnare',
+                    empty: !lesson.vehicleName,
+                    onPress: readOnly || !vehiclesEnabled ? null : guard(openVehiclePicker),
+                    testID: 'group-lesson-vehicle',
+                  }
+            }
           />
-        ) : null}
-        {/* MOTO group: moto fleet + shared follow car (no single vehicle). */}
-        {vehiclesEnabled && isMoto ? (
-          <ClayListRow
-            title="Moto della guida"
-            subtitle={<RowValue text={fleetValue} loaded={!!lesson} width={160} lines={2} />}
-            onPress={readOnly ? undefined : guard(openFleetPicker)}
-            testID="group-lesson-fleet"
-          />
-        ) : null}
-        {vehiclesEnabled && isMoto ? (
-          <ClayListRow
-            title="Auto al seguito"
-            subtitle={<RowValue text={followCarName} loaded={!!lesson} width={120} />}
-            onPress={readOnly ? undefined : guard(openFollowCarPicker)}
-            testID="group-lesson-follow-car"
-          />
-        ) : null}
-        {/* Tipo guida moto (birilli/strada) — sola lettura: si sceglie in
-            creazione (mirror della guida moto singola), si modifica dal web. */}
-        {vehiclesEnabled && isMoto && motoType ? (
-          <ClayListRow title="Tipo guida moto" subtitle={MOTO_LESSON_TYPE_LABELS[motoType]} />
-        ) : null}
-        {vehiclesEnabled && !isMoto ? (
-          <ClayListRow
-            title="Veicolo"
-            subtitle={<RowValue text={vehicleName} loaded={!!lesson} width={110} />}
-            onPress={readOnly ? undefined : guard(openVehiclePicker)}
-            testID="group-lesson-vehicle"
-          />
-        ) : null}
-        {/* Capienza. Moto: implicita (= numero di moto), riga nascosta. */}
-        {isMoto ? null : (
-          <ClayListRow
-            title="Capienza"
-            subtitle={<RowValue text={`${capacity} allievi`} loaded={!!lesson} width={90} />}
-            onPress={readOnly ? undefined : guard(openCapacityPicker)}
-            testID="group-lesson-capacity"
-          />
-        )}
-        {/* Le note ora sono per-allievo: si scrivono dal roster partecipanti
-            (ogni iscritto ha la sua nota, visibile all'allievo nella sua app). */}
-      </ClayList>
 
-      {/* Partecipanti → roster. Read-only = riga statica, tranne il gruppo moto
-          (REG-636: il titolare apre il roster solo per scegliere le moto). */}
-      <ClayList style={s.block}>
-        <ClayListRow
-          title="Partecipanti"
-          subtitle={
-            readOnly && isMoto
-              ? `${filled} su ${capacity} iscritti · scegli le moto`
-              : readOnly
-                ? `${filled} su ${capacity} iscritti`
-                : `${filled} su ${capacity} · gestisci iscritti`
-          }
-          onPress={
-            readOnly && !isMoto
-              ? undefined
-              : openParticipants
-          }
-          testID="group-lesson-participants"
-        />
-      </ClayList>
-
-      {busy ? (
-        <View style={s.busy} pointerEvents="none">
-          <LoadingDots color={CLAY.ink} />
-        </View>
-      ) : null}
+          <ListSection flush detail style={s.rows}>
+            <ListRow
+              key="allievi"
+              icon="people"
+              label={`Allievi · ${filled} di ${capacity}`}
+              subtitle={
+                participants.length ? (
+                  <View style={s.facesRow}>
+                    <View style={s.faces}>
+                      {participants.slice(0, 4).map((p, i) => (
+                        <View key={p.appointmentId} style={[s.faceRing, i > 0 && s.faceOver]}>
+                          <Face userId={p.studentId} name={p.studentName ?? 'Allievo'} size={FACE} />
+                        </View>
+                      ))}
+                    </View>
+                    {toMark > 0 ? (
+                      <Text style={[s.facesTx, s.todo]} numberOfLines={1}>{toMark === 1 ? '1 presenza da segnare' : `${toMark} presenze da segnare`}</Text>
+                    ) : participants.length > 4 ? (
+                      <Text style={s.facesTx}>+{participants.length - 4}</Text>
+                    ) : null}
+                  </View>
+                ) : 'Nessun allievo'
+              }
+              chevron={!(readOnly && !isMoto)}
+              onPress={readOnly && !isMoto ? undefined : openParticipants}
+              testID="group-lesson-participants"
+            />
+            {!readOnly ? (
+              <ListRow key="quando" icon="calendar" label="Giorno e ora" subtitle={`${fmtDay(lesson.startsAt)} · ${timeLabel}`} chevron onPress={guard(openSposta)} testID="group-lesson-move" />
+            ) : null}
+            {!readOnly || isShared ? (
+              <ListRow
+                key="colleghi"
+                icon="people"
+                label="Altri istruttori"
+                subtitle={coInstructorsValue}
+                chevron={!readOnly}
+                onPress={ro(openCoInstructorPicker)}
+                testID="group-lesson-co-instructors"
+              />
+            ) : null}
+            {vehiclesEnabled && isMoto ? (
+              <ListRow key="seguito" icon="car" label="Auto al seguito" subtitle={followCarName} chevron={!readOnly} onPress={ro(openFollowCarPicker)} testID="group-lesson-follow-car" />
+            ) : null}
+            {vehiclesEnabled && isMoto && motoType ? (
+              <ListRow key="tipo" icon="flag" label="Tipo guida moto" subtitle={MOTO_LESSON_TYPE_LABELS[motoType]} />
+            ) : null}
+            {isMoto ? null : (
+              <ListRow key="capienza" icon="sliders" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron={!readOnly} onPress={ro(openCapacityPicker)} testID="group-lesson-capacity" />
+            )}
+            {!readOnly ? (
+              <ListRow key="annulla" icon="trash" label="Annulla guida di gruppo" danger onPress={guard(handleCancel)} testID="group-lesson-cancel" />
+            ) : null}
+          </ListSection>
+        </>
+      )}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  empty: { backgroundColor: '#FFFFFF', height: 1 },
-  stats: { flexDirection: 'row', gap: 12 },
-  block: { marginTop: 18 },
-  rowValue: { fontSize: 13.5, color: CLAY.ink3, flexShrink: 1 },
-  ctaCol: { gap: 10 },
-  cancelBtn: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 12 },
-  cancelText: { fontSize: 15.5, fontWeight: '500', color: '#C13515', letterSpacing: -0.2 },
-  busy: { alignItems: 'center', paddingTop: 16 },
+  empty: { backgroundColor: V2.bg, height: 1 },
+  title: { ...V2_TYPE.title },
+  sub: { ...V2_TYPE.callout, marginTop: ab(4) },
+  state: { ...V2_TYPE.callout, marginTop: ab(12) },
+  todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  pair: { marginTop: ab(24) },
+  rows: { marginTop: ab(12) },
+  facesRow: { flexDirection: 'row', alignItems: 'center', gap: ab(10), marginTop: ab(6) },
+  faces: { flexDirection: 'row' },
+  faceRing: { borderRadius: 999, borderWidth: 2, borderColor: V2.bg },
+  faceOver: { marginLeft: -ab(8) },
+  facesTx: { ...V2_TYPE.callout, flexShrink: 1 },
 });

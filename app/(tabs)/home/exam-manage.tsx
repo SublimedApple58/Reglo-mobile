@@ -92,9 +92,6 @@ export default function ExamManageScreen() {
     coInstructorPickerStore.set({
       mainInstructorId: seed.instructorId ?? null,
       selectedIds: coInstructors.map((c) => c.id),
-      subtitle: seed.instructorId
-        ? 'Chi accompagna questo esame insieme al principale.'
-        : 'Chi accompagna questo esame.',
       onToggle: async (nextIds) => {
         await regloApi.updateExamCoInstructors({ appointmentIds: ids, coInstructorIds: nextIds });
         const all = await regloApi.getInstructors().catch(() => []);

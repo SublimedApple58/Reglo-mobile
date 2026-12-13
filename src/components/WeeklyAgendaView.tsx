@@ -912,6 +912,7 @@ const WeekPage = React.memo(function WeekPage({
             return (
               <Pressable
                 key={`group-${colIdx}-${groupLessonId ?? a0.id}`}
+                testID={`agenda-group-${groupLessonId ?? a0.id}`}
                 onPress={() => { if (groupLessonId) onPressGroupLesson?.(groupLessonId); }}
                 style={({ pressed }) => [
                   styles.eventCard,

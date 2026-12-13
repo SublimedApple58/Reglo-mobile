@@ -15,7 +15,7 @@ export type CoInstructorPickerData = {
   /** Id dei colleghi attualmente assegnati. */
   selectedIds: string[];
   /** Testo sotto il titolo: cambia fra guida di gruppo ed esame. */
-  subtitle: string;
+  subtitle?: string;
   /**
    * Salva la nuova lista completa. Deve RISOLVERE quando il backend ha
    * confermato (il foglio mostra lo spinner fino ad allora) e rilanciare in

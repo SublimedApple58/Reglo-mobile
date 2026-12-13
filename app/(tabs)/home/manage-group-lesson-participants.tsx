@@ -1,8 +1,6 @@
-import { BusyLabel } from '../../../src/components/v2/LoadingDots';
 import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
@@ -11,10 +9,10 @@ import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optio
 import { notesEditorStore } from '../../../src/stores/notesEditorStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { GroupLesson } from '../../../src/types/regloApi';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayButton, ClayList, ClayListRow, ClaySection } from '../../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
-import { PresenceSwitch } from '../../../src/components/PresenceSwitch';
+import { Button, Face, FormSheet, PickRow } from '../../../src/components/v2';
+import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { LICENSE_CATEGORY_LABELS } from '../../../src/utils/license';
 import {
   describeMotoSwap,
@@ -217,10 +215,8 @@ export default function ManageGroupLessonParticipantsScreen() {
 
     optionsPickerStore.set({
       title: `Moto di ${studentFirst}`,
-      hint: seat?.license.licenseCategory
-        ? `Solo le moto di questa guida adatte alla patente ${seat.license.licenseCategory}.`
-        : 'Solo le moto di questa guida.',
       multi: false,
+      look: 'v2',
       selected: [p.vehicleId ?? ROTATION],
       options: [
         ...choices.map((c) => {
@@ -239,7 +235,7 @@ export default function ManageGroupLessonParticipantsScreen() {
             trailingInitials: c.state === 'taken' ? initialsOf(holder) : null,
           };
         }),
-        { value: ROTATION, label: 'A rotazione', subtitle: 'Nessuna moto fissa, si alterna' },
+        { value: ROTATION, label: 'A rotazione', subtitle: 'Nessuna moto fissa' },
       ],
       footnote,
       onConfirm: (values) => {
@@ -308,6 +304,7 @@ export default function ManageGroupLessonParticipantsScreen() {
       optionsPickerStore.set({
         title: 'Aggiungi allievo',
         multi: false,
+      look: 'v2',
         selected: [],
         options: list.map((e) => ({ value: e.id, label: e.name ?? 'Allievo', leadingInitials: initialsOf(e.name ?? null), leadingUserId: e.id })),
         // Oltre le 8 voci il foglio mostra da solo la ricerca (REG-617): qui
@@ -364,9 +361,8 @@ export default function ManageGroupLessonParticipantsScreen() {
   const openNote = (p: GroupLesson['participants'][number]) => {
     if (busy) return;
     notesEditorStore.set({
-      title: 'Nota allievo',
-      subtitle: `Nota per ${p.studentName ?? 'questo allievo'} — la vedrà nella sua app.`,
-      placeholder: 'Scrivi una nota per questo allievo…',
+      title: `Nota per ${firstStudentName(p.studentName)}`,
+      placeholder: 'La vede anche nella sua app',
       initial: p.notes ?? '',
       onSave: async (text) => {
         try {
@@ -393,263 +389,101 @@ export default function ManageGroupLessonParticipantsScreen() {
     } as never);
   };
 
-  const showMarkAll = !motoOnly && lesson.participants.length > 1 && hasPending;
+  const started = Date.now() >= new Date(lesson.startsAt).getTime();
+  const showMarkAll = !motoOnly && started && lesson.participants.length > 1 && hasPending;
   const showAddRow = !motoOnly && openSeats > 0 && !adding;
-  const hasRows = lesson.participants.length > 0 || adding || showAddRow;
 
+  /**
+   * Tocco su un allievo = il foglio d'azione v2 col suo nome (come l'esame):
+   * presenza (a guida iniziata), moto, nota, scheda, rimuovi. Il titolare in
+   * sola lettura del gruppo moto sceglie solo la moto.
+   */
+  const openActions = (p: GroupLesson['participants'][number]) => {
+    if (busy) return;
+    if (motoOnly) { openMotoPicker(p); return; }
+    const note = p.notes?.trim() || null;
+    lessonActionsStore.set({
+      title: p.studentName ?? 'Allievo',
+      lead: null,
+      actions: [
+        ...(started && p.attendance !== 'present' ? [{ key: 'present', label: 'Presente' }] : []),
+        ...(started && p.attendance !== 'absent' ? [{ key: 'absent', label: 'Assente' }] : []),
+        ...(isMoto ? [{ key: 'moto', label: 'Cambia moto' }] : []),
+        { key: 'nota', label: note ? 'Modifica nota' : 'Aggiungi nota' },
+        { key: 'scheda', label: 'Apri scheda allievo' },
+        { key: 'rimuovi', label: 'Rimuovi dalla guida', danger: true },
+      ],
+      onPick: (key) => {
+        if (key === 'present' || key === 'absent') setOutcome(p.appointmentId, key);
+        else if (key === 'moto') openMotoPicker(p);
+        else if (key === 'nota') openNote(p);
+        else if (key === 'scheda') openStudentDetail(p);
+        else if (key === 'rimuovi') handleRemove(p.studentId, p.studentName);
+      },
+    });
+    router.push('/(tabs)/home/lesson-actions');
+  };
+
+  // v2 (fase I, 13/12/2026): come il foglio «Allievi» dell'esame — titolo
+  // centrato, una riga per allievo (volto, nome, patente e moto in grigio, a
+  // destra la presenza; «Da segnare» in nero a guida iniziata), il tocco apre
+  // il foglio d'azione. «Aggiungi allievo» ultima riga, «Invita allievi
+  // idonei» nel footer finché ci sono posti.
   return (
-    // IL form sheet (FORM_SHEET + FormSheet, REG-639 clay): il roster è una
-    // lista clay; presenza = segmentato nero, moto e note in testo semplice.
     <FormSheet
-      title="Partecipanti"
-      subtitle={`${filled} su ${capacity} posti occupati`}
+      title="Allievi"
       testID="group-participants-sheet"
       cta={
         !motoOnly && openSeats > 0 ? (
-          <ClayButton
-            title="Invita allievi idonei"
-            variant="secondary"
-            onPress={handleInvite}
-            disabled={busy}
-            loading={inviting}
-            testID="group-participants-invite"
-          />
+          <Button label="Invita allievi idonei" variant="secondary" onPress={handleInvite} disabled={busy} busy={inviting} testID="group-participants-invite" />
         ) : undefined
       }
     >
-      <ClaySection
-        title="Iscritti"
-        style={s.sec}
-        action={
-          showMarkAll ? (
-            <Pressable
-              onPress={markAllPresent}
-              disabled={busy}
-              hitSlop={8}
-              accessibilityRole="button"
-              testID="group-participants-all-present"
-              style={({ pressed }) => pressed && { opacity: 0.5 }}
-            >
-              <BusyLabel busy={allPresentBusy} color={CLAY.ink}>
-                <Text style={s.textAction}>Segna tutti presenti</Text>
-              </BusyLabel>
-            </Pressable>
-          ) : undefined
-        }
-      >
-        {lesson.participants.length === 0 && !adding ? (
-          <Text style={s.emptyText}>Nessun iscritto. Aggiungi un allievo o invia gli inviti.</Text>
-        ) : null}
-
-        {hasRows ? (
-          <ClayList>
-            {lesson.participants.map((p) => {
-              const meta = participantMeta(isMoto, p.licenseCategory, p.vehicleName);
-              const note = p.notes?.trim() || null;
-              return (
-                <ParticipantRow
-                  key={p.appointmentId}
-                  dimmed={removingId === p.studentId}
-                  avatar={<Avatar userId={p.studentId} name={p.studentName ?? 'Allievo'} size={40} />}
-                  name={
-                    /* REG-423 — il NOME apre la scheda dell'allievo (chevron, come
-                       la guida singola). La riga sotto apre la nota. */
-                    <Pressable
-                      onPress={() => openStudentDetail(p)}
-                      disabled={busy || motoOnly}
-                      style={({ pressed }) => [s.nameRow, pressed && { opacity: 0.5 }]}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Apri la scheda di ${p.studentName ?? 'allievo'}`}
-                    >
-                      <Text style={s.name} numberOfLines={1}>{p.studentName ?? 'Allievo'}</Text>
-                      {motoOnly ? null : <Ionicons name="chevron-forward" size={15} color={CLAY.chevron} />}
-                    </Pressable>
-                  }
-                  details={
-                    isMoto ? (
-                      <>
-                        {/* REG-636 — la moto si cambia toccandola (apre il picker):
-                            testo semplice con la freccina, niente chip. */}
-                        <Pressable
-                          onPress={() => openMotoPicker(p)}
-                          disabled={busy}
-                          testID={`moto-chip-${p.appointmentId}`}
-                          hitSlop={6}
-                          style={({ pressed }) => [s.motoLine, pressed && { opacity: 0.5 }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Moto di ${p.studentName ?? 'allievo'}: ${p.vehicleName ?? 'a rotazione'}. Cambia moto`}
-                        >
-                          <Text style={s.motoText} numberOfLines={1}>
-                            {p.vehicleId ? p.vehicleName ?? 'Moto' : 'A rotazione'}
-                            {p.vehicleId && p.licenseCategory ? <Text style={s.motoCat}> · {p.licenseCategory}</Text> : null}
-                          </Text>
-                          {motoBusyId === p.appointmentId ? (
-                            <View style={s.motoSpin}><LoadingDots color={CLAY.ink} /></View>
-                          ) : (
-                            <Ionicons name="chevron-down" size={13} color={CLAY.ink3} />
-                          )}
-                        </Pressable>
-                        {!motoOnly && note ? (
-                          <Pressable
-                            onPress={() => openNote(p)}
-                            disabled={busy}
-                            style={({ pressed }) => pressed && { opacity: 0.5 }}
-                            accessibilityLabel="Modifica nota allievo"
-                          >
-                            <Text style={s.notePreview} numberOfLines={1}>{note}</Text>
-                          </Pressable>
-                        ) : null}
-                      </>
-                    ) : meta || note ? (
-                      <Pressable
-                        onPress={() => openNote(p)}
-                        disabled={busy}
-                        style={({ pressed }) => [s.detailsCol, pressed && { opacity: 0.5 }]}
-                        accessibilityLabel={note ? 'Modifica nota allievo' : 'Aggiungi nota allievo'}
-                      >
-                        {meta ? <Text style={s.metaLine} numberOfLines={1}>{meta}</Text> : null}
-                        {note ? <Text style={s.notePreview} numberOfLines={1}>{note}</Text> : null}
-                      </Pressable>
-                    ) : null
-                  }
-                  actions={
-                    motoOnly ? null : (
-                      <>
-                        <Pressable
-                          onPress={() => openNote(p)}
-                          disabled={busy}
-                          hitSlop={6}
-                          style={({ pressed }) => [s.actionBtn, pressed && { opacity: 0.4 }]}
-                          accessibilityLabel={note ? 'Modifica nota allievo' : 'Aggiungi nota allievo'}
-                        >
-                          <Ionicons name={note ? 'create' : 'create-outline'} size={19} color={CLAY.ink3} />
-                        </Pressable>
-                        <Pressable
-                          onPress={() => handleRemove(p.studentId, p.studentName)}
-                          disabled={busy}
-                          hitSlop={6}
-                          style={({ pressed }) => [s.actionBtn, pressed && { opacity: 0.4 }]}
-                          accessibilityLabel="Rimuovi allievo"
-                        >
-                          <Ionicons name="close" size={18} color={CLAY.ink3} />
-                        </Pressable>
-                      </>
-                    )
-                  }
-                  attendance={
-                    /* Presenza: nero = scelta, nessuna voce scelta = da confermare.
-                       Correggibile sempre. */
-                    motoOnly ? null : (
-                      <PresenceSwitch compact
-                        value={p.attendance === 'pending' ? null : p.attendance}
-                        busy={outcomeBusy?.startsWith(`${p.appointmentId}:`) ? (outcomeBusy.split(':')[1] as 'present' | 'absent') : null}
-                        disabled={busy}
-                        onPick={(o) => setOutcome(p.appointmentId, o)}
-                      />
-                    )
-                  }
-                />
-              );
-            })}
-
-            {/* Pending add — riga segnaposto con spinner */}
-            {adding ? (
-              <ClayListRow
-                title="Aggiunta in corso…"
-                dimmed
-                trailing={<LoadingDots color={CLAY.ink} />}
-              />
-            ) : null}
-
-            {showAddRow ? (
-              <ClayListRow
-                title="Aggiungi allievo"
-                subtitle="Seleziona un allievo idoneo"
-                onPress={() => void openAddPicker()}
-                testID="group-participants-add"
-              />
-            ) : null}
-          </ClayList>
-        ) : null}
-      </ClaySection>
-
-      {!motoOnly ? (
-        openSeats > 0 ? (
-          // L'articolo cambia col numero: "Apri 1 posto libero", "Apri i 2 posti liberi".
-          <Text style={s.inviteNote}>
-            {openSeats === 1
-              ? 'Apri 1 posto libero agli allievi idonei'
-              : `Apri i ${openSeats} posti liberi agli allievi idonei`}
-          </Text>
-        ) : (
-          <Text style={s.inviteNote}>Posti esauriti.</Text>
-        )
+      {showMarkAll ? (
+        <Button label="Segna tutti presenti" variant="secondary" size="medium" onPress={markAllPresent} disabled={busy} busy={allPresentBusy} style={s.markAll} testID="group-participants-all-present" />
+      ) : null}
+      {lesson.participants.length === 0 && !adding ? <Text style={s.none}>Nessun allievo</Text> : null}
+      {lesson.participants.map((p) => {
+        const meta = participantMeta(isMoto, p.licenseCategory, p.vehicleName);
+        const presence = p.attendance === 'present' ? 'Presente' : p.attendance === 'absent' ? 'Assente' : started ? 'Da segnare' : null;
+        const saving = outcomeBusy?.startsWith(`${p.appointmentId}:`) || motoBusyId === p.appointmentId;
+        return (
+          <View key={p.appointmentId} style={removingId === p.studentId ? s.dim : undefined}>
+            <PickRow
+              leading={<Face userId={p.studentId} name={p.studentName ?? 'Allievo'} size={ab(48)} />}
+              label={p.studentName ?? 'Allievo'}
+              sub={[meta, p.notes?.trim() || null].filter(Boolean).join(' · ') || null}
+              trailing={
+                saving ? <LoadingDots color={V2.ink} /> : presence ? <Text style={[s.presence, presence === 'Da segnare' && s.todo]}>{presence}</Text> : <View />
+              }
+              onPress={() => openActions(p)}
+              testID={`group-participant-${p.appointmentId}`}
+            />
+          </View>
+        );
+      })}
+      {adding ? (
+        <PickRow label="Aggiunta in corso" leading={<View style={s.plus} />} trailing={<LoadingDots color={V2.ink} />} onPress={() => undefined} />
+      ) : null}
+      {showAddRow ? (
+        <PickRow
+          label="Aggiungi allievo"
+          leading={<View style={s.plus}><Ionicons name="add" size={24} color={V2.ink} /></View>}
+          trailing={<View />}
+          onPress={() => void openAddPicker()}
+          testID="group-participants-add"
+        />
       ) : null}
     </FormSheet>
   );
 }
 
-/**
- * Riga del roster dentro una `ClayList` (che le passa `divider`): volto, nome
- * (apre la scheda), dettagli (moto/patente/nota), comandi e, sotto, la presenza.
- */
-function ParticipantRow({
-  avatar,
-  name,
-  details,
-  actions,
-  attendance,
-  dimmed,
-  divider,
-}: {
-  avatar: React.ReactNode;
-  name: React.ReactNode;
-  details?: React.ReactNode;
-  actions?: React.ReactNode;
-  attendance?: React.ReactNode;
-  dimmed?: boolean;
-  divider?: boolean;
-}) {
-  return (
-    <View style={[s.pRow, dimmed && { opacity: 0.4 }]}>
-      {divider ? <View style={s.pDivider} /> : null}
-      <View style={s.pTop}>
-        {avatar}
-        <View style={s.pMain}>
-          {name}
-          {details}
-        </View>
-        {actions}
-      </View>
-      {attendance ? <View style={s.pAttendance}>{attendance}</View> : null}
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  sec: { marginTop: 0 },
-  textAction: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  emptyText: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, paddingHorizontal: 2, marginBottom: 14 },
-
-  // Riga partecipante
-  pRow: { paddingHorizontal: 18, paddingVertical: 12 },
-  pDivider: { position: 'absolute', top: 0, left: 72, right: 18, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)' },
-  pTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  pMain: { flex: 1, minWidth: 0, gap: 3, paddingTop: 1 },
-  pAttendance: { marginLeft: 54, marginTop: 10 },
-  name: { flexShrink: 1, fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' },
-  detailsCol: { gap: 2 },
-  metaLine: { fontSize: 13.5, color: CLAY.ink3 },
-  // REG-636 — moto in testo semplice con freccina (apre il picker).
-  motoLine: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, maxWidth: '100%' },
-  motoText: { flexShrink: 1, fontSize: 13.5, fontWeight: '500', color: CLAY.ink2 },
-  motoCat: { fontWeight: '400', color: CLAY.ink3 },
-  motoSpin: { transform: [{ scale: 0.7 }] },
-  notePreview: { fontSize: 13.5, color: CLAY.ink3 },
-  actionBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-
-  // Presenza
-  inviteNote: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 14, paddingHorizontal: 4 },
+  markAll: { marginBottom: ab(8) },
+  none: { ...V2_TYPE.callout, paddingVertical: ab(8) },
+  dim: { opacity: 0.4 },
+  presence: { ...V2_TYPE.callout },
+  todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  plus: { width: ab(48), height: ab(48), borderRadius: ab(24), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
 });

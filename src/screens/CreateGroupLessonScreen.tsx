@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { groupLessonSheetStore } from '../stores/groupLessonSheetStore';
@@ -8,9 +8,9 @@ import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerSt
 import { dayPickerStore } from '../stores/dayPickerStore';
 import { timePickerStore } from '../stores/timePickerStore';
 import { regloApi } from '../services/regloApi';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton, ClayList, ClayListRow, ClaySegmented, ClayToggle } from '../components/clay';
-import { CLAY } from '../theme/clay';
+import { Button, FormSheet, ListRow, ListSection, PickRowsSkeleton, Segmented } from '../components/v2';
+import { ab } from '../theme/v2';
+import { formatDrivingTime } from '../utils/date';
 import { vehicleServesStudent as vehicleServesStudentShared, MOTO_LICENSE_CATEGORIES } from '../utils/license';
 import { instructorCanUseVehicle } from '../utils/vehicles';
 import { MOTO_LESSON_TYPES, MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS, type MotoLessonType } from '../utils/motoLessonType';
@@ -22,17 +22,15 @@ const CAPACITY_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
   value: String(i + 1),
   label: `${i + 1} ${i === 0 ? 'allievo' : 'allievi'}`,
 }));
-const DURATIONS = [
-  { value: '60', label: '1 ora' },
-  { value: '120', label: '2 ore' },
-  { value: '180', label: '3 ore' },
-  { value: '240', label: '4 ore' },
-];
+const DURATIONS = [60, 120, 180, 240].map((m) => ({ value: String(m), label: formatDrivingTime(m) }));
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const toYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const fromYMD = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDay = (d: Date) => d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+const fmtDay = (d: Date) => {
+  const s = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 const fmtTime = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 // License eligibility with the moto hierarchy (shared helper), null vehicle = permissive.
@@ -94,7 +92,10 @@ export const CreateGroupLessonScreen = () => {
   useEffect(() => {
     if (!data) return;
     if (data.presetInstructorId) setInstructorId(data.presetInstructorId);
-    setStartAt(new Date(data.initialDate));
+    // Dall'Agenda arriva il giorno scelto a mezzanotte: l'ora proposta è le 9.
+    const start = new Date(data.initialDate);
+    if (start.getHours() === 0 && start.getMinutes() === 0) start.setHours(9, 0, 0, 0);
+    setStartAt(start);
     // REG-671: dal fantasma dell'agenda, la durata intera più vicina (1–4 ore).
     const want = data.presetDurationMinutes;
     if (want) setDurationMin(Math.max(60, Math.min(240, Math.round(want / 60) * 60)));
@@ -163,7 +164,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openDurationPicker = () => {
     optionsPickerStore.set({
-      title: 'Durata', multi: false, selected: [String(durationMin)], options: DURATIONS,
+      title: 'Durata', multi: false, look: 'v2', selected: [String(durationMin)], options: DURATIONS,
       onConfirm: (vals) => { if (vals[0]) setDurationMin(Number(vals[0])); },
     });
     router.push(optionsPickerPath());
@@ -171,7 +172,7 @@ export const CreateGroupLessonScreen = () => {
   const openInstructorPicker = () => {
     const opts = data?.instructorOptions ?? [];
     optionsPickerStore.set({
-      title: 'Istruttore', multi: false, selected: instructorId ? [instructorId] : [],
+      title: 'Istruttore', multi: false, look: 'v2', selected: instructorId ? [instructorId] : [],
       options: opts.map((i) => ({ value: i.id, label: i.name })),
       onConfirm: (vals) => { if (vals[0]) setInstructorId(vals[0]); },
     });
@@ -179,7 +180,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openCapacityPicker = () => {
     optionsPickerStore.set({
-      title: 'Capienza', multi: false, selected: [String(capacity)], options: CAPACITY_OPTIONS,
+      title: 'Capienza', multi: false, look: 'v2', selected: [String(capacity)], options: CAPACITY_OPTIONS,
       onConfirm: (vals) => {
         if (!vals[0]) return;
         const cap = Number(vals[0]);
@@ -192,7 +193,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openVehiclePicker = () => {
     optionsPickerStore.set({
-      title: 'Veicolo', multi: false, selected: vehicleId ? [vehicleId] : [],
+      title: 'Veicolo', multi: false, look: 'v2', selected: vehicleId ? [vehicleId] : [],
       options: standardVehicles.map((v) => ({ value: v.id, label: v.name, subtitle: [v.plate, v.licenseCategory].filter(Boolean).join(' · ') || null })),
       onConfirm: (vals) => { setVehicleId(vals[0] ?? null); setSelectedIds([]); },
     });
@@ -200,7 +201,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openFleetPicker = () => {
     optionsPickerStore.set({
-      title: 'Moto della guida', multi: true, selected: fleetIds,
+      title: 'Moto della guida', multi: true, look: 'v2', selected: fleetIds,
       options: motoVehicles.map((v) => ({ value: v.id, label: v.name, subtitle: [v.plate, v.licenseCategory].filter(Boolean).join(' · ') || null })),
       onConfirm: (vals) => {
         setFleetIds(vals);
@@ -212,7 +213,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openFollowCarPicker = () => {
     optionsPickerStore.set({
-      title: 'Auto al seguito', multi: false, selected: followVehicleId ? [followVehicleId] : ['__none__'],
+      title: 'Auto al seguito', multi: false, look: 'v2', selected: followVehicleId ? [followVehicleId] : ['__none__'],
       options: [
         { value: '__none__', label: 'Nessuna', subtitle: null },
         ...carVehicles.map((v) => ({ value: v.id, label: v.name, subtitle: [v.plate, v.licenseCategory].filter(Boolean).join(' · ') || null })),
@@ -223,7 +224,7 @@ export const CreateGroupLessonScreen = () => {
   };
   const openMotoLessonType = () => {
     optionsPickerStore.set({
-      title: 'Tipo guida moto', multi: false, selected: motoLessonType ? [motoLessonType] : [],
+      title: 'Tipo guida moto', multi: false, look: 'v2', selected: motoLessonType ? [motoLessonType] : [],
       options: [
         { value: '__none__', label: 'Non specificato', subtitle: null },
         ...MOTO_LESSON_TYPES.map((t) => ({ value: t, label: MOTO_LESSON_TYPE_LABELS[t], subtitle: MOTO_LESSON_TYPE_HINTS[t] })),
@@ -313,114 +314,110 @@ export const CreateGroupLessonScreen = () => {
 
   const studentsLocked = isMoto ? fleetIds.length === 0 : !vehicleId;
 
-  // REG-639 clay: il form sheet unico. Tipo = segmentato clay, righe di solo
-  // testo in liste clay (niente icone), inviti come interruttore, CTA nera in
-  // fondo. La riga di contesto (istruttore · veicolo · posti) è il sottotitolo.
+  // v2 (fase I, 13/12/2026): titolo centrato accanto alla X come «Nuovo»;
+  // tipo nel segmentato v2, poi righe di dettaglio con l'icona che aprono
+  // ognuna il suo foglio, «Apri i posti agli inviti» interruttore, CTA nera.
+  const lockedSub = isMoto ? 'Prima le moto' : 'Prima il veicolo';
   return (
     <FormSheet
       title="Guida di gruppo"
-      subtitle={`1 istruttore · ${isMoto ? `${effectiveCapacity || '—'} moto + auto al seguito` : '1 veicolo'} · fino a ${effectiveCapacity || '—'} allievi`}
+      contentKey={loading ? 'loading' : 'ready'}
       onClose={() => { if (!saving) router.back(); }}
       busy={saving}
       testID="create-group-lesson-sheet"
       cta={loading ? null : (
-        <ClayButton
-          title="Crea"
-          loading={saving}
-          disabled={!canCreate}
-          onPress={() => handleCreate()}
-          testID="create-group-lesson-submit"
-        />
+        <Button label="Crea guida di gruppo" busy={saving} disabled={!canCreate} onPress={() => handleCreate()} testID="create-group-lesson-submit" />
       )}
     >
       {loading ? (
-        <View style={s.loadingBox}><ActivityIndicator color={CLAY.ink} /></View>
+        <PickRowsSkeleton />
       ) : (
         <>
-          {/* Tipo: standard (1 veicolo) vs moto (flotta + auto al seguito). */}
           <View pointerEvents={saving ? 'none' : 'auto'}>
-            <ClaySegmented
+            <Segmented
               options={[
-                { value: 'standard' as const, label: 'Standard' },
-                { value: 'moto' as const, label: 'Moto' },
+                { value: 'standard', label: 'Auto' },
+                { value: 'moto', label: 'Moto' },
               ]}
               value={kind}
-              onChange={(k) => { setKind(k); setSelectedIds([]); if (k !== 'moto') setMotoLessonType(null); }}
+              onChange={(k) => { setKind(k as 'standard' | 'moto'); setSelectedIds([]); if (k !== 'moto') setMotoLessonType(null); }}
               testID="create-group-lesson-kind"
             />
           </View>
 
-          <ClayList style={s.gap}>
-            <ClayListRow title="Giorno" subtitle={fmtDay(startAt)} onPress={guard(openDatePicker)} />
-            <ClayListRow title="Ora inizio" subtitle={fmtTime(startAt)} onPress={guard(openTimePicker)} />
-            <ClayListRow title="Durata" subtitle={durationLabel} onPress={guard(openDurationPicker)} />
-            {/* REG-671: il titolare (senza profilo istruttore) sceglie l'istruttore. */}
+          <ListSection flush detail style={s.rows}>
+            <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(startAt)} chevron onPress={guard(openDatePicker)} testID="create-group-day" />
+            <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(startAt)} chevron onPress={guard(openTimePicker)} testID="create-group-time" />
+            <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationLabel} chevron onPress={guard(openDurationPicker)} testID="create-group-duration" />
             {data?.instructorOptions?.length ? (
-              <ClayListRow
-                title="Istruttore"
-                subtitle={data.instructorOptions.find((i) => i.id === instructorId)?.name ?? 'Scegli istruttore'}
+              <ListRow
+                key="istruttore"
+                icon="person"
+                label="Istruttore"
+                subtitle={data.instructorOptions.find((i) => i.id === instructorId)?.name ?? 'Da scegliere'}
+                subtitleTodo={!instructorId}
+                chevron
                 onPress={guard(openInstructorPicker)}
                 testID="group-instructor"
               />
             ) : null}
-            <ClayListRow title="Capienza" subtitle={`${capacity} allievi`} onPress={guard(openCapacityPicker)} />
             {!isMoto ? (
-              <ClayListRow
-                title="Veicolo"
-                subtitle={selectedVehicle ? `${selectedVehicle.name}${selectedVehicle.licenseCategory ? ` · ${selectedVehicle.licenseCategory}` : ''}` : 'Seleziona veicolo'}
+              <ListRow
+                key="veicolo"
+                icon="car"
+                label="Veicolo"
+                subtitle={selectedVehicle ? `${selectedVehicle.name}${selectedVehicle.licenseCategory ? ` · ${selectedVehicle.licenseCategory}` : ''}` : 'Da scegliere'}
+                subtitleTodo={!selectedVehicle}
+                chevron
                 onPress={guard(openVehiclePicker)}
+                testID="create-group-vehicle"
               />
             ) : null}
             {isMoto ? (
-              <ClayListRow
-                title="Moto della guida"
-                subtitle={fleetValue ?? (motoVehicles.length ? 'Seleziona le moto' : 'Nessuna moto disponibile')}
+              <ListRow
+                key="moto"
+                icon="car"
+                label="Moto"
+                subtitle={fleet.length ? fleet.map((v) => v.name).join(', ') : motoVehicles.length ? 'Da scegliere' : 'Nessuna moto disponibile'}
+                subtitleTodo={!fleet.length && motoVehicles.length > 0}
+                chevron
                 onPress={guard(openFleetPicker)}
-                dimmed={motoVehicles.length === 0}
+                disabled={motoVehicles.length === 0}
+                testID="create-group-fleet"
               />
             ) : null}
             {isMoto ? (
-              <ClayListRow
-                title="Auto al seguito (facoltativa)"
-                subtitle={followVehicle ? followVehicle.name : followCarRequired ? 'Automatica alla 1ª iscrizione' : 'Nessuna'}
+              <ListRow
+                key="seguito"
+                icon="car"
+                label="Auto al seguito"
+                subtitle={followVehicle ? followVehicle.name : followCarRequired ? 'Alla prima iscrizione' : 'Nessuna'}
+                chevron
                 onPress={guard(openFollowCarPicker)}
+                testID="create-group-follow"
               />
             ) : null}
             {isMoto ? (
-              <ClayListRow
-                title="Tipo guida moto"
-                subtitle={motoLessonTypeValue ?? 'Non specificato'}
-                onPress={guard(openMotoLessonType)}
-              />
+              <ListRow key="tipo" icon="flag" label="Tipo guida moto" subtitle={motoLessonTypeValue ?? 'Non specificato'} chevron onPress={guard(openMotoLessonType)} testID="create-group-moto-type" />
             ) : null}
-          </ClayList>
-
-          {isMoto ? (
-            <Text style={s.hint}>Chi si iscrive riceve automaticamente una moto libera della flotta compatibile col suo percorso; se gli allievi superano le moto, si va a rotazione.</Text>
-          ) : null}
-
-          {/* Allievi pre-inseriti + posti aperti agli inviti */}
-          <ClayList style={s.gap}>
-            <ClayListRow
-              title="Allievi (pre-inserisci)"
-              subtitle={studentsValue ?? (!studentsLocked ? 'Seleziona allievi idonei' : isMoto ? 'Scegli prima le moto' : 'Scegli prima il veicolo')}
-              onPress={guard(openStudentsPicker)}
-              dimmed={studentsLocked}
+            <ListRow key="posti" icon="people" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron onPress={guard(openCapacityPicker)} testID="create-group-capacity" />
+            <ListRow
+              key="allievi"
+              icon="people"
+              label="Allievi"
+              subtitle={studentsValue ?? (studentsLocked ? lockedSub : 'Nessuno')}
+              chevron={!studentsLocked}
+              onPress={studentsLocked ? undefined : guard(openStudentsPicker)}
               testID="create-group-lesson-students"
             />
-            <ClayListRow
-              title="Apri i posti agli inviti"
-              subtitle="Gli allievi idonei riceveranno una notifica"
-              trailing={
-                <ClayToggle
-                  value={openInvites}
-                  onValueChange={setOpenInvites}
-                  disabled={saving}
-                  accessibilityLabel="Apri i posti agli inviti"
-                />
-              }
+            <ListRow
+              key="inviti"
+              icon="bell"
+              label="Apri i posti agli inviti"
+              toggle={{ value: openInvites, busy: saving, onChange: setOpenInvites }}
+              testID="create-group-invites"
             />
-          </ClayList>
+          </ListSection>
         </>
       )}
     </FormSheet>
@@ -429,7 +426,5 @@ export const CreateGroupLessonScreen = () => {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  loadingBox: { paddingVertical: 48, alignItems: 'center', justifyContent: 'center' },
-  gap: { marginTop: 14 },
-  hint: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 10, paddingHorizontal: 4 },
+  rows: { marginTop: ab(12) },
 });

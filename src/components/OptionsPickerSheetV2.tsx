@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useCloseSheet } from './SheetScaffold';
 
 import type { OptionsPickerData } from '../stores/optionsPickerStore';
-import { Button, Checkbox, FormSheet, Radio } from './v2';
+import { Button, Checkbox, Face, FormSheet, Radio, SearchField } from './v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /**
@@ -19,6 +19,11 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>(data.selected);
   const [closing, close] = useCloseSheet();
+  // Oltre le 8 voci la ricerca in testa (come il picker clay, REG-617).
+  const [query, setQuery] = useState('');
+  const searchable = data.options.length > 8;
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? data.options.filter((o) => `${o.label} ${o.subtitle ?? ''}`.toLowerCase().includes(needle)) : data.options;
   const changed = data.multi && (picked.length !== data.selected.length || picked.some((v) => !data.selected.includes(v)));
 
   const press = (value: string) => {
@@ -51,8 +56,10 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
       }
     >
       {data.hint ? <Text style={s.lead}>{data.hint}</Text> : null}
+      {searchable ? <SearchField value={query} onChangeText={setQuery} placeholder="Cerca" /> : null}
+      {searchable && shown.length === 0 ? <Text style={s.none}>{data.emptyLabel ?? 'Nessun risultato'}</Text> : null}
       <View style={s.list}>
-        {data.options.map((o) => {
+        {shown.map((o) => {
           const on = data.multi ? picked.includes(o.value) : data.selected.includes(o.value);
           return (
             <Pressable
@@ -64,6 +71,7 @@ export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
               accessibilityLabel={o.label}
               testID={`option-${o.value}`}
             >
+              {o.leadingUserId || o.leadingInitials ? <Face userId={o.leadingUserId ?? null} name={o.label} size={ab(48)} /> : null}
               <View style={s.texts}>
                 <Text style={s.label} numberOfLines={2}>{o.label}</Text>
                 {o.subtitle ? <Text style={s.sub} numberOfLines={2}>{o.subtitle}</Text> : null}
@@ -86,5 +94,6 @@ const s = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   label: { ...V2_TYPE.body },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
+  none: { ...V2_TYPE.callout, textAlign: 'center', paddingVertical: ab(24) },
   foot: { ...V2_TYPE.meta, marginTop: ab(16) },
 });
