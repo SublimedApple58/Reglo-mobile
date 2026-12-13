@@ -147,5 +147,32 @@ export const ANDROID_DAY_STYLE =
       ]
     : undefined;
 
+/**
+ * v2 (13/12/2026) — mappa della home di Road come quella dei Viaggi di Airbnb,
+ * su Android (su iOS basta `mutedStandard` senza punti di interesse): niente
+ * punti di interesse né fermate, colori della città spenti (grigio caldo, il
+ * verde dei parchi e l'azzurro dell'acqua tenui), strade bianche, etichette
+ * grigie. Niente edifici 3D (`showsBuildings={false}`).
+ */
+export const ANDROID_MUTED_STYLE =
+  Platform.OS === 'android'
+    ? [
+        { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+        { featureType: 'poi.park', stylers: [{ visibility: 'on' }] },
+        { featureType: 'poi.park', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+        { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+        { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#F4F2EE' }] },
+        { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ color: '#EEECE7' }] },
+        { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#DDEBD3' }] },
+        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#C9E2F2' }] },
+        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
+        { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#E2DFD8' }] },
+        { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
+        { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+        { elementType: 'labels.text.fill', stylers: [{ color: '#8C8A85' }] },
+        { elementType: 'labels.text.stroke', stylers: [{ color: '#FFFFFF' }] },
+      ]
+    : undefined;
+
 /** Lo stile Google della mappa Road (solo Android; su iOS è undefined). */
 export const roadMapStyle = (night: boolean) => (night ? ANDROID_NIGHT_STYLE : ANDROID_DAY_STYLE);

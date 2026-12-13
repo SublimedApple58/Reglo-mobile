@@ -38,7 +38,7 @@ import { StretchyCover, StretchySpacer, stretchyPanel, useStretchyCover, COVER_O
 import { ClayNavBar, NAV_BAR_H } from '../../../src/components/ClayLargeTitle';
 import { ROAD_FADE_IN, ROAD_FADE_OUT } from '../../../src/road/motion';
 import { useTabBarOverlap } from '../../../src/components/tabBarSpace';
-import { ANDROID_DAY_STYLE } from '../../../src/road/night';
+import { ANDROID_MUTED_STYLE } from '../../../src/road/night';
 
 /** Dopo quanto, a app ferma, si monta la schermata (mappa) in sottofondo. */
 const ROAD_WARM_DELAY_MS = 1500;
@@ -534,17 +534,20 @@ function kmBetween(a: { latitude: number; longitude: number }, b: { latitude: nu
   return Math.sqrt(x * x + y * y) * 111.32;
 }
 
-/** Regione che contiene i punti, con un minimo (un punto solo = la sua zona). */
+/**
+ * Regione che contiene i punti, con un minimo da QUARTIERE (v2 13/12/2026,
+ * come i Viaggi di Airbnb: si vede la zona intorno, non due isolati).
+ */
 function regionFor(pts: Array<{ latitude: number; longitude: number }>) {
   if (!pts.length) return null;
   const lats = pts.map((p) => p.latitude);
   const lngs = pts.map((p) => p.longitude);
   const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
   return {
-    latitude: (minLat + maxLat) / 2 - Math.max(maxLat - minLat, 0.006) * 0.12,
+    latitude: (minLat + maxLat) / 2 - Math.max(maxLat - minLat, 0.012) * 0.12,
     longitude: (minLng + maxLng) / 2,
-    latitudeDelta: Math.max((maxLat - minLat) * 1.8, 0.012),
-    longitudeDelta: Math.max((maxLng - minLng) * 1.8, 0.012),
+    latitudeDelta: Math.max((maxLat - minLat) * 2.4, 0.028),
+    longitudeDelta: Math.max((maxLng - minLng) * 2.4, 0.028),
   };
 }
 
@@ -600,8 +603,12 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       // Logo «Maps» e «Legal» sopra il bordo arrotondato del foglio, mai sotto.
       mapPadding={{ top: topInset, right: 0, bottom: COVER_OVERLAP + 18, left: 10 }}
       mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-      customMapStyle={ANDROID_DAY_STYLE}
+      // v2 (13/12/2026, come i Viaggi di Airbnb): attenuata, niente punti di
+      // interesse, edifici o interni; su Android lo stile Google spento.
+      customMapStyle={ANDROID_MUTED_STYLE}
       showsPointsOfInterests={false}
+      showsBuildings={false}
+      showsIndoors={false}
       showsCompass={false}
       showsScale={false}
       showsTraffic={false}
