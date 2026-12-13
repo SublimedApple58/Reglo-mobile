@@ -77,14 +77,11 @@ export default function ManageCoInstructorsScreen() {
     }
   };
 
-  const subtitle = data?.subtitle ?? 'Chi la porta insieme a te.';
-
   // v2 (fase H): titolo centrato accanto alla X, una riga che spiega, righe
   // col volto e la casella (scelta multipla che salva a ogni tocco: i puntini
   // finché il server non risponde). Il principale in cima, fermo.
   return (
     <FormSheet title="Altri istruttori" contentKey={loading ? 'loading' : 'ready'} testID="manage-co-instructors-sheet">
-      <Text style={s.lead}>{subtitle}</Text>
       {loading && list.length === 0 ? (
         <PickRowsSkeleton leading />
       ) : failed ? (
@@ -117,7 +114,6 @@ export default function ManageCoInstructorsScreen() {
               />
             );
           })}
-          <Text style={s.footnote}>Lo vedono in agenda anche loro, e le ore contano per tutti.</Text>
         </View>
       )}
     </FormSheet>
@@ -125,12 +121,10 @@ export default function ManageCoInstructorsScreen() {
 }
 
 const s = StyleSheet.create({
-  lead: { ...V2_TYPE.callout, marginBottom: ab(8) },
   empty: { ...V2_TYPE.callout, paddingVertical: ab(16) },
   errorText: { ...V2_TYPE.meta, color: V2.danger, marginBottom: ab(8) },
   mainRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) },
   texts: { flex: 1, minWidth: 0 },
   label: { ...V2_TYPE.body },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
-  footnote: { ...V2_TYPE.meta, marginTop: ab(12) },
 });

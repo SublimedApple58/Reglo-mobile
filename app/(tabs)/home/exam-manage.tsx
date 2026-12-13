@@ -390,7 +390,7 @@ export default function ExamManageScreen() {
         ) : null}
       </View>
       {realAppts.length === 0 ? (
-        <Text style={s.none}>{readOnly ? 'Nessun allievo iscritto.' : 'Nessun allievo ancora: aggiungili quando li sai.'}</Text>
+        <Text style={s.none}>{readOnly ? 'Nessun allievo' : 'Nessun allievo'}</Text>
       ) : (
         realAppts.map((a) => {
           const outcome = outcomeOf(a);

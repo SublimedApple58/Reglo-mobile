@@ -250,7 +250,7 @@ export const CreateExamScreen = () => {
               key="allievi"
               icon="people"
               label="Allievi"
-              subtitle={studentsValue ?? 'Anche dopo, se non li sai ancora'}
+              subtitle={studentsValue ?? 'Nessuno'}
               chevron
               onPress={guard(openStudentsPicker)}
               testID="create-exam-students"
@@ -262,7 +262,6 @@ export const CreateExamScreen = () => {
               key="tbd"
               icon="flag"
               label="Orario da definire"
-              subtitle="L'esame entra in agenda senza un'ora"
               toggle={{ value: !timeSet, busy: saving, onChange: (v) => setTimeSet(!v) }}
               testID="create-exam-tbd"
             />
@@ -270,7 +269,7 @@ export const CreateExamScreen = () => {
               key="esaminatori"
               icon="person"
               label="Esaminatori"
-              subtitle={examiners.length ? examiners.join(', ') : 'Facoltativi'}
+              subtitle={examiners.length ? examiners.join(', ') : 'Nessuno'}
               chevron
               onPress={guard(openExaminers)}
               testID="create-exam-examiners"

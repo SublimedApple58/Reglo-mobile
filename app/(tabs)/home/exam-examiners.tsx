@@ -128,7 +128,6 @@ export default function ExamExaminersScreen() {
       scrollProps={{ automaticallyAdjustKeyboardInsets: false }}
       cta={<Button label={data.ctaTitle} busy={saving} onPress={confirm} testID="exam-examiners-confirm" />}
     >
-      <Text style={s.lead}>Chi esamina gli allievi. Di solito uno.</Text>
       {rows.map((row, idx) => (
         <Animated.View key={row.key} entering={ENTER} exiting={EXIT} style={[s.field, idx > 0 && s.fieldGap]}>
           <View style={s.fieldBox}>
@@ -179,7 +178,6 @@ export default function ExamExaminersScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
   field: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
   fieldGap: { marginTop: ab(12) },
   fieldBox: { flex: 1 },

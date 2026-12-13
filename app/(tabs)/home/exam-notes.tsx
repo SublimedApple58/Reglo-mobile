@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button, FormSheet, TextField } from '../../../src/components/v2';
-import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 
@@ -48,7 +47,6 @@ export default function ExamNotesScreen() {
       testID="exam-notes-sheet"
       cta={<Button label="Salva" busy={saving} disabled={!dirty} onPress={save} testID="exam-notes-save" />}
     >
-      <Text style={s.lead}>La vedono tutti gli istruttori dell'esame.</Text>
       <TextField
         label="Nota dell'esame"
         value={text}
@@ -68,5 +66,4 @@ export default function ExamNotesScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
 });
