@@ -841,8 +841,10 @@ Ogni sotto-input di un form NON si apre inline ma in una **route nativa** (Expo 
 | Cosa | Route | Store | Presentazione |
 |------|-------|-------|--------------|
 | Data (calendario mesi) | `select-date` | `dayPickerStore` | `modal` |
-| Ora (ruota) | `time-picker` | `timePickerStore` | `formSheet` + `fitToContents` |
+| Ora | `time-picker` (in `home/`, `more/`, `notes/`, `role/`, `today/`, `settings/`) | `timePickerStore` | `formSheet` + `fitToContents` |
 
+> **Un solo selettore dell'orario** (13/12/2026, tavola 43): tutte le route `time-picker` rendono `TimePickerSheet` (`src/components/v2/TimePickerSheet.tsx`); prima erano quattro versioni diverse. Form sheet v2: «Orario» centrato accanto alla X, le 24 ore in griglia come i giorni del calendario (scelta = tondo `#222` pieno, cifra bianca), i minuti nel `Segmented` trascinabile, «Conferma 09:30» nero nel piede, spento finché l'orario non cambia. Prop `exactMinutes` (solo `home/`, staff in Agenda): voce «Altro» per i minuti esatti; gli altri a quarti d'ora. Mai un selettore dell'orario nuovo: si apre questa route.
+>
 > **Orari spezzati** (07/11/2026): `home/time-picker` (guide, esami, blocchi, gruppi, malattia dello staff) ha il segmentato `00 · 15 · 30 · 45 · Altro`. «Altro» apre in dissolvenza (220 ms) il campo «Minuti esatti» (tastierino numerico, 2 cifre, 0–59) e, scelto il minuto, ne diventa l'etichetta («50»); la CTA dice «Scrivi i minuti» finché il campo è vuoto. Gli altri `time-picker` (disponibilità, veicoli, impostazioni) restano a quarti: il backend vuole le fasce a multipli di 30'. Web: `TimePickerInput freeInput` (reglo `docs/design-system.md`).
 
 | Allievo (ricerca + lista, single) | `select-student` | `studentPickerStore` | `modal` |
@@ -1270,7 +1272,7 @@ Fogli ancora su `SheetScaffold` legacy o su un preset vecchio:
 - allievo: `home/lesson-detail`, `home/booking-flow`, `home/exam-detail`,
   `home/swap-detail`, `home/group-lesson-detail` (`TALL_SHEET`),
   `home/all-lessons` (`SCROLL_SHEET`), `settings/availability` (`TALL_SHEET`), `settings/le-tue-guide`
-  (`SCROLL_SHEET`), `settings/time-picker` (`HUG_SHEET`);
+  (`SCROLL_SHEET`), `settings/time-picker` (`FORM_SHEET` dal 13/12/2026, `TimePickerSheet`);
 - componenti: `LessonsOverview`, `PaymentHistorySheet`.
 
 ### 5.2 Vecchi rimandi
