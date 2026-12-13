@@ -1,28 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import {
-  ClayButton,
-  ClayList,
-  ClayListRow,
-  ClaySection,
-  clayRowPadding,
-  CLAY_ROW_PRESSED,
-  markClayRow,
-  type ClayRowPosition,
-} from '../../../src/components/clay';
+import { Button, FormSheet, IconButton, PickRow, TextField } from '../../../src/components/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { cleanExaminers, EXAMINERS_MAX, examinersSheetStore } from '../../../src/stores/examinersSheetStore';
 import { regloApi } from '../../../src/services/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 
 /** Solo dissolvenze, niente layout transition (design-system §15). */
-const ENTER = FadeIn.duration(200);
-const EXIT = FadeOut.duration(150);
+const ENTER = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
+const EXIT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 const MAX_SUGGESTIONS = 6;
 
 type Row = { key: number; name: string };
@@ -124,10 +113,12 @@ export default function ExamExaminersScreen() {
     }
   };
 
+  // v2 (fase H): titolo centrato accanto alla X, una riga che spiega, un
+  // campo v2 per esaminatore (la X tonda per toglierlo), «Aggiungi
+  // esaminatore» bottone secondario, «Già usati» righe da toccare.
   return (
     <FormSheet
       title="Esaminatori"
-      subtitle="Chi esamina gli allievi. Di solito uno."
       onClose={() => { if (!saving) router.back(); }}
       busy={saving}
       testID="exam-examiners-sheet"
@@ -135,52 +126,50 @@ export default function ExamExaminersScreen() {
       // automatico dello scroll, la riga nuova messa a fuoco a tastiera chiusa
       // faceva scorrere tutto fuori vista (righe sopra il foglio, corpo bianco).
       scrollProps={{ automaticallyAdjustKeyboardInsets: false }}
-      cta={<ClayButton title={data.ctaTitle} loading={saving} onPress={confirm} testID="exam-examiners-confirm" />}
+      cta={<Button label={data.ctaTitle} busy={saving} onPress={confirm} testID="exam-examiners-confirm" />}
     >
-      <ClayList>
-        {rows.map((row, idx) => (
-          <ExaminerInputRow
-            key={row.key}
-            inputRef={(el) => { inputs.current.set(row.key, el); }}
-            value={row.name}
-            placeholder={idx === 0 ? 'Nome e cognome' : 'Altro esaminatore'}
-            editable={!saving}
-            removable={row.name !== '' || rows.length > 1}
-            accessoryID={accessoryID}
-            onChangeText={(t) => setName(row.key, t)}
-            onFocus={() => setFocusedKey(row.key)}
-            onBlur={() => setFocusedKey((k) => (k === row.key ? null : k))}
-            onSubmit={() => { if (canAdd && row.key === last.key) addRow(); }}
-            onRemove={() => removeRow(row.key)}
-            testID={`exam-examiner-${idx}`}
-          />
-        ))}
-        {canAdd && !saving ? (
-          <ClayListRow
-            title="Aggiungi esaminatore"
-            leading={<Ionicons name="add" size={22} color={CLAY.ink} />}
-            chevron={false}
-            onPress={() => addRow()}
-            testID="exam-examiners-add"
-          />
-        ) : null}
-      </ClayList>
+      <Text style={s.lead}>Chi esamina gli allievi. Di solito uno.</Text>
+      {rows.map((row, idx) => (
+        <Animated.View key={row.key} entering={ENTER} exiting={EXIT} style={[s.field, idx > 0 && s.fieldGap]}>
+          <View style={s.fieldBox}>
+            <TextField
+              ref={(el) => { inputs.current.set(row.key, el); }}
+              label={rows.length > 1 ? `Esaminatore ${idx + 1}` : 'Esaminatore'}
+              value={row.name}
+              placeholder="Nome e cognome"
+              editable={!saving}
+              autoCapitalize="words"
+              autoCorrect={false}
+              returnKeyType="done"
+              maxLength={80}
+              inputAccessoryViewID={accessoryID}
+              onChangeText={(t) => setName(row.key, t)}
+              onFocus={() => setFocusedKey(row.key)}
+              onBlur={() => setFocusedKey((k) => (k === row.key ? null : k))}
+              onSubmitEditing={() => { if (canAdd && row.key === last.key) addRow(); }}
+              testID={`exam-examiner-${idx}`}
+            />
+          </View>
+          {(row.name !== '' || rows.length > 1) && !saving ? (
+            <IconButton icon="close" size="sm" label={row.name ? `Togli ${row.name}` : 'Togli riga'} onPress={() => removeRow(row.key)} />
+          ) : null}
+        </Animated.View>
+      ))}
+      {canAdd && !saving ? (
+        <Button label="Aggiungi esaminatore" variant="secondary" size="medium" onPress={() => addRow()} style={s.add} testID="exam-examiners-add" />
+      ) : null}
 
       {shownSuggestions.length > 0 && !saving ? (
         <Animated.View entering={ENTER} exiting={EXIT}>
-          <ClaySection title="Già usati" style={s.section}>
-            <ClayList>
-              {shownSuggestions.map((name) => (
-                <ClayListRow
-                  key={name}
-                  title={name}
-                  chevron={false}
-                  trailing={<Ionicons name="add-circle-outline" size={22} color={CLAY.ink3} />}
-                  onPress={() => pickSuggestion(name)}
-                />
-              ))}
-            </ClayList>
-          </ClaySection>
+          <Text style={s.section} accessibilityRole="header">Già usati</Text>
+          {shownSuggestions.map((name) => (
+            <PickRow
+              key={name}
+              label={name}
+              trailing={<IconButton icon="add" size="sm" label={`Aggiungi ${name}`} onPress={() => pickSuggestion(name)} />}
+              onPress={() => pickSuggestion(name)}
+            />
+          ))}
         </Animated.View>
       ) : null}
       {accessory}
@@ -188,83 +177,12 @@ export default function ExamExaminersScreen() {
   );
 }
 
-/** Riga della lista clay con il campo di testo dentro e la X per toglierla. */
-const ExaminerInputRow = markClayRow(function ExaminerInputRow({
-  inputRef,
-  value,
-  placeholder,
-  editable,
-  removable,
-  accessoryID,
-  onChangeText,
-  onFocus,
-  onBlur,
-  onSubmit,
-  onRemove,
-  testID,
-  divider,
-  first,
-  last,
-}: ClayRowPosition & {
-  inputRef: (el: TextInput | null) => void;
-  value: string;
-  placeholder: string;
-  editable: boolean;
-  removable: boolean;
-  accessoryID?: string;
-  onChangeText: (t: string) => void;
-  onFocus: () => void;
-  onBlur: () => void;
-  onSubmit: () => void;
-  onRemove: () => void;
-  testID?: string;
-}) {
-  return (
-    <Animated.View
-      entering={ENTER}
-      exiting={EXIT}
-     
-      style={[s.row, clayRowPadding({ first, last }, 4)]}
-    >
-      {divider ? <View style={s.divider} /> : null}
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onSubmitEditing={onSubmit}
-        placeholder={placeholder}
-        placeholderTextColor={CLAY.ink4}
-        editable={editable}
-        autoCapitalize="words"
-        autoCorrect={false}
-        returnKeyType="done"
-        maxLength={80}
-        inputAccessoryViewID={accessoryID}
-        style={s.input}
-        testID={testID}
-      />
-      {removable && editable ? (
-        <Pressable
-          onPress={onRemove}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={value ? `Togli ${value}` : 'Togli riga'}
-          style={({ pressed }) => [s.remove, pressed && CLAY_ROW_PRESSED]}
-        >
-          <Ionicons name="close" size={18} color={CLAY.ink3} />
-        </Pressable>
-      ) : null}
-    </Animated.View>
-  );
-});
-
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  section: { marginTop: 22 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 18, paddingRight: 10 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  input: { flex: 1, minHeight: 52, fontSize: 16.5, color: CLAY.ink, letterSpacing: -0.25, paddingVertical: 14 },
-  remove: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
+  field: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
+  fieldGap: { marginTop: ab(12) },
+  fieldBox: { flex: 1 },
+  add: { marginTop: ab(16) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
 });

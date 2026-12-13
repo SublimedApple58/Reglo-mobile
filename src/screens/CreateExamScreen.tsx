@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton, ClayField, ClayList, ClayListRow, ClayToggle } from '../components/clay';
+import { Button, FormSheet, ListRow, ListSection, PickRowsSkeleton, TextField } from '../components/v2';
 import { useDoneAccessory } from '../components/KeyboardDoneAccessory';
 
 import { examSheetStore } from '../stores/examSheetStore';
@@ -13,17 +12,21 @@ import { dayPickerStore } from '../stores/dayPickerStore';
 import { timePickerStore } from '../stores/timePickerStore';
 import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerStore';
 import { regloApi } from '../services/regloApi';
-import { CLAY } from '../theme/clay';
+import { ab } from '../theme/v2';
+import { formatDrivingTime } from '../utils/date';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const toYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const fromYMD = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDay = (d: Date) => d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+const fmtDay = (d: Date) => {
+  const s = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 const fmtTime = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 // Exams can run longer than a normal guida — up to 3h (parity with web).
 const EXAM_DURATIONS = [30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300];
-const durLabel = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}min` : ''}` : `${m} min`);
+const durLabel = formatDrivingTime;
 
 type StudentItem = {
   id: string;
@@ -172,6 +175,7 @@ export const CreateExamScreen = () => {
       selected: [String(duration)],
       options: EXAM_DURATIONS.map((m) => ({ value: String(m), label: durLabel(m) })),
       onConfirm: (v) => setDuration(Number(v[0]) || 60),
+      look: 'v2',
     });
     router.push(optionsPickerPath());
   };
@@ -182,12 +186,6 @@ export const CreateExamScreen = () => {
       ? `${selectedStudents[0].firstName} ${selectedStudents[0].lastName}`.trim()
       : `${selectedStudents.length} allievi`;
 
-  const summary = selectedStudents.length === 0
-    ? 'Nessun allievo'
-    : `${selectedStudents.length} ${selectedStudents.length === 1 ? 'allievo' : 'allievi'}`;
-  // Il riepilogo che stava nel footer ora è il sottotitolo del foglio.
-  const forWhom = data?.instructorName?.trim().split(/\s+/)[0];
-  const subtitle = `${summary} · ${fmtDay(examDate)}${timeSet ? ` · ${fmtTime(examDate)}` : ' · orario da definire'}${forWhom ? ` · ${forWhom}` : ''}`;
   const guard = (fn: () => void) => () => { if (!saving) fn(); };
 
   const handleCreate = async () => {
@@ -223,67 +221,71 @@ export const CreateExamScreen = () => {
     }
   };
 
+  /**
+   * v2 (fase H, 13/12/2026): titolo centrato accanto alla X come «Nuovo»,
+   * righe di dettaglio con l'icona (allievi, giorno, ora, durata, esaminatori)
+   * che aprono ognuna il suo foglio, «Orario da definire» come interruttore,
+   * la nota in un campo v2, la CTA nera in fondo.
+   */
   return (
     <FormSheet
-      title="Crea esame"
-      subtitle={loading ? undefined : subtitle}
+      title="Nuovo esame"
+      contentKey={loading ? 'loading' : 'ready'}
       onClose={() => { if (!saving) router.back(); }}
       busy={saving}
       testID="create-exam-sheet"
       cta={loading ? null : (
-        <ClayButton title="Crea esame" loading={saving} onPress={handleCreate} testID="create-exam-submit" />
+        <Button label="Crea esame" busy={saving} onPress={handleCreate} testID="create-exam-submit" />
       )}
     >
       {loading ? (
-        <View style={s.loadingBox}>
-          <ActivityIndicator color={CLAY.ink} />
-        </View>
+        <PickRowsSkeleton />
       ) : (
         <>
-          <ClayList>
-            <ClayListRow
-              title="Esaminatori"
-              subtitle={examiners.length ? examiners.join(', ') : 'Facoltativi'}
-              onPress={guard(openExaminers)}
-              testID="create-exam-examiners"
-            />
-            <ClayListRow
-              title="Allievi"
-              subtitle={studentsValue ?? 'Seleziona allievi'}
+          <ListSection flush first detail>
+            <ListRow
+              key="allievi"
+              icon="people"
+              label="Allievi"
+              subtitle={studentsValue ?? 'Anche dopo, se non li sai ancora'}
+              chevron
               onPress={guard(openStudentsPicker)}
               testID="create-exam-students"
             />
-            <ClayListRow title="Giorno" subtitle={fmtDay(examDate)} onPress={guard(openDatePicker)} />
-            {timeSet ? <ClayListRow title="Ora" subtitle={fmtTime(examDate)} onPress={guard(openTimePicker)} /> : null}
-            {timeSet ? <ClayListRow title="Durata" subtitle={durLabel(duration)} onPress={guard(openDurationPicker)} /> : null}
-          </ClayList>
-
-          <ClayList style={s.gap}>
-            <ClayListRow
-              title="Orario da definire"
-              subtitle="Crea l'esame senza un orario fisso"
-              trailing={
-                <ClayToggle
-                  value={!timeSet}
-                  onValueChange={(v) => setTimeSet(!v)}
-                  disabled={saving}
-                  accessibilityLabel="Orario da definire"
-                />
-              }
+            <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(examDate)} chevron onPress={guard(openDatePicker)} testID="create-exam-day" />
+            {timeSet ? <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(examDate)} chevron onPress={guard(openTimePicker)} testID="create-exam-time" /> : null}
+            {timeSet ? <ListRow key="durata" icon="sliders" label="Durata" subtitle={durLabel(duration)} chevron onPress={guard(openDurationPicker)} testID="create-exam-duration" /> : null}
+            <ListRow
+              key="tbd"
+              icon="flag"
+              label="Orario da definire"
+              subtitle="L'esame entra in agenda senza un'ora"
+              toggle={{ value: !timeSet, busy: saving, onChange: (v) => setTimeSet(!v) }}
+              testID="create-exam-tbd"
             />
-          </ClayList>
+            <ListRow
+              key="esaminatori"
+              icon="person"
+              label="Esaminatori"
+              subtitle={examiners.length ? examiners.join(', ') : 'Facoltativi'}
+              chevron
+              onPress={guard(openExaminers)}
+              testID="create-exam-examiners"
+            />
+          </ListSection>
 
-          <ClayField
-            label="Note"
-            hint="Facoltative"
-            style={s.notes}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Es. sede, documenti necessari…"
-            editable={!saving}
-            multiline
-            inputAccessoryViewID={accessoryID}
-          />
+          <View style={s.notes}>
+            <TextField
+              label="Nota"
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="Es. sede, documenti necessari…"
+              editable={!saving}
+              multiline
+              inputAccessoryViewID={accessoryID}
+              testID="create-exam-notes"
+            />
+          </View>
           {accessory}
         </>
       )}
@@ -293,7 +295,5 @@ export const CreateExamScreen = () => {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  loadingBox: { paddingVertical: 48, alignItems: 'center', justifyContent: 'center' },
-  gap: { marginTop: 14 },
-  notes: { marginTop: 22 },
+  notes: { marginTop: ab(16) },
 });

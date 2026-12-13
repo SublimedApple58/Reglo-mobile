@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { examManageStore } from '../../../src/stores/examManageStore';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
@@ -10,18 +9,15 @@ import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerS
 import { examinersSheetStore } from '../../../src/stores/examinersSheetStore';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
-import { asExamOutcome, askExamOutcome } from '../../../src/utils/examOutcome';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayButton, ClayList, ClayListRow, ClaySection, Icon3D } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
-import { MORALE_ART } from '../../../src/theme/moraleArt';
-import { CLAY_EXAM } from '../../../src/theme/clay';
-import { ROAD_EXAM_ART } from '../../../src/road/markerArt';
-import { ExamCta } from '../../../src/components/road/ExamCta';
+import { Button, Face, FormSheet, IconButton, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
+import { ThumbRow } from '../../../src/components/road/RoadRowsV2';
+import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { useRoadSelector } from '../../../src/road/roadStore';
 import { enterRoadExam } from '../../../src/road/roadActions';
 
-const WD = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const MO = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const fmtDay = (iso: string) => { const d = new Date(iso); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
@@ -58,6 +54,8 @@ export default function ExamManageScreen() {
   );
 
   useEffect(() => () => { examManageStore.clear(); }, []);
+  const roadEnabled = useRoadSelector((st) => st.roadEnabled);
+  const [startingExam, setStartingExam] = useState(false);
 
   if (!seed) return <View style={s.empty} />;
 
@@ -67,10 +65,8 @@ export default function ExamManageScreen() {
   // Real participants (exclude the studentless empty-exam placeholder).
   const realAppts = appts.filter((a) => !isExamPlaceholder(a));
   // R4: Road Exam il giorno dell'esame, con Road acceso (il server controlla chi può).
-  const roadEnabled = useRoadSelector((st) => st.roadEnabled);
   const roadExamToday =
     roadEnabled && !!startsAt && new Date(startsAt).toDateString() === new Date().toDateString() && appts.some((a) => !a.id.startsWith('pending-'));
-  const [startingExam, setStartingExam] = useState(false);
   const startExamRoad = async () => {
     if (startingExam) return;
     setStartingExam(true);
@@ -214,54 +210,36 @@ export default function ExamManageScreen() {
     }
   };
 
-  const askOutcome = (a: AutoscuolaAppointmentWithRelations) =>
-    askExamOutcome({
-      title: studentName(a),
-      current: asExamOutcome(a.examOutcome),
-      onPick: (outcome) => void doOutcome(a, outcome),
-    });
-
+  /**
+   * v2: il menu dell'allievo è il foglio d'azione v2 sopra l'esame (come
+   * «Altre azioni» della guida): l'esito si sceglie lì in un tocco (prima
+   * menu nativo → «Registra esito» → secondo menu). Il tocco sulla riga apre
+   * la scheda allievo. L'ultimo iscritto non si rimuove: si annulla l'esame.
+   */
   const onStudentMenu = (a: AutoscuolaAppointmentWithRelations) => {
-    // L'ultimo iscritto non si può rimuovere (si annulla l'esame), ma il menu
-    // deve aprirsi lo stesso: un esame con un solo allievo è il caso normale,
-    // ed è proprio lì che serve registrare l'esito.
     const canRemove = realAppts.length > 1;
-    const confirmRemove = () =>
-      Alert.alert('Rimuovi allievo', `Rimuovere ${studentName(a)} dall’esame?`, [
-        { text: 'Annulla', style: 'cancel' },
-        { text: 'Rimuovi', style: 'destructive', onPress: () => doRemove(a) },
-      ]);
-    const options = [
-      'Registra esito',
-      'Apri scheda allievo',
-      ...(canRemove ? ['Rimuovi dall’esame'] : []),
-      'Annulla',
-    ];
-    const pick = (i: number) => {
-      if (i === 0) askOutcome(a);
-      else if (i === 1) openStudent(a);
-      else if (canRemove && i === 2) confirmRemove();
-    };
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: studentName(a),
-          options,
-          destructiveButtonIndex: canRemove ? 2 : undefined,
-          cancelButtonIndex: options.length - 1,
-        },
-        pick,
-      );
-    } else {
-      Alert.alert(studentName(a), undefined, [
-        { text: 'Registra esito', onPress: () => pick(0) },
-        { text: 'Apri scheda allievo', onPress: () => pick(1) },
-        ...(canRemove
-          ? [{ text: 'Rimuovi dall’esame', style: 'destructive' as const, onPress: () => pick(2) }]
-          : []),
-        { text: 'Annulla', style: 'cancel' as const },
-      ]);
-    }
+    const current = a.examOutcome === 'idoneo' || a.examOutcome === 'respinto' ? a.examOutcome : null;
+    lessonActionsStore.set({
+      title: studentName(a),
+      lead: current ? `Esito: ${current === 'idoneo' ? 'idoneo' : 'respinto'}.` : null,
+      actions: [
+        ...(current !== 'idoneo' ? [{ key: 'idoneo', label: 'Idoneo' }] : []),
+        ...(current !== 'respinto' ? [{ key: 'respinto', label: 'Respinto' }] : []),
+        ...(current ? [{ key: 'togli', label: 'Togli esito' }] : []),
+        ...(canRemove ? [{ key: 'rimuovi', label: 'Rimuovi dall’esame', danger: true }] : []),
+      ],
+      onPick: (key) => {
+        if (key === 'idoneo' || key === 'respinto') void doOutcome(a, key);
+        else if (key === 'togli') void doOutcome(a, null);
+        else if (key === 'rimuovi') {
+          Alert.alert('Rimuovi allievo', `Rimuovere ${studentName(a)} dall’esame?`, [
+            { text: 'Annulla', style: 'cancel' },
+            { text: 'Rimuovi', style: 'destructive', onPress: () => void doRemove(a) },
+          ]);
+        }
+      },
+    });
+    router.push('/(tabs)/home/lesson-actions');
   };
 
   // ── Cancel the whole exam ──
@@ -351,185 +329,142 @@ export default function ExamManageScreen() {
   };
 
   const timeLabel = endsAt ? `${fmtTime(startsAt)} – ${fmtTime(endsAt)}` : 'Orario da definire';
+  const started = !!endsAt && Date.now() >= new Date(startsAt).getTime();
+  const toRecord = started ? realAppts.filter((a) => a.examOutcome !== 'idoneo' && a.examOutcome !== 'respinto').length : 0;
+  const luck = realAppts.length === 0 || started
+    ? null
+    : realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`;
+  const outcomeOf = (a: AutoscuolaAppointmentWithRelations) =>
+    a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : started ? 'Esito da registrare' : null;
 
-  // REG-639 clay: il form sheet unico. Testata con l'icona 3D «esame» (l'unica
-  // 3D del foglio), dettagli e allievi in liste clay su bianco, esito scritto
-  // nel sottotitolo della riga (niente pillole colorate), «Annulla esame» come
-  // CTA secondaria in fondo.
+  /**
+   * v2 (fase H, 13/12/2026) — il foglio dell'esame come il foglio «Guida»
+   * (tavola 37) e la prenotazione di Airbnb: il nome grande a sinistra con il
+   * giorno e l'ora sotto, lo stato («Finito · esito da registrare» in nero se
+   * c'è da fare), il riquadro a due metà Accompagnatore | Esaminatore, gli
+   * allievi in righe col volto (tocco = scheda, ••• = esito e rimuovi), poi
+   * le righe di dettaglio (orario, colleghi, nota) e «Annulla esame» in
+   * fondo. Il giorno dell'esame, con Road acceso, la CTA nera «Avvia Road Exam».
+   */
   return (
     <FormSheet
-      title="Esame di guida"
-      subtitle={startsAt ? `${fmtDay(startsAt)} · ${timeLabel}` : timeLabel}
-      leading={<Icon3D source={MORALE_ART.esame} size={44} />}
       onClose={close}
       testID="exam-manage-sheet"
+      busy={busy}
       cta={
-        !readOnly ? (
-          <ClayButton
-            title="Annulla esame"
-            variant="secondary"
-            onPress={cancelExam}
-            disabled={busy}
-            testID="exam-manage-cancel"
-          />
-        ) : null
+        roadExamToday && !readOnly ? (
+          <Button label="Avvia Road Exam" busy={startingExam} onPress={() => void startExamRoad()} testID="exam-road-start" />
+        ) : undefined
       }
     >
-      {/* R4 Road Exam (anteprima approvata da Tiziano il 10/11/2026): il giorno
-          dell'esame un piccolo hero viola chiaro con il diorama 3D e il saluto;
-          un tocco registra il percorso (solo il tracciato). */}
-      {roadExamToday ? (
-        <View style={[s.hero, CLAY_EXAM.surface]} testID="exam-road-hero">
-          <Image source={ROAD_EXAM_ART.hero} style={s.heroImg} resizeMode="contain" />
-          <View style={s.heroText}>
-            <Text style={s.heroTitle}>Registra il percorso dell'esame</Text>
-            {realAppts.length > 0 ? (
-              <Text style={s.heroSub}>
-                {realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`}
-              </Text>
-            ) : null}
-          </View>
-          <ExamCta title="Avvia Road Exam" height={50} loading={startingExam} onPress={() => void startExamRoad()} style={s.heroCta} testID="exam-road-start" />
-        </View>
-      ) : null}
+      <Text style={s.title} accessibilityRole="header">Esame di guida</Text>
+      <Text style={s.sub}>{startsAt ? `${fmtDay(startsAt)} · ${timeLabel}` : timeLabel}</Text>
+      <Text style={s.state}>
+        {started ? 'Finito' : 'In programma'}
+        {toRecord > 0 ? (
+          <Text>
+            {' · '}
+            <Text style={s.todo}>{toRecord === 1 ? 'esito da registrare' : `${toRecord} esiti da registrare`}</Text>
+          </Text>
+        ) : null}
+      </Text>
 
-      {/* Orario e istruttori. La riga «Accompagnatore» c'e' SEMPRE: un esame
-          puo' nascere senza principale e prima, in quel caso, spariva TUTTO il
-          blocco — accompagnatori compresi (Tiziano, 2026-10-02). */}
-      <ClayList>
-        {readOnly ? (
-          <ClayListRow title="Orario" subtitle={timeLabel} />
-        ) : (
-          <ClayListRow
-            title={endsAt ? 'Modifica orario' : 'Imposta orario'}
-            subtitle={timeLabel}
-            onPress={() => { if (!busy) openTimePicker(); }}
-            testID="exam-manage-time"
-          />
-        )}
-        <ClayListRow title="Accompagnatore" subtitle={seed.instructorName ?? 'Non assegnato'} />
-        {/* REG-585: gli accompagnatori in piu', gestibili anche dal telefono.
-            In sola lettura (titolare) la riga compare solo se ce ne sono. */}
-        {readOnly ? (
-          coNames ? <ClayListRow title="Altri accompagnatori" subtitle={coNames} /> : null
-        ) : (
-          <ClayListRow
-            title="Altri accompagnatori"
-            subtitle={coNames ?? 'Nessuno — tocca per aggiungere un collega'}
-            onPress={openCoInstructorPicker}
+      <InfoPair
+        style={s.pair}
+        left={{ title: 'Accompagnatore', value: seed.instructorName ?? 'Da assegnare', empty: !seed.instructorName }}
+        right={{
+          title: examiners.length > 1 ? 'Esaminatori' : 'Esaminatore',
+          value: examiners.length ? examiners.join(', ') : readOnly ? 'Nessuno' : 'Da aggiungere',
+          empty: !examiners.length,
+          onPress: readOnly ? null : () => { if (!busy) openExaminers(); },
+          testID: 'exam-manage-examiners',
+        }}
+      />
+
+      <View style={s.headRow}>
+        <Text style={s.section} accessibilityRole="header">
+          {realAppts.length ? `Allievi · ${realAppts.length}` : 'Allievi'}
+        </Text>
+        {!readOnly ? (
+          <Button label="Aggiungi" variant="secondary" size="small" onPress={() => void openAddStudents()} testID="exam-manage-add-students" />
+        ) : null}
+      </View>
+      {realAppts.length === 0 ? (
+        <Text style={s.none}>{readOnly ? 'Nessun allievo iscritto.' : 'Nessun allievo ancora: aggiungili quando li sai.'}</Text>
+      ) : (
+        realAppts.map((a) => {
+          const outcome = outcomeOf(a);
+          return (
+            <ThumbRow
+              key={a.id}
+              leading={<Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(48)} />}
+              title={studentName(a)}
+              subtitle={outcome ?? undefined}
+              todo={outcome === 'Esito da registrare'}
+              chevron={readOnly}
+              onPress={() => openStudent(a)}
+              trailing={
+                readOnly ? undefined : (
+                  <IconButton icon="ellipsis-horizontal" size="sm" label={`Altre azioni per ${studentName(a)}`} onPress={() => onStudentMenu(a)} testID="exam-student-menu" />
+                )
+              }
+              testID="exam-student"
+            />
+          );
+        })
+      )}
+      {luck && !readOnly ? <Text style={s.luck}>{luck}</Text> : null}
+
+      <ListSection flush detail style={s.rows}>
+        <ListRow
+          key="orario"
+          icon="clock"
+          label="Orario"
+          subtitle={timeLabel}
+          chevron={!readOnly}
+          onPress={readOnly ? undefined : () => { if (!busy) openTimePicker(); }}
+          testID="exam-manage-time"
+        />
+        {!readOnly || coNames ? (
+          <ListRow
+            key="colleghi"
+            icon="people"
+            label="Altri accompagnatori"
+            subtitle={coNames ?? 'Nessuno'}
+            chevron={!readOnly}
+            onPress={readOnly ? undefined : openCoInstructorPicker}
             testID="exam-manage-co-instructors"
           />
-        )}
-        {/* REG-640: esaminatori esterni, prima degli allievi. */}
-        {readOnly ? (
-          examiners.length ? <ClayListRow title="Esaminatori" subtitle={examiners.join(', ')} /> : null
-        ) : (
-          <ClayListRow
-            title="Esaminatori"
-            subtitle={examiners.length ? examiners.join(', ') : 'Nessuno — tocca per aggiungere'}
-            onPress={() => { if (!busy) openExaminers(); }}
-            testID="exam-manage-examiners"
+        ) : null}
+        {!readOnly || notes ? (
+          <ListRow
+            key="nota"
+            icon="pencil"
+            label="Nota"
+            subtitle={notes ?? 'Aggiungi una nota'}
+            chevron={!readOnly}
+            onPress={readOnly ? undefined : () => { if (!busy) openNotes(); }}
+            testID="exam-manage-notes"
           />
-        )}
-      </ClayList>
-
-      {/* Allievi: tocco = scheda allievo, ••• = menu (esito, rimuovi). */}
-      <ClaySection
-        title={`Allievi · ${realAppts.length}`}
-        // REG-639 «vita»: due parole gentili prima dell'esame.
-        footnote={
-          !readOnly && !roadExamToday && realAppts.length > 0
-            ? realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`
-            : undefined
-        }
-        action={
-          !readOnly ? (
-            <Pressable
-              onPress={openAddStudents}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Aggiungi allievi"
-              testID="exam-manage-add-students"
-              style={({ pressed }) => pressed && { opacity: 0.55 }}
-            >
-              <Text style={s.action}>Aggiungi</Text>
-            </Pressable>
-          ) : undefined
-        }
-      >
-        {realAppts.length === 0 ? (
-          <Text style={s.emptyStudents}>
-            {readOnly ? 'Nessun allievo iscritto.' : 'Nessun allievo. Tocca «Aggiungi» per iscriverli.'}
-          </Text>
-        ) : (
-          <ClayList>
-            {realAppts.map((a) => (
-              <ClayListRow
-                key={a.id}
-                leading={<Avatar userId={a.student?.id ?? a.studentId} name={studentName(a)} size={42} />}
-                title={studentName(a)}
-                subtitle={a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : undefined}
-                onPress={() => openStudent(a)}
-                chevron={readOnly}
-                trailing={
-                  readOnly ? undefined : (
-                    <Pressable
-                      onPress={() => onStudentMenu(a)}
-                      hitSlop={10}
-                      style={s.dots}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Altre azioni per ${studentName(a)}`}
-                    >
-                      <Ionicons name="ellipsis-horizontal" size={20} color={CLAY.ink3} />
-                    </Pressable>
-                  )
-                }
-              />
-            ))}
-          </ClayList>
-        )}
-      </ClaySection>
-
-      {/* REG-640: le note si modificano dal foglio dedicato (prima solo lettura). */}
-      {readOnly ? (
-        notes ? (
-          <ClaySection title="Note">
-            <Text style={s.noteTx}>{notes}</Text>
-          </ClaySection>
-        ) : null
-      ) : (
-        <ClaySection
-          title="Note"
-          action={
-            <Pressable
-              onPress={() => { if (!busy) openNotes(); }}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={notes ? 'Modifica note' : 'Aggiungi note'}
-              testID="exam-manage-notes"
-              style={({ pressed }) => pressed && { opacity: 0.55 }}
-            >
-              <Text style={s.action}>{notes ? 'Modifica' : 'Aggiungi'}</Text>
-            </Pressable>
-          }
-        >
-          <Text style={notes ? s.noteTx : s.emptyStudents}>{notes ?? 'Nessuna nota.'}</Text>
-        </ClaySection>
-      )}
+        ) : null}
+        {!readOnly ? (
+          <ListRow key="annulla" icon="trash" label="Annulla esame" danger onPress={cancelExam} testID="exam-manage-cancel" />
+        ) : null}
+      </ListSection>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  empty: { backgroundColor: '#FFFFFF', height: 1 },
-  action: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  emptyStudents: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, paddingHorizontal: 2 },
-  dots: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  noteTx: { fontSize: 15, lineHeight: 21, color: CLAY.ink2, paddingHorizontal: 2 },
-  hero: { borderRadius: 24, padding: 16, marginBottom: 14, overflow: 'hidden' },
-  heroImg: { position: 'absolute', right: 6, top: 2, width: 118, height: 118 },
-  heroText: { paddingRight: 118, minHeight: 92 },
-  heroTitle: { fontSize: 19, fontWeight: '600', letterSpacing: -0.45, lineHeight: 23, color: CLAY_EXAM.ink },
-  heroSub: { fontSize: 14, lineHeight: 19, color: CLAY_EXAM.ink2, marginTop: 6 },
-  heroCta: { marginTop: 14 },
+  empty: { backgroundColor: V2.bg, height: 1 },
+  title: { ...V2_TYPE.title },
+  sub: { ...V2_TYPE.callout, marginTop: ab(4) },
+  state: { ...V2_TYPE.callout, marginTop: ab(12) },
+  todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  pair: { marginTop: ab(24) },
+  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(32), marginBottom: ab(6) },
+  section: { ...V2_TYPE.sectionTitle },
+  none: { ...V2_TYPE.callout, paddingVertical: ab(8) },
+  luck: { ...V2_TYPE.meta, marginTop: ab(8) },
+  rows: { marginTop: ab(20) },
 });

@@ -3,16 +3,15 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySegmented } from '../../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
-import { FIELD_HEIGHT } from '../../../src/theme/spacing';
+import { Button, FormSheet, Segmented } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 import { SOFT } from '../../../src/utils/motion';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 15, 30, 45];
 /** Quinta voce del segmentato: minuti esatti (orari spezzati, es. 14:50). */
-const EXACT = -1;
+const EXACT = 'altro';
 
 const padTwo = (n: number) => String(n).padStart(2, '0');
 const FIELD_IN = FadeIn.duration(220).easing(SOFT).reduceMotion(ReduceMotion.Never);
@@ -52,13 +51,16 @@ export default function HomeTimePickerScreen() {
     setTimeout(() => onConfirm(result), 250);
   };
 
+  // v2 (fase H): titolo centrato accanto alla X; le 24 ore in griglia (ora
+  // scelta = tondo nero pieno), i minuti nel segmentato v2 trascinabile con
+  // «Altro» per i minuti esatti, CTA nera con l'ora scelta.
   return (
     <FormSheet
-      title="Seleziona orario"
+      title="Ora"
       testID="time-picker-sheet"
       cta={
-        <ClayButton
-          title={exact && !typed.length ? 'Scrivi i minuti' : `Conferma ${padTwo(hour)}:${padTwo(minute)}`}
+        <Button
+          label={exact && !typed.length ? 'Scrivi i minuti' : `Conferma ${padTwo(hour)}:${padTwo(minute)}`}
           disabled={exact && !typed.length}
           onPress={confirm}
           testID="time-picker-confirm"
@@ -87,12 +89,12 @@ export default function HomeTimePickerScreen() {
       </View>
 
       <Text style={[s.label, s.labelGap]}>Minuti</Text>
-      <ClaySegmented
+      <Segmented
         options={[
-          ...MINUTES.map((m) => ({ value: m, label: padTwo(m) })),
+          ...MINUTES.map((m) => ({ value: String(m), label: padTwo(m) })),
           { value: EXACT, label: exact && typed.length ? padTwo(minute) : 'Altro', testID: 'time-picker-exact' },
         ]}
-        value={exact ? EXACT : minute}
+        value={exact ? EXACT : String(minute)}
         onChange={(v) => {
           if (v === EXACT) {
             setExact(true);
@@ -100,14 +102,14 @@ export default function HomeTimePickerScreen() {
             return;
           }
           setExact(false);
-          setMinute(v);
+          setMinute(Number(v));
         }}
         testID="time-picker-minutes"
       />
       {exact ? (
         <Animated.View entering={FIELD_IN} exiting={FIELD_OUT} style={s.exactRow}>
           <Text style={s.exactLabel}>Minuti esatti</Text>
-          <View style={[s.exactField, CLAY_SHADOW.sink]}>
+          <View style={s.exactField}>
             <TextInput
               value={typed}
               onChangeText={(t) => {
@@ -120,7 +122,8 @@ export default function HomeTimePickerScreen() {
               maxLength={2}
               autoFocus={!typed.length}
               placeholder="--"
-              placeholderTextColor={CLAY.ink4}
+              placeholderTextColor={V2.ink3}
+              selectionColor={V2.ink}
               selectTextOnFocus
               style={s.exactInput}
               accessibilityLabel="Minuti esatti"
@@ -135,31 +138,24 @@ export default function HomeTimePickerScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginBottom: 8, paddingHorizontal: 2 },
-  labelGap: { marginTop: 18 },
+  label: { ...V2_TYPE.rowTitle, marginBottom: ab(8) },
+  labelGap: { marginTop: ab(24) },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 6}%`, height: 50, alignItems: 'center', justifyContent: 'center' },
-  hour: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  hourOn: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  hourTx: { fontSize: 17, fontWeight: '400', color: CLAY.ink2 },
-  hourTxOn: { color: '#FFFFFF', fontWeight: '600' },
-  exactRow: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
-  exactLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink },
+  cell: { width: `${100 / 6}%`, height: ab(52), alignItems: 'center', justifyContent: 'center' },
+  hour: { width: ab(44), height: ab(44), borderRadius: ab(22), alignItems: 'center', justifyContent: 'center' },
+  hourOn: { backgroundColor: V2.ink },
+  hourTx: { ...V2_TYPE.body, fontVariant: ['tabular-nums'] },
+  hourTxOn: { color: '#FFFFFF', fontFamily: V2_FONT.semibold },
+  exactRow: { marginTop: ab(16), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  exactLabel: { ...V2_TYPE.body },
   exactField: {
-    width: 92,
-    height: FIELD_HEIGHT,
-    borderRadius: FIELD_HEIGHT / 2,
-    backgroundColor: CLAY.surface,
+    width: ab(88),
+    height: ab(48),
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#B0B0B0',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  exactInput: {
-    width: '100%',
-    height: FIELD_HEIGHT,
-    textAlign: 'center',
-    fontSize: 19,
-    fontWeight: '600',
-    color: CLAY.ink,
-    fontVariant: ['tabular-nums'],
-  },
+  exactInput: { width: '100%', height: ab(48), textAlign: 'center', ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
 });

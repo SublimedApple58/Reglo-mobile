@@ -1,14 +1,12 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { LoadingDots } from '../../../src/components/v2/LoadingDots';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayEmpty, ClayList, ClayListRow } from '../../../src/components/clay';
+import { Checkbox, Face, FormSheet, PickRow, PickRowsSkeleton } from '../../../src/components/v2';
 import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { AutoscuolaInstructor } from '../../../src/types/regloApi';
-import { CLAY } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 /**
  * REG-585 — "Altri istruttori": chi porta la guida INSIEME al principale.
@@ -81,57 +79,45 @@ export default function ManageCoInstructorsScreen() {
 
   const subtitle = data?.subtitle ?? 'Chi la porta insieme a te.';
 
+  // v2 (fase H): titolo centrato accanto alla X, una riga che spiega, righe
+  // col volto e la casella (scelta multipla che salva a ogni tocco: i puntini
+  // finché il server non risponde). Il principale in cima, fermo.
   return (
-    <FormSheet title="Altri istruttori" subtitle={subtitle} testID="manage-co-instructors-sheet">
+    <FormSheet title="Altri istruttori" contentKey={loading ? 'loading' : 'ready'} testID="manage-co-instructors-sheet">
+      <Text style={s.lead}>{subtitle}</Text>
       {loading && list.length === 0 ? (
-        <View style={s.center}>
-          <ActivityIndicator size="small" color={CLAY.ink} />
-          <Text style={s.muted}>Carico gli istruttori…</Text>
-        </View>
+        <PickRowsSkeleton leading />
       ) : failed ? (
-        <ClayEmpty title="Istruttori non disponibili" text="Non sono riuscito a caricare gli istruttori." />
+        <Text style={s.empty}>Non sono riuscito a caricare gli istruttori.</Text>
       ) : selectable.length === 0 && !main ? (
-        <ClayEmpty title="Nessun altro istruttore" text="Non ci sono altri istruttori da aggiungere." />
+        <Text style={s.empty}>Non ci sono altri istruttori da aggiungere.</Text>
       ) : (
         <View>
           {error ? <Text style={s.errorText}>{error}</Text> : null}
-          <ClayList>
-            {/* Il principale, in cima e bloccato. */}
-            {main ? (
-              <ClayListRow
-                key={main.id}
-                title={`${main.name}${main.id === myInstructorId ? ' (tu)' : ''}`}
-                subtitle="Principale · tiene lui questa guida"
-                testID="co-instructor-main"
+          {main ? (
+            <View style={s.mainRow} testID="co-instructor-main">
+              <Face userId={main.userId ?? null} name={main.name} size={ab(48)} />
+              <View style={s.texts}>
+                <Text style={s.label}>{`${main.name}${main.id === myInstructorId ? ' (tu)' : ''}`}</Text>
+                <Text style={s.sub}>Principale</Text>
+              </View>
+            </View>
+          ) : null}
+          {selectable.map((it) => {
+            const isOn = selected.includes(it.id);
+            const isSaving = savingId === it.id;
+            return (
+              <PickRow
+                key={it.id}
+                leading={<Face userId={it.userId ?? null} name={it.name} size={ab(48)} />}
+                label={`${it.name}${it.id === myInstructorId ? ' (tu)' : ''}`}
+                trailing={isSaving ? <LoadingDots color={V2.ink} /> : <Checkbox on={isOn} />}
+                onPress={() => void toggle(it)}
+                testID={`co-instructor-${it.id}`}
               />
-            ) : null}
-            {selectable.map((it) => {
-              const isOn = selected.includes(it.id);
-              const isSaving = savingId === it.id;
-              const blocked = savingId !== null && !isSaving;
-              return (
-                <ClayListRow
-                  key={it.id}
-                  title={`${it.name}${it.id === myInstructorId ? ' (tu)' : ''}`}
-                  subtitle={isOn ? 'Porta questa guida con te' : undefined}
-                  onPress={() => void toggle(it)}
-                  chevron={false}
-                  dimmed={blocked}
-                  testID={`co-instructor-${it.id}`}
-                  trailing={
-                    isSaving ? (
-                      <LoadingDots color={CLAY.ink} />
-                    ) : isOn ? (
-                      <Ionicons name="checkmark" size={22} color={CLAY.ink} accessibilityLabel="Selezionato" />
-                    ) : null
-                  }
-                />
-              );
-            })}
-          </ClayList>
-          <Text style={s.footnote}>
-            La guida comparirà in agenda anche a chi aggiungi, e le ore contano per tutti.
-          </Text>
+            );
+          })}
+          <Text style={s.footnote}>Lo vedono in agenda anche loro, e le ore contano per tutti.</Text>
         </View>
       )}
     </FormSheet>
@@ -139,8 +125,12 @@ export default function ManageCoInstructorsScreen() {
 }
 
 const s = StyleSheet.create({
-  center: { alignItems: 'center', paddingVertical: 32, gap: 12 },
-  muted: { color: CLAY.ink3, fontSize: 15, textAlign: 'center' },
-  errorText: { fontSize: 14, lineHeight: 19, color: '#C13515', marginBottom: 12, paddingHorizontal: 4 },
-  footnote: { marginTop: 12, fontSize: 13, lineHeight: 18, color: CLAY.ink3, paddingHorizontal: 4 },
+  lead: { ...V2_TYPE.callout, marginBottom: ab(8) },
+  empty: { ...V2_TYPE.callout, paddingVertical: ab(16) },
+  errorText: { ...V2_TYPE.meta, color: V2.danger, marginBottom: ab(8) },
+  mainRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) },
+  texts: { flex: 1, minWidth: 0 },
+  label: { ...V2_TYPE.body },
+  sub: { ...V2_TYPE.meta, marginTop: 2 },
+  footnote: { ...V2_TYPE.meta, marginTop: ab(12) },
 });

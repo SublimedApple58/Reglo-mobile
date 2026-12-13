@@ -851,6 +851,7 @@ const WeekPage = React.memo(function WeekPage({
               <Pressable
                 key={`exam-${colIdx}-${a0.id}`}
                 onPress={() => onPressExam?.(appts)}
+                testID={`agenda-exam-${a0.id}`}
                 style={({ pressed }) => [
                   styles.eventCard,
                   { top, height, left: box.left, width: box.width, backgroundColor: EXAM_LOOK.bg, opacity: pressed ? 0.8 : 1, boxShadow: tintShadow(EXAM_LOOK.glow) },

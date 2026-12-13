@@ -1,12 +1,10 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { examStudentsStore } from '../../../src/stores/examStudentsStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayButton, ClayList, ClayListRow, ClaySearchField } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
+import { Button, Checkbox, Face, FormSheet, PickRow, SearchField } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { pathPhrase } from '../../../src/utils/license';
 
 const normalize = (v: string) => v.trim().toLowerCase();
@@ -60,58 +58,49 @@ export default function SelectExamStudentsScreen() {
   const shown = filtered.slice(0, MAX_ROWS);
   const hidden = filtered.length - shown.length;
 
+  // v2 (fase H): titolo centrato accanto alla X, ricerca v2, righe col volto
+  // e la casella a destra (scelta multipla), CTA nera col numero scelto.
   return (
     <FormSheet
-      title="Allievi all'esame"
-      subtitle={draft.length > 0 ? `${draft.length} ${draft.length === 1 ? 'selezionato' : 'selezionati'}` : undefined}
+      title="Allievi"
       testID="select-exam-students-sheet"
       cta={
-        <ClayButton
-          title={draft.length === 0 ? 'Conferma' : `Conferma selezione (${draft.length})`}
+        <Button
+          label={draft.length === 0 ? 'Conferma' : `Conferma (${draft.length})`}
           onPress={apply}
           testID="select-exam-students-confirm"
         />
       }
     >
-      <ClaySearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo..." />
+      {options.length > 8 ? <SearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo" /> : null}
 
       {draft.length > 0 ? (
-        <Pressable
-          onPress={() => setDraft([])}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={({ pressed }) => [s.clearAll, pressed && { opacity: 0.55 }]}
-        >
-          <Text style={s.clearAllTxt}>Deseleziona tutti</Text>
-        </Pressable>
+        <View style={s.clearRow}>
+          <Text style={s.count}>{draft.length === 1 ? '1 scelto' : `${draft.length} scelti`}</Text>
+          <Button label="Togli tutti" variant="plain" size="small" onPress={() => setDraft([])} />
+        </View>
       ) : null}
 
       {filtered.length === 0 ? (
         <Text style={s.none}>{query ? 'Nessun allievo trovato.' : 'Nessun allievo disponibile.'}</Text>
       ) : (
-        <ClayList style={s.list}>
-          {shown.map((o) => {
-            const selected = draft.includes(o.value);
-            const meta = [o.examReady ? "Pronto per l'esame" : null, o.license ? pathPhrase(o.license) : null, o.subtitle]
-              .filter(Boolean)
-              .join(' · ');
-            return (
-              <ClayListRow
-                key={o.value}
-                leading={<Avatar userId={o.value} name={o.label} size={42} />}
-                title={o.label}
-                subtitle={meta || undefined}
-                onPress={() => toggle(o.value)}
-                chevron={false}
-                trailing={
-                  <View style={s.check}>
-                    {selected ? <Ionicons name="checkmark" size={22} color={CLAY.ink} /> : null}
-                  </View>
-                }
-              />
-            );
-          })}
-        </ClayList>
+        shown.map((o) => {
+          const selected = draft.includes(o.value);
+          const meta = [o.examReady ? "Pronto per l'esame" : null, o.license ? pathPhrase(o.license) : null, o.subtitle]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <PickRow
+              key={o.value}
+              leading={<Face userId={o.value} name={o.label} size={ab(48)} />}
+              label={o.label}
+              sub={meta || null}
+              trailing={<Checkbox on={selected} />}
+              onPress={() => toggle(o.value)}
+              testID="exam-student-option"
+            />
+          );
+        })
       )}
 
       {hidden > 0 ? <Text style={s.more}>Altri {hidden} allievi: scrivi per cercare.</Text> : null}
@@ -121,10 +110,8 @@ export default function SelectExamStudentsScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  clearAll: { alignSelf: 'flex-end', marginTop: 12, paddingVertical: 2, paddingHorizontal: 2 },
-  clearAllTxt: { fontSize: 15, fontWeight: '500', color: CLAY.ink },
-  list: { marginTop: 14 },
-  none: { fontSize: 15, color: CLAY.ink3, textAlign: 'center', paddingVertical: 32 },
-  check: { width: 24, alignItems: 'center' },
-  more: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4, textAlign: 'center' },
+  clearRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(8) },
+  count: { ...V2_TYPE.meta },
+  none: { ...V2_TYPE.callout, textAlign: 'center', paddingVertical: ab(32) },
+  more: { ...V2_TYPE.meta, marginTop: ab(12), textAlign: 'center' },
 });

@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayField } from '../../../src/components/clay';
+import { Button, FormSheet, TextField } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 
@@ -37,17 +37,20 @@ export default function ExamNotesScreen() {
     }
   };
 
+  // v2 (fase H): come «Nota» della guida — titolo centrato, una riga che dice
+  // chi la vede, il campo v2, «Salva» spento finché non cambi niente.
   return (
     <FormSheet
-      title="Note dell'esame"
-      subtitle="Le vedono tutti gli istruttori dell'esame."
+      title="Nota"
       onClose={() => router.back()}
       busy={saving}
       dirty={dirty && !saving}
       testID="exam-notes-sheet"
-      cta={<ClayButton title="Salva" loading={saving} disabled={!dirty} onPress={save} testID="exam-notes-save" />}
+      cta={<Button label="Salva" busy={saving} disabled={!dirty} onPress={save} testID="exam-notes-save" />}
     >
-      <ClayField
+      <Text style={s.lead}>La vedono tutti gli istruttori dell'esame.</Text>
+      <TextField
+        label="Nota dell'esame"
         value={text}
         onChangeText={setText}
         placeholder="Es. sede, documenti necessari…"
@@ -65,4 +68,5 @@ export default function ExamNotesScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
+  lead: { ...V2_TYPE.callout, marginBottom: ab(16) },
 });
