@@ -9,6 +9,7 @@ import { Face } from '../v2';
 import { RouteThumbStatic } from './RouteThumbStatic';
 import { trackRegion } from './RoadTabParts';
 import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 /**
  * v2 (12/12/2026) — righe della tab Road e dei fogli di avvio, come i viaggi
@@ -21,7 +22,9 @@ type Line = RoadBriefing['lines'][number];
 
 /** Miniatura: quadrato grigio tenue 64 col suo contenuto al centro. */
 export function Thumb({ children, small }: { children: React.ReactNode; small?: boolean }) {
-  return <View style={[s.thumb, small && s.thumbSmall]}>{children}</View>;
+  // Sopra Road di notte (`SheetNightContext`) il grigio tenue diventa scuro.
+  const night = useSheetNight();
+  return <View style={[s.thumb, small && s.thumbSmall, night && sn.thumb]}>{children}</View>;
 }
 
 /** Icona 3D (segnalazione, Road) dentro la miniatura. */
@@ -76,21 +79,22 @@ export function ThumbRow({
   onPress?: () => void;
   testID?: string;
 }) {
+  const night = useSheetNight();
   const body = (
     <>
       {leading}
       <View style={s.texts}>
-        <Text style={s.title} numberOfLines={1}>{title}</Text>
+        <Text style={[s.title, night && sn.ink]} numberOfLines={1}>{title}</Text>
         {subtitle == null || subtitle === '' ? null : typeof subtitle === 'string' ? (
-          <Text style={[s.sub, todo && s.subTodo]} numberOfLines={2}>{subtitle}</Text>
+          <Text style={[s.sub, night && sn.ink3, todo && (night ? sn.ink : s.subTodo)]} numberOfLines={2}>{subtitle}</Text>
         ) : (
           <View style={s.subNode}>{subtitle}</View>
         )}
       </View>
-      {aside ? <Text style={s.aside}>{aside}</Text> : null}
+      {aside ? <Text style={[s.aside, night && sn.ink]}>{aside}</Text> : null}
       {trailing}
-      {selected ? <Ionicons name="checkmark" size={22} color={V2.ink} accessibilityLabel="scelta" /> : null}
-      {chevron && onPress && !selected ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
+      {selected ? <Ionicons name="checkmark" size={22} color={night ? SHEET_NIGHT.ink : V2.ink} accessibilityLabel="scelta" /> : null}
+      {chevron && onPress && !selected ? <Ionicons name="chevron-forward" size={20} color={night ? SHEET_NIGHT.ink3 : V2.ink2} /> : null}
     </>
   );
   if (!onPress) {
@@ -215,4 +219,10 @@ const s = StyleSheet.create({
   subTodo: { color: V2.ink },
   subNode: { marginTop: 3 },
   aside: { ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
+});
+
+const sn = StyleSheet.create({
+  thumb: { backgroundColor: SHEET_NIGHT.surface },
+  ink: { color: SHEET_NIGHT.ink },
+  ink3: { color: SHEET_NIGHT.ink3 },
 });

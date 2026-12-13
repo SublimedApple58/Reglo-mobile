@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { V2 } from '../../src/theme/v2';
 import { LoadingDots } from '../../src/components/v2/LoadingDots';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
-import { FormSheet } from '../../src/components/SheetScaffold';
-import { ClayList, ClayListRow } from '../../src/components/clay';
-import { RouteThumb } from '../../src/components/road/RoadTabParts';
-import { CLAY, CLAY_SHADOW } from '../../src/theme/clay';
+import { FormSheet } from '../../src/components/v2';
+import { RouteThumbV2, ThumbRow } from '../../src/components/road/RoadRowsV2';
+import { V2_TYPE, ab } from '../../src/theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import { formatKm } from '../../src/road/format';
 import { examRoutesStore, useExamRouteGroups } from '../../src/road/examRoutesStore';
@@ -16,7 +14,6 @@ import { tryExamRoute } from '../../src/road/roadActions';
 import type { RoadExamRoute } from '../../src/types/regloApi';
 
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const EXAM_INK = '#8B5CF6';
 
 const dayOf = (iso: string | null | undefined) => {
   if (!iso) return null;
@@ -24,20 +21,17 @@ const dayOf = (iso: string | null | undefined) => {
   if (d.toDateString() === new Date().toDateString()) return 'oggi';
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 };
-const initials = (name: string) =>
-  name
-    .replace(/^(ing|dott|dr|sig|arch|geom)\.?\s+/i, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('') || name.slice(0, 2).toUpperCase();
-
 /**
  * R4c «Prova un percorso d'esame» (anteprima approvata da Tiziano il
  * 10/11/2026): i percorsi d'esame raggruppati per esaminatore (iniziali nelle
  * intestazioni, «Senza esaminatore» in fondo), miniatura sulla mappa vera con
  * la linea viola. Un tocco mette il percorso nel giro di questa guida.
+ *
+ * v2 (13/12/2026): titolo centrato, un titolo di sezione per esaminatore
+ * (18/600, sotto il grigio «N percorsi · ultimo esame …»; via le iniziali in
+ * rilievo), righe v2 con la miniatura 64 e il tracciato nero in SVG (DS
+ * §1.1.2: le miniature nelle liste restano nere), tre puntini sulla riga che
+ * sta entrando nel giro.
  */
 export default function PercorsiEsameSheet() {
   const router = useRouter();
@@ -63,7 +57,7 @@ export default function PercorsiEsameSheet() {
     <FormSheet title="Prova un percorso d'esame" subtitle="Il percorso va nel giro di questa guida" testID="road-exam-routes-sheet">
       {groups == null ? (
         <View style={s.loading}>
-          <ActivityIndicator color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} />
+          <LoadingDots color={night ? SHEET_NIGHT.ink3 : V2.ink3} />
         </View>
       ) : groups.length === 0 ? (
         <Text style={[s.empty, night && { color: SHEET_NIGHT.ink3 }]}>
@@ -72,39 +66,29 @@ export default function PercorsiEsameSheet() {
       ) : (
         groups.map((g) => (
           <View key={g.key || 'none'}>
-            <View style={s.head}>
-              <View style={[s.av, night ? { backgroundColor: SHEET_NIGHT.surface } : CLAY_SHADOW.raiseSm]}>
-                {g.name ? (
-                  <Text style={[s.avTx, night && { color: SHEET_NIGHT.ink }]}>{initials(g.name)}</Text>
-                ) : (
-                  <Ionicons name="person-outline" size={17} color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} />
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.gt, night && { color: SHEET_NIGHT.ink }]}>{g.name ?? 'Senza esaminatore'}</Text>
-                <Text style={[s.gs, night && { color: SHEET_NIGHT.ink3 }]}>
-                  {[
-                    g.routes.length === 1 ? '1 percorso' : `${g.routes.length} percorsi`,
-                    g.name ? (g.lastExamAt ? `ultimo esame ${dayOf(g.lastExamAt)}` : null) : 'li assegna il titolare',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </View>
-            </View>
-            <ClayList>
+            <Text style={[s.gt, night && { color: SHEET_NIGHT.ink }]}>{g.name ?? 'Senza esaminatore'}</Text>
+            <Text style={[s.gs, night && { color: SHEET_NIGHT.ink3 }]}>
+              {[
+                g.routes.length === 1 ? '1 percorso' : `${g.routes.length} percorsi`,
+                g.name ? (g.lastExamAt ? `ultimo esame ${dayOf(g.lastExamAt)}` : null) : 'li assegna il titolare',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+            <View style={s.rows}>
               {g.routes.map((r) => (
-                <ClayListRow
+                <ThumbRow
                   key={`${g.key}:${r.id}`}
-                  leading={<RouteThumb thumb={r.path} size={52} ink={EXAM_INK} />}
+                  leading={<RouteThumbV2 thumb={r.path} />}
                   title={r.name}
                   subtitle={sub(r)}
-                  trailing={busy === r.id ? <LoadingDots color={night ? SHEET_NIGHT.ink3 : CLAY.ink3} /> : undefined}
+                  chevron={busy !== r.id}
+                  trailing={busy === r.id ? <LoadingDots color={night ? SHEET_NIGHT.ink3 : V2.ink3} /> : undefined}
                   onPress={() => void pick(r)}
                   testID={`road-exam-route-${r.id}`}
                 />
               ))}
-            </ClayList>
+            </View>
           </View>
         ))
       )}
@@ -114,10 +98,8 @@ export default function PercorsiEsameSheet() {
 
 const s = StyleSheet.create({
   loading: { paddingVertical: 32, alignItems: 'center' },
-  empty: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, paddingHorizontal: 2, paddingVertical: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 10, marginHorizontal: 4 },
-  av: { width: 36, height: 36, borderRadius: 18, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  avTx: { fontSize: 13.5, fontWeight: '600', color: V2.ink },
-  gt: { fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: V2.ink },
-  gs: { fontSize: 13, color: CLAY.ink3, marginTop: 1 },
+  empty: { ...V2_TYPE.callout, paddingVertical: 8 },
+  gt: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },
+  gs: { ...V2_TYPE.meta, marginTop: 2 },
+  rows: { marginTop: ab(8) },
 });
