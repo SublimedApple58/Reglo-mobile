@@ -825,3 +825,5 @@ stile unico pastello della tavola 49 A). Regole visive in `design-system.md` §1
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple), margini della copertina,
   tratteggio, `FOCUS_ZOOM` e zoom di «Sposta»/«Aggiungi» (15,5–16,3), frecce del verso, bordo delle
   linee sotto la linea.
+
+- 13/12 sera: copertina con UN segnaposto (Tiziano: «si dovrà vedere la sede»): sede = casa a linea su cerchio bianco 40 con ombra morbida (`CoverPin`, icona `home`); senza sede, puntino nero col bordo bianco sulla posizione. Riquadro ~2 km (`COVER_SPAN` 0.018), segnaposto al centro della parte visibile fra testata e foglio. MapLibre: pin della mappa; mappa Apple di riserva: vista sopra la MapView (mai figli che cambiano).

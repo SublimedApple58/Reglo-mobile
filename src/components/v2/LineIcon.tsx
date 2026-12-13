@@ -38,13 +38,21 @@ export type LineIconName =
   | 'wallet'
   | 'personCheck'
   | 'info'
-  | 'shield';
+  | 'shield'
+  | 'home';
 
 const STROKE = 1.6;
 
 const P = (d: string) => <Path d={d} />;
 
 const ICONS: Record<LineIconName, React.ReactNode> = {
+  // Sede dell'autoscuola (segnaposto della copertina di Road): casa col tetto e la porta.
+  home: (
+    <>
+      {P('M4 10.6 12 4l8 6.6V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z')}
+      {P('M10 20.5v-5.25h4v5.25')}
+    </>
+  ),
   // Annullamento gratuito (riepilogo della prenotazione): scudo con la spunta.
   shield: (
     <>

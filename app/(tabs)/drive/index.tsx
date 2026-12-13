@@ -13,7 +13,7 @@ import type { RoadFreeOptions, RoadHotspot, RoadLesson, RoadRecentSession } from
 import { prefetchLessonPlan, prefetchPlan, setPlanOrigin } from '../../../src/road/planStore';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from '../../../src/components/road/RoadVectorMap';
 import { hasMapLibre } from '../../../src/road/maplibre';
-import { Bone, Button, Face, IconButton, SkeletonPulse } from '../../../src/components/v2';
+import { Bone, Button, Face, IconButton, LineIcon, SkeletonPulse } from '../../../src/components/v2';
 import { RouteThumbV2, ThumbArt, ThumbRow } from '../../../src/components/road/RoadRowsV2';
 import { pagellinoPrompt } from '../../../src/road/pagellinoPrompt';
 import { headquartersPrompt } from '../../../src/road/headquartersPrompt';
@@ -513,7 +513,9 @@ function sessionLine(r: RoadRecentSession): string {
  * posizione del telefono; senza nessuna delle due, Torino. Il riquadro è un
  * quartiere (~1,2 km di lato): i punti critici stanno nella loro mappa.
  */
-const COVER_SPAN = 0.012;
+// ~2 km di lato (13/12 sera, Tiziano: «si dovrà vedere la sede»): la sede col
+// suo quartiere e le strade grandi intorno, così si riconosce la zona.
+const COVER_SPAN = 0.018;
 function coverCenter(hq: CoverProps['hq'], pos: CoverProps['pos']) {
   if (hq) return { latitude: hq.lat, longitude: hq.lng };
   return pos ?? null;
@@ -573,16 +575,52 @@ function RoadHomeVectorMap({ topInset, pos, hq }: CoverProps) {
     mapRef.current?.fit(coverCorners(center).map(toLL), padding);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key, padding]);
-  return <RoadVectorMap ref={mapRef} initial={initial} pins={NO_PINS} onReady={() => setReady(true)} testID="road-cover-map" />;
+  // Un solo segnaposto: la sede (casa su cerchio bianco) o, se manca, il puntino della posizione.
+  const pins = useMemo<RoadVectorPin[]>(
+    () => (center ? [{ id: 'cover-pin', lat: center.latitude, lng: center.longitude, anchor: 'center', node: <CoverPin kind={hq ? 'hq' : 'me'} /> }] : NO_PINS),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, !!hq],
+  );
+  return <RoadVectorMap ref={mapRef} initial={initial} pins={pins} onReady={() => setReady(true)} testID="road-cover-map" />;
 }
 const NO_PINS: RoadVectorPin[] = [];
+
+/**
+ * Segnaposto della copertina, come i pin di Airbnb: sede = casa a linea nera
+ * su cerchio bianco 40 con un'ombra morbida; posizione del telefono (solo
+ * senza sede) = puntino nero col bordo bianco. Niente etichette né aloni.
+ */
+function CoverPin({ kind }: { kind: 'hq' | 'me' }) {
+  if (kind === 'me') return <View pointerEvents="none" style={s.meDot} testID="road-cover-me" />;
+  return (
+    <View pointerEvents="none" style={s.hqPin} testID="road-cover-hq">
+      <LineIcon name="home" size={22} />
+    </View>
+  );
+}
 
 /**
  * Copertina su react-native-maps (binari senza MapLibre, velo bianco): stessa
  * logica, solo la mappa. Non interattiva; l'unico figlio è il velo, sempre
  * montato (react-native-maps 1.20 in New Architecture crasha se i figli cambiano).
  */
-const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap({ topInset, pos, hq }: CoverProps) {
+const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap(props: CoverProps) {
+  const center = coverCenter(props.hq, props.pos);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <RoadHomeAppleMapView {...props} />
+      {/* Il segnaposto sta FUORI dalla MapView (i figli lì dentro non devono cambiare):
+          il centro della regione cade al centro della parte visibile (stessi margini del fit). */}
+      {center ? (
+        <View pointerEvents="none" style={[s.pinLayer, { top: props.topInset + 56, bottom: COVER_OVERLAP + 40 }]}>
+          <CoverPin kind={props.hq ? 'hq' : 'me'} />
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+const RoadHomeAppleMapView = React.memo(function RoadHomeAppleMapView({ topInset, pos, hq }: CoverProps) {
   const mapRef = useRef<MapView>(null);
   const [ready, setReady] = useState(false);
   const center = coverCenter(hq, pos);
@@ -631,6 +669,25 @@ const RoadHomeAppleMap = React.memo(function RoadHomeAppleMap({ topInset, pos, h
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
+  hqPin: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 10, spreadDistance: 0, color: 'rgba(0,0,0,0.18)' }],
+  },
+  meDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: V2.ink,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 6, spreadDistance: 0, color: 'rgba(0,0,0,0.22)' }],
+  },
+  pinLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   // Il foglio sopra la foto di un annuncio Airbnb: raggio 24, margine 24.
   panel: { paddingTop: 0, paddingHorizontal: V2_GUTTER, paddingBottom: ab(28), borderTopLeftRadius: V2_RADIUS_HERO, borderTopRightRadius: V2_RADIUS_HERO },
   grab: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: '#DDDDDD', marginTop: 8 },
