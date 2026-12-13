@@ -69,7 +69,8 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
       <Circle cx={12} cy={7.9} r={0.45} />
     </>
   ),
-  phone: P('M7.6 3.5H5.5a2 2 0 0 0-2 2.1c.5 8 6.9 14.4 14.9 14.9a2 2 0 0 0 2.1-2v-2.1a1.5 1.5 0 0 0-1.2-1.5l-3-.6a1.5 1.5 0 0 0-1.4.4l-1.4 1.4a12.5 12.5 0 0 1-5.7-5.7l1.4-1.4a1.5 1.5 0 0 0 .4-1.4l-.6-3a1.5 1.5 0 0 0-1.5-1.2z'),
+  // Cornetta piena morbida, dritta e simmetrica (variante «c», Tiziano 13/12/2026): la vecchia a linea sembrava storta.
+  phone: P('M5.2 4.2a1.7 1.7 0 0 1 2.3.2l1.9 2.3a1.6 1.6 0 0 1-.1 2.2l-1.5 1.5c1.2 2.4 3.1 4.3 5.5 5.5l1.5-1.5a1.6 1.6 0 0 1 2.2-.1l2.3 1.9a1.7 1.7 0 0 1 .2 2.3l-1 1.3c-.9 1.1-2.4 1.6-3.8 1.1C8.9 18.9 5.1 15.1 3.4 9.3 3 7.9 3.4 6.4 4.5 5.5z'),
   mail: (
     <>
       <Rect x={2.75} y={5} width={18.5} height={14} rx={2.5} />
@@ -206,8 +207,8 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
   ),
 };
 
-/** Le icone piene (matita del distintivo): riempite col colore, senza tratto. */
-const FILLED: Partial<Record<LineIconName, true>> = { pencilFill: true };
+/** Le icone piene (matita del distintivo, cornetta del telefono): riempite col colore, senza tratto. */
+const FILLED: Partial<Record<LineIconName, true>> = { pencilFill: true, phone: true };
 
 export const LineIcon = React.memo(function LineIcon({
   name,
