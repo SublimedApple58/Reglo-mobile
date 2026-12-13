@@ -416,6 +416,20 @@ export default function ExamManageScreen() {
       {luck && !readOnly ? <Text style={s.luck}>{luck}</Text> : null}
 
       <ListSection flush detail style={s.rows}>
+        {/* Tiziano 13/12: l'esaminatore si cambia in modo evidente, con la
+            riga e il chevron come gli altri dati (il riquadro resta toccabile). */}
+        {!readOnly || examiners.length ? (
+          <ListRow
+            key="esaminatore"
+            icon="person"
+            label={examiners.length > 1 ? 'Esaminatori' : 'Esaminatore'}
+            subtitle={examiners.length ? examiners.join(', ') : 'Da aggiungere'}
+            subtitleTodo={!examiners.length && !readOnly}
+            chevron={!readOnly}
+            onPress={readOnly ? undefined : () => { if (!busy) openExaminers(); }}
+            testID="exam-manage-examiners-row"
+          />
+        ) : null}
         <ListRow
           key="orario"
           icon="clock"
