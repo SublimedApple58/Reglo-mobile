@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, SharedValue } from 'react-native-reanimated';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useSession } from '../context/SessionContext';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayLargeTitle, ClayLargeTitleScroll, ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { notificationEvents } from '../services/notificationEvents';
@@ -18,9 +16,9 @@ import {
   dismissItem as storeDismissItem,
 } from '../services/notificationStore';
 import { NotificationItem, PersistedNotification } from '../types/notifications';
-import { CLAY } from '../theme/clay';
+import { V2, V2_TYPE, ab } from '../theme/v2';
+import { Face, IconButton, PushPage } from '../components/v2';
 import { MORALE_ART } from '../theme/moraleArt';
-import { Avatar, CLAY_ROW_PRESSED, ClayEmpty, ClayIconButton, ClayList, ClaySection, clayRowPadding, markClayRow } from '../components/clay';
 import { formatDay, formatTime } from '../utils/date';
 import { EXAM_TIME_TBD_SHORT } from '../utils/examTime';
 import { lessonEditedBody } from '../utils/lessonEdited';
@@ -28,7 +26,7 @@ import { openEditedLesson } from '../utils/openEditedLesson';
 import { pathNoun } from '../utils/license';
 
 /** Rosso solo per il testo delle azioni distruttive (§0). */
-const DESTRUCTIVE = '#C13515';
+const DESTRUCTIVE = V2.danger;
 
 const getTitle = (item: PersistedNotification): string => {
   switch (item.kind) {
@@ -240,10 +238,6 @@ type CardProps = {
   /** Stabili (useCallback): la riga è memo e non si ridisegna a ogni cambio. */
   onTap: (item: PersistedNotification) => void;
   onDismiss: (id: string) => void;
-  /** Li imposta `ClayList`. */
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 };
 
 const RightAction = ({ drag, onPress }: { drag: SharedValue<number>; onPress: () => void }) => {
@@ -283,11 +277,12 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
 }
 
 /**
- * Riga di notifica (REG-639 clay): niente icona né puntino. Da leggere =
- * titolo nero 600; letta = titolo 500 grigio. Ora a destra (il giorno è
- * nel titolo della sezione). Scorri verso sinistra per eliminarla.
+ * Riga di notifica — v2 (fase Agenda-N, 13/12/2026), come i messaggi di
+ * Airbnb: volto 48 se c'è una persona, titolo 16, sotto il dettaglio 14
+ * grigio, ora a destra in grigio. Da leggere = titolo 600 #222; letta =
+ * titolo 400 grigio. Niente card, niente puntini. Scorri a sinistra = elimina.
  */
-const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, last }: CardProps) => {
+const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
   const swipeableRef = useRef<any>(null);
 
   const handleDelete = useCallback(() => {
@@ -304,7 +299,6 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, l
 
   return (
     <View>
-      {divider ? <View style={styles.divider} /> : null}
       <ReanimatedSwipeable
         ref={swipeableRef}
         friction={2}
@@ -317,13 +311,14 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, l
       >
         <Pressable
           onPress={() => onTap(item)}
-          style={({ pressed }) => [styles.row, clayRowPadding({ first, last }, 13), pressed && CLAY_ROW_PRESSED]}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          testID="inbox-row"
           accessibilityRole="button"
           accessibilityLabel={`${item.read ? '' : 'Da leggere. '}${title}${subtitle ? `, ${subtitle}` : ''}`}
         >
           {person ? (
             <View style={item.read ? styles.faceRead : undefined}>
-              <Avatar userId={person.userId} name={person.name} size={40} />
+              <Face userId={person.userId} name={person.name} size={ab(48)} />
             </View>
           ) : null}
           <View style={styles.rowMain}>
@@ -342,7 +337,6 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss, divider, first, l
     </View>
   );
 });
-markClayRow(NotificationCard);
 
 type DayGroup = { key: string; title: string; items: PersistedNotification[] };
 
@@ -359,24 +353,20 @@ const DaySection = React.memo(function DaySection({
   onDismiss: (id: string) => void;
 }) {
   return (
-    <ClaySection title={group.title} style={first ? styles.firstSection : undefined}>
-      <ClayList>
-        {group.items.map((item) => (
-          <NotificationCard key={item.id} item={item} onTap={onTap} onDismiss={onDismiss} />
-        ))}
-      </ClayList>
-    </ClaySection>
+    <View style={first ? styles.firstSection : styles.section}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">{group.title}</Text>
+      {group.items.map((item) => (
+        <NotificationCard key={item.id} item={item} onTap={onTap} onDismiss={onDismiss} />
+      ))}
+    </View>
   );
 });
 
-const groupKey = (g: DayGroup) => g.key;
 
 /* ── Screen ── */
 
 export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } = {}) => {
-  const { autoscuolaRole } = useSession();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [items, setItems] = useState<PersistedNotification[]>([]);
   const itemsRef = useRef<PersistedNotification[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -483,130 +473,64 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   const visibleItems = items.filter((i) => !i.dismissed);
   const hasUnread = visibleItems.some((i) => !i.read);
   const unreadCount = visibleItems.filter((i) => !i.read).length;
-  const isInstructorApp = autoscuolaRole === 'INSTRUCTOR' || autoscuolaRole === 'INSTRUCTOR_OWNER';
 
   const groups = useMemo(() => groupByDay(items.filter((i) => !i.dismissed)), [items]);
 
-  const subtitle = hasUnread
-    ? unreadCount === 1 ? '1 novità da leggere' : `${unreadCount} novità da leggere`
-    : visibleItems.length ? 'Sei in pari, hai letto tutto' : 'Sei in pari';
-  const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/(tabs)/home'));
   const markAll = hasUnread ? (
-    <ClayIconButton
-      icon={<Ionicons name="checkmark-done" size={20} color={CLAY.ink} />}
-      onPress={handleMarkAllRead}
-      accessibilityLabel="Segna tutte come lette"
-      testID="inbox-mark-all"
-    />
+    <IconButton icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
   ) : null;
-  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={CLAY.ink} />;
-  const { scrollY, onScroll } = useLargeTitleScroll();
-  const renderGroup = useCallback(
-    ({ item, index }: { item: DayGroup; index: number }) => (
-      <DaySection group={item} first={index === 0} onTap={handleTap} onDismiss={handleDismiss} />
-    ),
-    [handleTap, handleDismiss],
-  );
-  const largeTitle = <ClayLargeTitle title="Notifiche" subtitle={subtitle} />;
-  const emptyState = (
-    <Animated.View entering={FadeIn.duration(250)} style={styles.empty}>
-      <ClayEmpty
-        icon={MORALE_ART.aeroplanino}
-        title="Nessuna notifica"
-        text="Quando si libera un posto o cambia una tua guida, te lo diciamo qui."
-      />
-    </Animated.View>
-  );
-  const list = (
-    <>
+  const lead = unreadCount === 1 ? '1 da leggere' : unreadCount > 1 ? `${unreadCount} da leggere` : null;
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <PushPage
+        title="Notifiche"
+        lead={lead}
+        right={markAll}
+        noBack={asTab}
+        testID="inbox-list"
+        scrollProps={{
+          refreshControl: <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink} />,
+        }}
+      >
         {groups.length === 0 ? (
           <Animated.View entering={FadeIn.duration(250)} style={styles.empty}>
-            <ClayEmpty
-              icon={MORALE_ART.aeroplanino}
-              title="Nessuna notifica"
-              text="Avvisi su guide, scambi e disponibilità compariranno qui."
-            />
+            <Image source={MORALE_ART.aeroplanino} style={styles.emptyArt} contentFit="contain" />
+            <Text style={styles.emptyTitle}>Nessuna notifica</Text>
           </Animated.View>
         ) : (
           groups.map((g, i) => (
-            <ClaySection key={g.key} title={g.title} style={i === 0 ? styles.firstSection : undefined}>
-              <ClayList>
-                {g.items.map((item) => (
-                  <NotificationCard key={item.id} item={item} onTap={handleTap} onDismiss={handleDismiss} />
-                ))}
-              </ClayList>
-            </ClaySection>
+            <DaySection key={g.key} group={g} first={i === 0} onTap={handleTap} onDismiss={handleDismiss} />
           ))
         )}
-    </>
-  );
-
-  // App istruttore: la barra a titolo grande che collassa (REG-639). Nella app
-  // istruttore «Notifiche» si apre dalla campanella: l'indietro c'è sempre.
-  if (isInstructorApp) {
-    return (
-      <GestureHandlerRootView style={styles.rootPlain}>
-        <ClayLargeTitleScroll
-          title="Notifiche"
-          subtitle={subtitle}
-          onBack={goBack}
-          actions={markAll}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 60 }]}
-          refreshControl={refreshControl}
-        >
-          {list}
-        </ClayLargeTitleScroll>
-      </GestureHandlerRootView>
-    );
-  }
-
-  // App allievo: stessa testata a titolo grande che collassa (§0.5) e lista
-  // virtualizzata per giorni (§15). Dalla tab non c'è l'indietro.
-  return (
-    <GestureHandlerRootView style={styles.root}>
-      <ClayNavBar title="Notifiche" scrollY={scrollY} onBack={asTab ? undefined : goBack} actions={markAll} />
-      <Animated.FlatList
-        data={groups}
-        keyExtractor={groupKey}
-        renderItem={renderGroup}
-        ListHeaderComponent={largeTitle}
-        ListEmptyComponent={emptyState}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, styles.listPad, { paddingBottom: insets.bottom + 60 }]}
-        initialNumToRender={6}
-        windowSize={7}
-        refreshControl={refreshControl}
-        testID="inbox-list"
-      />
+      </PushPage>
     </GestureHandlerRootView>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  rootPlain: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: V2.bg },
 
   /* Lista */
-  content: { paddingHorizontal: 20 },
-  listPad: { paddingTop: 4 },
-  firstSection: { marginTop: 18 },
-  // §0.7: divisore assoluto in alto, rientrato di 18, 0.5 pt (hairlineWidth non si disegna).
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)', zIndex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 },
+  firstSection: { marginTop: ab(24) },
+  section: { marginTop: ab(32) },
+  sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), backgroundColor: V2.bg },
+  pressed: { opacity: 0.55 },
   rowMain: { flex: 1, minWidth: 0 },
-  faceRead: { opacity: 0.55 },
-  rowTitle: { fontSize: 16.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.25 },
-  rowTitleRead: { fontWeight: '500', color: CLAY.ink3 },
-  rowSub: { fontSize: 13.5, lineHeight: 18, color: CLAY.ink3, marginTop: 3 },
-  rowTime: { fontSize: 13.5, color: CLAY.ink3, alignSelf: 'flex-start', marginTop: 2 },
+  faceRead: { opacity: 0.6 },
+  rowTitle: { ...V2_TYPE.rowTitle },
+  rowTitleRead: { fontWeight: '400', color: V2.ink2 },
+  rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+  rowTime: { ...V2_TYPE.meta, alignSelf: 'flex-start', marginTop: 2 },
 
   /* Scorri per eliminare: testo rosso su bianco, niente bottone pieno. */
   swipeActionPressable: { width: 84 },
   swipeAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  swipeActionText: { fontSize: 12, fontWeight: '600', color: DESTRUCTIVE },
+  swipeActionText: { ...V2_TYPE.meta, fontWeight: '600', color: DESTRUCTIVE },
 
   /* Vuoto */
-  empty: { paddingTop: 40 },
+  empty: { paddingTop: ab(64), alignItems: 'center' },
+  emptyArt: { width: ab(96), height: ab(96) },
+  emptyTitle: { ...V2_TYPE.rowTitle, fontSize: ab(18), marginTop: ab(16) },
 });

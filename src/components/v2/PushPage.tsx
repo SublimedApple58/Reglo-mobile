@@ -21,6 +21,7 @@ export function PushPage({
   children,
   scrollProps,
   scrollRef,
+  noBack,
   testID,
 }: {
   title: string;
@@ -30,6 +31,8 @@ export function PushPage({
   scrollProps?: Omit<ScrollViewProps, 'contentContainerStyle' | 'children'>;
   /** Per scorrere a una sezione (es. Disponibilità aperta da «Assenze»). */
   scrollRef?: React.RefObject<ScrollView | null>;
+  /** Pagina di una tab (niente indietro): a destra resta solo il comando. */
+  noBack?: boolean;
   testID?: string;
 }) {
   const router = useRouter();
@@ -38,7 +41,7 @@ export function PushPage({
     <View style={s.root} testID={testID}>
       <StatusBar style="dark" />
       <View style={[s.bar, { paddingTop: insets.top + 4 }]}>
-        <IconButton icon="chevron-back" onPress={() => router.back()} label="Indietro" testID="page-back" />
+        {noBack ? <View /> : <IconButton icon="chevron-back" onPress={() => router.back()} label="Indietro" testID="page-back" />}
         {right ?? null}
       </View>
       <ScrollView
