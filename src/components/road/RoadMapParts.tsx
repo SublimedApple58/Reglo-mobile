@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { V2 } from '../../theme/v2';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Marker, Polyline } from 'react-native-maps';
 import { carTopArt, markerArt } from '../../road/markerArt';
@@ -40,17 +41,21 @@ export const RoadTrack = React.memo(function RoadTrack({
   if (coordinates.length < 2) return null;
   return (
     <>
+      {/* Di giorno il percorso di Road è LIME con il bordo verde scuro
+          (Tiziano 13/12/2026: il tocco di lime sulle mappe; il lime da solo
+          sulla mappa chiara non si legge). Linee colorate passate da fuori
+          (esame viola, guide fantasma) e notte restano come prima. */}
       <Polyline
         coordinates={coordinates}
-        strokeColor={night ? '#0A0A0A' : '#FFFFFF'}
-        strokeWidth={width + 5}
+        strokeColor={night ? '#0A0A0A' : ink ? '#FFFFFF' : V2.limeInk}
+        strokeWidth={ink || night ? width + 5 : width + 3}
         lineCap="round"
         lineJoin="round"
         zIndex={1}
       />
       <Polyline
         coordinates={coordinates}
-        strokeColor={ink ?? (night ? '#F2F2F2' : '#111111')}
+        strokeColor={ink ?? (night ? '#F2F2F2' : V2.lime)}
         strokeWidth={width}
         lineCap="round"
         lineJoin="round"

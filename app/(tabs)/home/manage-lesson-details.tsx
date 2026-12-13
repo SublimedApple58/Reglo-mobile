@@ -1072,7 +1072,8 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   sub: { ...V2_TYPE.callout, marginTop: ab(4) },
   state: { ...V2_TYPE.callout, marginTop: ab(12) },
-  stateTodo: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  // Ciò che c'è da fare in nero, a peso REGOLARE (semibold solo nei titoli, 13/12).
+  stateTodo: { color: V2.ink },
   pair: { marginTop: ab(24) },
   roadCard: { marginTop: ab(16) },
   rows: { marginTop: ab(12) },

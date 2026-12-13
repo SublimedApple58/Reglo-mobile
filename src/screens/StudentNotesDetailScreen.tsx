@@ -902,20 +902,49 @@ export const StudentNotesDetailScreen = () => {
         ) : undefined
       }
     >
+      {/* Mentre carica: lo skeleton FUORI dalla cascata (le voci della cascata
+          restano invisibili finché i dati non arrivano, e con loro lo skeleton:
+          il foglio restava bianco ~0,7 s). Card protagonista coi numeri in
+          grigio che pulsa e le righe; poi il contenuto entra a cascata. */}
+      {loading ? (
+        <View>
+          <View style={s.heroWrap}>
+            <ProfileHeroCard
+              face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
+              name={fullName}
+              subtitle={subtitleLine || null}
+              stats={heroStats}
+            />
+          </View>
+          <SkeletonPulse style={[s.infoWrap, s.skelList]}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={s.skelRow}>
+                <Bone w={24} h={24} r={12} />
+                <View style={{ flex: 1, gap: 8 }}>
+                  <Bone w={120} h={14} />
+                  <Bone w={180} h={12} />
+                </View>
+              </View>
+            ))}
+          </SkeletonPulse>
+        </View>
+      ) : null}
       <Cascade fast={!loading} pending={loading}>
         {/* Card protagonista: volto, nome, patente e i tre numeri */}
-        <CascadeItem
-          index={0}
-          style={s.heroWrap}
-        >
-          <ProfileHeroCard
-            face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
-            name={fullName}
-            subtitle={subtitleLine || null}
-            stats={heroStats}
-            testID="student-hero"
-          />
-        </CascadeItem>
+        {!loading ? (
+          <CascadeItem
+            index={0}
+            style={s.heroWrap}
+          >
+            <ProfileHeroCard
+              face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
+              name={fullName}
+              subtitle={subtitleLine || null}
+              stats={heroStats}
+              testID="student-hero"
+            />
+          </CascadeItem>
+        ) : null}
 
         {/* Impostazioni come la capsula degli ospiti di Airbnb (Tiziano 12/12):
             patente, cambio, gruppo, esame e luogo in piccolo, più la matita;
@@ -946,19 +975,6 @@ export const StudentNotesDetailScreen = () => {
 
         {/* Informazioni: subito sotto il nome (Tiziano 29/10) */}
         <CascadeItem index={2} style={s.infoWrap}>
-          {loading ? (
-            <SkeletonPulse style={s.skelList}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={s.skelRow}>
-                  <Bone w={24} h={24} r={12} />
-                  <View style={{ flex: 1, gap: 8 }}>
-                    <Bone w={120} h={14} />
-                    <Bone w={180} h={12} />
-                  </View>
-                </View>
-              ))}
-            </SkeletonPulse>
-          ) : null}
           {!loading && (email || phone || obtained.length > 0 || defaultLocationName || studentAvailability) ? (
             <ListSection flush first detail>
               {phone ? <ListRow key="tel" icon="phone" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}

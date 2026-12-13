@@ -6,13 +6,13 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
-  withSpring,
   withTiming,
+  ReduceMotion,
 } from 'react-native-reanimated';
 
 import { ImpactFeedbackStyle, impactAsync } from '../utils/haptics';
 import { useSheetNight } from '../theme/night';
+import { V2 } from '../theme/v2';
 
 type StarRatingProps = {
   value: number | null;
@@ -41,11 +41,14 @@ type StarRatingProps = {
 // Brand palette monocromatica navy: resta il default ovunque. UNICA eccezione,
 // voluta, il pagellino di valutazione (REG-443), che deve essere identico al
 // web — vedi docs/features/evaluation-sheet.md.
-// Nero v2 (#222): le stelle sono nere come quelle di Airbnb (12/12/2026).
-const STAR_COLOR = '#222222';
-/** L'ultimo voto, chiaro, sulle stelle nere. */
-const STAR_GHOST = '#C7C7C7';
-const STAR_EMPTY_COLOR = '#DCDCDC';
+// Lime (Tiziano 13/12/2026): la stella piena è lime con il bordo verde scuro
+// (`V2.limeInk`): il lime da solo sul bianco non si legge (1,3:1). Vuota = solo
+// il contorno verde scuro; l'ultimo voto = lime chiaro col contorno.
+const STAR_COLOR = V2.lime;
+const STAR_EDGE = V2.limeInk;
+/** L'ultimo voto, chiaro, sotto il pieno. */
+const STAR_GHOST = V2.limeSoft;
+const STAR_EMPTY_COLOR = V2.limeInk;
 const STAR_COLOR_GOLD = '#FACC15';
 const STAR_EMPTY_COLOR_GOLD = '#E7E7EC';
 /** R2: oro tenue dell'ultimo voto (stesso valore del web). */
@@ -65,6 +68,8 @@ type StarProps = {
   filledColor: string;
   emptyColor: string;
   ghostColor: string;
+  /** Contorno sopra il pieno e sull'ultimo voto (lime: verde scuro). */
+  edgeColor?: string;
   onPress?: () => void;
 };
 
@@ -73,7 +78,7 @@ type StarProps = {
  * in opacità + scala invece di cambiare colore di colpo, e la riga si riempie
  * a cascata da sinistra, così il voto si "vede scorrere" invece di apparire.
  */
-const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, ghostColor, onPress }: StarProps) => {
+const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, ghostColor, edgeColor, onPress }: StarProps) => {
   const scale = useSharedValue(1);
   const fill = useSharedValue(filled ? 1 : 0);
   const wasFilled = useRef(filled);
@@ -83,19 +88,12 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
     wasFilled.current = filled;
     if (filled) {
       const delay = index * CASCADE_MS;
-      fill.value = withDelay(delay, withTiming(1, { duration: 110 }));
-      // Scatto con overshoot: sale oltre il 100% e rientra di molla.
-      scale.value = withDelay(
-        delay,
-        withSequence(
-          withTiming(1.3, { duration: 90, easing: Easing.out(Easing.quad) }),
-          withSpring(1, { damping: 8, stiffness: 300, mass: 0.5 }),
-        ),
-      );
+      // Niente overshoot né molle (regola v2): la stella si accende in
+      // dissolvenza e la scala del pieno va da 0,8 a 1, morbida.
+      fill.value = withDelay(delay, withTiming(1, { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never }));
     } else {
       // Spegnersi è un gesto minore: niente molla, solo una dissolvenza.
-      fill.value = withTiming(0, { duration: 140 });
-      scale.value = withTiming(1, { duration: 140 });
+      fill.value = withTiming(0, { duration: 200, reduceMotion: ReduceMotion.Never });
     }
   }, [filled, index, fill, scale]);
 
@@ -108,8 +106,18 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
   const glyph = (
     <Animated.View style={wrapStyle}>
       <Ionicons name={ghosted ? 'star' : 'star-outline'} size={size} color={ghosted ? ghostColor : emptyColor} />
+      {ghosted && edgeColor ? (
+        <View style={styles.fillLayer}>
+          <Ionicons name="star-outline" size={size} color={edgeColor} />
+        </View>
+      ) : null}
       <Animated.View style={[styles.fillLayer, fillStyle]}>
         <Ionicons name="star" size={size} color={filledColor} />
+        {edgeColor ? (
+          <View style={styles.fillLayer}>
+            <Ionicons name="star-outline" size={size} color={edgeColor} />
+          </View>
+        ) : null}
       </Animated.View>
     </Animated.View>
   );
@@ -120,10 +128,10 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
     <Pressable
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withTiming(0.86, { duration: 90, easing: Easing.out(Easing.quad) });
+        scale.value = withTiming(0.86, { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never });
       }}
       onPressOut={() => {
-        scale.value = withSpring(1, { damping: 10, stiffness: 300, mass: 0.6 });
+        scale.value = withTiming(1, { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never });
       }}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       style={styles.touchTarget}
@@ -172,6 +180,7 @@ export const StarRating = ({
           filledColor={filledColor}
           emptyColor={emptyColor}
           ghostColor={tone === 'gold' ? STAR_GHOST_GOLD : STAR_GHOST}
+          edgeColor={tone === 'gold' || night ? undefined : STAR_EDGE}
           onPress={interactive ? () => handlePress(star) : undefined}
         />
       ))}

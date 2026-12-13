@@ -15,8 +15,7 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { Cascade, CascadeItem, useReveal } from '../components/v2/reveal';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { ClayEmpty } from '../components/clay';
-import { Face, IconButton, RowCard, Segmented } from '../components/v2';
+import { EmptyState, Face, IconButton, RowCard, Segmented } from '../components/v2';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
@@ -253,7 +252,7 @@ export const InstructorNotesScreen = () => {
       {loading ? (
         <View style={s.listGap} />
       ) : shown.length === 0 ? (
-        <ClayEmpty
+        <EmptyState
           icon={VITA_ART.volante}
           title={query ? 'Nessun risultato' : 'Ancora nessun allievo'}
           text={query ? `Nessun allievo si chiama «${searchQuery.trim()}».` : 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.'}

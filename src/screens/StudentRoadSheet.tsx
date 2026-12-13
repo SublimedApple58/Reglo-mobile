@@ -33,10 +33,13 @@ function hoursOf(sec: number) {
   return h < 1 ? `${Math.round(sec / 60)}` : (Math.round(h * 2) / 2).toLocaleString('it-IT');
 }
 function guideLine(it: RoadStudentItem) {
+  return [`${formatKm(it.distanceMeters)} km`, `${Math.max(1, Math.round(it.durationSec / 60))} min`].join(' · ');
+}
+/** R1: basta una voce votata. Da fare = «pagellino da compilare» in NERO
+ *  (stessa parola della guida, regola «in nero solo ciò che c'è da fare»). */
+function pagellinoTodo(it: RoadStudentItem): boolean | null {
   const ev = it.evaluation;
-  // R1: basta una voce votata, le altre restano «non valutate» di proposito.
-  const pg = ev ? (ev.done > 0 ? 'pagellino fatto' : 'pagellino da fare') : null;
-  return [`${formatKm(it.distanceMeters)} km`, `${Math.max(1, Math.round(it.durationSec / 60))} min`, pg].filter(Boolean).join(' · ');
+  return ev ? ev.done === 0 : null;
 }
 
 /**
@@ -156,7 +159,15 @@ const GuideRow = React.memo(function GuideRow({ item, onOpen }: { item: RoadStud
       </View>
       <View style={s.guideTexts}>
         <Text style={s.guideTitle} numberOfLines={1}>{item.startedAt ? longDay(item.startedAt) : 'Guida'}</Text>
-        <Text style={s.guideSub} numberOfLines={1}>{guideLine(item)}</Text>
+        <Text style={s.guideSub} numberOfLines={1}>
+          {guideLine(item)}
+          {pagellinoTodo(item) === true ? (
+            <>
+              {' · '}
+              <Text style={s.guideTodo}>pagellino da compilare</Text>
+            </>
+          ) : pagellinoTodo(item) === false ? ' · pagellino fatto' : null}
+        </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </Pressable>
@@ -310,5 +321,6 @@ const s = StyleSheet.create({
   guideTexts: { flex: 1, minWidth: 0 },
   guideTitle: { ...V2_TYPE.rowTitle },
   guideSub: { ...V2_TYPE.rowDetail, fontSize: 14, marginTop: 3 },
+  guideTodo: { color: V2.ink },
   more: { marginTop: ab(16) },
 });
