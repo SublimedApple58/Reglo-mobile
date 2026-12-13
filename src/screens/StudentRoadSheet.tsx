@@ -283,13 +283,12 @@ const HotspotsMap = React.memo(function HotspotsMap({ hotspots }: { hotspots: Ro
             pitchEnabled={false}
             userInterfaceStyle="light"
           >
-            {/* v2 (13/12/2026, Tiziano): niente aloni, pin puliti come la home di Road; il primo (più errori) nero col nome sotto. */}
+            {/* v2 (13/12/2026, Tiziano): niente aloni, pin puliti come la home di Road; il primo (più errori) nero, nessuna scritta sulla mappa. */}
             {shown.map((h, i) => (
               <HomeHotspotPin
                 key={`p-${h.key}`}
                 coordinate={{ latitude: h.lat, longitude: h.lng }}
                 kind={h.kind}
-                label={h.street ? `${h.label} · ${h.street}` : h.label}
                 selected={i === 0}
               />
             ))}

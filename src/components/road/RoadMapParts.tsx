@@ -590,14 +590,15 @@ export const HomeHotspotPin = React.memo(function HomeHotspotPin({
 }: {
   coordinate: LatLng;
   kind: string;
-  /** Sotto il pin scelto. */
-  label: string;
+  /** Sotto il pin scelto; vuota = nessuna scritta (home di Road, Tiziano 13/12: «sporca»). */
+  label?: string;
   selected?: boolean;
   hidden?: boolean;
 }) {
-  const tracksViewChanges = useTracksViewChanges([kind, label, selected ? 1 : 0, hidden ? 1 : 0]);
+  const tracksViewChanges = useTracksViewChanges([kind, label ?? '', selected ? 1 : 0, hidden ? 1 : 0]);
   const d = selected ? HH_SEL : HH_PIN;
-  const height = HH_PAD + d + HH_PAD + (selected ? HH_LABEL_GAP + HH_LABEL_H : 0);
+  const withLabel = selected && !!label;
+  const height = HH_PAD + d + HH_PAD + (withLabel ? HH_LABEL_GAP + HH_LABEL_H : 0);
   const pointY = HH_PAD + d / 2;
   return (
     <Marker
@@ -620,7 +621,7 @@ export const HomeHotspotPin = React.memo(function HomeHotspotPin({
             <Image source={markerArt(kind)} style={hh.img} resizeMode="contain" />
           </View>
         )}
-        {selected ? (
+        {withLabel ? (
           <Text style={hh.label} numberOfLines={1}>
             {label}
           </Text>

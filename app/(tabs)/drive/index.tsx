@@ -260,7 +260,8 @@ export default function RoadTab() {
     router.push(HOTSPOTS_ROUTE as never);
   }, [router]);
 
-  const coverBase = Math.round(height * 0.4);
+  // v2 (13/12, Tiziano «la mappa è una striscia»): come i Viaggi di Airbnb il foglio parte a metà schermo e la mappa respira.
+  const coverBase = Math.round(height * 0.56);
   const stretch = useStretchyCover({ base: coverBase, viewportHeight: height, bottomInset: barOverlap });
   const bell = useMemo(() => <InboxBellButton />, []);
 
@@ -535,21 +536,24 @@ function kmBetween(a: { latitude: number; longitude: number }, b: { latitude: nu
 }
 
 /**
- * Regione che contiene i punti, con un minimo da QUARTIERE (v2 13/12/2026,
- * come i Viaggi di Airbnb: si vede la zona intorno, non due isolati).
+ * Punti da inquadrare: quelli veri più due angoli che garantiscono un minimo
+ * di ~600 m (un punto solo non diventa un primo piano di un incrocio).
+ * v2 13/12 (Tiziano «troppo largo, mezza Torino»): stretto sui punti, col
+ * margine dato da `edgePadding`, non più lo zoom da quartiere.
  */
-function regionFor(pts: Array<{ latitude: number; longitude: number }>) {
+const MIN_SPAN = 0.006;
+function framePoints(pts: Array<{ latitude: number; longitude: number }>) {
   if (!pts.length) return null;
   const lats = pts.map((p) => p.latitude);
   const lngs = pts.map((p) => p.longitude);
-  const [minLat, maxLat, minLng, maxLng] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
-  return {
-    latitude: (minLat + maxLat) / 2 - Math.max(maxLat - minLat, 0.012) * 0.12,
-    longitude: (minLng + maxLng) / 2,
-    latitudeDelta: Math.max((maxLat - minLat) * 2.4, 0.028),
-    longitudeDelta: Math.max((maxLng - minLng) * 2.4, 0.028),
-  };
+  const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+  const h = MIN_SPAN / 2;
+  return [...pts, { latitude: cLat - h, longitude: cLng - h }, { latitude: cLat + h, longitude: cLng + h }];
 }
+
+/** Distanza minima in pt fra due pin sulla copertina: sotto, resta solo il più segnalato. */
+const PIN_GAP = 44;
 
 /**
  * Copertina: sede, «sei qui» e i pin dei punti critici dell'autoscuola
@@ -582,17 +586,39 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       : [];
     if (!pts.length && hq) pts.push({ latitude: hq.lat, longitude: hq.lng });
     if (!pts.length && pos) pts.push(pos);
-    return regionFor(pts);
+    return framePoints(pts);
   }, [shown, hq, pos]);
-  const [initialRegion] = useState(() => target ?? { ...FALLBACK, latitudeDelta: 0.04, longitudeDelta: 0.04 });
-  const first = useRef(true);
-  const targetKey = target ? `${target.latitude.toFixed(4)},${target.longitude.toFixed(4)},${target.latitudeDelta.toFixed(4)}` : '';
+  const [initialRegion] = useState(() =>
+    target
+      ? { latitude: target[0].latitude, longitude: target[0].longitude, latitudeDelta: 0.02, longitudeDelta: 0.02 }
+      : { ...FALLBACK, latitudeDelta: 0.04, longitudeDelta: 0.04 },
+  );
+  const targetKey = target ? target.map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`).join('|') : '';
   useEffect(() => {
     if (!ready || !target) return;
-    mapRef.current?.animateToRegion(target, first.current ? 0 : 260);
-    first.current = false;
+    // Margine: in alto la barra, in basso il bordo del foglio, ai lati mezzo pin abbondante.
+    mapRef.current?.fitToCoordinates(target, { edgePadding: { top: 56, right: 48, bottom: 40, left: 48 }, animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, targetKey]);
+  // Pin che si accavallano alla scala vera della mappa: resta il più segnalato (il primo).
+  const { width: screenW } = useWindowDimensions();
+  const [hiddenIdx, setHiddenIdx] = useState<number[]>([]);
+  const declutter = (r: { longitudeDelta: number; latitude: number }) => {
+    const ptPerDeg = screenW / r.longitudeDelta;
+    const kLat = 1 / Math.cos((r.latitude * Math.PI) / 180);
+    const kept: number[] = [];
+    const hide: number[] = [];
+    shown.forEach((h, i) => {
+      const clash = kept.some((j) => {
+        const dx = (h.lng - shown[j].lng) * ptPerDeg;
+        const dy = (h.lat - shown[j].lat) * ptPerDeg * kLat;
+        return Math.hypot(dx, dy) < PIN_GAP;
+      });
+      if (clash) hide.push(i);
+      else kept.push(i);
+    });
+    setHiddenIdx((prev) => (prev.join() === hide.join() ? prev : hide));
+  };
   const center = initialRegion;
   return (
     <MapView
@@ -600,6 +626,7 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
       style={StyleSheet.absoluteFill}
       initialRegion={initialRegion}
       onMapReady={() => setReady(true)}
+      onRegionChangeComplete={declutter}
       // Logo «Maps» e «Legal» sopra il bordo arrotondato del foglio, mai sotto.
       mapPadding={{ top: topInset, right: 0, bottom: COVER_OVERLAP + 18, left: 10 }}
       mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
@@ -627,9 +654,8 @@ const RoadHomeMap = React.memo(function RoadHomeMap({
             key={`p${i}`}
             coordinate={{ latitude: h?.lat ?? center.latitude, longitude: h?.lng ?? center.longitude }}
             kind={h?.kind ?? 'altro'}
-            label={h ? [h.label, h.street].filter(Boolean).join(' · ') : ''}
             selected={i === 0}
-            hidden={!h}
+            hidden={!h || hiddenIdx.includes(i)}
           />
         );
       })}
