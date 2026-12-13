@@ -153,7 +153,8 @@ tocchi o meno).
 | `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
 | `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, con UNA eccezione (§1.1.1); mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
-| `V2.onLime` | `#222222` | contenuto SOPRA il lime (icone, spunte, testo): **nero `#222`**, sempre (Tiziano 12/12/2026: provati bianco e nero affiancati, scelto il nero; confermato) |
+| `V2.onLime` | `#3D5A0B` | contenuto SOPRA il lime (icone, spunte, testo, etichetta delle CTA lime): **verde scuro**, mai nero né bianco (Tiziano 13/12/2026: il lime non tocca mai il nero, §1.1.0; prima era nero `#222`) |
+| `V2.limeEdge` | `#9CCB3C` | lime un po' più scuro: filo di un pallino lime su fondo chiaro, partenza nelle miniature del percorso |
 | `V2.limeSoft` / `limeInk` | `#E4F8B4` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
 
@@ -162,12 +163,21 @@ Restano le tinte che portano un dato e che sceglie l'autoscuola: colori dei
 blocchi in agenda («Aspetto agenda»), auto nel colore del veicolo, stelle del
 pagellino.
 
+#### 1.1.0 Il lime non tocca mai il nero (Tiziano 13/12/2026)
+
+Il DS v2 copia Airbnb, che punta su chiaro, aria, freschezza. Lime a contatto col nero rende il tema cupo senza accorgersene. Regola per TUTTA l'app:
+- **il lime non tocca mai il nero**: niente bordi, anelli, contorni, punti al centro né contenuto `#222` sopra il lime;
+- **si accosta al bianco o a sfumature di sé stesso**: anello bianco, `limeEdge` (più scuro), `limeSoft` (più chiaro), `limeInk` (verde scuro), come i colori delle categorie in Agenda;
+- **testo e icone sopra il lime: verde scuro `V2.onLime` `#3D5A0B`** (circa 6:1 sul lime pieno), mai nero, mai bianco.
+
+Se serve distinguere due pallini lime (partenza e arrivo) si usa un lime più scuro, non il nero. Eccezione in attesa di decisione: le icone accese della tab bar (§ set icone) hanno ancora il bordo `#222`.
+
 #### 1.1.1 Lime sulle CTA: solo la barra d'azione fissa in fondo (Tiziano 13/12/2026)
 
-Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`. Testo **nero** `#222`, mai bianco (Tiziano 13/12/2026, tavola 41c: nero circa 12:1 sul lime, bianco circa 1,3:1).
+Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo verde scuro `V2.onLime` `#3D5A0B`, mai bianco (1,3:1) e, dal 13/12/2026 sera, mai nero (§1.1.0; prima era `#222`, tavola 41c).
 
 **Regola del lime, i due soli modi di usarlo** (riferimenti di Tiziano 13/12/2026, Airbnb qui non aiuta):
-1. **Pieno** (`V2.lime`, brillante): CTA della barra fissa in fondo, tondino della foto, voce accesa. Testo sopra **nero `#222`**, con **font, peso e misure identici alle CTA di Airbnb** (i riferimenti lime di Tiziano valgono solo per il colore): 16/600 semibold, alta 48, raggio 12, padding 24, larga almeno 130 (misurati a 3x su «Avanti» e «Ricerca», 13/12/2026). La larghezza minima 130 vale anche per la CTA nera `primary` nelle barre fisse (copia 1:1 di «Avanti»): è nel `Button` stesso, per ogni CTA grande primaria o lime. Le icone sopra sono nere.
+1. **Pieno** (`V2.lime`, brillante): CTA della barra fissa in fondo, tondino della foto, voce accesa. Testo sopra **verde scuro `V2.onLime`** (§1.1.0), con **font, peso e misure identici alle CTA di Airbnb** (i riferimenti lime di Tiziano valgono solo per il colore): 16/600 semibold, alta 48, raggio 12, padding 24, larga almeno 130 (misurati a 3x su «Avanti» e «Ricerca», 13/12/2026). La larghezza minima 130 vale anche per la CTA nera `primary` nelle barre fisse (copia 1:1 di «Avanti»): è nel `Button` stesso, per ogni CTA grande primaria o lime. Le icone sopra sono verde scuro `V2.onLime`.
 2. **Chiaro** (`V2.limeSoft` `#E4F8B4`): etichetta tipo «NEWS» o dato messo in luce. Il testo sopra è **lo stesso verde ma scuro** (`V2.limeInk` `#3D5A0B`), mai nero e mai lime pieno. Un'etichetta resta un'eccezione: la regola «niente pillole decorative» vale sempre, si usa solo quando l'etichetta dice qualcosa che non sta nel titolo.
 
 Mai testo lime sul bianco, mai lime a metà strada fra i due (niente trasparenze).
@@ -182,10 +192,10 @@ Oggi: lime su «Continua» della barra della bozza in Agenda (crea la guida) e s
 
 #### 1.1.2 Lime nei calendari e nelle mappe (13/12/2026, tavole 42 e 44)
 Dove Airbnb mette il suo rosa nei calendari, noi il lime, in dosi piccole:
-- **Oggi** (testata della settimana, «22» rosa del calendario host): tondo 28 lime pieno, cifra `#222` 16/600. La **selezione** (giorni scelti, intervallo) resta nera come in Airbnb, i **puntini** dei giorni con impegni restano neri.
+- **Oggi** (testata della settimana, «22» rosa del calendario host): tondo 28 lime pieno, cifra verde scuro `V2.onLime` 16/600. La **selezione** (giorni scelti, intervallo) resta nera come in Airbnb, i **puntini** dei giorni con impegni restano neri.
 - **Adesso** (settimana e giorno della scuola): filo `limeInk` 1,5 e pallino lime 10 col bordo `limeInk` 1,5.
 - **Stelle del pagellino**: piene lime col bordo `limeInk`, vuote contorno `limeInk`.
-- **Percorso Road di giorno** (tavola 92, 13/12/2026): linea **nera** `#222` col bordo bianco sulle mappe grandi; capi = partenza tondo lime con l'anello nero, arrivo goccia nera con la bandiera a scacchi (`RouteEndView`). Nelle miniature SVG delle liste tracciato nero e capi lime con l'anello nero (la fine col punto). Guida senza Road in lista = tessera della zona quasi vuota con il pin della casa identico ad Airbnb (#222, casa bianca). La guida in corso tiene i suoi capi (`RoadEndpointDot` classico).
+- **Percorso Road di giorno** (tavola 92, 13/12/2026): linea **nera** `#222` col bordo bianco sulle mappe grandi; capi = partenza tondo lime con l'anello bianco (mai nero, §1.1.0), arrivo goccia nera con la bandiera a scacchi (`RouteEndView`). Nelle miniature SVG delle liste tracciato nero e capi lime pieni con l'anello bianco, senza punto al centro: partenza `limeEdge`, arrivo lime. Guida senza Road in lista = tessera della zona quasi vuota con il pin della casa identico ad Airbnb (#222, casa bianca). La guida in corso tiene i suoi capi (`RoadEndpointDot` classico).
 - **Mappa della home di Road** (tavola 46 A, 13/12/2026): «sei qui» = pallino lime 18 con il bordo bianco 3 e il filo `limeInk` 1,5 (`MeDot`). Il **pin scelto** (il punto più segnalato) è NERO, come il pin del viaggio di Airbnb: disco nero 48 con il simbolo su bianco (sul ripiego Apple anche il nome sotto in nero 13/600 con l'alone bianco; su MapLibre nessuna scritta, vedi sotto); gli altri pin dischi bianchi 36. Niente aloni colorati (heatmap) in nessuna mappa di Road: home, mappa dei punti critici, dettaglio del punto e foglio «Road di <Nome>» (Tiziano 13/12: «solo pin puliti come la home»; `HeatHalo` eliminato). `HotspotPin` ha la stessa forma, col nome e gli errori sotto il pin scelto. Le mappe dei punti critici usano lo stesso stile attenuato della home (`mutedStandard`, niente edifici, `ANDROID_MUTED_STYLE`).
 - **Mappe di Road su MapLibre** (13/12/2026, piano `plans/design-system/002-mappe-road-maplibre.md`, tavola 49 A): tutte le mappe di Road tranne la guida in corso (copertina della home, punti critici, dettaglio del punto, «Road di <Nome>», percorso di una guida finita, giro, «Sposta», «Aggiungi segnalazione», luogo della guida) sono vettoriali MapLibre con lo stile unico pastello di `src/road/mapStyle.ts` (tessere OpenFreeMap). **Nessuna scritta** sulla mappa: niente nomi di strade e luoghi, niente edifici né viette, nessuna etichetta sotto i pin o la sede (il nome sta nella lista o nel foglio). Inquadratura stretta sui punti. Pin = gli stessi dischi della home (scelto = disco nero 48, senza fumetto); soste solo col segno; zone solo con la linea rossa, senza alone; percorsi d'esame tratteggiati; i numeri delle tappe del giro restano. Logo e attribuzione **mai sulla mappa**: «© OpenStreetMap contributors · OpenFreeMap» sta nel foglio «Informazioni» della tab «Tu» (obbligo di licenza). Su un binario senza il modulo nativo ogni mappa torna a react-native-maps (Apple col velo). La **guida in corso** (`app/road/index.tsx`, `RoadLiveCar`, `RoadGuideOverlay`) resta su react-native-maps (Tiziano 13/12).
 Il lime da solo sul bianco non si legge (1,3:1): ogni lime su bianco ha il bordo o il filo `limeInk`.
@@ -612,7 +622,7 @@ Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 | `secondary`, `size="pill"` | `#F2F2F2`, capsula alta 40, 14/600, largo quanto il testo | «Modifica» in alto a destra |
 | `secondary`, `size="small"` | `#F2F2F2`, alto 40, raggio 12, largo quanto il testo | «Invita ospiti» |
 | `plain` | solo testo `#222` sottolineato | «Annulla», «Scopri di più» |
-| `brand` | lime pieno, testo `#222` | SOLO la CTA principale della barra fissa in fondo che compie l'azione chiave (§1.1.1): «Continua» della bozza in Agenda, «Conferma prenotazione» |
+| `brand` | lime pieno, testo verde scuro `V2.onLime` | SOLO la CTA principale della barra fissa in fondo che compie l'azione chiave (§1.1.1): «Continua» della bozza in Agenda, «Conferma prenotazione» |
 
 UNA primaria per schermata. Fra bottoni impilati 16. In attesa: l'etichetta
 non cambia, al suo posto tre puntini (`LoadingDots`), mai uno spinner. Spento =
@@ -899,7 +909,7 @@ il **bottoncino bianco «Modifica»** con la fotocamera, a capsula, alto 36,
 Misurata col righello su `airbnb-profilo` (a 390 pt, poi `ab()`): bianca,
 raggio 24, ombra `card`, larga 342 e alta 227. Colonna del volto larga 215:
 volto 102 a 34 dal bordo alto, col **tondino della foto** (lime con la
-fotocamera `V2.onLime` nera, §1.1; in basso a destra a filo del volto, dove Airbnb ha il
+fotocamera `V2.onLime` verde scuro, §1.1; in basso a destra a filo del volto, dove Airbnb ha il
 distintivo); nome `heroName` 25/600 con le maiuscole a 16 sotto il volto;
 riga grigia 12/400 (l'autoscuola). Colonna dei numeri da 215 a 24 dal bordo
 destro: `stat` 20/600, `statLabel` 12/400, passo 62, filo `#DDDDDD`; tutto
