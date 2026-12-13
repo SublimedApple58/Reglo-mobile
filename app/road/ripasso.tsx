@@ -7,13 +7,11 @@ import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 
 import { RoadRouteMap, roadMarkerKey } from '../../src/components/road/RoadMiniMap';
-import { SentimentBadge, sentimentColor } from '../../src/components/road/RoadSentiment';
 import { ExpandableText } from '../../src/components/road/ExpandableText';
-import { Avatar, ClayButton, ClayIconButton } from '../../src/components/clay';
+import { Button, Face, IconButton } from '../../src/components/v2';
 import { YardHero } from '../../src/components/road/GroupParts';
 import { firstNameOf, studentShare } from '../../src/road/group';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
-import { CTA_HEIGHT } from '../../src/theme/spacing';
+import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../src/theme/v2';
 import { roadStore, useRoadSelector } from '../../src/road/roadStore';
 import { openRoadMarkerSheet } from '../../src/road/markerEdit';
 import { markerArt } from '../../src/road/markerArt';
@@ -36,6 +34,12 @@ const CARD_COVER = 300;
  * segnalazione, card in basso con simbolo, via, ora e nota; «⋯» corregge sul
  * posto (anche senza rete, REG-714). All'ultima: «Compila il pagellino» (si
  * apre dal riepilogo) oppure «Fine». Non parte mai da solo.
+ *
+ * v2 (13/12/2026): come la card di un alloggio scelto sulla mappa di Airbnb —
+ * card bianca raggio 24 con l'ombra sospesa, miniatura 64 grigio tenue,
+ * titolo 20/600, il giudizio in parole nella riga grigia (niente pallini
+ * colorati), la testa intera apre la correzione con la freccia; capsula
+ * «2 di 5» e X v2 in alto; bottoni v2.
  */
 export default function RipassoScreen() {
   const router = useRouter();
@@ -125,19 +129,19 @@ export default function RipassoScreen() {
       )}
 
       <View style={[s.bar, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={[s.chip, person && s.chipWho, CLAY_SHADOW.raiseSm]}>
-          {person ? <Avatar userId={person.studentId} name={person.name} size={26} /> : null}
+        <View style={[s.chip, person && s.chipWho, V2_SHADOW.float]}>
+          {person ? <Face userId={person.studentId} name={person.name} size={26} /> : null}
           <Text style={s.chipTx} testID="road-ripasso-count">
             {person ? `${firstNameOf(person.name)} · ` : ''}
             {i + 1} di {steps.length}
           </Text>
         </View>
-        <ClayIconButton icon="close" onPress={() => router.back()} accessibilityLabel="Chiudi il ripasso" testID="road-ripasso-close" />
+        <IconButton icon="close" onImage onPress={() => router.back()} label="Chiudi il ripasso" style={V2_SHADOW.float} testID="road-ripasso-close" />
       </View>
 
       <Animated.View
         layout={SWITCH_LAYOUT}
-        style={[s.card, CLAY_SHADOW.raise, { bottom: insets.bottom + 10 }]}
+        style={[s.card, V2_SHADOW.float, { bottom: insets.bottom + 10 }]}
       >
         <Animated.View key={steps[i]} entering={SWITCH_IN} exiting={SWITCH_OUT}>
           <MarkerCard marker={current} onMore={correct} />
@@ -146,30 +150,29 @@ export default function RipassoScreen() {
         <View style={s.actions}>
           {last ? (
             <>
-              <ClayButton
+              <Button
                 variant={person ? 'primary' : 'secondary'}
-                title="Fine"
+                label="Fine"
                 onPress={done}
                 style={evaluationOn ? s.done : s.flex}
                 testID="road-ripasso-done"
               />
               {evaluationOn ? (
-                <ClayButton title="Compila il pagellino" onPress={pagellino} style={s.flex} testID="road-ripasso-pagellino" />
+                <Button label="Compila il pagellino" onPress={pagellino} style={s.flex} testID="road-ripasso-pagellino" />
               ) : null}
             </>
           ) : (
             <>
               {i > 0 ? (
-                <ClayIconButton
-                  icon="back"
-                  size="lg"
+                <IconButton
+                  icon="chevron-back"
                   onPress={() => goTo(i - 1)}
-                  accessibilityLabel="Segnalazione precedente"
+                  label="Segnalazione precedente"
                   testID="road-ripasso-prev"
                   style={s.prev}
                 />
               ) : null}
-              <ClayButton title="Avanti" onPress={() => goTo(i + 1)} style={s.flex} testID="road-ripasso-next" />
+              <Button label="Avanti" onPress={() => goTo(i + 1)} style={s.flex} testID="road-ripasso-next" />
             </>
           )}
         </View>
@@ -178,44 +181,35 @@ export default function RipassoScreen() {
   );
 }
 
-/** La segnalazione: simbolo 3D col segno, etichetta, via e ora, giudizio, nota. */
+/** La segnalazione: miniatura col simbolo 3D, etichetta, giudizio · via · ora, nota. La testa apre la correzione. */
 function MarkerCard({ marker: m, onMore }: { marker: RoadMarker; onMore: () => void }) {
-  const sub = [m.extentM ? `Tratto ${m.extentM} m` : null, m.street, formatHm(m.recordedAt)].filter(Boolean).join(' · ');
+  const mood = m.sentiment ? (m.sentiment === 'good' ? 'Fatto bene' : 'Da migliorare') : null;
+  const sub = [mood, m.extentM ? `Tratto ${m.extentM} m` : null, m.street, formatHm(m.recordedAt)].filter(Boolean).join(' · ');
   return (
     <View>
-      <View style={s.head}>
+      <Pressable
+        onPress={onMore}
+        style={({ pressed }) => [s.head, pressed && { opacity: 0.55 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Correggi «${m.label}»`}
+        testID="road-ripasso-more"
+      >
         <View style={s.sy}>
           <Image source={markerArt(m.kind)} style={s.img} resizeMode="contain" />
-          {m.sentiment ? <SentimentBadge sentiment={m.sentiment} size={22} style={s.sg} /> : null}
         </View>
         <View style={s.tx}>
           <Text style={s.title} numberOfLines={2}>{m.label}</Text>
-          <Text style={s.sub} numberOfLines={1}>{sub}</Text>
+          <Text style={s.sub} numberOfLines={2}>{sub}</Text>
         </View>
-        <Pressable
-          onPress={onMore}
-          hitSlop={8}
-          style={({ pressed }) => [s.more, pressed && { opacity: 0.6 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Correggi «${m.label}»`}
-          testID="road-ripasso-more"
-        >
-          <Ionicons name="ellipsis-horizontal" size={20} color={CLAY.ink3} />
-        </Pressable>
-      </View>
-      {m.sentiment ? (
-        <View style={s.verdict}>
-          <View style={[s.dot, { backgroundColor: sentimentColor(m.sentiment) }]} />
-          <Text style={s.verdictTx}>{m.sentiment === 'good' ? 'Fatto bene' : 'Da migliorare'}</Text>
-        </View>
-      ) : null}
+        <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+      </Pressable>
       {m.note ? <ExpandableText text={m.note} numberOfLines={3} style={s.note} /> : null}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   bar: {
     position: 'absolute',
     left: 16,
@@ -224,34 +218,27 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  // Come la mappa a tutto schermo del percorso: capsula bianca in rilievo.
-  chip: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: CLAY.surface },
+  // Capsula bianca sospesa sopra la mappa, come «Cerca sulla mappa» di Airbnb.
+  chip: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: '#FFFFFF' },
   chipWho: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 7 },
-  chipTx: { fontSize: 14.5, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
+  chipTx: { ...V2_TYPE.rowTitle, fontSize: 14, fontVariant: ['tabular-nums'] },
   card: {
     position: 'absolute',
     left: 12,
     right: 12,
-    borderRadius: 30,
-    backgroundColor: CLAY.surface,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    padding: ab(16),
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sy: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  img: { width: 46, height: 46 },
-  sg: { position: 'absolute', right: -4, bottom: -4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: ab(14) },
+  sy: { width: ab(64), height: ab(64), borderRadius: 10, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  img: { width: ab(44), height: ab(44) },
   tx: { flex: 1, minWidth: 0 },
-  title: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4 },
-  sub: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, marginTop: 2, fontVariant: ['tabular-nums'] },
-  more: { width: 36, height: 36, marginRight: -8, alignSelf: 'flex-start', alignItems: 'center', justifyContent: 'center' },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 14 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  verdictTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  note: { fontSize: 15, fontWeight: '400', color: CLAY.ink2, lineHeight: 21, marginTop: 8 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
-  prev: { width: CTA_HEIGHT, height: CTA_HEIGHT, borderRadius: CTA_HEIGHT / 2 },
+  title: { ...V2_TYPE.rowTitle, fontSize: ab(20), lineHeight: ab(24) },
+  sub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3, fontVariant: ['tabular-nums'] },
+  note: { ...V2_TYPE.body, color: V2.ink2, marginTop: ab(12) },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: ab(10), marginTop: ab(16) },
+  prev: { width: V2_CTA_HEIGHT, height: V2_CTA_HEIGHT, borderRadius: V2_CTA_HEIGHT / 2, backgroundColor: V2.fill },
   flex: { flex: 1 },
   // «Fine» accanto a «Compila il pagellino»: largo quanto basta, il resto alla CTA.
   done: { width: 104 },
