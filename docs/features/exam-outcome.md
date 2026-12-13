@@ -66,4 +66,6 @@ Documentazione web: `reglo/docs/features/exam-outcome.md`.
 
 ## v2 (13/12/2026, ramo design system)
 
-Nel foglio esame v2 il ••• dell'allievo apre il foglio d'azione v2 (`lesson-actions`) col nome dell'allievo: **Idoneo**, **Respinto**, **Togli esito** (se c'è) e **Rimuovi dall'esame** (se gli iscritti sono più di uno). L'esito si registra in un tocco, senza il passaggio «Registra esito». Lo stato in testa al foglio dice «Finito · esito da registrare» finché manca un esito; nella riga dell'allievo «Esito da registrare» è in nero.
+Nel foglio esame v2 gli allievi sono una sola riga «Allievi · n» con i volti sovrapposti (misura degli ospiti Airbnb) e il chevron; a esame finito accanto ai volti c'è «n esiti da registrare» in nero (anche lo stato in testa al foglio lo dice). Il tocco apre il foglio `exam-students` («Allievi»): volto, nome, a destra l'esito in grigio («Da registrare» in nero a esame iniziato), «Aggiungi allievi» in fondo. Il foglio resta allineato all'esame tramite `examStudentsSheetStore`.
+
+Tocco su un allievo = foglio d'azione v2 (`lesson-actions`) col suo nome: **Idoneo** / **Respinto** (solo a esame iniziato), **Togli esito** (se c'è), **Apri scheda allievo**, **Rimuovi dall'esame** (se gli iscritti sono più di uno). Niente più menu «…» né il passaggio «Registra esito». In sola lettura (titolare) il tocco apre direttamente la scheda.

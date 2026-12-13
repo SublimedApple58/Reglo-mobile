@@ -9,8 +9,7 @@ import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerS
 import { examinersSheetStore } from '../../../src/stores/examinersSheetStore';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
-import { Ionicons } from '@expo/vector-icons';
-import { Button, Face, FormSheet, InfoPair, ListRow, ListSection, PickRow } from '../../../src/components/v2';
+import { Button, Face, FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
 import { examStudentsSheetStore } from '../../../src/stores/examStudentsSheetStore';
 import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -343,10 +342,7 @@ export default function ExamManageScreen() {
   const luck = realAppts.length === 0 || started
     ? null
     : realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`;
-  const outcomeOf = (a: AutoscuolaAppointmentWithRelations) =>
-    a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : started ? 'Da registrare' : null;
-
-  // Proposta A: il foglio «Allievi» aperto resta allineato all'esame.
+  // Il foglio «Allievi» aperto resta allineato all'esame.
   const studentsSeed = {
     appts: realAppts,
     started,
@@ -405,39 +401,8 @@ export default function ExamManageScreen() {
         }}
       />
 
-      {STUDENTS_LOOK === 'B' ? (
-        <>
-          {/* Proposta B: righe semplici, l'esito a destra, niente «…». */}
-          <Text style={s.sectionB} accessibilityRole="header">Allievi</Text>
-          {realAppts.length === 0 ? <Text style={s.none}>Nessun allievo</Text> : null}
-          {realAppts.map((a) => {
-            const outcome = outcomeOf(a);
-            return (
-              <PickRow
-                key={a.id}
-                leading={<Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(40)} />}
-                label={studentName(a)}
-                trailing={outcome ? <Text style={[s.outcome, outcome === 'Da registrare' && s.todo]}>{outcome}</Text> : <View />}
-                onPress={() => onStudentMenu(a)}
-                testID="exam-student"
-              />
-            );
-          })}
-          {!readOnly ? (
-            <PickRow
-              label="Aggiungi allievi"
-              leading={<View style={s.plus}><Ionicons name="add" size={22} color={V2.ink} /></View>}
-              trailing={<View />}
-              onPress={() => void openAddStudents()}
-              testID="exam-manage-add-students"
-            />
-          ) : null}
-          {luck && !readOnly ? <Text style={s.luck}>{luck}</Text> : null}
-        </>
-      ) : null}
-
-      <ListSection flush detail style={STUDENTS_LOOK === 'B' ? s.rows : s.rowsA}>
-        {STUDENTS_LOOK === 'A' ? (
+      <ListSection flush detail style={s.rows}>
+        {(
           <ListRow
             key="allievi"
             icon="people"
@@ -448,7 +413,7 @@ export default function ExamManageScreen() {
                   <View style={s.faces}>
                     {realAppts.slice(0, 4).map((a, i) => (
                       <View key={a.id} style={[s.faceRing, i > 0 && s.faceOver]}>
-                        <Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={ab(28)} />
+                        <Face userId={a.student?.id ?? a.studentId} name={studentName(a)} size={FACE} />
                       </View>
                     ))}
                   </View>
@@ -464,7 +429,7 @@ export default function ExamManageScreen() {
             onPress={openStudentsSheet}
             testID="exam-manage-students"
           />
-        ) : null}
+        )}
         {/* Tiziano 13/12: l'esaminatore si cambia in modo evidente, con la
             riga e il chevron come gli altri dati (il riquadro resta toccabile). */}
         {!readOnly || examiners.length ? (
@@ -518,28 +483,24 @@ export default function ExamManageScreen() {
   );
 }
 
-/** PROPOSTA (13/12/2026): come mostrare gli allievi — da scegliere fra A e B. */
-const STUDENTS_LOOK: 'A' | 'B' = 'A';
+/**
+ * Volti degli allievi nella riga «Allievi» (proposta A scelta da Tiziano il
+ * 13/12): misura degli ospiti nella prenotazione Airbnb (≈31 pt a 402), con
+ * l'anello bianco di 2 che li separa dove si sovrappongono.
+ */
+const FACE = ab(30);
 
 const s = StyleSheet.create({
-  rowsA: { marginTop: ab(12) },
   facesRow: { flexDirection: 'row', alignItems: 'center', gap: ab(10), marginTop: ab(6) },
   faces: { flexDirection: 'row' },
   faceRing: { borderRadius: 999, borderWidth: 2, borderColor: V2.bg },
-  faceOver: { marginLeft: -ab(10) },
+  faceOver: { marginLeft: -ab(8) },
   facesTx: { ...V2_TYPE.callout, flexShrink: 1 },
-  sectionB: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
-  outcome: { ...V2_TYPE.callout },
-  plus: { width: ab(40), height: ab(40), borderRadius: ab(20), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   empty: { backgroundColor: V2.bg, height: 1 },
   title: { ...V2_TYPE.title },
   sub: { ...V2_TYPE.callout, marginTop: ab(4) },
   state: { ...V2_TYPE.callout, marginTop: ab(12) },
   todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
   pair: { marginTop: ab(24) },
-  headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(32), marginBottom: ab(6) },
-  section: { ...V2_TYPE.sectionTitle },
-  none: { ...V2_TYPE.callout, paddingVertical: ab(8) },
-  luck: { ...V2_TYPE.meta, marginTop: ab(8) },
-  rows: { marginTop: ab(20) },
+  rows: { marginTop: ab(12) },
 });
