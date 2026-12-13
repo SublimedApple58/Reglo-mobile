@@ -51,9 +51,12 @@ export const V2 = {
    *  12/12/2026 e riconfermato il 13/12/2026 sulle CTA (tavola 41c: nero circa
    *  12:1 sul lime, bianco circa 1,3:1). Mai bianco sul lime. */
   onLime: '#222222',
-  /** Lime tenue: fondo di un dato messo in luce (una volta per schermata). */
-  limeSoft: '#F1FBD9',
-  /** Testo su `limeSoft`, quando serve (mai lime pieno come testo). */
+  /** Lime chiaro: fondo di un'etichetta o di un dato messo in luce (una volta
+   *  per schermata). Più acceso di prima (era #F1FBD9, slavato), sul riferimento
+   *  «NEWS» di Tiziano 13/12/2026 (#DFF8A7): il nostro lime schiarito. */
+  limeSoft: '#E4F8B4',
+  /** Testo su `limeSoft`: lo STESSO verde ma scuro, mai nero, mai lime pieno
+   *  (contrasto circa 7:1). */
   limeInk: '#3D5A0B',
 } as const;
 

@@ -154,7 +154,7 @@ tocchi o meno).
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
 | `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, con UNA eccezione (§1.1.1); mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
 | `V2.onLime` | `#222222` | contenuto SOPRA il lime (icone, spunte, testo): **nero `#222`**, sempre (Tiziano 12/12/2026: provati bianco e nero affiancati, scelto il nero; confermato) |
-| `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
+| `V2.limeSoft` / `limeInk` | `#E4F8B4` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
 
 Valori **compilati in nero, vuoti o segnaposto in grigio** («Da aggiungere»).
@@ -165,6 +165,12 @@ pagellino.
 #### 1.1.1 Lime sulle CTA: solo la barra d'azione fissa in fondo (Tiziano 13/12/2026)
 
 Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`. Testo **nero** `#222`, mai bianco (Tiziano 13/12/2026, tavola 41c: nero circa 12:1 sul lime, bianco circa 1,3:1).
+
+**Regola del lime, i due soli modi di usarlo** (riferimenti di Tiziano 13/12/2026, Airbnb qui non aiuta):
+1. **Pieno** (`V2.lime`, brillante): CTA della barra fissa in fondo, tondino della foto, voce accesa. Il testo sopra è **nero `#222` a peso REGOLARE**, non grassetto (`Button variant="brand"` usa `V2_FONT.regular`); le icone sopra sono nere.
+2. **Chiaro** (`V2.limeSoft` `#E4F8B4`): etichetta tipo «NEWS» o dato messo in luce. Il testo sopra è **lo stesso verde ma scuro** (`V2.limeInk` `#3D5A0B`), mai nero e mai lime pieno. Un'etichetta resta un'eccezione: la regola «niente pillole decorative» vale sempre, si usa solo quando l'etichetta dice qualcosa che non sta nel titolo.
+
+Mai testo lime sul bianco, mai lime a metà strada fra i due (niente trasparenze).
 
 Domande per decidere, tutte e tre devono essere «sì»:
 1. È in una **barra fissa in fondo** (non in una card, non in mezzo alla pagina, non in alto)?
