@@ -588,7 +588,7 @@ const WeekPage = React.memo(function WeekPage({
     <View style={{ width: pageWidth, height: pageHeight }}>
       {/* Striscia dei giorni (scorre con la settimana), come la testata del
           calendario di Airbnb Host: lettera grigia 13, numero 18 nel cerchio
-          da 28 (oggi nero), puntino sotto i giorni con qualcosa. */}
+          da 28 (oggi lime pieno, cifra nera), puntino sotto i giorni con qualcosa. */}
       <View style={styles.dayHeaderRow}>
         <View style={{ width: GUTTER_W }} />
         {weekDays.map((day, idx) => {
@@ -1066,8 +1066,9 @@ const WeekPage = React.memo(function WeekPage({
             pointerEvents="none"
             style={{ position: 'absolute', top: nowLineTop, left: colX(todayColIdx), width: colW, height: 0, zIndex: 10 }}
           >
-            <View style={{ position: 'absolute', top: -1, left: 0, right: 0, height: 1.5, backgroundColor: '#222222' }} />
-            <View style={{ position: 'absolute', top: -4, left: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: '#222222' }} />
+            {/* Adesso: filo verde scuro e pallino lime col bordo verde scuro (lime in dose piccola, leggibile sul bianco). */}
+            <View style={{ position: 'absolute', top: -0.75, left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk }} />
+            <View style={{ position: 'absolute', top: -5, left: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk }} />
           </View>
         )}
         </View>
@@ -1243,12 +1244,14 @@ const styles = StyleSheet.create({
   // Striscia dei giorni (tavola 31 = testata di Airbnb Host).
   dayHeaderRow: { flexDirection: 'row', paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
   dayHeaderCell: { alignItems: 'center' },
-  dayLetter: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
+  dayLetter: { fontSize: 12, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
   dayCircle: { width: 28, height: 28, borderRadius: 14, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  dayCircleOn: { backgroundColor: V2.ink },
-  dayNumber: { fontSize: 18, lineHeight: 22, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
+  // Oggi = tondo pieno nel colore del brand, come il «22» rosa del calendario
+  // host di Airbnb: da noi lime pieno con la cifra nera (DS §1.1.1).
+  dayCircleOn: { backgroundColor: V2.lime },
+  dayNumber: { fontSize: 16, lineHeight: 20, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
   dayNumberPast: { color: V2.ink2 },
-  dayNumberOn: { color: '#FFFFFF' },
+  dayNumberOn: { color: V2.onLime, fontWeight: '600' },
   dayStrike: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
   dayDotSpace: { height: 10 },

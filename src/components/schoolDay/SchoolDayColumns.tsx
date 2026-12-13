@@ -908,6 +908,7 @@ const s = StyleSheet.create({
   revealLayer: { zIndex: 3 },
   skBlock: { position: 'absolute', borderRadius: 8, backgroundColor: V2.fill },
   // Linea dell'ora: 2 nera col pallino da 8 a sinistra.
-  nowLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: V2.ink, zIndex: 10 },
-  nowDot: { position: 'absolute', left: -4, top: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: V2.ink },
+  // Adesso: come la settimana, filo verde scuro e pallino lime col bordo verde scuro.
+  nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk, zIndex: 10 },
+  nowDot: { position: 'absolute', left: -5, top: -4.25, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk },
 });

@@ -179,6 +179,14 @@ Domande per decidere, tutte e tre devono essere «sì»:
 
 Oggi: lime su «Continua» della barra della bozza in Agenda (crea la guida) e su «Conferma prenotazione» nel riepilogo della prenotazione dell'allievo (prenota). Tutto il resto nero, compresi «Salva» dei fogli, «Avanti/Continua» dei passi intermedi, «Metti qui» di Road, «Avvia guida» (sta in una card). Niente lime sparso altrove: al massimo una CTA lime per schermata, e solo in quella barra.
 
+
+#### 1.1.2 Lime nei calendari e nelle mappe (13/12/2026, tavole 42 e 44)
+Dove Airbnb mette il suo rosa nei calendari, noi il lime, in dosi piccole:
+- **Oggi** (testata della settimana, «22» rosa del calendario host): tondo 28 lime pieno, cifra `#222` 16/600. La **selezione** (giorni scelti, intervallo) resta nera come in Airbnb, i **puntini** dei giorni con impegni restano neri.
+- **Adesso** (settimana e giorno della scuola): filo `limeInk` 1,5 e pallino lime 10 col bordo `limeInk` 1,5.
+- **Stelle del pagellino**: piene lime col bordo `limeInk`, vuote contorno `limeInk`.
+- **Percorso Road di giorno**: linea lime con il bordo `limeInk`; le miniature SVG nelle liste restano nere.
+Il lime da solo sul bianco non si legge (1,3:1): ogni lime su bianco ha il bordo o il filo `limeInk`.
 ### 1.2 Tipografia — `V2_TYPE` e `V2_FONT`
 
 **Font: Figtree** (`@expo-google-fonts/figtree`, `src/theme/fonts.ts`). Airbnb
