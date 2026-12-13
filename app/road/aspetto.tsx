@@ -1,11 +1,11 @@
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
-import { FormSheet } from '../../src/components/SheetScaffold';
-import { ClayList, ClayListRow } from '../../src/components/clay';
+import { View } from 'react-native';
+import { FormSheet, ListRow, ListSection } from '../../src/components/v2';
 import { roadNightMode, useRoadNightMode, type RoadNightMode } from '../../src/road/nightMode';
 import { useSheetNight, SHEET_NIGHT } from '../../src/theme/night';
-import { CLAY } from '../../src/theme';
+import { V2 } from '../../src/theme/v2';
 import * as Haptics from '../../src/utils/haptics';
 
 const OPTIONS: Array<{ value: RoadNightMode; title: string; subtitle: string }> = [
@@ -22,17 +22,18 @@ const OPTIONS: Array<{ value: RoadNightMode; title: string; subtitle: string }> 
 export default function RoadAspettoSheet() {
   const mode = useRoadNightMode();
   const night = useSheetNight();
-  const check = <Ionicons name="checkmark" size={22} color={night ? SHEET_NIGHT.ink : CLAY.ink} accessibilityLabel="Selezionato" />;
+  // v2 (13/12/2026): titolo centrato accanto alla X, righe v2 con la spunta
+  // a destra sulla scelta; scuro sopra Road di notte.
+  const check = <Ionicons name="checkmark" size={22} color={night ? SHEET_NIGHT.ink : V2.ink} accessibilityLabel="Selezionato" />;
   return (
-    <FormSheet title="Aspetto" subtitle="Mappa e fogli di Road" testID="road-aspetto-sheet">
-      <ClayList>
+    <FormSheet title="Aspetto" testID="road-aspetto-sheet">
+      <ListSection flush first detail>
         {OPTIONS.map((o) => (
-          <ClayListRow
+          <ListRow
             key={o.value}
-            title={o.title}
+            label={o.title}
             subtitle={o.subtitle}
-            chevron={false}
-            trailing={mode === o.value ? check : null}
+            trailing={mode === o.value ? check : <View style={{ width: 22 }} />}
             onPress={() => {
               if (o.value === mode) return;
               Haptics.selectionAsync().catch(() => undefined);
@@ -41,7 +42,7 @@ export default function RoadAspettoSheet() {
             testID={`road-aspetto-${o.value}`}
           />
         ))}
-      </ClayList>
+      </ListSection>
     </FormSheet>
   );
 }

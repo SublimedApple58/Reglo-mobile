@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { markerArt } from '../../road/markerArt';
 import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 export type RoadKindItem = { kind: string; label: string };
 
@@ -28,6 +29,7 @@ export function RoadKindGrid({
   pendingKind?: string | null;
   testIDPrefix?: string;
 }) {
+  const night = useSheetNight();
   return (
     <View style={s.grid}>
       {items.map((item) => {
@@ -38,14 +40,14 @@ export function RoadKindGrid({
             key={item.kind}
             onPress={() => onPick(item.kind)}
             disabled={disabled}
-            style={({ pressed }) => [s.tile, on && s.tileOn, off && s.off, pressed && s.pressed]}
+            style={({ pressed }) => [s.tile, night && sn.tile, on && s.tileOn, on && night && sn.tileOn, off && s.off, pressed && s.pressed]}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={item.label}
             testID={`${testIDPrefix}-${item.kind}`}
           >
             <Image source={markerArt(item.kind)} style={s.img} resizeMode="contain" />
-            <Text style={s.label} numberOfLines={2}>{item.label}</Text>
+            <Text style={[s.label, night && sn.ink]} numberOfLines={2}>{item.label}</Text>
           </Pressable>
         );
       })}
@@ -76,4 +78,11 @@ const s = StyleSheet.create({
   pressed: { transform: [{ scale: 0.97 }] },
   img: { width: ab(32), height: ab(32) },
   label: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(10) },
+});
+
+// Sopra Road di notte (`SheetNightContext`).
+const sn = StyleSheet.create({
+  ink: { color: SHEET_NIGHT.ink },
+  tile: { backgroundColor: SHEET_NIGHT.surface, borderColor: '#48484A' },
+  tileOn: { borderColor: SHEET_NIGHT.ink },
 });

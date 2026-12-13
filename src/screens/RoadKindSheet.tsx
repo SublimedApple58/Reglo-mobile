@@ -8,6 +8,7 @@ import { roadKindStore } from '../stores/roadKindStore';
 import { useRoadSelector } from '../road/roadStore';
 import { CUSTOM_KIND_PREFIX, shortMarkerLabel } from '../road/markerArt';
 import { V2_TYPE, ab } from '../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 
 /** Base e tipi dell'autoscuola, nell'ordine di «Segnala». */
 export function useRoadKindItems() {
@@ -22,6 +23,7 @@ export function useRoadKindItems() {
  * tocco sceglie e chiude; chi l'ha aperto salva.
  */
 export function RoadKindSheet() {
+  const night = useSheetNight();
   const router = useRouter();
   const data = useSyncExternalStore(roadKindStore.subscribe, roadKindStore.get);
   const { base, custom } = useRoadKindItems();
@@ -31,11 +33,11 @@ export function RoadKindSheet() {
   };
   return (
     <FormSheet testID="road-kind-sheet">
-      <Text style={s.title} accessibilityRole="header">Tipo</Text>
+      <Text style={[s.title, night && sn.ink]} accessibilityRole="header">Tipo</Text>
       <RoadKindGrid items={base} value={data?.value} onPick={pick} />
       {custom.length ? (
         <>
-          <Text style={s.section}>Della tua autoscuola</Text>
+          <Text style={[s.section, night && sn.ink]}>Della tua autoscuola</Text>
           <RoadKindGrid items={custom} value={data?.value} onPick={pick} />
         </>
       ) : null}
@@ -47,3 +49,6 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title, marginBottom: ab(20) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
 });
+
+// Sopra Road di notte (`SheetNightContext`).
+const sn = StyleSheet.create({ ink: { color: SHEET_NIGHT.ink } });

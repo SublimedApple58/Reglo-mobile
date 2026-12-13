@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Button, FormSheet } from '../components/v2';
 import { lessonNoteStore } from '../stores/guideSheetsStore';
 import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 
 /**
  * Foglio «Nota» (v2, 12/12/2026): si apre dalla riga del foglio «Guida» con
@@ -16,6 +17,8 @@ export function LessonNoteSheet() {
   const data = useSyncExternalStore(lessonNoteStore.subscribe, lessonNoteStore.get);
   const [value, setValue] = useState('');
   const input = useRef<TextInput>(null);
+  // Sopra Road di notte (`SheetNightContext`).
+  const night = useSheetNight();
   useEffect(() => {
     if (data) setValue(data.value);
   }, [data]);
@@ -41,19 +44,20 @@ export function LessonNoteSheet() {
       scrollProps={{ automaticallyAdjustKeyboardInsets: false }}
       cta={data?.editable ? <Button label="Fatto" onPress={done} testID="lesson-note-done" /> : undefined}
     >
-      <Text style={s.title} accessibilityRole="header">Nota</Text>
+      <Text style={[s.title, night && sn.ink]} accessibilityRole="header">Nota</Text>
       <TextInput
         value={value}
         onChangeText={setValue}
         placeholder={data?.placeholder ?? 'Note operative o osservazioni sulla guida.'}
-        placeholderTextColor={V2.ink3}
-        selectionColor={V2.ink}
-        cursorColor={V2.ink}
+        placeholderTextColor={night ? SHEET_NIGHT.ink4 : V2.ink3}
+        selectionColor={night ? SHEET_NIGHT.ink : V2.ink}
+        cursorColor={night ? SHEET_NIGHT.ink : V2.ink}
+        keyboardAppearance={night ? 'dark' : 'default'}
         multiline
         ref={input}
         editable={!!data?.editable}
         accessibilityLabel="Nota"
-        style={s.input}
+        style={[s.input, night && sn.input]}
         testID="lesson-details-notes"
       />
     </FormSheet>
@@ -75,4 +79,10 @@ const s = StyleSheet.create({
     paddingBottom: ab(14),
     textAlignVertical: 'top',
   },
+});
+
+// Sopra Road di notte (`SheetNightContext`).
+const sn = StyleSheet.create({
+  ink: { color: SHEET_NIGHT.ink },
+  input: { color: SHEET_NIGHT.ink, borderColor: '#48484A' },
 });
