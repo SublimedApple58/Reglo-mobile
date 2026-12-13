@@ -61,7 +61,6 @@ import {
   longDate,
   markOfferAccepted,
   readAcceptedOfferIds,
-  shortWhen,
   useInvalidateAfterBooking,
   type SuccessInfo,
 } from './bookingExceptionParts';
@@ -94,6 +93,9 @@ const shortDay = (iso: string) => {
   const d = new Date(iso);
   return `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
 };
+/** Sottotitolo della testata, come la tavola 64: «gio 18 dic · 15:00–16:00». */
+const sheetWhen = (startsAt: string, endsAt: string | null | undefined) =>
+  `${shortDay(startsAt)} · ${hm(startsAt)}${endsAt ? `–${hm(endsAt)}` : ''}`;
 const hintSlot = (h: Hint): Slot | null => (h.startsAt ? { startsAt: h.startsAt, endsAt: h.endsAt ?? null } : null);
 const str = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 const overlaps = (a: Lesson, startsAt: string, endsAt: string | null) => {
@@ -428,7 +430,10 @@ export default function SlotOfferSheet() {
     case 'offer': {
       const { slot } = state.offer;
       const when = `${longDate(slot.startsAt)}, ${hm(slot.startsAt)}${slot.endsAt ? ` – ${hm(slot.endsAt)}` : ''}`;
-      const who = [lockedName ? `con ${firstNameOf(lockedName)}` : null, state.offer.locationName].filter(Boolean).join(' · ');
+      // Tavola 64: «con Marco, alla Sede principale».
+      const who = [lockedName ? `con ${firstNameOf(lockedName)}` : null, state.offer.locationName ? `alla ${state.offer.locationName}` : null]
+        .filter(Boolean)
+        .join(', ');
       body = (
         <View style={s.moment} testID="slot-offer">
           <Image source={TICKET_ART} style={s.art} contentFit="contain" accessibilityIgnoresInvertColors />
@@ -470,7 +475,7 @@ export default function SlotOfferSheet() {
     }
     case 'overlap': {
       title = 'Si è liberato un posto';
-      subtitle = shortWhen(state.slot.startsAt, state.slot.endsAt);
+      subtitle = sheetWhen(state.slot.startsAt, state.slot.endsAt);
       const l = state.lesson;
       const text = l
         ? `${dayWord(l.startsAt)} sei già in guida dalle ${hm(l.startsAt)}${l.endsAt ? ` alle ${hm(l.endsAt)}` : ''}, quindi questo posto non puoi prenderlo.`
@@ -485,7 +490,7 @@ export default function SlotOfferSheet() {
     }
     case 'taken': {
       title = 'Posto già preso';
-      subtitle = hint.startsAt ? shortWhen(hint.startsAt, hint.endsAt) : undefined;
+      subtitle = hint.startsAt ? sheetWhen(hint.startsAt, hint.endsAt) : undefined;
       const alts = state.alternatives;
       const count = alts?.length ?? 0;
       const lead = state.race ? "Un altro allievo l'ha preso qualche secondo prima di te." : "Un altro allievo l'ha preso prima di te.";
@@ -506,7 +511,7 @@ export default function SlotOfferSheet() {
               <Bone w="45%" h={ab(14)} style={{ marginTop: ab(8) }} />
             </SkeletonPulse>
           ) : count ? (
-            <ListSection detail flush style={s.rows}>
+            <ListSection detail flush style={s.altRows}>
               {alts.map((a) => (
                 <ListRow key={a.key} icon={a.icon} label={a.title} subtitle={a.subtitle} onPress={a.open} chevron />
               ))}
@@ -524,15 +529,16 @@ export default function SlotOfferSheet() {
         <View testID="slot-offer-expired">
           {state.slot ? (
             <InfoPair
-              left={{ title: 'Inizio', value: `${shortDay(state.slot.startsAt)}\n${hm(state.slot.startsAt)}`, empty: true }}
+              style={s.pairTop}
+              left={{ title: 'Inizio', value: `${shortDay(state.slot.startsAt)}\n${hm(state.slot.startsAt)}`, muted: true }}
               right={{
                 title: 'Fine',
                 value: state.slot.endsAt ? `${shortDay(state.slot.endsAt)}\n${hm(state.slot.endsAt)}` : '—',
-                empty: true,
+                muted: true,
               }}
             />
           ) : null}
-          <ListSection detail flush style={state.slot ? s.rows : undefined}>
+          <ListSection detail flush style={state.slot ? s.expiredRow : s.expiredRowAlone}>
             <ListRow icon="clock" label="Tempo scaduto" subtitle="Il posto resta aperto 15 minuti. Al prossimo ti avvisiamo subito." />
           </ListSection>
         </View>
@@ -543,7 +549,7 @@ export default function SlotOfferSheet() {
       // Solo riaprendo un'offerta già presa: il riepilogo della guida.
       const i = state.info;
       title = 'La guida è tua';
-      subtitle = shortWhen(i.startsAt, i.endsAt);
+      subtitle = sheetWhen(i.startsAt, i.endsAt);
       body = (
         <View testID="slot-offer-success">
           <InfoPair
@@ -655,7 +661,14 @@ const s = StyleSheet.create({
   track: { width: ab(200), height: 4, borderRadius: 2, backgroundColor: '#EBEBEB', overflow: 'hidden', marginTop: ab(10) },
   fill: { flex: 1, backgroundColor: V2.ink, borderRadius: 2, transformOrigin: 'left' },
   no: { marginTop: ab(6) },
-  text: { ...V2_TYPE.body, marginTop: ab(8) },
+  // Tavola 64: 20 fra la testata e il testo (14 + i 6 del centro del foglio).
+  text: { ...V2_TYPE.body, marginTop: ab(14) },
   grey: { ...V2_TYPE.callout, marginTop: ab(4) },
   rows: { marginTop: ab(16) },
+  // Righe di dettaglio (16 sopra e sotto di suo) alle distanze della tavola 64:
+  // il testo, la riga, poi subito il footer.
+  altRows: { marginTop: 0, marginBottom: -ab(16) },
+  pairTop: { marginTop: ab(12) },
+  expiredRow: { marginTop: ab(7), marginBottom: -ab(16) },
+  expiredRowAlone: { marginBottom: -ab(16) },
 });

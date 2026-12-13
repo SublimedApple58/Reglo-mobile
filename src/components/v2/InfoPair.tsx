@@ -7,6 +7,8 @@ export type InfoPairItem = {
   value: string;
   sub?: string | null;
   empty?: boolean;
+  /** Tutta la colonna grigia (titolo compreso): un orario che non vale più («Tempo scaduto»). */
+  muted?: boolean;
   /** La colonna si tocca (apre il foglio per cambiare il valore). */
   onPress?: (() => void) | null;
   testID?: string;
@@ -58,8 +60,8 @@ function Col({ item, end }: { item: InfoPairItem; end?: boolean }) {
 function ColBody({ item, end }: { item: InfoPairItem; end?: boolean }) {
   return (
     <>
-      <Text style={[s.title, end && s.right]} numberOfLines={1}>{item.title}</Text>
-      <Text style={[s.value, item.empty && s.empty, end && s.right]} numberOfLines={2}>{item.value}</Text>
+      <Text style={[s.title, item.muted && s.empty, end && s.right]} numberOfLines={1}>{item.title}</Text>
+      <Text style={[s.value, (item.empty || item.muted) && s.empty, end && s.right]} numberOfLines={2}>{item.value}</Text>
       {item.sub ? <Text style={[s.sub, end && s.right]} numberOfLines={1}>{item.sub}</Text> : null}
     </>
   );

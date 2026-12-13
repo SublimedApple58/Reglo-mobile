@@ -67,10 +67,10 @@ chiude).
 | Stato | Quando | Forma |
 |---|---|---|
 | caricamento | all'apertura | ossa della stessa forma del momento, CTA spenta |
-| offerta | trovata e non scaduta | momento: biglietto 3D (`assets/icons3d-ai/biglietto.png`) 132, «Si è liberato un posto» 22/600, riga grigia con giorno e ora e sotto «con Nome · Luogo» (istruttore solo se l'allievo è legato a uno), «Scade tra N minuti» con la barra 200 × 4 che si svuota (lineare fino a `expiresAt`, su UI thread); CTA lime «Prendi questa guida» + «No, grazie» testo sottolineato; niente filo sopra la CTA (`FormSheet footLine={false}`) |
+| offerta | trovata e non scaduta | momento: biglietto 3D (`assets/icons3d-ai/biglietto.png`) 132, «Si è liberato un posto» 22/600, riga grigia con giorno e ora e sotto «con Nome, alla Sede» (istruttore solo se l'allievo è legato a uno), «Scade tra N minuti» con la barra 200 × 4 che si svuota (lineare fino a `expiresAt`, su UI thread); CTA lime «Prendi questa guida» + «No, grazie» testo sottolineato; niente filo sopra la CTA (`FormSheet footLine={false}`) |
 | presa | `respondWaitlistOffer(accept)` → `accepted: true` | il foglio si chiude e resta il quadratino «È tua!» (`closeAndCelebrate`, lo stesso di «Prenotata») |
-| già preso | non più nell'elenco (senza altre cause) o `accepted: false` / «Slot non disponibile» | titolo «Posto già preso» con giorno e ora sotto, il perché in una riga, fino a 3 altri posti come `ListRow` con freccia (altre offerte, guide di gruppo aperte, primo posto dell'ultimo minuto di oggi), «Chiudi» |
-| scaduto | `expiresAt` passato (anche a foglio aperto) o «Offerta non più valida» a tempo scaduto | Inizio | Fine spenti (`InfoPair empty`) e la riga «Tempo scaduto» con l'orologio, «Chiudi» |
+| già preso | non più nell'elenco (senza altre cause) o `accepted: false` / «Slot non disponibile» | titolo «Posto già preso» con «gio 18 dic · 15:00–16:00» sotto, il perché in una riga, fino a 3 altri posti come `ListRow` con freccia (altre offerte, guide di gruppo aperte, primo posto dell'ultimo minuto di oggi), «Chiudi» |
+| scaduto | `expiresAt` passato (anche a foglio aperto) o «Offerta non più valida» a tempo scaduto | Inizio | Fine tutti grigi (`InfoPair muted`) e la riga «Tempo scaduto» con l'orologio, «Chiudi» |
 | sovrapposto | guida dell'allievo che si sovrappone, o l'accept risponde «Hai già una guida…» | il perché in una riga nera, «Chiudi» |
 | riaperta dopo averla presa | SecureStore `reglo_accepted_notification_ids` + guida trovata | «La guida è tua»: Inizio | Fine, Istruttore, Veicolo, Punto di ritrovo, «Chiudi» |
 
