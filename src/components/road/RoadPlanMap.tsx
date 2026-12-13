@@ -1,10 +1,12 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { RoadPlanStop } from '../../types/regloApi';
 import { regionFor } from './RoadMiniMap';
 import { ANDROID_DAY_STYLE } from '../../road/night';
+import { hasMapLibre } from '../../road/maplibre';
+import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from './RoadVectorMap';
 
 type Pt = { lat: number; lng: number };
 
@@ -15,7 +17,78 @@ type Pt = { lat: number; lng: number };
  * `interactive=false` = miniatura ferma (Android: liteMode).
  * Una sola per schermata (fluidità §15): mai in una lista.
  */
-export const RoadPlanMap = React.memo(function RoadPlanMap({
+type PlanMapProps = {
+  line: Array<[number, number]> | null | undefined;
+  stops: RoadPlanStop[];
+  start: Pt | null;
+  interactive?: boolean;
+  /** Numeri e linea più piccoli (miniatura). */
+  small?: boolean;
+  edgePadding?: number;
+  /** La mappa ha disegnato le tessere (per la dissolvenza della miniatura). */
+  onReady?: () => void;
+};
+
+/** Piano 002: MapLibre se il binario lo ha, altrimenti la mappa di prima. */
+export const RoadPlanMap = React.memo(function RoadPlanMap(props: PlanMapProps) {
+  return hasMapLibre() ? <RoadPlanVectorMap {...props} /> : <RoadPlanAppleMap {...props} />;
+});
+
+/**
+ * Il giro su MapLibre: linea nera, sede (disco) e tappe numerate, nessuna
+ * scritta (i numeri sono quelli della lista). Inquadratura su tutto il giro.
+ */
+function RoadPlanVectorMap({ line, stops, start, interactive = false, small = false, edgePadding = 24, onReady }: PlanMapProps) {
+  const all = useMemo(() => {
+    const pts = [...(line ?? []).map(([lat, lng]) => ({ lat, lng })), ...stops.map((x) => ({ lat: x.lat, lng: x.lng }))];
+    if (start) pts.push(start);
+    return pts;
+  }, [line, stops, start]);
+  const lines = useMemo(
+    () =>
+      line && line.length >= 2
+        ? [{ id: 'plan-line', coords: line.map(([latitude, longitude]) => ({ latitude, longitude })), color: '#111111', width: small ? 3 : 5 }]
+        : [],
+    [line, small],
+  );
+  const pins = useMemo<RoadVectorPin[]>(() => {
+    const out: RoadVectorPin[] = [];
+    if (start) out.push({ id: 'plan-start', lat: start.lat, lng: start.lng, node: <View style={[s.start, small && s.startSmall]} pointerEvents="none" /> });
+    stops.forEach((x, i) =>
+      out.push({
+        id: `plan-stop-${i}`,
+        lat: x.lat,
+        lng: x.lng,
+        node: (
+          <View style={[s.num, small && s.numSmall]} pointerEvents="none">
+            <Text style={[s.numTx, small && s.numTxSmall]}>{i + 1}</Text>
+          </View>
+        ),
+      }),
+    );
+    return out;
+  }, [start, stops, small]);
+  // Inquadratura: al primo montaggio e quando cambia il giro.
+  const pad = small ? 12 : edgePadding;
+  const padding = useMemo(() => ({ top: pad, right: pad, bottom: pad, left: pad }), [pad]);
+  const ref = useRef<RoadVectorMapRef>(null);
+  const [initial] = useState(() =>
+    all.length ? { fit: all, padding, minSpan: 0.004 } : { center: { lat: 45.0703, lng: 7.6869 }, zoom: 13 },
+  );
+  const sig = all.map((p) => `${p.lat},${p.lng}`).join('|');
+  const firstSig = useRef(sig);
+  useEffect(() => {
+    if (sig === firstSig.current || all.length < 1) return;
+    firstSig.current = sig;
+    ref.current?.fit(all, padding, 250);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  return (
+    <RoadVectorMap ref={ref} initial={initial} lines={lines} pins={pins} interactive={interactive} onReady={onReady} />
+  );
+}
+
+const RoadPlanAppleMap = React.memo(function RoadPlanAppleMap({
   line,
   stops,
   start,

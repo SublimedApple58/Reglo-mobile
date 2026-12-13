@@ -1,6 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import type { CameraRef, LngLat, LngLatBounds, ViewPadding, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
+import type { CameraRef, LngLat, LngLatBounds, MapRef, ViewPadding, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 
 import { loadMapLibre } from '../../road/maplibre';
 import { ROAD_MAP_STYLE, ROAD_MAP_STYLE_NIGHT } from '../../road/mapStyle';
@@ -14,7 +14,22 @@ import { ROAD_MAP_STYLE, ROAD_MAP_STYLE_NIGHT } from '../../road/mapStyle';
  * si dà come punti da contenere (`fit`) con un margine in pt, oppure centro e
  * zoom. Niente logo né attribuzione in vista: l'attribuzione OpenStreetMap /
  * OpenFreeMap sta in «Informazioni» (obbligo di licenza, vedi reglo-road.md).
+ *
+ * Linee (`lines`, `VectorLine`): GeoJSON + layer linea, col bordo sotto se
+ * c'è. Si disegnano nell'ordine in cui si montano: chi ha linee che vanno e
+ * vengono le tiene montate vuote (come i posti fissi del ripiego).
+ *
+ * La maniglia (`RoadVectorMapRef`) ha anche due metodi come react-native-maps
+ * (`animateCamera`, `pointForCoordinate`: le frecce del verso li usano con
+ * tutte e due le mappe). ATTENZIONE allo zoom di `animateCamera`: è nella
+ * scala di Google (tessere da 256), quella di react-native-maps; MapLibre usa
+ * tessere da 512, quindi si toglie 1 (`G_ZOOM`). `fit`, `centerOn` e `initial`
+ * parlano lo zoom di MapLibre.
+ *
+ * La guida in corso (`app/road/index.tsx`) NON usa MapLibre (Tiziano 13/12).
  */
+type LatLng = { latitude: number; longitude: number };
+
 export type RoadVectorPin = {
   id: string;
   lng: number;
@@ -29,11 +44,30 @@ export type RoadVectorPin = {
 /** Linea tratteggiata sulla mappa (es. percorsi d'esame), coordinate [lat, lng]. */
 export type RoadVectorLine = { id: string; path: Array<[number, number]> };
 
+/** Linea piena col suo bordo (percorso, giro, tratti). Meno di 2 punti = vuota. */
+export type VectorLineSpec = {
+  id: string;
+  coords: LatLng[];
+  color: string;
+  width: number;
+  casing?: { color: string; width: number };
+  dash?: number[];
+};
+
+/** Camera nella forma di react-native-maps (zoom in scala Google). */
+type MapLikeCamera = { center: LatLng; heading: number; pitch: number; zoom: number };
+
 export type RoadVectorMapRef = {
   fit: (pts: Array<{ lat: number; lng: number }>, padding: ViewPadding, durationMs?: number) => void;
   /** Porta il punto al centro dell'area libera (`padding` = spazio coperto), stesso zoom. */
   centerOn: (pt: { lat: number; lng: number }, padding?: ViewPadding, durationMs?: number) => void;
+  // ── come react-native-maps ──
+  animateCamera: (c: Partial<MapLikeCamera>, opts?: { duration?: number }) => void;
+  pointForCoordinate: (c: LatLng) => Promise<{ x: number; y: number }>;
 };
+
+/** Zoom di react-native-maps (Google, tessere 256) → zoom di MapLibre (tessere 512). */
+export const G_ZOOM = 1;
 
 export function boundsOf(pts: Array<{ lat: number; lng: number }>, minSpan = 0): LngLatBounds {
   const lats = pts.map((p) => p.lat);
@@ -52,27 +86,85 @@ export function boundsOf(pts: Array<{ lat: number; lng: number }>, minSpan = 0):
   return [w, s, e, n];
 }
 
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+
+const lngLat = (c: LatLng): [number, number] => [c.longitude, c.latitude];
+
+function lineData(coords: LatLng[]): GeoJSON.FeatureCollection {
+  if (coords.length < 2) return EMPTY;
+  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords.map(lngLat) } }] };
+}
+
+/**
+ * Una linea dentro `RoadVectorMap` (figlio della mappa). Tenerla montata anche
+ * vuota: l'ordine di disegno è quello di montaggio.
+ */
+export const VectorLine = React.memo(function VectorLine({ id, coords, color, width, casing, dash }: VectorLineSpec) {
+  const ML = loadMapLibre();
+  const data = useMemo(() => lineData(coords), [coords]);
+  if (!ML) return null;
+  const { GeoJSONSource, Layer } = ML;
+  const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  return (
+    <GeoJSONSource id={id} data={data}>
+      {casing ? (
+        <Layer type="line" id={`${id}-case`} layout={layout} paint={{ 'line-color': casing.color, 'line-width': casing.width }} />
+      ) : null}
+      <Layer
+        type="line"
+        id={`${id}-core`}
+        layout={layout}
+        paint={dash ? { 'line-color': color, 'line-width': width, 'line-dasharray': dash } : { 'line-color': color, 'line-width': width }}
+      />
+    </GeoJSONSource>
+  );
+});
+
+/** Un pin di `RoadVectorMap`: sempre sopra le linee. */
+export function VectorPin({ id, lat, lng, anchor, node, onPress }: RoadVectorPin) {
+  const ML = loadMapLibre();
+  if (!ML) return null;
+  const { Marker } = ML;
+  return (
+    <Marker id={id} lngLat={[lng, lat]} anchor={anchor ?? 'center'} onPress={onPress ? () => onPress() : undefined}>
+      {node}
+    </Marker>
+  );
+}
+
 export const RoadVectorMap = forwardRef<
   RoadVectorMapRef,
   {
     night?: boolean;
-    /** Inquadratura iniziale: punti da contenere (con `padding`) o centro e zoom. */
-    initial: { fit: Array<{ lat: number; lng: number }>; padding: ViewPadding; minSpan?: number } | { center: { lat: number; lng: number }; zoom: number };
+    /** Inquadratura iniziale: punti da contenere (con `padding`) o centro e zoom (zoom MapLibre). */
+    initial:
+      | { fit: Array<{ lat: number; lng: number }>; padding: ViewPadding; minSpan?: number }
+      | { center: { lat: number; lng: number }; zoom: number };
     pins?: RoadVectorPin[];
+    /** Linee piene (sotto le tratteggiate e i pin), nell'ordine dato. */
+    lines?: VectorLineSpec[];
     /** Linee tratteggiate nere al 50% (3 pt), sotto i pin. */
     dashedLines?: RoadVectorLine[];
     interactive?: boolean;
     /** Spazio coperto (barra in alto, foglio in basso): l'inquadratura ne tiene conto. */
     inset?: ViewPadding;
     onRegion?: (r: { zoom: number; bounds: LngLatBounds; center: LngLat }) => void;
+    /** La mappa si muove sotto un dito (pan, pizzico, rotazione). */
+    onUserMove?: () => void;
+    /** Tocco sulla mappa fuori dai pin. */
+    onPressMap?: () => void;
     onReady?: () => void;
     style?: StyleProp<ViewStyle>;
     testID?: string;
     children?: React.ReactNode;
   }
->(function RoadVectorMap({ night = false, initial, pins = [], dashedLines, interactive = false, inset, onRegion, onReady, style, testID, children }, ref) {
+>(function RoadVectorMap(
+  { night = false, initial, pins = [], lines, dashedLines, interactive = false, inset, onRegion, onUserMove, onPressMap, onReady, style, testID, children },
+  ref,
+) {
   const ML = loadMapLibre();
   const camRef = useRef<CameraRef>(null);
+  const mapRef = useRef<MapRef>(null);
   useImperativeHandle(ref, () => ({
     fit: (pts, padding, durationMs = 0) => {
       if (!pts.length) return;
@@ -81,30 +173,39 @@ export const RoadVectorMap = forwardRef<
     centerOn: (pt, padding, durationMs = 260) => {
       camRef.current?.easeTo({ center: [pt.lng, pt.lat], padding, duration: durationMs });
     },
+    animateCamera: (c, o) => {
+      const opts = {
+        bearing: c.heading,
+        pitch: c.pitch,
+        zoom: c.zoom != null ? c.zoom - G_ZOOM : undefined,
+        duration: o?.duration ?? 300,
+        easing: 'ease' as const,
+      };
+      if (c.center) camRef.current?.easeTo({ center: [c.center.longitude, c.center.latitude], ...opts });
+      else void camRef.current?.setStop(opts);
+    },
+    pointForCoordinate: async (c) => {
+      const [x, y] = await mapRef.current!.project([c.longitude, c.latitude]);
+      return { x, y };
+    },
   }));
-  const linesData = useMemo<GeoJSON.FeatureCollection | null>(
+  const dashed = useMemo(
     () =>
-      dashedLines?.length
-        ? {
-            type: 'FeatureCollection',
-            features: dashedLines.map((l) => ({
-              type: 'Feature',
-              id: l.id,
-              properties: {},
-              geometry: { type: 'LineString', coordinates: l.path.map(([lat, lng]) => [lng, lat]) },
-            })),
-          }
-        : null,
+      (dashedLines ?? []).map((l) => ({
+        id: `dash-${l.id}`,
+        coords: l.path.map(([latitude, longitude]) => ({ latitude, longitude })),
+      })),
     [dashedLines],
   );
   if (!ML) return null;
-  const { Map, Camera, Marker, GeoJSONSource, Layer } = ML;
+  const { Map, Camera } = ML;
   const initialViewState =
     'fit' in initial
       ? { bounds: boundsOf(initial.fit, initial.minSpan ?? 0.006), padding: initial.padding }
       : { center: [initial.center.lng, initial.center.lat] as LngLat, zoom: initial.zoom };
   return (
     <Map
+      ref={mapRef}
       style={[StyleSheet.absoluteFill, style]}
       mapStyle={night ? ROAD_MAP_STYLE_NIGHT : ROAD_MAP_STYLE}
       contentInset={inset}
@@ -119,6 +220,10 @@ export const RoadVectorMap = forwardRef<
       compass={false}
       scaleBar={false}
       onDidFinishLoadingMap={onReady}
+      onPress={onPressMap ? () => onPressMap() : undefined}
+      onRegionIsChanging={
+        onUserMove ? (e: { nativeEvent: ViewStateChangeEvent }) => (e.nativeEvent.userInteraction ? onUserMove() : undefined) : undefined
+      }
       onRegionDidChange={
         onRegion
           ? (e: { nativeEvent: ViewStateChangeEvent }) => onRegion({ zoom: e.nativeEvent.zoom, bounds: e.nativeEvent.bounds, center: e.nativeEvent.center })
@@ -127,22 +232,16 @@ export const RoadVectorMap = forwardRef<
       testID={testID}
     >
       <Camera ref={camRef} initialViewState={initialViewState} />
-      {linesData ? (
-        <GeoJSONSource id="road-dashed" data={linesData}>
-          <Layer
-            type="line"
-            id="road-dashed-line"
-            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': 'rgba(17,17,17,0.5)', 'line-width': 3, 'line-dasharray': [2, 2] }}
-          />
-        </GeoJSONSource>
-      ) : null}
-      {pins.map((p) => (
-        <Marker key={p.id} id={p.id} lngLat={[p.lng, p.lat]} anchor={p.anchor ?? 'center'} onPress={p.onPress ? () => p.onPress?.() : undefined}>
-          {p.node}
-        </Marker>
+      {(lines ?? []).map((l) => (
+        <VectorLine key={l.id} {...l} />
+      ))}
+      {dashed.map((l) => (
+        <VectorLine key={l.id} id={l.id} coords={l.coords} color="rgba(17,17,17,0.5)" width={3} dash={[2, 2]} />
       ))}
       {children}
+      {pins.map((p) => (
+        <VectorPin key={p.id} {...p} />
+      ))}
     </Map>
   );
 });

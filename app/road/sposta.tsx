@@ -12,6 +12,11 @@ import { haversineMeters } from '../../src/road/format';
 import { ANDROID_DAY_STYLE } from '../../src/road/night';
 import { SheetNightContext } from '../../src/theme/night';
 import { applyMarkerEdit, useEditedMarker, useMarkerEditTarget } from '../../src/road/markerEdit';
+import { hasMapLibre } from '../../src/road/maplibre';
+import { RoadVectorMap } from '../../src/components/road/RoadVectorMap';
+
+/** Zoom MapLibre di «Sposta» (~ la regione di 350 m del ripiego). */
+const MOVE_ZOOM = 16.3;
 
 /** Quanto «si solleva» la segnalazione mentre la mappa si muove sotto il mirino. */
 const LIFT = 8;
@@ -37,6 +42,7 @@ export default function SpostaScreen() {
   const [moved, setMoved] = useState(0);
   const [saving, setSaving] = useState(false);
   const lift = useSharedValue(0);
+  const lifted = useRef(false);
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.value }] }));
 
   const initialRegion = useMemo<Region | undefined>(
@@ -46,14 +52,24 @@ export default function SpostaScreen() {
 
   if (!target || !marker || !start || !initialRegion) return <View style={s.root} />;
 
+  // MapLibre avvisa a ogni fotogramma del gesto: si solleva una volta sola.
   const onChange = () => {
+    if (lifted.current) return;
+    lifted.current = true;
     lift.value = withTiming(LIFT, { duration: LIFT_MS, easing: EASE, reduceMotion: ReduceMotion.Never });
   };
   const onDone = (r: Region) => {
+    lifted.current = false;
     lift.value = withTiming(0, { duration: LIFT_MS, easing: EASE, reduceMotion: ReduceMotion.Never });
     center.current = { lat: r.latitude, lng: r.longitude };
     setMoved(Math.round(haversineMeters(start.lat, start.lng, r.latitude, r.longitude)));
   };
+  // Il posto di prima, tratteggiato.
+  const ghost = (
+    <View style={s.ghost}>
+      <Image source={markerArt(marker.kind)} style={s.ghostImg} resizeMode="contain" />
+    </View>
+  );
 
   const place = async () => {
     const c = center.current;
@@ -70,6 +86,15 @@ export default function SpostaScreen() {
     // Sempre di giorno anche dentro la Road di notte: i bottoni clay non si invertono.
     <SheetNightContext.Provider value={false}>
       <View style={s.root}>
+        {hasMapLibre() ? (
+          <RoadVectorMap
+            initial={{ center: start, zoom: MOVE_ZOOM }}
+            interactive
+            pins={[{ id: 'move-ghost', lat: start.lat, lng: start.lng, node: ghost }]}
+            onUserMove={onChange}
+            onRegion={(r) => onDone({ latitude: r.center[1], longitude: r.center[0], latitudeDelta: 0, longitudeDelta: 0 })}
+          />
+        ) : (
         <MapView
           style={StyleSheet.absoluteFill}
           initialRegion={initialRegion}
@@ -88,11 +113,10 @@ export default function SpostaScreen() {
         >
           {/* Il posto di prima, tratteggiato: unico figlio, non cambia mai. */}
           <Marker coordinate={{ latitude: start.lat, longitude: start.lng }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-            <View style={s.ghost}>
-              <Image source={markerArt(marker.kind)} style={s.ghostImg} resizeMode="contain" />
-            </View>
+            {ghost}
           </Marker>
         </MapView>
+        )}
 
         {/* Mirino fisso al centro, con la segnalazione sollevata sopra. */}
         <View pointerEvents="none" style={s.crossWrap}>

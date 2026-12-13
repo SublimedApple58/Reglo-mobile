@@ -10,6 +10,8 @@ import { RoadArrowLayer, type ArrowLayerHandle } from './RoadArrowLayer';
 import { SOFT } from '../../utils/motion';
 import { ANDROID_DAY_STYLE, ANDROID_NIGHT_STYLE } from '../../road/night';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
+import { hasMapLibre } from '../../road/maplibre';
+import { RoadRouteVectorMap } from './RoadRouteVectorMap';
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -53,11 +55,11 @@ const FLY_MS = 300;
  * (punti del percorso, segnalazioni e loro segno, soste).
  */
 /** REG-801: il percorso dell'uscita sotto i tratti dell'allievo. */
-const GHOST_INK = 'rgba(17,17,17,0.22)';
-const UNDER_INK = 'rgba(17,17,17,0.30)';
-const GHOST_INK_NIGHT = 'rgba(242,242,242,0.28)';
+export const GHOST_INK = 'rgba(17,17,17,0.22)';
+export const UNDER_INK = 'rgba(17,17,17,0.30)';
+export const GHOST_INK_NIGHT = 'rgba(242,242,242,0.28)';
 
-function dataSignature(track: Array<[number, number, number]>, markers: RoadMarker[], stops?: RoadStop[]) {
+export function dataSignature(track: Array<[number, number, number]>, markers: RoadMarker[], stops?: RoadStop[]) {
   const first = track[0];
   const last = track[track.length - 1];
   return [
@@ -86,7 +88,17 @@ function dataSignature(track: Array<[number, number, number]>, markers: RoadMark
  * `onPressMarker` / `onPressMap` = segnaposti e mappa toccabili; `insets` =
  * parti coperte (barra in alto, card in basso: `mapPadding` fisso).
  */
-export function RoadRouteMap({
+export type RoadRouteMapProps = Parameters<typeof RoadRouteAppleMap>[0];
+
+/**
+ * Piano 002 (13/12/2026): su MapLibre quando il binario lo ha
+ * (`RoadRouteVectorMap`), altrimenti la mappa di prima (react-native-maps).
+ */
+export function RoadRouteMap(props: RoadRouteMapProps) {
+  return hasMapLibre() ? <RoadRouteVectorMap {...props} /> : <RoadRouteAppleMap {...props} />;
+}
+
+function RoadRouteAppleMap({
   track,
   markers,
   stops,

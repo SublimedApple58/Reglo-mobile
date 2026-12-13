@@ -120,11 +120,7 @@ export const RoadMarkerPin = React.memo(function RoadMarkerPin({
         onPress={hidden ? undefined : onPress}
       >
         {/* Anche la vista: su iOS l'`opacity` del Marker cambiata dopo il montaggio non si vede. */}
-        <View style={[pin.discWrap, hidden ? pin.gone : null]} pointerEvents="none">
-          <View style={[pin.disc, sentiment ? { borderColor: sentimentColor(sentiment) } : null]}>
-            <Image source={markerArt(kind)} style={pin.discImg} resizeMode="contain" />
-          </View>
-        </View>
+        <MarkerDiscView kind={kind} sentiment={sentiment} hidden={hidden} />
       </Marker>
     );
   }
@@ -174,6 +170,38 @@ export const RoadMarkerPin = React.memo(function RoadMarkerPin({
 );
 
 /**
+ * La segnalazione piccola (disco bianco col simbolo 3D, bordo verde/rosso col
+ * giudizio) senza `Marker`: la usano `RoadMarkerPin` e le mappe MapLibre.
+ */
+export function MarkerDiscView({ kind, sentiment, hidden = false }: { kind: string; sentiment?: Sentiment | null; hidden?: boolean }) {
+  return (
+    <View style={[pin.discWrap, hidden ? pin.gone : null]} pointerEvents="none">
+      <View style={[pin.disc, sentiment ? { borderColor: sentimentColor(sentiment) } : null]}>
+        <Image source={markerArt(kind)} style={pin.discImg} resizeMode="contain" />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Mappe MapLibre: la segnalazione SCELTA, al posto del fumetto con
+ * l'etichetta (sulle mappe di Road nessuna scritta). Disco nero 48 col
+ * simbolo su bianco, come il punto scelto dei punti critici; il giudizio
+ * resta nel bordo.
+ */
+export function MarkerDiscSelectedView({ kind, sentiment }: { kind: string; sentiment?: Sentiment | null }) {
+  return (
+    <View style={pin.discWrap} pointerEvents="none">
+      <View style={[hh.disc, hh.sel, sentiment ? { borderWidth: 2.5, borderColor: sentimentColor(sentiment) } : null]}>
+        <View style={hh.selIn}>
+          <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/**
  * REG-715 — il segnaposto grande (fumetto con etichetta + puntino) come vista
  * normale, FUORI dalla mappa: la segnalazione scelta si disegna sopra la
  * MapView invece di cambiare i props di un Marker montato (su iOS, New
@@ -214,6 +242,15 @@ export function RoadEndpointDot({
   const tracksViewChanges = useTracksViewChanges([kind]);
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
+      <EndpointView kind={kind} />
+    </Marker>
+  );
+}
+
+/** Il capo del percorso senza `Marker` (anche per le mappe MapLibre). */
+export function EndpointView({ kind = 'start' }: { kind?: 'start' | 'end' }) {
+  return (
+    <>
       {kind === 'start' ? (
         <View style={pin.start} pointerEvents="none">
           <View style={pin.startCore} />
@@ -227,7 +264,7 @@ export function RoadEndpointDot({
           </View>
         </View>
       )}
-    </Marker>
+    </>
   );
 }
 
@@ -341,7 +378,7 @@ export function RoadStopMarker({ coordinate, minutes, labeled }: { coordinate: L
 }
 
 /** Il segno della sosta: cerchio nero con la «pausa» bianca (≠ dal punto delle segnalazioni). */
-function StopGlyph({ style }: { style?: object }) {
+export function StopGlyph({ style }: { style?: object }) {
   return (
     <View style={[pin.stop, style]} pointerEvents="none">
       <View style={pin.stopBar} />

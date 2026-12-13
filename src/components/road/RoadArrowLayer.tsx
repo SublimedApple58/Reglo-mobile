@@ -1,6 +1,5 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type MapView from 'react-native-maps';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -8,6 +7,9 @@ import { SOFT } from '../../utils/motion';
 
 type LatLng = { latitude: number; longitude: number };
 type Arrow = { at: LatLng; bearing: number };
+
+/** Basta saper proiettare: va bene la MapView di react-native-maps e `RoadVectorMapRef`. */
+type ArrowMap = { pointForCoordinate: (c: LatLng) => Promise<{ x: number; y: number }> };
 
 export type ArrowLayerHandle = { place: () => void; hide: () => void };
 
@@ -27,7 +29,7 @@ const SIZE = 10;
  */
 export const RoadArrowLayer = forwardRef<
   ArrowLayerHandle,
-  { mapRef: React.RefObject<MapView | null>; arrows: Arrow[]; sizeRef: React.MutableRefObject<{ w: number; h: number }> }
+  { mapRef: React.RefObject<ArrowMap | null>; arrows: Arrow[]; sizeRef: React.MutableRefObject<{ w: number; h: number }> }
 >(function RoadArrowLayer({ mapRef, arrows, sizeRef }, ref) {
   const [shown, setShown] = useState<Array<{ x: number; y: number; deg: number }>>([]);
   const k = useSharedValue(0);

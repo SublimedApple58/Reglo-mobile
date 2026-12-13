@@ -18,6 +18,11 @@ import { ANDROID_DAY_STYLE } from '../road/night';
 import { percorsoAdd } from '../road/percorsoEdit';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { studentSheetHref, studentSheetStack } from '../utils/studentSheetRoute';
+import { hasMapLibre } from '../road/maplibre';
+import { RoadVectorMap, type RoadVectorPin, type VectorLineSpec } from '../components/road/RoadVectorMap';
+
+/** Zoom MapLibre di partenza (~ la regione di 600 m del ripiego). */
+const ADD_ZOOM = 15.5;
 
 /**
  * REG-832 — «Aggiungi segnalazione» a guida finita, passo 1: dove. Come
@@ -45,6 +50,24 @@ export function RoadAddMarkerScreen() {
       start: mid ? { lat: mid[0], lng: mid[1] } : null,
     };
   }, [detail]);
+
+  // MapLibre: percorso lime col bordo e segnalazioni (fissi come nel ripiego).
+  const vector = useMemo(() => {
+    const lines: VectorLineSpec[] = [
+      { id: 'add-track', coords: frozen.coords, color: V2.lime, width: 5, casing: { color: V2.limeInk, width: 8 } },
+    ];
+    const pins: RoadVectorPin[] = frozen.markers.map((m) => ({
+      id: `add-${m.clientId || m.id}`,
+      lat: m.lat,
+      lng: m.lng,
+      node: (
+        <View style={[s.pin, m.sentiment === 'good' ? s.good : m.sentiment === 'bad' ? s.bad : null]} pointerEvents="none">
+          <Image source={markerArt(m.kind)} style={s.pinImg} resizeMode="contain" />
+        </View>
+      ),
+    }));
+    return { lines, pins };
+  }, [frozen]);
 
   const center = useRef(frozen.start);
   const [near, setNear] = useState(() =>
@@ -91,6 +114,16 @@ export function RoadAddMarkerScreen() {
   return (
     <SheetNightContext.Provider value={false}>
       <View style={s.root} testID="road-add-map">
+        {hasMapLibre() && frozen.start ? (
+          <RoadVectorMap
+            initial={{ center: frozen.start, zoom: ADD_ZOOM }}
+            interactive
+            lines={vector.lines}
+            pins={vector.pins}
+            onReady={() => void lookUpStreet(initialRegion.latitude, initialRegion.longitude)}
+            onRegion={(r) => onDone({ latitude: r.center[1], longitude: r.center[0], latitudeDelta: 0, longitudeDelta: 0 })}
+          />
+        ) : (
         <MapView
           style={StyleSheet.absoluteFill}
           initialRegion={initialRegion}
@@ -122,6 +155,7 @@ export function RoadAddMarkerScreen() {
             </Marker>
           ))}
         </MapView>
+        )}
 
         {/* Mirino fisso al centro. */}
         <View pointerEvents="none" style={s.crossWrap}>

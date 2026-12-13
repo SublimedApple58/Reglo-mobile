@@ -16,6 +16,11 @@ import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import { scoreWord } from '../../utils/studentLessons';
 import type { AutoscuolaAppointmentWithRelations, RoadMarker } from '../../types/regloApi';
+import { hasMapLibre } from '../../road/maplibre';
+import { RoadVectorMap } from '../road/RoadVectorMap';
+
+/** Zoom MapLibre del luogo (~ la regione di 600 m del ripiego). */
+const PLACE_ZOOM = 15.5;
 
 export const LESSON_ART = {
   salvadanaio: require('../../../assets/vita/salvadanaio-ambra.png') as ImageSourcePropType,
@@ -89,6 +94,21 @@ export const LessonPlaceCard = memo(function LessonPlaceCard({ location }: { loc
       <View style={s.placeClip}>
         {region ? (
           <Pressable onPress={() => openInMaps(location)} accessibilityRole="button" accessibilityLabel={`Apri ${name} in Mappe`}>
+            {hasMapLibre() ? (
+              <View style={s.placeMap} pointerEvents="none">
+                <RoadVectorMap
+                  initial={{ center: { lat: region.latitude, lng: region.longitude }, zoom: PLACE_ZOOM }}
+                  pins={[
+                    {
+                      id: 'place',
+                      lat: region.latitude,
+                      lng: region.longitude,
+                      node: location?.isDefault ? <Icon3D source={VITA_ART.edificio} size={52} /> : <View style={s.dot} />,
+                    },
+                  ]}
+                />
+              </View>
+            ) : (
             <MapView
               style={s.placeMap}
               initialRegion={region}
@@ -109,6 +129,7 @@ export const LessonPlaceCard = memo(function LessonPlaceCard({ location }: { loc
                 {location?.isDefault ? <Icon3D source={VITA_ART.edificio} size={52} /> : <View style={s.dot} />}
               </Marker>
             </MapView>
+            )}
           </Pressable>
         ) : null}
         <View style={s.placeRow}>

@@ -27,9 +27,10 @@ o un dev client vecchio non crasha.
    inquadratura stretta, pin separati, nessuna scritta; fallback Apple col velo.
 3. **Mappe dei punti critici** — mappa a tutto schermo, dettaglio del punto,
    foglio «Road di <Nome>».
-4. **Le altre mappe di Road** — piano/percorso d'esame, tab Road (miniature
-   grandi), «Sposta», mini-mappa, mappa della guida in corso (giorno/notte,
-   segue la posizione, tracciato, segnalazioni).
+4. **Le altre mappe di Road** — giro (`RoadPlanMap`), percorso di una guida
+   finita (`RoadRouteMap`: miniature, riepilogo, «Percorso»), «Sposta»,
+   «Aggiungi segnalazione», luogo della guida. La guida in corso NO (resta su
+   react-native-maps, Tiziano 13/12).
 5. **«Informazioni»** (deciso da Hiro 13/12, PRIMA della build nativa) — nella
    tab «Tu» una riga v2 «Informazioni» che apre un foglio semplice: versione
    dell'app e crediti delle mappe («© OpenStreetMap contributors»,
@@ -70,15 +71,44 @@ o un dev client vecchio non crasha.
     (`StudentRoadSheet`, fit sui punti con 32 di margine, minimo ~1,3 km) su
     MapLibre col ripiego. Solo tsc: mai visto a schermo.
 - **In corso**: —
-- **Prossimo passo**: Fase 4 — le altre mappe di Road (piano/percorso
-  d'esame `RoadPlanMap`, tab Road `RoadTabParts`, «Sposta» `app/road/sposta.tsx`,
-  `RoadMiniMap`, `RoadAddMarkerScreen`, `LessonSheetParts`, guida in corso
-  `app/road/index.tsx` con `RoadLiveCar`/`RoadArrowLayer`/`RoadGuideOverlay`,
-  giorno/notte) su `RoadVectorMap` col ripiego react-native-maps.
+- **Prossimo passo**: Fase 5 — riga v2 «Informazioni» nella tab «Tu» che
+  apre un foglio semplice (versione dell'app, «© OpenStreetMap contributors ·
+  OpenFreeMap»), stile righe del Profilo Airbnb: PRIMA un'anteprima da far
+  approvare, poi il codice.
+  - Fase 4 (13/12, solo tsc, mai vista a schermo):
+    - `RoadVectorMap`: `lines` (`VectorLine`: GeoJSON + bordo sotto, ordine di
+      montaggio), `VectorPin`, `onPressMap`, `onUserMove` (gesto del dito),
+      `animateCamera`/`pointForCoordinate` come react-native-maps (zoom in
+      scala Google, −1 per MapLibre, `G_ZOOM`).
+    - `RoadRouteMap` sceglie `RoadRouteVectorMap` (file nuovo) o
+      `RoadRouteAppleMap` (quella di prima): una sola modifica per tutti i
+      posti che la usano (riepilogo, resoconto, ripasso, «Percorso», fogli
+      allievo, esame salvato, card della guida…). Percorso lime col bordo,
+      dischi per le segnalazioni, scelta = disco nero 48, soste solo col segno,
+      zone senza alone, frecce `RoadArrowLayer` (ora accetta qualunque mappa
+      che sappia proiettare).
+    - `RoadPlanMap` (giro e miniatura del giro), «Sposta» (`app/road/sposta.tsx`),
+      `RoadAddMarkerScreen`, `LessonPlaceCard` (luogo della guida): MapLibre
+      col ripiego.
+    - Viste dei pin separate dai `Marker` in `RoadMapParts`: `MarkerDiscView`,
+      `MarkerDiscSelectedView`, `EndpointView`, `StopGlyph`.
 - **Da verificare a schermo (build nativa)**: tocco sui `Marker` MapLibre
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple); margini della
-  copertina; tratteggio dei percorsi.
+  copertina; tratteggio dei percorsi; zoom della scelta nel «Percorso»
+  (`FOCUS_ZOOM`) e di «Sposta»/«Aggiungi» (15,5–16,3); frecce del verso sopra
+  la mappa MapLibre; ordine delle linee (bordo sotto).
 - **Decisioni**:
+  - **Guida in corso resta com'è, Tiziano 13/12**: `app/road/index.tsx`,
+    `RoadLiveCar`, `RoadGuideOverlay` e la sua mappa restano su
+    react-native-maps, non passano a MapLibre (le modifiche iniziate sono
+    state annullate).
+  - Mappe MapLibre del percorso: nessuna scritta → la segnalazione scelta è
+    il disco nero grande (niente fumetto con l'etichetta), la sosta solo il
+    segno; i numeri delle tappe del giro restano (sono quelli della lista).
+    Zone solo con la linea rossa (niente alone). «© OpenStreetMap» non in
+    vista: va in «Informazioni».
+  - `RouteThumb` di `RoadTabParts` non è usata da nessuno (le liste usano le
+    miniature SVG): non portata, lasciata com'è.
   - Worktree a parte: Metro sul simulatore di Tiziano serve `ui-v2-road`, che
     NON deve importare MapLibre (crash del dev client senza il modulo).
   - Tile OpenFreeMap (gratis, senza chiave) per ora; tile nostre su R2 si
@@ -95,7 +125,11 @@ o un dev client vecchio non crasha.
   - Mappe dei punti critici su MapLibre: nessuna scritta sotto il punto
     scelto (regola delle mappe di Road), il nome resta nella riga evidenziata
     del foglio; il ripiego Apple tiene l'etichetta di prima.
-- **File toccati**: src/screens/RoadHotspotsMapScreen.tsx,
+- **File toccati**: src/components/road/RoadRouteVectorMap.tsx,
+  src/components/road/RoadMiniMap.tsx, src/components/road/RoadPlanMap.tsx,
+  src/components/road/RoadArrowLayer.tsx, app/road/sposta.tsx,
+  src/screens/RoadAddMarkerScreen.tsx, src/components/studentLesson/LessonSheetParts.tsx,
+  src/screens/RoadHotspotsMapScreen.tsx,
   src/screens/RoadHotspotSheet.tsx, src/screens/StudentRoadSheet.tsx, package.json, package-lock.json, app.json,
   src/road/mapStyle.ts, src/road/maplibre.ts,
   src/components/road/RoadVectorMap.tsx, src/components/road/RoadMapParts.tsx,
