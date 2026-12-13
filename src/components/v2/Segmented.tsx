@@ -4,6 +4,7 @@ import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withT
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { V2, V2_MOTION, V2_SHADOW, V2_TYPE } from '../../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 /**
  * Segmentato v2 (§V2.0, misurato sui selettori di Esplora): capsula alta 40,
@@ -25,6 +26,8 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   testID?: string;
 }) {
+  // Sopra Road di notte (`SheetNightContext`): binario grigio scuro, cursore grigio, testo chiaro.
+  const night = useSheetNight();
   const n = options.length;
   const [w, setW] = useState(0);
   const seg = w > 0 ? (w - 4) / n : 0;
@@ -93,17 +96,17 @@ export function Segmented<T extends string>({
 
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-      <View style={s.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
-        {seg ? <Animated.View style={[s.thumb, V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
+      <View style={[s.track, night && sn.track]} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
+        {seg ? <Animated.View style={[s.thumb, night ? sn.thumb : V2_SHADOW.thumb, { width: seg }, thumb]} /> : null}
         {options.map((o, i) => (
-          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} has={has} testID={o.testID} />
+          <SegLabel key={o.value} label={o.label} i={i} seg={seg} x={x} has={has} testID={o.testID} night={night} />
         ))}
       </View>
     </GestureDetector>
   );
 }
 
-function SegLabel({ label, i, seg, x, has, testID }: { label: string; i: number; seg: number; x: SharedValue<number>; has: SharedValue<number>; testID?: string }) {
+function SegLabel({ label, i, seg, x, has, testID, night }: { label: string; i: number; seg: number; x: SharedValue<number>; has: SharedValue<number>; testID?: string; night?: boolean }) {
   // Il peso non si anima: si incrociano due testi (normale → forte) guidati dal cursore.
   const strong = useAnimatedStyle(() => ({
     opacity: has.value * (seg ? Math.max(0, 1 - Math.abs(x.value / seg - i)) : i === 0 ? 1 : 0),
@@ -113,8 +116,8 @@ function SegLabel({ label, i, seg, x, has, testID }: { label: string; i: number;
   }));
   return (
     <View style={s.segItem} accessibilityRole="tab" accessibilityLabel={label} testID={testID}>
-      <Animated.Text style={[s.segText, normal]}>{label}</Animated.Text>
-      <Animated.Text style={[s.segText, s.segTextOn, StyleSheet.absoluteFill, strong]}>{label}</Animated.Text>
+      <Animated.Text style={[s.segText, night && sn.text, normal]}>{label}</Animated.Text>
+      <Animated.Text style={[s.segText, s.segTextOn, night && sn.textOn, StyleSheet.absoluteFill, strong]}>{label}</Animated.Text>
     </View>
   );
 }
@@ -138,4 +141,11 @@ const s = StyleSheet.create({
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   segText: { ...V2_TYPE.footnote, letterSpacing: 0, textAlign: 'center', textAlignVertical: 'center', lineHeight: 36 },
   segTextOn: { ...V2_TYPE.caption, lineHeight: 36 },
+});
+
+const sn = StyleSheet.create({
+  track: { backgroundColor: SHEET_NIGHT.surface },
+  thumb: { backgroundColor: '#48484A' },
+  text: { color: SHEET_NIGHT.ink3 },
+  textOn: { color: SHEET_NIGHT.ink },
 });

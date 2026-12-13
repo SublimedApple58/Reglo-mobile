@@ -1,6 +1,7 @@
 import React, { forwardRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
+import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 /**
  * Campo di testo v2, come i campi di Airbnb («Nome legale», «Numero di
@@ -17,16 +18,19 @@ export const TextField = forwardRef<TextInput, TextInputProps & { label: string;
   ref,
 ) {
   const [focus, setFocus] = useState(false);
+  // Sopra Road di notte (`SheetNightContext`): filo grigio scuro, testo chiaro.
+  const night = useSheetNight();
   return (
-    <View style={[s.box, focus && s.on, error && s.err, containerStyle]}>
-      <Text style={s.label} numberOfLines={1}>{label}</Text>
+    <View style={[s.box, night && sn.box, focus && s.on, focus && night && sn.on, error && s.err, containerStyle]}>
+      <Text style={[s.label, night && sn.label]} numberOfLines={1}>{label}</Text>
       <TextInput
         ref={ref}
         {...rest}
         accessibilityLabel={label}
-        placeholderTextColor={V2.ink3}
-        selectionColor={V2.ink}
-        cursorColor={V2.ink}
+        placeholderTextColor={night ? SHEET_NIGHT.ink4 : V2.ink3}
+        selectionColor={night ? SHEET_NIGHT.ink : V2.ink}
+        cursorColor={night ? SHEET_NIGHT.ink : V2.ink}
+        keyboardAppearance={night ? 'dark' : rest.keyboardAppearance}
         onFocus={(e) => {
           setFocus(true);
           onFocus?.(e);
@@ -35,7 +39,7 @@ export const TextField = forwardRef<TextInput, TextInputProps & { label: string;
           setFocus(false);
           onBlur?.(e);
         }}
-        style={[s.input, style]}
+        style={[s.input, night && sn.input, style]}
       />
     </View>
   );
@@ -47,4 +51,11 @@ const s = StyleSheet.create({
   err: { borderColor: V2.danger },
   label: { ...V2_TYPE.meta, fontSize: 12, lineHeight: 16 },
   input: { ...V2_TYPE.body, color: V2.ink, paddingVertical: 2, padding: 0 },
+});
+
+const sn = StyleSheet.create({
+  box: { borderColor: '#48484A' },
+  on: { borderColor: SHEET_NIGHT.ink },
+  label: { color: SHEET_NIGHT.ink3 },
+  input: { color: SHEET_NIGHT.ink },
 });

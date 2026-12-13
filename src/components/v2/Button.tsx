@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSheetNight } from '../../theme/night';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { V2, V2_BUTTON_SMALL, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_PRESS_SCALE, V2_RADIUS_SMALL, V2_TYPE } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
@@ -36,7 +37,7 @@ export function Button({
   leading,
   style,
   testID,
-  night = false,
+  night: nightProp,
 }: {
   label: string;
   /** Glifo prima dell'etichetta (es. WhatsApp), del colore del testo. */
@@ -51,6 +52,9 @@ export function Button({
   /** Road di notte (REG-697): primario chiaro col testo scuro, secondario grigio scuro. Il lime resta lime. */
   night?: boolean;
 }) {
+  // Sopra Road di notte il foglio è scuro (`SheetNightContext`): il bottone lo segue.
+  const sheetNight = useSheetNight();
+  const night = nightProp ?? sheetNight;
   const off = disabled && !busy;
   const line = variant === 'outline' || variant === 'danger';
   const dayBg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.lime : V2.fill;

@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { FormSheet } from '../../src/components/SheetScaffold';
+import { Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import * as Haptics from '../../src/utils/haptics';
 import { roadStore, useRoadSelector, type RoadSentiment } from '../../src/road/roadStore';
-import { ClayButton, ClaySegmented } from '../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
+import { Button, FormSheet, Segmented, TextField } from '../../src/components/v2';
+import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../src/theme/v2';
 import { recordRoadMarker } from '../../src/road/roadActions';
 import { CUSTOM_KIND_PREFIX, markerArt, shortMarkerLabel } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
-import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../../src/theme/night';
+import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import { GroupWhoRow } from '../../src/components/road/GroupParts';
 import { currentDriverId, defaultMarkTarget, firstNameOf, presentOf } from '../../src/road/group';
 
@@ -21,6 +20,10 @@ type Item = { kind: string; label: string; short: string };
  * (fatto bene / da migliorare), che resta per la sessione. Form sheet nativo che abbraccia il contenuto
  * (FORM_SHEET, §13.2.1: la radice è lo scroll del foglio). Tocco = segnala subito sul punto in cui sei e chiude;
  * pressione lunga = prima una nota (Alert.prompt su iOS, campo qui su Android).
+ *
+ * v2 (13/12/2026): titolo centrato accanto alla X, segmentato v2 trascinabile,
+ * tessere come le categorie di Airbnb (icona 3D su quadrato grigio tenue,
+ * raggio 12, nome 13 sotto), niente rilievo clay né frase di servizio.
  */
 export default function SegnalaSheet() {
   const router = useRouter();
@@ -117,8 +120,8 @@ export default function SegnalaSheet() {
         >
           {({ pressed }) => (
             <>
-              {/* Tessera bianca in rilievo; premuta sprofonda (ombra interna). */}
-              <View style={[s.sq, night && n.sq, pressed ? [night ? SHEET_NIGHT_SHADOW.sink : CLAY_SHADOW.sink, s.sqPressed] : night ? SHEET_NIGHT_SHADOW.raise : CLAY_SHADOW.raiseSm]}>
+              {/* Quadrato grigio tenue (categorie di Airbnb); premuto si stringe appena. */}
+              <View style={[s.sq, night && n.sq, pressed && s.sqPressed]}>
                 <Image source={markerArt(item.kind)} style={s.sqImg} resizeMode="contain" />
               </View>
               <Text style={[s.tileTx, night && n.ink2]} numberOfLines={2}>{item.short}</Text>
@@ -145,7 +148,7 @@ export default function SegnalaSheet() {
         />
       ) : null}
 
-      <ClaySegmented
+      <Segmented
         options={[
           { value: 'good' as RoadSentiment, label: 'Fatto bene', testID: 'road-sentiment-good' },
           { value: 'bad' as RoadSentiment, label: 'Da migliorare', testID: 'road-sentiment-bad' },
@@ -166,59 +169,47 @@ export default function SegnalaSheet() {
         {noteFor ? (
           <View style={s.noteBox}>
             <Text style={[s.noteTitle, night && n.ink]}>{noteFor.label}: aggiungi una nota</Text>
-            <TextInput
+            <TextField
+              label="Nota"
               value={note}
               onChangeText={setNote}
               placeholder="Cosa è successo"
-              placeholderTextColor={night ? SHEET_NIGHT.ink4 : CLAY.ink4}
-              keyboardAppearance={night ? 'dark' : 'default'}
-              style={[s.noteInput, night ? [n.sq, n.ink, SHEET_NIGHT_SHADOW.sink] : CLAY_SHADOW.sink]}
               autoFocus
               multiline
               maxLength={500}
+              style={s.noteInput}
             />
             <View style={s.noteActions}>
-              <ClayButton compact variant="secondary" title="Annulla" onPress={() => setNoteFor(null)} style={{ flex: 1 }} />
-              <ClayButton compact title="Segna" onPress={() => commit(noteFor, note)} style={{ flex: 1 }} />
+              <Button size="medium" variant="secondary" label="Annulla" onPress={() => setNoteFor(null)} style={s.noteBtn} />
+              <Button size="medium" label="Segna" onPress={() => commit(noteFor, note)} style={s.noteBtn} />
             </View>
           </View>
-        ) : (
-          <Text style={[s.hint, night && n.ink4]}>Tocca per segnare dove sei · tieni premuto per aggiungere una nota</Text>
-        )}
+        ) : null}
       </View>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 20, rowGap: 16, marginHorizontal: -3 },
-  tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: ab(20), rowGap: ab(16), marginHorizontal: -4 },
+  tile: { width: '25%', alignItems: 'center', gap: ab(8), paddingHorizontal: 4 },
   sq: {
-    width: 74,
-    height: 74,
-    borderRadius: 24,
-    backgroundColor: CLAY.surface,
+    width: ab(72),
+    height: ab(72),
+    borderRadius: V2_RADIUS_SMALL,
+    backgroundColor: '#F7F7F7',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sqPressed: { transform: [{ scale: 0.96 }] },
-  sqImg: { width: 48, height: 48 },
-  tileTx: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink2, textAlign: 'center', lineHeight: 15, letterSpacing: -0.1 },
-  sec: { fontSize: 13, fontWeight: '500', color: CLAY.ink3, marginTop: 22, letterSpacing: -0.05 },
-  hint: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink4, textAlign: 'center', marginTop: 18 },
-  noteBox: { marginTop: 18, gap: 10 },
-  noteTitle: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  noteInput: {
-    minHeight: 70,
-    borderRadius: 18,
-    backgroundColor: CLAY.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: CLAY.ink,
-    textAlignVertical: 'top',
-  },
-  noteActions: { flexDirection: 'row', gap: 10 },
+  sqPressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
+  sqImg: { width: ab(48), height: ab(48) },
+  tileTx: { ...V2_TYPE.footnote, color: V2.ink, textAlign: 'center' },
+  sec: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },
+  noteBox: { marginTop: ab(20), gap: ab(12) },
+  noteTitle: { ...V2_TYPE.rowTitle },
+  noteInput: { minHeight: ab(56), textAlignVertical: 'top' },
+  noteActions: { flexDirection: 'row', gap: ab(10) },
+  noteBtn: { flex: 1 },
 });
 
 const n = StyleSheet.create({
@@ -226,5 +217,4 @@ const n = StyleSheet.create({
   ink: { color: SHEET_NIGHT.ink },
   ink2: { color: SHEET_NIGHT.ink2 },
   ink3: { color: SHEET_NIGHT.ink3 },
-  ink4: { color: SHEET_NIGHT.ink4 },
 });
