@@ -170,7 +170,7 @@ Il DS v2 copia Airbnb, che punta su chiaro, aria, freschezza. Lime a contatto co
 - **si accosta al bianco o a sfumature di sé stesso**: anello bianco, `limeEdge` (più scuro), `limeSoft` (più chiaro), `limeInk` (verde scuro), come i colori delle categorie in Agenda;
 - **testo e icone sopra il lime: verde scuro `V2.onLime` `#3D5A0B`** (circa 6:1 sul lime pieno), mai nero, mai bianco.
 
-Se serve distinguere due pallini lime (partenza e arrivo) si usa un lime più scuro, non il nero. Eccezione in attesa di decisione: le icone accese della tab bar (§ set icone) hanno ancora il bordo `#222`.
+Se serve distinguere due pallini lime (partenza e arrivo) si usa un lime più scuro, non il nero. Le icone accese della tab bar non usano il lime: ognuna ha i suoi colori (§ set icone, Tiziano 13/12/2026).
 
 #### 1.1.1 Lime sulle CTA: solo la barra d'azione fissa in fondo (Tiziano 13/12/2026)
 
@@ -981,7 +981,7 @@ Il disegno unico delle disponibilità dell'allievo: una griglia 7 giorni × 3 mo
 >
 > - **iOS = barra di sistema.** `NativeTabs` di expo-router (`expo-router/unstable-native-tabs`, `UITabBar` di react-native-screens 4.16) in `app/(tabs)/_layout.tsx`: su iOS 26 è il vetro Liquid Glass del sistema (capsula che galleggia, lente grigia sotto la voce attiva: è di sistema, non un nostro badge). Niente build nativa: il nativo c'era già, passa con l'OTA.
 > - **Android = `AppTabBar`** (barra JS «B · vetro» di prima) con le stesse icone, disegnate in SVG (`SvgXml`).
-> - **Set icone Reglo** — sorgente unica `src/theme/tabIconArt.ts` (griglia 28, tratto 1,8, terminali e giunti tondi, grammatica SF Symbols). Spenta: tratto grigio `#8E8E93`. Accesa (v2, 12/12/2026): la stessa sagoma riempita di lime `#C8F169`, bordo e dettagli `#222`. Dove Airbnb tinge di rosa la voce accesa, noi usiamo il lime con il contenuto nero; niente più colori realistici (rosso, verde, rosa patente, blu notte), tolti da tutte le voci.
+> - **Set icone Reglo** — sorgente unica `src/theme/tabIconArt.ts` (griglia 28, tratto 1,8, terminali e giunti tondi, grammatica SF Symbols). Spenta: tratto grigio `#8E8E93`. Accesa: la stessa sagoma con i **suoi colori realistici**, piatti (casa mattone col tetto rosso, volante nero, tessera rosa, pin verde, campanella oro…). Ripresi da Tiziano il 13/12/2026 dopo la prova «lime + contorno nero» (12/12) e «lime + contorno verde scuro»: entrambe scartate. Niente blu (la maglia blu notte di «Allievi» ora è verde) e niente lime contro il nero. Dopo ogni modifica a `tabIconArt.ts` rigenera i PNG con `npx tsx scripts/build-tab-icons.ts`.
 >
 > | Voce | Icona | Accesa |
 > |---|---|---|
