@@ -4,6 +4,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { V2, V2_THUMB, ab } from '../../theme/v2';
 import type { RoadDetail } from '../../types/regloApi';
+import { backdropSeed, MINI_MAP, MiniMapBackdrop } from '../road/MiniMapBackdrop';
 
 /**
  * Il tracciato di una guida disegnato (nessuna mappa): la miniatura della
@@ -11,7 +12,8 @@ import type { RoadDetail } from '../../types/regloApi';
  * durante lo zoom (tavola 91: la mappa vera non vola, vola il disegno).
  * Stesso fondo carta, stesso nero, stessi capi lime ai due estremi.
  */
-export const ROUTE_PAPER = '#F1EEE7';
+/** Fondo della miniatura: quello della mappa minimale inventata (`MiniMapBackdrop`), chiaro. */
+export const ROUTE_PAPER = MINI_MAP.bg;
 const THUMB = V2_THUMB.row;
 const THUMB_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 
@@ -104,7 +106,8 @@ export const RouteArt = memo(function RouteArt({
 /** La miniatura 64 della lista «Fatte». */
 export const RouteThumb = memo(function RouteThumb(props: RouteProps) {
   return (
-    <Animated.View entering={THUMB_IN}>
+    <Animated.View entering={THUMB_IN} style={{ width: THUMB, height: THUMB }}>
+      <MiniMapBackdrop size={THUMB} seed={backdropSeed(props.track[0])} />
       <RouteArt {...props} w={THUMB} h={THUMB} pad={ab(12)} />
     </Animated.View>
   );

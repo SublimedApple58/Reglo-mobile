@@ -3,13 +3,14 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../../theme/v2';
 import { useTabBarOverlap } from '../tabBarSpace';
+import { HeaderFade } from './HeaderFade';
 
 /**
  * Pagina di una tab come quelle di Airbnb (Profilo, Preferiti, Esplora; §V2.0):
  * fondo bianco, comandi tondi in alto a destra (`actions`, es. campanella),
  * titolo grande 32 bold a 66 pt sotto l'area sicura, riga grigia opzionale,
  * poi il contenuto. Il titolo scorre via col contenuto; sotto l'ora resta una
- * fascia bianca. Ritorno al tocco della tab e «tira per aggiornare» restano
+ * fascia bianca che sfuma (`HeaderFade`). Ritorno al tocco della tab e «tira per aggiornare» restano
  * quelli di sistema.
  */
 export function TabPage({
@@ -50,6 +51,7 @@ export function TabPage({
         {children}
       </ScrollView>
       <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
+      <HeaderFade top={insets.top} />
     </View>
   );
 }

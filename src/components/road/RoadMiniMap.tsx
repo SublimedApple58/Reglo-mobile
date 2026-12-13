@@ -114,7 +114,16 @@ function RoadRouteAppleMap({
   segments,
   ghost = true,
   under,
+  onRendered,
 }: {
+  /**
+   * Camera fissa (MapLibre): centro e zoom MapLibre già calcolati da fuori
+   * (copertina della guida fatta, `coverCamera`); niente inquadratura propria.
+   * Il ripiego react-native-maps la ignora.
+   */
+  camera?: { center: { lat: number; lng: number }; zoom: number };
+  /** La mappa ha finito di disegnare le tessere della prima inquadratura. */
+  onRendered?: () => void;
   /**
    * REG-801 (29/11): il giro dell'uscita di gruppo, sottile e grigio SOTTO i
    * tratti dell'allievo. Non è di nessuno: niente frecce né estremi.
@@ -307,7 +316,12 @@ function RoadRouteAppleMap({
   // Anche i props della MapView restano gli stessi fra un render e l'altro.
   const placeRef = useRef(place);
   placeRef.current = place;
-  const onMapReady = useCallback(() => placeRef.current(false), []);
+  const onRenderedRef = useRef(onRendered);
+  onRenderedRef.current = onRendered;
+  const onMapReady = useCallback(() => {
+    placeRef.current(false);
+    onRenderedRef.current?.();
+  }, []);
   const onMapPress = useCallback((e: { nativeEvent: unknown }) => {
     // Il tocco su un segnaposto arriva anche alla mappa: va ignorato.
     if ((e.nativeEvent as { action?: string }).action === 'marker-press') return;

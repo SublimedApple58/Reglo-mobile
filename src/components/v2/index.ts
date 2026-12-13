@@ -44,3 +44,4 @@ export { ChoiceChips } from './ChoiceChips';
 export { PickRow, PickRowsSkeleton } from './PickRow';
 export { EmptyState } from './EmptyState';
 export { Capsules, NewDot } from './Capsules';
+export { HeaderFade, HEADER_FADE } from './HeaderFade';

@@ -45,6 +45,8 @@ export function RoadRouteVectorMap({
   segments,
   ghost = true,
   under,
+  camera,
+  onRendered,
 }: RoadRouteMapProps) {
   const ref = useRef<RoadVectorMapRef>(null);
   const size = useRef({ w: 0, h: 0 });
@@ -52,8 +54,117 @@ export function RoadRouteVectorMap({
   const night = useSheetNight();
   const insetTop = insets?.top ?? 0;
   const insetBottom = insets?.bottom ?? 0;
-  const width = interactive ? 6 : 5;
+  const cameraRef = useRef(camera);
+  const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night });
+  const hasPress = !!onPressMarker;
 
+  const fitPadding = useMemo(
+    () => ({ top: edgePadding + 26, right: edgePadding, bottom: edgePadding, left: edgePadding }),
+    [edgePadding],
+  );
+  const inset = useMemo(
+    () => (insetTop || insetBottom ? { top: insetTop, right: 0, bottom: insetBottom, left: 0 } : undefined),
+    [insetTop, insetBottom],
+  );
+  const selected = selectedId ? markers.find((m) => roadMarkerKey(m) === selectedId) ?? null : null;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+
+  const place = useCallback(
+    (animated: boolean) => {
+      // Camera fissa (copertina): l'inquadratura la decide chi la passa.
+      if (cameraRef.current) return;
+      const sel = selectedRef.current;
+      arrowsRef.current?.hide();
+      if (sel) {
+        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? FLY_MS : 0 });
+      } else if (data.all.length >= 2) {
+        ref.current?.fit(
+          data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })),
+          fitPadding,
+          animated ? FLY_MS : 0,
+        );
+      }
+    },
+    [data, fitPadding],
+  );
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    place(true);
+  }, [selectedId, selected?.lat, selected?.lng, place]);
+
+  const touchable = interactive || hasPress || !!onPressMap;
+  const initial = useMemo(
+    () =>
+      camera
+        ? { center: camera.center, zoom: camera.zoom }
+        : data.all.length
+        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003 }
+        : { center: { lat: 45.0703, lng: 7.6869 }, zoom: 13 },
+    // Inquadratura di partenza: quella del primo montaggio.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  return (
+    <View
+      style={[styles.wrap, night && { backgroundColor: SHEET_NIGHT.surface }, style]}
+      pointerEvents={touchable ? 'auto' : 'none'}
+      onLayout={(e) => {
+        size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
+        setTimeout(() => place(false), 60);
+      }}
+    >
+      <RoadVectorMap
+        ref={ref}
+        night={night}
+        initial={initial}
+        inset={camera ? undefined : inset}
+        lines={lines}
+        pins={pins}
+        interactive={interactive}
+        onPressMap={onPressMap}
+        onUserMove={() => arrowsRef.current?.hide()}
+        onRegion={() => arrowsRef.current?.place()}
+        onReady={() => setTimeout(() => arrowsRef.current?.place(), 150)}
+        onRendered={onRendered}
+      />
+      <RoadArrowLayer key={sig} ref={arrowsRef} mapRef={ref} arrows={data.arrows} sizeRef={size} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { overflow: 'hidden', backgroundColor: '#FFFFFF' },
+});
+
+/**
+ * La scena del percorso (linee e pin) di `RoadRouteVectorMap`, in un hook a sé:
+ * la usa anche il disegno della copertina (`RouteCoverArt`) che sta al posto
+ * della mappa finché le tessere non sono pronte, così i due coincidono al pixel
+ * (Tiziano 13/12/2026: nessuno stacco fra anteprima e mappa).
+ */
+export function useRouteScene({
+  track,
+  markers,
+  stops,
+  ink,
+  interactive = false,
+  segments,
+  ghost = true,
+  under,
+  selectedId = null,
+  onPressMarker,
+  night,
+}: Pick<RoadRouteMapProps, 'track' | 'markers' | 'stops' | 'ink' | 'interactive' | 'segments' | 'ghost' | 'under' | 'selectedId' | 'onPressMarker'> & {
+  night: boolean;
+}) {
+  const width = interactive ? 6 : 5;
   const segSig = segments ? segments.map((g) => `${g.length}:${g[0]?.[2] ?? ''}`).join(',') : '-';
   const sig = `${dataSignature(track, markers, stops)}#${segSig}#${ghost ? 'g' : 's'}#${under?.length ?? 0}`;
   const data = useMemo(() => {
@@ -128,83 +239,5 @@ export function RoadRouteVectorMap({
     // `stops` e `markers` stanno nella firma.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, selectedId, hasPress]);
-
-  const fitPadding = useMemo(
-    () => ({ top: edgePadding + 26, right: edgePadding, bottom: edgePadding, left: edgePadding }),
-    [edgePadding],
-  );
-  const inset = useMemo(
-    () => (insetTop || insetBottom ? { top: insetTop, right: 0, bottom: insetBottom, left: 0 } : undefined),
-    [insetTop, insetBottom],
-  );
-  const selected = selectedId ? markers.find((m) => roadMarkerKey(m) === selectedId) ?? null : null;
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
-
-  const place = useCallback(
-    (animated: boolean) => {
-      const sel = selectedRef.current;
-      arrowsRef.current?.hide();
-      if (sel) {
-        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? FLY_MS : 0 });
-      } else if (data.all.length >= 2) {
-        ref.current?.fit(
-          data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })),
-          fitPadding,
-          animated ? FLY_MS : 0,
-        );
-      }
-    },
-    [data, fitPadding],
-  );
-
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    place(true);
-  }, [selectedId, selected?.lat, selected?.lng, place]);
-
-  const touchable = interactive || hasPress || !!onPressMap;
-  const initial = useMemo(
-    () =>
-      data.all.length
-        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003 }
-        : { center: { lat: 45.0703, lng: 7.6869 }, zoom: 13 },
-    // Inquadratura di partenza: quella del primo montaggio.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-
-  return (
-    <View
-      style={[styles.wrap, night && { backgroundColor: SHEET_NIGHT.surface }, style]}
-      pointerEvents={touchable ? 'auto' : 'none'}
-      onLayout={(e) => {
-        size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
-        setTimeout(() => place(false), 60);
-      }}
-    >
-      <RoadVectorMap
-        ref={ref}
-        night={night}
-        initial={initial}
-        inset={inset}
-        lines={lines}
-        pins={pins}
-        interactive={interactive}
-        onPressMap={onPressMap}
-        onUserMove={() => arrowsRef.current?.hide()}
-        onRegion={() => arrowsRef.current?.place()}
-        onReady={() => setTimeout(() => arrowsRef.current?.place(), 150)}
-      />
-      <RoadArrowLayer key={sig} ref={arrowsRef} mapRef={ref} arrows={data.arrows} sizeRef={size} />
-    </View>
-  );
+  return { sig, data, lines, pins };
 }
-
-const styles = StyleSheet.create({
-  wrap: { overflow: 'hidden', backgroundColor: '#FFFFFF' },
-});

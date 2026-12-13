@@ -195,7 +195,7 @@ Dove Airbnb mette il suo rosa nei calendari, noi il lime, in dosi piccole:
 - **Oggi** (testata della settimana, «22» rosa del calendario host): tondo 28 lime pieno, cifra verde scuro `V2.onLime` 16/600. La **selezione** (giorni scelti, intervallo) resta nera come in Airbnb, i **puntini** dei giorni con impegni restano neri.
 - **Adesso** (settimana e giorno della scuola): filo `limeInk` 1,5 e pallino lime 10 col bordo `limeInk` 1,5.
 - **Stelle del pagellino**: piene lime col bordo `limeInk`, vuote contorno `limeInk`.
-- **Percorso Road di giorno** (tavola 92, 13/12/2026): linea **nera** `#222` col bordo bianco sulle mappe grandi; capi = partenza tondo lime con l'anello bianco (mai nero, §1.1.0), arrivo goccia nera con la bandiera a scacchi (`RouteEndView`). Nelle miniature SVG delle liste tracciato nero e capi lime pieni con l'anello bianco, senza punto al centro: partenza `limeEdge`, arrivo lime. Guida senza Road in lista = tessera della zona quasi vuota con il pin della casa identico ad Airbnb (#222, casa bianca). La guida in corso tiene i suoi capi (`RoadEndpointDot` classico).
+- **Percorso Road di giorno** (tavola 92, 13/12/2026): linea **nera** `#222` col bordo bianco sulle mappe grandi; capi = partenza tondo lime con l'anello bianco (mai nero, §1.1.0), arrivo goccia nera con la bandiera a scacchi (`RouteEndView`). Nelle miniature SVG delle liste tracciato nero e capi lime pieni con l'anello bianco, senza punto al centro: partenza `limeEdge`, arrivo lime. Dietro il tracciato la mappa inventata `MiniMapBackdrop` (13/12/2026): fondo chiarissimo e tanto vuoto, una strada principale bianca larga, due sottili, una macchia di verde e un angolo d'acqua tenui; aria, mai una griglia. Vale per ogni miniatura di percorso (allievo e istruttore, `RouteThumb` e `RouteThumbStatic`). Guida senza Road in lista = tessera della zona quasi vuota con il pin della casa identico ad Airbnb (#222, casa bianca). La guida in corso tiene i suoi capi (`RoadEndpointDot` classico).
 - **Mappa della home di Road** (tavola 46 A, 13/12/2026): «sei qui» = pallino lime 18 con il bordo bianco 3 e il filo `limeInk` 1,5 (`MeDot`). Il **pin scelto** (il punto più segnalato) è NERO, come il pin del viaggio di Airbnb: disco nero 48 con il simbolo su bianco (sul ripiego Apple anche il nome sotto in nero 13/600 con l'alone bianco; su MapLibre nessuna scritta, vedi sotto); gli altri pin dischi bianchi 36. Niente aloni colorati (heatmap) in nessuna mappa di Road: home, mappa dei punti critici, dettaglio del punto e foglio «Road di <Nome>» (Tiziano 13/12: «solo pin puliti come la home»; `HeatHalo` eliminato). `HotspotPin` ha la stessa forma, col nome e gli errori sotto il pin scelto. Le mappe dei punti critici usano lo stesso stile attenuato della home (`mutedStandard`, niente edifici, `ANDROID_MUTED_STYLE`).
 - **Mappe di Road su MapLibre** (13/12/2026, piano `plans/design-system/002-mappe-road-maplibre.md`, tavola 49 A): tutte le mappe di Road tranne la guida in corso (copertina della home, punti critici, dettaglio del punto, «Road di <Nome>», percorso di una guida finita, giro, «Sposta», «Aggiungi segnalazione», luogo della guida) sono vettoriali MapLibre con lo stile unico pastello di `src/road/mapStyle.ts` (tessere OpenFreeMap). **Nessuna scritta** sulla mappa: niente nomi di strade e luoghi, niente edifici né viette, nessuna etichetta sotto i pin o la sede (il nome sta nella lista o nel foglio). Inquadratura stretta sui punti. Pin = gli stessi dischi della home (scelto = disco nero 48, senza fumetto); soste solo col segno; zone solo con la linea rossa, senza alone; percorsi d'esame tratteggiati; i numeri delle tappe del giro restano. Logo e attribuzione **mai sulla mappa**: «© OpenStreetMap contributors · OpenFreeMap» sta nel foglio «Informazioni» della tab «Tu» (obbligo di licenza). Su un binario senza il modulo nativo ogni mappa torna a react-native-maps (Apple col velo). La **guida in corso** (`app/road/index.tsx`, `RoadLiveCar`, `RoadGuideOverlay`) resta su react-native-maps (Tiziano 13/12).
 Il lime da solo sul bianco non si legge (1,3:1): ogni lime su bianco ha il bordo o il filo `limeInk`.
@@ -523,7 +523,7 @@ riprovare più tardi.
 
 | Componente | Cosa | Sostituisce |
 |---|---|---|
-| `TabPage` | pagina di una tab: titolo 29,5/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora, trascina per aggiornare | `ClayLargeTitleScroll` |
+| `TabPage` | pagina di una tab: titolo 29,5/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora che sfuma (`HeaderFade`), trascina per aggiornare | `ClayLargeTitleScroll` |
 | `ListSection` / `ListRow` | righe di profilo e impostazioni (§2.1) | `ProfileSection`/`ProfileRow`, `ClayList`, `SettingsRows` |
 | `Toggle` | interruttore (§2.4) | `ClayToggle`, `Switch` |
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
@@ -678,6 +678,12 @@ segmentato.
   12/12/2026, come Airbnb): a scroll 0 non c'è; compare in dissolvenza (200 ms)
   quando il contenuto passa sotto la testata e sparisce tornando in cima. Vale
   per tutti i fogli e le testate (è nel `FormSheet`);
+- **fascia ferma senza filo = dissolvenza** (Tiziano 13/12/2026): dove il
+  contenuto scorre sotto una fascia bianca ferma (capsule della tab Guide,
+  fascia sotto l'ora di `TabPage`) non si taglia mai di netto: sotto la fascia
+  c'è `HeaderFade` (`src/components/v2/HeaderFade.tsx`), 20 pt dal bianco pieno
+  al trasparente, e le righe svaniscono morbide. Le testate col filo che
+  compare scorrendo (fogli, header nativo) restano come sono;
 - **mai un titolo che compare nella testata scorrendo**: nei fogli col nome
   grande nel contenuto (dettaglio allievo) la testata ha solo la X;
 - **contenuto che scorre**, a 24 dai bordi; i titoli di sezione dentro il

@@ -68,12 +68,41 @@ aprono da lì, ricorsivamente, con la scelta motivata zoom / foglio / push.
   - principio header (Tiziano 13/12): a scroll 0 solo i comandi; titolo piccolo e filo entrano insieme quando
     il titolo grande passa sotto la barra. Corretto in `DoneLessonPage` (senza copertina era sempre acceso) e in
     `ClayLargeTitle` (il filo entrava a 8 pt, prima del titolo): vale per tutte le schermate che lo usano.
+- **Dati di prova su STAGING per allievo6** (13/12 sera, col via di Tiziano; «Autoscuola Reglo» = demo di staging):
+  - script `plans/design-system/003-dati-allievo6.ts` + tracce `003-dati-allievo6-percorsi.json` (strade vere di Milano
+    da OSRM). Rilanciarlo è idempotente; **`--remove` toglie tutto e rispegne le note all'allievo** (comando in testa
+    al file, da `reglo/`). Ogni guida creata ha `agendaNote = "dati-prova allievo6 (piano 003)"`.
+  - `CompanyService.limits.studentNotesEnabled` acceso (era `false`); `roadEnabled` era già `true`, non toccato.
+  - Guide fatte con Road (sessione, punti, segnalazioni in cascata):
+    - `0a4949e2-5656-40b7-955d-7b7042e62ee4`: sab 22/11, 10:00, 60 min, Marco Bianchi, 17,8 km (Sempione, Jenner, Centrale); senza pagellino;
+    - `14300fa3-cf49-4924-938c-28484d42fd38`: gio 27/11, 16:00, 90 min, Chiara Marino, 20,7 km (Città Studi, Forlanini); pagellino;
+    - `2955d300-fe6e-46e3-9128-931056bc6335`: gio 4/12, 15:00, 60 min, Marco Bianchi, 17,3 km (Navigli, Porta Romana); pagellino e nota;
+    - `0e5a68e9-6cfc-40f6-ac97-cdec9d5d8aa1`: mer 10/12, 17:00, 60 min, Chiara Marino, 15,6 km (San Siro); pagellino e nota.
+  - Sessioni Road: `d00c3a75-…`, `cd720e3a-…`, `36cc1c5f-…`, `3d6a7f34-…`.
+  - Guide in programma: `4a83bd4f-4681-485c-b2f9-ef9e551d7d6f` (mar 16/12, 10:00, Chiara) e `db153776-284d-41d2-a08c-2a51decb0d98` (ven 19/12, 15:00, Marco).
+  - Da sapere:
+    - Il puntino «nuovo» vive sul telefono (`guideSeenStore`). La base è stata fissata quando le note erano spente, quindi vuota: all'aggiornamento tutte le guide con pagellino o nota avranno il puntino, finché non si aprono.
+    - Le due vecchie guide di `seed-road-hotspots` di allievo6, a Torino: `5f4655a5-df07-4f44-81d8-08f058b1347d` (11/10) e `8d533dce-75c6-4ac2-b871-95856f977a7b` (20/9).
+      - Su ok di Tiziano (13/12) il segno «seed-road-hotspots (REG-643)» è passato da `notes`, che l'allievo vede, ad `agendaNote`, che vede solo lo staff.
+      - Lo script REG-643 le cerca per `notes`, quindi il suo `--remove` non le trova più: vanno tolte per id.
+      - Per rimettere com'era: `notes` = quel testo e `agendaNote` = null.
+- **Road senza stacchi + miniature chiare + dissolvenza header** (13/12 notte):
+  - copertina della guida fatta = `RouteCoverArt` (stesse linee e pin della mappa, stessa camera `coverCamera`);
+    la mappa MapLibre riceve quella camera ed entra in dissolvenza solo a tessere disegnate
+    (`onDidFinishRenderingMapFully`) e a zoom finito. Provato: andata e ritorno ×3 senza blocchi.
+  - Una volta l'indietro non rispondeva più ai tocchi (anche la mappa grande), dopo molti giri Maestro senza riavvio;
+    riavviata l'app non si è ripresentato. Da tenere d'occhio.
+  - `MiniMapBackdrop`: mappa inventata semplice (1 principale, 2 sottili, verde, acqua) dietro `RouteThumb` e `RouteThumbStatic`.
+  - `HeaderFade` (20 pt bianco→trasparente) sotto le capsule della tab Guide e sotto la fascia di `TabPage`.
 - **In corso**: niente.
 - **Prossimo passo**: col via sul simulatore, catture vere tutte insieme: tessera in lista, mappe V1 accanto ad
   Airbnb, zoom andata/ritorno (con e senza Road), secondo zoom, header a scroll 0 e scorso. Poi fase 5 (Android).
 - **Da verificare in cattura**: che `Link.AppleZoom` dentro la `FlatList` e la sorgente trasparente del secondo
   zoom diano l'effetto atteso; che gli eventi `transitionStart/End` arrivino col gesto di ritorno; il trascinamento
   in giù sulla mappa grande muove la mappa (si chiude con la X o dal bordo).
+- **In sospeso (decisioni di Tiziano)**: icona della tab «Guide» (tavole 93-2 e 94: nessuna scelta, NON
+  proporne altre finché non lo chiede); dati veri di allievo6 su staging (accendere note/Road dell'autoscuola,
+  percorsi, pagellini, guide future): NON toccare senza il suo ok. Sottotitolo righe 14 vs 16 ancora aperto.
 - **Simulatore**: è di Tiziano (iPhone 17 Pro, Metro in «Metro Reglo» dal worktree): mai spegnerli né
   riavviarli; catture solo col via. L'app punta a staging grazie a `.env.development.local` (locale, ignorato).
 - **Decisioni (fase 3)**: sottotitoli a 16 come `ListRow` (il design system dice 16, la tavola 14): da confermare.

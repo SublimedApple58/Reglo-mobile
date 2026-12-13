@@ -8,7 +8,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Button, Capsules, RowCard, SkeletonPulse } from '../components/v2';
+import { Bone, Button, Capsules, HeaderFade, RowCard, SkeletonPulse } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
@@ -596,7 +596,8 @@ export function StudentGuideScreen() {
         windowSize={7}
         testID="guide-screen"
       />
-      {/* Capsule ferme in cima, su una fascia bianca: il titolo e l'elenco ci scorrono sotto. */}
+      {/* Capsule ferme in cima, su una fascia bianca: il titolo e l'elenco ci scorrono sotto e svaniscono in dissolvenza. */}
+      <HeaderFade top={bandH} />
       <View style={[s.band, { height: bandH, paddingTop: capsTop }]}>
         <Capsules<View2>
           options={[

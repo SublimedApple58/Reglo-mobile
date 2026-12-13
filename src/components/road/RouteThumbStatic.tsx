@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import Svg, { Path, Polyline, Rect } from 'react-native-svg';
+import Svg, { Polyline } from 'react-native-svg';
 
 import { trackRegion } from './RoadTabParts';
+import { backdropSeed, MINI_MAP, MiniMapBackdrop } from './MiniMapBackdrop';
 
 /**
  * REG-826 — miniatura del percorso per le RIGHE di una lista (storico guide).
@@ -65,14 +66,10 @@ export const RouteThumbStatic = React.memo(function RouteThumbStatic({
       pointerEvents="none"
       testID="route-thumb-static"
     >
-      {/* Fondo: reticolo di strade DECORATIVO, uguale per tutte le miniature (non è la mappa vera). */}
-      <Svg width={size} height={size} viewBox="0 0 44 44" style={StyleSheet.absoluteFill}>
-        <Rect width={44} height={44} fill="#EEF0EE" />
-        <Path d="M-2 31 L46 22 M-2 12 L46 6 M12 -2 L18 46 M31 -2 L35 46 M-2 40 L24 46" stroke="#FFFFFF" strokeWidth={3.2} />
-        <Path d="M-2 21 L46 14 M23 -2 L27 46" stroke="#FFFFFF" strokeWidth={1.6} />
-        <Rect x={34} y={27} width={12} height={10} fill="#E2EBDF" />
-      </Svg>
+      {/* Fondo: la mappa minimale inventata e chiara, comune a tutte le miniature (non è la mappa vera). */}
+      <MiniMapBackdrop size={size} seed={backdropSeed(thumb[0])} />
       <Svg width={size} height={size}>
+        <Polyline points={points} fill="none" stroke="#FFFFFF" strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" />
         <Polyline points={points} fill="none" stroke="#111111" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </Animated.View>
@@ -82,7 +79,7 @@ export const RouteThumbStatic = React.memo(function RouteThumbStatic({
 const s = StyleSheet.create({
   box: {
     overflow: 'hidden',
-    backgroundColor: '#EEF0EE',
+    backgroundColor: MINI_MAP.bg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(17,17,17,0.10)',
   },

@@ -154,12 +154,14 @@ export const RoadVectorMap = forwardRef<
     /** Tocco sulla mappa fuori dai pin. */
     onPressMap?: () => void;
     onReady?: () => void;
+    /** Tessere della prima inquadratura disegnate del tutto (`onDidFinishRenderingMapFully`). */
+    onRendered?: () => void;
     style?: StyleProp<ViewStyle>;
     testID?: string;
     children?: React.ReactNode;
   }
 >(function RoadVectorMap(
-  { night = false, initial, pins = [], lines, dashedLines, interactive = false, inset, onRegion, onUserMove, onPressMap, onReady, style, testID, children },
+  { night = false, initial, pins = [], lines, dashedLines, interactive = false, inset, onRegion, onUserMove, onPressMap, onReady, onRendered, style, testID, children },
   ref,
 ) {
   const ML = loadMapLibre();
@@ -220,6 +222,7 @@ export const RoadVectorMap = forwardRef<
       compass={false}
       scaleBar={false}
       onDidFinishLoadingMap={onReady}
+      onDidFinishRenderingMapFully={onRendered}
       onPress={onPressMap ? () => onPressMap() : undefined}
       onRegionIsChanging={
         onUserMove ? (e: { nativeEvent: ViewStateChangeEvent }) => (e.nativeEvent.userInteraction ? onUserMove() : undefined) : undefined

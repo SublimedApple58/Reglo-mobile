@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigation, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bone, FormSheet, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
+import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
 import { YardHero } from '../components/road/GroupParts';
 import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
 import { firstName, lessonNoteTitle, MarkerRows } from '../components/studentLesson/LessonSheetParts';
@@ -22,7 +23,7 @@ import { roadRouteMapStore } from '../road/routeMapStore';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../theme/v2';
-import { ROUTE_PAPER, RouteArt } from '../components/studentLesson/RouteThumb';
+import { ROUTE_PAPER } from '../components/studentLesson/RouteThumb';
 import {
   durationWords,
   LESSON_STATUS_LINE,
@@ -311,9 +312,7 @@ export function DoneLessonSheetView({
           hasRoad
             ? (h, top) =>
                 road && !yard ? (
-                  <CoverRoute road={road} under={turns ? turns.track : undefined} height={h}>
-                    {map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD)}
-                  </CoverRoute>
+                  <CoverRoute road={road} under={turns ? turns.track : undefined} group={group} height={h} top={top} />
                 ) : (
                   map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD)
                 )
@@ -487,26 +486,40 @@ function DoneLessonPage({
 function CoverRoute({
   road,
   under,
+  group,
   height,
-  children,
+  top,
 }: {
   road: RoadDetail;
   under?: Array<[number, number]>;
+  group: boolean;
   height: number;
-  children: React.ReactNode;
+  top: number;
 }) {
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
-  const live = useSharedValue(0);
+  // Una sola camera per il disegno e per la mappa (stessi margini di prima:
+  // barra in alto, pannello che copre il fondo, COVER_PAD ai lati).
+  const camera = useMemo(() => {
+    const pts = [
+      ...road.track.map(([latitude, longitude]) => ({ latitude, longitude })),
+      ...(under ?? []).map(([latitude, longitude]) => ({ latitude, longitude })),
+      ...road.markers.map((m) => ({ latitude: m.lat, longitude: m.lng })),
+    ];
+    return coverCamera(pts, width, height, {
+      top: top + COVER_PAD + 26,
+      right: COVER_PAD,
+      bottom: PANEL_OVERLAP + COVER_PAD,
+      left: COVER_PAD,
+    });
+  }, [road.track, road.markers, under, width, height, top]);
+  // La mappa entra solo quando la transizione è finita E le tessere sono
+  // disegnate: prima si vede il disegno, identico, quindi nessuno stacco.
+  const [arrived, setArrived] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   useEffect(() => {
-    const show = () => {
-      live.value = withDelay(200, withTiming(1, { duration: 200, reduceMotion: ReduceMotion.Never }));
-    };
-    const hide = () => {
-      live.value = withTiming(0, { duration: 150, reduceMotion: ReduceMotion.Never });
-    };
-    // Ripiego: se la transizione non manda l'evento (aperta senza animazione), la mappa arriva lo stesso.
-    const t = setTimeout(show, 700);
+    const t = setTimeout(() => setArrived(true), 700);
     const nav = navigation as unknown as {
       addListener: (e: string, cb: (ev: { data?: { closing?: boolean } }) => void) => () => void;
     };
@@ -514,34 +527,54 @@ function CoverRoute({
       nav.addListener('transitionEnd', (ev) => {
         if (!ev.data?.closing) {
           clearTimeout(t);
-          show();
+          setArrived(true);
         }
       }),
       nav.addListener('transitionStart', (ev) => {
-        if (ev.data?.closing) hide();
+        if (ev.data?.closing) setClosing(true);
       }),
-      nav.addListener('beforeRemove', hide),
+      nav.addListener('beforeRemove', () => setClosing(true)),
     ];
     return () => {
       clearTimeout(t);
       offs.forEach((off) => off());
     };
-  }, [navigation, live]);
+  }, [navigation]);
+  const live = useSharedValue(0);
+  const show = arrived && rendered && !closing;
+  useEffect(() => {
+    live.value = show
+      ? withTiming(1, { duration: 320, reduceMotion: ReduceMotion.Never })
+      : withTiming(0, { duration: closing ? 120 : 0, reduceMotion: ReduceMotion.Never });
+  }, [show, closing, live]);
   const liveStyle = useAnimatedStyle(() => ({ opacity: live.value }));
+  if (!camera) return <View style={{ height, backgroundColor: ROUTE_PAPER }} />;
   return (
-    <View style={{ height, backgroundColor: ROUTE_PAPER }}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <RouteArt
+    <View style={{ height }}>
+      <RouteCoverArt
+        camera={camera}
+        width={width}
+        height={height}
+        track={road.track}
+        markers={road.markers}
+        stops={road.stops}
+        segments={group ? road.segments : undefined}
+        ghost={false}
+        under={under}
+      />
+      <Animated.View style={[StyleSheet.absoluteFill, liveStyle]} pointerEvents="none">
+        <RoadRouteMap
           track={road.track}
-          segments={road.mode === 'group' ? road.segments : undefined}
+          markers={road.markers}
+          stops={road.stops}
+          segments={group ? road.segments : undefined}
+          ghost={false}
           under={under}
-          w={width}
-          h={height}
-          pad={COVER_PAD + 12}
-          k={1.6}
+          camera={{ center: camera.center, zoom: camera.zoom }}
+          onRendered={() => setRendered(true)}
+          style={{ height }}
         />
-      </View>
-      <Animated.View style={[StyleSheet.absoluteFill, liveStyle]}>{children}</Animated.View>
+      </Animated.View>
     </View>
   );
 }
