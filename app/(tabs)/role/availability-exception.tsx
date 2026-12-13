@@ -1,26 +1,15 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ScrollableMonthsCalendar } from '../../../src/components/ScrollableMonthsCalendar';
-import { CalendarWeekHeader } from '../../../src/components/v2';
+import { Button, CalendarWeekHeader, FormSheet, ListRow, ListSection, Segmented } from '../../../src/components/v2';
 import RangesEditor from '../../../src/components/RangesEditor';
 import { useRangeLocations } from '../../../src/hooks/useRangeLocations';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import {
-  ClayButton,
-  ClayIconButton,
-  ClayList,
-  ClayListRow,
-  ClaySection,
-  ClaySegmented,
-  ClaySurface,
-} from '../../../src/components/clay';
 import { availabilityExceptionStore } from '../../../src/stores/availabilityExceptionStore';
 import { regloApi } from '../../../src/services/regloApi';
 import { TimeRange } from '../../../src/types/regloApi';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../../src/utils/motion';
 
 const WEEK_DAYS: { label: string; value: number }[] = [
@@ -32,6 +21,8 @@ const WEEK_DAYS: { label: string; value: number }[] = [
   { label: 'Sab', value: 6 },
   { label: 'Dom', value: 0 },
 ];
+
+const WEEK_OPTIONS = [2, 4, 8, 12];
 
 const DEFAULT_RANGES: TimeRange[] = [{ startMinutes: 540, endMinutes: 1080 }];
 
@@ -50,11 +41,11 @@ const minutesToDate = (m: number): Date => {
 };
 
 /**
- * Eccezione alla disponibilità (giorno libero o orari speciali) — REG-639
- * clay: form sheet unico che scorre da sé (niente scroll interna, niente
- * footer fisso). Una volta / Ricorrente = segmentato; il calendario si apre
- * sotto la riga «Giorno» e resta aperto: si toccano uno o più giorni (REG-794); Non disponibile / Orari
- * diversi = segmentato; CTA e «Rimuovi» in fondo.
+ * Eccezione alla disponibilità (giorno libero o orari speciali) — v2 (fase
+ * Agenda-M, 13/12/2026): titolo centrato accanto alla X; Una volta /
+ * Ricorrente e Non disponibile / Orari diversi = `Segmented`; il calendario
+ * si apre sotto la riga «Giorni» (uno o più, REG-794); le fasce sono
+ * righe v2; «Rimuovi eccezione» riga rossa; CTA nera in fondo.
  */
 export default function AvailabilityExceptionScreen() {
   const router = useRouter();
@@ -174,46 +165,33 @@ export default function AvailabilityExceptionScreen() {
   const daysText = dates.length
     ? `${dates.map(formatShort).join(', ')}${dates.length > 1 ? ` · ${dates.length} giorni` : ''}`
     : 'Seleziona uno o più giorni';
-  const weeksLabel = `${weeks} ${weeks === 1 ? 'settimana' : 'settimane'}`;
 
   const cta = (
-    <View style={s.ctaCol}>
+    <View>
       {error ? <Text style={s.error}>{error}</Text> : null}
-      <ClayButton
-        title={manyDays ? `Salva ${dates.length} eccezioni` : 'Salva eccezione'}
+      <Button
+        label={manyDays ? `Salva ${dates.length} eccezioni` : 'Salva eccezione'}
         onPress={handleSave}
-        loading={saving}
+        busy={saving}
         disabled={!whenComplete}
         testID="availability-exception-save"
       />
-      {editing ? (
-        <Pressable
-          onPress={saving ? undefined : handleDelete}
-          disabled={saving}
-          style={({ pressed }) => [s.deleteBtn, pressed && s.pressed]}
-          accessibilityRole="button"
-          testID="availability-exception-delete"
-        >
-          <Text style={s.deleteText}>Rimuovi eccezione</Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 
   return (
     <FormSheet
-      title={editing ? 'Modifica eccezione' : 'Nuova eccezione'}
-      subtitle={editing && data.editDate ? formatShort(data.editDate) : 'Un giorno libero o con orari diversi.'}
+      title={editing ? 'Eccezione' : 'Nuova eccezione'}
+      subtitle={editing && data.editDate ? formatShort(data.editDate) : undefined}
       testID="availability-exception-sheet"
       cta={cta}
     >
-      {/* ── Quando (solo per una nuova eccezione: in modifica la data è fissa) ── */}
       {!editing ? (
         <>
-          <ClaySegmented
+          <Segmented
             options={[
               { value: 'once', label: 'Una volta' },
-              { value: 'recurring', label: 'Ricorrente' },
+              { value: 'recurring', label: 'Ogni settimana' },
             ]}
             value={mode}
             onChange={(v) => { setMode(v); setError(null); }}
@@ -222,155 +200,113 @@ export default function AvailabilityExceptionScreen() {
 
           {mode === 'once' ? (
             <Animated.View key="once" entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-              <ClaySection title="Quando">
-                <ClayList>
-                  <ClayListRow
-                    title={dates.length > 1 ? 'Giorni' : 'Giorno'}
-                    subtitle={daysText}
-                    onPress={() => setCalendarOpen((o) => !o)}
-                    chevron={!calendarOpen}
-                    testID="availability-exception-day"
+              <ListSection flush detail style={s.after}>
+                <ListRow
+                  key="day"
+                  icon="calendar"
+                  label={dates.length > 1 ? 'Giorni' : 'Giorno'}
+                  subtitle={daysText}
+                  subtitleTodo={!dates.length}
+                  chevron={!calendarOpen}
+                  onPress={() => setCalendarOpen((o) => !o)}
+                  testID="availability-exception-day"
+                />
+              </ListSection>
+              {calendarOpen ? (
+                <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.calendar}>
+                  <CalendarWeekHeader />
+                  <ScrollableMonthsCalendar
+                    selectedDate={null}
+                    selectedDates={selectedSet}
+                    onSelectDate={toggleDate}
+                    markedDates={markedSet}
+                    monthsCount={12}
+                    hideWeekHeader
                   />
-                </ClayList>
-                {calendarOpen ? (
-                  <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-                    <ClaySurface style={s.calendar}>
-                      <CalendarWeekHeader />
-                      <ScrollableMonthsCalendar
-                        selectedDate={null}
-                        selectedDates={selectedSet}
-                        onSelectDate={toggleDate}
-                        markedDates={markedSet}
-                        monthsCount={12}
-                        hideWeekHeader
-                      />
-                    </ClaySurface>
-                  </Animated.View>
-                ) : null}
-              </ClaySection>
+                </Animated.View>
+              ) : null}
             </Animated.View>
           ) : (
             <Animated.View key="recurring" entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-              <ClaySection title="Giorno della settimana">
-                <View style={s.weekRow}>
-                  {WEEK_DAYS.map((d) => {
-                    const selected = weekday === d.value;
-                    return (
-                      <Pressable
-                        key={d.value}
-                        onPress={() => setWeekday(d.value)}
-                        style={s.weekCell}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={d.label}
-                      >
-                        <View style={[s.weekDay, selected && s.weekDayOn]}>
-                          <Text style={[s.weekDayTx, selected && s.weekDayTxOn]}>{d.label}</Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ClaySection>
-              <ClaySection title="Per quante settimane">
-                <ClayList>
-                  <ClayListRow
-                    title={weeksLabel}
-                    trailing={
-                      <View style={s.stepper}>
-                        <ClayIconButton
-                          icon={<Ionicons name="remove" size={20} color={CLAY.ink} />}
-                          onPress={() => setWeeks((w) => Math.max(1, w - 1))}
-                          style={weeks <= 1 && s.stepOff}
-                          accessibilityLabel="Una settimana in meno"
-                        />
-                        <ClayIconButton
-                          icon="add"
-                          onPress={() => setWeeks((w) => Math.min(52, w + 1))}
-                          style={weeks >= 52 && s.stepOff}
-                          accessibilityLabel="Una settimana in più"
-                        />
-                      </View>
-                    }
-                  />
-                </ClayList>
-              </ClaySection>
+              <Text style={s.label}>Giorno</Text>
+              <Segmented
+                options={WEEK_DAYS.map((d) => ({ value: String(d.value), label: d.label }))}
+                value={String(weekday)}
+                onChange={(v) => setWeekday(Number(v))}
+                testID="availability-exception-weekday"
+              />
+              <Text style={s.label}>Per quante settimane</Text>
+              <Segmented
+                options={WEEK_OPTIONS.map((w) => ({ value: String(w), label: `${w} sett.` }))}
+                value={String(weeks)}
+                onChange={(v) => setWeeks(Number(v))}
+                testID="availability-exception-weeks"
+              />
             </Animated.View>
           )}
         </>
       ) : null}
 
-      {/* ── Disponibilità ── */}
-      <ClaySection title="Disponibilità" style={editing && s.firstSection}>
-        <ClaySegmented
-          options={[
-            { value: 'absent', label: 'Non disponibile' },
-            { value: 'hours', label: 'Orari diversi' },
-          ]}
-          value={absent ? 'absent' : 'hours'}
-          onChange={(v) => setAbsent(v === 'absent')}
-          testID="availability-exception-availability"
-        />
-        {!absent ? (
-          <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.ranges}>
-            <RangesEditor
-              ranges={ranges}
-              onChange={setRanges}
-              onPickTime={handlePickTime}
-              onAddRange={() => setRanges((prev) => [...prev, { startMinutes: 540, endMinutes: 1080 }])}
-              disabled={saving}
-              {...(rangeLocations.enabled
-                ? {
-                    locationLabel: rangeLocations.nameFor,
-                    onPickLocation: (index: number) => {
-                      const range = ranges[index];
-                      if (!range) return;
-                      rangeLocations.pickLocation({
-                        range,
-                        onPick: (locationId) =>
-                          setRanges((prev) => prev.map((r, i) => (i === index ? { ...r, locationId } : r))),
-                      });
-                    },
-                  }
-                : {})}
-            />
-          </Animated.View>
-        ) : (
-          <Animated.Text entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.note}>
-            {manyDays ? 'Giorni chiusi, nessuna guida.' : 'Giorno chiuso, nessuna guida.'}
-          </Animated.Text>
-        )}
-      </ClaySection>
+      <Text style={[s.label, editing && s.labelFirst]}>Disponibilità</Text>
+      <Segmented
+        options={[
+          { value: 'absent', label: 'Non disponibile' },
+          { value: 'hours', label: 'Orari diversi' },
+        ]}
+        value={absent ? 'absent' : 'hours'}
+        onChange={(v) => setAbsent(v === 'absent')}
+        testID="availability-exception-availability"
+      />
+      {!absent ? (
+        <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.ranges}>
+          <RangesEditor
+            ranges={ranges}
+            onChange={setRanges}
+            onPickTime={handlePickTime}
+            onAddRange={() => setRanges((prev) => [...prev, { startMinutes: 540, endMinutes: 1080 }])}
+            disabled={saving}
+            {...(rangeLocations.enabled
+              ? {
+                  locationLabel: rangeLocations.nameFor,
+                  onPickLocation: (index: number) => {
+                    const range = ranges[index];
+                    if (!range) return;
+                    rangeLocations.pickLocation({
+                      range,
+                      onPick: (locationId) =>
+                        setRanges((prev) => prev.map((r, i) => (i === index ? { ...r, locationId } : r))),
+                    });
+                  },
+                }
+              : {})}
+          />
+        </Animated.View>
+      ) : null}
+
+      {editing ? (
+        <ListSection flush detail style={s.after}>
+          <ListRow
+            key="del"
+            icon="trash"
+            label="Rimuovi eccezione"
+            danger
+            chevron={false}
+            disabled={saving}
+            onPress={handleDelete}
+            testID="availability-exception-delete"
+          />
+        </ListSection>
+      ) : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  firstSection: { marginTop: 4 },
-
-  /* Calendario sotto la riga «Giorno» */
-  calendar: { marginTop: 12, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 },
-  calWeekRow: { flexDirection: 'row', paddingBottom: 8 },
-  calWeekLabel: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '500', color: CLAY.ink4 },
-
-  /* Giorno della settimana: cerchi, scelto = clay nero (come le ore del time picker) */
-  weekRow: { flexDirection: 'row' },
-  weekCell: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 50 },
-  weekDay: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  weekDayOn: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  weekDayTx: { fontSize: 15, fontWeight: '400', color: CLAY.ink2 },
-  weekDayTxOn: { color: '#FFFFFF', fontWeight: '600' },
-
-  stepper: { flexDirection: 'row', gap: 10 },
-  stepOff: { opacity: 0.4 },
-
-  ranges: { marginTop: 14 },
-  note: { fontSize: 13, lineHeight: 18, color: CLAY.ink3, marginTop: 10, paddingHorizontal: 4 },
-
-  ctaCol: { gap: 10 },
-  error: { fontSize: 13.5, fontWeight: '500', color: '#C13515', textAlign: 'center' },
-  deleteBtn: { alignItems: 'center', paddingVertical: 10 },
-  deleteText: { fontSize: 15.5, fontWeight: '600', color: '#C13515' },
-  pressed: { opacity: 0.6 },
+  after: { marginTop: ab(8) },
+  calendar: { marginTop: ab(4) },
+  label: { ...V2_TYPE.rowTitle, marginTop: ab(28), marginBottom: ab(12) },
+  labelFirst: { marginTop: ab(8) },
+  ranges: { marginTop: ab(8) },
+  error: { ...V2_TYPE.meta, color: V2.danger, textAlign: 'center', marginBottom: ab(10) },
 });

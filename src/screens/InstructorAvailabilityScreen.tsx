@@ -1,16 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, InteractionManager, Linking, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { Alert, InteractionManager, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { SkeletonBlock } from '../components/Skeleton';
-import { ClayEmpty, ClayIconButton, ClaySegmented, ClaySurface } from '../components/clay';
+import { Bone, IconButton, PushPage, Segmented, SkeletonPulse } from '../components/v2';
 import { DefaultAvailabilityEditor } from './DefaultAvailabilityEditor';
 import { PublicationModeEditor } from './PublicationModeEditor';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
@@ -20,15 +15,16 @@ import { queryKeys } from '../hooks/queries/queryKeys';
 import { AbsencesSection } from '../components/availability/AbsencesSection';
 import { regloApi } from '../services/regloApi';
 import type { AvailabilityMode } from '../types/regloApi';
-import { CLAY } from '../theme/clay';
-import { SEDE_COVER_FALLBACK } from '../theme/vitaArt';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { softEnter } from '../utils/motion';
 import { useSession } from '../context/SessionContext';
-import { FadeImage } from '../components/FadeImage';
-
-const H_PAD = 20;
 
 /**
+ * v2 (fase Agenda-M, 13/12/2026): pagina spinta (`PushPage`) come le pagine
+ * interne di Airbnb — indietro tondo, titolo grande nel contenuto, niente
+ * copertina né card; sotto la settimana a colpo d'occhio, i giorni e le
+ * eccezioni in righe v2. Il testo che segue descrive la versione clay.
+ *
  * Disponibilità dell'istruttore — REG-639 clay, direzione «D · Mix». Si apre
  * dall'orologio nella testata dell'Agenda: copertina della sede in alto (la
  * foto caricata dal titolare da web, `coverPhotoUrl` della sessione; senza foto
@@ -42,9 +38,6 @@ const H_PAD = 20;
  * istruttore (rotta B1) con il segmentato in testa e l'avviso prima del cambio,
  * Chiama in alto a destra e in fondo le Assenze (malattia, ferie, periodi).
  */
-/** Altezza della copertina sotto la safe area. */
-const COVER_H = 150;
-
 type Params = { instructorId?: string; name?: string; phone?: string; focus?: string };
 
 const MODE_OPTIONS: Array<{ value: AvailabilityMode; label: string }> = [
@@ -53,7 +46,7 @@ const MODE_OPTIONS: Array<{ value: AvailabilityMode; label: string }> = [
 ];
 
 export const InstructorAvailabilityScreen = () => {
-  const { instructorId: myInstructorId, companies, activeCompanyId, refreshMe } = useSession();
+  const { instructorId: myInstructorId, activeCompanyId, refreshMe } = useSession();
   const params = useLocalSearchParams<Params>();
   // Per conto di un altro istruttore (solo il titolare ci arriva con il parametro).
   const forId = params.instructorId && params.instructorId !== myInstructorId ? params.instructorId : null;
@@ -61,17 +54,8 @@ export const InstructorAvailabilityScreen = () => {
   const forFirst = forId ? (params.name ?? '').trim().split(/\s+/)[0] || 'istruttore' : null;
   const phone = forId && params.phone ? params.phone : null;
 
-  // Copertina: foto della sede caricata dal titolare (REG-639), altrimenti il
-  // segnaposto. Se l'URL non si carica si torna al segnaposto, mai vuoto.
-  const coverUrl = companies.find((c) => c.id === activeCompanyId)?.coverPhotoUrl ?? null;
-  const [coverFailed, setCoverFailed] = useState(false);
-  const coverSource = coverUrl && !coverFailed ? { uri: coverUrl } : SEDE_COVER_FALLBACK;
-  const insets = useSafeAreaInsets();
-  const { width: winW } = useWindowDimensions();
-  const router = useRouter();
   const queryClient = useQueryClient();
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const { scrollY, onScroll } = useLargeTitleScroll();
+  const scrollRef = useRef<ScrollView>(null);
   const [editorKey, setEditorKey] = useState(0);
   const [segKey, setSegKey] = useState(0);
   const [modeSaving, setModeSaving] = useState(false);
@@ -107,8 +91,6 @@ export const InstructorAvailabilityScreen = () => {
   }, [forId, queryClient, activeCompanyId]);
 
   const handleRefresh = useCallback(async () => {
-    setCoverFailed(false);
-    // refreshMe rilegge anche la copertina, se il titolare l'ha appena cambiata.
     await Promise.all([
       autoSettings.refetch(),
       forId ? ownerMode.refetch() : instrSettings.refetch(),
@@ -124,11 +106,6 @@ export const InstructorAvailabilityScreen = () => {
   const onToast = useCallback((text: string, tone: ToastTone = 'success') => {
     setToast({ text, tone });
   }, []);
-
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/home');
-  };
 
   // ── Modalità (titolare): avviso, poi la rotta B1; niente scrittura ottimistica ──
   const changeMode = useCallback(async (next: AvailabilityMode) => {
@@ -178,87 +155,62 @@ export const InstructorAvailabilityScreen = () => {
 
   const isPublication = availabilityMode === 'publication';
   const title = forFirst ? `Disponibilità di ${forFirst}` : 'Disponibilità';
-  const intro = (
-    <>
-      <Text style={styles.title} accessibilityRole="header">{title}</Text>
-      <Text style={styles.subtitle}>
-        {forFirst
-          ? isPublication ? `${forFirst} apre le settimane una alla volta` : 'Quando gli allievi possono prenotarla'
-          : isPublication ? 'Modalità pubblicazione: scegli le settimane da aprire' : 'Quando gli allievi possono prenotarti'}
-      </Text>
-      {forId ? (
-        <View style={styles.seg}>
-          <ClaySegmented
-            key={segKey}
-            options={MODE_OPTIONS}
-            value={availabilityMode}
-            onChange={askMode}
-            testID="availability-mode-segmented"
-          />
-        </View>
-      ) : null}
-    </>
-  );
+  const intro = forId ? (
+    <View style={styles.seg}>
+      <Segmented
+        key={segKey}
+        options={MODE_OPTIONS}
+        value={availabilityMode}
+        onChange={askMode}
+        testID="availability-mode-segmented"
+      />
+    </View>
+  ) : null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-
-      <Animated.ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={CLAY.ink} colors={[CLAY.ink]} />
+      <PushPage
+        title={title}
+        scrollRef={scrollRef}
+        testID="availability-screen"
+        scrollProps={{
+          refreshControl: <RefreshControl refreshing={false} onRefresh={handleRefresh} tintColor={V2.ink} colors={[V2.ink]} />,
+        }}
+        right={
+          phone ? (
+            <IconButton
+              icon="call-outline"
+              onPress={() => { void Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`); }}
+              label={`Chiama ${forFirst}`}
+              testID="availability-call"
+            />
+          ) : undefined
         }
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
-        <View style={[styles.cover, { width: winW, height: insets.top + COVER_H }]}>
-          <FadeImage
-            source={coverSource}
-            style={StyleSheet.absoluteFill}
-            onError={() => setCoverFailed(true)}
-          />
-          {/* Velo per la foto: chiaro in alto (orologio e indietro leggibili), nessuno al centro. */}
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.coverVeil]} />
-        </View>
-
         {!instructorId ? (
-          <ClayEmpty
-            title="Profilo istruttore mancante"
-            text="Il tuo account non è ancora collegato a un profilo istruttore."
-          />
+          <Text style={styles.empty}>Il tuo account non è ancora collegato a un profilo istruttore.</Text>
         ) : modeError ? (
-          <View style={styles.lift}>
-            <ClaySurface style={styles.introCard} radius={26}>{intro}</ClaySurface>
-            <ClayEmpty title="Disponibilità non caricata" text="Tira giù per riprovare." />
-          </View>
+          <>
+            {intro}
+            <Text style={styles.empty}>Disponibilità non caricata. Tira giù per riprovare.</Text>
+          </>
         ) : modeLoading ? (
-          <ClaySurface style={[styles.skeleton, styles.lift]}>
+          <SkeletonPulse style={styles.skeleton}>
             {Array.from({ length: 5 }).map((_, i) => (
               <View key={i} style={styles.skRow}>
-                <SkeletonBlock width={110} height={15} radius={7} />
-                <SkeletonBlock width={150} height={12} radius={6} style={styles.skSub} />
+                <Bone w={110} h={16} />
+                <Bone w={150} h={13} style={styles.skSub} />
               </View>
             ))}
-          </ClaySurface>
+          </SkeletonPulse>
         ) : (
-          <Animated.View entering={softEnter()} key={editorKey} style={styles.lift}>
+          <Animated.View entering={softEnter()} key={editorKey}>
+            {intro}
             {isPublication ? (
-              <>
-                <ClaySurface style={styles.introCard} radius={26}>{intro}</ClaySurface>
-                <PublicationModeEditor instructorId={instructorId} onToast={onToast} forName={forFirst ?? undefined} />
-              </>
+              <PublicationModeEditor instructorId={instructorId} onToast={onToast} forName={forFirst ?? undefined} />
             ) : (
-              <DefaultAvailabilityEditor
-                instructorId={instructorId}
-                weeks={weeks}
-                onToast={onToast}
-                intro={intro}
-                forName={forFirst ?? undefined}
-              />
+              <DefaultAvailabilityEditor instructorId={instructorId} weeks={weeks} onToast={onToast} forName={forFirst ?? undefined} />
             )}
           </Animated.View>
         )}
@@ -268,47 +220,16 @@ export const InstructorAvailabilityScreen = () => {
             <AbsencesSection instructorId={forId} firstName={forFirst} onToast={onToast} />
           </Animated.View>
         ) : null}
-      </Animated.ScrollView>
-
-      {/* Barra a titolo grande sopra la copertina (REG-639): trasparente sulla
-          foto, bianca opaca col titolo piccolo quando il titolo della card ci
-          passa sotto. L'indietro resta sempre lì. */}
-      <ClayNavBar
-        title={title}
-        scrollY={scrollY}
-        onBack={goBack}
-        overlay={COVER_H - 40}
-        actions={
-          phone ? (
-            <ClayIconButton
-              icon={<Ionicons name="call-outline" size={20} color={CLAY.ink} />}
-              onPress={() => { void Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`); }}
-              accessibilityLabel={`Chiama ${forFirst}`}
-              testID="availability-call"
-            />
-          ) : undefined
-        }
-      />
+      </PushPage>
     </GestureHandlerRootView>
   );
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: H_PAD, flexDirection: 'row' },
-  content: { paddingHorizontal: H_PAD },
-  cover: { marginHorizontal: -H_PAD, overflow: 'hidden' },
-  coverVeil: {
-    experimental_backgroundImage:
-      'linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 72%, rgba(255,255,255,0.35) 100%)',
-  },
-  /** La card sale sulla copertina. */
-  lift: { marginTop: -34 },
-  introCard: { paddingTop: 18, paddingHorizontal: 18, paddingBottom: 18 },
-  title: { fontSize: 28, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
-  subtitle: { fontSize: 14.5, color: CLAY.ink3, marginTop: 3 },
-  seg: { marginTop: 14 },
-  skeleton: { paddingVertical: 4, paddingHorizontal: 0 },
-  skRow: { paddingVertical: 14, paddingHorizontal: 18 },
-  skSub: { marginTop: 7 },
+  root: { flex: 1, backgroundColor: V2.bg },
+  seg: { marginTop: ab(20) },
+  empty: { ...V2_TYPE.callout, marginTop: ab(16) },
+  skeleton: { marginTop: ab(24) },
+  skRow: { paddingVertical: ab(16) },
+  skSub: { marginTop: 8 },
 });

@@ -20,6 +20,7 @@ export function PushPage({
   right,
   children,
   scrollProps,
+  scrollRef,
   testID,
 }: {
   title: string;
@@ -27,6 +28,8 @@ export function PushPage({
   right?: React.ReactNode;
   children: React.ReactNode;
   scrollProps?: Omit<ScrollViewProps, 'contentContainerStyle' | 'children'>;
+  /** Per scorrere a una sezione (es. Disponibilità aperta da «Assenze»). */
+  scrollRef?: React.RefObject<ScrollView | null>;
   testID?: string;
 }) {
   const router = useRouter();
@@ -39,6 +42,7 @@ export function PushPage({
         {right ?? null}
       </View>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         {...scrollProps}
         contentContainerStyle={[s.content, { paddingBottom: insets.bottom + ab(48) }]}

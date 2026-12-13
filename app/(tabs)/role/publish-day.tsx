@@ -2,9 +2,8 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../../../src/components/SheetScaffold';
 import RangesEditor from '../../../src/components/RangesEditor';
-import { ClayButton, ClayList, ClayListRow, ClaySection, ClayToggle } from '../../../src/components/clay';
+import { Button, FormSheet, ListRow, ListSection } from '../../../src/components/v2';
 import { publishDayStore } from '../../../src/stores/publishDayStore';
 import { TimeRange } from '../../../src/types/regloApi';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../../src/utils/motion';
@@ -19,9 +18,9 @@ const minutesToDate = (m: number): Date => {
 };
 
 /**
- * Orari di un giorno (settimana tipo o giorno della settimana pubblicata) —
- * REG-639 clay: form sheet unico; «Disponibile» è una riga con interruttore,
- * le fasce compaiono sotto in dissolvenza, «Salva» è la CTA in fondo.
+ * Orari di un giorno — v2 (fase Agenda-M, 13/12/2026): titolo centrato
+ * accanto alla X (il giorno), «Disponibile» interruttore, sotto le fasce;
+ * «Salva» nero in fondo. Niente frasi di servizio.
  */
 export default function PublishDayScreen() {
   const router = useRouter();
@@ -55,43 +54,36 @@ export default function PublishDayScreen() {
   return (
     <FormSheet
       title={data.dayLabel}
-      subtitle={data.subtitle ?? 'Scegli i tuoi orari per questo giorno.'}
       testID="publish-day-sheet"
-      cta={<ClayButton title="Salva" onPress={handleSave} testID="publish-day-save" />}
+      cta={<Button label="Salva" onPress={handleSave} testID="publish-day-save" />}
     >
-      <ClayList>
-        <ClayListRow
-          title="Disponibile"
-          subtitle={available ? 'Gli allievi possono prenotare' : 'Giorno di riposo'}
-          trailing={<ClayToggle value={available} onValueChange={setAvailable} accessibilityLabel="Disponibile" testID="publish-day-available" />}
-        />
-      </ClayList>
+      <ListSection first flush detail>
+        <ListRow key="disp" icon="calendar" label="Disponibile" toggle={{ value: available, onChange: setAvailable }} testID="publish-day-available" />
+      </ListSection>
 
       {available ? (
         <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-          <ClaySection title="Fasce orarie">
-            <RangesEditor
-              ranges={ranges}
-              onChange={setRanges}
-              onPickTime={handlePickTime}
-              onAddRange={() => setRanges((prev) => [...prev, { startMinutes: 540, endMinutes: 1080 }])}
-              {...(rangeLocations.enabled
-                ? {
-                    locationLabel: rangeLocations.nameFor,
-                    onPickLocation: (index: number) => {
-                      const range = ranges[index];
-                      if (!range) return;
-                      rangeLocations.pickLocation({
-                        range,
-                        dayLabel: data.dayLabel,
-                        onPick: (locationId) =>
-                          setRanges((prev) => prev.map((r, i) => (i === index ? { ...r, locationId } : r))),
-                      });
-                    },
-                  }
-                : {})}
-            />
-          </ClaySection>
+          <RangesEditor
+            ranges={ranges}
+            onChange={setRanges}
+            onPickTime={handlePickTime}
+            onAddRange={() => setRanges((prev) => [...prev, { startMinutes: 540, endMinutes: 1080 }])}
+            {...(rangeLocations.enabled
+              ? {
+                  locationLabel: rangeLocations.nameFor,
+                  onPickLocation: (index: number) => {
+                    const range = ranges[index];
+                    if (!range) return;
+                    rangeLocations.pickLocation({
+                      range,
+                      dayLabel: data.dayLabel,
+                      onPick: (locationId) =>
+                        setRanges((prev) => prev.map((r, i) => (i === index ? { ...r, locationId } : r))),
+                    });
+                  },
+                }
+              : {})}
+          />
         </Animated.View>
       ) : null}
     </FormSheet>

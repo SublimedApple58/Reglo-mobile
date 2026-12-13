@@ -2,9 +2,8 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySegmented } from '../../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../../src/theme/clay';
+import { Button, FormSheet, Segmented } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 15, 30, 45];
@@ -14,9 +13,9 @@ const closestMinute = (m: number) =>
   MINUTES.reduce((prev, curr) => (Math.abs(curr - m) < Math.abs(prev - m) ? curr : prev));
 
 /**
- * Scelta dell'orario — REG-639 clay: il form sheet unico, senza colonne che
- * scorrono dentro il foglio. Le 24 ore sono una griglia (ora scelta = cerchio
- * nero in clay), i minuti un segmentato clay (4 opzioni), conferma in fondo.
+ * Scelta dell'orario — v2 (fase Agenda-M, 13/12/2026): titolo «Orario»
+ * centrato accanto alla X; 24 ore in griglia (scelta = cerchio #222 pieno,
+ * come i giorni del calendario), minuti `Segmented`, «Conferma 09:30» nero.
  */
 export default function RoleTimePickerScreen() {
   const router = useRouter();
@@ -41,9 +40,9 @@ export default function RoleTimePickerScreen() {
 
   return (
     <FormSheet
-      title="Seleziona orario"
+      title="Orario"
       testID="time-picker-sheet"
-      cta={<ClayButton title={`Conferma ${padTwo(hour)}:${padTwo(minute)}`} onPress={confirm} testID="time-picker-confirm" />}
+      cta={<Button label={`Conferma ${padTwo(hour)}:${padTwo(minute)}`} onPress={confirm} testID="time-picker-confirm" />}
     >
       <Text style={s.label}>Ore</Text>
       <View style={s.grid}>
@@ -67,10 +66,10 @@ export default function RoleTimePickerScreen() {
       </View>
 
       <Text style={[s.label, s.labelGap]}>Minuti</Text>
-      <ClaySegmented
-        options={MINUTES.map((m) => ({ value: m, label: padTwo(m) }))}
-        value={minute}
-        onChange={setMinute}
+      <Segmented
+        options={MINUTES.map((m) => ({ value: String(m), label: padTwo(m) }))}
+        value={String(minute)}
+        onChange={(v) => setMinute(Number(v))}
         testID="time-picker-minutes"
       />
     </FormSheet>
@@ -79,12 +78,12 @@ export default function RoleTimePickerScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginBottom: 8, paddingHorizontal: 2 },
-  labelGap: { marginTop: 18 },
+  label: { ...V2_TYPE.rowTitle, marginBottom: ab(8) },
+  labelGap: { marginTop: ab(24) },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 6}%`, height: 50, alignItems: 'center', justifyContent: 'center' },
-  hour: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  hourOn: { backgroundColor: CLAY.ink, ...CLAY_SHADOW.ink },
-  hourTx: { fontSize: 17, fontWeight: '400', color: CLAY.ink2 },
+  cell: { width: `${100 / 6}%`, height: ab(52), alignItems: 'center', justifyContent: 'center' },
+  hour: { width: ab(44), height: ab(44), borderRadius: ab(22), alignItems: 'center', justifyContent: 'center' },
+  hourOn: { backgroundColor: V2.ink },
+  hourTx: { ...V2_TYPE.body, color: V2.ink, fontVariant: ['tabular-nums'] },
   hourTxOn: { color: '#FFFFFF', fontWeight: '600' },
 });

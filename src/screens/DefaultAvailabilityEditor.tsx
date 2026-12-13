@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useStackBase } from '../hooks/useStackBase';
 import { useRangeLocations } from '../hooks/useRangeLocations';
 import { useQueryClient } from '@tanstack/react-query';
-import { SkeletonBlock } from '../components/Skeleton';
-import { ClayButton, ClayList, ClayListRow, ClaySection, ClaySurface } from '../components/clay';
+import { Bone, Button, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { ToastTone } from '../components/ToastNotice';
 import { DailyAvailabilityOverride, TimeRange } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
@@ -18,7 +16,7 @@ import { useDefaultAvailability } from '../hooks/queries/useDefaultAvailability'
 import { useDailyOverrides } from '../hooks/queries/useDailyOverrides';
 import { useSaveAvailability } from '../hooks/mutations/useSaveAvailability';
 import { queryKeys } from '../hooks/queries/queryKeys';
-import { CLAY } from '../theme/clay';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { softEnter, SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 
 // Render order Lun→Dom; values follow the backend convention 0=Sun..6=Sat.
@@ -57,8 +55,6 @@ type Props = {
   instructorId: string;
   weeks: number;
   onToast: (text: string, tone?: ToastTone) => void;
-  /** Testata della card in rilievo (titolo + riga), sopra la striscia della settimana. */
-  intro?: React.ReactNode;
   /** REG-794: nome (primo) dell'istruttore quando il titolare ne cura la disponibilità. */
   forName?: string;
 };
@@ -66,7 +62,7 @@ type Props = {
 /** Eccezioni mostrate prima di «Altre N». */
 const FIRST_EXCEPTIONS = 5;
 
-export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, intro, forName }: Props) => {
+export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forName }: Props) => {
   const router = useRouter();
   // I fogli si aprono nello stack corrente (`home/` o `role/`).
   const stackBase = useStackBase();
@@ -130,7 +126,6 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, intro,
     const ranges = schedule[day] ?? [];
     publishDayStore.set({
       dayLabel: DAY_FULL[day],
-      ...(forName ? { subtitle: `Gli orari di ${forName} per ogni ${DAY_FULL[day].toLowerCase()}.` } : {}),
       available: ranges.length > 0,
       ranges: ranges.length ? ranges : [{ ...DEFAULT_RANGE }],
       openTimePicker,
@@ -231,116 +226,77 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, intro,
 
   return (
     <View>
-      {/* ── Card in rilievo: titolo + la settimana a colpo d'occhio (D · Mix) ── */}
-      <ClaySurface style={st.card} radius={26}>
-        {intro}
-        {/* Giro «memorabile»: un numero che conta, le ore aperte agli allievi. */}
+      {/* La settimana a colpo d'occhio: il totale e una colonna per giorno. */}
+      <Text style={st.total} testID="availability-weekly-total">
         {!loading && weekly.days > 0 ? (
-          <Text style={st.total} testID="availability-weekly-total">
+          <>
             <Text style={st.totalNum}>{weekly.label}</Text>
             {` a settimana · ${weekly.days === 1 ? '1 giorno' : `${weekly.days} giorni`}`}
-          </Text>
-        ) : null}
-        <WeekStrip schedule={loading ? null : schedule} onPressDay={openDaySheet} />
-      </ClaySurface>
+          </>
+        ) : ' '}
+      </Text>
+      <WeekStrip schedule={loading ? null : schedule} onPressDay={openDaySheet} />
 
-      {/* ── Orari settimanali ─────────────────────────── */}
-      <ClaySection
-        style={st.firstSection}
-        footnote={
-          rangeLocations.enabled
-            ? 'Valgono ogni settimana. Senza luogo, la fascia vale per tutti gli allievi.'
-            : 'Valgono ogni settimana. Tocca un giorno per cambiarne gli orari.'
-        }
-      >
-        {loading ? (
-          <ClayList>
-            {ORDER.map((d) => (
-              <SkeletonRow key={d} width={140} />
-            ))}
-          </ClayList>
-        ) : (
-          <Animated.View entering={softEnter()}>
-            <ClayList>
-              {ORDER.map((day) => {
-                const ranges = schedule[day] ?? [];
-                return (
-                  <ClayListRow
-                    key={day}
-                    title={DAY_FULL[day]}
-                    subtitle={ranges.length ? rangeLocations.rangesText(ranges) : 'Giorno libero'}
-                    onPress={() => openDaySheet(day)}
-                    testID={`availability-day-${day}`}
-                  />
-                );
-              })}
-            </ClayList>
-          </Animated.View>
-        )}
-      </ClaySection>
+      <ListSection title="Ogni settimana" detail>
+        {loading
+          ? ORDER.map((d) => <SkeletonRow key={d} width={140} />)
+          : ORDER.map((day) => {
+              const ranges = schedule[day] ?? [];
+              return (
+                <ListRow
+                  key={day}
+                  label={DAY_FULL[day]}
+                  subtitle={ranges.length ? rangeLocations.rangesText(ranges) : 'Giorno libero'}
+                  chevron
+                  onPress={() => openDaySheet(day)}
+                  testID={`availability-day-${day}`}
+                />
+              );
+            })}
+      </ListSection>
 
       {isDirty ? (
         <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={st.save}>
-          <ClayButton title="Salva orari" onPress={handleSave} loading={saving} testID="availability-save" />
+          <Button label="Salva orari" onPress={handleSave} busy={saving} testID="availability-save" />
         </Animated.View>
       ) : null}
 
-      {/* ── Eccezioni ─────────────────────────────────── */}
-      <ClaySection
-        title="Eccezioni"
-        action={
-          !overridesLoading && upcomingOverrides.length > 0 ? (
-            <Text style={st.count}>{upcomingOverrides.length} in programma</Text>
-          ) : undefined
-        }
-        style={st.section}
-        footnote={
-          !overridesLoading && upcomingOverrides.length === 0
-            ? 'Nessuna eccezione in programma. Aggiungi un giorno libero o con orari diversi.'
-            : undefined
-        }
-      >
-        {overridesLoading ? (
-          <ClayList>
-            {[0, 1].map((i) => (
-              <SkeletonRow key={i} width={110} />
-            ))}
-          </ClayList>
-        ) : upcomingOverrides.length > 0 ? (
-          <Animated.View entering={softEnter()}>
-            <ClayList>
-              {shownOverrides.map((o) => {
-                // Unavailable day = no positive-length range. The web saves a "giorno
-                // non disponibile" as a sentinel [{0,0}] range, so length===0 isn't
-                // enough — treat any all-zero-duration override as absent.
+      <ListSection title="Eccezioni" detail>
+        {overridesLoading
+          ? [0, 1].map((i) => <SkeletonRow key={i} width={110} />)
+          : [
+              ...shownOverrides.map((o) => {
+                // Giorno non disponibile = nessuna fascia di durata positiva (il web
+                // salva un [{0,0}] sentinella per «giorno non disponibile»).
                 const absent = !o.ranges.some((r) => r.endMinutes > r.startMinutes);
                 return (
-                  <ClayListRow
+                  <ListRow
                     key={o.id}
-                    title={formatExceptionDate(o.date)}
+                    label={formatExceptionDate(o.date)}
                     subtitle={absent ? 'Non disponibile' : rangeLocations.rangesText(o.ranges)}
+                    chevron
                     onPress={() => openExceptionSheet(o)}
+                    testID="availability-exception-row"
                   />
                 );
-              })}
-              {hiddenOverrides > 0 ? (
-                <ClayListRow
-                  key="more"
-                  title={`Altre ${hiddenOverrides}`}
-                  chevron={false}
-                  trailing={<Ionicons name="chevron-down" size={17} color={CLAY.chevron} />}
-                  onPress={() => setAllExceptions(true)}
-                  testID="availability-exceptions-more"
-                />
-              ) : null}
-            </ClayList>
-          </Animated.View>
-        ) : null}
-      </ClaySection>
+              }),
+              ...(hiddenOverrides > 0
+                ? [
+                    <ListRow
+                      key="more"
+                      label={`Altre ${hiddenOverrides}`}
+                      onPress={() => setAllExceptions(true)}
+                      testID="availability-exceptions-more"
+                    />,
+                  ]
+                : []),
+            ]}
+      </ListSection>
 
-      <ClayButton
-        title="Aggiungi eccezione"
+      <Button
+        label="Aggiungi eccezione"
         variant="secondary"
+        size="medium"
         onPress={() => openExceptionSheet()}
         style={st.add}
         testID="availability-add-exception"
@@ -350,8 +306,8 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, intro,
 };
 
 /**
- * La settimana a colpo d'occhio (direzione «D · Mix», REG-639): una colonna
- * per giorno, le fasce in nero sulla stessa scala oraria. Tocco = orari del giorno.
+ * La settimana a colpo d'occhio: una colonna per giorno, le fasce in nero
+ * sulla stessa scala oraria su un binario grigio tenue. Tocco = orari del giorno.
  */
 const WeekStrip = ({ schedule, onPressDay }: { schedule: Schedule | null; onPressDay: (day: number) => void }) => {
   const all = schedule ? ORDER.flatMap((d) => schedule[d] ?? []) : [];
@@ -391,29 +347,23 @@ const WeekStrip = ({ schedule, onPressDay }: { schedule: Schedule | null; onPres
 };
 
 const st = StyleSheet.create({
-  card: { paddingTop: 18, paddingHorizontal: 18, paddingBottom: 18 },
-  total: { fontSize: 15, color: CLAY.ink3, marginTop: 10, letterSpacing: -0.2 },
-  totalNum: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  strip: { flexDirection: 'row', marginTop: 16 },
+  total: { ...V2_TYPE.callout, marginTop: ab(8) },
+  totalNum: { ...V2_TYPE.rowTitle, fontSize: ab(18), fontVariant: ['tabular-nums'] },
+  strip: { flexDirection: 'row', marginTop: ab(20) },
   stripCol: { flex: 1, alignItems: 'center' },
-  stripDay: { fontSize: 12.5, fontWeight: '500', color: CLAY.ink3 },
-  stripTrack: { marginTop: 8, width: 30, height: 112, borderRadius: 11, backgroundColor: 'rgba(17,17,17,0.045)', overflow: 'hidden' },
-  stripFill: { position: 'absolute', left: 0, right: 0, borderRadius: 8, backgroundColor: CLAY.ink },
-  firstSection: { marginTop: 18 },
-  count: { fontSize: 15, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.2 },
-  section: { marginTop: 34 },
-  save: { marginTop: 18 },
-  add: { marginTop: 16 },
-  skRow: { paddingVertical: 14, paddingHorizontal: 18, minHeight: 62, justifyContent: 'center' },
-  skDivider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: CLAY.hairline },
-  skSub: { marginTop: 7 },
+  stripDay: { ...V2_TYPE.meta },
+  stripTrack: { marginTop: ab(8), width: ab(32), height: ab(112), borderRadius: 10, backgroundColor: V2.fill, overflow: 'hidden' },
+  stripFill: { position: 'absolute', left: 0, right: 0, borderRadius: 8, backgroundColor: V2.ink },
+  save: { marginTop: ab(16) },
+  add: { alignSelf: 'flex-start', marginTop: ab(16) },
+  skRow: { paddingVertical: ab(16) },
+  skSub: { marginTop: 8 },
 });
 
-/** Riga scheletro dentro una `ClayList` (stesse misure di `ClayListRow`). */
-const SkeletonRow = ({ width, divider }: { width: number; divider?: boolean }) => (
-  <View style={st.skRow}>
-    {divider ? <View style={st.skDivider} /> : null}
-    <SkeletonBlock width={96} height={15} radius={7} />
-    <SkeletonBlock width={width} height={12} radius={6} style={st.skSub} />
-  </View>
+/** Riga scheletro (stesse misure di una riga v2). */
+const SkeletonRow = ({ width }: { width: number }) => (
+  <SkeletonPulse style={st.skRow}>
+    <Bone w={96} h={16} />
+    <Bone w={width} h={13} style={st.skSub} />
+  </SkeletonPulse>
 );

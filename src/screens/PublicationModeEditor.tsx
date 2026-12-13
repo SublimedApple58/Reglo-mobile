@@ -10,14 +10,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '../utils/haptics';
 import { useRouter } from 'expo-router';
 import { useStackBase } from '../hooks/useStackBase';
 import { useQueryClient } from '@tanstack/react-query';
-import { SkeletonBlock } from '../components/Skeleton';
-import { ClayButton, ClayIconButton, ClayList, ClayListRow, ClaySection, markClayRow } from '../components/clay';
-import { CLAY } from '../theme/clay';
+import { Bone, Button, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { SOFT_SPRING, SOFT_SWAP_OUT, softEnter } from '../utils/motion';
 import { ToastTone } from '../components/ToastNotice';
 import { regloApi } from '../services/regloApi';
@@ -135,7 +133,6 @@ const SwipeRow = ({
 
   return (
     <View style={styles.dayRow}>
-      {divider ? <View style={styles.divider} /> : null}
       {/* Azione rivelata trascinando a sinistra: solo testo, niente pillola colorata. */}
       <Animated.View style={[styles.swipeAction, actionStyle]} pointerEvents="none">
         <Text style={styles.swipeActionText}>{day.available ? 'Riposo' : 'Attiva'}</Text>
@@ -144,12 +141,11 @@ const SwipeRow = ({
       {/* Foreground (opaque, slides) */}
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.dayFg, fgStyle]}>
-          <ClayListRow
-            title={title}
+          <ListRow
+            label={title}
             subtitle={isToday ? `Oggi · ${state}` : state}
+            chevron
             onPress={onEdit}
-            first={first}
-            last={last}
             testID={`publication-day-${index}`}
           />
         </Animated.View>
@@ -157,8 +153,6 @@ const SwipeRow = ({
     </View>
   );
 };
-// Il respiro di prima/ultima riga lo prende la ClayListRow interna.
-markClayRow(SwipeRow);
 
 // ── Main Component ─────────────────────────────────────────────
 
@@ -212,7 +206,6 @@ export const PublicationModeEditor = ({ instructorId, onToast, forName }: Props)
     if (!day) return;
     publishDayStore.set({
       dayLabel: dayLongLabel(day.date, index),
-      ...(forName ? { subtitle: `Gli orari di ${forName} per questo giorno.` } : {}),
       available: day.available,
       ranges: day.ranges.length ? day.ranges : [...DEFAULT_RANGES],
       openTimePicker,
@@ -283,106 +276,82 @@ export const PublicationModeEditor = ({ instructorId, onToast, forName }: Props)
 
   return (
     <View>
-      {/* ── Settimana: frecce + intervallo, stato in testo, Pubblica/Ritira ── */}
-      <ClaySection title="Settimana" style={styles.firstSection}>
-        <ClayList>
-          <ClayListRow
-            title={railLabel(weekStart)}
-            subtitle={status}
-            trailing={
-              <View style={styles.weekNav}>
-                <ClayIconButton
-                  icon="back"
-                  onPress={canPrev ? () => setSelectedOffset((o) => o - 1) : undefined}
-                  style={!canPrev && styles.navOff}
-                  accessibilityLabel="Settimana precedente"
-                  testID="publication-week-prev"
-                />
-                <ClayIconButton
-                  icon={<Ionicons name="chevron-forward" size={20} color={CLAY.ink} />}
-                  onPress={canNext ? () => setSelectedOffset((o) => o + 1) : undefined}
-                  style={!canNext && styles.navOff}
-                  accessibilityLabel="Settimana successiva"
-                  testID="publication-week-next"
-                />
-              </View>
-            }
-          />
-        </ClayList>
-        <ClayButton
-          title={published ? 'Ritira pubblicazione' : 'Pubblica settimana'}
-          variant={published ? 'secondary' : 'primary'}
-          onPress={published ? handleUnpublish : handlePublish}
-          loading={publishing}
-          style={styles.publish}
-          testID="publication-publish"
+      <ListSection title="Settimana" detail>
+        <ListRow
+          key="week"
+          label={railLabel(weekStart)}
+          subtitle={status}
+          trailing={
+            <View style={styles.weekNav}>
+              <IconButton
+                icon="chevron-back"
+                size="sm"
+                onPress={canPrev ? () => setSelectedOffset((o) => o - 1) : () => {}}
+                style={!canPrev && styles.navOff}
+                label="Settimana precedente"
+                testID="publication-week-prev"
+              />
+              <IconButton
+                icon="chevron-forward"
+                size="sm"
+                onPress={canNext ? () => setSelectedOffset((o) => o + 1) : () => {}}
+                style={!canNext && styles.navOff}
+                label="Settimana successiva"
+                testID="publication-week-next"
+              />
+            </View>
+          }
         />
-      </ClaySection>
+      </ListSection>
+      <Button
+        label={published ? 'Ritira pubblicazione' : 'Pubblica settimana'}
+        variant={published ? 'secondary' : 'primary'}
+        onPress={published ? handleUnpublish : handlePublish}
+        busy={publishing}
+        style={styles.publish}
+        testID="publication-publish"
+      />
 
-      {/* ── Giorni della settimana scelta ── */}
-      <ClaySection
-        title="Giorni"
-        style={styles.section}
-        footnote={loading ? undefined : 'Tocca un giorno per gli orari. Trascinalo verso sinistra per attivarlo o metterlo a riposo. Ogni settimana parte vuota: si pubblicano solo i giorni salvati.'}
-      >
-        {loading ? (
-          <ClayList>
-            {Array.from({ length: 7 }).map((_, i) => (
-              <SkeletonRow key={i} />
+      <ListSection title="Giorni" detail>
+        {loading
+          ? Array.from({ length: 7 }).map((_, i) => <SkeletonRow key={i} />)
+          : days.map((day, i) => (
+              <SwipeRow
+                key={day.date}
+                day={day}
+                index={i}
+                isToday={day.date === todayStr}
+                onToggle={() => toggleDayInline(i)}
+                onEdit={() => openDaySheet(i)}
+                formatRanges={rangeLocations.rangesText}
+              />
             ))}
-          </ClayList>
-        ) : (
-          <Animated.View key={weekStart} entering={softEnter()} exiting={SOFT_SWAP_OUT}>
-            <ClayList>
-              {days.map((day, i) => (
-                <SwipeRow
-                  key={day.date}
-                  day={day}
-                  index={i}
-                  isToday={day.date === todayStr}
-                  onToggle={() => toggleDayInline(i)}
-                  onEdit={() => openDaySheet(i)}
-                  formatRanges={rangeLocations.rangesText}
-                />
-              ))}
-            </ClayList>
-          </Animated.View>
-        )}
-      </ClaySection>
+      </ListSection>
     </View>
   );
 };
 
-/** Riga scheletro dentro una `ClayList` (stesse misure di `ClayListRow`). */
-const SkeletonRow = ({ divider }: { divider?: boolean }) => (
-  <View style={styles.skRow}>
-    {divider ? <View style={styles.divider} /> : null}
-    <SkeletonBlock width={150} height={15} radius={7} />
-    <SkeletonBlock width={100} height={12} radius={6} style={styles.skSub} />
-  </View>
+/** Riga scheletro (stesse misure di una riga v2). */
+const SkeletonRow = () => (
+  <SkeletonPulse style={styles.skRow}>
+    <Bone w={150} h={16} />
+    <Bone w={100} h={13} style={styles.skSub} />
+  </SkeletonPulse>
 );
 
 // ── Styles ─────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  firstSection: { marginTop: 8 },
-  section: { marginTop: 34 },
-  weekNav: { flexDirection: 'row', gap: 10 },
+  weekNav: { flexDirection: 'row', gap: ab(8) },
   navOff: { opacity: 0.35 },
-  publish: { marginTop: 14 },
-
+  publish: { marginTop: ab(16) },
   dayRow: { overflow: 'hidden' },
-  divider: {
-    position: 'absolute', top: 0, left: 18, right: 18, zIndex: 1,
-    height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)',
-  },
-  dayFg: { backgroundColor: CLAY.surface },
+  dayFg: { backgroundColor: V2.bg },
   swipeAction: {
     position: 'absolute', right: 0, top: 0, bottom: 0, width: MAX_SWIPE,
     alignItems: 'center', justifyContent: 'center',
   },
-  swipeActionText: { fontSize: 15, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-
-  skRow: { paddingVertical: 14, paddingHorizontal: 18, minHeight: 62, justifyContent: 'center' },
-  skSub: { marginTop: 7 },
+  swipeActionText: { ...V2_TYPE.rowTitle },
+  skRow: { paddingVertical: ab(16) },
+  skSub: { marginTop: 8 },
 });
