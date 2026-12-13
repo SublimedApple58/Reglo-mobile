@@ -3,7 +3,8 @@ import type { StyleSpecification } from '@maplibre/maplibre-react-native';
 /**
  * Stile delle mappe di Road (tavola `fase6/49`, variante A scelta da Tiziano il
  * 13/12/2026): un'illustrazione, non una pianta. Fondo crema piatto, solo
- * strade primarie e secondarie bianche da 9 con il bordino, verde e acqua in
+ * strade principali (fino alle terziarie) bianche da 9 con il bordino, vie
+ * minori bianche sottili senza bordino, verde e acqua in
  * tinte tenui; niente scritte, edifici, viette o marciapiedi. Acque minuscole
  * (fontane, vasche) filtrate per area.
  *
@@ -31,7 +32,7 @@ export const ROAD_MAP_NIGHT = {
 
 type Palette = { bg: string; park: string; water: string; road: string; casing: string };
 
-const ROADS = ['motorway', 'trunk', 'primary', 'secondary'];
+const ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 /** Larghezza della strada per zoom: 9 pt a zoom 15 (la tavola), più sottile da lontano. */
 const roadWidth = (k: number) => ['interpolate', ['exponential', 1.4], ['zoom'], 11, 2 * k, 15, 9 * k, 18, 22 * k];
 
@@ -68,6 +69,19 @@ function build(c: Palette): StyleSpecification {
         filter: ['==', ['get', 'class'], 'river'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': c.water, 'line-width': 10 },
+      },
+      {
+        // Vie minori (13/12, verifica a schermo): senza, pin e percorsi d'esame
+        // finivano su strade non disegnate. Sottili, senza bordino, sotto le
+        // principali: la tavola resta leggibile.
+        id: 'road-minor',
+        type: 'line',
+        source: 'o',
+        'source-layer': 'transportation',
+        filter: ['==', ['get', 'class'], 'minor'],
+        minzoom: 13,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': c.road, 'line-width': roadWidth(0.33) },
       },
       {
         id: 'road-casing',

@@ -120,7 +120,16 @@ o un dev client vecchio non crasha.
      Tiziano: campanella delle notifiche in Road, X della mappa a tutto
      schermo); elenco dei posti da dare a Hiro.
   3. Catture HIRO_SHOT: home di Road, due-tre mappe, home nuova.
-- **Da verificare a schermo (build nativa)**: tocco sui `Marker` MapLibre
+- **Verifica a schermo (13/12, build di sviluppo sul simulatore, staging)**:
+  MapLibre si carica davvero (copertina, mappa dei punti critici, mini-mappa
+  del dettaglio). Tocco sui `Marker` ok (disco nero + riga evidenziata),
+  `centerOn` ok sopra il foglio, tratteggio dei percorsi d'esame ok.
+  Corretto: lo stile della tavola 49 A (solo primarie/secondarie) a Torino
+  centro lasciava pin e percorsi su strade non disegnate → aggiunte le
+  terziarie (come le principali) e le vie minori (bianche sottili, senza
+  bordino, da zoom 13). Trappola: Metro avviato con `CI=1` non ricarica
+  niente (né hot reload né bundle nuovi al rilancio): avviarlo senza.
+- **Ancora da verificare a schermo**: tocco sui `Marker` MapLibre
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple); margini della
   copertina; tratteggio dei percorsi; zoom della scelta nel «Percorso»
   (`FOCUS_ZOOM`) e di «Sposta»/«Aggiungi» (15,5–16,3); frecce del verso sopra
