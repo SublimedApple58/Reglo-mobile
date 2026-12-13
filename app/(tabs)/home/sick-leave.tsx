@@ -1,13 +1,9 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated from 'react-native-reanimated';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList, ClayListRow, ClayToggle, markClayRow } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
-import { VITA_ART } from '../../../src/theme/vitaArt';
-import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../../src/utils/motion';
+import { Button, FormSheet, ListRow, ListSection } from '../../../src/components/v2';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
 import { sickLeaveSheetStore } from '../../../src/stores/sickLeaveSheetStore';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
@@ -19,7 +15,10 @@ import { useStackBase } from '../../../src/hooks/useStackBase';
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const toYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const fromYMD = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDay = (d: Date) => d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' });
+const fmtDay = (d: Date) => {
+  const x = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+  return x.charAt(0).toUpperCase() + x.slice(1);
+};
 const fmtTime = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const sameYMD = (a: Date, b: Date) => toYMD(a) === toYMD(b);
 
@@ -62,7 +61,7 @@ export default function SickLeaveScreen() {
   const openDatePicker = (current: Date, onSelect: (d: Date) => void) => {
     dayPickerStore.set({
       selectedDate: toYMD(current), markedDates: new Set(), monthsBack: 0, monthsCount: 4,
-      allowPast: false, title: 'Seleziona data', onSelect: (ymd) => onSelect(fromYMD(ymd)),
+      allowPast: false, title: 'Giorno', onSelect: (ymd) => onSelect(fromYMD(ymd)),
     });
     router.push(`/(tabs)/${stackBase}/select-date` as never);
   };
@@ -126,6 +125,13 @@ export default function SickLeaveScreen() {
   // Mentre registra il modulo è fermo: le righe non aprono nulla.
   const guard = (fn: () => void) => () => { if (!pending) fn(); };
 
+  /*
+   * v2 (fase Agenda-L, 13/12/2026): titolo centrato accanto alla X, sotto il
+   * riepilogo; via il termometro e la frase. Righe di dettaglio: Giorno (o
+   * Periodo), «Più giorni» e «Mezza giornata» interruttori, «Dalle» quando
+   * serve. L'unica riga sotto dice la conseguenza che non si vede (le guide
+   * annullate e gli allievi avvisati).
+   */
   return (
     <FormSheet
       title={`${vacation ? 'Ferie' : 'Malattia'}${data.forInstructorName ? ` di ${data.forInstructorName.trim().split(/\s+/)[0]}` : ''}`}
@@ -134,78 +140,43 @@ export default function SickLeaveScreen() {
       busy={pending}
       testID="sick-leave-sheet"
       cta={
-        <ClayButton
-          title={vacation ? 'Conferma ferie' : 'Conferma malattia'}
-          loading={pending}
+        <Button
+          label={vacation ? 'Conferma ferie' : 'Conferma malattia'}
+          busy={pending}
           disabled={pending || invalidRange}
           onPress={confirm}
           testID="sick-leave-submit"
         />
       }
     >
-      {/* REG-639 «vita»: il termometro 3D e una frase gentile. Le ferie (REG-794): solo la frase. */}
-      {vacation ? (
-        <Text style={s.leadPlain}>Le guide in conflitto vengono annullate e gli allievi avvisati.</Text>
-      ) : (
-        <View style={s.hero}>
-          <Image source={VITA_ART.termometro} style={s.heroArt} />
-          <Text style={s.lead}>
-            {data.forInstructorName ? '' : 'Riguardati. '}Le guide in conflitto vengono annullate e gli allievi avvisati.
-          </Text>
-        </View>
-      )}
-
-      {/* Date — singolo giorno o periodo (un solo calendario range) */}
-      <ClayList>
+      <ListSection flush detail>
         {!multiDay ? (
-          <ClayListRow
-            title="Giorno"
-            subtitle={fmtDay(startDate)}
-            onPress={guard(() => openDatePicker(startDate, (d) => { setStartDate(d); setEndDate(d); }))}
-          />
+          <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(startDate)} chevron onPress={guard(() => openDatePicker(startDate, (d) => { setStartDate(d); setEndDate(d); }))} testID="sick-day" />
         ) : (
-          <ClayListRow
-            title="Periodo"
+          <ListRow
+            key="periodo"
+            icon="calendar"
+            label="Periodo"
             subtitle={`${sameYMD(startDate, endDate) ? fmtDay(startDate) : `${fmtDay(startDate)} – ${fmtDay(endDate)}`} · ${rangeDays} giorn${rangeDays === 1 ? 'o' : 'i'}`}
+            chevron
             onPress={guard(openRangePicker)}
+            testID="sick-range"
           />
         )}
-      </ClayList>
-
-      <ClayList style={s.gap}>
         {vacation ? null : (
-          <ClayListRow
-            title="Più giorni"
-            subtitle="Imposta un periodo di malattia"
-            trailing={<ClayToggle value={multiDay} onValueChange={setMulti} disabled={pending} accessibilityLabel="Più giorni" testID="sick-multi-toggle" />}
-          />
+          <ListRow key="multi" icon="calendar" label="Più giorni" toggle={{ value: multiDay, busy: pending, onChange: setMulti }} testID="sick-multi-toggle" />
         )}
-        <ClayListRow
-          title="Mezza giornata"
-          subtitle="Inizia a un orario specifico"
-          trailing={<ClayToggle value={halfDay} onValueChange={setHalfDay} disabled={pending} accessibilityLabel="Mezza giornata" testID="sick-half-toggle" />}
-        />
-        {halfDay ? <SoftRow title="Orario di inizio" subtitle={fmtTime(startTime)} onPress={guard(openTimePicker)} /> : null}
-      </ClayList>
+        <ListRow key="mezza" icon="clock" label="Mezza giornata" toggle={{ value: halfDay, busy: pending, onChange: setHalfDay }} testID="sick-half-toggle" />
+        {halfDay ? (
+          <ListRow key="dalle" icon="clock" label="Dalle" subtitle={fmtTime(startTime)} chevron onPress={guard(openTimePicker)} testID="sick-from" />
+        ) : null}
+      </ListSection>
+      <Text style={s.note}>Le guide di quei giorni vengono annullate e gli allievi avvisati</Text>
     </FormSheet>
   );
 }
 
-/** Riga che compare/sparisce in dissolvenza, mai di botto. */
-function SoftRow(props: React.ComponentProps<typeof ClayListRow>) {
-  return (
-    <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-      <ClayListRow {...props} />
-    </Animated.View>
-  );
-}
-markClayRow(SoftRow);
-
 const s = StyleSheet.create({
-  empty: { backgroundColor: '#FFFFFF', height: 1 },
-  hero: { alignItems: 'center', marginBottom: 18 },
-  heroArt: { width: 84, height: 84 },
-  lead: { fontSize: 15.5, lineHeight: 21, color: CLAY.ink2, textAlign: 'center', marginTop: 8, paddingHorizontal: 12 },
-  leadPlain: { fontSize: 15.5, lineHeight: 21, color: CLAY.ink2, marginTop: -4, marginBottom: 18, paddingHorizontal: 2 },
-  gap: { marginTop: 22 },
+  empty: { backgroundColor: V2.bg, height: 1 },
+  note: { ...V2_TYPE.meta, marginTop: ab(12) },
 });

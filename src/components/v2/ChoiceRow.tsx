@@ -18,12 +18,15 @@ export function ChoiceRow({
   title,
   subtitle,
   onPress,
+  selected,
   testID,
 }: {
   art: ImageSourcePropType;
   title: string;
   subtitle?: string | null;
   onPress: () => void;
+  /** Scelta in corso: spunta nera al posto del chevron. */
+  selected?: boolean;
   testID?: string;
 }) {
   return (
@@ -32,6 +35,7 @@ export function ChoiceRow({
       style={({ pressed }) => [s.row, pressed && s.pressed]}
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityState={selected != null ? { selected } : undefined}
       testID={testID}
     >
       <View style={s.thumb}>
@@ -41,7 +45,13 @@ export function ChoiceRow({
         <Text style={s.title} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={s.sub} numberOfLines={1}>{subtitle}</Text> : null}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+      {selected == null ? (
+        <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
+      ) : selected ? (
+        <Ionicons name="checkmark" size={22} color={V2.ink} />
+      ) : (
+        <View style={{ width: 22 }} />
+      )}
     </Pressable>
   );
 }

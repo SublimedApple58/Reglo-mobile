@@ -988,6 +988,7 @@ const WeekPage = React.memo(function WeekPage({
               <Pressable
                 key={`block-${block.id}`}
                 onPress={() => onPressBlock?.(block)}
+                testID={`agenda-block-${block.id}`}
                 disabled={!onPressBlock}
                 style={[
                   styles.block,

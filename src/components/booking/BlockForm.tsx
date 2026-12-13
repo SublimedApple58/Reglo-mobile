@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { FormSheet } from '../SheetScaffold';
+import { Button, FormSheet, ListRow, ListSection, Segmented, TextField } from '../v2';
 import { useDoneAccessory } from '../KeyboardDoneAccessory';
 import { blockSheetStore } from '../../stores/blockSheetStore';
 import { timePickerStore } from '../../stores/timePickerStore';
 import { dayPickerStore } from '../../stores/dayPickerStore';
 import { regloApi } from '../../services/regloApi';
-import { ClayButton, ClayField, ClayList, ClayListRow, ClaySection, ClaySegmented, ClayToggle, markClayRow } from '../clay';
-import { SettingToggleRow, SettingValueRow } from '../SettingsRows';
 import { optionsPickerPath, optionsPickerStore } from '../../stores/optionsPickerStore';
-import { CLAY } from '../../theme/clay';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../utils/motion';
 
 const WEEK_OPTIONS = [2, 4, 8, 12];
@@ -37,22 +35,16 @@ const dateAtMinutes = (isoDay: string, minutes: number) => {
 
 const toYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const fromYMD = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const fmtDay = (d: Date) => d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' });
+const fmtDay = (d: Date) => {
+  const x = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+  return x.charAt(0).toUpperCase() + x.slice(1);
+};
 const fmtTime = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
 const fmtLongDay = (d: Date) => {
   const t = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
-
-/** Riga che compare in dissolvenza (orari aperti dal tocco sulla fascia). */
-const FadeValueRow = markClayRow(function FadeValueRow(props: React.ComponentProps<typeof SettingValueRow>) {
-  return (
-    <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-      <SettingValueRow {...props} />
-    </Animated.View>
-  );
-});
 
 /* ───────── Shared block-slot form (block-slot, theory-lesson, agenda) ─────────
  * REG-639 clay: un `FormSheet` (titolo, riepilogo come sottotitolo, CTA in
@@ -75,8 +67,9 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
   const [recurring, setRecurring] = useState(false);
   const [recurringWeeks, setRecurringWeeks] = useState(4);
   const [pending, setPending] = useState(false);
-  const [timesOpen, setTimesOpen] = useState(false);
   const [pickedInstructorId, setPickedInstructorId] = useState('');
+  // Modifica: «Salva» spento finché non cambia niente.
+  const [initialKey, setInitialKey] = useState('');
   const reasonRef = useRef<TextInput>(null);
   const descriptionRef = useRef<TextInput>(null);
   const { accessoryID, accessory } = useDoneAccessory();
@@ -96,8 +89,8 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
     setRecurring(false);
     setRecurringWeeks(4);
     setPending(false);
-    setTimesOpen(false);
     setPickedInstructorId(data.presetInstructorId ?? '');
+    setInitialKey(`${toYMD(new Date(data.initialDate))}|${fmtTime(start)}|${fmtTime(end)}|${data.reason ?? ''}|${data.description ?? ''}`);
   }, [data]);
 
   const invalidRange = useMemo(() => {
@@ -116,7 +109,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
   const openDatePicker = () => {
     dayPickerStore.set({
       selectedDate: toYMD(date), markedDates: new Set(), monthsBack: 0, monthsCount: 4,
-      allowPast: false, title: 'Seleziona data', onSelect: (ymd) => setDate(fromYMD(ymd)),
+      allowPast: false, title: 'Giorno', onSelect: (ymd) => setDate(fromYMD(ymd)),
     });
     router.push('/(tabs)/home/select-date');
   };
@@ -173,12 +166,12 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
   const handleDelete = () => {
     if (!data?.blockId) return;
     Alert.alert(
-      isTheory ? 'Eliminare la lezione teorica?' : "Eliminare l'evento?",
-      "L'operazione non è reversibile.",
+      isTheory ? 'Eliminare la lezione teorica?' : "Sbloccare l'orario?",
+      undefined,
       [
         { text: 'Annulla', style: 'cancel' },
         {
-          text: 'Elimina',
+          text: isTheory ? 'Elimina' : 'Sblocca',
           style: 'destructive',
           onPress: () => {
             const blockId = data.blockId!;
@@ -205,234 +198,132 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
   const canConfirm = !pending && !invalidRange && (!pickInstructor || !!pickedInstructorId);
   const openInstructor = () => {
     optionsPickerStore.set({
-      title: 'Istruttore', multi: false, selected: pickedInstructorId ? [pickedInstructorId] : [],
+      title: 'Istruttore', multi: false, look: 'v2', selected: pickedInstructorId ? [pickedInstructorId] : [],
       options: instructorOptions.map((i) => ({ value: i.id, label: i.name })),
       onConfirm: (v) => setPickedInstructorId(v[0] ?? ''),
     });
     router.push(optionsPickerPath());
   };
 
-  const title = isEditing ? (isTheory ? 'Modifica lezione' : 'Modifica evento') : (isTheory ? 'Lezione teorica' : 'Blocca slot');
-  const summary = `${fmtDay(date)} · ${fmtTime(startTime)}–${fmtTime(endTime)}${recurring ? ` · ${recurringWeeks} sett.` : ''}`;
+  const dirty = `${toYMD(date)}|${fmtTime(startTime)}|${fmtTime(endTime)}|${reason}|${description}` !== initialKey;
+  const title = isEditing
+    ? (isTheory ? 'Lezione teorica' : 'Orario bloccato')
+    : (isTheory ? 'Lezione teorica' : 'Blocca un orario');
   // Mentre salva il modulo è fermo: le righe non aprono nulla.
   const guard = (fn: () => void) => () => { if (!pending) fn(); };
 
-  const body = (
-    <>
-      {/* Giorno + orari */}
-      <ClayList>
-        <ClayListRow title="Giorno" subtitle={fmtDay(date)} onPress={guard(openDatePicker)} />
-        <ClayListRow title="Ora inizio" subtitle={fmtTime(startTime)} onPress={guard(() => openTimePicker(startTime, setStartTime))} />
-        <ClayListRow title="Ora fine" subtitle={fmtTime(endTime)} onPress={guard(() => openTimePicker(endTime, setEndTime))} />
-      </ClayList>
-      {invalidRange ? (
-        <Animated.Text entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.warn}>
-          L&apos;ora di fine deve essere dopo l&apos;inizio.
-        </Animated.Text>
+  /*
+   * v2 (fase Agenda-L, 13/12/2026), un solo modulo per «Nuovo» e per il
+   * fantasma (`quick`) e per la modifica: titolo centrato accanto alla X,
+   * sotto il giorno; righe di dettaglio con l'icona (Giorno, Inizio, Fine,
+   * Istruttore), «Ripeti ogni settimana» interruttore con le settimane nel
+   * segmentato v2, il motivo (o la descrizione per la teoria) nel campo v2.
+   * In modifica «Elimina» è la riga rossa in fondo. Niente frasi di servizio.
+   */
+  return (
+    <FormSheet
+      title={title}
+      subtitle={quick || isEditing ? fmtLongDay(date) : undefined}
+      onClose={() => { if (!pending) router.back(); }}
+      busy={pending}
+      testID={quick ? 'quick-block-sheet' : 'block-sheet'}
+      cta={
+        <Button
+          label={isEditing ? 'Salva' : isTheory ? 'Crea lezione' : 'Blocca orario'}
+          busy={pending}
+          disabled={!canConfirm || (isEditing && !dirty)}
+          onPress={confirm}
+          testID="block-submit"
+        />
+      }
+    >
+      <ListSection flush detail>
+        {!quick ? (
+          <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(date)} chevron onPress={guard(openDatePicker)} testID="block-day" />
+        ) : null}
+        <ListRow key="inizio" icon="clock" label="Inizio" subtitle={fmtTime(startTime)} chevron onPress={guard(() => openTimePicker(startTime, setStartTime))} testID="block-start" />
+        <ListRow
+          key="fine"
+          icon="clock"
+          label="Fine"
+          subtitle={invalidRange ? `${fmtTime(endTime)} · prima dell’inizio` : fmtTime(endTime)}
+          subtitleTodo={invalidRange}
+          chevron
+          onPress={guard(() => openTimePicker(endTime, setEndTime))}
+          testID="block-end"
+        />
+        {pickInstructor ? (
+          <ListRow
+            key="istruttore"
+            icon="person"
+            label="Istruttore"
+            subtitle={instructorOptions.find((i) => i.id === pickedInstructorId)?.name ?? 'Da scegliere'}
+            subtitleTodo={!pickedInstructorId}
+            chevron
+            onPress={guard(openInstructor)}
+            testID="quick-block-instructor"
+          />
+        ) : null}
+        {!isEditing ? (
+          <ListRow
+            key="ripeti"
+            icon="calendar"
+            label="Ripeti ogni settimana"
+            toggle={{ value: recurring, busy: pending, onChange: setRecurring }}
+            testID="block-recurring-toggle"
+          />
+        ) : null}
+      </ListSection>
+      {recurring && !isEditing ? (
+        <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.weeks}>
+          <Text style={s.weeksTitle}>Per quante settimane</Text>
+          <Segmented
+            options={WEEK_OPTIONS.map((w) => ({ value: String(w), label: `${w} sett.` }))}
+            value={String(recurringWeeks)}
+            onChange={(w) => { if (!pending) setRecurringWeeks(Number(w)); }}
+          />
+        </Animated.View>
       ) : null}
-
       {isTheory ? (
-        /* Avviso bloccante — la teorica occupa la fascia in modo duro */
-        <Text style={s.notice}>
-          In questa fascia risulti occupato: gli allievi non vedranno slot prenotabili e non sarà possibile inserire guide, esami o guide di gruppo sovrapposte.
-        </Text>
-      ) : (
-        /* Motivo — opzionale */
-        <ClayField
-          ref={reasonRef}
-          label="Motivo · facoltativo"
-          value={reason}
-          onChangeText={setReason}
-          placeholder="Es. Visita medica, pausa…"
+        <TextField
+          ref={descriptionRef}
+          label="Argomento"
+          value={description}
+          onChangeText={setDescription}
           editable={!pending}
           multiline
+          maxLength={500}
+          inputAccessoryViewID={accessoryID}
+          style={s.field}
+          testID="block-description"
+        />
+      ) : (
+        <TextField
+          ref={reasonRef}
+          label="Motivo"
+          value={reason}
+          onChangeText={setReason}
+          editable={!pending}
+          returnKeyType="done"
           inputAccessoryViewID={accessoryID}
           style={s.field}
           testID="block-reason"
         />
       )}
-
-      {/* Descrizione — opzionale (anche per la lezione teorica) */}
-      <ClayField
-        ref={descriptionRef}
-        label="Descrizione · facoltativa"
-        value={description}
-        onChangeText={setDescription}
-        placeholder={isTheory ? 'Es. argomento della lezione, aula, materiale…' : 'Note aggiuntive…'}
-        editable={!pending}
-        multiline
-        maxLength={500}
-        inputAccessoryViewID={accessoryID}
-        style={s.field}
-        testID="block-description"
-      />
       {accessory}
-
-      {/* Ricorrenza solo in creazione: in modifica si edita il singolo blocco. */}
-      {!isEditing ? (
-        <>
-          <ClayList style={s.gap}>
-            <ClayListRow
-              title="Ripeti ogni settimana"
-              subtitle="Stesso giorno e orario"
-              trailing={
-                <ClayToggle value={recurring} onValueChange={setRecurring} disabled={pending} accessibilityLabel="Ripeti ogni settimana" testID="block-recurring-toggle" />
-              }
-            />
-          </ClayList>
-          {recurring ? (
-            <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-              <ClaySection title="Per quante settimane">
-                <ClaySegmented
-                  options={WEEK_OPTIONS.map((w) => ({ value: w, label: `${w} sett.` }))}
-                  value={recurringWeeks}
-                  onChange={(w) => { if (!pending) setRecurringWeeks(w); }}
-                />
-              </ClaySection>
-            </Animated.View>
-          ) : null}
-        </>
-      ) : (
-        <Pressable
-          onPress={handleDelete}
-          disabled={pending}
-          accessibilityRole="button"
-          style={({ pressed }) => [s.delete, pressed && s.pressed]}
-          testID="block-delete"
-        >
-          <Text style={s.deleteTxt}>{isTheory ? 'Elimina lezione teorica' : 'Elimina evento'}</Text>
-        </Pressable>
-      )}
-    </>
-  );
-
-  const cta = (
-    <ClayButton
-      title={isEditing ? 'Salva' : (isTheory ? 'Crea lezione' : 'Blocca slot')}
-      loading={pending}
-      disabled={!canConfirm}
-      onPress={confirm}
-      testID="block-submit"
-    />
-  );
-
-  if (quick) {
-    return (
-      <FormSheet
-        title={isTheory ? 'Lezione teorica' : "Blocca l'orario"}
-        subtitle={isTheory ? 'In sede, occupa l’orario' : 'Nessuno potrà prenotarlo'}
-        onClose={() => { if (!pending) router.back(); }}
-        busy={pending}
-        cta={
-          <ClayButton
-            title={isTheory ? 'Crea lezione' : "Blocca l'orario"}
-            loading={pending}
-            disabled={!canConfirm}
-            onPress={confirm}
-            testID="block-submit"
-          />
-        }
-        testID="quick-block-sheet"
-      >
-        <ClayList>
-          <SettingValueRow
-            title={fmtLongDay(date)}
-            value={`${fmtTime(startTime)} – ${fmtTime(endTime)}`}
-            onPress={guard(() => setTimesOpen((o) => !o))}
-            testID="quick-block-when"
-          />
-          {timesOpen ? (
-            <FadeValueRow title="Inizio" value={fmtTime(startTime)} onPress={guard(() => openTimePicker(startTime, setStartTime))} />
-          ) : null}
-          {timesOpen ? (
-            <FadeValueRow title="Fine" value={fmtTime(endTime)} onPress={guard(() => openTimePicker(endTime, setEndTime))} />
-          ) : null}
-          {pickInstructor ? (
-            <SettingValueRow
-              title="Istruttore"
-              value={instructorOptions.find((i) => i.id === pickedInstructorId)?.name ?? 'Scegli'}
-              onPress={guard(openInstructor)}
-              testID="quick-block-instructor"
-            />
-          ) : null}
-          <SettingToggleRow
-            title="Ripeti ogni settimana"
-            value={recurring}
-            onValueChange={(v) => { if (!pending) setRecurring(v); }}
-            testID="block-recurring-toggle"
-          />
-        </ClayList>
-        {invalidRange ? (
-          <Animated.Text entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.warn}>
-            L&apos;ora di fine deve essere dopo l&apos;inizio.
-          </Animated.Text>
-        ) : null}
-        {recurring ? (
-          <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-            <ClaySection title="Per quante settimane">
-              <ClaySegmented
-                options={WEEK_OPTIONS.map((w) => ({ value: w, label: `${w} sett.` }))}
-                value={recurringWeeks}
-                onChange={(w) => { if (!pending) setRecurringWeeks(w); }}
-              />
-            </ClaySection>
-          </Animated.View>
-        ) : null}
-        {isTheory ? (
-          <ClayField
-            ref={descriptionRef}
-            label="Descrizione"
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Facoltativa, es. argomento o aula"
-            editable={!pending}
-            multiline
-            maxLength={500}
-            inputAccessoryViewID={accessoryID}
-            style={s.quickField}
-            testID="block-description"
-          />
-        ) : (
-          <ClayField
-            ref={reasonRef}
-            label="Motivo"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Facoltativo, es. Officina"
-            editable={!pending}
-            returnKeyType="done"
-            inputAccessoryViewID={accessoryID}
-            style={s.quickField}
-            testID="block-reason"
-          />
-        )}
-        {accessory}
-      </FormSheet>
-    );
-  }
-
-  return (
-    <FormSheet
-      title={title}
-      subtitle={summary}
-      onClose={() => { if (!pending) router.back(); }}
-      busy={pending}
-      cta={cta}
-      testID="block-sheet"
-    >
-      {body}
+      {isEditing ? (
+        <ListSection flush detail style={s.del}>
+          <ListRow key="elimina" icon="trash" label={isTheory ? 'Elimina lezione teorica' : 'Sblocca l’orario'} danger onPress={guard(handleDelete)} testID="block-delete" />
+        </ListSection>
+      ) : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  empty: { backgroundColor: '#FFFFFF', height: 1 },
-  gap: { marginTop: 22 },
-  field: { marginTop: 22 },
-  warn: { fontSize: 13, color: '#C13515', marginTop: 10, paddingHorizontal: 4 },
-  notice: { fontSize: 15, lineHeight: 21, color: CLAY.ink2, marginTop: 22, paddingHorizontal: 2 },
-  delete: { alignItems: 'center', paddingVertical: 14, marginTop: 14 },
-  deleteTxt: { fontSize: 16, fontWeight: '500', color: '#C13515' },
-  pressed: { opacity: 0.55 },
-  quickField: { marginTop: 16 },
+  empty: { backgroundColor: V2.bg, height: 1 },
+  weeks: { marginTop: ab(16) },
+  weeksTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(12) },
+  field: { marginTop: ab(24) },
+  del: { marginTop: ab(16) },
 });

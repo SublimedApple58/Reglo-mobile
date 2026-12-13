@@ -21,6 +21,9 @@ import { useLocations } from '../../hooks/queries/useLocations';
 import { lessonLicense, resolvePrefilledLocation } from '../../utils/locationForLicense';
 import type { CheckInstructorBookingBatchResult, MobileBookingOptions } from '../../types/regloApi';
 import { FormSheet } from '../SheetScaffold';
+import { Button as V2Button, Face, FormSheet as V2FormSheet, ListRow, ListSection, PickRow } from '../v2';
+import { V2_TYPE, ab } from '../../theme/v2';
+import { formatDrivingTime } from '../../utils/date';
 import { Avatar, ClayButton, ClayList, ClayListRow, ClaySection, ClaySurface, ClayToggle, markClayRow } from '../clay';
 import { SettingStepperRow, SettingValueRow } from '../SettingsRows';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -447,7 +450,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openInstructor = () => {
     optionsPickerStore.set({
-      title: 'Istruttore', multi: false, selected: instructorId ? [instructorId] : [],
+      title: 'Istruttore', multi: false, look: 'v2', selected: instructorId ? [instructorId] : [],
       options: instructorOptions.map((i) => ({ value: i.id, label: i.name })),
       onConfirm: (v) => setPickedInstructorId(v[0] ?? ''),
     });
@@ -488,8 +491,8 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openDuration = () => {
     optionsPickerStore.set({
-      title: 'Durata', multi: false, selected: [String(duration)],
-      options: durations.map((d) => ({ value: String(d), label: `${d} min` })),
+      title: 'Durata', multi: false, look: 'v2', selected: [String(duration)],
+      options: durations.map((d) => ({ value: String(d), label: formatDrivingTime(d) })),
       onConfirm: (v) => { const n = Number(v[0]); if (!Number.isNaN(n)) setDuration(n); },
     });
     router.push(optionsPickerPath());
@@ -497,7 +500,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openVehicle = () => {
     optionsPickerStore.set({
-      title: 'Veicolo', multi: false, selected: vehicleId ? [vehicleId] : [],
+      title: 'Veicolo', multi: false, look: 'v2', selected: vehicleId ? [vehicleId] : [],
       // Only vehicles eligible for the selected student (moto hierarchy).
       options: eligibleVehicles.map((v) => ({ value: v.id, label: v.name, subtitle: licenseCategoryLabel(v.licenseCategory) || null })),
       onConfirm: (v) => setVehicleId(v[0] ?? ''),
@@ -507,7 +510,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openFollowCar = () => {
     optionsPickerStore.set({
-      title: 'Auto al seguito', multi: false, selected: followVehicleId ? [followVehicleId] : [],
+      title: 'Auto al seguito', multi: false, look: 'v2', selected: followVehicleId ? [followVehicleId] : [],
       options: [
         { value: '__none__', label: 'Nessuna auto al seguito', subtitle: null },
         ...followCarOptions.map((v) => ({ value: v.id, label: v.name, subtitle: transmissionLabel(v.transmission) || null })),
@@ -519,7 +522,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openExtraMotos = () => {
     optionsPickerStore.set({
-      title: 'Moto aggiuntive', multi: true, selected: extraMotoVehicleIds,
+      title: 'Moto aggiuntive', multi: true, look: 'v2', selected: extraMotoVehicleIds,
       options: extraMotoOptions.map((v) => ({ value: v.id, label: v.name, subtitle: licenseCategoryLabel(v.licenseCategory) || null })),
       onConfirm: (vs) => setExtraMotoVehicleIds(vs),
     });
@@ -528,7 +531,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openMotoLessonType = () => {
     optionsPickerStore.set({
-      title: 'Tipo guida moto', multi: false, selected: motoLessonType ? [motoLessonType] : [],
+      title: 'Tipo guida moto', multi: false, look: 'v2', selected: motoLessonType ? [motoLessonType] : [],
       options: [
         { value: '__none__', label: 'Non specificato', subtitle: null },
         ...MOTO_LESSON_TYPES.map((t) => ({ value: t, label: MOTO_LESSON_TYPE_LABELS[t], subtitle: MOTO_LESSON_TYPE_HINTS[t] })),
@@ -543,7 +546,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   const openType = () => {
     optionsPickerStore.set({
-      title: 'Tipo di guida', multi: true, selected: lessonTypes,
+      title: 'Tipo di guida', multi: true, look: 'v2', selected: lessonTypes,
       options: LESSON_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
       onConfirm: (vs) => setLessonTypes(vs.length ? vs : ['guida']),
     });
@@ -875,7 +878,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
     setEntries((p) => p.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   const openEntryDuration = (entry: Entry) => {
     optionsPickerStore.set({
-      title: 'Durata', multi: false, selected: [String(entry.duration)],
+      title: 'Durata', multi: false, look: 'v2', selected: [String(entry.duration)],
       options: durations.map((d) => ({ value: String(d), label: `${d} min` })),
       onConfirm: (v) => { const n = Number(v[0]); if (!Number.isNaN(n)) updateEntry(entry.id, { duration: n }); },
     });
@@ -1023,69 +1026,53 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
       shown?.licenseCategory ? pathPhrase(shown.licenseCategory) : null,
       reason ? reason.charAt(0).toLowerCase() + reason.slice(1) : shown?.subtitle ?? null,
     ].filter(Boolean).join(' · ') || null;
-    const durIdx = Math.max(0, durations.indexOf(duration));
     const instructorName = instructorOptions.find((i) => i.id === instructorId)?.name ?? null;
+    // v2 (fase Agenda-L, 13/12/2026): «Guida con <nome>» centrato accanto alla
+    // X, sotto giorno e orario; la riga dell'allievo (volto 48, percorso o
+    // motivo; tocco = torna a «Con chi guidi?»), poi righe di dettaglio con
+    // l'icona che aprono ognuna il suo foglio; CTA nera «Prenota guida».
     return (
-      <FormSheet
+      <V2FormSheet
         title={`Guida con ${first}`}
         subtitle={`${dayShort} · ${fmtTime(startTime)} – ${fmtTime(end)}`}
         onClose={() => { if (!pending) router.back(); }}
         busy={pending}
-        cta={<ClayButton title="Prenota guida" loading={pending} disabled={!canConfirm} onPress={confirmSingle} testID="booking-submit" />}
+        cta={<V2Button label="Prenota guida" busy={pending} disabled={!canConfirm} onPress={confirmSingle} testID="booking-submit" />}
         testID="quick-guide-sheet"
       >
-        <ClayList>
-          <ClayListRow
-            leading={<Avatar userId={shownId || null} name={name} size={42} />}
-            title={name}
-            subtitle={studentLine ?? undefined}
-            onPress={guard(() => router.back())}
-            testID="quick-guide-student"
-          />
-        </ClayList>
-        <ClayList style={s.quickGap}>
-          {durations.length > 1 ? (
-            <SettingStepperRow
-              title="Durata"
-              value={durIdx}
-              min={0}
-              max={durations.length - 1}
-              onChange={(i) => { if (!pending) setDuration(durations[i]); }}
-              format={(i) => fmtDurShort(durations[i] ?? duration)}
-              testID="quick-guide-duration"
-            />
-          ) : (
-            <ClayListRow title="Durata" trailing={<Text style={s.value}>{fmtDurShort(duration)}</Text>} />
-          )}
+        <PickRow
+          leading={<Face userId={shownId || null} name={name} size={ab(48)} />}
+          label={name}
+          sub={studentLine}
+          onPress={guard(() => router.back())}
+          testID="quick-guide-student"
+        />
+        <ListSection flush detail style={s.v2Rows}>
+          <ListRow key="durata" icon="sliders" label="Durata" subtitle={formatDrivingTime(duration)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(openDuration) : undefined} testID="quick-guide-duration" />
           {pickInstructor ? (
-            <SettingValueRow title="Istruttore" value={instructorName ?? 'Scegli'} onPress={guard(openInstructor)} testID="quick-guide-instructor" />
+            <ListRow key="istr" icon="person" label="Istruttore" subtitle={instructorName ?? 'Da scegliere'} subtitleTodo={!instructorName} chevron onPress={guard(openInstructor)} testID="quick-guide-instructor" />
           ) : null}
           {vehiclesEnabled ? (
-            <SettingValueRow title="Veicolo" value={vehicleValue ?? 'Scegli'} onPress={guard(openVehicle)} testID="quick-guide-vehicle" />
+            <ListRow key="veic" icon="car" label="Veicolo" subtitle={vehicleValue ?? 'Da scegliere'} subtitleTodo={!vehicleValue} chevron onPress={guard(openVehicle)} testID="quick-guide-vehicle" />
           ) : null}
           {needFollowCar ? (
-            <SettingValueRow title="Auto al seguito" value={followCarValue ?? 'Scegli'} onPress={guard(openFollowCar)} />
+            <ListRow key="seguito" icon="car" label="Auto al seguito" subtitle={followCarValue ?? 'Da scegliere'} subtitleTodo={!followCarValue} chevron onPress={guard(openFollowCar)} />
           ) : null}
           {primaryIsMoto && extraMotoOptions.length ? (
-            <SettingValueRow title="Moto aggiuntive" value={extraMotosValue ?? 'Nessuna'} onPress={guard(openExtraMotos)} />
+            <ListRow key="extra" icon="car" label="Moto aggiuntive" subtitle={extraMotosValue ?? 'Nessuna'} chevron onPress={guard(openExtraMotos)} />
           ) : null}
           {primaryIsMoto ? (
-            <SettingValueRow title="Tipo guida moto" value={motoLessonTypeValue ?? 'Non specificato'} onPress={guard(openMotoLessonType)} />
+            <ListRow key="tipomoto" icon="flag" label="Tipo guida moto" subtitle={motoLessonTypeValue ?? 'Non specificato'} chevron onPress={guard(openMotoLessonType)} />
           ) : null}
-          <SettingValueRow title="Luogo" value={locationLabel} onPress={guard(openLocationPicker)} testID="quick-guide-location" />
+          <ListRow key="luogo" icon="pin" label="Luogo" subtitle={locationLabel} subtitleTodo={locationRequired} chevron onPress={guard(openLocationPicker)} testID="quick-guide-location" />
           {!primaryIsMoto ? (
-            <SettingValueRow title="Tipo" value={typeValue} onPress={guard(openType)} testID="quick-guide-type" />
+            <ListRow key="tipo" icon="clipboard" label="Tipo" subtitle={typeValue} chevron onPress={guard(openType)} testID="quick-guide-type" />
           ) : null}
-        </ClayList>
-        {locationRequiredText ? (
-          <Text style={s.note} testID="booking-location-required">{locationRequiredText}</Text>
-        ) : null}
+        </ListSection>
         {data.outsideAvailability && !pickInstructor ? (
-          <Text style={s.note}>
-            {`${WEEKDAY_LONG[date.getDay()]} sei fuori dalla tua disponibilità: la guida si prenota lo stesso.`}
-          </Text>
+          <Text style={s.v2Note}>{`Fuori dalla tua disponibilità di ${WEEKDAY_LONG[date.getDay()].toLowerCase()}`}</Text>
         ) : null}
-      </FormSheet>
+      </V2FormSheet>
     );
   }
 
@@ -1136,6 +1123,8 @@ const s = StyleSheet.create({
   remove: { fontSize: 15, fontWeight: '500', color: '#C13515' },
   pressed: { opacity: 0.55 },
   quickGap: { marginTop: 16 },
+  v2Rows: { marginTop: ab(8) },
+  v2Note: { ...V2_TYPE.meta, marginTop: ab(8) },
   value: { fontSize: 16.5, color: CLAY.ink3 },
   note: { fontSize: 14, lineHeight: 19, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4 },
 });

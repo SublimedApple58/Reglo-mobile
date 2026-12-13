@@ -3,9 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayList, ClayListRow, ClaySearchField, markClayRow } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
+import { Face, FormSheet, PickRow, SearchField } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { bookingSheetStore } from '../../../src/stores/bookingSheetStore';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
 import { pathPhrase } from '../../../src/utils/license';
@@ -93,7 +92,7 @@ export default function QuickStudentSheet() {
   const groups: Group[] = [];
   if (!q && suggested.length) groups.push({ key: 'sugg', title: 'Suggeriti', people: suggested });
   if (q) {
-    groups.push({ key: 'res', title: `Risultati · ${shown.length}`, empty: !shown.length, people: [] });
+    groups.push({ key: 'res', empty: !shown.length, people: [] });
     if (shown.length) groups.push({ key: 'res-list', people: shown });
   } else {
     // Pochi allievi: una card sola (come l'anteprima); tanti: card per lettera,
@@ -120,10 +119,10 @@ export default function QuickStudentSheet() {
         windowSize: 7,
       }}
     >
-      <ClaySearchField
+      <SearchField
         value={query}
         onChangeText={setQuery}
-        placeholder={`Cerca tra ${everyone.length} allievi`}
+        placeholder="Cerca un allievo"
         autoCapitalize="words"
         testID="quick-student-search"
       />
@@ -143,61 +142,34 @@ function byLetter(people: Person[]): Array<[string, Person[]]> {
   return [...groups.entries()];
 }
 
+// v2 (fase Agenda-L, 13/12/2026): titolo centrato accanto alla X, sotto il
+// giorno e l'orario; ricerca v2; «Suggeriti» e «Tutti» come titoli di sezione
+// 18/600, lettere in grigio; una riga per allievo come le scelte di persone
+// (volto 48, nome, percorso o motivo in grigio). Niente card.
 const GroupView = React.memo(function GroupView({ group, onPick }: { group: Group; onPick: (id: string) => void }) {
-  if (!group.people.length) {
-    return (
-      <View>
-        {group.title ? <Text style={s.section}>{group.title}</Text> : null}
-        {group.empty ? <Text style={s.none}>Nessun allievo trovato.</Text> : null}
-      </View>
-    );
-  }
   return (
     <View>
       {group.title ? <Text style={s.section}>{group.title}</Text> : null}
       {group.letter ? <Text style={s.letter}>{group.letter}</Text> : null}
-      <ClayList>
-        {group.people.map((p) => (
-          <PersonRow key={p.id} person={p} onPick={onPick} />
-        ))}
-      </ClayList>
+      {group.empty ? <Text style={s.none}>Nessun allievo trovato</Text> : null}
+      {group.people.map((p) => (
+        <PickRow
+          key={p.id}
+          leading={<Face userId={p.id} name={p.name} size={ab(48)} />}
+          label={p.name}
+          sub={p.detail}
+          trailing={<View />}
+          onPress={() => onPick(p.id)}
+          testID="quick-student-row"
+        />
+      ))}
     </View>
   );
 });
 
-const PersonRow = markClayRow(
-  React.memo(function PersonRow({
-    person,
-    onPick,
-    divider,
-    first,
-    last,
-  }: {
-    person: Person;
-    onPick: (id: string) => void;
-    divider?: boolean;
-    first?: boolean;
-    last?: boolean;
-  }) {
-    return (
-      <ClayListRow
-        divider={divider}
-        first={first}
-        last={last}
-        leading={<Avatar userId={person.id} name={person.name} size={42} />}
-        title={person.name}
-        subtitle={person.detail ?? undefined}
-        chevron={false}
-        onPress={() => onPick(person.id)}
-        testID="quick-student-row"
-      />
-    );
-  }),
-);
-
 const s = StyleSheet.create({
   blank: { backgroundColor: '#FFFFFF', height: 1 },
-  section: { fontSize: 17, fontWeight: '600', color: CLAY.ink, paddingHorizontal: 4, paddingTop: 22, paddingBottom: 10, letterSpacing: -0.2 },
-  letter: { fontSize: 13, fontWeight: '600', color: CLAY.ink4, paddingHorizontal: 4, paddingTop: 14, paddingBottom: 6 },
-  none: { fontSize: 14.5, color: CLAY.ink3, paddingHorizontal: 4, paddingTop: 4 },
+  section: { ...V2_TYPE.sectionTitle, paddingTop: ab(24), paddingBottom: ab(4) },
+  letter: { ...V2_TYPE.meta, paddingTop: ab(12) },
+  none: { ...V2_TYPE.callout, textAlign: 'center', paddingVertical: ab(24) },
 });
