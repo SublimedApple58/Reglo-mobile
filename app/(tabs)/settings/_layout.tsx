@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
+import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET, HUG_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
@@ -10,25 +11,27 @@ const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: col
 export default function SettingsLayout() {
   const stackOptions = useTabStackOptions('settings', STACK_OPTIONS);
   return (
-    <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
-      <Stack.Screen name="index" />
-      {/* REG-966: il form sheet unico, come more/profile-edit. */}
-      <Stack.Screen name="profile-edit" options={FORM_SHEET} />
-      {/* REG-966: «I tuoi dati» e «Documenti» del Profilo allievo, pagine piene col titolo grande. */}
-      <Stack.Screen name="profilo-dati" />
-      <Stack.Screen name="profilo-documenti" />
-      <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
-      {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
-      {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
-      <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
-      <Stack.Screen name="signature" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      {/* REG-451: associazione all'istruttore (QR / codice a mano), a tutto schermo come il prototipo */}
-      <Stack.Screen name="associa-istruttore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      {/* REG-802: pagina piena col titolo grande (era un foglio alto). */}
-      <Stack.Screen name="availability" />
-      <Stack.Screen name="student-day" options={FORM_SHEET} />
-      <Stack.Screen name="le-tue-guide" options={SCROLL_SHEET} />
-      <Stack.Screen name="time-picker" options={HUG_SHEET} />
-    </Stack>
+    <TabSceneInsets>
+      <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
+        <Stack.Screen name="index" />
+        {/* REG-966: il form sheet unico, come more/profile-edit. */}
+        <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+        {/* REG-966: «I tuoi dati» e «Documenti» del Profilo allievo, pagine piene col titolo grande. */}
+        <Stack.Screen name="profilo-dati" />
+        <Stack.Screen name="profilo-documenti" />
+        <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
+        {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
+        {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
+        <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
+        <Stack.Screen name="signature" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* REG-451: associazione all'istruttore (QR / codice a mano), a tutto schermo come il prototipo */}
+        <Stack.Screen name="associa-istruttore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* REG-802: pagina piena col titolo grande (era un foglio alto). */}
+        <Stack.Screen name="availability" />
+        <Stack.Screen name="student-day" options={FORM_SHEET} />
+        <Stack.Screen name="le-tue-guide" options={SCROLL_SHEET} />
+        <Stack.Screen name="time-picker" options={HUG_SHEET} />
+      </Stack>
+    </TabSceneInsets>
   );
 }

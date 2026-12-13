@@ -1,6 +1,7 @@
 import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
+import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
@@ -12,15 +13,17 @@ export default function RoleLayout() {
   const gate = useTabRoleGate('role');
   if (gate) return gate;
   return (
-    <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
-      <Stack.Screen name="index" />
-      {/* REG-639 clay: i fogli della Disponibilità sono tutti form sheet (§13.2). */}
-      <Stack.Screen name="availability-exception" options={FORM_SHEET} />
-      <Stack.Screen name="publish-day" options={FORM_SHEET} />
-      <Stack.Screen name="time-picker" options={FORM_SHEET} />
-      {/* REG-705c: «Luogo della fascia» dagli editor di disponibilità di questo stack. */}
-      <Stack.Screen name="select-options" options={FORM_SHEET} />
-      <Stack.Screen name="select-options-long" options={FORM_SHEET} />
-    </Stack>
+    <TabSceneInsets>
+      <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
+        <Stack.Screen name="index" />
+        {/* REG-639 clay: i fogli della Disponibilità sono tutti form sheet (§13.2). */}
+        <Stack.Screen name="availability-exception" options={FORM_SHEET} />
+        <Stack.Screen name="publish-day" options={FORM_SHEET} />
+        <Stack.Screen name="time-picker" options={FORM_SHEET} />
+        {/* REG-705c: «Luogo della fascia» dagli editor di disponibilità di questo stack. */}
+        <Stack.Screen name="select-options" options={FORM_SHEET} />
+        <Stack.Screen name="select-options-long" options={FORM_SHEET} />
+      </Stack>
+    </TabSceneInsets>
   );
 }

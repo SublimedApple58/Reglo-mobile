@@ -1,6 +1,7 @@
 import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
+import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
@@ -12,30 +13,32 @@ export default function MoreLayout() {
   const gate = useTabRoleGate('more');
   if (gate) return gate;
   return (
-    // REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu».
-    <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="appearance" />
-      <Stack.Screen name="instructor-hours" />
-      <Stack.Screen name="locations" />
-      <Stack.Screen name="vehicles" />
-      <Stack.Screen name="evaluation-sheet" />
-      {/* Fogli: IL form sheet (FORM_SHEET + <FormSheet>, design-system §13.2). */}
-      <Stack.Screen name="profile-edit" options={FORM_SHEET} />
-      <Stack.Screen name="availability-mode" options={FORM_SHEET} />
-      <Stack.Screen name="agenda-settings" options={FORM_SHEET} />
-      <Stack.Screen name="location-form" options={FORM_SHEET} />
-      {/* Era un modal a tutta pagina con footer pinnato: ora form sheet che scorre da sé. */}
-      <Stack.Screen name="vehicle-form" options={FORM_SHEET} />
-      <Stack.Screen name="evaluation-item" options={FORM_SHEET} />
-      <Stack.Screen name="time-picker" options={FORM_SHEET} />
-      {/* REG-705c: «Luogo della fascia» da «Disponibilità di X» (INSTRUCTOR_OWNER). */}
-      <Stack.Screen name="select-options" options={FORM_SHEET} />
-      <Stack.Screen name="select-options-long" options={FORM_SHEET} />
-      <Stack.Screen name="color-picker" options={FORM_SHEET} />
-      <Stack.Screen name="hours-period" options={FORM_SHEET} />
-      {/* REG-773: conferma della modalità manutenzione (titolare). */}
-      <Stack.Screen name="maintenance" options={FORM_SHEET} />
-    </Stack>
+    <TabSceneInsets>
+      // REG-639 clay: fondo bianco puro sotto le schermate della tab «Tu».
+      <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="appearance" />
+        <Stack.Screen name="instructor-hours" />
+        <Stack.Screen name="locations" />
+        <Stack.Screen name="vehicles" />
+        <Stack.Screen name="evaluation-sheet" />
+        {/* Fogli: IL form sheet (FORM_SHEET + <FormSheet>, design-system §13.2). */}
+        <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+        <Stack.Screen name="availability-mode" options={FORM_SHEET} />
+        <Stack.Screen name="agenda-settings" options={FORM_SHEET} />
+        <Stack.Screen name="location-form" options={FORM_SHEET} />
+        {/* Era un modal a tutta pagina con footer pinnato: ora form sheet che scorre da sé. */}
+        <Stack.Screen name="vehicle-form" options={FORM_SHEET} />
+        <Stack.Screen name="evaluation-item" options={FORM_SHEET} />
+        <Stack.Screen name="time-picker" options={FORM_SHEET} />
+        {/* REG-705c: «Luogo della fascia» da «Disponibilità di X» (INSTRUCTOR_OWNER). */}
+        <Stack.Screen name="select-options" options={FORM_SHEET} />
+        <Stack.Screen name="select-options-long" options={FORM_SHEET} />
+        <Stack.Screen name="color-picker" options={FORM_SHEET} />
+        <Stack.Screen name="hours-period" options={FORM_SHEET} />
+        {/* REG-773: conferma della modalità manutenzione (titolare). */}
+        <Stack.Screen name="maintenance" options={FORM_SHEET} />
+      </Stack>
+    </TabSceneInsets>
   );
 }

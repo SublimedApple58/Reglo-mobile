@@ -1,7 +1,8 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE } from '../../theme/v2';
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../../theme/v2';
+import { useTabBarOverlap } from '../tabBarSpace';
 
 /**
  * Pagina di una tab come quelle di Airbnb (Profilo, Preferiti, Esplora; §V2.0):
@@ -29,11 +30,13 @@ export function TabPage({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  // Fondo: la barra (la pagina ci scorre sotto) e 32 d'aria, come Airbnb.
+  const barOverlap = useTabBarOverlap();
   return (
     <View style={s.root} testID={testID}>
       <ScrollView
         style={s.root}
-        contentContainerStyle={{ paddingTop: insets.top + 66, paddingBottom: insets.bottom + 110 }}
+        contentContainerStyle={{ paddingTop: insets.top + 66, paddingBottom: Math.max(insets.bottom, barOverlap) + ab(32) }}
         contentInsetAdjustmentBehavior="never"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={insets.top} /> : undefined}
       >

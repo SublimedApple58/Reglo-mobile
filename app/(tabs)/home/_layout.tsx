@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
+import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { TALL_SHEET, HUG_SHEET, PAGE_SHEET, SCROLL_SHEET, FORM_SHEET } from '../../../src/utils/sheetPresentation';
@@ -18,140 +19,142 @@ export const unstable_settings = { initialRouteName: 'index' };
 export default function HomeLayout() {
   const stackOptions = useTabStackOptions('home', STACK_OPTIONS);
   return (
-    <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
-      <Stack.Screen name="index" />
-      {/* REG-639 fluidità: Disponibilità e Notifiche dall'orologio e dalla
-          campanella dell'Agenda = schermate push (swipe indietro nativo). */}
-      <Stack.Screen name="availability" />
-      <Stack.Screen name="notifications" />
-      {/* REG-862/877: «Il tuo fascicolo» e i link diretti alle voci (schermate push). */}
-      <Stack.Screen name="fascicolo/index" />
-      <Stack.Screen name="fascicolo/[voce]" />
-      <Stack.Screen name="fascicolo-foto" options={FORM_SHEET} />
-      {/* REG-966: il profilo dell'allievo in attesa (dal volto della home) e il suo «Modifica profilo». */}
-      <Stack.Screen name="profilo" />
-      <Stack.Screen name="profile-edit" options={FORM_SHEET} />
-      <Stack.Screen name="profilo-dati" />
-      <Stack.Screen name="profilo-documenti" />
-      <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
-      <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-luogo" options={SCROLL_SHEET} />
-      <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-permesso" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-residenza" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-foto-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-certificato" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-genitore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      {/* REG-858: contratto e privacy (casella di conferma) e il foglio col testo. */}
-      <Stack.Screen name="fascicolo-contratto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
-      {/* m13: il momento finale, a dissolvenza (niente entrata dal basso). */}
-      {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
-      <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
-      <Stack.Screen name="fascicolo-fatto" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 250, headerShown: false }} />
-      <Stack.Screen name="availability-exception" options={FORM_SHEET} />
-      <Stack.Screen name="publish-day" options={FORM_SHEET} />
-      <Stack.Screen name="credits-needed" options={FORM_SHEET} />
-      <Stack.Screen name="news" options={FORM_SHEET} />
-      <Stack.Screen name="add-action" options={FORM_SHEET} />
-      <Stack.Screen name="select-date" options={FORM_SHEET} />
-      {/* REG-671: dall'agenda (fantasma → tipo): «Con chi guidi?» → riepilogo; blocco/teoria. */}
-      <Stack.Screen name="quick-student" options={FORM_SHEET} />
-      <Stack.Screen name="quick-guide" options={FORM_SHEET} />
-      <Stack.Screen name="quick-block" options={FORM_SHEET} />
-      {/* Barra del blocco fantasma «Guida ⌄» → «Cosa vuoi creare?» (05/11/2026). */}
-      <Stack.Screen name="create-kind" options={FORM_SHEET} />
-      {/* Lista della fascia «+N» (settimana e giorno della scuola). */}
-      <Stack.Screen name="agenda-slot" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="exam-manage" options={FORM_SHEET} />
-      <Stack.Screen name="manage-group-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />
-      <Stack.Screen name="manage-group-lesson-participants" options={FORM_SHEET} />
-      {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
-      <Stack.Screen name="student-detail" options={FORM_SHEET} />
-      <Stack.Screen name="new-booking" options={FORM_SHEET} />
-      <Stack.Screen name="block-slot" options={FORM_SHEET} />
-      <Stack.Screen name="theory-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="sick-leave" options={FORM_SHEET} />
-      <Stack.Screen name="select-date-range" options={FORM_SHEET} />
-      <Stack.Screen name="create-exam" options={FORM_SHEET} />
-      <Stack.Screen name="create-group-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="select-student" options={FORM_SHEET} />
-      <Stack.Screen name="select-exam-students" options={FORM_SHEET} />
-      {/* REG-640: esaminatori e note dell'esame. */}
-      <Stack.Screen name="exam-examiners" options={FORM_SHEET} />
-      <Stack.Screen name="exam-notes" options={FORM_SHEET} />
-      <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
-      <Stack.Screen name="select-options" options={FORM_SHEET} />
-      <Stack.Screen name="student-locations" options={FORM_SHEET} />
-      {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
-      <Stack.Screen name="student-settings" options={FORM_SHEET} />
-      {/* Pagamenti guide (REG-450): registro a lunghezza libera (lo storico di un
-          allievo arriva a decine di guide) → page sheet con scroll nativo. */}
-      {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
-      <Stack.Screen name="student-availability" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-history" options={FORM_SHEET} />
-      <Stack.Screen name="student-pagellino" options={FORM_SHEET} />
-      {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
-      <Stack.Screen name="select-options-long" options={FORM_SHEET} />
-      <Stack.Screen name="follow-car-conflict" options={FORM_SHEET} />
-      <Stack.Screen name="follow-car-conflict-long" options={FORM_SHEET} />
-      <Stack.Screen name="time-picker" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-types" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-note" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-correct" options={FORM_SHEET} />
-      {/* REG-587: "Di chi e' l'imprevisto?" sull'annullamento tardivo. */}
-      <Stack.Screen name="cancel-fault" options={FORM_SHEET} />
-      <Stack.Screen name="edit-notes" options={FORM_SHEET} />
-      <Stack.Screen name="swap-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="reschedule-lesson" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-instructor" options={FORM_SHEET} />
-      {/* REG-585: i colleghi che portano la guida insieme al principale. */}
-      <Stack.Screen name="manage-co-instructors" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-vehicles" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-location" options={FORM_SHEET} />
-      <Stack.Screen name="manage-lesson-location-form" options={FORM_SHEET} />
-      <Stack.Screen name="lesson-detail" options={FORM_SHEET} />
-      {/* Prenotazione «solo eccezioni»: posto liberato (offerta) e posti liberi a breve. */}
-      <Stack.Screen name="slot-offer" options={FORM_SHEET} />
-      <Stack.Screen name="last-minute" options={FORM_SHEET} />
-      {/* Prenotazione allievo riallineata a Clay (M8): form sheet ad altezza adattiva. */}
-      <Stack.Screen name="booking-flow" options={FORM_SHEET} />
-      <Stack.Screen name="booking-slots" options={FORM_SHEET} />
-      <Stack.Screen name="booking-review" options={FORM_SHEET} />
-      <Stack.Screen name="exam-detail" options={TALL_SHEET} />
-      <Stack.Screen name="all-lessons" options={SCROLL_SHEET} />
-      <Stack.Screen name="quiz-hint" options={{ presentation: 'modal', headerShown: false, gestureEnabled: true }} />
-      <Stack.Screen name="swaps" options={{ headerShown: false }} />
-      <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />
-      <Stack.Screen name="swap-detail" options={FORM_SHEET} />
-      {/* REG-638 Reglo Road: invito e informativa = form sheet con CTA in fondo;
-          percorso dell'allievo a tutto schermo. */}
-      <Stack.Screen name="road-invite" options={FORM_SHEET} />
-      <Stack.Screen name="road-privacy" options={FORM_SHEET} />
-      <Stack.Screen name="road-group-invite" options={FORM_SHEET} />
-      <Stack.Screen name="road-group-surface" options={FORM_SHEET} />
-      <Stack.Screen name="road-group-roster" options={FORM_SHEET} />
-      <Stack.Screen name="road-map" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-      {/* REG-638: «Percorso Road» di una guida (dettaglio guida, storico allievo):
-          form sheet che abbraccia il contenuto, niente vuoto sotto (§13.2.1). */}
-      <Stack.Screen name="road-percorso" options={FORM_SHEET} />
-      <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
-      {/* REG-832: a guida finita le segnalazioni si correggono e si aggiungono dal «Percorso». */}
-      <Stack.Screen name="road-segnalazione" options={FORM_SHEET} />
-      <Stack.Screen name="road-tipo" options={FORM_SHEET} />
-      <Stack.Screen name="road-sposta" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
-      <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />
-      <Stack.Screen name="giro" options={FORM_SHEET} />
-      {/* REG-663: «Road di <allievo>» dal dettaglio allievo. */}
-      <Stack.Screen name="road-allievo" options={FORM_SHEET} />
-    </Stack>
+    <TabSceneInsets>
+      <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
+        <Stack.Screen name="index" />
+        {/* REG-639 fluidità: Disponibilità e Notifiche dall'orologio e dalla
+            campanella dell'Agenda = schermate push (swipe indietro nativo). */}
+        <Stack.Screen name="availability" />
+        <Stack.Screen name="notifications" />
+        {/* REG-862/877: «Il tuo fascicolo» e i link diretti alle voci (schermate push). */}
+        <Stack.Screen name="fascicolo/index" />
+        <Stack.Screen name="fascicolo/[voce]" />
+        <Stack.Screen name="fascicolo-foto" options={FORM_SHEET} />
+        {/* REG-966: il profilo dell'allievo in attesa (dal volto della home) e il suo «Modifica profilo». */}
+        <Stack.Screen name="profilo" />
+        <Stack.Screen name="profile-edit" options={FORM_SHEET} />
+        <Stack.Screen name="profilo-dati" />
+        <Stack.Screen name="profilo-documenti" />
+        <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
+        <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-luogo" options={SCROLL_SHEET} />
+        <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-permesso" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-residenza" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-foto-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-certificato" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-genitore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* REG-858: contratto e privacy (casella di conferma) e il foglio col testo. */}
+        <Stack.Screen name="fascicolo-contratto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
+        {/* m13: il momento finale, a dissolvenza (niente entrata dal basso). */}
+        {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
+        <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
+        <Stack.Screen name="fascicolo-fatto" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 250, headerShown: false }} />
+        <Stack.Screen name="availability-exception" options={FORM_SHEET} />
+        <Stack.Screen name="publish-day" options={FORM_SHEET} />
+        <Stack.Screen name="credits-needed" options={FORM_SHEET} />
+        <Stack.Screen name="news" options={FORM_SHEET} />
+        <Stack.Screen name="add-action" options={FORM_SHEET} />
+        <Stack.Screen name="select-date" options={FORM_SHEET} />
+        {/* REG-671: dall'agenda (fantasma → tipo): «Con chi guidi?» → riepilogo; blocco/teoria. */}
+        <Stack.Screen name="quick-student" options={FORM_SHEET} />
+        <Stack.Screen name="quick-guide" options={FORM_SHEET} />
+        <Stack.Screen name="quick-block" options={FORM_SHEET} />
+        {/* Barra del blocco fantasma «Guida ⌄» → «Cosa vuoi creare?» (05/11/2026). */}
+        <Stack.Screen name="create-kind" options={FORM_SHEET} />
+        {/* Lista della fascia «+N» (settimana e giorno della scuola). */}
+        <Stack.Screen name="agenda-slot" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="exam-manage" options={FORM_SHEET} />
+        <Stack.Screen name="manage-group-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="group-lesson-detail" options={TALL_SHEET} />
+        <Stack.Screen name="manage-group-lesson-participants" options={FORM_SHEET} />
+        {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
+        <Stack.Screen name="student-detail" options={FORM_SHEET} />
+        <Stack.Screen name="new-booking" options={FORM_SHEET} />
+        <Stack.Screen name="block-slot" options={FORM_SHEET} />
+        <Stack.Screen name="theory-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="sick-leave" options={FORM_SHEET} />
+        <Stack.Screen name="select-date-range" options={FORM_SHEET} />
+        <Stack.Screen name="create-exam" options={FORM_SHEET} />
+        <Stack.Screen name="create-group-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="select-student" options={FORM_SHEET} />
+        <Stack.Screen name="select-exam-students" options={FORM_SHEET} />
+        {/* REG-640: esaminatori e note dell'esame. */}
+        <Stack.Screen name="exam-examiners" options={FORM_SHEET} />
+        <Stack.Screen name="exam-notes" options={FORM_SHEET} />
+        <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
+        <Stack.Screen name="select-options" options={FORM_SHEET} />
+        <Stack.Screen name="student-locations" options={FORM_SHEET} />
+        {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
+        <Stack.Screen name="student-settings" options={FORM_SHEET} />
+        {/* Pagamenti guide (REG-450): registro a lunghezza libera (lo storico di un
+            allievo arriva a decine di guide) → page sheet con scroll nativo. */}
+        {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
+        <Stack.Screen name="student-availability" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-history" options={FORM_SHEET} />
+        <Stack.Screen name="student-pagellino" options={FORM_SHEET} />
+        {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
+        <Stack.Screen name="select-options-long" options={FORM_SHEET} />
+        <Stack.Screen name="follow-car-conflict" options={FORM_SHEET} />
+        <Stack.Screen name="follow-car-conflict-long" options={FORM_SHEET} />
+        <Stack.Screen name="time-picker" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-details" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-pagellino" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-payment-history" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-types" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-note" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-actions" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-correct" options={FORM_SHEET} />
+        {/* REG-587: "Di chi e' l'imprevisto?" sull'annullamento tardivo. */}
+        <Stack.Screen name="cancel-fault" options={FORM_SHEET} />
+        <Stack.Screen name="edit-notes" options={FORM_SHEET} />
+        <Stack.Screen name="swap-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="reschedule-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-instructor" options={FORM_SHEET} />
+        {/* REG-585: i colleghi che portano la guida insieme al principale. */}
+        <Stack.Screen name="manage-co-instructors" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-vehicles" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-location" options={FORM_SHEET} />
+        <Stack.Screen name="manage-lesson-location-form" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-detail" options={FORM_SHEET} />
+        {/* Prenotazione «solo eccezioni»: posto liberato (offerta) e posti liberi a breve. */}
+        <Stack.Screen name="slot-offer" options={FORM_SHEET} />
+        <Stack.Screen name="last-minute" options={FORM_SHEET} />
+        {/* Prenotazione allievo riallineata a Clay (M8): form sheet ad altezza adattiva. */}
+        <Stack.Screen name="booking-flow" options={FORM_SHEET} />
+        <Stack.Screen name="booking-slots" options={FORM_SHEET} />
+        <Stack.Screen name="booking-review" options={FORM_SHEET} />
+        <Stack.Screen name="exam-detail" options={TALL_SHEET} />
+        <Stack.Screen name="all-lessons" options={SCROLL_SHEET} />
+        <Stack.Screen name="quiz-hint" options={{ presentation: 'modal', headerShown: false, gestureEnabled: true }} />
+        <Stack.Screen name="swaps" options={{ headerShown: false }} />
+        <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />
+        <Stack.Screen name="swap-detail" options={FORM_SHEET} />
+        {/* REG-638 Reglo Road: invito e informativa = form sheet con CTA in fondo;
+            percorso dell'allievo a tutto schermo. */}
+        <Stack.Screen name="road-invite" options={FORM_SHEET} />
+        <Stack.Screen name="road-privacy" options={FORM_SHEET} />
+        <Stack.Screen name="road-group-invite" options={FORM_SHEET} />
+        <Stack.Screen name="road-group-surface" options={FORM_SHEET} />
+        <Stack.Screen name="road-group-roster" options={FORM_SHEET} />
+        <Stack.Screen name="road-map" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* REG-638: «Percorso Road» di una guida (dettaglio guida, storico allievo):
+            form sheet che abbraccia il contenuto, niente vuoto sotto (§13.2.1). */}
+        <Stack.Screen name="road-percorso" options={FORM_SHEET} />
+        <Stack.Screen name="road-segnalazioni" options={FORM_SHEET} />
+        {/* REG-832: a guida finita le segnalazioni si correggono e si aggiungono dal «Percorso». */}
+        <Stack.Screen name="road-segnalazione" options={FORM_SHEET} />
+        <Stack.Screen name="road-tipo" options={FORM_SHEET} />
+        <Stack.Screen name="road-sposta" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="road-aggiungi" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="road-aggiungi-tipo" options={FORM_SHEET} />
+        <Stack.Screen name="giro" options={FORM_SHEET} />
+        {/* REG-663: «Road di <allievo>» dal dettaglio allievo. */}
+        <Stack.Screen name="road-allievo" options={FORM_SHEET} />
+      </Stack>
+    </TabSceneInsets>
   );
 }

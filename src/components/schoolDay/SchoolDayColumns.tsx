@@ -700,7 +700,7 @@ export function SchoolDayColumns({
         ref={vRef}
         style={s.root}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: barOverlap + 24 }}
+        contentContainerStyle={{ paddingBottom: barOverlap + 110 }}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink} colors={[V2.ink]} /> : undefined}
       >
         <View style={{ flexDirection: 'row', height: GRID_H + TOP_PAD * 2 }}>

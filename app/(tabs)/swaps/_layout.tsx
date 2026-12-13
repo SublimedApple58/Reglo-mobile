@@ -1,6 +1,7 @@
 import { useTabRoleGate } from '../../../src/components/TabRoleGate';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
+import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
 import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
@@ -14,10 +15,12 @@ export default function SwapsLayout() {
   const gate = useTabRoleGate('swaps');
   if (gate) return gate;
   return (
-    <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="swap-detail" options={FORM_SHEET} />
-      <Stack.Screen name="credits-needed" options={FORM_SHEET} />
-    </Stack>
+    <TabSceneInsets>
+      <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="swap-detail" options={FORM_SHEET} />
+        <Stack.Screen name="credits-needed" options={FORM_SHEET} />
+      </Stack>
+    </TabSceneInsets>
   );
 }
