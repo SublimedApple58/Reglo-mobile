@@ -258,7 +258,7 @@ const DateTile = memo(function DateTile({ iso, next }: { iso: string; next: bool
     <View style={s.tile}>
       <Text style={s.tileWd}>{wd}</Text>
       <View style={[s.tileDay, next && s.tileDayNext]}>
-        <Text style={s.tileDayTx}>{d.getDate()}</Text>
+        <Text style={[s.tileDayTx, next && s.tileDayTxNext]}>{d.getDate()}</Text>
       </View>
     </View>
   );
@@ -600,7 +600,8 @@ export function StudentGuideScreen() {
       <View style={[s.band, { height: bandH, paddingTop: capsTop }]}>
         <Capsules<View2>
           options={[
-            { value: 'done', label: 'Fatte', dot: freshIds.size > 0 },
+            // Niente puntino sulla capsula «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
+            { value: 'done', label: 'Fatte' },
             { value: 'upcoming', label: 'In programma' },
           ]}
           value={tab}
@@ -655,6 +656,8 @@ const s = StyleSheet.create({
   tileDay: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   tileDayNext: { backgroundColor: V2.lime },
   tileDayTx: { ...V2_TYPE.headline, lineHeight: 22 },
+  /** Sul lime la cifra è verde scuro, mai nera. */
+  tileDayTxNext: { color: V2.onLime },
 
   skeleton: { marginTop: ab(16) },
   skRecap: { marginTop: ab(20) },

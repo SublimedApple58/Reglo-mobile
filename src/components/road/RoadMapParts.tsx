@@ -550,9 +550,10 @@ const pin = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     backgroundColor: V2.lime,
+    // Anello bianco, mai nero: il lime non tocca il nero (Tiziano 13/12/2026).
     borderWidth: 3,
-    borderColor: V2.ink,
-    boxShadow: '0px 1px 3px rgba(0,0,0,0.25)',
+    borderColor: '#FFFFFF',
+    boxShadow: '0px 1px 4px rgba(0,0,0,0.22)',
   },
   routeFinish: { width: ROUTE_FINISH_W, height: ROUTE_FINISH_H + 2 },
   cell: { width: 4, height: 4 },

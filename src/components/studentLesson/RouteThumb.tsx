@@ -91,10 +91,12 @@ export const RouteArt = memo(function RouteArt({
       {r.under ? <Path d={r.under} stroke="rgba(34,34,34,0.22)" strokeWidth={2.4 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
       <Path d={r.d} stroke="#FFFFFF" strokeWidth={7 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <Path d={r.d} stroke={V2.ink} strokeWidth={3 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Tavola 92: i capi lime con l'anello nero; la fine ha il punto. */}
-      <Circle cx={r.start[0]} cy={r.start[1]} r={4.5 * k} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5 * k} />
-      <Circle cx={r.end[0]} cy={r.end[1]} r={5 * k} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5 * k} />
-      <Circle cx={r.end[0]} cy={r.end[1]} r={1.6 * k} fill={V2.ink} />
+      {/* I capi: lime pieno e brillante con l'anello bianco (come il bordo del
+          tracciato), che lo stacca dal nero: il lime non tocca mai il nero
+          (Tiziano 13/12/2026). La fine ha il punto verde scuro. */}
+      <Circle cx={r.start[0]} cy={r.start[1]} r={5 * k} fill={V2.lime} stroke="#FFFFFF" strokeWidth={2 * k} />
+      <Circle cx={r.end[0]} cy={r.end[1]} r={5.5 * k} fill={V2.lime} stroke="#FFFFFF" strokeWidth={2 * k} />
+      <Circle cx={r.end[0]} cy={r.end[1]} r={1.6 * k} fill={V2.limeInk} />
     </Svg>
   );
 });

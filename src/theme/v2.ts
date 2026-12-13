@@ -44,13 +44,20 @@ export const V2 = {
   inkPressed: '#000000',
   /** Testo di azioni distruttive («Elimina», «Esci»). */
   danger: '#C13515',
-  /** LIME — colore tema, solo come RIEMPIMENTO con contenuto #222 sopra. */
+  /** LIME — colore tema, solo come RIEMPIMENTO. REGOLA (Tiziano 13/12/2026):
+   *  il lime non tocca MAI il nero (niente bordi, anelli, contorni né contenuto
+   *  #222 sopra): si accosta al bianco o a sfumature di sé stesso (`limeEdge`,
+   *  `limeSoft`, `limeInk`), come i colori delle categorie in Agenda. Altrimenti
+   *  il tema diventa cupo; Airbnb punta su chiaro, aria, freschezza. */
   lime: '#C8F169',
-  /** Contenuto sopra il lime (icone, spunte, testo, anche l'etichetta delle CTA
-   *  lime `Button variant="brand"`): NERO `#222`, sempre. Scelto da Tiziano il
-   *  12/12/2026 e riconfermato il 13/12/2026 sulle CTA (tavola 41c: nero circa
-   *  12:1 sul lime, bianco circa 1,3:1). Mai bianco sul lime. */
-  onLime: '#222222',
+  /** Contenuto sopra il lime (icone, spunte, testo, etichetta delle CTA lime
+   *  `Button variant="brand"`): il VERDE SCURO del lime, mai nero (regola del
+   *  13/12/2026, sera: il lime non tocca il nero) e mai bianco (1,3:1).
+   *  Contrasto circa 6:1 sul lime pieno. */
+  onLime: '#3D5A0B',
+  /** Lime un po' più scuro: l'anello di un pallino lime su fondo chiaro, dove
+   *  il bianco da solo non si legge. */
+  limeEdge: '#9CCB3C',
   /** Lime chiaro: fondo di un'etichetta o di un dato messo in luce (una volta
    *  per schermata). Più acceso di prima (era #F1FBD9, slavato), sul riferimento
    *  «NEWS» di Tiziano 13/12/2026 (#DFF8A7): il nostro lime schiarito. */

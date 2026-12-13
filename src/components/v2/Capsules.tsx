@@ -137,8 +137,9 @@ function Capsule({ label, on, dot, onPress, testID }: { label: string; on: boole
 }
 
 /**
- * Il puntino lime «nuovo» (tavola 82): lime pieno con un filo #222 e l'anello
- * bianco, così si legge anche sul grigio chiaro. Lo usa anche la riga della guida.
+ * Il puntino lime «nuovo» (tavola 82): lime pieno con un filo lime più scuro
+ * (`limeEdge`) e l'anello bianco, così si legge anche sul grigio chiaro; mai
+ * il filo nero (il lime non tocca il nero, 13/12/2026). Lo usa anche la riga della guida.
  */
 export function NewDot({ style }: { style?: object }) {
   return (
@@ -160,5 +161,5 @@ const s = StyleSheet.create({
 
 const d = StyleSheet.create({
   ring: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 13, height: 13, borderRadius: 6.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.ink },
+  dot: { width: 13, height: 13, borderRadius: 6.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeEdge },
 });

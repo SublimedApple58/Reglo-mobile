@@ -64,7 +64,7 @@ export const RouteArt = React.memo(function RouteArt({
       <Path d={m.majors} stroke={ROAD} strokeWidth={10} fill="none" />
       <Polyline points={pts} fill="none" stroke={V2.ink} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx={ex * ROUTE_ART_W} cy={ey * ROUTE_ART_H} r={6.5} fill={V2.ink} />
-      <Circle cx={sx * ROUTE_ART_W} cy={sy * ROUTE_ART_H} r={10} fill={V2.lime} stroke={V2.ink} strokeWidth={3.5} />
+      <Circle cx={sx * ROUTE_ART_W} cy={sy * ROUTE_ART_H} r={10} fill={V2.lime} stroke="#FFFFFF" strokeWidth={3.5} />
     </Svg>
   );
 });
