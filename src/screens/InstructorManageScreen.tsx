@@ -1,4 +1,5 @@
 import { LoadingDots } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -480,7 +481,7 @@ export const AvailabilityEditor = ({
     <View style={styles.availabilityCard}>
       {loading ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={colors.primary} />
+          <ActivityIndicator size="small" color={V2.ink} />
           <Text style={styles.loadingText}>Caricamento disponibilita...</Text>
         </View>
       ) : null}
@@ -1101,8 +1102,8 @@ export const InstructorManageScreen = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+            tintColor={V2.ink}
+            colors={[V2.ink]}
           />
         }
       >
@@ -1423,7 +1424,7 @@ export const InstructorManageScreen = () => {
             <View style={styles.vehicleAvailabilitySection}>
               {vehicleAvailabilityLoading ? (
                 <View style={styles.loadingRow}>
-                  <ActivityIndicator size="small" color={colors.primary} />
+                  <ActivityIndicator size="small" color={V2.ink} />
                   <Text style={styles.loadingText}>Caricamento disponibilita...</Text>
                 </View>
               ) : (
@@ -1459,7 +1460,7 @@ export const InstructorManageScreen = () => {
                     >
                       <Text style={styles.timeCardLabel}>Inizio</Text>
                       <View style={styles.timeCardRow}>
-                        <Ionicons name="time-outline" size={16} color="#111111" />
+                        <Ionicons name="time-outline" size={16} color="#222222" />
                         <Text style={styles.timeCardValue}>{toTimeString(vehicleAvailabilityStart)}</Text>
                       </View>
                     </Pressable>
@@ -1472,7 +1473,7 @@ export const InstructorManageScreen = () => {
                     >
                       <Text style={styles.timeCardLabel}>Fine</Text>
                       <View style={styles.timeCardRow}>
-                        <Ionicons name="time-outline" size={16} color="#111111" />
+                        <Ionicons name="time-outline" size={16} color="#222222" />
                         <Text style={styles.timeCardValue}>{toTimeString(vehicleAvailabilityEnd)}</Text>
                       </View>
                     </Pressable>
@@ -1537,14 +1538,14 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   mainTabActive: {
-    borderBottomColor: '#111111',
+    borderBottomColor: '#222222',
   },
   mainTabText: {
     fontSize: 16,
     fontWeight: '600',
   },
   mainTabTextActive: {
-    color: '#111111',
+    color: '#222222',
   },
   mainTabTextInactive: {
     color: '#929292',
@@ -1788,8 +1789,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   weekPillActive: {
-    backgroundColor: '#111111',
-    borderColor: '#111111',
+    backgroundColor: '#222222',
+    borderColor: '#222222',
   },
   weekPillText: {
     fontSize: 15,

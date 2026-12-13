@@ -2620,7 +2620,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="layers" size={20} color={'#111111'} />
+              <Ionicons name="layers" size={20} color={'#222222'} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 18, fontWeight: '800', color: '#222222' }}>
@@ -2839,7 +2839,7 @@ const styles = StyleSheet.create({
   stickyHeaderTitle: {
     fontSize: 17,
     fontWeight: '600',
-    color: '#111111',
+    color: '#222222',
   },
   largeTitleWrap: {
     height: LARGE_TITLE_H,
@@ -2850,7 +2850,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.3,
-    color: '#111111',
+    color: '#222222',
   },
   largeSub: {
     fontSize: 13,
@@ -3089,7 +3089,7 @@ const styles = StyleSheet.create({
   calendarMonthTitle: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#111111',
+    color: '#222222',
     letterSpacing: -0.6,
     lineHeight: 26,
   },
@@ -3113,7 +3113,7 @@ const styles = StyleSheet.create({
   calendarTodayChipText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111111',
+    color: '#222222',
   },
   calendarIconBtn: {
     width: 38,
@@ -3150,7 +3150,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   dayPillSelected: {
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
     borderWidth: 0,
     shadowColor: '#111111',
     shadowOpacity: 0.20,
@@ -3178,7 +3178,7 @@ const styles = StyleSheet.create({
     color: '#929292',
   },
   dayPillWeekdayToday: {
-    color: '#111111',
+    color: '#222222',
   },
   dayPillNumber: {
     fontSize: 20,
@@ -3188,10 +3188,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   dayPillNumberUnselected: {
-    color: '#111111',
+    color: '#222222',
   },
   dayPillNumberToday: {
-    color: '#111111',
+    color: '#222222',
   },
 
   dayPillDot: {
@@ -3200,7 +3200,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   dayPillDotHighlight: {
     backgroundColor: '#FACC15',
@@ -3208,7 +3208,7 @@ const styles = StyleSheet.create({
   // Exam / sick dots: absolute like the booking dot, so the weekday + number
   // stay vertically aligned across every day (inline dots used to push them up).
   dayPillExamDot: {
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   dayPillSickDot: {
     backgroundColor: '#C2410C',
@@ -3217,7 +3217,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F766E',
   },
   dayPillTheoryDot: {
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   dayPillHoliday: {
     backgroundColor: '#FFF3DD',
@@ -3363,7 +3363,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   stateTagTextScheduled: {
-    color: '#111111',
+    color: '#222222',
   },
   sheetMoreBtn: {
     width: 32,
@@ -3374,7 +3374,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sheetSaveBtn: {
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
     minHeight: 52,
     borderRadius: 26,
     alignItems: 'center',
@@ -3418,7 +3418,7 @@ const styles = StyleSheet.create({
   modalInfoPhone: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#111111',
+    color: '#222222',
     marginTop: 2,
   },
   studentContactRow: {
@@ -3446,7 +3446,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -3520,7 +3520,7 @@ const styles = StyleSheet.create({
   detailRowValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#111111',
+    color: '#222222',
   },
   detailRowSub: {
     fontSize: 13,
@@ -3540,12 +3540,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pickerAvatarActive: {
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   pickerName: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#111111',
+    color: '#222222',
   },
   pickerNameActive: {
     fontWeight: '700',
@@ -3586,7 +3586,7 @@ const styles = StyleSheet.create({
   modalBookingInfoMode: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#111111',
+    color: '#222222',
   },
 
   /* ── Sheet internals (kept for ScrollView sizing) ── */
@@ -3659,7 +3659,7 @@ const styles = StyleSheet.create({
   sheetProgressBarFill: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   sheetProgressHint: {
     fontSize: 12,
@@ -3700,7 +3700,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#111111',
+    color: '#222222',
     backgroundColor: '#F7F7F7',
     textAlignVertical: 'top',
     fontSize: 15,
@@ -3789,7 +3789,7 @@ const styles = StyleSheet.create({
   bookingStudentChange: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111111',
+    color: '#222222',
   },
 
   emptyState: {
@@ -3845,12 +3845,12 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
   },
   nextBannerLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111111',
+    color: '#222222',
   },
   nextBannerInfo: {
     fontSize: 13,
@@ -3912,7 +3912,7 @@ const styles = StyleSheet.create({
   /* ── Empty state (Fluent, centered) ── */
   dayEmpty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
   dayEmptyImg: { width: 76, height: 76, resizeMode: 'contain', marginBottom: 16 },
-  dayEmptyTitle: { fontSize: 19, fontWeight: '700', color: '#111111', letterSpacing: -0.3 },
+  dayEmptyTitle: { fontSize: 19, fontWeight: '700', color: '#222222', letterSpacing: -0.3 },
   dayEmptySub: { fontSize: 14, fontWeight: '500', color: '#929292', marginTop: 6, textAlign: 'center', lineHeight: 20, maxWidth: 280 },
   dayEmptyCta: {
     flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 20,
@@ -3936,7 +3936,7 @@ const styles = StyleSheet.create({
   railPillMuted: { backgroundColor: '#F1F3F7' },
   railPillEndpoint: { backgroundColor: '#F1F3F7' },
   railPillNow: { backgroundColor: '#DCFCE7' },
-  railPillText: { fontSize: 13, fontWeight: '700', color: '#111111', letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
+  railPillText: { fontSize: 13, fontWeight: '700', color: '#222222', letterSpacing: -0.2, fontVariant: ['tabular-nums'] },
   railPillTextMuted: { color: '#929292' },
   railPillTextNow: { color: '#16A34A' },
   // Past portion of the rail is illuminated (green); future stays grey.
@@ -3985,8 +3985,8 @@ const styles = StyleSheet.create({
     shadowColor: '#111111', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 4,
   },
   theoryItinIcon: { width: 42, height: 42 },
-  theoryItinLabel: { fontSize: 12, fontWeight: '600', color: '#111111' },
-  theoryItinTitle: { fontSize: 16, fontWeight: '600', color: '#111111', letterSpacing: -0.2, marginTop: 2 },
+  theoryItinLabel: { fontSize: 12, fontWeight: '600', color: '#222222' },
+  theoryItinTitle: { fontSize: 16, fontWeight: '600', color: '#222222', letterSpacing: -0.2, marginTop: 2 },
   // Group-lesson card — bigger than a normal lesson, teal accent, NO student name.
   groupLessonCard: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14,
@@ -4029,20 +4029,20 @@ const styles = StyleSheet.create({
   glSeatsTextMoto: { color: '#C2410C' },
   itinTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itinAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' },
-  itinAvatarText: { fontSize: 15, fontWeight: '700', color: '#111111' },
-  itinName: { fontSize: 16, fontWeight: '700', color: '#111111', letterSpacing: -0.2 },
+  itinAvatarText: { fontSize: 15, fontWeight: '700', color: '#222222' },
+  itinName: { fontSize: 16, fontWeight: '700', color: '#222222', letterSpacing: -0.2 },
   itinMeta: { fontSize: 13, fontWeight: '500', color: '#929292', marginTop: 2 },
   itinStatusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginLeft: 8, flexShrink: 0 },
   itinStatusPillText: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.1 },
   itinActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  itinRoadBtn: { minHeight: 46, marginTop: 10, borderRadius: 999, backgroundColor: '#111111', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  itinRoadBtn: { minHeight: 46, marginTop: 10, borderRadius: 999, backgroundColor: '#222222', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   itinRoadIc: { width: 20, height: 20 },
   itinCar: { width: 52, height: 42 },
   itinStatusPillLive: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   itinLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#E5484D' },
   itinRoadTx: { fontSize: 14.5, fontWeight: '600', color: '#FFFFFF' },
   itinActBtn: { flex: 1, minHeight: 46, paddingVertical: 11, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  itinActCheck: { backgroundColor: '#111111' },
+  itinActCheck: { backgroundColor: '#222222' },
   itinActCheckText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
   itinActNo: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#EBEBEB' },
   itinActNoText: { fontSize: 14, fontWeight: '600', color: '#6A6A6A' },
@@ -4062,7 +4062,7 @@ const styles = StyleSheet.create({
   },
   itinGapText: { fontSize: 13, fontWeight: '600', color: '#9E9E9E' },
   itinGapAdd: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  itinGapAddText: { fontSize: 13, fontWeight: '700', color: '#111111' },
+  itinGapAddText: { fontSize: 13, fontWeight: '700', color: '#222222' },
   itinFree: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingVertical: 12, paddingHorizontal: 14, marginBottom: 14,
@@ -4070,7 +4070,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   itinFreeAdd: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' },
-  itinFreeTitle: { fontSize: 14, fontWeight: '700', color: '#111111', letterSpacing: -0.1 },
+  itinFreeTitle: { fontSize: 14, fontWeight: '700', color: '#222222', letterSpacing: -0.1 },
   itinFreeSub: { fontSize: 12, fontWeight: '500', color: '#9E9E9E', marginTop: 1 },
   itinMarkerBody: { flex: 1, paddingTop: 22, marginBottom: 14 },
   itinMarkerText: { fontSize: 13, fontWeight: '700', color: '#595959', letterSpacing: 0.1 },
@@ -4138,7 +4138,7 @@ const styles = StyleSheet.create({
   timelineBlockActive: {
     backgroundColor: '#F4F4F4',
     borderLeftWidth: 5,
-    borderLeftColor: '#111111',
+    borderLeftColor: '#222222',
     borderColor: '#D9D9D9',
     shadowColor: '#111111',
     shadowOpacity: 0.15,

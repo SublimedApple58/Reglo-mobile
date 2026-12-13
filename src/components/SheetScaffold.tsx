@@ -472,7 +472,7 @@ const fs = StyleSheet.create({
   headLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)' },
   titles: { flex: 1, minWidth: 0, justifyContent: 'center', minHeight: 40 },
   // REG-826: titolo piccolo a contenuto scorso, centrato sul foglio (la X è larga 40).
-  title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
+  title: { fontSize: 24, fontWeight: '600', color: '#222222', letterSpacing: -0.5, lineHeight: 28 },
   // v2 = foglio di Airbnb («Modifica profilo», set 3): testata alta 60 con la
   // linea `#EBEBEB` sempre sotto, tondo X da 40 a 16 dal bordo, titolo 16/600
   // centrato; piede con la linea sempre sopra e la CTA 16 sotto la linea.

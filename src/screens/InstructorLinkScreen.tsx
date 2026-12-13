@@ -60,7 +60,7 @@ type Step =
   | { kind: 'mantieni'; current: InstructorLinkPerson; companyName: string }
   | { kind: 'errore'; code: string | null; title?: string; message?: string };
 
-const NAVY = '#111111';
+const NAVY = '#222222';
 
 const pop = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.6 }] },
@@ -106,7 +106,7 @@ function PersonCard({ person, companyName, tone }: { person: InstructorLinkPerso
   return (
     <View style={s.personCard}>
       <View style={[s.avatar40, tone === 'teal' ? s.teal : s.blue]}>
-        <Text style={[s.avatar40Text, { color: tone === 'teal' ? '#0F766E' : '#111111', fontWeight: tone === 'teal' ? '800' : '700' }]}>{person.initials}</Text>
+        <Text style={[s.avatar40Text, { color: tone === 'teal' ? '#0F766E' : '#222222', fontWeight: tone === 'teal' ? '800' : '700' }]}>{person.initials}</Text>
       </View>
       <View style={{ minWidth: 0, flex: 1 }}>
         <Text style={s.personName} numberOfLines={1}>{person.name}</Text>
@@ -393,7 +393,7 @@ export function InstructorLinkScreen() {
           <View style={s.swapRow}>
             <View style={[s.swapCard, { backgroundColor: '#f7f7f7' }]}>
               <View style={[s.avatar32, s.blue]}>
-                <Text style={[s.avatar32Text, { color: '#111111', fontWeight: '700' }]}>{step.current.initials}</Text>
+                <Text style={[s.avatar32Text, { color: '#222222', fontWeight: '700' }]}>{step.current.initials}</Text>
               </View>
               <Text style={s.swapName} numberOfLines={1}>{step.current.name}</Text>
             </View>
@@ -446,7 +446,7 @@ export function InstructorLinkScreen() {
         <StatusBar style="dark" />
         <View style={s.center}>
           <Animated.View entering={pop} style={[s.icon96, s.blue]}>
-            <Text style={[s.bigAvatarText, { fontSize: 34, color: '#111111' }]}>{step.current.initials}</Text>
+            <Text style={[s.bigAvatarText, { fontSize: 34, color: '#222222' }]}>{step.current.initials}</Text>
           </Animated.View>
           <Text style={s.title}>{`Resti con\n${step.current.name}`}</Text>
           <Text style={s.body}>

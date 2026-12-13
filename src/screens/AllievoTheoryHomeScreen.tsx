@@ -1,4 +1,5 @@
 import { LoadingDots } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -227,7 +228,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => { setRefreshing(true); load(); }}
-            tintColor={colors.primary}
+            tintColor={V2.ink}
             progressViewOffset={headerTotalH}
           />
         }
@@ -314,7 +315,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               <Text style={s.ctaSub}>30 domande</Text>
               {starting === 'PRACTICE' && (
                 <View style={s.ctaLoading}>
-                  <LoadingDots color={colors.primary} />
+                  <LoadingDots color={V2.ink} />
                 </View>
               )}
             </Pressable>
@@ -331,7 +332,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 <Text style={s.ctaReviewSub}>Rivedi le domande sbagliate</Text>
               </View>
               {starting === 'REVIEW'
-                ? <LoadingDots color={colors.primary} />
+                ? <LoadingDots color={V2.ink} />
                 : <Ionicons name="arrow-forward" size={18} color={colors.textMuted} />}
             </Pressable>
           )}
@@ -449,7 +450,7 @@ const s = StyleSheet.create({
   compactTitle: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
   compactTag: {
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8,
-    backgroundColor: colors.primary,
+    backgroundColor: V2.ink,
   },
   compactTagText: { fontSize: 11, fontWeight: '700', color: colors.surface },
 
@@ -458,7 +459,7 @@ const s = StyleSheet.create({
 
   /* ── Large title ── */
   largeTitleWrap: { paddingTop: spacing.sm, paddingBottom: spacing.xs },
-  largeTitle: { fontSize: 24, fontWeight: '600', letterSpacing: -0.3, color: '#111111' },
+  largeTitle: { fontSize: 24, fontWeight: '600', letterSpacing: -0.3, color: '#222222' },
   largeTitleTagRow: {
     flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4,
   },
@@ -496,7 +497,7 @@ const s = StyleSheet.create({
     shadowColor: '#000', shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.14, shadowRadius: 6, elevation: 5,
   },
-  ctaCardDark: { backgroundColor: '#111111' },
+  ctaCardDark: { backgroundColor: '#222222' },
   ctaCardPressed: { opacity: 0.9, transform: [{ scale: 0.96 }] },
   ctaLoading: {
     ...StyleSheet.absoluteFillObject,
@@ -535,7 +536,7 @@ const s = StyleSheet.create({
   statItem: { flex: 1, alignItems: 'center', gap: 2 },
   statDivider: { width: StyleSheet.hairlineWidth, height: 40, backgroundColor: colors.border },
   statIcon: { width: 34, height: 34, marginBottom: 2 },
-  statValue: { fontSize: 15, fontWeight: '800', color: '#111111' },
+  statValue: { fontSize: 15, fontWeight: '800', color: '#222222' },
   statLabel: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
 
   /* ── Countdown ── */
@@ -550,7 +551,7 @@ const s = StyleSheet.create({
   countdownLabel: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
   countdownDate: { fontSize: 16, color: colors.textPrimary, fontWeight: '700', marginTop: 2 },
   countdownBadge: {
-    backgroundColor: colors.primary, borderRadius: 16,
+    backgroundColor: V2.ink, borderRadius: 16,
     paddingHorizontal: spacing.sm, paddingVertical: 6, alignItems: 'center', minWidth: 64,
   },
   countdownBadgeNum: { color: colors.surface, fontSize: 22, fontWeight: '800', lineHeight: 24 },

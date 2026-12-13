@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { V2 } from '../../src/theme/v2';
 import { LoadingDots } from '../../src/components/v2/LoadingDots';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -116,7 +117,7 @@ const s = StyleSheet.create({
   empty: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, paddingHorizontal: 2, paddingVertical: 8 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 10, marginHorizontal: 4 },
   av: { width: 36, height: 36, borderRadius: 18, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  avTx: { fontSize: 13.5, fontWeight: '600', color: CLAY.ink },
-  gt: { fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
+  avTx: { fontSize: 13.5, fontWeight: '600', color: V2.ink },
+  gt: { fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: V2.ink },
   gs: { fontSize: 13, color: CLAY.ink3, marginTop: 1 },
 });

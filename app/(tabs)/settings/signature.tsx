@@ -21,8 +21,8 @@ type Point = { x: number; y: number };
 type Stroke = Point[];
 
 const STROKE_WIDTH = 3;
-const STROKE_COLOR = '#111111';
-const NAVY = '#111111';
+const STROKE_COLOR = '#222222';
+const NAVY = '#222222';
 
 const strokeToPath = (stroke: Stroke) => {
   if (stroke.length === 0) return '';

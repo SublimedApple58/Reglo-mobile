@@ -152,7 +152,7 @@ const s = StyleSheet.create({
   img: { width: 34, height: 34 },
   sg: { position: 'absolute', right: -5, bottom: -5 },
   tx: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: '500', color: '#111111', letterSpacing: -0.2 },
+  title: { fontSize: 15, fontWeight: '500', color: '#222222', letterSpacing: -0.2 },
   sub: { fontSize: 13, fontWeight: '400', color: '#6A6A6A', marginTop: 1 },
   time: { fontSize: 14, fontWeight: '400', color: '#6A6A6A', fontVariant: ['tabular-nums'] },
   more: { width: 32, height: 32, marginRight: -6, alignItems: 'center', justifyContent: 'center' },

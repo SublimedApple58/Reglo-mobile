@@ -13,7 +13,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayIconButton, ClaySearchField } from './clay';
 import { CLAY } from '../theme/clay';
-import { V2_TYPE } from '../theme/v2';
+import { V2_TYPE, V2 } from '../theme/v2';
 
 /** Altezza della barra sotto la safe area: ci stanno i bottoni clay da 40 e la ricerca. */
 export const NAV_BAR_H = 56;
@@ -154,17 +154,17 @@ const s = StyleSheet.create({
   side: { minWidth: 40, flexDirection: 'row', alignItems: 'center', gap: 10 },
   sideRight: { flex: 1, justifyContent: 'flex-end' },
   // Centrato su tutta la barra (non fra i lati, che possono avere 0 o 2 bottoni).
-  inlineTitle: { position: 'absolute', left: 116, right: 116, textAlign: 'center', fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  inlineTitle: { position: 'absolute', left: 116, right: 116, textAlign: 'center', fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
   barV2: { backgroundColor: '#FFFFFF' },
   rowV2: { paddingHorizontal: 16 },
   inlineTitleV2: { fontFamily: V2_TYPE.subhead.fontFamily, fontWeight: undefined, color: '#222222' },
   hairlineV2: { backgroundColor: '#EBEBEB' },
   field: { flex: 1 },
-  cancel: { fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
+  cancel: { fontSize: 16, fontWeight: '500', color: V2.ink, letterSpacing: -0.2 },
   hairline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.14)' },
   large: { paddingTop: 2 },
   scrollPad: { paddingTop: 4 },
-  largeTitle: { fontSize: 32, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.9 },
+  largeTitle: { fontSize: 32, fontWeight: '600', color: V2.ink, letterSpacing: -0.9 },
   subtitle: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, marginTop: 2 },
   greeting: { fontSize: 15, fontWeight: '500', color: CLAY.ink3, marginBottom: 1 },
 });

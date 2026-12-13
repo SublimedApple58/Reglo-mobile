@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { V2 } from '../../theme/v2';
 import { LoadingDots } from '../v2/LoadingDots';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -237,11 +238,11 @@ const s = StyleSheet.create({
   hero: { marginTop: -6, marginHorizontal: -22 },
   nav: { position: 'absolute', right: 22, flexDirection: 'row', gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6, marginBottom: 18 },
-  title: { fontSize: 32, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
+  title: { fontSize: 32, fontWeight: '600', color: V2.ink, letterSpacing: -0.8 },
   sub: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#E5484D', marginRight: 6 },
   subTx: { fontSize: 15, fontWeight: '400', color: CLAY.ink3 },
-  big: { fontSize: 40, fontWeight: '600', color: CLAY.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 40, fontWeight: '600', color: V2.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
   bigUnit: { fontSize: 19, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.5 },
   trail: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   act: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
@@ -256,7 +257,7 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 10,
     borderRadius: 24,
-    backgroundColor: CLAY.ink,
+    backgroundColor: V2.ink,
   },
   toastIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   toastImg: { width: 32, height: 32 },

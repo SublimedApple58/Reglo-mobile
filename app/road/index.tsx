@@ -1,4 +1,5 @@
 import { BusyLabel } from '../../src/components/v2/LoadingDots';
+import { V2 } from '../../src/theme/v2';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Alert,
@@ -1986,7 +1987,7 @@ function ExamTryCard({ top }: { top: number }) {
         accessibilityLabel="Togli il percorso d'esame"
         testID="road-exam-try-off"
       >
-        <BusyLabel busy={busy} color={CLAY.ink}><Text style={s.tryOffTx}>Togli</Text></BusyLabel>
+        <BusyLabel busy={busy} color={V2.ink}><Text style={s.tryOffTx}>Togli</Text></BusyLabel>
       </Pressable>
     </RoadToastFrame>
   );
@@ -2605,10 +2606,10 @@ const s = StyleSheet.create({
   inStack: { position: 'relative', left: undefined, right: undefined },
   card: { borderRadius: 28, backgroundColor: CLAY.surface, paddingHorizontal: 16, paddingVertical: 14 },
   cardT1: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink3 },
-  cardT2: { fontSize: 18, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, marginTop: 1 },
+  cardT2: { fontSize: 18, fontWeight: '600', color: V2.ink, letterSpacing: -0.3, marginTop: 1 },
   cardT3: { fontSize: 15, color: CLAY.ink2, marginTop: 2 },
   planRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  planNum: { width: 48, height: 48, borderRadius: 24, backgroundColor: CLAY.ink, alignItems: 'center', justifyContent: 'center' },
+  planNum: { width: 48, height: 48, borderRadius: 24, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
   planNumTx: { fontSize: 19, fontWeight: '600', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
 
   toast: {
@@ -2617,25 +2618,25 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 10,
     borderRadius: 24,
-    backgroundColor: CLAY.ink,
+    backgroundColor: V2.ink,
     ...CLAY_SHADOW.ink,
   },
   toastCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
   tryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, borderRadius: 24, backgroundColor: CLAY.surface },
   tryHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tryMark: { width: 14, height: 4, borderRadius: 2, backgroundColor: '#8B5CF6' },
-  tryTitle: { flexShrink: 1, fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
+  tryTitle: { flexShrink: 1, fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: V2.ink },
   trySub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 1, paddingLeft: 22 },
   tryOff: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  tryOffTx: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
-  roundOn: { backgroundColor: CLAY.ink },
+  tryOffTx: { fontSize: 14, fontWeight: '600', color: V2.ink },
+  roundOn: { backgroundColor: V2.ink },
   toastRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   choices: { flexDirection: 'row', gap: 8 },
   chip: { flex: 1, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   chipWide: { flex: 1 },
   chipOn: { backgroundColor: '#FFFFFF' },
   chipTx: { fontSize: 15.5, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
-  chipTxOn: { color: CLAY.ink },
+  chipTxOn: { color: V2.ink },
   chipSub: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.7)' },
   chipSubOn: { color: CLAY.ink3 },
   toastIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -2674,7 +2675,7 @@ const s = StyleSheet.create({
   },
   pinImg: { width: 34, height: 34 },
   pinText: { flexShrink: 1 },
-  pinTitle: { fontSize: 16, fontWeight: '600', color: '#111111', letterSpacing: -0.2 },
+  pinTitle: { fontSize: 16, fontWeight: '600', color: '#222222', letterSpacing: -0.2 },
   pinSub: { fontSize: 13, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
   pinNote: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink2, marginTop: 3, lineHeight: 18 },
   pinChevron: { marginLeft: -2, marginRight: -6 },
@@ -2685,7 +2686,7 @@ const s = StyleSheet.create({
     width: PIN_DOT,
     height: PIN_DOT,
     borderRadius: PIN_DOT / 2,
-    backgroundColor: '#111111',
+    backgroundColor: '#222222',
     borderWidth: 3.5,
     borderColor: '#FFFFFF',
     boxShadow: '0px 2px 3px rgba(0,0,0,0.25)',
@@ -2703,7 +2704,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   osmCredit: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  speedNum: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.6, lineHeight: 24, fontVariant: ['tabular-nums'] },
+  speedNum: { fontSize: 22, fontWeight: '600', color: V2.ink, letterSpacing: -0.6, lineHeight: 24, fontVariant: ['tabular-nums'] },
   speedUnit: { fontSize: 10.5, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
   ctl: { position: 'absolute', right: 14, alignItems: 'flex-end', gap: 10 },
   round: { width: 50, height: 50, borderRadius: 25, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
@@ -2723,7 +2724,7 @@ const s = StyleSheet.create({
   historyNoteTx: {
     fontSize: 15,
     fontWeight: '600',
-    color: CLAY.ink,
+    color: V2.ink,
     letterSpacing: -0.2,
     textShadowColor: 'rgba(255,255,255,0.95)',
     textShadowRadius: 8,
@@ -2739,7 +2740,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  recenterTx: { fontSize: 16, fontWeight: '600', color: CLAY.ink },
+  recenterTx: { fontSize: 16, fontWeight: '600', color: V2.ink },
 
   panel: {
     position: 'absolute',
@@ -2754,24 +2755,24 @@ const s = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
   whoEmpty: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F1EEE8' },
   groupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, backgroundColor: CLAY.surface, paddingVertical: 12, paddingLeft: 18, paddingRight: 14 },
-  groupT1: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  groupT1: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
   groupT2: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 1 },
-  name: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
+  name: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
   whoTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
   nameChevron: { marginLeft: 3, marginTop: 1 },
   liveRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
   liveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#E5484D', marginRight: 6 },
   liveTx: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink3, flexShrink: 1 },
-  liveRing: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: CLAY.ink, marginRight: 6 },
-  liveWarn: { color: CLAY.ink },
+  liveRing: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: V2.ink, marginRight: 6 },
+  liveWarn: { color: V2.ink },
   iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: CLAY.surface },
   stats: { flexDirection: 'row', marginTop: 14, paddingHorizontal: 4 },
   stat: { flex: 1 },
-  statNum: { fontSize: 23, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  statNum: { fontSize: 23, fontWeight: '600', color: V2.ink, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   statUnit: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, letterSpacing: 0 },
   statLabel: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink3, marginTop: 2 },
-  statLabelOn: { color: CLAY.ink, fontWeight: '500' },
+  statLabelOn: { color: V2.ink, fontWeight: '500' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 14 },
   // CTA da guida: più alte (60) delle CTA normali, stessa capsula clay.
   btn: { height: 60, borderRadius: 30 },

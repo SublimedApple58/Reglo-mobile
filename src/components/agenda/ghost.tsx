@@ -21,9 +21,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
-import { CLAY } from '../../theme/clay';
+import { V2 } from '../../theme/v2';
 import { SOFT } from '../../utils/motion';
-import { ClayPressable } from '../clay/ClayPressable';
+import { Button as V2Button } from '../v2/Button';
 import { useTabBarCover } from '../sheetPresence';
 import { useTabBarKind } from '../tabBarSpace';
 import { createKindSheetStore } from '../../stores/createKindSheetStore';
@@ -696,15 +696,14 @@ const GhostBar = React.memo(function GhostBar({
       >
         <View style={s.barKindRow}>
           <Text style={s.barKind} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
-          <Ionicons name="chevron-down" size={15} color={CLAY.ink} />
+          <Ionicons name="chevron-down" size={15} color={V2.ink} />
         </View>
         <Text style={s.barDay} numberOfLines={1}>
           {day} · <Text style={s.barRange}>{range}</Text>{who ? ` · ${who}` : ''}
         </Text>
       </Pressable>
-      <ClayPressable kind="cta" onPress={onContinue} style={s.barCta} accessibilityRole="button" testID="agenda-create-continue">
-        <Text style={s.barCtaText}>Continua</Text>
-      </ClayPressable>
+      {/* Lime: CTA principale della barra fissa in fondo (criterio Airbnb, §1). */}
+      <V2Button label="Continua" variant="brand" onPress={onContinue} testID="agenda-create-continue" />
     </Animated.View>
   );
 });
@@ -880,7 +879,7 @@ const s = StyleSheet.create({
   // «14:15» è più largo delle etichette «14» della colonna: carattere un filo più
   // piccolo e stretto, su una riga sola, così non va mai a capo.
   ghostEdge: { position: 'absolute', left: 0, zIndex: 12, backgroundColor: '#FFFFFF', paddingLeft: 1 },
-  ghostEdgeText: { fontSize: 9.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  ghostEdgeText: { fontSize: 9.5, fontWeight: '600', color: V2.ink, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   /* ── Barra «Guida ⌄ · Continua» (anteprima C-b approvata, 05/11/2026) ── */
   bar: {
     position: 'absolute',
@@ -899,22 +898,7 @@ const s = StyleSheet.create({
   },
   barWhen: { flex: 1, minWidth: 0 },
   barKindRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  barKind: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3, lineHeight: 22 },
-  barDay: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink3, marginTop: 1, lineHeight: 18 },
-  barRange: { color: CLAY.ink, textDecorationLine: 'underline', fontVariant: ['tabular-nums'] },
-  // CTA nera fine (anteprima v2): 44 di altezza, volume clay leggero.
-  barCta: {
-    height: 44,
-    paddingHorizontal: 22,
-    borderRadius: 22,
-    backgroundColor: '#161616',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: [
-      { offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -6, color: 'rgba(17,17,17,0.42)' },
-      { offsetX: 0, offsetY: 1, blurRadius: 0, spreadDistance: 0, color: 'rgba(255,255,255,0.16)', inset: true },
-      { offsetX: 0, offsetY: -2, blurRadius: 4, spreadDistance: 0, color: 'rgba(0,0,0,0.45)', inset: true },
-    ],
-  },
-  barCtaText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
+  barKind: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3, lineHeight: 22 },
+  barDay: { fontSize: 13.5, fontWeight: '500', color: V2.ink2, marginTop: 1, lineHeight: 18 },
+  barRange: { color: V2.ink, textDecorationLine: 'underline', fontVariant: ['tabular-nums'] },
 });

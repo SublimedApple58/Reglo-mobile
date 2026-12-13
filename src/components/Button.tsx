@@ -1,4 +1,5 @@
 import React from 'react';
+import { V2 } from '../theme/v2';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LoadingDots } from './v2/LoadingDots';
 import { colors, radii, spacing, typography } from '../theme';
@@ -24,8 +25,8 @@ type ToneStyle = {
 
 const tones: Record<ButtonTone, ToneStyle> = {
   primary: {
-    bg: colors.primary,
-    border: colors.primary,
+    bg: V2.ink,
+    border: V2.ink,
     text: '#FFFFFF',
   },
   standard: {

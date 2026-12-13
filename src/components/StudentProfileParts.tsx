@@ -1,4 +1,5 @@
 import React from 'react';
+import { V2 } from '../theme/v2';
 import { LoadingDots } from './v2/LoadingDots';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSegments } from 'expo-router';
@@ -32,10 +33,10 @@ function CameraGlyph() {
     <Svg width={17} height={15} viewBox="0 0 24 20">
       <Path
         d="M3 5h4l2-3h6l2 3h4a1.5 1.5 0 011.5 1.5v11A1.5 1.5 0 0121 19H3a1.5 1.5 0 01-1.5-1.5v-11A1.5 1.5 0 013 5z"
-        fill="#111111"
+        fill="#222222"
       />
       <Circle cx={12} cy={11.5} r={4} fill="#FFFFFF" />
-      <Circle cx={12} cy={11.5} r={2.6} fill="#111111" />
+      <Circle cx={12} cy={11.5} r={2.6} fill="#222222" />
     </Svg>
   );
 }
@@ -59,7 +60,7 @@ export function ProfileHero({ user, school }: { user: UserPublic | null; school:
       >
         <SessionFace user={user} size={104} />
         <View style={[s.cam, CLAY_SHADOW.raiseSm]}>
-          {uploading ? <LoadingDots color={'#111111'} size={4} /> : <CameraGlyph />}
+          {uploading ? <LoadingDots color={'#222222'} size={4} /> : <CameraGlyph />}
         </View>
       </ClayPressable>
       <Text style={s.name} numberOfLines={2}>
@@ -91,7 +92,7 @@ const s = StyleSheet.create({
     fontSize: 24,
     fontWeight: '600',
     letterSpacing: -0.4,
-    color: CLAY.ink,
+    color: V2.ink,
     textAlign: 'center',
     marginTop: 14,
   },

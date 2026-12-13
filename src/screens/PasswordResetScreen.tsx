@@ -1,4 +1,5 @@
 import { LoadingDots } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -25,7 +26,7 @@ import { notificationAsync, NotificationFeedbackType } from '../utils/haptics';
 import { colors } from '../theme';
 import { GlassCloseButton } from '../components/GlassCloseButton';
 
-const NAVY = colors.primary; // #111111
+const NAVY = V2.ink; // #111111
 const IVORY = '#F5EFE6';
 const NAVY_300 = '#B0B0B0';
 const NAVY_400 = '#6A6A6A';
@@ -213,7 +214,7 @@ export const PasswordResetScreen = ({ mode = 'inline' }: PasswordResetScreenProp
 
       {step === 'code' && (
         <View style={styles.codeWrap}>
-          <Text style={[styles.codeLabel, { color: dark ? NAVY_300 : '#0A0A0A' }]}>Codice</Text>
+          <Text style={[styles.codeLabel, { color: dark ? NAVY_300 : '#222222' }]}>Codice</Text>
           <TextInput
             style={[styles.codeInput, dark ? styles.codeInputDark : styles.codeInputLight]}
             value={code}

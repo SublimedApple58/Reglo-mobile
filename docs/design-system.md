@@ -152,7 +152,7 @@ tocchi o meno).
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | tondi grigi, bottoni secondari, binario del segmentato, skeleton |
 | `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
-| `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
+| `V2.lime` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, con UNA eccezione (§1.1.1); mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
 | `V2.onLime` | `#222222` | contenuto SOPRA il lime (icone, spunte, testo): **nero `#222`**, sempre (Tiziano 12/12/2026: provati bianco e nero affiancati, scelto il nero; confermato) |
 | `V2.limeSoft` / `limeInk` | `#F1FBD9` / `#3D5A0B` | un dato messo in luce, al massimo una volta per schermata |
 | `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
@@ -161,6 +161,17 @@ Valori **compilati in nero, vuoti o segnaposto in grigio** («Da aggiungere»).
 Restano le tinte che portano un dato e che sceglie l'autoscuola: colori dei
 blocchi in agenda («Aspetto agenda»), auto nel colore del veicolo, stelle del
 pagellino.
+
+#### 1.1.1 Lime sulle CTA: solo la barra d'azione fissa in fondo (Tiziano 13/12/2026)
+
+Airbnb usa il suo rosa per UNA CTA: quella della barra fissa in fondo che porta a compimento l'azione chiave della schermata («Controlla la disponibilità», «Prenota» nella scheda annuncio, «Conferma e paga»). Altrove le sue CTA sono nere `#222` («Continua» nei momenti a tutta pagina, «Avanti» nel foglio Quando, «Salva» nei moduli). Noi facciamo lo stesso col lime: `Button variant="brand"` = lime pieno, testo `#222`.
+
+Domande per decidere, tutte e tre devono essere «sì»:
+1. È in una **barra fissa in fondo** (non in una card, non in mezzo alla pagina, non in alto)?
+2. È la **CTA principale** di quella barra (non «Annulla», non un secondario)?
+3. **Compie l'azione chiave** per cui la schermata esiste (crea, prenota), non un passo intermedio, un salvataggio di modulo o una conferma di servizio?
+
+Oggi: lime su «Continua» della barra della bozza in Agenda (crea la guida). Tutto il resto nero, compresi «Salva» dei fogli, «Avanti/Continua» dei passi intermedi, «Metti qui» di Road, «Avvia guida» (sta in una card). Niente lime sparso altrove: al massimo una CTA lime per schermata, e solo in quella barra.
 
 ### 1.2 Tipografia — `V2_TYPE` e `V2_FONT`
 
@@ -583,10 +594,11 @@ Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 | `secondary`, `size="pill"` | `#F2F2F2`, capsula alta 40, 14/600, largo quanto il testo | «Modifica» in alto a destra |
 | `secondary`, `size="small"` | `#F2F2F2`, alto 40, raggio 12, largo quanto il testo | «Invita ospiti» |
 | `plain` | solo testo `#222` sottolineato | «Annulla», «Scopri di più» |
+| `brand` | lime pieno, testo `#222` | SOLO la CTA principale della barra fissa in fondo che compie l'azione chiave (§1.1.1): «Continua» della bozza in Agenda |
 
 UNA primaria per schermata. Fra bottoni impilati 16. In attesa: l'etichetta
 non cambia, al suo posto tre puntini (`LoadingDots`), mai uno spinner. Spento =
-grigio tenue con testo terziario. Mai lime. Un comando secondario è un bottone
+grigio tenue con testo terziario. Lime solo con `brand` (§1.1.1). Un comando secondario è un bottone
 vero, mai un testo grigio.
 
 ### 2.4 Interruttore — `Toggle`

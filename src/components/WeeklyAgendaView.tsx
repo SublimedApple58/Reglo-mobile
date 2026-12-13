@@ -655,8 +655,8 @@ const WeekPage = React.memo(function WeekPage({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#111111"
-              colors={['#111111']}
+              tintColor="#222222"
+              colors={['#222222']}
             />
           ) : undefined
         }
@@ -1066,8 +1066,8 @@ const WeekPage = React.memo(function WeekPage({
             pointerEvents="none"
             style={{ position: 'absolute', top: nowLineTop, left: colX(todayColIdx), width: colW, height: 0, zIndex: 10 }}
           >
-            <View style={{ position: 'absolute', top: -1, left: 0, right: 0, height: 1.5, backgroundColor: '#111111' }} />
-            <View style={{ position: 'absolute', top: -4, left: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: '#111111' }} />
+            <View style={{ position: 'absolute', top: -1, left: 0, right: 0, height: 1.5, backgroundColor: '#222222' }} />
+            <View style={{ position: 'absolute', top: -4, left: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: '#222222' }} />
           </View>
         )}
         </View>

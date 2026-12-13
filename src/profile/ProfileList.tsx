@@ -1,4 +1,5 @@
 import React from 'react';
+import { V2 } from '../theme/v2';
 import { LoadingDots } from '../components/v2/LoadingDots';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -159,7 +160,7 @@ const s = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: '600',
-    color: CLAY.ink,
+    color: V2.ink,
     letterSpacing: -0.3,
     paddingHorizontal: 4,
     marginTop: 30,
@@ -176,10 +177,10 @@ const s = StyleSheet.create({
   },
   disabled: { opacity: 0.5 },
   texts: { flex: 1, minWidth: 0 },
-  label: { fontSize: 17, fontWeight: '400', color: CLAY.ink, letterSpacing: -0.2 },
+  label: { fontSize: 17, fontWeight: '400', color: V2.ink, letterSpacing: -0.2 },
   danger: { color: PROFILE_DANGER },
   subtitle: { fontSize: 15, color: INK3, marginTop: 2 },
-  subtitleTodo: { color: CLAY.ink, fontWeight: '600' },
+  subtitleTodo: { color: V2.ink, fontWeight: '600' },
   subtitleNode: { marginTop: 6 },
   fieldLabel: { fontSize: 15, color: INK3, marginBottom: 2 },
   value: { fontSize: 17, color: INK3, marginRight: 8, flexShrink: 1, maxWidth: '62%' },

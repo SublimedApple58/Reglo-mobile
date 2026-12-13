@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { V2 } from '../theme/v2';
 import { LoadingDots } from './v2/LoadingDots';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -268,7 +269,7 @@ export const InlineLocationForm = ({ initialValue, onSubmit, renderLayout }: Pro
 
 const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18 },
-  toggleTitle: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
+  toggleTitle: { fontSize: 16, fontWeight: '500', color: V2.ink },
   toggleSubtitle: { fontSize: 13.5, lineHeight: 18, color: CLAY.ink3, marginTop: 2 },
   // Allineato al campo (etichetta 15 + gap 8 + metà campo 50).
   spinner: { position: 'absolute', right: 16, top: 41 },

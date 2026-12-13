@@ -160,7 +160,7 @@ export default function GroupLessonDetailScreen() {
       <View style={s.topBar}>
         <GlassCloseButton onPress={() => router.back()}>
           <Pressable onPress={() => router.back()} hitSlop={8} style={({ pressed }) => [s.iconBtn, pressed && { opacity: 0.5 }]}>
-            <Ionicons name="close" size={20} color="#111111" />
+            <Ionicons name="close" size={20} color="#222222" />
           </Pressable>
         </GlassCloseButton>
       </View>
@@ -226,7 +226,7 @@ export default function GroupLessonDetailScreen() {
         {/* Istruttore + Veicolo — righe piatte, sola lettura */}
         <View style={s.detailRows}>
           <View style={s.detailRow}>
-            <View style={s.detailIcon}><Ionicons name="person-outline" size={23} color="#111111" /></View>
+            <View style={s.detailIcon}><Ionicons name="person-outline" size={23} color="#222222" /></View>
             <View style={s.detailBody}>
               <Text style={s.detailLabel}>Istruttore</Text>
               <Slot ready={ready} height={19} skWidth={150} skHeight={13}>
@@ -241,7 +241,7 @@ export default function GroupLessonDetailScreen() {
               <View style={s.rowDivider} />
               <View style={s.detailRow}>
                 <View style={s.detailIcon}>
-                  <MaterialCommunityIcons name={MOTO_LESSON_TYPE_ICON[lesson.motoLessonType]} size={23} color="#111111" />
+                  <MaterialCommunityIcons name={MOTO_LESSON_TYPE_ICON[lesson.motoLessonType]} size={23} color="#222222" />
                 </View>
                 <View style={s.detailBody}>
                   <Text style={s.detailLabel}>Tipo guida</Text>
@@ -260,7 +260,7 @@ export default function GroupLessonDetailScreen() {
                   <MaterialCommunityIcons
                     name={isMoto ? 'motorbike' : 'car-outline'}
                     size={24}
-                    color="#111111"
+                    color="#222222"
                   />
                 </View>
                 <View style={s.detailBody}>
@@ -276,7 +276,7 @@ export default function GroupLessonDetailScreen() {
             <>
               <View style={s.rowDivider} />
               <View style={s.detailRow}>
-                <View style={s.detailIcon}><MaterialCommunityIcons name="car-outline" size={24} color="#111111" /></View>
+                <View style={s.detailIcon}><MaterialCommunityIcons name="car-outline" size={24} color="#222222" /></View>
                 <View style={s.detailBody}>
                   <Text style={s.detailLabel}>Auto al seguito</Text>
                   <Text style={s.detailValue} numberOfLines={1}>{followVehicleName}</Text>
@@ -299,7 +299,7 @@ const s = StyleSheet.create({
   // Hero — giorno + orario in risalto
   hero: { gap: 2 },
   kicker: { fontSize: 12, fontWeight: '600', color: '#6A6A6A', letterSpacing: 0.3, marginBottom: 4 },
-  heroClock: { fontSize: 30, fontWeight: '600', color: '#111111', letterSpacing: -0.8, lineHeight: 34 },
+  heroClock: { fontSize: 30, fontWeight: '600', color: '#222222', letterSpacing: -0.8, lineHeight: 34 },
   heroDay: { fontSize: 15, fontWeight: '500', color: '#717171' },
 
   // Posti — pallini grandi
@@ -324,7 +324,7 @@ const s = StyleSheet.create({
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12 },
   detailIcon: { width: 28, alignItems: 'center' },
   detailBody: { flex: 1, gap: 2 },
-  detailLabel: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  detailLabel: { fontSize: 15, fontWeight: '600', color: '#222222' },
   detailValue: { fontSize: 14, fontWeight: '400', color: '#717171' },
   rowDivider: { height: StyleSheet.hairlineWidth, backgroundColor: '#EBEBEB', marginLeft: 44 },
 

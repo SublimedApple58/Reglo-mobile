@@ -18,9 +18,13 @@ import { LoadingDots } from './LoadingDots';
  * - `secondary`: grigio pieno `V2.fill`, testo `#222`;
  * - `outline`: bianco con bordo `#DDDDDD`, testo `#222` (scelte di un foglio d'azione);
  * - `danger`: bianco con bordo e testo `#C13515` («Rimuovi»);
- * - `plain`: solo testo `#222` sottolineato, per «Annulla» e simili.
+ * - `plain`: solo testo `#222` sottolineato, per «Annulla» e simili;
+ * - `brand`: LIME pieno, testo `#222` — SOLO la CTA principale di una barra
+ *   d'azione fissa in fondo che compie l'azione chiave della schermata (dove
+ *   Airbnb usa il suo rosa: «Controlla la disponibilità», «Prenota»). Mai
+ *   altrove (design system §1, «Lime sulle CTA»).
  * Spento = grigio tenue con testo terziario. In attesa: l'etichetta non cambia,
- * compaiono tre puntini al suo posto (mai uno spinner). Mai lime.
+ * compaiono tre puntini al suo posto (mai uno spinner). Lime solo con `brand`.
  */
 export function Button({
   label,
@@ -37,7 +41,7 @@ export function Button({
   /** Glifo prima dell'etichetta (es. WhatsApp), del colore del testo. */
   leading?: React.ReactNode;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'plain';
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'plain' | 'brand';
   size?: 'large' | 'medium' | 'small' | 'pill';
   disabled?: boolean;
   busy?: boolean;
@@ -46,7 +50,7 @@ export function Button({
 }) {
   const off = disabled && !busy;
   const line = variant === 'outline' || variant === 'danger';
-  const bg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : V2.fill;
+  const bg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.lime : V2.fill;
   const fg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : V2.ink;
   const box = size === 'large' ? s.cta : size === 'medium' ? s.medium : size === 'pill' ? s.pill : s.small;
   const border = line ? { borderWidth: 1, borderColor: off ? V2.line : variant === 'danger' ? V2.danger : V2.lineStrong } : null;

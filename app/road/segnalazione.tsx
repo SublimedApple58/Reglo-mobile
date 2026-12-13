@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { V2 } from '../../src/theme/v2';
 import { LoadingDots } from '../../src/components/v2/LoadingDots';
 import { Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -294,10 +295,10 @@ const s = StyleSheet.create({
   tile: { width: '25%', alignItems: 'center', gap: 8, paddingHorizontal: 3 },
   sq: { width: 74, height: 74, borderRadius: 24, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
   sqPressed: { transform: [{ scale: 0.96 }] },
-  sqOn: { borderWidth: 2, borderColor: CLAY.ink },
+  sqOn: { borderWidth: 2, borderColor: V2.ink },
   sqImg: { width: 48, height: 48 },
   tileTx: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink2, textAlign: 'center', lineHeight: 15, letterSpacing: -0.1 },
-  tileOn: { fontWeight: '600', color: CLAY.ink },
+  tileOn: { fontWeight: '600', color: V2.ink },
   noteBox: { gap: 10 },
   noteInput: {
     minHeight: 90,
@@ -306,7 +307,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
-    color: CLAY.ink,
+    color: V2.ink,
     textAlignVertical: 'top',
   },
   noteActions: { flexDirection: 'row', gap: 10 },

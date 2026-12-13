@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { V2 } from '../theme/v2';
 import { LoadingDots } from '../components/v2/LoadingDots';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -67,7 +68,7 @@ export const CompanySelectScreen = () => {
                 trailing={
                   loadingId === company.id ? (
                     <Animated.View entering={fadeIn} exiting={fadeOut}>
-                      <LoadingDots color={CLAY.ink} />
+                      <LoadingDots color={V2.ink} />
                     </Animated.View>
                   ) : undefined
                 }
@@ -97,7 +98,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 24 },
   hero: { marginBottom: 18 },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: V2.ink, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
   list: { marginTop: 28 },
   logo: { width: 48, height: 40, borderRadius: 10 },

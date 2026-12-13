@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { V2 } from '../theme/v2';
 import { LoadingDots } from './v2/LoadingDots';
 import {
   Alert,
@@ -103,10 +104,10 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
         )}
         <View style={s.editPill}>
           {uploading ? (
-            <LoadingDots color={'#111111'} />
+            <LoadingDots color={'#222222'} />
           ) : (
             <>
-              <Ionicons name="camera" size={15} color="#111111" />
+              <Ionicons name="camera" size={15} color="#222222" />
               <Text style={s.editPillText}>Modifica</Text>
             </>
           )}
@@ -122,7 +123,7 @@ const s = StyleSheet.create({
   fallback: {
     backgroundColor: '#EBEBEB', alignItems: 'center', justifyContent: 'center',
   },
-  initials: { fontSize: 36, fontWeight: '600', color: colors.primary, letterSpacing: -0.5 },
+  initials: { fontSize: 36, fontWeight: '600', color: V2.ink, letterSpacing: -0.5 },
   editPill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: '#FFFFFF', borderRadius: 999,
@@ -131,5 +132,5 @@ const s = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
-  editPillText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  editPillText: { fontSize: 14, fontWeight: '600', color: '#222222' },
 });

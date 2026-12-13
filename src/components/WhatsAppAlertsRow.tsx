@@ -73,7 +73,7 @@ export function WhatsAppAlertsRow() {
 
   return (
     <View style={s.row}>
-      <Ionicons name="logo-whatsapp" size={22} color="#111111" />
+      <Ionicons name="logo-whatsapp" size={22} color="#222222" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={s.title}>Avvisi su WhatsApp</Text>
         <Text style={s.subtitle}>{subtitle}</Text>
@@ -81,7 +81,7 @@ export function WhatsAppAlertsRow() {
       {enabled === null || busy ? (
         <LoadingDots color={colors.textMuted} />
       ) : (
-        <ToggleSwitch value={enabled} onValueChange={onChange} activeColor="#111111" />
+        <ToggleSwitch value={enabled} onValueChange={onChange} activeColor="#222222" />
       )}
     </View>
   );
@@ -94,6 +94,6 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: '#EBEBEB',
   },
-  title: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  title: { fontSize: 15, fontWeight: '600', color: '#222222' },
   subtitle: { fontSize: 13, fontWeight: '500', color: colors.textMuted, marginTop: 1, lineHeight: 18 },
 });

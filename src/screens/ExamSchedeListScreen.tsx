@@ -1,4 +1,5 @@
 import { LoadingDots } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -108,7 +109,7 @@ export const ExamSchedeListScreen: React.FC = () => {
   }));
 
   if (loading) {
-    return <View style={[st.root, { paddingTop: headerH }]}><View style={st.center}><ActivityIndicator size="large" color={colors.primary} /></View></View>;
+    return <View style={[st.root, { paddingTop: headerH }]}><View style={st.center}><ActivityIndicator size="large" color={V2.ink} /></View></View>;
   }
 
   if (!data) {
@@ -153,7 +154,7 @@ export const ExamSchedeListScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[st.scroll, { paddingTop: headerH }]}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.primary} progressViewOffset={headerH} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={V2.ink} progressViewOffset={headerH} />
         }
       >
         {/* ── Large title ── */}
@@ -250,7 +251,7 @@ const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   emptyText: { fontSize: 15, fontWeight: '500', color: colors.textSecondary },
   emptyBtn: { paddingVertical: 10, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#F2F2F2' },
-  emptyBtnText: { fontSize: 14, fontWeight: '600', color: colors.primary },
+  emptyBtnText: { fontSize: 14, fontWeight: '600', color: V2.ink },
 
   /* Header */
   headerWrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
@@ -260,7 +261,7 @@ const st = StyleSheet.create({
   compactTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: colors.textPrimary },
 
   /* Large title */
-  largeTitle: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.3 },
+  largeTitle: { fontSize: 24, fontWeight: '600', color: '#222222', letterSpacing: -0.3 },
   largeSub: { fontSize: 13, fontWeight: '500', color: colors.textSecondary, marginTop: 4, marginBottom: 16 },
 
   /* Scroll */
@@ -281,7 +282,7 @@ const st = StyleSheet.create({
   statItem: { flex: 1, alignItems: 'center', gap: 2 },
   statDivider: { width: StyleSheet.hairlineWidth, height: 36, backgroundColor: colors.border },
   statIcon: { width: 32, height: 32, marginBottom: 2 },
-  statValue: { fontSize: 14, fontWeight: '800', color: '#111111' },
+  statValue: { fontSize: 14, fontWeight: '800', color: '#222222' },
   statLabel: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
 
   /* Section */

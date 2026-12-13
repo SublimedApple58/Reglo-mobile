@@ -425,13 +425,13 @@ const KV_PAD = 16;
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   section: { marginTop: 24 },
-  notice: { fontSize: 15, lineHeight: 21, fontWeight: '500', color: CLAY.ink, marginTop: 18, paddingHorizontal: 4 },
+  notice: { fontSize: 15, lineHeight: 21, fontWeight: '500', color: V2.ink, marginTop: 18, paddingHorizontal: 4 },
   // Righe chiave → valore
   kvRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, minHeight: 56 },
   divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
   kvLabel: { fontSize: 16.5, fontWeight: '400', color: CLAY.ink3, letterSpacing: -0.25 },
   kvValue: { flex: 1, textAlign: 'right', fontSize: 16.5, fontWeight: '400', color: CLAY.ink3, letterSpacing: -0.25 },
-  kvValueStrong: { color: CLAY.ink, fontWeight: '500' },
+  kvValueStrong: { color: V2.ink, fontWeight: '500' },
   // Calendario
   calRoot: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 26 },
   calHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: V2_GUTTER, paddingBottom: 14 },

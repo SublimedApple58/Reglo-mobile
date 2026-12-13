@@ -19,6 +19,7 @@
  * notifica (`startsAt`, `endsAt`, `expiresAt`) e le guide dell'allievo.
  */
 import { BusyLabel } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -675,25 +676,25 @@ function Countdown({ sentAt, expiresAt, onExpire }: { sentAt?: string; expiresAt
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
+  title: { fontSize: 24, fontWeight: '600', color: '#222222', letterSpacing: -0.5, lineHeight: 28 },
   subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
   skSub: { marginTop: 10 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, paddingHorizontal: 18 },
   heroMain: { flex: 1, minWidth: 0 },
   when: { fontSize: 13.5, color: CLAY.ink3 },
-  hour: { fontSize: 34, fontWeight: '600', letterSpacing: -1.2, lineHeight: 38, color: CLAY.ink, fontVariant: ['tabular-nums'] },
+  hour: { fontSize: 34, fontWeight: '600', letterSpacing: -1.2, lineHeight: 38, color: V2.ink, fontVariant: ['tabular-nums'] },
   hourEnd: { fontSize: 16, fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.2 },
   left: { fontSize: 13, color: CLAY.ink3, marginTop: 8 },
-  leftStrong: { color: CLAY.ink, fontWeight: '600' },
+  leftStrong: { color: V2.ink, fontWeight: '600' },
   track: { height: 4, borderRadius: 2, backgroundColor: '#FFFFFF', overflow: 'hidden', marginTop: 6, ...CLAY_SHADOW.sink },
-  fill: { flex: 1, backgroundColor: CLAY.ink, borderRadius: 2, transformOrigin: 'left' },
+  fill: { flex: 1, backgroundColor: V2.ink, borderRadius: 2, transformOrigin: 'left' },
   gap: { marginTop: 14 },
-  kvValue: { flexShrink: 1, fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
+  kvValue: { flexShrink: 1, fontSize: 16, fontWeight: '500', color: V2.ink, letterSpacing: -0.2 },
   warn: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 18 },
-  warnTx: { flex: 1, fontSize: 15, lineHeight: 21, color: CLAY.ink },
+  warnTx: { flex: 1, fontSize: 15, lineHeight: 21, color: V2.ink },
   ctaDim: { opacity: 0.35 },
   textBtn: { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   textBtnTx: { fontSize: 16, fontWeight: '500', color: CLAY.ink3 },
-  stateTitle: { fontSize: 16, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
+  stateTitle: { fontSize: 16, fontWeight: '600', color: V2.ink, letterSpacing: -0.2 },
   stateTx: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, marginTop: 2 },
 });

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { V2 } from '../../theme/v2';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { LoadingDots } from '../v2/LoadingDots';
 import Animated, {
@@ -354,7 +355,7 @@ const s = StyleSheet.create({
   track: { backgroundColor: CLAY.surface, flexDirection: 'row' },
   trackFit: { alignSelf: 'flex-start' },
   thumb: { position: 'absolute' },
-  thumbInk: { backgroundColor: CLAY.ink },
+  thumbInk: { backgroundColor: V2.ink },
   item: { alignItems: 'center', justifyContent: 'center' },
   itemFlex: { flex: 1 },
   tx: { fontWeight: '500', color: CLAY.ink3, letterSpacing: -0.2, textAlign: 'center' },
@@ -366,5 +367,5 @@ const n = StyleSheet.create({
   track: { backgroundColor: SHEET_NIGHT.surface },
   thumb: { backgroundColor: SHEET_NIGHT.ink },
   tx: { color: SHEET_NIGHT.ink3 },
-  txOn: { color: '#111111' },
+  txOn: { color: '#222222' },
 });

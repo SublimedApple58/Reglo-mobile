@@ -1,4 +1,5 @@
 import { LoadingDots } from '../components/v2/LoadingDots';
+import { V2 } from '../theme/v2';
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -21,7 +22,7 @@ import { RegloApiError } from '../services/apiClient';
 import { colors } from '../theme';
 import { GlassCloseButton } from '../components/GlassCloseButton';
 
-const NAVY = colors.primary; // #111111
+const NAVY = V2.ink; // #111111
 const IVORY = '#F5EFE6';
 const NAVY_300 = '#B0B0B0';
 const NAVY_400 = '#6A6A6A';

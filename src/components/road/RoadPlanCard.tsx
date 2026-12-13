@@ -310,10 +310,10 @@ function PlanThumb({
 const s = StyleSheet.create({
   line: { marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: CLAY.hairline },
   lineTx: { fontSize: 14.5, fontWeight: '400', color: CLAY.ink2, letterSpacing: -0.15 },
-  lineHead: { fontWeight: '600', color: CLAY.ink },
-  title: { fontSize: 15, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2, marginBottom: 4 },
+  lineHead: { fontWeight: '600', color: V2.ink },
+  title: { fontSize: 15, fontWeight: '600', color: V2.ink, letterSpacing: -0.2, marginBottom: 4 },
   titleMeta: { fontWeight: '400', color: CLAY.ink3 },
-  toggleTx: { fontSize: 15, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
+  toggleTx: { fontSize: 15, fontWeight: '500', color: V2.ink, letterSpacing: -0.2 },
   rowCard: { marginTop: 14 },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, paddingRight: 16 },
   pressed: { opacity: 0.7 },
