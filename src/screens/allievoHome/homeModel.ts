@@ -277,6 +277,8 @@ export function homeModel(i: HomeInput): HomeModel {
   if (primary.kind === 'exam' || primary.kind === 'next') {
     if (paused) promos.push({ key: 'paused', art: i.unpaid ? 'salvadanaio' : 'lucchetto', title: `Prenotazioni in pausa: ${pausedLine.charAt(0).toLowerCase()}${pausedLine.slice(1)}`, cta: null, action: null });
     else if (creditsOut) promos.push({ key: 'credits', art: 'salvadanaio', title: `${creditsOut.title}: ricarica in segreteria e prenoti`, cta: 'Dettagli', action: { kind: 'credits' } });
+    // Crediti ancora da usare: un suggerimento vero (non per riempire).
+    else if (canBookNow && i.creditsLeft) promos.push({ key: 'book-more', art: 'volante', title: `Hai ancora ${i.creditsLeft}: fissa la prossima guida`, cta: 'Prenota', action: { kind: 'book' } });
   }
   if (!i.hold) {
     for (const o of i.offers.slice(primaryIsOffer ? 1 : 0)) {

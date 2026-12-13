@@ -86,6 +86,9 @@ test('P3 prossima guida: carosello dalla seconda, niente lime (la prossima è ne
   assert.deepEqual(r.later.lessons.map((l) => l.id), ['b', 'c', 'd', 'e']);
   assert.equal(r.later.nextId, null);
   assert.equal(r.entry.action.kind, 'book');
+  assert.deepEqual(r.promos, []);
+  const c = m({ upcoming: L, creditsLeft: '3 guide di credito' });
+  assert.deepEqual(c.promos.map((p) => [p.key, p.cta]), [['book-more', 'Prenota']]);
 });
 
 test('P3 + crediti / posti: i suggerimenti', () => {

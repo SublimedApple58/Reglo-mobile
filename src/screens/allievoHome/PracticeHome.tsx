@@ -25,7 +25,10 @@ import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useS
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Cascade, CascadeItem, NewDot, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
+import { Image as PhotoImage } from 'expo-image';
+import { MINI_MAP, MiniMapBackdrop, backdropSeed } from '../../components/road/MiniMapBackdrop';
+import { useInstructorPhotoUrl } from '../../services/userPhotos';
+import { Bone, Cascade, CascadeItem, PhotoLabel, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -207,7 +210,9 @@ type HeroText = {
   label: string;
   title: string;
   sub: string | null;
-  art: ImageSourcePropType;
+  /** Icona 3D o auto del veicolo; null = la foto/mappa della guida (`media`). */
+  art: ImageSourcePropType | null;
+  media?: HomeLesson;
   action: HomeAction | null;
   testID: string;
 };
@@ -257,7 +262,10 @@ function heroText(card: PrimaryCard): HeroText {
         label: card.meta,
         title: `${longDay(l.startsAt)}\n${timeRange(l)}`,
         sub: lessonWho(l, card.swapAsked),
-        art: moto ? ART.moto : car34Art(l.vehicle ? l.vehicle.color ?? 'bianco' : 'rosso'),
+        // L'auto 3D solo se rappresenta il veicolo della guida; altrimenti la
+        // foto dell'istruttore o la mappa del punto di partenza.
+        art: moto ? ART.moto : l.vehicle ? car34Art(l.vehicle.color ?? 'bianco') : null,
+        media: l,
         action: { kind: 'lesson', lesson: l },
         testID: 'home-next-lesson',
       };
@@ -309,7 +317,7 @@ function heroText(card: PrimaryCard): HeroText {
         label: 'Le tue guide',
         title: card.title,
         sub: card.call ? `Chiama ${card.call}` : null,
-        art: car34Art('rosso'),
+        art: ART.agenda,
         action: card.call ? { kind: 'call' } : null,
         testID: 'home-empty',
       };
@@ -345,7 +353,7 @@ function Hero({ text, label, onAction }: { text: HeroText; label?: string; onAct
           </View>
         ) : null}
       </View>
-      <PhotoStack art={text.art} />
+      <PhotoStack art={text.art} lesson={text.media} />
     </>
   );
   return action ? (
@@ -371,7 +379,7 @@ const OfferHero = memo(function OfferHero({ offer, text, onAction }: { offer: Ho
 });
 
 /** La pila di due foto inclinate col bordo bianco; da noi l'icona 3D su tessera chiara. */
-const PhotoStack = memo(function PhotoStack({ art }: { art: ImageSourcePropType }) {
+const PhotoStack = memo(function PhotoStack({ art, lesson }: { art: ImageSourcePropType | null; lesson?: HomeLesson }) {
   return (
     <View style={h.stack} accessibilityElementsHidden>
       <View style={[h.photo, h.photoBack]}>
@@ -379,7 +387,11 @@ const PhotoStack = memo(function PhotoStack({ art }: { art: ImageSourcePropType 
       </View>
       <View style={[h.photo, h.photoFront]}>
         <View style={h.photoIn}>
-          <Image source={art} style={h.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+          {art ? (
+            <Image source={art} style={h.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+          ) : lesson ? (
+            <LessonMedia lesson={lesson} size={ab(69)} />
+          ) : null}
         </View>
       </View>
     </View>
@@ -388,29 +400,44 @@ const PhotoStack = memo(function PhotoStack({ art }: { art: ImageSourcePropType 
 
 // ── «Prossime guide»: le tessere dei «Visualizzati di recente» ──────────────
 
+/**
+ * Il contenuto vero di ogni guida, diverso da tessera a tessera (le foto di
+ * Airbnb): la foto dell'istruttore; senza foto, la mappa minimale del punto
+ * di partenza (`MiniMapBackdrop`, la stessa di Road) col segno lime su bianco.
+ */
+const LessonMedia = memo(function LessonMedia({ lesson, size }: { lesson: HomeLesson; size: number }) {
+  const photo = useInstructorPhotoUrl(lesson.instructor?.id);
+  if (photo) {
+    return <PhotoImage source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />;
+  }
+  const lat = Number(lesson.location?.latitude);
+  const lng = Number(lesson.location?.longitude);
+  const seed = Number.isFinite(lat) && Number.isFinite(lng) ? backdropSeed([lng, lat]) : 0;
+  return (
+    <>
+      <MiniMapBackdrop size={size} seed={seed} />
+      <View style={c.pin} />
+    </>
+  );
+});
+
 const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
   const d = new Date(lesson.startsAt);
   const who = lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
   const group = !!lesson.groupLessonId;
-  const moto = group && (lesson.groupLessonKind === 'moto' || isMotoLicenseCategory(lesson.vehicle?.licenseCategory));
   const sub = [timeRangeWords(lesson), group ? 'di gruppo' : who].filter(Boolean).join(' · ');
   return (
     <PressableScale
       onPress={() => onAction({ kind: 'lesson', lesson })}
       accessibilityRole="button"
-      accessibilityLabel={`${weekdayWord(lesson.startsAt)} ${d.getDate()}, ${sub}`}
+      accessibilityLabel={`${next ? 'Prossima, ' : ''}${weekdayWord(lesson.startsAt)} ${d.getDate()}, ${sub}`}
       style={c.card}
       testID={`home-upcoming-${lesson.id}`}
     >
       <View style={c.tile}>
-        <Image
-          source={moto ? ART.moto : car34Art(lesson.vehicle ? lesson.vehicle.color ?? 'bianco' : 'rosso')}
-          style={c.car}
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
-        {/* Dove Airbnb mette il cuore rosa: il segno lime della prossima guida. */}
-        {next ? <NewDot style={c.mark} /> : null}
+        <LessonMedia lesson={lesson} size={TILE.w} />
+        {/* L'etichetta bianca di Airbnb, solo dove dice una cosa vera. */}
+        {next ? <PhotoLabel label="Prossima" /> : null}
       </View>
       <Text style={c.caption} numberOfLines={1}>
         {`${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)}`}
@@ -555,9 +582,9 @@ const h = StyleSheet.create({
 
 const c = StyleSheet.create({
   card: { width: TILE.w },
-  tile: { width: TILE.w, height: TILE.h, borderRadius: V2_RADIUS, backgroundColor: '#F4F3F1', alignItems: 'center', justifyContent: 'center' },
-  car: { width: ab(78), height: ab(64) },
-  mark: { position: 'absolute', top: ab(8), right: ab(8) },
+  tile: { width: TILE.w, height: TILE.h, borderRadius: V2_RADIUS, backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // Il punto di partenza: lime con l'anello bianco (il lime tocca solo il bianco).
+  pin: { width: ab(14), height: ab(14), borderRadius: ab(7), backgroundColor: V2.lime, borderWidth: ab(3), borderColor: '#FFFFFF', ...V2_SHADOW.thumb },
   caption: { ...V2_TYPE.caption, marginTop: ab(11), paddingHorizontal: ab(4) },
   line: { ...V2_TYPE.footnote, paddingHorizontal: ab(4) },
 });
