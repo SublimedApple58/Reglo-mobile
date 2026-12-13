@@ -66,6 +66,7 @@ export function ListRow({
   icon,
   subtitle,
   subtitleTodo,
+  subtitleLines = 1,
   value,
   valueEmpty,
   onPress,
@@ -84,6 +85,8 @@ export function ListRow({
   subtitle?: React.ReactNode;
   /** Sottotitolo nero: c'è qualcosa da fare. */
   subtitleTodo?: boolean;
+  /** Righe del sottotitolo (1): di più per i dati di sola lettura (indirizzo). */
+  subtitleLines?: number;
   value?: string | null;
   /** Il valore è un segnaposto («Da aggiungere»): grigio. */
   valueEmpty?: boolean;
@@ -97,7 +100,7 @@ export function ListRow({
   aside?: string | null;
   /** Solo righe di dettaglio: chevron a destra (righe che aprono un foglio con un valore). */
   chevron?: boolean;
-  /** Solo righe di dettaglio: un comando a destra, al centro della riga (bottone, selettore). */
+  /** Un comando a destra al posto del chevron (righe col filo: la × di un orario, il + di «Aggiungi»); nelle righe di dettaglio al centro della riga. */
   trailing?: React.ReactNode;
   testID?: string;
 }) {
@@ -160,7 +163,7 @@ export function ListRow({
           {label}
         </Text>
         {subtitle == null || subtitle === '' ? null : typeof subtitle === 'string' ? (
-          <Text style={[s.sub, night && sn.ink3, subtitleTodo && (night ? sn.ink : s.subTodo)]} numberOfLines={1}>
+          <Text style={[s.sub, night && sn.ink3, subtitleTodo && (night ? sn.ink : s.subTodo)]} numberOfLines={subtitleLines}>
             {subtitle}
           </Text>
         ) : (
@@ -180,6 +183,8 @@ export function ListRow({
           label={label}
           testID={testID ? `${testID}-toggle` : undefined}
         />
+      ) : trailing ? (
+        trailing
       ) : onPress && !noChevron ? (
         <Ionicons name="chevron-forward" size={20} color={chev} />
       ) : value ? (

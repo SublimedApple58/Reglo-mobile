@@ -2,6 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { V2_FONT } from '../theme/fonts';
+import { V2_CTA_HEIGHT, V2_CTA_RADIUS, ab } from '../theme/v2';
 
 /**
  * REG-451 — schermata "Scanner" del prototipo `QR Istruttore.html`: anteprima
@@ -10,9 +13,11 @@ import { StatusBar } from 'expo-status-bar';
  *
  * Importa `expo-camera` (modulo nativo): va caricato SOLO se il binario lo
  * contiene — vedi `hasCameraModule()` in InstructorLinkScreen.
+ *
+ * v2 (piano 004 fase 2): X tonda in alto a sinistra come il visore dei
+ * documenti (niente «Chiudi» né titolo in maiuscolo), linea di scansione
+ * bianca (niente rosa), bottone 48 a raggio 12, testi Figtree.
  */
-
-const RED = '#ff5c7a';
 
 export function InstructorQrScanner({
   paddingTop,
@@ -56,11 +61,16 @@ export function InstructorQrScanner({
 
       <View style={[s.content, { paddingTop, paddingBottom }]}>
         <View style={s.header}>
-          <Pressable onPress={onClose} hitSlop={12}>
-            <Text style={s.headerLeft}>Chiudi</Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={10}
+            style={({ pressed }) => [s.close, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Chiudi"
+            testID="sheet-close"
+          >
+            <Ionicons name="close" size={22} color="#FFFFFF" />
           </Pressable>
-          <Text style={s.headerTitle}>SCANSIONA QR</Text>
-          <View style={{ width: 48 }} />
         </View>
 
         <View style={s.center}>
@@ -96,10 +106,9 @@ export function InstructorQrScanner({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#131313' },
   dim: { backgroundColor: 'rgba(19,19,19,0.35)' },
-  content: { flex: 1, paddingHorizontal: 22 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  headerLeft: { fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
-  headerTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: 'rgba(255,255,255,0.6)' },
+  content: { flex: 1, paddingHorizontal: ab(24) },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginLeft: -ab(8) },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   frame: { width: 240, height: 240 },
   corner: { position: 'absolute', width: 44, height: 44, borderColor: '#ffffff' },
@@ -107,16 +116,10 @@ const s = StyleSheet.create({
   tr: { right: 0, top: 0, borderRightWidth: 4, borderTopWidth: 4, borderTopRightRadius: 14 },
   bl: { left: 0, bottom: 0, borderLeftWidth: 4, borderBottomWidth: 4, borderBottomLeftRadius: 14 },
   br: { right: 0, bottom: 0, borderRightWidth: 4, borderBottomWidth: 4, borderBottomRightRadius: 14 },
-  line: {
-    position: 'absolute', left: 16, right: 16, top: 119, height: 2, backgroundColor: RED,
-    shadowColor: RED, shadowOpacity: 1, shadowRadius: 7, shadowOffset: { width: 0, height: 0 }, elevation: 4,
-  },
-  hint: { fontSize: 15, fontWeight: '600', color: 'rgba(255,255,255,0.85)', marginTop: 32, maxWidth: 260, lineHeight: 22.5, textAlign: 'center' },
-  settingsLink: { marginTop: 12, fontSize: 14, fontWeight: '700', color: '#ffffff', textDecorationLine: 'underline' },
+  line: { position: 'absolute', left: 16, right: 16, top: 119, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.9)' },
+  hint: { fontFamily: V2_FONT.regular, fontSize: 16, color: 'rgba(255,255,255,0.85)', marginTop: 32, maxWidth: 260, lineHeight: 22, textAlign: 'center' },
+  settingsLink: { fontFamily: V2_FONT.semibold, marginTop: 12, fontSize: 14, color: '#ffffff', textDecorationLine: 'underline' },
   buttons: { gap: 10 },
-  manualBtn: {
-    height: 52, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center',
-  },
-  manualText: { fontSize: 16, fontWeight: '600', color: '#ffffff' },
+  manualBtn: { height: V2_CTA_HEIGHT, borderRadius: V2_CTA_RADIUS, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  manualText: { fontFamily: V2_FONT.semibold, fontSize: 16, color: '#ffffff' },
 });

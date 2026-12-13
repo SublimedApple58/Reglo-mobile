@@ -3,12 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { ClayList, ClayListRow } from '../clay';
-import { SettingToggleRow } from '../SettingsRows';
+import { ListRow, ListSection } from '../v2';
 import { StudentWeekGrid } from './StudentWeekGrid';
 import { fadeIn } from '../../screens/firstAccess/FirstAccessStepScreen';
 import { studentPreciseStore } from '../../stores/studentPreciseStore';
-import { CLAY } from '../../theme/clay';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import type { StudentAvailabilityBand, StudentRangeRules, StudentRangesByDay } from '../../types/regloApi';
 import {
   ImpactFeedbackStyle,
@@ -45,6 +44,9 @@ const quiet = () => undefined;
  *   che se ne possono mettere quanti ne servono, anche due nello stesso giorno.
  *
  * Gli orari li tiene chi lo monta (`days`, `onChange`).
+ *
+ * v2 (piano 004 fase 2): righe `ListRow` col filo, interruttore `Toggle`,
+ * «Orari precisi» come sezione col titolo. Chi lo monta dà il margine di 24.
  */
 export const StudentAvailabilityPicker = memo(function StudentAvailabilityPicker({
   days,
@@ -134,25 +136,27 @@ export const StudentAvailabilityPicker = memo(function StudentAvailabilityPicker
 
   return (
     <View>
-      <ClayList>
-        <SettingToggleRow
-          title="Sono libero sempre"
+      <ListSection flush first>
+        <ListRow
+          label="Sono libero sempre"
           subtitle={allHours}
-          value={all}
-          onValueChange={(on) => {
-            impactAsync(ImpactFeedbackStyle.Light).catch(quiet);
-            setLimit(false);
-            if (on) {
-              beforeAll.current = latest.current;
-              onChange(everyBand(bands));
-            } else {
-              onChange(beforeAll.current ?? {});
-              beforeAll.current = null;
-            }
+          toggle={{
+            value: all,
+            onChange: (on) => {
+              impactAsync(ImpactFeedbackStyle.Light).catch(quiet);
+              setLimit(false);
+              if (on) {
+                beforeAll.current = latest.current;
+                onChange(everyBand(bands));
+              } else {
+                onChange(beforeAll.current ?? {});
+                beforeAll.current = null;
+              }
+            },
           }}
           testID={`${testPrefix}-always`}
         />
-      </ClayList>
+      </ListSection>
 
       <View style={s.grid}>
         <StudentWeekGrid
@@ -183,16 +187,15 @@ export const StudentAvailabilityPicker = memo(function StudentAvailabilityPicker
         )}
       </Text>
 
-      <ClayList style={s.precise}>
+      <ListSection flush title="Orari precisi" style={s.precise}>
         {precise.map((item) => {
           const name = WEEK.find((d) => d.key === item.day)!.full;
           const hours = bandHours(item.range);
           return (
-            <ClayListRow
+            <ListRow
               key={`${item.day}-${item.range.startMinutes}-${item.range.endMinutes}`}
-              title={name}
+              label={name}
               subtitle={hours}
-              chevron={false}
               onPress={() => openSheet(item)}
               trailing={
                 <Animated.View entering={fadeIn}>
@@ -207,7 +210,7 @@ export const StudentAvailabilityPicker = memo(function StudentAvailabilityPicker
                     accessibilityLabel={`Togli ${name} ${hours}`}
                     testID={`${testPrefix}-precise-remove-${item.day}-${item.range.startMinutes}`}
                   >
-                    <Ionicons name="close" size={18} color={CLAY.ink3} />
+                    <Ionicons name="close" size={20} color={V2.ink} />
                   </Pressable>
                 </Animated.View>
               }
@@ -215,28 +218,28 @@ export const StudentAvailabilityPicker = memo(function StudentAvailabilityPicker
             />
           );
         })}
-        <ClayListRow
-          title="Aggiungi un orario preciso"
+        <ListRow
+          key="add"
+          label="Aggiungi un orario preciso"
           subtitle={
             precise.length
               ? 'Un altro giorno, o un’altra ora dello stesso'
               : 'Per esempio giovedì dalle 15 alle 17'
           }
-          chevron={false}
           onPress={() => openSheet(null)}
-          trailing={<Ionicons name="add" size={22} color={CLAY.ink} />}
+          trailing={<Ionicons name="add" size={24} color={V2.ink} />}
           testID={`${testPrefix}-precise-add`}
         />
-      </ClayList>
+      </ListSection>
     </View>
   );
 });
 
 const s = StyleSheet.create({
-  grid: { marginTop: 18 },
-  count: { fontSize: 14, lineHeight: 20, color: CLAY.ink3, textAlign: 'center', marginTop: 14, minHeight: 20 },
-  countStrong: { fontWeight: '600', color: CLAY.ink },
-  precise: { marginTop: 14 },
-  remove: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  removePressed: { backgroundColor: 'rgba(17,17,17,0.06)' },
+  grid: { marginTop: ab(16) },
+  count: { ...V2_TYPE.meta, textAlign: 'center', marginTop: ab(14), minHeight: 18 },
+  countStrong: { color: V2.ink },
+  precise: { marginTop: ab(32) },
+  remove: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginRight: -6 },
+  removePressed: { backgroundColor: V2.fill },
 });

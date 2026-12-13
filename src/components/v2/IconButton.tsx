@@ -10,7 +10,7 @@ import { LineIcon, type LineIconName } from './LineIcon';
  * Airbnb): si usa quello al posto della Ionicon (Tiziano 13/12/2026: la cornetta
  * Ionicons «call-outline» era fuori stile).
  */
-const LINE: Partial<Record<string, LineIconName>> = { 'call-outline': 'phone', call: 'phone' };
+const LINE: Partial<Record<string, LineIconName>> = { 'call-outline': 'phoneFill', call: 'phoneFill' };
 
 /**
  * Bottone tondo v2, glifo monocromatico `#222` (misure Airbnb, §V2.0):

@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, usePreventZoomTransitionDismissal, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
 import Animated, {
@@ -14,10 +14,14 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { ClayPressable } from '../components/clay';
 import { FadeImage } from '../components/FadeImage';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
+import { useTabBarCover } from '../components/sheetPresence';
 import type { ProfileDoc, ProfileDocPage } from './profileDocs';
+import { V2_FONT } from '../theme/fonts';
+
+/** iOS: si arriva con lo zoom nativo dalla miniatura (push); Android: dissolvenza (`transparentModal`). */
+const ZOOM = Platform.OS === 'ios';
 
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
@@ -34,6 +38,11 @@ const SPRING = { damping: 22, stiffness: 240, reduceMotion: ReduceMotion.Never }
  *
  * Legge dalla stessa cache del Profilo (`useMyProfileData`): niente attese
  * all'apertura. Solo Gesture Handler + Reanimated, nessun modulo nativo nuovo.
+ *
+ * Piano 004 fase 2: su iOS ci si arriva con lo ZOOM nativo dalla miniatura
+ * (`Link.AppleZoomTarget` su tutto il visore) e si torna nella miniatura. Il
+ * trascinamento di sistema è spento (`usePreventZoomTransitionDismissal`):
+ * pizzico, scorrimento fra le facce e il nostro «trascina giù» non litigano.
  */
 export function DocumentViewer() {
   const router = useRouter();
@@ -47,6 +56,11 @@ export function DocumentViewer() {
   const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const dragY = useSharedValue(0);
+
+  // Lo zoom di sistema non chiude col trascinamento: lo fa il nostro gesto (che poi fa `back`, e lo zoom torna indietro).
+  // Push dello stack: la tab bar si toglie finché il visore è aperto (come la mappa grande della guida).
+  useTabBarCover(ZOOM);
+  usePreventZoomTransitionDismissal(ZOOM ? { unstable_dismissalBoundsRect: { maxX: 1, maxY: 1 } } : undefined);
 
   const close = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -67,8 +81,8 @@ export function DocumentViewer() {
   const page: ProfileDocPage | undefined = pages[index];
   const caption = page?.label || (doc?.look === 'signature' ? doc.subtitle : '');
 
-  return (
-    <View style={s.root} testID="document-viewer">
+  const viewer = (
+    <View style={[s.root, ZOOM && s.rootPush]} testID="document-viewer">
       <StatusBar style="light" />
       <Animated.View style={[StyleSheet.absoluteFill, s.black, backdrop]} />
 
@@ -99,17 +113,16 @@ export function DocumentViewer() {
         <Text style={s.title} numberOfLines={1}>
           {doc?.title ?? ''}
         </Text>
-        <ClayPressable
-          kind="small"
+        <Pressable
           onPress={close}
           hitSlop={10}
-          style={s.close}
+          style={({ pressed }) => [s.close, pressed && s.closePressed]}
           accessibilityRole="button"
           accessibilityLabel="Chiudi"
           testID="document-viewer-close"
         >
           <Ionicons name="close" size={22} color="#FFFFFF" />
-        </ClayPressable>
+        </Pressable>
       </Animated.View>
 
       <Animated.View style={[s.footer, { bottom: Math.max(insets.bottom, 16) + 24 }, chrome]} pointerEvents="none">
@@ -125,6 +138,7 @@ export function DocumentViewer() {
       </Animated.View>
     </View>
   );
+  return ZOOM ? <Link.AppleZoomTarget>{viewer}</Link.AppleZoomTarget> : viewer;
 }
 
 function ZoomablePage({
@@ -294,6 +308,7 @@ function ZoomablePage({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: 'transparent' },
+  rootPush: { backgroundColor: '#000000' },
   black: { backgroundColor: '#000000' },
   page: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   fill: { width: '100%', height: '100%' },
@@ -306,7 +321,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 17, fontWeight: '600', color: '#FFFFFF', maxWidth: '64%', textAlign: 'center' },
+  title: { fontFamily: V2_FONT.semibold, fontSize: 16, color: '#FFFFFF', maxWidth: '64%', textAlign: 'center' },
   close: {
     position: 'absolute',
     right: 16,
@@ -317,10 +332,11 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  closePressed: { opacity: 0.6 },
   footer: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
   dots: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotOn: { backgroundColor: '#FFFFFF' },
-  caption: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
-  detail: { fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 4, textAlign: 'center' },
+  caption: { fontFamily: V2_FONT.semibold, fontSize: 14, color: '#FFFFFF' },
+  detail: { fontFamily: V2_FONT.regular, fontSize: 13, color: 'rgba(255,255,255,0.6)', marginTop: 4, textAlign: 'center' },
 });

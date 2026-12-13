@@ -2,12 +2,12 @@ import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
-import { FormSheet } from '../SheetScaffold';
-import { ClayButton, ClaySurface } from '../clay';
+import { Button, FormSheet } from '../v2';
 import { TimeWheel } from './TimeWheel';
 import { fadeIn, fadeOut } from '../../screens/firstAccess/FirstAccessStepScreen';
 import { studentPreciseStore } from '../../stores/studentPreciseStore';
-import { CLAY } from '../../theme/clay';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import type { StudentTimeRange } from '../../types/regloApi';
 import { selectionAsync } from '../../utils/haptics';
 import { WEEK, moveRange, wheelValues, type DayKey } from '../../utils/studentAvailability';
@@ -25,6 +25,9 @@ const SEED: StudentTimeRange = { startMinutes: 15 * 60, endMinutes: 17 * 60 };
  * Form sheet nativo ad altezza adattiva, X in alto, niente maniglia; rotta
  * `student-day` con `FORM_SHEET` negli stack che lo aprono (registrazione e
  * Primo accesso, onboarding, Profilo).
+ *
+ * v2 (piano 004 fase 2): `FormSheet` e `Button` v2; le rotelle stanno sul
+ * fondo del foglio, senza card attorno (niente card decorative).
  */
 export function StudentPreciseSheet() {
   const router = useRouter();
@@ -59,8 +62,8 @@ export function StudentPreciseSheet() {
       testID="student-precise-sheet"
       cta={
         <View style={s.ctas}>
-          <ClayButton
-            title={editing ? 'Fatto' : 'Aggiungi'}
+          <Button
+            label={editing ? 'Fatto' : 'Aggiungi'}
             disabled={!untouched && !outcome.ok}
             onPress={() => {
               if (!untouched) data.onDone(day, range);
@@ -69,8 +72,8 @@ export function StudentPreciseSheet() {
             testID="student-precise-done"
           />
           {editing ? (
-            <ClayButton
-              title="Togli questo orario"
+            <Button
+              label="Togli questo orario"
               variant="secondary"
               onPress={() => {
                 data.onRemove();
@@ -106,8 +109,7 @@ export function StudentPreciseSheet() {
         })}
       </View>
       <Text style={s.dayName}>{dayName}</Text>
-      <ClaySurface style={s.card} padded={false}>
-        <View style={s.wheels}>
+      <View style={s.wheels}>
           <TimeWheel
             label="Dalle"
             values={values}
@@ -122,8 +124,7 @@ export function StudentPreciseSheet() {
             onChange={(v) => setRange((r) => moveRange(r, 'end', v, data.rules))}
             testID="student-precise-to"
           />
-        </View>
-      </ClaySurface>
+      </View>
       {note ? (
         <Animated.Text entering={fadeIn} exiting={fadeOut} style={s.note} testID="student-precise-note">
           {note}
@@ -134,22 +135,21 @@ export function StudentPreciseSheet() {
 }
 
 const s = StyleSheet.create({
-  empty: { flex: 1, backgroundColor: '#FFFFFF' },
-  ctas: { gap: 10 },
+  empty: { flex: 1, backgroundColor: V2.bg },
+  ctas: { gap: ab(10) },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   day: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F3F3F3',
+    backgroundColor: V2.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayOn: { backgroundColor: CLAY.ink },
-  dayText: { fontSize: 14, fontWeight: '600', color: CLAY.ink3 },
+  dayOn: { backgroundColor: V2.ink },
+  dayText: { fontSize: 14, fontFamily: V2_FONT.semibold, color: V2.ink2 },
   dayTextOn: { color: '#FFFFFF' },
-  dayName: { fontSize: 15, fontWeight: '600', color: CLAY.ink, textAlign: 'center', marginTop: 12, letterSpacing: -0.2 },
-  card: { marginTop: 12, borderRadius: 28, paddingVertical: 14, paddingHorizontal: 14 },
-  wheels: { flexDirection: 'row', gap: 10 },
-  note: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4, textAlign: 'center' },
+  dayName: { ...V2_TYPE.subhead, textAlign: 'center', marginTop: ab(12) },
+  wheels: { flexDirection: 'row', gap: ab(10), marginTop: ab(16) },
+  note: { ...V2_TYPE.meta, marginTop: ab(12), textAlign: 'center' },
 });

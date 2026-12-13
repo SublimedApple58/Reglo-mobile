@@ -1,13 +1,10 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LessonsOverview } from '../../../src/components/LessonsOverview';
 import { allLessonsStore } from '../../../src/stores/allLessonsStore';
-import { colors } from '../../../src/theme/colors';
-import { spacing } from '../../../src/theme/spacing';
-import { GlassCloseButton } from '../../../src/components/GlassCloseButton';
 
+/** «Le tue guide» dalla home: stesso foglio v2 (X compresa) del Profilo, con le programmate già pronte. */
 export default function AllLessonsScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(allLessonsStore.subscribe, allLessonsStore.get);
@@ -16,33 +13,18 @@ export default function AllLessonsScreen() {
     return () => { allLessonsStore.clear(); };
   }, []);
 
-  if (!data) return <View style={s.root} />;
+  if (!data) return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />;
 
   const { lessons, studentId, onOpenDetail } = data;
 
   return (
-    <View style={s.root}>
-      <View style={s.topBar}>
-        <GlassCloseButton onPress={() => router.back()}>
-          <Pressable onPress={() => router.back()} hitSlop={8} style={s.closeBtn}>
-            <Ionicons name="close" size={20} color="#111111" />
-          </Pressable>
-        </GlassCloseButton>
-      </View>
-      <LessonsOverview
-        studentId={studentId}
-        seededUpcoming={lessons}
-        onOpenDetail={(lesson) => {
-          router.back();
-          setTimeout(() => onOpenDetail(lesson), 350);
-        }}
-      />
-    </View>
+    <LessonsOverview
+      studentId={studentId}
+      seededUpcoming={lessons}
+      onOpenDetail={(lesson) => {
+        router.back();
+        setTimeout(() => onOpenDetail(lesson), 350);
+      }}
+    />
   );
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background, paddingTop: 20 },
-  topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.md, marginBottom: -8 },
-  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#E5E5E5', alignItems: 'center', justifyContent: 'center' },
-});

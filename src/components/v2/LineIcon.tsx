@@ -12,6 +12,7 @@ import { V2 } from '../../theme/v2';
  */
 export type LineIconName =
   | 'phone'
+  | 'phoneFill'
   | 'mail'
   | 'chat'
   | 'chatDots'
@@ -46,6 +47,8 @@ const STROKE = 1.6;
 
 const P = (d: string) => <Path d={d} />;
 
+const PHONE = 'M5.2 4.2a1.7 1.7 0 0 1 2.3.2l1.9 2.3a1.6 1.6 0 0 1-.1 2.2l-1.5 1.5c1.2 2.4 3.1 4.3 5.5 5.5l1.5-1.5a1.6 1.6 0 0 1 2.2-.1l2.3 1.9a1.7 1.7 0 0 1 .2 2.3l-1 1.3c-.9 1.1-2.4 1.6-3.8 1.1C8.9 18.9 5.1 15.1 3.4 9.3 3 7.9 3.4 6.4 4.5 5.5z';
+
 const ICONS: Record<LineIconName, React.ReactNode> = {
   // Sede dell'autoscuola (segnaposto della copertina di Road): casa col tetto e la porta.
   home: (
@@ -69,8 +72,10 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
       <Circle cx={12} cy={7.9} r={0.45} />
     </>
   ),
-  // Cornetta piena morbida, dritta e simmetrica (variante «c», Tiziano 13/12/2026): la vecchia a linea sembrava storta.
-  phone: P('M5.2 4.2a1.7 1.7 0 0 1 2.3.2l1.9 2.3a1.6 1.6 0 0 1-.1 2.2l-1.5 1.5c1.2 2.4 3.1 4.3 5.5 5.5l1.5-1.5a1.6 1.6 0 0 1 2.2-.1l2.3 1.9a1.7 1.7 0 0 1 .2 2.3l-1 1.3c-.9 1.1-2.4 1.6-3.8 1.1C8.9 18.9 5.1 15.1 3.4 9.3 3 7.9 3.4 6.4 4.5 5.5z'),
+  // Cornetta morbida, dritta e simmetrica (variante «c», Tiziano 13/12/2026). A linea nelle righe
+  // (Profilo, dettagli: lì le icone sono tutte a linea), piena nei tondi grigi (`phoneFill`, `IconButton`).
+  phone: P(PHONE),
+  phoneFill: P(PHONE),
   mail: (
     <>
       <Rect x={2.75} y={5} width={18.5} height={14} rx={2.5} />
@@ -208,7 +213,7 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
 };
 
 /** Le icone piene (matita del distintivo, cornetta del telefono): riempite col colore, senza tratto. */
-const FILLED: Partial<Record<LineIconName, true>> = { pencilFill: true, phone: true };
+const FILLED: Partial<Record<LineIconName, true>> = { pencilFill: true, phoneFill: true };
 
 export const LineIcon = React.memo(function LineIcon({
   name,

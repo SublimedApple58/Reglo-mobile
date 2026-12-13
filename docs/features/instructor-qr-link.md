@@ -24,5 +24,8 @@ Con lo scanner: "Scansiona QR" → Scanner; Annulla/"Non è il mio istruttore" e
 ## Backend
 `GET/POST /api/autoscuole/me/instructor-link` (vedi `reglo/docs/features/instructor-qr-link.md`). 403 per chi non è allievo → schermata "Solo per gli allievi". Dopo l'associazione si invalidano tutte le query (le impostazioni effettive dipendono dall'istruttore assegnato).
 
+## Design (v2, piano 004, 13/12/2026)
+Ogni stato è un momento a tutta pagina: volto `Face` (Conferma, Mantieni) o icona 3D (`scambio`, `festa`, `barriera`), titolo 25/600, righe grigie, CTA nera e secondario grigio; X o indietro in un tondo grigio. Niente pillole (via «ATTIVO» e il codice nel riquadro: ora è una riga grigia), niente titoli in maiuscolo, niente cerchi colorati né rimbalzi. Scanner: X tonda, linea bianca.
+
 ## Note
 Il deep link usa lo scheme già registrato nei binari (nessuna build necessaria). Deep link verificato con Maestro su simulatore (istruttore → 403 → errore); schermate Conferma/Successo non provate a schermo perché l'app di sviluppo punta al backend di prod (niente scritture di test lì).

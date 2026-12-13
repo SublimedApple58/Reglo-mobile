@@ -1,34 +1,19 @@
-import { LoadingDots } from '../components/v2/LoadingDots';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import Animated, {
-  Easing,
-  Keyframe,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
+import { Bone, Button, Face, IconButton, SkeletonPulse } from '../components/v2';
 import { regloApi } from '../services/regloApi';
 import { RegloApiError } from '../services/apiClient';
 import type { InstructorLinkPerson } from '../types/regloApi';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 
 /**
  * REG-451 — l'allievo si associa al suo istruttore dal QR della card (o col
@@ -39,6 +24,13 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
  * binari senza il modulo nativo (2.2.0) si parte dal codice a mano e il QR si
  * legge con la fotocamera del telefono (pagina web /i/<codice> → deep link
  * `associa-istruttore?code=` → questa schermata).
+ *
+ * v2 (piano 004 fase 2): ogni stato è un «momento a tutta pagina» (§3.4): UN
+ * protagonista al centro (il volto dell'istruttore, o un'icona 3D), titolo
+ * 25/600, una o due righe grigie, poi la CTA nera e il secondario grigio.
+ * Comandi in alto = tondo grigio (X o indietro). Niente pillole («ATTIVO», il
+ * codice nel riquadro), niente titoli in maiuscolo, niente cerchi colorati,
+ * niente rimbalzi: entrata 0,92 → 1 senza overshoot.
  */
 
 /** true se il binario contiene expo-camera (non richiederlo altrimenti: crash). */
@@ -60,62 +52,37 @@ type Step =
   | { kind: 'mantieni'; current: InstructorLinkPerson; companyName: string }
   | { kind: 'errore'; code: string | null; title?: string; message?: string };
 
-const NAVY = '#222222';
+/** Entrata del protagonista: scala e dissolvenza, senza rimbalzo. */
+const pop = ZoomIn.duration(280).withInitialValues({ transform: [{ scale: 0.92 }] }).reduceMotion(ReduceMotion.Never);
+const fade = FadeIn.duration(240).reduceMotion(ReduceMotion.Never);
 
-const pop = new Keyframe({
-  0: { opacity: 0, transform: [{ scale: 0.6 }] },
-  60: { opacity: 1, transform: [{ scale: 1.08 }], easing: Easing.out(Easing.quad) },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.quad) },
-}).duration(500);
+const ART = {
+  scambio: require('../../assets/icons3d-ai/scambio.png'),
+  festa: require('../../assets/icons3d-ai/festa.png'),
+  barriera: require('../../assets/icons3d-ai/barriera.png'),
+};
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-function PrimaryButton({ label, onPress, disabled, loading }: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean }) {
+/** Riga di una persona (volto, nome, autoscuola): niente card né pillole. */
+function PersonRow({ person, companyName }: { person: InstructorLinkPerson; companyName: string }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled || loading}
-      style={({ pressed }) => [s.btn, { backgroundColor: disabled ? '#d4d4da' : NAVY }, pressed && !disabled && { opacity: 0.9 }]}
-    >
-      {loading ? <LoadingDots color={'#ffffff'} /> : <Text style={s.btnPrimaryText}>{label}</Text>}
-    </Pressable>
-  );
-}
-
-function SecondaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [s.btn, s.btnSecondary, pressed && { backgroundColor: '#f7f7f7' }]}>
-      <Text style={s.btnSecondaryText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Header({ left, title, rightWidth, onLeft, marginBottom = 8 }: { left: string; title: string; rightWidth: number; onLeft: () => void; marginBottom?: number }) {
-  return (
-    <View style={[s.header, { marginBottom }]}>
-      <Pressable onPress={onLeft} hitSlop={12}>
-        <Text style={s.headerLeft}>{left}</Text>
-      </Pressable>
-      <Text style={s.headerTitle}>{title}</Text>
-      <View style={{ width: rightWidth }} />
-    </View>
-  );
-}
-
-function PersonCard({ person, companyName, tone }: { person: InstructorLinkPerson; companyName: string; tone: 'teal' | 'blue' }) {
-  return (
-    <View style={s.personCard}>
-      <View style={[s.avatar40, tone === 'teal' ? s.teal : s.blue]}>
-        <Text style={[s.avatar40Text, { color: tone === 'teal' ? '#0F766E' : '#222222', fontWeight: tone === 'teal' ? '800' : '700' }]}>{person.initials}</Text>
-      </View>
-      <View style={{ minWidth: 0, flex: 1 }}>
+    <View style={s.personRow}>
+      <Face userId={null} name={person.name} size={ab(48)} />
+      <View style={s.personTexts}>
         <Text style={s.personName} numberOfLines={1}>{person.name}</Text>
         <Text style={s.personSchool} numberOfLines={1}>{companyName}</Text>
       </View>
-      <View style={s.activePill}>
-        <Text style={s.activePillText}>ATTIVO</Text>
-      </View>
     </View>
+  );
+}
+
+/** Il protagonista del momento: volto grande o icona 3D. */
+function Hero({ children }: { children: React.ReactNode }) {
+  return (
+    <Animated.View entering={pop} style={s.hero}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -126,6 +93,15 @@ function Caret() {
   }, [o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return <Animated.View style={[s.caret, style]} />;
+}
+
+/** Il comando in alto a sinistra: X (chiude) o indietro. */
+function TopBar({ icon, onPress, label }: { icon: 'close' | 'chevron-back'; onPress: () => void; label: string }) {
+  return (
+    <View style={s.topBar}>
+      <IconButton icon={icon} onPress={onPress} label={label} testID={icon === 'close' ? 'sheet-close' : 'page-back'} />
+    </View>
+  );
 }
 
 export function InstructorLinkScreen() {
@@ -227,15 +203,24 @@ export function InstructorLinkScreen() {
     }
   }, [queryClient]);
 
-  const padTop = Math.max(insets.top, 44) + 16;
-  const padBottom = Math.max(28, insets.bottom + 8);
+  const padTop = insets.top + ab(4);
+  const padBottom = Math.max(ab(24), insets.bottom + 8);
   const shell = [s.shell, { paddingTop: padTop, paddingBottom: padBottom }];
 
   if (step.kind === 'loading') {
+    // Mai rotelle: lo scheletro del momento «Conferma».
     return (
-      <View style={[shell, s.center]}>
+      <View style={shell}>
         <StatusBar style="dark" />
-        <ActivityIndicator color={NAVY} />
+        <TopBar icon="close" onPress={close} label="Chiudi" />
+        <SkeletonPulse>
+          <View style={s.center}>
+            <Bone w={ab(96)} h={ab(96)} r={ab(48)} />
+            <Bone w={120} h={12} r={6} style={s.boneGap} />
+            <Bone w={200} h={24} r={8} style={s.boneGap} />
+            <Bone w={260} h={14} r={7} style={s.boneGap} />
+          </View>
+        </SkeletonPulse>
       </View>
     );
   }
@@ -261,35 +246,21 @@ export function InstructorLinkScreen() {
     const chars = manualCode.split('');
     const ready = manualCode.length === 6;
     return (
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#ffffff' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={s.flexWhite} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <StatusBar style="dark" />
         <View style={shell}>
-          <Header left="Indietro" title="CODICE ISTRUTTORE" rightWidth={56} onLeft={cameraAvailable ? toScanner : close} marginBottom={28} />
-          <Text style={[s.title, { textAlign: 'left' }]}>Inserisci il codice</Text>
-          <Text style={[s.body, { marginTop: 10, textAlign: 'left', maxWidth: undefined }]}>
-            Lo trovi stampato sotto il QR della card del tuo istruttore. 6 caratteri.
-          </Text>
+          <TopBar icon={cameraAvailable ? 'chevron-back' : 'close'} onPress={cameraAvailable ? toScanner : close} label={cameraAvailable ? 'Indietro' : 'Chiudi'} />
+          <Text style={s.titleLeft} accessibilityRole="header">Inserisci il codice</Text>
+          <Text style={s.bodyLeft}>Lo trovi stampato sotto il QR della card del tuo istruttore: 6 caratteri, maiuscole e numeri.</Text>
           <Pressable style={s.boxes} onPress={() => inputRef.current?.focus()} testID="instructor-link-code-boxes">
             {Array.from({ length: 6 }).map((_, i) => {
               const ch = chars[i];
               const active = !ch && i === chars.length;
-              if (ch) {
-                return (
-                  <View key={i} style={[s.box, s.boxFilled]}>
-                    <Text style={s.boxText}>{ch}</Text>
-                  </View>
-                );
-              }
-              if (active) {
-                return (
-                  <View key={i} style={s.boxRing}>
-                    <View style={[s.box, s.boxActive]}>
-                      <Caret />
-                    </View>
-                  </View>
-                );
-              }
-              return <View key={i} style={[s.box, s.boxEmpty]} />;
+              return (
+                <View key={i} style={[s.box, ch ? s.boxFilled : active ? s.boxActive : null]}>
+                  {ch ? <Text style={s.boxText}>{ch}</Text> : active ? <Caret /> : null}
+                </View>
+              );
             })}
           </Pressable>
           <TextInput
@@ -306,25 +277,19 @@ export function InstructorLinkScreen() {
             onSubmitEditing={() => ready && void verify(manualCode)}
             style={s.hiddenInput}
           />
-          <View style={s.hintRow}>
-            <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#929292" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-              <Circle cx="12" cy="12" r="10" />
-              <Path d="M12 8v4M12 16h.01" />
-            </Svg>
-            <Text style={s.hintText}>Maiuscole e numeri, senza spazi.</Text>
-          </View>
-          <View style={{ flex: 1 }} />
+          <View style={s.flex} />
           <View style={s.buttons}>
-            <PrimaryButton
+            <Button
               label="Continua"
               disabled={!ready}
-              loading={busy}
+              busy={busy}
               onPress={() => {
                 Keyboard.dismiss();
                 void verify(manualCode);
               }}
+              testID="instructor-link-continue"
             />
-            {cameraAvailable ? <SecondaryButton label="Scansiona il QR" onPress={toScanner} disabled={busy} /> : null}
+            {cameraAvailable ? <Button label="Scansiona il QR" variant="secondary" onPress={toScanner} disabled={busy} /> : null}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -343,31 +308,21 @@ export function InstructorLinkScreen() {
     return (
       <View style={shell}>
         <StatusBar style="dark" />
-        <Header left="Annulla" title="ASSOCIAZIONE" rightWidth={52} onLeft={onCancel} />
+        <TopBar icon="close" onPress={onCancel} label="Annulla" />
         <View style={s.center}>
-          <View style={s.bigAvatarWrap}>
-            <Animated.View entering={pop} style={[s.bigAvatar, s.teal]}>
-              <Text style={s.bigAvatarText}>{step.instructor.initials}</Text>
-            </Animated.View>
-            <View style={s.qrBadge}>
-              <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                <Rect x="3" y="3" width="7" height="7" rx="1" />
-                <Rect x="14" y="3" width="7" height="7" rx="1" />
-                <Rect x="3" y="14" width="7" height="7" rx="1" />
-                <Path d="M14 14h3v3M21 14v3M14 21h3M21 21h-1" />
-              </Svg>
-            </View>
-          </View>
-          <Text style={s.school}>{step.companyName}</Text>
-          <Text style={s.title}>{step.instructor.name}</Text>
-          <Text style={s.body}>Vuoi che sia il tuo istruttore di riferimento? Vedrà le tue guide e potrà prenotarle per te.</Text>
-          <View style={s.codePill}>
-            <Text style={s.codePillText}>{step.code}</Text>
-          </View>
+          <Hero>
+            <Face userId={null} name={step.instructor.name} size={ab(96)} />
+          </Hero>
+          <Animated.View entering={fade} style={s.texts}>
+            <Text style={s.school}>{step.companyName}</Text>
+            <Text style={s.title} accessibilityRole="header">{step.instructor.name}</Text>
+            <Text style={s.body}>Vuoi che sia il tuo istruttore di riferimento? Vedrà le tue guide e potrà prenotarle per te.</Text>
+            <Text style={s.code}>Codice {step.code}</Text>
+          </Animated.View>
         </View>
         <View style={s.buttons}>
-          <PrimaryButton label="Conferma associazione" onPress={onConfirm} loading={busy} />
-          <SecondaryButton label="Non è il mio istruttore" onPress={onCancel} disabled={busy} />
+          <Button label="Conferma associazione" onPress={onConfirm} busy={busy} testID="instructor-link-confirm" />
+          <Button label="Non è il mio istruttore" variant="secondary" onPress={onCancel} disabled={busy} />
         </View>
       </View>
     );
@@ -378,40 +333,35 @@ export function InstructorLinkScreen() {
     return (
       <View style={shell}>
         <StatusBar style="dark" />
+        <TopBar icon="close" onPress={close} label="Chiudi" />
         <View style={s.center}>
-          <Animated.View entering={pop} style={[s.icon96, { backgroundColor: '#fff6d6' }]}>
-            <Svg width={42} height={42} viewBox="0 0 24 24" fill="none" stroke="#b58400" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <Path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <Circle cx="9" cy="7" r="4" />
-              <Path d="m16 11 2 2 4-4" />
-            </Svg>
+          <Hero>
+            <Image source={ART.scambio} style={s.art} contentFit="contain" />
+          </Hero>
+          <Animated.View entering={fade} style={s.texts}>
+            <Text style={s.title} accessibilityRole="header">Hai già un istruttore</Text>
+            <Text style={s.body}>
+              Sei associato a <Text style={s.bodyInk}>{step.current.name}</Text>. Vuoi passare a{' '}
+              <Text style={s.bodyInk}>{step.instructor.name}</Text>? Le guide già prenotate restano valide.
+            </Text>
+            <View style={s.swapRow}>
+              <View style={s.swapPerson}>
+                <Face userId={null} name={step.current.name} size={ab(48)} />
+                <Text style={s.swapName} numberOfLines={1}>{currentFirst}</Text>
+              </View>
+              <Ionicons name="arrow-forward" size={20} color={V2.ink2} style={s.swapArrow} />
+              <View style={s.swapPerson}>
+                <Face userId={null} name={step.instructor.name} size={ab(48)} />
+                <Text style={s.swapName} numberOfLines={1}>{firstName(step.instructor.name)}</Text>
+              </View>
+            </View>
           </Animated.View>
-          <Text style={s.title}>Hai già un istruttore</Text>
-          <Text style={s.body}>
-            Sei associato a <Text style={s.bodyStrong}>{step.current.name}</Text>. Vuoi passare a {step.instructor.name}? Le guide già prenotate restano valide.
-          </Text>
-          <View style={s.swapRow}>
-            <View style={[s.swapCard, { backgroundColor: '#f7f7f7' }]}>
-              <View style={[s.avatar32, s.blue]}>
-                <Text style={[s.avatar32Text, { color: '#222222', fontWeight: '700' }]}>{step.current.initials}</Text>
-              </View>
-              <Text style={s.swapName} numberOfLines={1}>{step.current.name}</Text>
-            </View>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#929292" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-              <Path d="M5 12h14M13 6l6 6-6 6" />
-            </Svg>
-            <View style={[s.swapCard, { backgroundColor: NAVY }]}>
-              <View style={[s.avatar32, s.teal]}>
-                <Text style={[s.avatar32Text, { color: '#0F766E', fontWeight: '800' }]}>{step.instructor.initials}</Text>
-              </View>
-              <Text style={[s.swapName, { color: '#ffffff' }]} numberOfLines={1}>{step.instructor.name}</Text>
-            </View>
-          </View>
         </View>
         <View style={s.buttons}>
-          <PrimaryButton label="Cambia istruttore" onPress={() => void link(step.code)} loading={busy} />
-          <SecondaryButton
+          <Button label="Cambia istruttore" onPress={() => void link(step.code)} busy={busy} testID="instructor-link-switch" />
+          <Button
             label={`Mantieni ${currentFirst}`}
+            variant="secondary"
             disabled={busy}
             onPress={() => setStep({ kind: 'mantieni', current: step.current, companyName: step.companyName })}
           />
@@ -424,17 +374,18 @@ export function InstructorLinkScreen() {
     return (
       <View style={shell}>
         <StatusBar style="dark" />
+        <TopBar icon="close" onPress={close} label="Chiudi" />
         <View style={s.center}>
-          <Animated.View entering={pop} style={[s.icon96, { backgroundColor: '#e6f6ec' }]}>
-            <Svg width={44} height={44} viewBox="0 0 24 24" fill="none" stroke="#1f9d55" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-              <Path d="M5 12.5 10 17.5 19 7" />
-            </Svg>
+          <Hero>
+            <Image source={ART.festa} style={s.art} contentFit="contain" />
+          </Hero>
+          <Animated.View entering={fade} style={s.texts}>
+            <Text style={s.title} accessibilityRole="header">{`Sei associato a\n${step.instructor.name}`}</Text>
+            <Text style={s.body}>Da ora le tue guide sono seguite da questo istruttore. Lo trovi nel tuo profilo.</Text>
+            <PersonRow person={step.instructor} companyName={step.companyName} />
           </Animated.View>
-          <Text style={s.title}>{`Sei associato a\n${step.instructor.name}`}</Text>
-          <Text style={s.body}>Da ora le tue guide sono seguite da questo istruttore. Lo trovi nel tuo profilo.</Text>
-          <PersonCard person={step.instructor} companyName={step.companyName} tone="teal" />
         </View>
-        <PrimaryButton label="Vai alle guide" onPress={goHome} />
+        <Button label="Vai alle guide" onPress={goHome} testID="instructor-link-done" />
       </View>
     );
   }
@@ -444,17 +395,20 @@ export function InstructorLinkScreen() {
     return (
       <View style={shell}>
         <StatusBar style="dark" />
+        <TopBar icon="close" onPress={close} label="Chiudi" />
         <View style={s.center}>
-          <Animated.View entering={pop} style={[s.icon96, s.blue]}>
-            <Text style={[s.bigAvatarText, { fontSize: 34, color: '#222222' }]}>{step.current.initials}</Text>
+          <Hero>
+            <Face userId={null} name={step.current.name} size={ab(96)} />
+          </Hero>
+          <Animated.View entering={fade} style={s.texts}>
+            <Text style={s.title} accessibilityRole="header">{`Resti con\n${step.current.name}`}</Text>
+            <Text style={s.body}>
+              Nessuna modifica: il tuo istruttore di riferimento è ancora {currentFirst}. Potrai cambiare in qualsiasi momento dal profilo.
+            </Text>
+            <Text style={s.code}>{step.companyName}</Text>
           </Animated.View>
-          <Text style={s.title}>{`Resti con\n${step.current.name}`}</Text>
-          <Text style={s.body}>
-            Nessuna modifica: il tuo istruttore di riferimento è ancora {currentFirst}. Potrai cambiare in qualsiasi momento dal profilo.
-          </Text>
-          <PersonCard person={step.current} companyName={step.companyName} tone="blue" />
         </View>
-        <PrimaryButton label="Torna al profilo" onPress={close} />
+        <Button label="Torna al profilo" onPress={close} testID="instructor-link-back" />
       </View>
     );
   }
@@ -463,37 +417,29 @@ export function InstructorLinkScreen() {
   return (
     <View style={shell}>
       <StatusBar style="dark" />
+      <TopBar icon="close" onPress={close} label="Chiudi" />
       <View style={s.center}>
-        <Animated.View entering={pop} style={[s.icon96, { backgroundColor: '#fde8ec' }]}>
-          <Svg width={42} height={42} viewBox="0 0 24 24" fill="none" stroke="#c8354f" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-            <Rect x="3" y="3" width="7" height="7" rx="1" />
-            <Rect x="14" y="3" width="7" height="7" rx="1" />
-            <Rect x="3" y="14" width="7" height="7" rx="1" />
-            <Path d="m15 15 6 6M21 15l-6 6" />
-          </Svg>
+        <Hero>
+          <Image source={ART.barriera} style={s.art} contentFit="contain" />
+        </Hero>
+        <Animated.View entering={fade} style={s.texts}>
+          <Text style={s.title} accessibilityRole="header">{step.title ?? 'Codice non valido'}</Text>
+          <Text style={s.body}>
+            {step.message ?? 'Questo QR non appartiene alla tua autoscuola o è stato disattivato. Chiedi in segreteria una card aggiornata.'}
+          </Text>
+          {step.code ? <Text style={s.code}>Codice letto: {step.code}</Text> : null}
         </Animated.View>
-        <Text style={s.title}>{step.title ?? 'Codice non valido'}</Text>
-        <Text style={s.body}>
-          {step.message ?? 'Questo QR non appartiene alla tua autoscuola o è stato disattivato. Chiedi in segreteria una card aggiornata.'}
-        </Text>
-        {step.code ? (
-          <View style={[s.codePill, s.codePillMuted]}>
-            <Text style={s.codeReadLabel}>
-              Codice letto: <Text style={s.codeReadValue}>{step.code}</Text>
-            </Text>
-          </View>
-        ) : null}
       </View>
       <View style={s.buttons}>
         {cameraAvailable ? (
           <>
-            <PrimaryButton label="Scansiona di nuovo" onPress={toScanner} />
-            <SecondaryButton label="Inserisci il codice a mano" onPress={toManual} />
+            <Button label="Scansiona di nuovo" onPress={toScanner} />
+            <Button label="Inserisci il codice a mano" variant="secondary" onPress={toManual} />
           </>
         ) : (
           <>
-            <PrimaryButton label="Inserisci il codice a mano" onPress={toManual} />
-            <SecondaryButton label="Chiudi" onPress={close} />
+            <Button label="Inserisci il codice a mano" onPress={toManual} />
+            <Button label="Chiudi" variant="secondary" onPress={close} />
           </>
         )}
       </View>
@@ -502,59 +448,36 @@ export function InstructorLinkScreen() {
 }
 
 const s = StyleSheet.create({
-  shell: { flex: 1, backgroundColor: '#ffffff', paddingHorizontal: 22 },
+  flex: { flex: 1 },
+  flexWhite: { flex: 1, backgroundColor: V2.bg },
+  shell: { flex: 1, backgroundColor: V2.bg, paddingHorizontal: V2_GUTTER },
+  topBar: { flexDirection: 'row', marginLeft: -ab(8), marginBottom: ab(8) },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { fontSize: 15, fontWeight: '600', color: '#6a6a6a' },
-  headerTitle: { fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: '#929292' },
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6, color: '#222222', lineHeight: 29, textAlign: 'center' },
-  school: { fontSize: 13, fontWeight: '600', color: '#929292', marginBottom: 6 },
-  body: { fontSize: 15, fontWeight: '500', color: '#6a6a6a', lineHeight: 22.5, marginTop: 14, maxWidth: 280, textAlign: 'center' },
-  bodyStrong: { color: '#222222', fontWeight: '700' },
-  bigAvatarWrap: { width: 104, height: 104, marginBottom: 22 },
-  bigAvatar: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },
-  bigAvatarText: { fontSize: 38, fontWeight: '800', letterSpacing: -0.5, color: '#0F766E' },
-  qrBadge: {
-    position: 'absolute', right: -4, bottom: -4, width: 34, height: 34, borderRadius: 17,
-    backgroundColor: NAVY, borderWidth: 3, borderColor: '#ffffff', alignItems: 'center', justifyContent: 'center',
-  },
-  teal: { backgroundColor: '#d9f2f4' },
-  blue: { backgroundColor: '#EBEBEB' },
-  codePill: { marginTop: 22, backgroundColor: '#f7f7f7', borderWidth: 1, borderColor: '#dddddd', borderRadius: 99, paddingVertical: 8, paddingHorizontal: 14 },
-  codePillText: { fontSize: 12, fontWeight: '700', letterSpacing: 2, color: '#222222' },
-  codePillMuted: { borderWidth: 0 },
-  codeReadLabel: { fontSize: 12, fontWeight: '600', color: '#929292' },
-  codeReadValue: { color: '#6a6a6a', letterSpacing: 1.5 },
-  icon96: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
-  buttons: { gap: 10 },
-  btn: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  btnPrimaryText: { fontSize: 16, fontWeight: '700', color: '#ffffff' },
-  btnSecondary: { backgroundColor: '#ffffff', borderWidth: 1.5, borderColor: '#dddddd' },
-  btnSecondaryText: { fontSize: 16, fontWeight: '600', color: '#222222' },
-  personCard: {
-    marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#f7f7f7',
-    borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, alignSelf: 'stretch',
-  },
-  avatar40: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  avatar40Text: { fontSize: 14, letterSpacing: -0.5 },
-  personName: { fontSize: 14, fontWeight: '700', color: '#222222' },
-  personSchool: { fontSize: 12, fontWeight: '500', color: '#929292' },
-  activePill: { backgroundColor: '#e6f6ec', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 9 },
-  activePillText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, color: '#1f9d55' },
-  swapRow: { marginTop: 26, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
-  swapCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, minWidth: 0 },
-  avatar32: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  avatar32Text: { fontSize: 12 },
-  swapName: { fontSize: 13, fontWeight: '700', color: '#222222', flexShrink: 1 },
-  boxes: { flexDirection: 'row', gap: 8, marginTop: 28 },
-  box: { flex: 1, height: 58, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  boxFilled: { borderColor: '#222222', backgroundColor: '#ffffff' },
-  boxRing: { flex: 1, borderRadius: 17, margin: -3, borderWidth: 3, borderColor: 'rgba(17,17,17,0.12)' },
-  boxActive: { borderColor: NAVY, backgroundColor: '#ffffff' },
-  boxEmpty: { borderColor: '#dddddd', backgroundColor: '#f7f7f7' },
-  boxText: { fontSize: 24, fontWeight: '800', color: '#222222' },
-  caret: { width: 2, height: 26, backgroundColor: NAVY, borderRadius: 1 },
+  hero: { marginBottom: ab(24), alignItems: 'center', justifyContent: 'center' },
+  art: { width: ab(132), height: ab(132) },
+  texts: { alignItems: 'center', alignSelf: 'stretch' },
+  school: { ...V2_TYPE.meta, marginBottom: ab(6) },
+  title: { ...V2_TYPE.title, textAlign: 'center' },
+  body: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(12), maxWidth: 300 },
+  bodyInk: { color: V2.ink },
+  code: { ...V2_TYPE.meta, marginTop: ab(16), letterSpacing: 0.5 },
+  titleLeft: { ...V2_TYPE.title, marginTop: ab(16) },
+  bodyLeft: { ...V2_TYPE.callout, marginTop: ab(8) },
+  buttons: { gap: ab(10) },
+  boneGap: { marginTop: ab(14) },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), marginTop: ab(28), alignSelf: 'stretch', paddingVertical: ab(12), borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderColor: V2.line },
+  personTexts: { flex: 1, minWidth: 0 },
+  personName: { ...V2_TYPE.body },
+  personSchool: { ...V2_TYPE.meta },
+  swapRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: ab(20), marginTop: ab(28) },
+  swapPerson: { alignItems: 'center', gap: ab(8), width: ab(96) },
+  swapArrow: { marginTop: ab(14) },
+  swapName: { ...V2_TYPE.meta, color: V2.ink },
+  boxes: { flexDirection: 'row', gap: ab(8), marginTop: ab(28) },
+  box: { flex: 1, height: ab(56), borderRadius: 12, borderWidth: 1, borderColor: V2.lineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: V2.bg },
+  boxFilled: { borderColor: V2.ink2 },
+  boxActive: { borderColor: V2.ink, borderWidth: 2 },
+  boxText: { fontFamily: V2_FONT.semibold, fontSize: 22, color: V2.ink },
+  caret: { width: 2, height: 24, backgroundColor: V2.ink, borderRadius: 1 },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1, left: -100 },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
-  hintText: { fontSize: 13, fontWeight: '500', color: '#929292' },
 });

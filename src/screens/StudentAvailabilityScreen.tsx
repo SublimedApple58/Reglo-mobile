@@ -1,18 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { ClayButton } from '../components/clay';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Bone, Button, PushPage, SkeletonPulse } from '../components/v2';
 import { StudentAvailabilityPicker } from '../components/studentAvailability/StudentAvailabilityPicker';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useSession } from '../context/SessionContext';
 import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailability';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { regloApi } from '../services/regloApi';
-import { CLAY } from '../theme/clay';
+import { V2_TYPE, ab } from '../theme/v2';
 import type { StudentRangesByDay } from '../types/regloApi';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange, payloadRanges, sameDays } from '../utils/studentAvailability';
@@ -25,9 +22,12 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
  * titolo grande che collassa allo scroll. «Salva» compare solo con
  * modifiche e resta finché il server non risponde (spinner, niente chiusura
  * anticipata come la pagina di prima).
+ *
+ * v2 (piano 004 fase 2): pagina spinta (`PushPage`) col titolo che scorre via
+ * e «Salva» nero nella barra fissa in fondo (un salvataggio, non l'azione
+ * chiave: niente lime, §1.1.1), che entra in dissolvenza alla prima modifica.
  */
 export function StudentAvailabilityScreen() {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const query = useMyStudentAvailability();
@@ -65,12 +65,18 @@ export function StudentAvailabilityScreen() {
   };
 
   return (
-    <View style={s.root}>
-      <ClayLargeTitleScroll
+    <>
+      <PushPage
         title="Disponibilità"
-        subtitle="Quando puoi fare guida. Puoi sempre prenotare anche altri orari: queste servono per avvisarti dei posti adatti a te."
-        onBack={() => router.back()}
-        contentContainerStyle={[s.scroll, dirty && s.scrollWithCta]}
+        lead="Quando puoi fare guida. Puoi sempre prenotare anche altri orari: queste servono per avvisarti dei posti adatti a te."
+        testID="student-availability-screen"
+        footer={
+          dirty ? (
+            <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
+              <Button label="Salva" onPress={save} busy={saving} disabled={!canSave} testID="student-availability-save" />
+            </Animated.View>
+          ) : null
+        }
       >
         {days ? (
           <Animated.View entering={fadeIn} style={s.body}>
@@ -82,35 +88,25 @@ export function StudentAvailabilityScreen() {
               sheetHref="/(tabs)/settings/student-day"
               testPrefix="student-availability"
             />
-            {!hasAnyRange(days) ? (
-              <Text style={s.note}>Scegli almeno un momento per salvare.</Text>
-            ) : null}
+            {!hasAnyRange(days) ? <Text style={s.note}>Scegli almeno un momento per salvare.</Text> : null}
           </Animated.View>
         ) : (
-          <View style={[s.skeleton, s.body]}>
-            <SkeletonBlock height={62} radius={28} />
-            <SkeletonBlock height={212} radius={18} />
-            <SkeletonBlock height={62} radius={28} />
-          </View>
+          <SkeletonPulse>
+            <View style={[s.body, s.skeleton]}>
+              <Bone w="100%" h={56} r={12} />
+              <Bone w="100%" h={212} r={14} />
+              <Bone w="100%" h={56} r={12} />
+            </View>
+          </SkeletonPulse>
         )}
-      </ClayLargeTitleScroll>
-      {dirty ? (
-        <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.bottom}>
-          <ClayButton title="Salva" onPress={save} loading={saving} disabled={!canSave || saving} testID="student-availability-save" />
-        </Animated.View>
-      ) : null}
+      </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-    </View>
+    </>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 32 },
-  // REG-813: un po' d'aria fra il sottotitolo e la settimana.
-  body: { marginTop: 16 },
-  scrollWithCta: { paddingBottom: 110 },
-  skeleton: { gap: 14 },
-  note: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 12, paddingHorizontal: 4 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16, backgroundColor: CLAY.bg },
+  body: { marginTop: ab(24) },
+  skeleton: { gap: ab(16) },
+  note: { ...V2_TYPE.meta, marginTop: ab(12) },
 });

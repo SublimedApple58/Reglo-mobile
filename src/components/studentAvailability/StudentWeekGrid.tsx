@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { flowTiming } from '../../flow/motion';
 import { fadeIn, fadeOut } from '../../screens/firstAccess/FirstAccessStepScreen';
-import { CLAY } from '../../theme/clay';
+import { V2 } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import type { StudentAvailabilityBand, StudentRangeRules, StudentRangesByDay } from '../../types/regloApi';
 import { DEFAULT_RULES, WEEK, hoursText, type DayKey } from '../../utils/studentAvailability';
 import { cellParts } from '../../utils/studentGrid';
@@ -198,24 +199,24 @@ const s = StyleSheet.create({
   labelCol: { width: 78 },
   labelColCompact: { width: 74 },
   dayHead: { flex: 1, alignItems: 'center', paddingTop: 4, paddingBottom: 3, borderRadius: 10 },
-  headPressed: { backgroundColor: 'rgba(17,17,17,0.06)' },
-  dayText: { fontSize: 13, fontWeight: '600', color: CLAY.ink },
-  dayTextCompact: { fontSize: 12, fontWeight: '500', color: CLAY.ink },
+  headPressed: { backgroundColor: 'rgba(34,34,34,0.06)' },
+  dayText: { fontSize: 13, fontFamily: V2_FONT.semibold, color: V2.ink },
+  dayTextCompact: { fontSize: 12, fontFamily: V2_FONT.medium, color: V2.ink },
   bandHead: { paddingVertical: 6, paddingLeft: 2, borderRadius: 10 },
-  bandText: { fontSize: 14, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  bandTextCompact: { fontSize: 13, fontWeight: '500', color: CLAY.ink2 },
-  bandHours: { fontSize: 11.5, color: CLAY.ink4, marginTop: 1 },
+  bandText: { fontSize: 14, fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -0.2 },
+  bandTextCompact: { fontSize: 13, fontFamily: V2_FONT.medium, color: V2.ink2 },
+  bandHours: { fontSize: 11.5, fontFamily: V2_FONT.regular, color: V2.ink3, marginTop: 1 },
   cellWrap: { flex: 1 },
-  cell: { height: 52, backgroundColor: '#F3F3F3', overflow: 'hidden' },
-  cellCompact: { height: 30, backgroundColor: '#F3F3F3', overflow: 'hidden' },
-  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: CLAY.ink },
+  cell: { height: 52, backgroundColor: V2.fill, overflow: 'hidden' },
+  cellCompact: { height: 30, backgroundColor: V2.fill, overflow: 'hidden' },
+  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.ink },
   part: {
     position: 'absolute',
     left: 0,
     right: 0,
-    backgroundColor: CLAY.ink,
+    backgroundColor: V2.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  partText: { fontSize: 9.5, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
+  partText: { fontSize: 9.5, fontFamily: V2_FONT.semibold, color: '#FFFFFF', letterSpacing: -0.2 },
 });

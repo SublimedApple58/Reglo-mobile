@@ -58,6 +58,8 @@ export const SCROLL_SHEET = {
   sheetGrabberVisible: false,
   headerShown: false,
   sheetAllowedDetents: [0.92] as number[],
+  // Fondo bianco come FORM_SHEET: senza, sotto un contenuto corto restava il grigio del contenitore.
+  contentStyle: { backgroundColor: '#FFFFFF' },
 } as const;
 
 /**

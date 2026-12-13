@@ -8,7 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { CLAY } from '../../theme/clay';
+import { V2 } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import { clock } from '../../utils/studentAvailability';
 
 const ITEM_H = 36;
@@ -116,7 +117,7 @@ export const TimeWheel = memo(function TimeWheel({
 
 const s = StyleSheet.create({
   col: { flex: 1, alignItems: 'center' },
-  label: { fontSize: 12.5, fontWeight: '500', color: CLAY.ink3, marginBottom: 6 },
+  label: { fontSize: 13, fontFamily: V2_FONT.regular, color: V2.ink2, marginBottom: 6 },
   window: { height: ITEM_H * VISIBLE, alignSelf: 'stretch' },
   band: {
     position: 'absolute',
@@ -125,10 +126,10 @@ const s = StyleSheet.create({
     top: ITEM_H,
     height: ITEM_H,
     borderRadius: 12,
-    backgroundColor: 'rgba(17,17,17,0.05)',
+    backgroundColor: V2.fill,
   },
   content: { paddingVertical: ITEM_H },
   item: { height: ITEM_H, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 17, fontWeight: '500', color: CLAY.ink4, fontVariant: ['tabular-nums'] },
-  textOn: { fontSize: 19, fontWeight: '600', color: CLAY.ink },
+  text: { fontSize: 17, fontFamily: V2_FONT.regular, color: V2.ink3, fontVariant: ['tabular-nums'] },
+  textOn: { fontSize: 19, fontFamily: V2_FONT.semibold, color: V2.ink },
 });

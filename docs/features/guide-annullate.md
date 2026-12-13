@@ -17,6 +17,9 @@ addebitata).
 - `src/stores/allLessonsStore.ts` — store seed-and-callback della home; ora porta anche `studentId` (serve al segmento Annullate per il fetch storico).
 - `src/types/regloApi.ts` — `AutoscuolaAppointment` esteso con `cancelledAt`, `penaltyAmount`, `penaltyCutoffAt`, `lateCancellationAction`.
 
+## Design (v2, piano 004, 13/12/2026)
+`FormSheet` v2 con la X nel tondo grigio (le rotte `home/all-lessons` e `settings/le-tue-guide` non hanno più una X propria), filtri nel `Segmented` trascinabile, mesi come titoli di sezione, guide come righe col filo (`ListRow`): data · ora · durata, sotto luogo · istruttore; lo stato («Svolta», «Annullata»…) apre la riga grigia solo in «Tutte». Caricamento = ossa delle righe.
+
 ## Comportamento
 - **Una sola query** (REG-510) per tutto: `useAppointments` con `from` a −36 mesi,
   `to` a +84 giorni, `light`, `limit:400`. I quattro filtri lavorano sullo stesso

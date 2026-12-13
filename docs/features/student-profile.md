@@ -24,9 +24,23 @@ avvisi WhatsApp) stanno dove l'anteprima approvata le prevede. Piano e anteprime
   informativa privacy, in sola lettura (si cambiano dalla segreteria).
 - **Documenti** (`profilo-documenti`): miniature due per riga; un documento
   rimandato indietro ha il velo e «Da rifare». Un tocco apre il **visore**.
-- **Visore** (`documento-visore`, `transparentModal` in dissolvenza): fondo
-  nero, facce Fronte/Retro scorrevoli, zoom a due dita o doppio tocco, chiusura
-  con la X o trascinando giù. Legge dalla cache, niente attese.
+- **Visore** (`documento-visore`): su iOS ci si arriva con lo **zoom nativo**
+  dalla miniatura (`Link.AppleZoom` → `Link.AppleZoomTarget`, push dello stack
+  con la tab bar coperta; il trascinamento di sistema è spento con
+  `usePreventZoomTransitionDismissal`), su Android `transparentModal` in
+  dissolvenza. Fondo nero, facce Fronte/Retro scorrevoli, zoom a due dita o
+  doppio tocco, chiusura con la X o trascinando giù. Legge dalla cache.
+
+## Design system v2 (piano 004, 13/12/2026)
+- Profilo = `TabPage` + `ProfileHeroCard` (volto piatto `Face`) + `ListSection`/`ListRow`.
+- «I tuoi dati», «Documenti», «Disponibilità» = `PushPage`; i dati sono righe
+  col filo (voce nera, valore grigio sotto), i documenti miniature piatte a
+  raggio 12 col testo a 13 sotto.
+- Disponibilità: editor `StudentAvailabilityPicker` con righe v2, «Salva» nero
+  nel `footer` di `PushPage` (prende il posto della tab bar finché c'è una modifica).
+- «Le tue guide» (`LessonsOverview`): `FormSheet` v2, filtri nel `Segmented`,
+  mesi = titoli di sezione, guide = righe col filo, stato nella riga grigia.
+- «Scansiona QR» (`InstructorLinkScreen`): momenti a tutta pagina (§3.4).
 - La tab bar resta visibile in tutte le pagine del profilo (decisione dell'11/12).
 
 ## Profilo in attesa

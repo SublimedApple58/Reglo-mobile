@@ -296,6 +296,10 @@ righe, 20 nei tondi): per i **comandi** (X, indietro, cerca, chevron, «+»,
 centra, filtro) e a sinistra delle **righe di profilo e impostazioni** (Airbnb
 «Modifica profilo»: icona 24, 16 al testo). Il chevron è grigio. Niente icone a
 linea dentro card o etichette.
+**Cornetta del telefono** (Tiziano 13/12/2026): una sola sagoma morbida e
+dritta (variante «c»), in due versioni di `LineIcon`: `phone` a linea nelle
+righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
+piena nei tondi grigi (`IconButton` «Chiama» del dettaglio guida).
 
 **Icone 3D**: solo in due modi — **piccole** come miniatura di una riga-card
 (64 pt, icona ~48, direttamente sul fondo della card, mai su un riquadro
@@ -535,7 +539,7 @@ riprovare più tardi.
 | `Card` | `hero` (bianca, ombra `card`, raggio 24, padding 24: solo l'unica protagonista con contenuto vero) · `white` (con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` | `ClaySurface` |
 | `RowCard` | riga-card (§2.9) | card clay con icona |
 | `ZoomCard` / `ZoomDetail` | card piatta che si apre con lo zoom (§2.10, §4.1) | — |
-| `PushPage` | pagina spinta da destra: tondo «indietro» (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida | header nativo + `Screen` |
+| `PushPage` | pagina spinta da destra: tondo «indietro» (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; quando passa sotto la barra entrano insieme titolo piccolo 16/600 e filo (principio dell'header). `footer` = barra d'azione fissa in fondo (es. «Salva» della Disponibilità allievo), che prende il posto della tab bar finché c'è; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida, I tuoi dati, Documenti, Disponibilità allievo | header nativo + `Screen`, `ClayLargeTitleScroll` |
 | `TextField` | campo con etichetta piccola dentro il bordo (Airbnb «Modifica profilo»); lo `style` va all'input, i margini su un `View` attorno | `ClayInput` |
 | `Radio` / `Checkbox` | scelta singola (cerchio pieno `#222`) / multipla, a destra della riga | segni fatti a mano |
 | `LoadingDots` / `BusyLabel` | tre puntini di caricamento (§4.3 punti 5–6); `BusyLabel` per i bottoni fatti a mano | `ActivityIndicator` |

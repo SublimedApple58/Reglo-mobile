@@ -36,25 +36,41 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
 ## Stato
 
 - **Fatto**:
-  - Fase 1: Profilo allievo in v2 (`SettingsScreen`), stesso scheletro della «Tu». Card con
-    guide fatte e ore al volante (solo in pratica, con almeno una guida; tocco → tab Guide),
-    sezioni La tua iscrizione · Contatti · Preferenze · Account, «Informazioni» al posto
-    della versione in fondo (rotte `settings/about` e `home/about`). `TabPage` ha ora l'header
-    che collassa (titolo piccolo 16/600 + filo, insieme) e l'indietro opzionale (profilo
-    «in attesa» aperto dalla Home). Provato sul simulatore (allievo6, staging).
-- **In corso**: niente (fase 1 chiusa, attesa del via).
-- **Prossimo passo**: fase 2, i rami del Profilo: `ProfileDataScreen`, `ProfileDocumentsScreen`
-  (+ `DocumentViewer`), `StudentAvailabilityScreen` + `StudentPreciseSheet`, `le-tue-guide`,
-  `InstructorLinkScreen`, `profile-edit`: da Clay a v2, uno alla volta, provati sul simulatore.
+  - Fase 1: Profilo allievo in v2 (`SettingsScreen`), stesso scheletro della «Tu» (commit 646b037).
+  - Fase 2: i rami del Profilo in v2, provati sul simulatore (allievo6, staging):
+    - «I tuoi dati» e «Documenti» su `PushPage`; dati = righe col filo, documenti = miniature
+      piatte raggio 12, testo a 13; su iOS il tocco apre il visore con lo zoom nativo.
+    - «Disponibilità» su `PushPage` con «Salva» nella barra fissa che copre la tab bar; editor
+      (`StudentAvailabilityPicker`, `StudentWeekGrid`, `TimeWheel`, `StudentPreciseSheet`) in v2:
+      vale anche per registrazione e onboarding che lo usano.
+    - «Le tue guide» (`LessonsOverview`, anche `home/all-lessons`) e testo del contratto: `FormSheet` v2.
+    - «Scansiona QR»: momenti a tutta pagina v2, scanner con la X tonda e la linea bianca.
+    - `PushPage`: header che collassa (titolo piccolo + filo insieme) e `footer`.
+    - Cornetta: `phone` a linea nelle righe, `phoneFill` piena nei tondi grigi (scelta di Tiziano 13/12).
+    - Volto della card protagonista piatto (`Face`): prima le iniziali erano viola col rilievo clay.
+    - Header di `TabPage` controllato anche sulla «Tu» (via rotta locale `app/dev`, poi tolta): coerente.
+- **In corso**: niente (fase 2 chiusa, attesa del via).
+- **Prossimo passo**: fase 3, la mappa degli stati della Home allievo. Leggere `AllievoHome*`/home
+  dell'allievo e gli stati che già gestisce, scrivere nel piano l'elenco degli stati con la scala di
+  priorità (UNA card protagonista, al massimo 1–2 card piccole, il resto righe) e le aperture.
 - **Decisioni**:
   - Profilo allievo = stesso scheletro della «Tu» (§3.1 del DS): coerenza fra ruoli.
-  - L'icona telefono è ora piena (variante «c», commit b46784a) anche nelle righe con le
-    icone a linea («Cellulare»): da far notare a Tiziano.
-- **File toccati**: `src/screens/SettingsScreen.tsx`, `src/components/v2/TabPage.tsx`,
-  `src/profile/EditableFace.tsx` (nuovo, spostato da `MoreScreen`), `src/screens/MoreScreen.tsx`,
-  `src/hooks/useStudentHistory.ts` (nuovo, chiave unica dello storico), `src/screens/StudentGuideScreen.tsx`,
-  `src/components/StudentProfileParts.tsx` (tolta la vecchia testata), `app/(tabs)/{settings,home}/about.tsx`,
-  `app/(tabs)/{settings,home}/_layout.tsx`.
+  - Pagine del Profilo = `PushPage` come le pagine della «Tu» (Veicoli, Luoghi…), non `TabPage`.
+  - Una barra d'azione fissa in fondo prende il posto della tab bar (§4.1): fatto in `PushPage`
+    (`useTabBarCover` + `useTabPageReserve` per scendere nello spazio riservato dallo stack).
+  - «Le tue guide»: niente glifi colorati né etichetta di stato a destra (pillole mascherate);
+    lo stato sta nella riga grigia, solo in «Tutte».
+  - QR: icone 3D `scambio`, `festa`, `barriera` già nel set; niente icone nuove.
+- **Da verificare**: lo zoom miniatura → visore non si è potuto provare (allievo6 non ha documenti;
+  niente dati nuovi senza ok). Serve un allievo con documenti caricati su staging.
+- **File toccati (fase 2)**: `src/components/v2/{PushPage,List,LineIcon,IconButton}.tsx`,
+  `src/components/tabBarSpace.ts`, `src/utils/sheetPresentation.ts` (fondo bianco di `SCROLL_SHEET`),
+  `src/profile/{ProfileDataScreen,ProfileDocumentsScreen,DocumentViewer,EditableFace}.tsx`,
+  `src/screens/{StudentAvailabilityScreen,InstructorLinkScreen}.tsx`, `src/components/InstructorQrScanner.tsx`,
+  `src/components/studentAvailability/{StudentAvailabilityPicker,StudentWeekGrid,TimeWheel,StudentPreciseSheet}.tsx`,
+  `src/components/LessonsOverview.tsx`, `app/(tabs)/settings/{_layout,le-tue-guide}.tsx`,
+  `app/(tabs)/home/{_layout,all-lessons,fascicolo-contratto-testo}.tsx`, docs (DS §1.6 e tabella
+  componenti, `student-profile`, `instructor-qr-link`, `guide-annullate`).
 
 ## Aperture (zoom / foglio / push)
 
@@ -74,3 +90,16 @@ dettaglio; mai su card con ombra; foglio per azioni rapide e scelte; push per pa
 - «Esci» → subito; «Elimina account» → avviso nativo di conferma.
 - Nessuno zoom: la card protagonista ha l'ombra (§4.1: mai zoom su card con ombra) e le
   righe non diventano il dettaglio.
+
+**Rami del Profilo (fase 2)**
+- «I tuoi dati» → «Contratto» / «Informativa privacy» → **foglio** (testo lungo che scorre nel
+  form sheet; niente elemento che diventi il testo).
+- «Documenti» → miniatura → visore: **zoom** su iOS (la miniatura è piatta e diventa il documento
+  grande; contenitore fermo), Android dissolvenza. Il ritorno torna nella miniatura.
+- «Disponibilità» → «Aggiungi un orario preciso» / un orario in lista → **foglio** (scelta rapida).
+  «Salva» → nessuna apertura (scrive, toast).
+- «Le tue guide» (foglio) → una guida (solo dalla Home, `onOpenDetail`) → chiude il foglio e apre il
+  dettaglio: da un foglio non si spinge (§4.1).
+- «Scansiona QR» (schermo intero) → «Inserisci il codice a mano» e gli stati: **cambio di contenuto**
+  nella stessa schermata (dissolvenza), nessuna nuova apertura; «Vai alle guide» chiude e va alla Home.
+- «Nome» / «Cellulare» (`profile-edit`) e «Informazioni»: erano già fogli v2, invariati.

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
@@ -16,6 +17,11 @@ const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: col
  * (Tiziano 12/12/2026).
  */
 export const unstable_settings = { initialRouteName: 'index' };
+/** Visore dei documenti: iOS push con lo zoom nativo dalla miniatura (piano 004), Android dissolvenza. */
+const DOC_VIEWER = Platform.OS === 'ios'
+  ? { headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: '#000000' } }
+  : { presentation: 'transparentModal' as const, animation: 'fade' as const, animationDuration: 200, headerShown: false };
+
 export default function HomeLayout() {
   const stackOptions = useTabStackOptions('home', STACK_OPTIONS);
   return (
@@ -51,7 +57,7 @@ export default function HomeLayout() {
         <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
         {/* m13: il momento finale, a dissolvenza (niente entrata dal basso). */}
         {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
-        <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
+        <Stack.Screen name="documento-visore" options={DOC_VIEWER} />
         <Stack.Screen name="fascicolo-fatto" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 250, headerShown: false }} />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />
         <Stack.Screen name="publish-day" options={FORM_SHEET} />

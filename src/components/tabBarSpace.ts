@@ -161,6 +161,17 @@ export function useTabStackOptions<T extends StackOptions>(tab: string, base: T)
   }, [kind, underGlass, tab, h, base]);
 }
 
+/**
+ * iOS: lo spazio della barra che lo stack riserva in fondo a questa pagina
+ * (`TAB_FULL_PAGES`). Serve a chi mette una barra d'azione al posto della tab
+ * bar (`PushPage footer`): la barra scende in quello spazio, niente vuoto.
+ */
+export function useTabPageReserve(routeName: string): number {
+  const { kind } = useContext(TabSceneContext);
+  const h = useTabBarHeight();
+  return kind === 'native' && TAB_FULL_PAGES.has(routeName) ? h : 0;
+}
+
 /** iOS: spazio in fondo per una tab senza stack (es. «Notifiche»). */
 export function useTabRootPadding(tab: string): number {
   const { kind, underGlass } = useContext(TabSceneContext);

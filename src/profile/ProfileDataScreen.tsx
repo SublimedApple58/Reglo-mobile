@@ -1,17 +1,14 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Bone, Cascade, CascadeItem, ListRow, ListSection, PushPage, SkeletonPulse } from '../components/v2';
 import { useProfileRoutes } from '../components/StudentProfileParts';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { regloApi } from '../services/regloApi';
-import { CLAY } from '../theme/clay';
+import { V2_TYPE, ab } from '../theme/v2';
 import type { PersonalDataPlace, PersonalDataView } from '../types/regloApi';
 import { formatDay } from './profileDocs';
-import { ProfileCard, ProfileFieldRow, ProfileNote, ProfileRow, ProfileSection } from './ProfileList';
 
 const place = (p: PersonalDataPlace | null) => (p ? (p.province ? `${p.name ?? p.code} (${p.province})` : p.name ?? p.code) : null);
 
@@ -32,8 +29,10 @@ function residenceLine(r: PersonalDataView['fields']['residence']): string | nul
 }
 
 /**
- * REG-966 — «I tuoi dati» (anteprime 08): l'anagrafica e cosa hai firmato,
- * in sola lettura. Per cambiarli si passa dalla segreteria.
+ * REG-966 — «I tuoi dati»: l'anagrafica e cosa hai firmato, in sola lettura.
+ * Per cambiarli si passa dalla segreteria. v2 (piano 004 fase 2): pagina
+ * spinta come «Informazioni personali» di Airbnb, righe col filo (voce nera,
+ * valore grigio sotto), «Firmati» con le righe che aprono il testo nel foglio.
  */
 export function ProfileDataScreen() {
   const router = useRouter();
@@ -67,55 +66,63 @@ export function ProfileDataScreen() {
   const shown = rows.filter((r) => r.value);
 
   return (
-    <View style={s.root}>
-      <ClayLargeTitleScroll title="I tuoi dati" onBack={() => router.back()} contentContainerStyle={s.content}>
-        <View style={s.top} />
-        {loading && !personal ? (
+    <PushPage title="I tuoi dati" testID="profile-data-screen">
+      {loading && !personal ? (
+        <SkeletonPulse>
           <View style={s.skeleton}>
-            <SkeletonBlock width="100%" height={330} radius={28} />
+            {[150, 130, 190, 90, 220].map((w, i) => (
+              <View key={i} style={s.boneRow}>
+                <Bone w={110} h={14} r={7} />
+                <Bone w={w} h={12} r={6} />
+              </View>
+            ))}
           </View>
-        ) : (
-          <Animated.View entering={FadeIn.duration(180)}>
-            {shown.length ? (
-              <ProfileCard>
+        </SkeletonPulse>
+      ) : (
+        <Cascade fast>
+          {shown.length ? (
+            <CascadeItem index={0}>
+              <ListSection style={s.first}>
                 {shown.map((r) => (
-                  <ProfileFieldRow key={r.key} label={r.label} value={r.value!} testID={`profile-data-${r.key}`} />
+                  <ListRow key={r.key} label={r.label} subtitle={r.value!} subtitleLines={3} testID={`profile-data-${r.key}`} />
                 ))}
-              </ProfileCard>
-            ) : null}
-            {contract?.signed ? (
-              <ProfileSection title="Firmati">
-                <ProfileCard>
-                  <ProfileRow
-                    key="contract"
-                    label="Contratto"
-                    subtitle={signed ? `Firmato il ${signed}` : 'Firmato'}
-                    onPress={docs.length ? () => router.push(routes.contractText as never) : undefined}
-                    testID="profile-data-contract"
+              </ListSection>
+            </CascadeItem>
+          ) : null}
+          {contract?.signed ? (
+            <CascadeItem index={1}>
+              <ListSection title="Firmati">
+                <ListRow
+                  key="contract"
+                  label="Contratto"
+                  subtitle={signed ? `Firmato il ${signed}` : 'Firmato'}
+                  onPress={docs.length ? () => router.push(routes.contractText as never) : undefined}
+                  testID="profile-data-contract"
+                />
+                {hasPrivacy ? (
+                  <ListRow
+                    key="privacy"
+                    label="Informativa privacy"
+                    subtitle={signed ? `Firmata il ${signed}` : 'Firmata'}
+                    onPress={() => router.push(routes.contractText as never)}
+                    testID="profile-data-privacy"
                   />
-                  {hasPrivacy ? (
-                    <ProfileRow
-                      key="privacy"
-                      label="Informativa privacy"
-                      subtitle={signed ? `Firmata il ${signed}` : 'Firmata'}
-                      onPress={() => router.push(routes.contractText as never)}
-                      testID="profile-data-privacy"
-                    />
-                  ) : null}
-                </ProfileCard>
-              </ProfileSection>
-            ) : null}
-            <ProfileNote>Per cambiarli chiedi in segreteria.</ProfileNote>
-          </Animated.View>
-        )}
-      </ClayLargeTitleScroll>
-    </View>
+                ) : null}
+              </ListSection>
+            </CascadeItem>
+          ) : null}
+          <CascadeItem index={2}>
+            <Text style={s.note}>Per cambiarli chiedi in segreteria.</Text>
+          </CascadeItem>
+        </Cascade>
+      )}
+    </PushPage>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingHorizontal: 20, paddingBottom: 140 },
-  top: { height: 22 },
-  skeleton: { marginHorizontal: -4 },
+  first: { marginTop: ab(16) },
+  skeleton: { marginTop: ab(16) },
+  boneRow: { paddingVertical: ab(20), gap: 8 },
+  note: { ...V2_TYPE.meta, marginTop: ab(24) },
 });

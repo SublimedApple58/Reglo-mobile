@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
@@ -7,6 +8,11 @@ import { FORM_SHEET, SCROLL_SHEET } from '../../../src/utils/sheetPresentation';
 
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
 const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
+
+/** Visore dei documenti: iOS push con lo zoom nativo dalla miniatura (piano 004), Android dissolvenza. */
+const DOC_VIEWER = Platform.OS === 'ios'
+  ? { headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: '#000000' } }
+  : { presentation: 'transparentModal' as const, animation: 'fade' as const, animationDuration: 200, headerShown: false };
 
 export default function SettingsLayout() {
   const stackOptions = useTabStackOptions('settings', STACK_OPTIONS);
@@ -23,7 +29,7 @@ export default function SettingsLayout() {
         <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
         {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
         {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}
-        <Stack.Screen name="documento-visore" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 200, headerShown: false }} />
+        <Stack.Screen name="documento-visore" options={DOC_VIEWER} />
         <Stack.Screen name="signature" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         {/* REG-451: associazione all'istruttore (QR / codice a mano), a tutto schermo come il prototipo */}
         <Stack.Screen name="associa-istruttore" options={{ presentation: 'fullScreenModal', headerShown: false }} />
