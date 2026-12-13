@@ -1,5 +1,5 @@
 import { BusyLabel } from '../../src/components/v2/LoadingDots';
-import { V2 } from '../../src/theme/v2';
+import { V2, V2_SHADOW } from '../../src/theme/v2';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Alert,
@@ -65,8 +65,7 @@ import {
   type NavState,
 } from '../../src/road/navGuide';
 import { SentimentBadge, sentimentColor } from '../../src/components/road/RoadSentiment';
-import { Avatar, ClayButton } from '../../src/components/clay';
-import { CLAY, CLAY_SHADOW } from '../../src/theme';
+import { Button, Face } from '../../src/components/v2';
 import {
   arrowCovered,
   arrowsAlong,
@@ -208,15 +207,19 @@ function useTrackChunks(track: TrackPt[]) {
   return { chunks: cc.chunks, tail };
 }
 
-const TRACK_INK = 'rgba(17,17,17,1)';
+// v2 (13/12/2026, DS §1.1.2): di giorno la traccia è lime col bordo verde
+// scuro (#C8F169 / #3D5A0B), come il percorso nei fogli Road.
+const TRACK_INK = 'rgba(200,241,105,1)';
 /** R4 Road Exam: la linea registrata è il segno dell'esame. */
 const EXAM_INK = 'rgba(139,92,246,1)';
-const TRACK_CASE = 'rgba(255,255,255,1)';
+const TRACK_CASE = 'rgba(61,90,11,1)';
+/** Bordo della linea viola dell'esame: resta bianco. */
+const TRACK_CASE_EXAM = 'rgba(255,255,255,1)';
 // Di notte si inverte come la linea del giro (REG-697): chiara col bordo scuro.
 const TRACK_INK_NIGHT = 'rgba(242,242,242,0.95)';
 const TRACK_CASE_NIGHT = 'rgba(10,10,10,1)';
 const TRACK_W = 5;
-const TRACK_CASE_W = 10;
+const TRACK_CASE_W = 8;
 const NO_INK = 'rgba(17,17,17,0)';
 const inkAlpha = (rgba: string, k: number) => rgba.replace(/[\d.]+\)$/, (a) => `${(parseFloat(a) * k).toFixed(3)})`);
 /** `k` < 1 = la coda provvisoria vecchia che sfuma (REG-722). */
@@ -236,7 +239,7 @@ const TrackPiece = React.memo(function TrackPiece({
 }) {
   const on = !!pts && pts.length >= 2 && k > 0;
   const core = ink ?? (night ? TRACK_INK_NIGHT : TRACK_INK);
-  const edge = night ? TRACK_CASE_NIGHT : TRACK_CASE;
+  const edge = night ? TRACK_CASE_NIGHT : ink ? TRACK_CASE_EXAM : TRACK_CASE;
   // Bordo e linea: due Polyline per posto, i bordi sotto tutte le linee (zIndex).
   return (
     <>
@@ -1753,7 +1756,7 @@ function LiveTop({
           />
         </RoadToastFrame>
       ) : showPlan && planAlert ? (
-        <RoadToastFrame key={planAlertId ?? planAlert.key} style={[s.stack, s.card, night && ns.surface, CLAY_SHADOW.raise, { top: below }]}>
+        <RoadToastFrame key={planAlertId ?? planAlert.key} style={[s.stack, s.card, night && ns.surface, V2_SHADOW.float, { top: below }]}>
           <Pressable
             onPress={() => roadStore.dismissPlanAlert(planAlert.key)}
             style={s.planRow}
@@ -1888,25 +1891,25 @@ function LiveTop({
       {endTop === 'card' && !toast && !alert && !(freeOpen && freeStarted) ? (
         <RoadToastFrame
           key={`end-card-${endCardAt}`}
-          style={[s.stack, s.card, s.endCard, night && ns.surface, CLAY_SHADOW.raise, { top: below + (showPlan ? 104 : 0) }]}
+          style={[s.stack, s.card, s.endCard, night && ns.surface, V2_SHADOW.float, { top: below + (showPlan ? 104 : 0) }]}
         >
           <View testID="road-end-card">
             <Text style={[s.cardT1, night && ns.ink3]} numberOfLines={1}>Orario finito</Text>
             <Text style={[s.cardT2, s.endT2, night && ns.ink]} numberOfLines={1}>{`Si chiude da sola alle ${formatHm(endCardAt!)}`}</Text>
             <View style={s.endActs}>
-              <ClayButton
-                compact
+              <Button
+                size="medium"
                 variant="secondary"
-                title="Continua 15 min"
+                label="Continua 15 min"
                 onPress={() => void onExtend()}
-                loading={extending}
+                busy={extending}
                 style={s.endBtn}
                 night={night}
                 testID="road-end-extend"
               />
-              <ClayButton
-                compact
-                title="Termina guida"
+              <Button
+                size="medium"
+                label="Termina guida"
                 onPress={onTermina}
                 disabled={extending}
                 style={s.endBtn}
@@ -1966,7 +1969,7 @@ function ExamTryCard({ top }: { top: number }) {
   // «Parte da Via … · 1,6 km» (Tiziano 10/11/2026); senza via, km e luogo.
   const sub = !r ? 'Percorso d\'esame' : r.startStreet ? `Parte da ${r.startStreet} · ${km}` : [km, r.examSite].filter(Boolean).join(' · ');
   return (
-    <RoadToastFrame style={[s.stack, s.tryCard, CLAY_SHADOW.raise, { top }]}>
+    <RoadToastFrame style={[s.stack, s.tryCard, V2_SHADOW.float, { top }]}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={s.tryHead}>
           <View style={s.tryMark} />
@@ -1982,7 +1985,7 @@ function ExamTryCard({ top }: { top: number }) {
           await tryExamRoute(null);
           setBusy(false);
         }}
-        style={({ pressed }) => [s.tryOff, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.96 }] }]}
+        style={({ pressed }) => [s.tryOff, V2_SHADOW.float, pressed && { transform: [{ scale: 0.96 }] }]}
         accessibilityRole="button"
         accessibilityLabel="Togli il percorso d'esame"
         testID="road-exam-try-off"
@@ -2002,12 +2005,12 @@ function ExamRoutesButton({ night, onPress }: { night: boolean; onPress: () => v
         Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
-      style={({ pressed }) => [s.round, on ? s.roundOn : night && ns.surface, on ? CLAY_SHADOW.ink : CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.95 }] }]}
+      style={({ pressed }) => [s.round, on ? s.roundOn : night && ns.surface, on ? V2_SHADOW.float : V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
       accessibilityRole="button"
       accessibilityLabel="Prova un percorso d'esame"
       testID="road-exam-routes"
     >
-      <Ionicons name="git-branch-outline" size={21} color={on ? '#FFFFFF' : night ? NIGHT.ink : CLAY.ink} />
+      <Ionicons name="git-branch-outline" size={21} color={on ? '#FFFFFF' : night ? NIGHT.ink : V2.ink} />
     </Pressable>
   );
 }
@@ -2108,7 +2111,7 @@ const LivePinDetail = React.memo(function LivePinDetail({ sel, onPress }: { sel:
               </Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={16} color={CLAY.chevron} style={s.pinChevron} />
+          <Ionicons name="chevron-forward" size={16} color={V2.ink2} style={s.pinChevron} />
           <View style={s.pinTailRow}>
             <View style={s.pinTail} />
           </View>
@@ -2176,7 +2179,7 @@ const LiveControls = React.memo(function LiveControls({
       {moto ? (
         <MotoDialSlot night={night} style={{ ...s.dialSlot, bottom: bottom + SPEED_LIFT }} />
       ) : (
-        <View style={[s.speed, night && ns.surface, CLAY_SHADOW.raise, { bottom: bottom + SPEED_LIFT }]} accessibilityLabel={`${speedKmh} chilometri orari`}>
+        <View style={[s.speed, night && ns.surface, V2_SHADOW.float, { bottom: bottom + SPEED_LIFT }]} accessibilityLabel={`${speedKmh} chilometri orari`}>
           <Text style={[s.speedNum, night && ns.ink]}>{speedKmh}</Text>
           <Text style={[s.speedUnit, night && ns.ink3]}>km/h</Text>
         </View>
@@ -2195,19 +2198,19 @@ const LiveControls = React.memo(function LiveControls({
             Haptics.selectionAsync().catch(() => undefined);
             roadSounds.setMuted(!muted);
           }}
-          style={({ pressed }) => [s.round, night && ns.surface, CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.95 }] }]}
+          style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
           accessibilityRole="switch"
           accessibilityState={{ checked: !muted }}
           accessibilityLabel="Suoni degli avvisi"
           testID="road-sound"
         >
-          <Ionicons name={muted ? 'volume-mute-outline' : 'volume-high-outline'} size={22} color={night ? NIGHT.ink : CLAY.ink} />
+          <Ionicons name={muted ? 'volume-mute-outline' : 'volume-high-outline'} size={22} color={night ? NIGHT.ink : V2.ink} />
         </Pressable>
         {showNorth ? (
           <Animated.View entering={ROAD_TEXT_IN} exiting={ROAD_EXIT}>
             <Pressable
               onPress={onNorth}
-              style={({ pressed }) => [s.round, night && ns.surface, CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.95 }] }]}
+              style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
               accessibilityRole="button"
               accessibilityLabel="Bussola: rimetti il nord in alto"
               testID="road-north"
@@ -2221,12 +2224,12 @@ const LiveControls = React.memo(function LiveControls({
           <Animated.View entering={ROAD_TEXT_IN} exiting={ROAD_EXIT}>
             <Pressable
               onPress={onRecenter}
-              style={({ pressed }) => [s.recenter, night && ns.surface, CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.97 }] }]}
+              style={({ pressed }) => [s.recenter, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.97 }] }]}
               accessibilityRole="button"
               accessibilityLabel="Ricentra sull'auto"
               testID="road-recenter"
             >
-              <MaterialIcons name="my-location" size={20} color={night ? NIGHT.ink : CLAY.ink} />
+              <MaterialIcons name="my-location" size={20} color={night ? NIGHT.ink : V2.ink} />
               <Text style={[s.recenterTx, night && ns.ink]}>Ricentra</Text>
             </Pressable>
           </Animated.View>
@@ -2281,10 +2284,10 @@ const HistoryButton = React.memo(function HistoryButton({ on, night, onPress }: 
   useEffect(() => {
     p.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
   }, [on, p]);
-  const off = night ? NIGHT.surface : CLAY.surface;
-  const full = night ? NIGHT.ink : CLAY.ink;
+  const off = night ? NIGHT.surface : '#FFFFFF';
+  const full = night ? NIGHT.ink : V2.ink;
   const fill = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], [off, full]) }));
-  const ink = on ? (night ? NIGHT.surface : CLAY.surface) : night ? NIGHT.ink : CLAY.ink;
+  const ink = on ? (night ? NIGHT.surface : '#FFFFFF') : night ? NIGHT.ink : V2.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -2294,7 +2297,7 @@ const HistoryButton = React.memo(function HistoryButton({ on, night, onPress }: 
       accessibilityLabel="Storico: mostra le ultime guide dell'allievo"
       testID="road-history"
     >
-      <Animated.View style={[s.round, CLAY_SHADOW.raise, fill]}>
+      <Animated.View style={[s.round, V2_SHADOW.float, fill]}>
         <MaterialIcons name="history" size={23} color={ink} />
       </Animated.View>
     </Pressable>
@@ -2370,7 +2373,7 @@ const GroupTopCard = React.memo(function GroupTopCard({ top, night }: { top: num
           Haptics.selectionAsync().catch(() => undefined);
           router.push('/road/gruppo' as never);
         }}
-        style={({ pressed }) => [s.groupCard, night && ns.surface, CLAY_SHADOW.raise, pressed && { transform: [{ scale: 0.985 }] }]}
+        style={({ pressed }) => [s.groupCard, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.985 }] }]}
         accessibilityRole="button"
         accessibilityLabel={`${lessonStudentName(lesson)}, ${sub}. Apri il gruppo`}
         testID="road-group-top"
@@ -2380,7 +2383,7 @@ const GroupTopCard = React.memo(function GroupTopCard({ top, night }: { top: num
           <Text style={[s.groupT2, night && ns.ink3]} numberOfLines={1}>{sub}</Text>
         </View>
         <GroupAvatarStack people={faces} />
-        <Ionicons name="chevron-forward" size={16} color={night ? NIGHT.ink3 : CLAY.chevron} />
+        <Ionicons name="chevron-forward" size={16} color={night ? NIGHT.ink3 : V2.ink2} />
       </Pressable>
     </RoadToastFrame>
   );
@@ -2439,7 +2442,7 @@ const LivePanel = React.memo(function LivePanel({
 
   return (
     <View
-      style={[s.panel, night && ns.surface, CLAY_SHADOW.raise, { paddingBottom: Math.max(14, insetsBottom - 20) }]}
+      style={[s.panel, night && ns.surface, V2_SHADOW.float, { paddingBottom: Math.max(14, insetsBottom - 20) }]}
       onLayout={(e) => onLayoutH(e.nativeEvent.layout.height)}
     >
       <View style={s.who}>
@@ -2467,13 +2470,13 @@ const LivePanel = React.memo(function LivePanel({
           {group && !whoId ? (
             <View style={[s.whoEmpty, night && ns.surface2]} />
           ) : (
-            <Avatar userId={whoId} name={whoName} size={42} />
+            <Face userId={whoId} name={whoName} size={44} />
           )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={s.nameRow}>
               <Text style={[s.name, night && ns.ink, { flexShrink: 1 }]} numberOfLines={1}>{whoName}</Text>
               {group || lesson.student?.id ? (
-                <Ionicons name="chevron-forward" size={14} color={night ? NIGHT.ink3 : CLAY.chevron} style={s.nameChevron} />
+                <Ionicons name="chevron-forward" size={14} color={night ? NIGHT.ink3 : V2.ink2} style={s.nameChevron} />
               ) : null}
             </View>
             <LiveStatusRow range={driveEnd ? formatHm(driveEnd) : formatRange(lesson.startsAt, lesson.endsAt)} minutes={formatMinutes(elapsedSec)} night={night} own={ownLine} />
@@ -2484,48 +2487,48 @@ const LivePanel = React.memo(function LivePanel({
         {group ? null : (
         <Pressable
           onPress={onNotes}
-          style={({ pressed }) => [s.iconBtn, night && ns.surface2, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.95 }] }]}
+          style={({ pressed }) => [s.iconBtn, night && ns.surface2, pressed && { transform: [{ scale: 0.95 }] }]}
           accessibilityRole="button"
           accessibilityLabel="Note sulla guida"
           hitSlop={4}
           testID="road-note"
         >
-          <Ionicons name="create-outline" size={20} color={night ? NIGHT.ink : CLAY.ink} />
+          <Ionicons name="create-outline" size={20} color={night ? NIGHT.ink : V2.ink} />
         </Pressable>
         )}
         {evaluationEnabled ? (
           <Pressable
             onPress={onPagellino}
-            style={({ pressed }) => [s.iconBtn, night && ns.surface2, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.95 }] }]}
+            style={({ pressed }) => [s.iconBtn, night && ns.surface2, pressed && { transform: [{ scale: 0.95 }] }]}
             accessibilityRole="button"
             accessibilityLabel="Pagellino"
             hitSlop={4}
             testID="road-pagellino"
           >
-            <Ionicons name="star-outline" size={20} color={night ? NIGHT.ink : CLAY.ink} />
+            <Ionicons name="star-outline" size={20} color={night ? NIGHT.ink : V2.ink} />
           </Pressable>
         ) : null}
         {/* Ricca 7: aspetto della mappa e dei fogli (Auto / Giorno / Notte). */}
         <Pressable
           onPress={() => router.push('/road/aspetto' as never)}
-          style={({ pressed }) => [s.iconBtn, night && ns.surface2, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.95 }] }]}
+          style={({ pressed }) => [s.iconBtn, night && ns.surface2, pressed && { transform: [{ scale: 0.95 }] }]}
           accessibilityRole="button"
           accessibilityLabel="Aspetto: automatico, giorno o notte"
           hitSlop={4}
           testID="road-aspetto"
         >
-          <Ionicons name="contrast-outline" size={20} color={night ? NIGHT.ink : CLAY.ink} />
+          <Ionicons name="contrast-outline" size={20} color={night ? NIGHT.ink : V2.ink} />
         </Pressable>
         {/* REG-700: Road ridotta, la guida continua e si usa il resto dell'app. */}
         <Pressable
           onPress={minimizeRoad}
-          style={({ pressed }) => [s.iconBtn, night && ns.surface2, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.95 }] }]}
+          style={({ pressed }) => [s.iconBtn, night && ns.surface2, pressed && { transform: [{ scale: 0.95 }] }]}
           accessibilityRole="button"
           accessibilityLabel="Riduci Road e usa l'app"
           hitSlop={4}
           testID="road-minimize"
         >
-          <Ionicons name="chevron-down" size={20} color={night ? NIGHT.ink : CLAY.ink} />
+          <Ionicons name="chevron-down" size={20} color={night ? NIGHT.ink : V2.ink} />
         </Pressable>
       </View>
 
@@ -2573,20 +2576,24 @@ const LivePanel = React.memo(function LivePanel({
       </View>
 
       <View style={s.actions}>
-        <ClayButton
-          title="Segnala"
-          leading={<Ionicons name="add" size={24} color={night ? '#111111' : '#FFFFFF'} />}
+        {/* v2: «Segnala» è la CTA principale della barra fissa e compie l'azione
+            per cui la schermata esiste → lime col testo nero (DS §1.1.1).
+            Alte 56 (non 48): si toccano guidando accanto all'allievo. */}
+        <Button
+          variant="brand"
+          label="Segnala"
+          leading={<Ionicons name="add" size={22} color={V2.onLime} />}
           onPress={onSegnala}
           disabled={ending}
           style={[s.btn, { flex: 1 }]}
           night={night}
           testID="road-segnala"
         />
-        <ClayButton
+        <Button
           variant="secondary"
-          title="Termina guida"
+          label="Termina guida"
           onPress={onTermina}
-          loading={ending}
+          busy={ending}
           style={[s.btn, { flex: 1 }]}
           night={night}
           testID="road-termina"
@@ -2597,17 +2604,17 @@ const LivePanel = React.memo(function LivePanel({
 });
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
 
   navWrap: { position: 'absolute', left: 0, right: 0 },
   navCard: { position: 'relative', left: undefined, right: undefined, marginHorizontal: 12 },
 
   stack: { position: 'absolute', left: 12, right: 12 },
   inStack: { position: 'relative', left: undefined, right: undefined },
-  card: { borderRadius: 28, backgroundColor: CLAY.surface, paddingHorizontal: 16, paddingVertical: 14 },
-  cardT1: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink3 },
+  card: { borderRadius: 28, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 14 },
+  cardT1: { fontSize: 14, fontWeight: '400', color: V2.ink2 },
   cardT2: { fontSize: 18, fontWeight: '600', color: V2.ink, letterSpacing: -0.3, marginTop: 1 },
-  cardT3: { fontSize: 15, color: CLAY.ink2, marginTop: 2 },
+  cardT3: { fontSize: 15, color: V2.ink2, marginTop: 2 },
   planRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   planNum: { width: 48, height: 48, borderRadius: 24, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
   planNumTx: { fontSize: 19, fontWeight: '600', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
@@ -2619,15 +2626,15 @@ const s = StyleSheet.create({
     padding: 10,
     borderRadius: 24,
     backgroundColor: V2.ink,
-    ...CLAY_SHADOW.ink,
+    ...V2_SHADOW.float,
   },
   toastCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
-  tryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, borderRadius: 24, backgroundColor: CLAY.surface },
+  tryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, borderRadius: 24, backgroundColor: '#FFFFFF' },
   tryHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tryMark: { width: 14, height: 4, borderRadius: 2, backgroundColor: '#8B5CF6' },
   tryTitle: { flexShrink: 1, fontSize: 17, fontWeight: '600', letterSpacing: -0.3, color: V2.ink },
-  trySub: { fontSize: 13.5, color: CLAY.ink3, marginTop: 1, paddingLeft: 22 },
-  tryOff: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
+  trySub: { fontSize: 13.5, color: V2.ink2, marginTop: 1, paddingLeft: 22 },
+  tryOff: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   tryOffTx: { fontSize: 14, fontWeight: '600', color: V2.ink },
   roundOn: { backgroundColor: V2.ink },
   toastRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -2637,8 +2644,8 @@ const s = StyleSheet.create({
   chipOn: { backgroundColor: '#FFFFFF' },
   chipTx: { fontSize: 15.5, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
   chipTxOn: { color: V2.ink },
-  chipSub: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.7)' },
-  chipSubOn: { color: CLAY.ink3 },
+  chipSub: { fontSize: 14, fontWeight: '400', color: 'rgba(255,255,255,0.7)' },
+  chipSubOn: { color: V2.ink2 },
   toastIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   toastImg: { width: 32, height: 32 },
   toastSg: { position: 'absolute', right: -4, bottom: -4 },
@@ -2647,7 +2654,7 @@ const s = StyleSheet.create({
   undo: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   undoTx: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
-  placeTx: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.5)' },
+  placeTx: { fontSize: 14, fontWeight: '400', color: 'rgba(255,255,255,0.5)' },
   placeOn: { color: '#FFFFFF', fontWeight: '600', textDecorationLine: 'underline' },
   placeSep: { fontSize: 14, color: 'rgba(255,255,255,0.35)' },
   freeBanner: { paddingVertical: 8, paddingLeft: 18 },
@@ -2655,7 +2662,7 @@ const s = StyleSheet.create({
   endCard: { paddingTop: 14, paddingBottom: 16 },
   endT2: { fontVariant: ['tabular-nums'] },
   endActs: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  endBtn: { flex: 1, alignSelf: 'auto', paddingHorizontal: 8 },
+  endBtn: { flex: 1, paddingHorizontal: 8 },
 
   pinBox: { position: 'absolute', width: PIN_W, height: PIN_BOX_H, justifyContent: 'flex-end', alignItems: 'center' },
   pinInner: { alignItems: 'center', transformOrigin: 'bottom' },
@@ -2676,8 +2683,8 @@ const s = StyleSheet.create({
   pinImg: { width: 34, height: 34 },
   pinText: { flexShrink: 1 },
   pinTitle: { fontSize: 16, fontWeight: '600', color: '#222222', letterSpacing: -0.2 },
-  pinSub: { fontSize: 13, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
-  pinNote: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink2, marginTop: 3, lineHeight: 18 },
+  pinSub: { fontSize: 13, fontWeight: '400', color: V2.ink2, marginTop: 1 },
+  pinNote: { fontSize: 13.5, fontWeight: '400', color: V2.ink2, marginTop: 3, lineHeight: 18 },
   pinChevron: { marginLeft: -2, marginRight: -6 },
   pinTailRow: { position: 'absolute', left: 0, right: 0, bottom: -5, alignItems: 'center' },
   pinTail: { width: 10, height: 10, backgroundColor: '#FFFFFF', borderBottomRightRadius: 3, transform: [{ rotate: '45deg' }] },
@@ -2699,15 +2706,15 @@ const s = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: CLAY.surface,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   osmCredit: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   speedNum: { fontSize: 22, fontWeight: '600', color: V2.ink, letterSpacing: -0.6, lineHeight: 24, fontVariant: ['tabular-nums'] },
-  speedUnit: { fontSize: 10.5, fontWeight: '500', color: CLAY.ink3, marginTop: 1 },
+  speedUnit: { fontSize: 10.5, fontWeight: '400', color: V2.ink2, marginTop: 1 },
   ctl: { position: 'absolute', right: 14, alignItems: 'flex-end', gap: 10 },
-  round: { width: 50, height: 50, borderRadius: 25, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   historyNote: { position: 'absolute', right: 62, top: 0, bottom: 0, justifyContent: 'center', width: 340, alignItems: 'flex-end', gap: 4 },
   historyLegend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 10, rowGap: 2 },
   historyLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -2715,8 +2722,8 @@ const s = StyleSheet.create({
   historyDotNight: { borderColor: 'rgba(10,10,10,0.8)' },
   historyLegendTx: {
     fontSize: 13,
-    fontWeight: '500',
-    color: CLAY.ink2,
+    fontWeight: '400',
+    color: V2.ink2,
     letterSpacing: -0.1,
     textShadowColor: 'rgba(255,255,255,0.95)',
     textShadowRadius: 8,
@@ -2735,7 +2742,7 @@ const s = StyleSheet.create({
     borderRadius: 25,
     paddingLeft: 14,
     paddingRight: 18,
-    backgroundColor: CLAY.surface,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -2747,35 +2754,37 @@ const s = StyleSheet.create({
     left: 8,
     right: 8,
     bottom: 8,
-    borderRadius: 40,
-    backgroundColor: CLAY.surface,
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
     paddingTop: 16,
     paddingHorizontal: 14,
   },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 },
-  whoEmpty: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#F1EEE8' },
-  groupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, backgroundColor: CLAY.surface, paddingVertical: 12, paddingLeft: 18, paddingRight: 14 },
+  whoEmpty: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#F7F7F7' },
+  groupCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 24, backgroundColor: '#FFFFFF', paddingVertical: 12, paddingLeft: 18, paddingRight: 14 },
   groupT1: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
-  groupT2: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 1 },
+  groupT2: { fontSize: 14, fontWeight: '400', color: V2.ink2, marginTop: 1 },
   name: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
   whoTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
   nameChevron: { marginLeft: 3, marginTop: 1 },
   liveRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-  liveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#E5484D', marginRight: 6 },
-  liveTx: { fontSize: 13.5, fontWeight: '500', color: CLAY.ink3, flexShrink: 1 },
+  // «In diretta»: come il pallino verde «Available» di Airbnb, lime col bordo verde scuro.
+  liveDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk, marginRight: 6 },
+  liveTx: { fontSize: 14, fontWeight: '400', color: V2.ink2, flexShrink: 1 },
   liveRing: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: V2.ink, marginRight: 6 },
   liveWarn: { color: V2.ink },
-  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: CLAY.surface },
+  // Tondi grigi pieni senza ombra, come i tondi della testata del calendario Airbnb.
+  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: V2.fill },
   stats: { flexDirection: 'row', marginTop: 14, paddingHorizontal: 4 },
   stat: { flex: 1 },
   statNum: { fontSize: 23, fontWeight: '600', color: V2.ink, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  statUnit: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, letterSpacing: 0 },
-  statLabel: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink3, marginTop: 2 },
-  statLabelOn: { color: V2.ink, fontWeight: '500' },
+  statUnit: { fontSize: 14, fontWeight: '400', color: V2.ink2, letterSpacing: 0 },
+  statLabel: { fontSize: 13, fontWeight: '400', color: V2.ink2, marginTop: 2 },
+  statLabelOn: { color: V2.ink },
   actions: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  // CTA da guida: più alte (60) delle CTA normali, stessa capsula clay.
-  btn: { height: 60, borderRadius: 30 },
+  // CTA da guida: alte 56 (in auto, a braccio teso), raggio 12 come le CTA Airbnb.
+  btn: { height: 56, borderRadius: 12, paddingHorizontal: 12 },
 });
 
 /** REG-697: le stesse superfici di notte (solo grigi e nero, testo chiaro non pieno). */

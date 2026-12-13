@@ -36,6 +36,7 @@ export function Button({
   leading,
   style,
   testID,
+  night = false,
 }: {
   label: string;
   /** Glifo prima dell'etichetta (es. WhatsApp), del colore del testo. */
@@ -47,11 +48,18 @@ export function Button({
   busy?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Road di notte (REG-697): primario chiaro col testo scuro, secondario grigio scuro. Il lime resta lime. */
+  night?: boolean;
 }) {
   const off = disabled && !busy;
   const line = variant === 'outline' || variant === 'danger';
-  const bg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.lime : V2.fill;
-  const fg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : V2.ink;
+  const dayBg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.lime : V2.fill;
+  const dayFg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : V2.ink;
+  const nightBg = off ? NIGHT_FILL : variant === 'primary' ? NIGHT_INK : variant === 'brand' ? V2.lime : NIGHT_FILL;
+  const nightFg = off ? NIGHT_OFF : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.onLime : NIGHT_INK;
+  const plainish = variant === 'plain' || line;
+  const bg = night && !plainish ? nightBg : dayBg;
+  const fg = night && !plainish ? nightFg : dayFg;
   const box = size === 'large' ? s.cta : size === 'medium' ? s.medium : size === 'pill' ? s.pill : s.small;
   const border = line ? { borderWidth: 1, borderColor: off ? V2.line : variant === 'danger' ? V2.danger : V2.lineStrong } : null;
   return (
@@ -75,6 +83,11 @@ export function Button({
     </PressableScale>
   );
 }
+
+// Notte di Road (src/road/night.ts): superficie 2, testo chiaro non pieno.
+const NIGHT_FILL = '#2C2C2E';
+const NIGHT_INK = '#F2F2F2';
+const NIGHT_OFF = 'rgba(242,242,242,0.38)';
 
 const s = StyleSheet.create({
   leading: { marginRight: 8 },
