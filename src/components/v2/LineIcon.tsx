@@ -36,6 +36,7 @@ export type LineIconName =
   | 'flag'
   | 'camera'
   | 'wallet'
+  | 'card'
   | 'personCheck'
   | 'info'
   | 'shield'
@@ -188,6 +189,13 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
       {P('M19.25 8.5V6.75a2 2 0 0 0-2-2H5.75a2.5 2.5 0 0 0 0 5')}
       {P('M3.25 7.25v10.5a2.5 2.5 0 0 0 2.5 2.5h13.5a1.5 1.5 0 0 0 1.5-1.5v-8.5a1.5 1.5 0 0 0-1.5-1.5H5.75')}
       <Circle cx={16.5} cy={14.5} r={0.6} />
+    </>
+  ),
+  // Carta di pagamento (tavola 90, «Da pagare» / «Pagata» della guida).
+  card: (
+    <>
+      <Rect x={3} y={6} width={18} height={13} rx={2.5} />
+      {P('M3 10h18M7 15h3')}
     </>
   ),
   personCheck: (

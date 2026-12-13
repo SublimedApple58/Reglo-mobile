@@ -43,6 +43,12 @@ const MAP_H = 236;
 /** Copertina della pagina (tavola 90: 300, il foglio bianco ci sale sopra di 24). */
 const COVER_H = 300;
 const PANEL_OVERLAP = 24;
+/**
+ * Tavola 90: il percorso riempie la copertina. Respiro stretto ai lati (la
+ * mappa aggiunge già 26 in alto per le capsule dei pin) e in alto solo quanto
+ * basta a stare sotto l'ora: la barra di stato, non anche il tondo indietro.
+ */
+const COVER_PAD = 14;
 
 export const roadForAppointmentKey = (companyId: string | null, appointmentId: string) =>
   ['road-appointment', companyId, appointmentId] as const;
@@ -176,7 +182,7 @@ export function DoneLessonSheetView({
   const page = mode === 'page';
 
   // ── La mappa: copertina nella pagina, piatta in cima nel foglio ──
-  const map = (h: number, insets?: { top?: number; bottom?: number }) =>
+  const map = (h: number, insets?: { top?: number; bottom?: number }, pad?: number) =>
     road && !yard ? (
       <Animated.View entering={IN} style={{ height: h }}>
         <RoadRouteMap
@@ -187,6 +193,7 @@ export function DoneLessonSheetView({
           ghost={false}
           under={turns ? turns.track : undefined}
           insets={insets}
+          edgePadding={pad}
           style={{ height: h }}
         />
       </Animated.View>
@@ -250,7 +257,7 @@ export function DoneLessonSheetView({
       ) : null}
       {payment === 'due' ? (
         <ListSection detail flush first style={s.firstRows}>
-          <ListRow icon="wallet" label="Da pagare" subtitle="Saldala in segreteria" />
+          <ListRow icon="card" label="Da pagare" subtitle="Saldala in segreteria" />
         </ListSection>
       ) : null}
       {evaluations.length ? (
@@ -286,7 +293,7 @@ export function DoneLessonSheetView({
       <ListSection detail flush first style={s.rows}>
         {lesson.vehicle ? <ListRow icon="car" label={lesson.vehicle.name ?? 'Da assegnare'} subtitle="L'auto della guida" /> : null}
         {lesson.location ? <PlaceRow location={lesson.location} /> : null}
-        {payment === 'paid' ? <ListRow icon="wallet" label="Pagata" subtitle={paidHow(lesson)} /> : null}
+        {payment === 'paid' ? <ListRow icon="card" label="Pagata" subtitle={paidHow(lesson)} /> : null}
       </ListSection>
     </>
   );
@@ -296,7 +303,7 @@ export function DoneLessonSheetView({
       <DoneLessonPage
         title={longDay(lesson.startsAt)}
         lead={subtitle}
-        cover={hasRoad ? (h, top) => map(h, { top, bottom: PANEL_OVERLAP }) : null}
+        cover={hasRoad ? (h, top) => map(h, { top, bottom: PANEL_OVERLAP }, COVER_PAD) : null}
         onCover={road && !yard ? openMap : undefined}
       >
         {body}
@@ -363,7 +370,7 @@ function DoneLessonPage({
       <StatusBar style="dark" />
       {cover ? (
         <StretchyCover style={stretch.coverStyle} testID="done-lesson-cover">
-          {cover(coverH, insets.top + ab(40))}
+          {cover(coverH, Math.max(0, insets.top - 26))}
         </StretchyCover>
       ) : null}
       <Animated.ScrollView
@@ -394,7 +401,12 @@ function DoneLessonPage({
           {children}
         </View>
       </Animated.ScrollView>
-      <Animated.View pointerEvents="none" style={[s.bar, { height: barH }, barStyle]} />
+      <Animated.View pointerEvents="none" style={[s.bar, { height: barH }, barStyle]}>
+        {/* Header nativo (§2.5): scorrendo, il titolo piccolo al centro accanto all'indietro. */}
+        <Text style={[s.barTitle, { top: insets.top + 4 }]} numberOfLines={1}>
+          {title}
+        </Text>
+      </Animated.View>
       <IconButton
         icon="chevron-back"
         label="Indietro"
@@ -425,6 +437,7 @@ function Stat({ value, label, first }: { value: string; label: string; first?: b
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   back: { position: 'absolute', left: ab(16) },
+  barTitle: { ...V2_TYPE.subhead, position: 'absolute', left: ab(72), right: ab(72), height: 40, lineHeight: 40, textAlign: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
   panel: { backgroundColor: V2.bg, paddingHorizontal: V2_GUTTER, paddingTop: ab(4) },
   panelOnCover: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: ab(28) },

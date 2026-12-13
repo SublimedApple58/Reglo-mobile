@@ -36,5 +36,6 @@ export default function GuideLevelSheet() {
 }
 
 const s = StyleSheet.create({
-  foot: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(10), marginBottom: ab(24) },
+  // Il fondo lo danno FormSheet (22) e il foglio nativo: niente margine in più.
+  foot: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(10) },
 });

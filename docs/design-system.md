@@ -916,7 +916,7 @@ titolo `bodyStrong` 14/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
 padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:
 **confermata** (bianca) e **suggerimento** chiudibile (`tone="suggestion"`:
 fondo `#F2F2F2`, bordo bianco 1, X grigia). Se apre un dettaglio: push nativo
-da destra, mai zoom. Mai riquadri attorno all'icona aggiunti a mano.
+da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona aggiunti a mano.
 
 ### 2.10 Card piatta che si apre — `ZoomCard`
 
@@ -1137,7 +1137,25 @@ schermata all'altra ci sono SOLO tre modi, in quest'ordine di scelta.**
 
 Ogni volta che si tocca una schermata o un foglio, per OGNI cosa che da lì si
 apre si decide esplicitamente quale dei tre, ragionando come Airbnb, e lo si
-scrive nel resoconto («da dove → verso cosa: quale, perché»).
+scrive nel resoconto e nella tavola («da dove → verso cosa: quale, perché»).
+Nessuna apertura si progetta senza questa riga.
+
+**Le domande, nell'ordine** (valgono per righe, card, fogli e pagine):
+1. *C'è un elemento che può diventare la cosa che si apre?* (una foto, una
+   miniatura, una mappa, un numero, un'illustrazione che nel dettaglio
+   ricompare più grande). Se sì, si valuta lo zoom **su quell'elemento**.
+2. *Quell'elemento è piatto?* Lo zoom regge se ciò che si allarga non ha
+   un'ombra propria. Conta l'elemento che si allarga, non il contenitore:
+   una miniatura piatta dentro una riga, o i numeri piatti dentro una card
+   bianca, possono fare lo zoom. Il contenitore e il testo restano fermi e
+   sfumano. Non regge quando a doversi allargare sarebbe la card con l'ombra:
+   al ritorno l'ombra ricomparirebbe di scatto.
+3. *Il ritorno resta fluido?* Si guardano le due estremità: stesso disegno
+   alla partenza e all'arrivo, niente che compare o sparisce di scatto alla
+   fine. I comandi flottanti sfumano con la pagina, e i contenuti vivi (mappe,
+   video) volano come immagine ferma.
+4. Se lo zoom non c'è o non regge: **foglio** per un'azione o un dettaglio
+   corto, **push** per una pagina lunga senza un elemento che la anticipi.
 
 **Dentro un form sheet** (verificato sul simulatore 12/12/2026, «Percorso» →
 mappa grande): zoom e push non si possono usare, perché la rotta spinta da un
@@ -1157,7 +1175,7 @@ destra; niente «⋯» accanto (doppione: Tiziano 12/12, segnalazioni Road).
 | Cosa | Movimento |
 |---|---|
 | Aprire un dettaglio da una card piatta | **zoom**: la foto si allarga e diventa la copertina. iOS: zoom nativo di iOS 18 (`Link.AppleZoom` sulla foto, `Link.AppleZoomTarget` sulla copertina), si torna coi gesti di sistema. Android: zoom Reanimated (rotta `transparentModal`; posizione, misura, raggio e ritaglio sul thread UI), si chiude con la X o trascinando giù o a destra, e rientra nella card |
-| Aprire un dettaglio da una card bianca o da una riga | **push nativo da destra**, mai zoom (al ritorno l'ombra ricomparirebbe di scatto) |
+| Aprire un dettaglio da una card bianca o da una riga | **zoom sull'elemento piatto** che il dettaglio mostra più grande (foto, miniatura, mappa, numeri), se c'è: il contenitore resta fermo. Senza un elemento così, **push nativo da destra**. Mai zoom della card intera con l'ombra: al ritorno l'ombra ricomparirebbe di scatto |
 | Numeri della card profilo di Tu → «Ore di guida» | **zoom** (provato 12/12/2026, `23-zoom-*.png`): la sorgente è solo la colonna dei numeri, piatta DENTRO la card; l'ombra è della card, che resta ferma, quindi al ritorno non ricompare niente di scatto. iOS `Link.AppleZoom` (`ProfileHeroCard statsHref`), Android push |
 | Azione rapida | **form sheet nativo** |
 | Cambio tab | **nessuna animazione** |
