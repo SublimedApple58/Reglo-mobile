@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import type { RoadHotspot, RoadHotspotDetail } from '../types/regloApi';
 import { Bone, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
 import { PersonRowV2, ThumbArt } from '../components/road/RoadRowsV2';
-import { HeatHalo, HotspotPin } from '../components/road/RoadMapParts';
+import { HotspotPin } from '../components/road/RoadMapParts';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import { dayLabel, formatHm } from '../road/format';
@@ -187,8 +187,7 @@ const HotspotMiniMap = React.memo(function HotspotMiniMap({ hotspot, onPress }: 
           liteMode={Platform.OS === 'android'}
           userInterfaceStyle="light"
         >
-          <HeatHalo lat={hotspot.lat} lng={hotspot.lng} k={1} />
-          <HotspotPin coordinate={coordinate} kind={hotspot.kind} name={hotspot.label} errors={hotspot.errors} size={44} />
+          <HotspotPin coordinate={coordinate} kind={hotspot.kind} name={hotspot.label} errors={hotspot.errors} size={44} selected />
         </MapView>
       </View>
       <View style={s.miniExpand} pointerEvents="none">

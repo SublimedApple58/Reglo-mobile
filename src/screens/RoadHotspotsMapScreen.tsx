@@ -12,7 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import type { RoadHotspot } from '../types/regloApi';
 import { Bone, ChoiceChips, IconButton, SkeletonPulse } from '../components/v2';
 import { ThumbArt } from '../components/road/RoadRowsV2';
-import { HeatHalo, HotspotPin } from '../components/road/RoadMapParts';
+import { HotspotPin } from '../components/road/RoadMapParts';
 import { markerArt } from '../road/markerArt';
 import { ROAD_FADE_IN } from '../road/motion';
 import {
@@ -260,7 +260,6 @@ export default function RoadHotspotsMapScreen() {
     startTransition(() => setShown(p));
   }, []);
 
-  const max = hotspots?.reduce((m, h) => Math.max(m, h.errors), 0) ?? 0;
   const routeLines = useMemo(
     () => (routes ?? []).map((r) => ({ id: r.id, coords: r.path.map(([latitude, longitude]) => ({ latitude, longitude })) })),
     [routes],
@@ -326,18 +325,6 @@ export default function RoadHotspotsMapScreen() {
             zIndex={1}
           />
         ))}
-        {Array.from({ length: MAP_SLOTS }, (_, i) => {
-          const h = hotspots?.[i];
-          return (
-            <HeatHalo
-              key={`c${i}`}
-              lat={h?.lat ?? center.latitude}
-              lng={h?.lng ?? center.longitude}
-              k={h && max ? h.errors / max : 0}
-              hidden={!h}
-            />
-          );
-        })}
         {Array.from({ length: MAP_SLOTS }, (_, i) => (
           <PinSlot key={`p${i}`} hotspot={hotspots?.[i] ?? null} fallback={center} selected={!!hotspots?.[i] && hotspots[i].key === selected} />
         ))}

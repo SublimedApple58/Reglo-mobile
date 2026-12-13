@@ -544,9 +544,11 @@ export const HeatHalo = React.memo(function HeatHalo({ lat, lng, k, hidden = fal
 
 
 /**
- * REG-666 — segnaposto di un punto critico: disco bianco in rilievo con il
- * simbolo 3D dell'errore (niente fumetto rosso). Scelto: disco più grande con
- * l'anello nero e sopra l'etichetta «Pedoni 43». Posto fisso vuoto = `hidden`.
+ * REG-666 — segnaposto di un punto critico (mappa dei punti critici, dettaglio
+ * del punto). v2 (13/12/2026, tavola 46 A): come `HomeHotspotPin` — disco
+ * bianco col simbolo 3D; lo SCELTO è il disco nero 48 col simbolo su bianco e
+ * sotto il nome con gli errori («Pedoni · 43 errori») in nero 13/600 con
+ * l'alone bianco. Niente aloni colorati sotto. Posto fisso vuoto = `hidden`.
  */
 export const HotspotPin = React.memo(function HotspotPin({
   coordinate,
@@ -554,75 +556,55 @@ export const HotspotPin = React.memo(function HotspotPin({
   name,
   errors,
   selected = false,
-  size = 44,
+  size = HH_PIN,
   hidden = false,
   onPress,
 }: {
   coordinate: LatLng;
   kind: string;
-  /** Nome breve dell'errore («Pedoni»), solo nell'etichetta del punto scelto. */
+  /** Nome breve dell'errore («Pedoni»), solo sotto il punto scelto. */
   name: string;
   errors: number;
   selected?: boolean;
+  /** Diametro del disco non scelto. */
   size?: number;
   hidden?: boolean;
   onPress?: () => void;
 }) {
-  const tracksViewChanges = useTracksViewChanges([kind, name, errors, selected ? 1 : 0, size]);
-  const d = selected ? Math.round(size * 1.22) : size;
-  const tagH = selected ? HP_TAG_H + HP_TAG_GAP : 0;
-  // Il centro del disco sta sul punto.
-  const height = tagH + d + 6;
+  const tracksViewChanges = useTracksViewChanges([kind, name, errors, selected ? 1 : 0, size, hidden ? 1 : 0]);
+  const d = selected ? HH_SEL : size;
+  const height = HH_PAD + d + HH_PAD + (selected ? HH_LABEL_GAP + HH_LABEL_H : 0);
+  const pointY = HH_PAD + d / 2;
   return (
     <Marker
       coordinate={coordinate}
-      anchor={{ x: 0.5, y: (tagH + d / 2 + 3) / height }}
-      centerOffset={{ x: 0, y: -(tagH + d / 2 + 3 - height / 2) }}
+      anchor={{ x: 0.5, y: pointY / height }}
+      centerOffset={{ x: 0, y: -(pointY - height / 2) }}
       tracksViewChanges={tracksViewChanges}
       zIndex={selected ? 9 : 4}
       opacity={hidden ? 0 : 1}
       onPress={hidden ? undefined : onPress}
     >
-      <View style={[hp.wrap, { height }]} pointerEvents="none">
+      <View style={[hh.wrap, { height }]} pointerEvents="none">
         {selected ? (
-          <View style={hp.tag}>
-            <Text style={hp.tagTx} numberOfLines={1}>
-              {name}
-              <Text style={hp.tagNum}>  {errors}</Text>
-            </Text>
+          <View style={[hh.disc, hh.sel]}>
+            <View style={hh.selIn}>
+              <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
+            </View>
           </View>
+        ) : (
+          <View style={[hh.disc, { width: d, height: d, borderRadius: d / 2 }]}>
+            <Image source={markerArt(kind)} style={{ width: Math.round(d * 0.66), height: Math.round(d * 0.66) }} resizeMode="contain" />
+          </View>
+        )}
+        {selected ? (
+          <Text style={hh.label} numberOfLines={1}>
+            {name} · {errors} {errors === 1 ? 'errore' : 'errori'}
+          </Text>
         ) : null}
-        <View style={[hp.disc, { width: d, height: d, borderRadius: d / 2 }, selected && hp.discSel]}>
-          <Image source={markerArt(kind)} style={{ width: d * 0.68, height: d * 0.68 }} resizeMode="contain" />
-        </View>
       </View>
     </Marker>
   );
-});
-
-const HP_TAG_H = 30;
-const HP_TAG_GAP = 6;
-
-const hp = StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'flex-start', paddingTop: 3, paddingHorizontal: 8 },
-  disc: {
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0px 1px 2px rgba(0,0,0,0.10), 0px 5px 12px rgba(0,0,0,0.18)',
-  },
-  discSel: { borderWidth: 3, borderColor: '#111111' },
-  tag: {
-    height: HP_TAG_H,
-    marginBottom: HP_TAG_GAP,
-    paddingHorizontal: 12,
-    borderRadius: HP_TAG_H / 2,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    boxShadow: '0px 1px 2px rgba(0,0,0,0.08), 0px 6px 14px rgba(0,0,0,0.16)',
-  },
-  tagTx: { fontSize: 14, fontWeight: '600', color: '#111111', letterSpacing: -0.1 },
-  tagNum: { fontWeight: '500', color: '#6A6A6A' },
 });
 
 /**
