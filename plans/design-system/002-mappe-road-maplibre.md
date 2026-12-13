@@ -44,12 +44,25 @@ o un dev client vecchio non crasha.
     pigro); `src/components/road/RoadVectorMap.tsx` (Map + Camera + pin come
     `Marker`, inquadratura per punti con margine e minimo 600 m, `fit()` da ref,
     niente logo/attribuzione in vista).
+  - Fase 2 (13/12) — copertina della home di Road: `RoadHomeMap` sceglie
+    `RoadHomeVectorMap` (MapLibre) se `hasMapLibre()`, altrimenti
+    `RoadHomeAppleMap` (quella di prima, col velo). In comune `useCoverFrame`
+    (zona del più segnalato entro 4 km, poi sede, poi posizione) e
+    `clashingPins` (declutter a 44 pt, ricalcolato a ogni `onRegionDidChange`
+    da `bounds`). Pin = `HomeHotspotDisc` e `MeDotView`, estratti da
+    `RoadMapParts` (i `Marker` react-native-maps li riusano); sede = solo il
+    disco, senza la scritta «Sede» (tavola 49 A: nessuna scritta). Margini
+    dell'inquadratura: alto `topInset + 56`, basso `COVER_OVERLAP + 40`, lati 48.
+    Solo tsc (pulito; eslint non configurato nel worktree): mai visto a schermo.
 - **In corso**: —
-- **Prossimo passo**: Fase 2 — in `app/(tabs)/drive/index.tsx` la copertina
-  (`RoadHomeMap`) usa `RoadVectorMap` se `hasMapLibre()`, altrimenti resta la
-  mappa Apple col velo di oggi; stessi pin (`HomeHotspotPin` va reso in versione
-  «vista semplice» per il `Marker` MapLibre), stessa inquadratura e declutter
-  (con `onRegion`: zoom → pt per grado), `MeDot`, sede.
+- **Prossimo passo**: Fase 3 — mappe dei punti critici (mappa a tutto schermo
+  `HOTSPOTS_ROUTE`, dettaglio del punto, foglio «Road di <Nome>») su
+  `RoadVectorMap` con ripiego react-native-maps; interattive (`interactive`),
+  pin toccabili (serve `onPress` sul `Marker` MapLibre o un `Pressable` nella vista).
+- **Da chiedere a Tiziano**: nell'app oggi NON esiste una schermata
+  «Informazioni». Attribuzione confermata lì (13/12): va creata (es. riga
+  «Informazioni» nella tab Tu → foglio con versione e «© OpenStreetMap ·
+  OpenFreeMap»), con anteprima prima. Da fare entro la build nativa.
 - **Decisioni**:
   - Worktree a parte: Metro sul simulatore di Tiziano serve `ui-v2-road`, che
     NON deve importare MapLibre (crash del dev client senza il modulo).
@@ -57,8 +70,12 @@ o un dev client vecchio non crasha.
     possono mettere dopo cambiando solo `TILES`.
   - Fallback react-native-maps su ogni mappa finché i binari vecchi esistono.
   - Attribuzione OSM/OpenFreeMap obbligatoria: non sulla mappa (pulita come la
-    tavola) ma in «Informazioni» dell'app — da confermare con Tiziano.
+    tavola) ma in «Informazioni» dell'app — confermato da Tiziano 13/12.
+  - Copertina MapLibre: i pin che si accavallano si TOLGONO davvero (MapLibre
+    non ha il limite dei figli fissi di react-native-maps), il più segnalato
+    sta sopra.
   - Verifica visiva solo a build nativa fatta (nessun simulatore ora).
 - **File toccati**: package.json, package-lock.json, app.json,
   src/road/mapStyle.ts, src/road/maplibre.ts,
-  src/components/road/RoadVectorMap.tsx, questo piano.
+  src/components/road/RoadVectorMap.tsx, src/components/road/RoadMapParts.tsx,
+  app/(tabs)/drive/index.tsx, CLAUDE.md, questo piano.

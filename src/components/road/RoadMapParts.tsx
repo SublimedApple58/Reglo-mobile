@@ -610,17 +610,7 @@ export const HomeHotspotPin = React.memo(function HomeHotspotPin({
       opacity={hidden ? 0 : 1}
     >
       <View style={[hh.wrap, { height }]} pointerEvents="none">
-        {selected ? (
-          <View style={[hh.disc, hh.sel]}>
-            <View style={hh.selIn}>
-              <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
-            </View>
-          </View>
-        ) : (
-          <View style={hh.disc}>
-            <Image source={markerArt(kind)} style={hh.img} resizeMode="contain" />
-          </View>
-        )}
+        <HomeHotspotDisc kind={kind} selected={selected} />
         {withLabel ? (
           <Text style={hh.label} numberOfLines={1}>
             {label}
@@ -630,6 +620,24 @@ export const HomeHotspotPin = React.memo(function HomeHotspotPin({
     </Marker>
   );
 });
+
+/**
+ * Il solo disco del pin della home (senza `Marker`): lo usano `HomeHotspotPin`
+ * (react-native-maps) e la copertina MapLibre (`RoadVectorMap`, piano 002).
+ */
+export function HomeHotspotDisc({ kind, selected = false }: { kind: string; selected?: boolean }) {
+  return selected ? (
+    <View style={[hh.disc, hh.sel]}>
+      <View style={hh.selIn}>
+        <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
+      </View>
+    </View>
+  ) : (
+    <View style={hh.disc}>
+      <Image source={markerArt(kind)} style={hh.img} resizeMode="contain" />
+    </View>
+  );
+}
 
 const HH_PIN = 36;
 const HH_SEL = 48;
@@ -674,12 +682,19 @@ export const MeDot = React.memo(function MeDot({ coordinate }: { coordinate: Lat
   const tracksViewChanges = useTracksViewChanges([]);
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={6}>
-      <View style={md.box} pointerEvents="none">
-        <View style={md.dot} />
-      </View>
+      <MeDotView />
     </Marker>
   );
 });
+
+/** Il solo pallino «sei qui» (senza `Marker`), anche per la copertina MapLibre. */
+export function MeDotView() {
+  return (
+    <View style={md.box} pointerEvents="none">
+      <View style={md.dot} />
+    </View>
+  );
+}
 
 const md = StyleSheet.create({
   box: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
