@@ -1,4 +1,3 @@
-import { isMotoLicenseCategory } from '../utils/license';
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,9 +7,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { Bone, Button, Capsules, LineIcon, NewDot, RowCard, SkeletonPulse } from '../components/v2';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import { Bone, Button, Capsules, NewDot, RowCard, SkeletonPulse } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
@@ -177,12 +176,45 @@ const RouteThumb = memo(function RouteThumb({
         ) : null}
         <Path d={r.d} stroke="#FFFFFF" strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Path d={r.d} stroke={V2.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx={r.start[0]} cy={r.start[1]} r={4.5} fill={V2.ink} stroke="#FFFFFF" strokeWidth={1.5} />
-        <Circle cx={r.end[0]} cy={r.end[1]} r={5} fill={V2.ink} stroke="#FFFFFF" strokeWidth={1.5} />
+        {/* Tavola 92: nelle miniature i capi sono lime con l'anello nero; la fine ha il punto. */}
+        <Circle cx={r.start[0]} cy={r.start[1]} r={4.5} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5} />
+        <Circle cx={r.end[0]} cy={r.end[1]} r={5} fill={V2.lime} stroke={V2.ink} strokeWidth={1.5} />
+        <Circle cx={r.end[0]} cy={r.end[1]} r={1.6} fill={V2.ink} />
       </Svg>
     </Animated.View>
   );
 });
+
+/**
+ * Tavola 93 (Tiziano 13/12/2026) — la guida senza percorso Road: una tessera
+ * della zona quasi vuota (fondo carta, una strada, un filo di verde) con il pin
+ * della casa IDENTICO a quello della mappa di Airbnb: disco #222 Ø 43 con la
+ * coda corta e la casa bianca, ombra morbida. Qui scalato con le stesse
+ * proporzioni (34 su 64). Un SVG fisso: mai mappe né snapshot nelle liste.
+ */
+const ZONE_PIN = THUMB * 0.53;
+const ZoneTile = memo(function ZoneTile() {
+  const pinH = (ZONE_PIN * 50) / 44;
+  return (
+    <View style={s.zone}>
+      <Svg width={THUMB} height={THUMB} viewBox="0 0 46 46" style={StyleSheet.absoluteFill}>
+        <Path d="M-4 33C10 30 20 26 50 14" stroke="#FFFFFF" strokeWidth={3} fill="none" strokeLinecap="round" />
+        <Path d="M30 -4C28 14 31 30 36 50" stroke="#FFFFFF" strokeWidth={1.6} fill="none" />
+        <Ellipse cx={38} cy={38} rx={9} ry={6} fill="#E3ECDC" />
+      </Svg>
+      <Svg width={ZONE_PIN} height={pinH} viewBox="0 0 44 50" style={{ position: 'absolute', left: (THUMB - ZONE_PIN) / 2, top: THUMB / 2 - (ZONE_PIN * 23) / 44 }}>
+        {/* Ombra morbida sotto il pin (0 2 5, nero al 22% su Airbnb). */}
+        <Path d={AB_PIN} fill="rgba(0,0,0,0.10)" transform="translate(0 2.4) scale(1.0)" />
+        <Path d={AB_PIN} fill="rgba(0,0,0,0.12)" transform="translate(0 1.2)" />
+        <Path d={AB_PIN} fill={V2.ink} />
+        <Path d={AB_HOUSE} fill="#FFFFFF" fillRule="evenodd" />
+      </Svg>
+    </View>
+  );
+});
+const AB_PIN = 'M22 0.5A21.5 21.5 0 0 1 25.8 43.2L22 47.3L18.2 43.2A21.5 21.5 0 0 1 22 0.5Z';
+const AB_HOUSE =
+  'M22 13.2C22.4 13.2 22.8 13.35 23.1 13.6L30.1 19.7C30.6 20.1 30.3 21 29.6 21H28.2V28.6C28.2 29.3 27.6 29.8 27 29.8H17C16.4 29.8 15.8 29.3 15.8 28.6V21H14.4C13.7 21 13.4 20.1 13.9 19.7L20.9 13.6C21.2 13.35 21.6 13.2 22 13.2ZM20.2 29.8V24.6C20.2 24.1 20.6 23.7 21.1 23.7H22.9C23.4 23.7 23.8 24.1 23.8 24.6V29.8Z';
 
 /** Una guida fatta: miniatura del percorso (o l'auto a linea), giorno e tipo, poi «Da pagare · durata · istruttore · km». */
 const DoneRow = memo(function DoneRow({
@@ -234,7 +266,6 @@ const DoneRow = memo(function DoneRow({
   ]
     .filter(Boolean)
     .join(' · ');
-  const moto = isMotoLicenseCategory(lesson.vehicle?.licenseCategory);
 
   return (
     <Pressable
@@ -252,10 +283,8 @@ const DoneRow = memo(function DoneRow({
               segments={road.mode === 'group' ? road.segments : undefined}
               under={road.mode === 'group' && road.outing?.mine.length ? road.outing.track : undefined}
             />
-          ) : waitingRoad ? null : moto ? (
-            <MaterialCommunityIcons name="motorbike" size={30} color={V2.ink3} />
-          ) : (
-            <LineIcon name="car" size={28} color={V2.ink3} />
+          ) : waitingRoad ? null : (
+            <ZoneTile />
           )}
         </View>
         {fresh ? <NewDot style={s.thumbDot} /> : null}
@@ -678,6 +707,7 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   thumbDot: { position: 'absolute', top: -4, right: -4 },
+  zone: { width: THUMB, height: THUMB, backgroundColor: '#F4F2EE' },
   doneText: { flex: 1, minWidth: 0 },
   doneTitle: { ...V2_TYPE.body, lineHeight: 20 },
   doneSubRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },

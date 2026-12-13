@@ -379,8 +379,8 @@ function RoadRouteAppleMap({
             <Polyline coordinates={pts} strokeColor="rgba(220,38,38,0.9)" strokeWidth={interactive ? 4.5 : 3.5} lineCap="round" lineJoin="round" zIndex={3} />
           </React.Fragment>
         ))}
-        {frozen.coords.length > 1 ? <RoadEndpointDot coordinate={frozen.coords[0]} kind="start" /> : null}
-        {frozen.coords.length > 1 ? <RoadEndpointDot coordinate={frozen.coords[frozen.coords.length - 1]} kind="end" /> : null}
+        {frozen.coords.length > 1 ? <RoadEndpointDot coordinate={frozen.coords[0]} kind="start" look="route" /> : null}
+        {frozen.coords.length > 1 ? <RoadEndpointDot coordinate={frozen.coords[frozen.coords.length - 1]} kind="end" look="route" /> : null}
         {frozen.stops.map((st) => (
           <RoadStopMarker
             key={`stop-${st.startMs}`}

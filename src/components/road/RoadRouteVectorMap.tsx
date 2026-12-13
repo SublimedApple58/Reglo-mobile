@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { V2 } from '../../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { markerExtent } from '../../road/markerExtent';
-import { arrowCovered, arrowsAlong, EndpointView, MarkerDiscSelectedView, MarkerDiscView, StopGlyph } from './RoadMapParts';
+import { arrowCovered, arrowsAlong, RouteEndView, MarkerDiscSelectedView, MarkerDiscView, StopGlyph } from './RoadMapParts';
 import { RoadArrowLayer, type ArrowLayerHandle } from './RoadArrowLayer';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin, type VectorLineSpec } from './RoadVectorMap';
 import { dataSignature, GHOST_INK, GHOST_INK_NIGHT, roadMarkerKey, UNDER_INK, type RoadRouteMapProps } from './RoadMiniMap';
@@ -82,10 +82,10 @@ export function RoadRouteVectorMap({
     const trackLine = (id: string, coords: LatLng[], color?: string): VectorLineSpec => ({
       id,
       coords,
-      color: color ?? (night ? '#F2F2F2' : V2.lime),
+      color: color ?? (night ? '#F2F2F2' : V2.ink),
       width,
       casing: {
-        color: night ? '#0A0A0A' : color ? '#FFFFFF' : V2.limeInk,
+        color: night ? '#0A0A0A' : '#FFFFFF',
         width: color || night ? width + 5 : width + 3,
       },
     });
@@ -106,9 +106,9 @@ export function RoadRouteVectorMap({
     const out: RoadVectorPin[] = [];
     const { coords } = data;
     if (coords.length > 1) {
-      out.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <EndpointView kind="start" /> });
+      out.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
       const last = coords[coords.length - 1];
-      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, node: <EndpointView kind="end" /> });
+      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, anchor: 'bottom', node: <RouteEndView kind="end" /> });
     }
     for (const st of stops ?? []) out.push({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> });
     // La scelta per ultima: sopra le altre.

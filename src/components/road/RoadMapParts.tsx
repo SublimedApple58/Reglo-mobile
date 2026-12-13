@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { V2 } from '../../theme/v2';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Marker, Polyline } from 'react-native-maps';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { carTopArt, markerArt } from '../../road/markerArt';
 import { sentimentColor, type Sentiment } from './RoadSentiment';
 
@@ -41,13 +42,13 @@ export const RoadTrack = React.memo(function RoadTrack({
   if (coordinates.length < 2) return null;
   return (
     <>
-      {/* Di giorno il percorso di Road è LIME con il bordo verde scuro
-          (Tiziano 13/12/2026: il tocco di lime sulle mappe; il lime da solo
-          sulla mappa chiara non si legge). Linee colorate passate da fuori
-          (esame viola, guide fantasma) e notte restano come prima. */}
+      {/* Di giorno il percorso di Road è NERO #222 con il bordo bianco
+          (Tiziano 13/12/2026, tavola 92: il lime resta solo nei pallini delle
+          miniature e nella partenza). Linee colorate passate da fuori (esame
+          viola, guide fantasma) e notte restano come prima. */}
       <Polyline
         coordinates={coordinates}
-        strokeColor={night ? '#0A0A0A' : ink ? '#FFFFFF' : V2.limeInk}
+        strokeColor={night ? '#0A0A0A' : '#FFFFFF'}
         strokeWidth={ink || night ? width + 5 : width + 3}
         lineCap="round"
         lineJoin="round"
@@ -55,7 +56,7 @@ export const RoadTrack = React.memo(function RoadTrack({
       />
       <Polyline
         coordinates={coordinates}
-        strokeColor={ink ?? (night ? '#F2F2F2' : V2.lime)}
+        strokeColor={ink ?? (night ? '#F2F2F2' : V2.ink)}
         strokeWidth={width}
         lineCap="round"
         lineJoin="round"
@@ -234,15 +235,19 @@ export function RoadEndpointDot({
   coordinate,
   kind = 'start',
   opacity = 1,
+  look = 'classic',
 }: {
   coordinate: LatLng;
   kind?: 'start' | 'end';
   opacity?: number;
+  /** `route` = segni delle mappe del percorso (tavola 92 V1); `classic` = guida in corso. */
+  look?: 'classic' | 'route';
 }) {
-  const tracksViewChanges = useTracksViewChanges([kind]);
+  const tracksViewChanges = useTracksViewChanges([kind, look]);
+  const drop = look === 'route' && kind === 'end';
   return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
-      <EndpointView kind={kind} />
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: drop ? 1 : 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
+      {look === 'route' ? <RouteEndView kind={kind} /> : <EndpointView kind={kind} />}
     </Marker>
   );
 }
@@ -265,6 +270,30 @@ export function EndpointView({ kind = 'start' }: { kind?: 'start' | 'end' }) {
         </View>
       )}
     </>
+  );
+}
+
+/**
+ * Tavola 92, V1 (Tiziano 13/12/2026) — i capi del percorso sulle mappe grandi
+ * (copertina della guida fatta, mappa a tutto schermo): partenza = il tondo
+ * lime con l'anello nero delle miniature; arrivo = la goccia nera con la
+ * bandierina a scacchi bianca, la punta sul punto esatto (ancora in basso).
+ */
+export const ROUTE_FINISH_W = 30;
+export const ROUTE_FINISH_H = 38;
+export function RouteEndView({ kind = 'start' }: { kind?: 'start' | 'end' }) {
+  if (kind === 'start') return <View style={pin.routeStart} pointerEvents="none" />;
+  return (
+    <View style={pin.routeFinish} pointerEvents="none">
+      <Svg width={ROUTE_FINISH_W} height={ROUTE_FINISH_H} viewBox="0 0 30 38">
+        {/* Ombra morbida (il filtro dropShadow su iOS non c'è): due copie scostate e trasparenti. */}
+        <Path d="M15 37C15 37 2 22 2 14A13 13 0 0 1 28 14C28 22 15 37 15 37Z" fill="rgba(0,0,0,0.12)" transform="translate(0 1.6)" />
+        <Path d="M15 37C15 37 2 22 2 14A13 13 0 0 1 28 14C28 22 15 37 15 37Z" fill={V2.ink} stroke="#FFFFFF" strokeWidth={2} />
+        <Path d="M11.1 9.1V20.1" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
+        <Rect x={11.8} y={9.3} width={7.7} height={5.5} fill="#FFFFFF" />
+        <Path d="M11.8 9.3h1.93v1.38H11.8zM15.65 9.3h1.93v1.38h-1.93zM13.73 10.68h1.93v1.38h-1.93zM17.58 10.68h1.92v1.38h-1.92zM11.8 12.06h1.93v1.38H11.8zM15.65 12.06h1.93v1.38h-1.93zM13.73 13.44h1.93v1.38h-1.93zM17.58 13.44h1.92v1.38h-1.92z" fill={V2.ink} />
+      </Svg>
+    </View>
   );
 }
 
@@ -516,6 +545,16 @@ const pin = StyleSheet.create({
     boxShadow: '0px 1px 3px rgba(0,0,0,0.3)',
   },
   checker: { width: 12, height: 12, flexDirection: 'row', flexWrap: 'wrap' },
+  routeStart: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: V2.lime,
+    borderWidth: 3,
+    borderColor: V2.ink,
+    boxShadow: '0px 1px 3px rgba(0,0,0,0.25)',
+  },
+  routeFinish: { width: ROUTE_FINISH_W, height: ROUTE_FINISH_H + 2 },
   cell: { width: 4, height: 4 },
   cellInk: { backgroundColor: '#111111' },
 });
