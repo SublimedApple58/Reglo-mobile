@@ -109,6 +109,17 @@ o un dev client vecchio non crasha.
   decidere col rilascio) e verifica a schermo della lista qui sotto; scelte
   della fase 4 da confermare con Tiziano a schermo; poi catture, giro Android,
   fast-forward di `feat/ui-v2-design-system` e rimozione dei worktree.
+- **In coda (13/12 sera, dopo la verifica a schermo delle mappe)**:
+  1. Home di Road, proposta di Gabriele approvata da Tiziano: copertina solo
+     mappa MapLibre, SENZA i pin dei punti critici, centrata PRIMA sulla sede
+     dell'autoscuola e, solo se manca, sulla posizione del telefono; i punti
+     critici si aprono a parte con «Mostra sulla mappa» (mappa dei punti
+     critici; navigazione da scegliere e motivare). Ripiego Apple: stessa logica.
+  2. Giro su TUTTA Road (fuori dalla guida in corso, che non si tocca): ogni
+     bottone o tondo ancora clay/3D → `IconButton` v2 piatto (segnalati da
+     Tiziano: campanella delle notifiche in Road, X della mappa a tutto
+     schermo); elenco dei posti da dare a Hiro.
+  3. Catture HIRO_SHOT: home di Road, due-tre mappe, home nuova.
 - **Da verificare a schermo (build nativa)**: tocco sui `Marker` MapLibre
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple); margini della
   copertina; tratteggio dei percorsi; zoom della scelta nel «Percorso»

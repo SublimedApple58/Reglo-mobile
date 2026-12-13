@@ -167,7 +167,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
   pressed: { opacity: 0.55 },
   main: { flex: 1, minWidth: 0 },
-  date: { ...V2_TYPE.rowTitle },
+  // Data 16/400 nera (Tiziano 13/12: niente etichette in grassetto).
+  date: { ...V2_TYPE.rowDetail, color: V2.ink },
   meta: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
   inside: { ...V2_TYPE.footnote, marginTop: 2 },
   todo: { ...V2_TYPE.meta, color: V2.ink, marginTop: 4 },
