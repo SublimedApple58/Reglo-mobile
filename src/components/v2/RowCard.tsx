@@ -25,6 +25,7 @@ export function RowCard({
   icon,
   thumb,
   title,
+  lead,
   subtitle,
   tone = 'plain',
   onPress,
@@ -35,6 +36,8 @@ export function RowCard({
   icon?: ImageSourcePropType;
   thumb?: React.ReactNode;
   title: string;
+  /** Riga nera sotto il titolo, prima del sottotitolo grigio (ciò che conta: «Da rifinire: …»). */
+  lead?: string;
   subtitle?: string;
   tone?: 'plain' | 'suggestion';
   onPress?: () => void;
@@ -58,8 +61,13 @@ export function RowCard({
         <Text style={s.title} numberOfLines={2}>
           {title}
         </Text>
+        {lead ? (
+          <Text style={[s.subtitle, s.lead]} numberOfLines={1}>
+            {lead}
+          </Text>
+        ) : null}
         {subtitle ? (
-          <Text style={s.subtitle} numberOfLines={2}>
+          <Text style={s.subtitle} numberOfLines={lead ? 1 : 2}>
             {subtitle}
           </Text>
         ) : null}
@@ -99,5 +107,6 @@ const s = StyleSheet.create({
   text: { flex: 1 },
   title: { ...V2_TYPE.bodyStrong },
   subtitle: { ...V2_TYPE.footnote },
+  lead: { color: V2.ink },
   close: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

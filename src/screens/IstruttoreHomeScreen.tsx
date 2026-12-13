@@ -55,7 +55,7 @@ import { Avatar } from '../components/clay';
 import { Cascade, CascadeItem, IconButton, RowCard } from '../components/v2';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
-import { ScopeCapsules } from '../components/agenda/ScopeCapsules';
+import { ScopeCapsules } from '../components/v2/Capsules';
 import { VITA_ART } from '../theme/vitaArt';
 import { CLAY, CLAY_CTA } from '../theme/clay';
 import { primaryCtaShadow } from '../components/GradientCTA';

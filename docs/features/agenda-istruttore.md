@@ -23,7 +23,7 @@ dal titolo «mese ⌄»: **Settimana** (all'apertura) e **Giorno**. REG-639 ne h
 | `src/components/WeeklyAgendaView.tsx` | La griglia settimanale: settimane affiancate a scorrimento, striscia dei giorni Airbnb, non disponibile in grigio, blocchi «brillanti», pause a righine, linea dell'ora nera, blocco fantasma per prenotare; prop `todayTick` per tornare a oggi. |
 | `src/utils/agendaLook.ts` | Aspetto di un evento (un solo punto): `guideLook`, `EXAM_LOOK`, `GROUP_LOOK`, `GROUP_MOTO_LOOK`, `blockLabel`. Vedi [agenda-block-colors.md](agenda-block-colors.md). |
 | `src/utils/agendaColors.ts` | Criterio colore (da «Aspetto agenda») e `agendaBlockLook(hex)`, l'unica funzione che dà fondo, testo e ombra di ogni blocco. |
-| `src/components/agenda/ScopeCapsules.tsx` · `AgendaTitleMenu.tsx` · `StripeFill.tsx` | Testata v2: capsule «La mia · Tutti», titolo «mese ⌄» col menu delle viste, righine delle pause. |
+| `src/components/v2/Capsules.tsx` (`ScopeCapsules`) · `AgendaTitleMenu.tsx` · `StripeFill.tsx` | Testata v2: capsule «La mia · Tutti», titolo «mese ⌄» col menu delle viste, righine delle pause. |
 | `src/components/schoolDay/SchoolDayColumns.tsx` (+ `SchoolDayStrip.tsx`) | Vista **Giorno** v2 (tavola 31): `single` = «La mia» a una colonna a tutta larghezza; senza = «Tutti» a colonne-istruttore. Striscia L…D in cima. |
 | `app/(tabs)/home/add-action.tsx` | Foglio «Nuovo» v2 (`FORM_SHEET` + `<FormSheet>` v2: titolo centrato 16/600, X nel tondo grigio da 40, altezza che segue il contenuto, niente grabber). Righe `ChoiceRow` (`src/components/v2/ChoiceRow.tsx`) come «Dove?» di Airbnb: miniatura 56 grigio tenue con l'oggetto 3D, voce 16 regolare, chevron, passo 72; misure in `ab()`. Guida (volante, sotto «Sulla <auto>»), Guida di gruppo (se `groupLessonsEnabled`), Esame, Lezione teorica, Blocca un orario, Malattia; niente sottotitoli di servizio. Al tocco chiude e lancia l'azione a foglio chiuso (iOS +380 ms). Dati da `homeAddSheetStore`. |
 | `app/(tabs)/home/quick-student.tsx` · `quick-guide.tsx` · `quick-block.tsx` | Creazione dal blocco fantasma della griglia (REG-671): [quick-book.md](quick-book.md). Il vecchio `quick-book` (segmentato) è stato tolto. |
@@ -35,7 +35,7 @@ dal titolo «mese ⌄»: **Settimana** (all'apertura) e **Giorno**. REG-639 ne h
 stili `hd` in `IstruttoreHomeScreen`):
 - in cima, solo per chi vede più istruttori (titolare-istruttore,
   `canSwitchScope`), le capsule **«La mia · Tutti»** centrate
-  (`src/components/agenda/ScopeCapsules.tsx`: alte 40, raggio 20, distanza 12,
+  (`Capsules` in `src/components/v2/Capsules.tsx`, le stesse della tab Guide dell'allievo, trascinabili col dito: alte 40, raggio 20, distanza 12,
   15/500; scelta `#383838` col testo bianco e l'ombra, l'altra `#F2F2F2`; il
   colore passa in 160 ms). L'istruttore normale non le vede: solo le sue guide;
 - poi il titolo **«dicembre ⌄»** 26/600 (il mese della settimana mostrata;

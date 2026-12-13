@@ -43,3 +43,4 @@ export type { CalendarSelection } from './MonthsCalendar';
 export { ChoiceChips } from './ChoiceChips';
 export { PickRow, PickRowsSkeleton } from './PickRow';
 export { EmptyState } from './EmptyState';
+export { Capsules, NewDot } from './Capsules';
