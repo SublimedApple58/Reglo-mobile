@@ -13,8 +13,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { ClayList, ClayListRow, ClaySection, markClayRow } from '../clay';
-import { SkeletonBlock } from '../Skeleton';
+import { Bone, ListRow, ListSection, SkeletonPulse } from '../v2';
 import type { ToastTone } from '../ToastNotice';
 import { useInstructorAbsences } from '../../hooks/queries/useInstructorAbsences';
 import { useStackBase } from '../../hooks/useStackBase';
@@ -22,7 +21,7 @@ import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
 import { sickLeaveSheetStore, type LeaveKind } from '../../stores/sickLeaveSheetStore';
 import { absenceWord, periodRange, periodSubtitle, periodTitle, type AbsencePeriod } from '../../utils/absencePeriods';
-import { CLAY } from '../../theme/clay';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { SOFT_SPRING, softEnter } from '../../utils/motion';
 import * as Haptics from '../../utils/haptics';
 
@@ -30,6 +29,9 @@ const MAX_SWIPE = 116;
 const SWIPE_THRESHOLD = 76;
 
 /**
+ * v2 (13/12/2026): righe v2 senza card né note di servizio; un tocco sul
+ * periodo chiede conferma con l'avviso nativo (resta anche il trascinamento).
+ *
  * REG-794 «Assenze» nella disponibilità di un istruttore vista dal titolare:
  * segna malattia o ferie (lo stesso foglio, `home/sick-leave`), poi i periodi
  * registrati, che si eliminano trascinandoli a sinistra (con conferma). Niente
@@ -99,53 +101,23 @@ export function AbsencesSection({
 
   return (
     <View>
-      <ClaySection title="Assenze" style={s.section}>
-        <ClayList>
-          <ClayListRow
-            title="Segna malattia"
-            subtitle="Da oggi o da un giorno a scelta"
-            onPress={() => openLeave('sick')}
-            testID="absences-sick"
-          />
-          <ClayListRow
-            title="Segna ferie"
-            subtitle="Un periodo di più giorni"
-            onPress={() => openLeave('vacation')}
-            testID="absences-vacation"
-          />
-        </ClayList>
-      </ClaySection>
+      <ListSection title="Assenze" detail>
+        <ListRow key="sick" icon="clipboard" label="Segna malattia" chevron onPress={() => openLeave('sick')} testID="absences-sick" />
+        <ListRow key="vac" icon="calendar" label="Segna ferie" chevron onPress={() => openLeave('vacation')} testID="absences-vacation" />
+      </ListSection>
 
-      <ClaySection
-        title="Periodi registrati"
-        style={s.periods}
-        footnote={
-          loading
-            ? undefined
-            : periods.length
-              ? 'Trascina un periodo a sinistra per eliminarlo. Le guide già annullate restano annullate.'
-              : 'Nessuna malattia o ferie registrata.'
-        }
-      >
-        {loading ? (
-          <ClayList>
-            {[0, 1].map((i) => (
-              <View key={i} style={s.skRow}>
-                <SkeletonBlock width={150} height={15} radius={7} />
-                <SkeletonBlock width={110} height={12} radius={6} style={s.skSub} />
-              </View>
-            ))}
-          </ClayList>
-        ) : periods.length ? (
-          <Animated.View entering={softEnter()}>
-            <ClayList>
-              {periods.map((p) => (
-                <PeriodRow key={p.key} period={p} onDelete={askDelete} />
-              ))}
-            </ClayList>
-          </Animated.View>
-        ) : null}
-      </ClaySection>
+      <ListSection title="Periodi registrati" detail>
+        {loading
+          ? [0, 1].map((i) => (
+              <SkeletonPulse key={i} style={s.skRow}>
+                <Bone w={170} h={16} />
+                <Bone w={110} h={13} style={s.skSub} />
+              </SkeletonPulse>
+            ))
+          : periods.length
+            ? periods.map((p) => <PeriodRow key={p.key} period={p} onDelete={askDelete} />)
+            : [<Text key="none" style={s.none}>Nessuna malattia o ferie</Text>]}
+      </ListSection>
     </View>
   );
 }
@@ -154,15 +126,9 @@ export function AbsencesSection({
 const PeriodRow = React.memo(function PeriodRow({
   period,
   onDelete,
-  divider,
-  first,
-  last,
 }: {
   period: AbsencePeriod;
   onDelete: (p: AbsencePeriod) => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 }) {
   const tx = useSharedValue(0);
   const commit = () => {
@@ -192,18 +158,15 @@ const PeriodRow = React.memo(function PeriodRow({
 
   return (
     <View style={s.row}>
-      {divider ? <View style={s.divider} /> : null}
       <Animated.View style={[s.action, actionStyle]} pointerEvents="none">
         <Text style={s.actionText}>Elimina</Text>
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={[s.fg, fgStyle]}>
-          <ClayListRow
-            title={periodTitle(period)}
+          <ListRow
+            label={periodTitle(period)}
             subtitle={periodSubtitle(period)}
-            chevron={false}
-            first={first}
-            last={last}
+            onPress={() => onDelete(period)}
             testID={`absence-${period.key}`}
           />
         </Animated.View>
@@ -211,22 +174,16 @@ const PeriodRow = React.memo(function PeriodRow({
     </View>
   );
 });
-markClayRow(PeriodRow);
 
 const s = StyleSheet.create({
-  section: { marginTop: 34 },
-  periods: { marginTop: 26 },
   row: { overflow: 'hidden' },
-  divider: {
-    position: 'absolute', top: 0, left: 18, right: 18, zIndex: 1,
-    height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.12)',
-  },
-  fg: { backgroundColor: CLAY.surface },
+  fg: { backgroundColor: V2.bg },
   action: {
     position: 'absolute', right: 0, top: 0, bottom: 0, width: MAX_SWIPE,
     alignItems: 'center', justifyContent: 'center',
   },
-  actionText: { fontSize: 15, fontWeight: '600', color: '#C13515', letterSpacing: -0.2 },
-  skRow: { paddingVertical: 14, paddingHorizontal: 18, minHeight: 62, justifyContent: 'center' },
-  skSub: { marginTop: 7 },
+  actionText: { ...V2_TYPE.rowTitle, color: V2.danger },
+  none: { ...V2_TYPE.callout, paddingVertical: ab(16) },
+  skRow: { paddingVertical: ab(16) },
+  skSub: { marginTop: 8 },
 });
