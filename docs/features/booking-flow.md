@@ -130,5 +130,5 @@ Ramo intero in v2, anteprima `/tmp/hiro-anteprime/ui-v2/prenota/50-prenota-ramo.
 - `home/booking-flow`: `FormSheet` v2, righe `ListRow detail` (Giorno · Tipo di guida · Istruttore · Durata se non segmentata) con icona a linea, `Segmented` v2 per 2–4 durate, CTA nera «Cerca orari». Sottotitolo solo per l'ultimo minuto.
 - `home/booking-day` (nuovo, sostituisce il `Modal` `BookingDayCalendar`): foglio sopra il foglio con `MonthsCalendar` (giorni spenti, puntino sui giorni con guida, riga della settimana piena). `calendarOpen` nello store ora apre questa rotta.
 - `home/booking-slots`: titolo «Orari liberi», sotto «gio 18 dic · 60 min · sede»; sezioni Mattina/Pomeriggio/Sera con righe `PickRow` (tondo di scelta); vuoto = `EmptyState` v2.
-- `home/booking-review`: titolo «Conferma la guida», `InfoPair` Inizio | Fine, righe Guida · Istruttore · Punto di ritrovo · Annullamento (icona `shield`), CTA lime nella barra in fondo.
+- `home/booking-review`: titolo «Conferma la guida», `InfoPair` Inizio | Fine, righe Guida · Istruttore (solo con istruttore assegnato o `instructorPreferenceEnabled`, come in «Prenota una guida») · Punto di ritrovo · Annullamento (icona `shield`), CTA lime nella barra in fondo.
 - Aperture: tutto a fogli in pila (niente zoom: nessuna card piatta; niente push: si resta sulla home).

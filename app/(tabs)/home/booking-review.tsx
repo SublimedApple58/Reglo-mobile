@@ -47,6 +47,10 @@ export default function BookingReviewScreen() {
   const chosen = st.selectedInstructorId ? st.instructors.find((i) => i.id === st.selectedInstructorId)?.name ?? null : null;
   const instructorName = chosen ?? (st.isLockedToInstructor ? st.assignedInstructorName : null);
 
+  // La riga Istruttore segue l'impostazione dell'autoscuola, come in «Prenota
+  // una guida»: c'è se l'allievo ha l'istruttore assegnato o se può sceglierlo
+  // (`instructorPreferenceEnabled` → `canSelectInstructor`); altrimenti no.
+  const showInstructor = (st.isLockedToInstructor && !!st.assignedInstructorName) || st.canSelectInstructor;
   const start = new Date(slot.startsAt);
   const end = new Date(slot.endsAt);
   const hours = st.penaltyCutoffHours ?? null;
@@ -88,12 +92,15 @@ export default function BookingReviewScreen() {
       />
       <ListSection detail flush style={s.rows}>
         <ListRow key="type" icon="sliders" label={types[0] ?? 'Guida'} subtitle={durationWords(st.durationMinutes)} />
-        <ListRow
-          key="instr"
-          icon="person"
-          label="Istruttore"
-          subtitle={instructorName ?? 'Il primo libero, lo vedi appena confermi'}
-        />
+        {showInstructor ? (
+          <ListRow
+            key="instr"
+            icon="person"
+            label="Istruttore"
+            subtitle={instructorName ?? 'Il primo libero, lo vedi appena confermi'}
+            testID="booking-review-instructor"
+          />
+        ) : null}
         {slot.locationName ? (
           <ListRow key="loc" icon="pin" label="Punto di ritrovo" subtitle={slot.locationName} />
         ) : null}
