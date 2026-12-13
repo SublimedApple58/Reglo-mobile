@@ -7,15 +7,16 @@
  * i dati e passa le azioni; la vista (`PracticeHome`) disegna il modello.
  * Così ogni variante si prova con dati finti (rotta locale `app/dev/home.tsx`).
  *
- * Gerarchia a tre livelli (design system §0.1 punto 6):
- * 1. UNA card protagonista, la prima che vale:
- *    fascicolo > esame > prossima guida > pausa > crediti > posto liberato > prenota > vuoto;
- * 2. al massimo UNA card piccola (sotto l'esame la prossima guida; sotto la
- *    prossima guida pausa, crediti o posto liberato);
- * 3. il resto a righe.
- * Un solo nero per schermata: «Prenota» è un bottone nero a sé solo se la
- * protagonista non ha già la sua CTA nera (fascicolo, posto liberato, prenota);
- * altrimenti scende a riga.
+ * Forma: clone di Esplora di Airbnb (cattura di Tiziano, 14/12/2026):
+ * - in alto la capsula bianca (l'«Inizia la ricerca»): «Prenota una guida» se
+ *   si può prenotare, altrimenti «Le tue guide»;
+ * - livello 1: UNA card protagonista, la prima che vale:
+ *   fascicolo > esame > prossima guida > pausa > crediti > posto liberato > prenota > vuoto;
+ * - le guide in programma in un carosello (i «Visualizzati di recente»);
+ * - livello 2: i suggerimenti in un carosello di card bianche col bottone grigio;
+ * - livello 3: righe solo informative.
+ * Nessun bottone nero in pagina (come Esplora): la capsula, la card e i
+ * bottoni grigi bastano.
  */
 import type { AutoscuolaAppointmentWithRelations, AutoscuolaWaitlistOfferWithSlot } from '../../types/regloApi';
 import type { DossierFix } from '../../fascicolo/redo';
@@ -103,18 +104,16 @@ export type PrimaryCard =
   | { kind: 'book'; line: string }
   | { kind: 'empty'; title: string; text: string; call: string | null };
 
-export type SmallCard =
-  | {
-      kind: 'next';
-      lesson: HomeLesson;
-      title: string;
-      line: string;
-      /** Sotto l'esame la cosa dopo ancora (pausa, crediti) entra come riga in fondo alla stessa card. */
-      footer: { title: string; value: string; action: HomeAction | null } | null;
-    }
-  | { kind: 'paused'; title: string; line: string; lock: boolean }
-  | { kind: 'credits'; title: string; line: string }
-  | { kind: 'offer'; offer: HomeOffer; title: string };
+/** Suggerimento di livello 2: card bianca nel carosello (le promo di Esplora), bottone GRIGIO. */
+export type HomePromo = {
+  key: string;
+  art: HomePromoArt;
+  title: string;
+  /** Etichetta del bottone grigio; null = solo informazione (niente bottone). */
+  cta: string | null;
+  action: HomeAction | null;
+};
+export type HomePromoArt = HomeIcon | 'salvadanaio' | 'lucchetto';
 
 export type HomeRowModel = {
   key: string;
@@ -132,14 +131,17 @@ export type HomeSectionModel = {
 };
 
 export type HomeModel = {
-  mood: string | null;
+  /** La capsula in alto (l'«Inizia la ricerca» di Airbnb): l'ingresso principale. */
+  entry: { label: string; action: HomeAction };
   primary: PrimaryCard;
-  small: SmallCard | null;
-  /** Bottone nero a sé sotto le card (solo se la protagonista non ha la sua CTA). */
-  bookCta: { label: string; note: string | null } | null;
-  /** «Prenota una guida» a riga, quando il nero è già della protagonista. */
-  bookRow: { label: string; note: string | null } | null;
+  /** Frase sotto la protagonista quando serve spiegare (pausa, vuoto). */
+  primaryNote: string | null;
+  /** Le guide in programma nel carosello (la prossima ha il giorno lime se non è già la protagonista). */
   later: { lessons: HomeLesson[]; total: number; all: boolean; nextId: string | null };
+  /** Livello 2: carosello di suggerimenti (posti, crediti, pausa, gruppi, assenza). */
+  promos: HomePromo[];
+  promoNote: string | null;
+  /** Livello 3: righe solo informative («Quando puoi prenotare tu»). */
   sections: HomeSectionModel[];
   holdNote: string | null;
 };
@@ -256,160 +258,119 @@ export function homeModel(i: HomeInput): HomeModel {
     };
   }
 
-  // ── Livello 2 ──
-  let small: SmallCard | null = null;
-  if (primary.kind === 'exam' && next) {
-    small = {
-      kind: 'next',
-      lesson: next,
-      // La data sta nella tessera a sinistra: il titolo dice cos'è e quando.
-      title: `${next.groupLessonId ? 'Guida di gruppo' : 'Prossima guida'} · ${whenWord(i.now, next)}`,
-      line: [timeRange(next), next.location?.name].filter(Boolean).join(' · '),
-      footer: paused
-        ? { title: 'Prenotazioni in pausa', value: pausedLine, action: null }
-        : creditsOut
-          ? { title: creditsOut.title, value: 'Ricarica in segreteria', action: { kind: 'credits' } }
-          : null,
-    };
-  } else if (primary.kind === 'exam' || primary.kind === 'next') {
-    if (paused) small = { kind: 'paused', title: 'Prenotazioni in pausa', line: pausedLine, lock: !i.unpaid };
-    else if (creditsOut) small = { kind: 'credits', title: creditsOut.title, line: creditsLine };
-    else if (offer) small = { kind: 'offer', offer, title: `${shortDay(offer.slot.startsAt)} · ${timeRange(offer.slot)}` };
+  // ── Ingresso principale: la capsula ──
+  // Prenotare se si può davvero (mai proporre ciò che il server rifiuterebbe);
+  // altrimenti le proprie guide.
+  const entry: HomeModel['entry'] =
+    canBookNow && primary.kind !== 'dossier'
+      ? { label: 'Prenota una guida', action: { kind: 'book' } }
+      : { label: 'Le tue guide', action: { kind: 'allLessons' } };
+
+  // ── Carosello «Prossime guide» ──
+  // La prossima sta già nella protagonista? Si parte dalla seconda.
+  const nextInCard = primary.kind === 'next';
+  const later = i.upcoming.slice(nextInCard ? 1 : 0, (nextInCard ? 1 : 0) + 8);
+
+  // ── Livello 2: i suggerimenti ──
+  const promos: HomePromo[] = [];
+  const primaryIsOffer = primary.kind === 'offer';
+  if (primary.kind === 'exam' || primary.kind === 'next') {
+    if (paused) promos.push({ key: 'paused', art: i.unpaid ? 'salvadanaio' : 'lucchetto', title: `Prenotazioni in pausa: ${pausedLine.charAt(0).toLowerCase()}${pausedLine.slice(1)}`, cta: null, action: null });
+    else if (creditsOut) promos.push({ key: 'credits', art: 'salvadanaio', title: `${creditsOut.title}: ricarica in segreteria e prenoti`, cta: 'Dettagli', action: { kind: 'credits' } });
   }
-
-  // ── CTA «Prenota»: un solo nero ──
-  const blackTaken = primary.kind === 'dossier' || primary.kind === 'offer' || primary.kind === 'book';
-  let bookCta: HomeModel['bookCta'] = null;
-  let bookRow: HomeModel['bookRow'] = null;
-  if (canBookNow && primary.kind !== 'book' && primary.kind !== 'dossier') {
-    const label = next ? "Prenota un'altra guida" : 'Prenota guida';
-    if (blackTaken) bookRow = { label: 'Prenota una guida', note: i.creditsLeft ? `Hai ${i.creditsLeft}` : null };
-    else bookCta = { label, note: i.creditsLeft ? `Hai ${i.creditsLeft}` : null };
-  }
-
-  // ── Livello 3: «Prossime guide» ──
-  // Se la prossima è già in una card (protagonista o piccola) si parte dalla seconda.
-  const nextInCard = primary.kind === 'next' || small?.kind === 'next';
-  const later = i.upcoming.slice(nextInCard ? 1 : 0, (nextInCard ? 1 : 0) + 3);
-
-  // ── Livello 3: posti liberi e altro ──
-  const sections: HomeSectionModel[] = [];
-  const offerShown = primary.kind === 'offer' || small?.kind === 'offer';
   if (!i.hold) {
-    const free: HomeRowModel[] = [];
-    for (const o of i.offers.slice(offerShown ? 1 : 0)) {
-      free.push({
+    for (const o of i.offers.slice(primaryIsOffer ? 1 : 0)) {
+      promos.push({
         key: `offer-${o.id}`,
-        icon: 'biglietto',
-        title: `${shortDay(o.slot.startsAt)} · ${timeRange(o.slot)}`,
-        subtitle: 'Si è liberato un posto',
+        art: 'biglietto',
+        title: `Si è liberato un posto ${shortDay(o.slot.startsAt).toLowerCase()} alle ${hm(o.slot.startsAt)}`,
+        cta: 'Prendilo',
         action: { kind: 'offer', id: o.id },
       });
     }
     if (i.groups.canTake && i.policyMode === 'exceptions' && i.groups.first) {
       const g = i.groups.first;
-      const more = (i.groups.count ?? 0) > 1 ? ` · altre ${(i.groups.count ?? 0) - 1}` : '';
-      free.push({
+      const more = (i.groups.count ?? 0) > 1 ? ` (e altre ${(i.groups.count ?? 0) - 1})` : '';
+      promos.push({
         key: 'group',
-        icon: 'persone',
-        title: `${shortDay(g.startsAt)} · ${timeRange(g)}`,
-        subtitle: `${g.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo'} · ${
+        art: 'persone',
+        title: `${g.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo'} ${shortDay(g.startsAt).toLowerCase()} alle ${hm(g.startsAt)}: ${
           g.openSeats === 1 ? '1 posto rimasto' : `${g.openSeats} posti liberi`
         }${more}`,
+        cta: 'Vedi',
         action: { kind: 'groups' },
       });
     }
     if (i.lastMinute && i.lastMinute.count > 0) {
       const first = i.lastMinute.first;
       const isToday = first ? daysFrom(i.now, first) === 0 : false;
-      free.push({
+      promos.push({
         key: 'last-minute',
-        icon: 'orologio',
-        title: `Prossime ${i.lastMinute.hours} ore`,
-        subtitle: first
-          ? `${i.lastMinute.count} ${i.lastMinute.count === 1 ? 'orario' : 'orari'}, il primo ${
-              isToday ? 'oggi' : new Date(first).toLocaleDateString('it-IT', { weekday: 'long' })
-            } alle ${hm(first)}`
-          : null,
+        art: 'orologio',
+        title: `Prossime ${i.lastMinute.hours} ore: ${i.lastMinute.count} ${i.lastMinute.count === 1 ? 'orario libero' : 'orari liberi'}${
+          first ? `, il primo ${isToday ? 'oggi' : new Date(first).toLocaleDateString('it-IT', { weekday: 'long' })} alle ${hm(first)}` : ''
+        }`,
+        cta: 'Vedi orari',
         action: { kind: 'lastMinute' },
       });
     }
-    if (free.length) {
-      sections.push({
-        key: 'free',
-        title: offerShown ? 'Altri posti liberi' : 'Posti liberi',
-        footer: i.policyMode === 'exceptions' ? 'Questi li prenoti tu. Tutte le altre guide le fissa la tua autoscuola.' : null,
-        rows: free,
-      });
-    } else if (i.policyMode === 'exceptions' && !offer && i.bookingCases.length) {
-      sections.push({
-        key: 'cases',
-        title: 'Quando puoi prenotare tu',
-        footer: 'Ora nessun posto libero. Per tutte le altre guide chiedi in segreteria o al tuo istruttore.',
-        rows: i.bookingCases.map((c) => ({ key: c.key, icon: c.icon, title: c.title, subtitle: c.detail, action: null })),
+    if (i.groups.canTake && i.policyMode === 'open') {
+      const n = i.groups.count;
+      promos.push({
+        key: 'groups',
+        art: 'persone',
+        title:
+          n == null
+            ? 'Guide di gruppo: guida in compagnia di altri allievi'
+            : n > 0
+              ? `Guide di gruppo: ${n} ${n === 1 ? 'posto libero' : 'posti liberi'} per te`
+              : 'Guide di gruppo: nessun posto libero al momento',
+        cta: 'Vedi',
+        action: { kind: 'groups' },
       });
     }
   }
-
-  const more: HomeRowModel[] = [];
-  if (i.groups.canTake && i.policyMode === 'open' && !i.hold) {
-    const n = i.groups.count;
-    more.push({
-      key: 'groups',
-      icon: 'persone',
-      title: 'Guide di gruppo',
-      subtitle:
-        n == null
-          ? 'Guide in compagnia di altri allievi'
-          : n > 0
-            ? `${n} ${n === 1 ? 'posto libero' : 'posti liberi'} per te`
-            : 'Nessun posto libero al momento',
-      action: { kind: 'groups' },
-    });
-  }
   if (i.absence) {
-    more.push({
-      key: 'absence',
-      icon: 'agenda',
-      title: i.absence.declared ? 'Assenza segnalata' : 'Sarai assente questa settimana?',
-      subtitle: i.absence.declared ? `L'abbiamo detto a ${i.absence.instructor}` : `Avvisa ${i.absence.instructor}`,
-      action: i.absence.declared || i.absence.busy ? null : { kind: 'absence' },
+    promos.push(
+      i.absence.declared
+        ? { key: 'absence', art: 'agenda', title: `Assenza segnalata: l'abbiamo detto a ${i.absence.instructor}`, cta: null, action: null }
+        : { key: 'absence', art: 'agenda', title: `Sarai assente questa settimana? Avvisa ${i.absence.instructor}`, cta: 'Avvisa', action: i.absence.busy ? null : { kind: 'absence' } },
+    );
+  }
+  const offersShown = promos.some((p) => p.key.startsWith('offer-') || p.key === 'group' || p.key === 'last-minute');
+
+  // ── Livello 3: righe solo informative ──
+  const sections: HomeSectionModel[] = [];
+  if (!i.hold && i.policyMode === 'exceptions' && !offer && !offersShown && i.bookingCases.length) {
+    sections.push({
+      key: 'cases',
+      title: 'Quando puoi prenotare tu',
+      footer: 'Ora nessun posto libero. Per tutte le altre guide chiedi in segreteria o al tuo istruttore.',
+      rows: i.bookingCases.map((c) => ({ key: c.key, icon: c.icon, title: c.title, subtitle: c.detail, action: null })),
     });
   }
-  if (more.length) sections.push({ key: 'more', title: 'Altro', footer: null, rows: more });
 
-  // ── Testata: UNA riga d'umore ──
-  let mood: string | null;
-  if (primary.kind === 'dossier') mood = null;
-  else if (exam) mood = "Manca poco all'esame.";
-  else if (paused) mood = 'Le guide che hai già fissato restano valide.';
-  else if (creditsOut) mood = i.upcoming.length ? 'Le guide già fissate restano.' : 'Prima una ricarica, poi si guida.';
-  else if (offer) mood = 'Si è liberato un posto: prendilo prima degli altri.';
-  else if (i.policyMode === 'exceptions') mood = 'Le guide le fissa la tua autoscuola.';
-  else if (i.policyMode === 'closed') mood = 'La tua autoscuola organizza le guide per te.';
-  else if (i.weekPhrase) mood = i.weekPhrase;
-  else if (i.upcoming.length) mood = 'La prossima guida ti aspetta.';
-  else mood = 'Prenota la tua prossima guida quando vuoi.';
+  const primaryNote =
+    primary.kind === 'paused' ? primary.text : primary.kind === 'empty' ? primary.text : null;
 
   return {
-    mood,
+    entry,
     primary,
-    small,
-    bookCta,
-    bookRow,
+    primaryNote,
     later: {
       lessons: later,
       total: i.upcoming.length,
-      all: i.guideTab && i.upcoming.length > later.length,
-      // Il giorno nel tondo lime solo se la prossima non è già in una card.
+      all: i.guideTab && i.upcoming.length > 0,
+      // Il giorno nel tondo lime solo se la prossima non è già la protagonista.
       nextId: nextInCard ? null : next?.id ?? null,
     },
+    promos,
+    promoNote: offersShown && i.policyMode === 'exceptions' ? 'Questi li prenoti tu. Tutte le altre guide le fissa la tua autoscuola.' : null,
     sections,
     holdNote: i.hold && i.hold !== 'blocked' ? i.holdNote : null,
   };
 }
 
-/** Riga sotto la card della guida: chi e con cosa («Chiara · Toyota Yaris»). */
 export function lessonWho(lesson: HomeLesson, swapAsked: boolean): string {
   if (swapAsked) return 'Sostituzione richiesta';
   const who = firstWordOf(lesson.instructor?.name);

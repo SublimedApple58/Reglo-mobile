@@ -59,7 +59,8 @@ function topPageIsRoot(state: NestedState): boolean {
 
 
 /** Ordine delle voci (e prima voce visibile = tab d'avvio). */
-const TAB_ORDER = ['today', 'home', 'guide', 'swaps', 'role', 'drive', 'notes', 'more', 'settings', 'quiz', 'inbox'] as const;
+// Notifiche prima di Profilo, come «Messaggi» prima di «Profilo» in Airbnb (piano 004, 14/12/2026).
+const TAB_ORDER = ['today', 'home', 'guide', 'swaps', 'role', 'drive', 'notes', 'inbox', 'more', 'settings', 'quiz'] as const;
 
 /**
  * REG-800 — iOS: la «Torna in Road» (REG-700) galleggia sopra la barra nativa,
@@ -122,8 +123,10 @@ export default function TabsLayout() {
   const isStudentDriving = isStudent && !isStudentAwaiting && !isStudentLicensed && !isStudentInTeoria;
   const showGuideTab = isStudentDriving;
   const showSwapsTab = isStudentDriving && swapEnabled;
-  const showInboxTab =
-    !instructorApp && !ownerApp && (showRoleTab || (isStudent && !isStudentAwaiting && !isStudentLicensed && !isStudentDriving));
+  // Piano 004 (Tiziano 14/12/2026): via la campanella dalla Home, le notifiche
+  // sono una tab anche per l'allievo in pratica (come «Messaggi» di Airbnb):
+  // Home · Guide · Passaguida · Notifiche · Profilo, al massimo 5.
+  const showInboxTab = !instructorApp && !ownerApp && (showRoleTab || (isStudent && !isStudentAwaiting && !isStudentLicensed));
   const isOwner = autoscuolaRole === 'OWNER';
   const tabBarHeight = useTabBarHeight();
   const insets = useSafeAreaInsets();
@@ -244,7 +247,8 @@ export default function TabsLayout() {
                 default: { color: TAB_ICON_OFF, fontSize: 10, fontWeight: '500' },
                 selected: { color: TAB_LABEL_ON, fontSize: 10, fontWeight: '600' },
               }}
-              badgeBackgroundColor={BADGE_RED}
+              badgeBackgroundColor={BADGE_LIME}
+              badgeTextColor={BADGE_ON_LIME}
             >
               {visibleTabs.map((name) => {
                 const icon = TAB_ICON_PNG[tabIconKey(name, iconCtx)];
@@ -325,7 +329,9 @@ export default function TabsLayout() {
 
 // Design system v2: nero morbido #222 (plans/design-system/001).
 const TAB_LABEL_ON = '#222222';
-const BADGE_RED = '#C13515';
+// Il conteggio dove Airbnb ha il pallino rosa: lime col testo verde scuro (mai nero sul lime).
+const BADGE_LIME = '#C8F169';
+const BADGE_ON_LIME = '#3D5A0B';
 
 const st = StyleSheet.create({
   fill: { flex: 1 },

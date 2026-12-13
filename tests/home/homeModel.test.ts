@@ -45,96 +45,90 @@ const BASE: HomeInput = {
 const m = (over: Partial<HomeInput>) => homeModel({ ...BASE, ...over });
 const EXAM = { startsAt: at(12, 9), place: 'Motorizzazione', timeTbd: false };
 
-test('P1 fascicolo: protagonista, nessun «Prenota» nero né a riga, le guide restano tutte a righe', () => {
+test('P1 fascicolo: protagonista, la capsula porta alle guide, le guide tutte nel carosello', () => {
   const r = m({ dossier: { mode: 'progress', done: 1, total: 7, waiting: null }, upcoming: L.slice(0, 2) });
   assert.equal(r.primary.kind, 'dossier');
-  assert.equal(r.small, null);
-  assert.equal(r.bookCta, null);
-  assert.equal(r.mood, null);
+  assert.equal(r.entry.action.kind, 'allLessons');
   assert.deepEqual(r.later.lessons.map((l) => l.id), ['a', 'b']);
   assert.equal(r.later.nextId, 'a');
 });
 
-test('P1 vince anche sull\'esame', () => {
+test("P1 vince anche sull'esame", () => {
   assert.equal(m({ dossier: { mode: 'fix', fixes: [] }, exam: EXAM }).primary.kind, 'dossier');
 });
 
-test('P2 esame + guida: card piccola = prossima guida, «Prenota» nero, righe dalla seconda', () => {
+test('P2 esame: la prossima guida apre il carosello col giorno lime, la capsula prenota', () => {
   const r = m({ exam: EXAM, upcoming: L });
   assert.equal(r.primary.kind, 'exam');
   if (r.primary.kind === 'exam') {
     assert.equal(r.primary.big, '12');
     assert.equal(r.primary.marks.length, 5);
   }
-  assert.equal(r.small?.kind, 'next');
-  assert.equal(r.bookCta?.label, "Prenota un'altra guida");
-  assert.deepEqual(r.later.lessons.map((l) => l.id), ['b', 'c', 'd']);
-  assert.equal(r.later.nextId, null);
+  assert.deepEqual(r.later.lessons.map((l) => l.id), ['a', 'b', 'c', 'd', 'e']);
+  assert.equal(r.later.nextId, 'a');
+  assert.deepEqual(r.entry, { label: 'Prenota una guida', action: { kind: 'book' } });
 });
 
-test('P2 esame + guida + pausa: la pausa entra nel piede della card piccola, niente «Prenota»', () => {
+test('P2 esame + pausa: suggerimento della pausa, capsula alle guide', () => {
   const r = m({ exam: EXAM, upcoming: L.slice(0, 1), hold: 'blocked', unpaid: { big: '3', label: 'guide da pagare' } });
-  assert.equal(r.small?.kind, 'next');
-  if (r.small?.kind === 'next') assert.equal(r.small.footer?.value, '3 guide da pagare');
-  assert.equal(r.bookCta, null);
+  assert.deepEqual(r.promos.map((p) => p.key), ['paused']);
+  assert.match(r.promos[0].title, /3 guide da pagare/);
+  assert.equal(r.entry.action.kind, 'allLessons');
 });
 
 test('esame passato: non è protagonista', () => {
   assert.equal(m({ exam: { ...EXAM, startsAt: at(-1, 9) }, upcoming: L }).primary.kind, 'next');
 });
 
-test('P3 prossima guida: «Prenota» nero sotto, righe dalla seconda (al massimo 3)', () => {
-  const r = m({ upcoming: L, creditsLeft: '3 guide di credito' });
+test('P3 prossima guida: carosello dalla seconda, niente lime (la prossima è nella card)', () => {
+  const r = m({ upcoming: L });
   assert.equal(r.primary.kind, 'next');
-  assert.equal(r.small, null);
-  assert.deepEqual(r.bookCta, { label: "Prenota un'altra guida", note: 'Hai 3 guide di credito' });
-  assert.deepEqual(r.later.lessons.map((l) => l.id), ['b', 'c', 'd']);
-  assert.equal(r.later.all, true);
+  assert.deepEqual(r.later.lessons.map((l) => l.id), ['b', 'c', 'd', 'e']);
+  assert.equal(r.later.nextId, null);
+  assert.equal(r.entry.action.kind, 'book');
 });
 
-test('P3 + pausa / crediti / posto liberato: la card piccola', () => {
-  assert.equal(m({ upcoming: L, hold: 'blocked' }).small?.kind, 'paused');
+test('P3 + crediti / posti: i suggerimenti', () => {
   const c = m({ upcoming: L, creditsOut: { title: 'Crediti finiti' } });
-  assert.equal(c.small?.kind, 'credits');
-  assert.equal(c.bookCta, null);
+  assert.deepEqual(c.promos.map((p) => p.key), ['credits']);
+  assert.equal(c.entry.action.kind, 'allLessons');
   const o = m({ upcoming: L, offers: [offer('x'), offer('y')] });
-  assert.equal(o.small?.kind, 'offer');
-  assert.equal(o.bookCta?.label, "Prenota un'altra guida");
-  assert.deepEqual(o.sections.find((s) => s.key === 'free')?.rows.map((r) => r.key), ['offer-y']);
+  assert.deepEqual(o.promos.map((p) => p.key), ['offer-x', 'offer-y']);
+  assert.equal(o.promos[0].cta, 'Prendilo');
 });
 
-test('P4 pausa senza guide: protagonista, niente prenotazione né posti', () => {
+test('P4 pausa senza guide: protagonista con la spiegazione sotto, niente posti', () => {
   const r = m({ hold: 'blocked', offers: [offer('x')] });
   assert.equal(r.primary.kind, 'paused');
-  assert.equal(r.bookCta, null);
-  assert.equal(r.bookRow, null);
-  assert.equal(r.sections.length, 0);
+  assert.ok(r.primaryNote);
+  assert.equal(r.promos.length, 0);
+  assert.equal(r.entry.action.kind, 'allLessons');
 });
 
 test('P5 crediti finiti', () => {
   const r = m({ creditsOut: { title: 'Crediti finiti' } });
   assert.equal(r.primary.kind, 'credits');
-  assert.equal(r.bookCta, null);
+  assert.equal(r.entry.action.kind, 'allLessons');
 });
 
-test('P6 posto liberato: il nero è «Prendilo», «Prenota» scende a riga', () => {
-  const r = m({ offers: [offer('x')] });
+test('P6 posto liberato: protagonista, gli altri posti fra i suggerimenti, la capsula prenota', () => {
+  const r = m({ offers: [offer('x'), offer('y')] });
   assert.equal(r.primary.kind, 'offer');
-  assert.equal(r.bookCta, null);
-  assert.equal(r.bookRow?.label, 'Prenota una guida');
+  assert.deepEqual(r.promos.map((p) => p.key), ['offer-y']);
+  assert.equal(r.entry.action.kind, 'book');
 });
 
-test('P7 prenota: il nero è dentro la card, niente bottone a sé', () => {
-  const r = m({});
+test('P7 prenota', () => {
+  const r = m({ creditsLeft: '3 guide di credito' });
   assert.equal(r.primary.kind, 'book');
-  assert.equal(r.bookCta, null);
-  assert.equal(r.bookRow, null);
+  if (r.primary.kind === 'book') assert.equal(r.primary.line, 'Hai 3 guide di credito.');
 });
 
 test('P8 chiusa: vuoto con «Chiama»; eccezioni: «Quando puoi prenotare tu»', () => {
   const closed = m({ policyMode: 'closed', canBookFreely: false, callName: 'Marco' });
   assert.equal(closed.primary.kind, 'empty');
   if (closed.primary.kind === 'empty') assert.equal(closed.primary.call, 'Marco');
+  assert.equal(closed.entry.action.kind, 'allLessons');
   const exc = m({
     policyMode: 'exceptions',
     canBookFreely: false,
@@ -146,7 +140,7 @@ test('P8 chiusa: vuoto con «Chiama»; eccezioni: «Quando puoi prenotare tu»',
   assert.equal(exc.sections[0]?.key, 'cases');
 });
 
-test('P8 eccezioni con posti: «Posti liberi» con gruppo e ultimo minuto, niente casi', () => {
+test('P8 eccezioni con posti: suggerimenti gruppo e ultimo minuto con la nota, niente casi', () => {
   const r = m({
     policyMode: 'exceptions',
     canBookFreely: false,
@@ -154,43 +148,26 @@ test('P8 eccezioni con posti: «Posti liberi» con gruppo e ultimo minuto, nient
     lastMinute: { hours: 24, count: 2, first: at(0, 17) },
     bookingCases: [{ key: 'slotFill', icon: 'biglietto', title: 't', detail: 'd' }],
   });
-  assert.deepEqual(r.sections.map((s) => s.key), ['free']);
-  assert.deepEqual(r.sections[0].rows.map((x) => x.key), ['group', 'last-minute']);
-  assert.match(r.sections[0].rows[0].subtitle ?? '', /1 posto rimasto · altre 1/);
+  assert.deepEqual(r.promos.map((p) => p.key), ['group', 'last-minute']);
+  assert.match(r.promos[0].title, /1 posto rimasto \(e altre 1\)/);
+  assert.equal(r.sections.length, 0);
+  assert.ok(r.promoNote);
 });
 
-test('sospensione (teoria): vuoto senza «Prenota», nota in fondo', () => {
+test('sospensione (teoria): vuoto, capsula alle guide, nota in fondo', () => {
   const r = m({ hold: 'theory', holdNote: 'Prima la teoria.', canBookFreely: false });
   assert.equal(r.primary.kind, 'empty');
   assert.equal(r.holdNote, 'Prima la teoria.');
-  assert.equal(r.bookCta, null);
+  assert.equal(r.entry.action.kind, 'allLessons');
 });
 
-test('un solo nero in ogni stato', () => {
-  const states: Partial<HomeInput>[] = [
-    { dossier: { mode: 'progress', done: 1, total: 7, waiting: null }, upcoming: L },
-    { exam: EXAM, upcoming: L },
-    { upcoming: L },
-    { upcoming: L, offers: [offer('x')] },
-    { offers: [offer('x')] },
-    {},
-    { hold: 'blocked' },
-  ];
-  for (const st of states) {
-    const r = m(st);
-    const cardBlack = r.primary.kind === 'dossier' || r.primary.kind === 'offer' || r.primary.kind === 'book';
-    assert.ok(!(cardBlack && r.bookCta), JSON.stringify(Object.keys(st)));
-  }
-});
-
-test('«Altro»: guide di gruppo (prenotazione aperta) e assenza segnalata senza azione', () => {
+test('gruppi (prenotazione aperta) e assenza: suggerimenti; assenza segnalata senza bottone', () => {
   const r = m({
     upcoming: L,
     groups: { canTake: true, first: null, count: 2 },
     absence: { instructor: 'Marco', declared: true, busy: false },
   });
-  const more = r.sections.find((s) => s.key === 'more');
-  assert.deepEqual(more?.rows.map((x) => x.key), ['groups', 'absence']);
-  assert.equal(more?.rows[1].action, null);
-  assert.equal(more?.rows[0].subtitle, '2 posti liberi per te');
+  assert.deepEqual(r.promos.map((p) => p.key), ['groups', 'absence']);
+  assert.equal(r.promos[0].title, 'Guide di gruppo: 2 posti liberi per te');
+  assert.equal(r.promos[1].cta, null);
 });

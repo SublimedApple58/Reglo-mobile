@@ -1,0 +1,601 @@
+/**
+ * Home allievo in pratica — CLONE di Esplora di Airbnb (cattura di Tiziano,
+ * 14/12/2026, `/tmp/hiro-anteprime/ui-v2/home/airbnb-esplora-home.jpg`),
+ * funzionale alla scala di `homeModel` (piano 004, fase 4).
+ *
+ * Misure prese col righello sulla cattura @3x (pt = px / 3), poi `ab()`;
+ * i testi misurati sulla larghezza delle parole in Figtree:
+ * - fascia in alto grigio caldo che sfuma nel bianco; capsula bianca alta 58,
+ *   20 dai bordi, ombra morbida, testo 14/600 al centro con l'icona;
+ * - card protagonista: 24 dai bordi, raggio 24, ombra `card`, padding 20;
+ *   riga piccola icona a linea + etichetta 12 grigia, titolo 17/600 su due
+ *   righe (passo 20), sottotitolo 13 grigio con la freccina; a destra la pila
+ *   di due foto inclinate col bordo bianco (69 × 70), 16 dal bordo;
+ * - sezione: titolo 18/600 e freccia tonda 28, 31 sotto la card; carosello di
+ *   tessere 106 × 100 raggio 20, 12 fra l'una e l'altra, testo 13 (passo 19)
+ *   rientrato di 4, 11 sotto la foto;
+ * - suggerimenti: card bianche 314 × 115 raggio 24, titolo 14,5/600 (passo
+ *   18, fino a 3 righe), icona 3D a destra, bottone GRIGIO a capsula alto 28.
+ * Nessun bottone nero (Esplora non ne ha). Lime dove Airbnb ha il rosa (il
+ * cuore sulle foto): il segno della prossima guida nel carosello.
+ */
+import React, { memo, useEffect, useState } from 'react';
+import { FlatList, Image, useWindowDimensions, ImageSourcePropType, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Bone, Cascade, CascadeItem, NewDot, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
+import { useTabBarOverlap } from '../../components/tabBarSpace';
+import { car34Art } from '../../road/markerArt';
+import { VITA_ART } from '../../theme/vitaArt';
+import { V2_FONT } from '../../theme/fonts';
+import { V2, V2_CAROUSEL, V2_GAP, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
+import { fixCta, fixSentence } from '../../fascicolo/redo';
+import { isMotoLicenseCategory } from '../../utils/license';
+import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
+import {
+  lessonWho,
+  longDay,
+  shortDay,
+  timeRange,
+  type HomeAction,
+  type HomeLesson,
+  type HomeModel,
+  type HomeOffer,
+  type HomePromo,
+  type HomePromoArt,
+  type HomeRowModel,
+  type PrimaryCard,
+} from './homeModel';
+
+const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza', ImageSourcePropType> = {
+  biglietto: require('../../../assets/icons3d-ai/biglietto.png'),
+  persone: require('../../../assets/icons3d-ai/persone.png'),
+  orologio: require('../../../assets/vita/orologio.png'),
+  agenda: require('../../../assets/icons3d-ai/agenda.png'),
+  campanella: require('../../../assets/web/menu/bell-gold.png'),
+  volante: require('../../../assets/vita/volante.png'),
+  salvadanaio: require('../../../assets/vita/salvadanaio.png'),
+  lucchetto: require('../../../assets/vita/lucchetto.png'),
+  esame: require('../../../assets/vita/esame.png'),
+  moto: require('../../../assets/icons3d-ai/moto.png'),
+  cartellina: VITA_ART.cartellina,
+  avvertenza: VITA_ART.avvertenza,
+};
+
+/** Misure di Esplora (pt a 390). */
+const BAR_SIDE = ab(20);
+const BAR_H = ab(58);
+const BAR_GAP = ab(24);
+const PROMO_W = ab(314);
+const PROMO_H = ab(115);
+const TILE = V2_CAROUSEL.small;
+const SOLID_AT = ab(24);
+
+export type PracticeHomeProps = {
+  /** null = dati in arrivo: lo skeleton con la stessa forma. */
+  model: HomeModel | null;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onAction: (action: HomeAction) => void;
+};
+
+export function PracticeHome({ model, refreshing, onRefresh, onAction }: PracticeHomeProps) {
+  const insets = useSafeAreaInsets();
+  const barOverlap = useTabBarOverlap();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  // Scorrendo, la fascia diventa bianca e compare il filo (come Esplora).
+  const solid = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, [0, SOLID_AT], [0, 1], 'clamp') }));
+  const top = insets.top + BAR_H + BAR_GAP;
+  const entry = model?.entry ?? { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction };
+
+  let step = 0;
+  return (
+    <View style={s.root}>
+      <StatusBar style="dark" />
+      <Animated.ScrollView
+        style={s.root}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: barOverlap + ab(32) }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={top} />}
+        testID="home-screen"
+      >
+        {!model ? (
+          <HomeSkeleton />
+        ) : (
+          <Cascade fast>
+            <CascadeItem index={step++}>
+              <Primary card={model.primary} onAction={onAction} />
+              {model.primaryNote ? <Text style={s.note}>{model.primaryNote}</Text> : null}
+            </CascadeItem>
+
+            {model.later.lessons.length ? (
+              <CascadeItem index={step++} style={s.section}>
+                <SectionHeader
+                  title="Prossime guide"
+                  onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
+                  arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
+                />
+                <FlatList
+                  horizontal
+                  data={model.later.lessons}
+                  keyExtractor={(l) => l.id}
+                  renderItem={({ item }) => <LessonTile lesson={item} next={model.later.nextId === item.id} onAction={onAction} />}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={s.rail}
+                  ItemSeparatorComponent={Gap}
+                  snapToInterval={TILE.w + V2_GAP}
+                  decelerationRate="fast"
+                />
+              </CascadeItem>
+            ) : null}
+
+            {model.promos.length ? (
+              <CascadeItem index={step++} style={s.promos}>
+                <FlatList
+                  horizontal
+                  data={model.promos}
+                  keyExtractor={(p) => p.key}
+                  renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={s.promoRail}
+                  ItemSeparatorComponent={Gap}
+                  snapToInterval={PROMO_W + V2_GAP}
+                  decelerationRate="fast"
+                  removeClippedSubviews={false}
+                />
+                {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
+              </CascadeItem>
+            ) : null}
+
+            {model.sections.map((sec) => (
+              <CascadeItem key={sec.key} index={step++} style={s.section}>
+                <SectionHeader title={sec.title} />
+                <View style={s.pad}>
+                  {sec.rows.map((r) => (
+                    <InfoRow key={r.key} row={r} />
+                  ))}
+                  {sec.footer ? <Text style={s.footer}>{sec.footer}</Text> : null}
+                </View>
+              </CascadeItem>
+            ))}
+
+            {model.holdNote ? (
+              <CascadeItem index={step++}>
+                <Text style={[s.note, s.holdNote]}>{model.holdNote}</Text>
+              </CascadeItem>
+            ) : null}
+          </Cascade>
+        )}
+      </Animated.ScrollView>
+
+      {/* Fascia in alto: grigio caldo che sfuma nel bianco; scorrendo, bianca col filo. */}
+      <View pointerEvents="box-none" style={[s.band, { height: insets.top + BAR_H + ab(16) }]}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View style={[StyleSheet.absoluteFill, s.bandFade]} />
+          <Animated.View style={[StyleSheet.absoluteFill, s.bandSolid, solid]} />
+        </View>
+        <View style={[s.barRow, { marginTop: insets.top }]}>
+          <PressableScale
+            onPress={() => onAction(entry.action)}
+            accessibilityRole="button"
+            accessibilityLabel={entry.label}
+            style={s.capsule}
+            testID="home-entry"
+          >
+            <Ionicons name={entry.action.kind === 'book' ? 'search' : 'calendar-clear-outline'} size={ab(17)} color={V2.ink} />
+            <Text style={s.capsuleText}>{entry.label}</Text>
+          </PressableScale>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const Gap = () => <View style={{ width: V2_GAP }} />;
+
+// ── Livello 1: la card «Visualizza i dettagli del viaggio» ───────────────────
+
+type HeroText = {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  title: string;
+  sub: string | null;
+  art: ImageSourcePropType;
+  action: HomeAction | null;
+  testID: string;
+};
+
+function heroText(card: PrimaryCard): HeroText {
+  switch (card.kind) {
+    case 'dossier': {
+      const d = card.dossier;
+      if (d.mode === 'fix') {
+        const one = d.fixes.length === 1 ? d.fixes[0] : null;
+        return {
+          icon: 'alert-circle-outline',
+          label: 'Da sistemare',
+          title: fixCta(d.fixes),
+          sub: one ? fixSentence(one) : `${d.fixes.length} cose da rifare`,
+          art: ART.avvertenza,
+          action: { kind: 'dossierFix' },
+          testID: 'home-dossier-fix',
+        };
+      }
+      const left = d.total - d.done;
+      return {
+        icon: 'folder-open-outline',
+        label: 'Il tuo fascicolo',
+        title: d.waiting ? "L'autoscuola sta controllando il fascicolo" : 'Completa il tuo fascicolo',
+        sub: `${d.done} di ${d.total} · ${d.waiting ?? (left === 1 ? 'manca una cosa' : `mancano ${left} cose`)}`,
+        art: ART.cartellina,
+        action: { kind: 'dossier' },
+        testID: 'home-dossier-card',
+      };
+    }
+    case 'exam':
+      return {
+        icon: 'school-outline',
+        label: 'Esame di guida',
+        title: card.title,
+        sub: [card.when, card.place].filter(Boolean).join(' · '),
+        art: ART.esame,
+        action: { kind: 'exam' },
+        testID: 'home-exam-card',
+      };
+    case 'next': {
+      const l = card.lesson;
+      const moto = !!l.groupLessonId && (l.groupLessonKind === 'moto' || isMotoLicenseCategory(l.vehicle?.licenseCategory));
+      return {
+        icon: l.groupLessonId ? 'people-outline' : 'car-outline',
+        label: card.meta,
+        title: `${longDay(l.startsAt)}\n${timeRange(l)}`,
+        sub: lessonWho(l, card.swapAsked),
+        art: moto ? ART.moto : car34Art(l.vehicle ? l.vehicle.color ?? 'bianco' : 'rosso'),
+        action: { kind: 'lesson', lesson: l },
+        testID: 'home-next-lesson',
+      };
+    }
+    case 'paused':
+      return {
+        icon: 'pause-circle-outline',
+        label: 'Prenotazioni',
+        title: 'Prenotazioni in pausa',
+        sub: card.big ? `${card.big} ${card.label}` : card.label,
+        art: card.big ? ART.salvadanaio : ART.lucchetto,
+        action: null,
+        testID: 'home-paused-card',
+      };
+    case 'credits':
+      return {
+        icon: 'wallet-outline',
+        label: 'Crediti',
+        title: card.title,
+        sub: card.line.replace(/\.$/, ''),
+        art: ART.salvadanaio,
+        action: { kind: 'credits' },
+        testID: 'home-credits-card',
+      };
+    case 'offer':
+      // L'etichetta col conto alla rovescia la scrive `OfferHero`.
+      return {
+        icon: 'ticket-outline',
+        label: 'Si è liberato un posto',
+        title: `${shortDay(card.offer.slot.startsAt)}\n${timeRange(card.offer.slot)}`,
+        sub: 'Prendilo prima degli altri',
+        art: ART.biglietto,
+        action: { kind: 'offer', id: card.offer.id },
+        testID: 'home-offer-card',
+      };
+    case 'book':
+      return {
+        icon: 'car-outline',
+        label: 'Nessuna guida in programma',
+        title: 'Prenota la tua prossima guida',
+        sub: card.line.replace(/\.$/, ''),
+        art: ART.volante,
+        action: { kind: 'book' },
+        testID: 'home-book-card',
+      };
+    case 'empty':
+      return {
+        icon: 'car-outline',
+        label: 'Le tue guide',
+        title: card.title,
+        sub: card.call ? `Chiama ${card.call}` : null,
+        art: car34Art('rosso'),
+        action: card.call ? { kind: 'call' } : null,
+        testID: 'home-empty',
+      };
+  }
+}
+
+const Primary = memo(function Primary({ card, onAction }: { card: PrimaryCard; onAction: (a: HomeAction) => void }) {
+  const t = heroText(card);
+  if (card.kind === 'offer') return <OfferHero offer={card.offer} text={t} onAction={onAction} />;
+  return <Hero text={t} onAction={onAction} />;
+});
+
+function Hero({ text, label, onAction }: { text: HeroText; label?: string; onAction: (a: HomeAction) => void }) {
+  const action = text.action;
+  const body = (
+    <>
+      <View style={h.text}>
+        <View style={h.labelRow}>
+          <Ionicons name={text.icon} size={ab(14)} color={V2.ink2} />
+          <Text style={h.label} numberOfLines={1}>
+            {label ?? text.label}
+          </Text>
+        </View>
+        <Text style={h.title} numberOfLines={2}>
+          {text.title}
+        </Text>
+        {text.sub ? (
+          <View style={h.subRow}>
+            <Text style={h.sub} numberOfLines={1}>
+              {text.sub}
+            </Text>
+            {action ? <Ionicons name="chevron-forward" size={ab(13)} color={V2.ink2} style={h.chev} /> : null}
+          </View>
+        ) : null}
+      </View>
+      <PhotoStack art={text.art} />
+    </>
+  );
+  return action ? (
+    <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={`${label ?? text.label}, ${text.title}`} style={h.card} testID={text.testID}>
+      {body}
+    </PressableScale>
+  ) : (
+    <View style={h.card} testID={text.testID}>
+      {body}
+    </View>
+  );
+}
+
+/** Il posto liberato: il conto alla rovescia nell'etichetta (timer locale). */
+const OfferHero = memo(function OfferHero({ offer, text, onAction }: { offer: HomeOffer; text: HeroText; onAction: (a: HomeAction) => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 20000);
+    return () => clearInterval(id);
+  }, []);
+  const minutes = Math.max(1, Math.ceil((new Date(offer.expiresAt).getTime() - now) / 60000));
+  return <Hero text={text} label={`Posto liberato · ancora ${minutes} min`} onAction={onAction} />;
+});
+
+/** La pila di due foto inclinate col bordo bianco; da noi l'icona 3D su tessera chiara. */
+const PhotoStack = memo(function PhotoStack({ art }: { art: ImageSourcePropType }) {
+  return (
+    <View style={h.stack} accessibilityElementsHidden>
+      <View style={[h.photo, h.photoBack]}>
+        <View style={[h.photoIn, h.photoInBack]} />
+      </View>
+      <View style={[h.photo, h.photoFront]}>
+        <View style={h.photoIn}>
+          <Image source={art} style={h.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+        </View>
+      </View>
+    </View>
+  );
+});
+
+// ── «Prossime guide»: le tessere dei «Visualizzati di recente» ──────────────
+
+const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
+  const d = new Date(lesson.startsAt);
+  const who = lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
+  const group = !!lesson.groupLessonId;
+  const moto = group && (lesson.groupLessonKind === 'moto' || isMotoLicenseCategory(lesson.vehicle?.licenseCategory));
+  const sub = [timeRangeWords(lesson), group ? 'di gruppo' : who].filter(Boolean).join(' · ');
+  return (
+    <PressableScale
+      onPress={() => onAction({ kind: 'lesson', lesson })}
+      accessibilityRole="button"
+      accessibilityLabel={`${weekdayWord(lesson.startsAt)} ${d.getDate()}, ${sub}`}
+      style={c.card}
+      testID={`home-upcoming-${lesson.id}`}
+    >
+      <View style={c.tile}>
+        <Image
+          source={moto ? ART.moto : car34Art(lesson.vehicle ? lesson.vehicle.color ?? 'bianco' : 'rosso')}
+          style={c.car}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+        {/* Dove Airbnb mette il cuore rosa: il segno lime della prossima guida. */}
+        {next ? <NewDot style={c.mark} /> : null}
+      </View>
+      <Text style={c.caption} numberOfLines={1}>
+        {`${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)}`}
+      </Text>
+      <Text style={c.line} numberOfLines={1}>
+        {group ? `${timeRangeWords(lesson)} · gruppo` : timeRangeWords(lesson)}
+      </Text>
+    </PressableScale>
+  );
+});
+
+// ── Livello 2: card promo col bottone grigio ─────────────────────────────────
+
+const PromoCard = memo(function PromoCard({ promo, onAction, wide }: { promo: HomePromo; onAction: (a: HomeAction) => void; wide: boolean }) {
+  const action = promo.action;
+  const { width } = useWindowDimensions();
+  return (
+    <View style={[p.card, wide && { width: width - V2_GUTTER * 2 }]} testID={`home-promo-${promo.key}`}>
+      <View style={p.row}>
+        <Text style={p.title} numberOfLines={3}>
+          {promo.title}
+        </Text>
+        <Image source={ART[promo.art]} style={p.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+      {promo.cta && action ? (
+        <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={promo.cta} style={p.btn} testID={`home-promo-${promo.key}-cta`}>
+          <Text style={p.btnText}>{promo.cta}</Text>
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+});
+
+// ── Livello 3: righe informative ─────────────────────────────────────────────
+
+const InfoRow = memo(function InfoRow({ row }: { row: HomeRowModel }) {
+  return (
+    <View style={r.row}>
+      <View style={r.iconSlot}>
+        <Image source={ART[row.icon]} style={r.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+      <View style={r.text}>
+        <Text style={r.title} numberOfLines={2}>
+          {row.title}
+        </Text>
+        {row.subtitle ? <Text style={r.sub}>{row.subtitle}</Text> : null}
+      </View>
+    </View>
+  );
+});
+
+// ── Caricamento: la stessa forma ─────────────────────────────────────────────
+
+function HomeSkeleton() {
+  return (
+    <SkeletonPulse>
+      <View style={s.skHero}><Bone w="100%" h={ab(116)} r={V2_RADIUS_HERO} /></View>
+      <Bone w="46%" h={18} style={s.skTitle} />
+      <View style={s.skRail}>
+        {[0, 1, 2].map((k) => (
+          <View key={k}>
+            <Bone w={TILE.w} h={TILE.h} r={V2_RADIUS} />
+            <Bone w={ab(70)} h={12} style={s.skCap} />
+            <Bone w={ab(54)} h={12} style={s.skLine} />
+          </View>
+        ))}
+      </View>
+    </SkeletonPulse>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: V2.bg },
+  pad: { paddingHorizontal: V2_GUTTER },
+  band: { position: 'absolute', top: 0, left: 0, right: 0 },
+  // Esplora: #E1E0DE sotto l'ora, bianco ~170 pt più giù (campionato sulla cattura).
+  bandFade: { experimental_backgroundImage: 'linear-gradient(180deg, #E4E3E1 0%, #EEEDEB 55%, #FFFFFF 100%)' },
+  bandSolid: { backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
+  barRow: { paddingHorizontal: BAR_SIDE },
+  capsule: {
+    height: BAR_H,
+    borderRadius: BAR_H / 2,
+    backgroundColor: V2.bg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: ab(9),
+    ...V2_SHADOW.float,
+  },
+  capsuleText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },
+  section: { marginTop: ab(31) },
+  rail: { paddingHorizontal: V2_GUTTER },
+  promos: { marginTop: ab(27) },
+  // Spazio per l'ombra delle card dentro la lista (la cella taglierebbe l'alone).
+  promoRail: { paddingHorizontal: V2_GUTTER, paddingVertical: ab(16) },
+  note: { ...V2_TYPE.footnote, marginTop: ab(12), paddingHorizontal: V2_GUTTER + ab(4) },
+  holdNote: { marginTop: ab(31) },
+  footer: { ...V2_TYPE.footnote, marginTop: ab(8) },
+  skHero: { marginHorizontal: V2_GUTTER },
+  skTitle: { marginTop: ab(40), marginBottom: ab(22), marginLeft: V2_GUTTER },
+  skRail: { flexDirection: 'row', gap: V2_GAP, paddingHorizontal: V2_GUTTER },
+  skCap: { marginTop: ab(11), marginLeft: ab(4) },
+  skLine: { marginTop: ab(7), marginLeft: ab(4) },
+});
+
+const h = StyleSheet.create({
+  card: {
+    marginHorizontal: V2_GUTTER,
+    minHeight: ab(116),
+    borderRadius: V2_RADIUS_HERO,
+    backgroundColor: V2.bg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: ab(20),
+    paddingRight: ab(16),
+    paddingVertical: ab(18),
+    ...V2_SHADOW.card,
+  },
+  text: { flex: 1, minWidth: 0, paddingRight: ab(10) },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: ab(5) },
+  label: { fontFamily: V2_FONT.regular, fontSize: ab(12), lineHeight: ab(16), color: V2.ink2, flexShrink: 1 },
+  title: { fontFamily: V2_FONT.semibold, fontSize: ab(17), lineHeight: ab(20), color: V2.ink, letterSpacing: -0.3, marginTop: ab(6) },
+  subRow: { flexDirection: 'row', alignItems: 'center', marginTop: ab(6) },
+  sub: { ...V2_TYPE.footnote, flexShrink: 1 },
+  chev: { marginLeft: 2, marginTop: 1 },
+  stack: { width: ab(86), height: ab(82) },
+  photo: {
+    position: 'absolute',
+    width: ab(69),
+    height: ab(70),
+    borderRadius: ab(14),
+    backgroundColor: '#FFFFFF',
+    padding: ab(3),
+    ...V2_SHADOW.thumb,
+  },
+  photoBack: { left: 0, top: ab(5), transform: [{ rotate: '-7deg' }] },
+  photoFront: { right: 0, top: ab(4) },
+  photoIn: { flex: 1, borderRadius: ab(11), backgroundColor: '#F4F3F1', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoInBack: { backgroundColor: '#ECEBE8' },
+  art: { width: ab(52), height: ab(52) },
+});
+
+const c = StyleSheet.create({
+  card: { width: TILE.w },
+  tile: { width: TILE.w, height: TILE.h, borderRadius: V2_RADIUS, backgroundColor: '#F4F3F1', alignItems: 'center', justifyContent: 'center' },
+  car: { width: ab(78), height: ab(64) },
+  mark: { position: 'absolute', top: ab(8), right: ab(8) },
+  caption: { ...V2_TYPE.caption, marginTop: ab(11), paddingHorizontal: ab(4) },
+  line: { ...V2_TYPE.footnote, paddingHorizontal: ab(4) },
+});
+
+const p = StyleSheet.create({
+  card: {
+    width: PROMO_W,
+    minHeight: PROMO_H,
+    borderRadius: V2_RADIUS_HERO,
+    backgroundColor: V2.bg,
+    paddingLeft: ab(20),
+    paddingRight: ab(16),
+    paddingTop: ab(16),
+    paddingBottom: ab(13),
+    justifyContent: 'space-between',
+    ...V2_SHADOW.card,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
+  title: { flex: 1, fontFamily: V2_FONT.semibold, fontSize: ab(14.5), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.2 },
+  art: { width: ab(56), height: ab(56) },
+  btn: {
+    alignSelf: 'flex-start',
+    height: ab(28),
+    borderRadius: ab(14),
+    paddingHorizontal: ab(13),
+    marginLeft: -ab(5),
+    marginTop: ab(8),
+    backgroundColor: V2.fill,
+    justifyContent: 'center',
+  },
+  btnText: { fontFamily: V2_FONT.semibold, fontSize: ab(13), lineHeight: ab(16), color: V2.ink },
+});
+
+const r = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(76) },
+  iconSlot: { width: V2_THUMB.row, height: V2_THUMB.row, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: ab(48), height: ab(48) },
+  text: { flex: 1, minWidth: 0 },
+  title: { ...V2_TYPE.body, lineHeight: 20 },
+  sub: { ...V2_TYPE.meta, marginTop: 2 },
+});

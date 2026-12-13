@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useIsFocused } from '@react-navigation/native';
 import {
   Alert,
@@ -16,24 +15,19 @@ import {
 } from 'react-native';
 import { spacing } from '../theme';
 
-import { StatusBar } from 'expo-status-bar';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { closeAndCelebrate, useBookingSuccessActive } from '../components/BookingSuccessOverlay';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { CalendarNavigatorRange } from '../components/CalendarNavigator';
-import { SkeletonBlock } from '../components/Skeleton';
 import { useSession } from '../context/SessionContext';
-import { initialsOf } from '../components/studentLesson/GroupDots';
 import { isMotoLicenseCategory } from '../utils/license';
 import { regloApi } from '../services/regloApi';
 import { subscribePushIntent } from '../services/pushNotifications';
 import { notificationEvents } from '../services/notificationEvents';
-import { loadInbox } from '../services/notificationStore';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
-import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { queryKeys } from '../hooks/queries/queryKeys';
@@ -48,36 +42,17 @@ import {
   DateAvailabilityMap,
   GroupLessonInvite,
 } from '../types/regloApi';
-import { ClayNavBar, NAV_BAR_H } from '../components/ClayLargeTitle';
-import { COVER_OVERLAP, StretchyCover, StretchySpacer, stretchyPanel, useStretchyCover } from '../components/clay/StretchyCover';
-import { useTabBarOverlap } from '../components/tabBarSpace';
-import { car34Art } from '../road/markerArt';
-import { ClayIconButton, Icon3D } from '../components/clay';
-import { CLAY } from '../theme/clay';
 import {
   bookingExceptionCases,
   bookingHoldMessage,
   resolveStudentBookingPolicy,
 } from '../utils/studentBookingPolicy';
-import {
-  BookingCaseItem,
-  BookingCasesCard,
-  CallInstructorButton,
-  EmptyLessonCard,
-  FeaturedOfferCard,
-  HOME_ART,
-  HomeGreeting,
-  HomeRow,
-  HomeRowsList,
-  HomeSection,
-  NextLessonCard,
-  PausedCard,
-  HomeSmallCard,
-  CreditsPrimaryCard,
-  BookCta,
-  BookPrimaryCard,
-  FlatRow,
-} from './allievoHome/HomeSections';
+import { PracticeHome } from './allievoHome/PracticeHome';
+import { homeModel, type HomeAction, type HomeDossier, type HomeInput } from './allievoHome/homeModel';
+import { useContinueDossier } from '../fascicolo/useContinueDossier';
+import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
+import { dossierFixes, extraRedos } from '../fascicolo/redo';
+import { studentProgress } from '../fascicolo/doneMoment';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
 import { examDetailStore } from '../stores/examDetailStore';
@@ -87,32 +62,16 @@ import { bookingFlowStore } from '../stores/bookingFlowStore';
 
 import { formatDrivingTime, formatTime } from '../utils/date';
 import { examTimeIsTbd } from '../utils/examTime';
-import { ExamHeroCard } from './allievoHome/ExamHomeCards';
-import { UpcomingLessonRow } from '../components/studentLesson/UpcomingLessonRow';
 import { useStudentSwaps } from '../hooks/useStudentSwaps';
-import {
-  HOME_FADE_IN,
-  HOME_FADE_OUT,
-  HOME_MOVE,
-  rowEnter,
-  rowExit,
-  rowFromCard,
-  rowToCard,
-  useHeldUpcoming,
-} from './allievoHome/homeMotion';
+import { useHeldUpcoming } from './allievoHome/homeMotion';
 import { slotLocationParam } from '../utils/slotLocation';
 import { transmissionLabel } from '../utils/license';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PiggyCoin } from '../components/credits/CreditsHero';
 import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
 import { fullWeekNews, mondayOf, weekMood, type WeeklyLimitWeeks } from '../utils/weeklyLimit';
 import { showNotice, showProblem } from '../feedback/notice';
 import { openNews } from '../feedback/news';
 import { problemCode } from '../feedback/problem';
 
-/** REG-793: copertina della home, il quartiere con la sede (Gemini, 25/11). */
-const HOME_COVER = require('../../assets/vita/home-quartiere.jpg');
 
 const upcomingConfirmedStatuses = new Set(['scheduled', 'confirmed', 'checked_in', 'pending_review']);
 const DEFAULT_BOOKING_LESSON_TYPES = [
@@ -189,7 +148,6 @@ const findLinkedStudent = (
 
 
 export const AllievoHomeScreen = () => {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { height: windowHeight, width: screenWidth } = useWindowDimensions();
   const { user, activeCompanyId, companies } = useSession();
@@ -232,7 +190,6 @@ export const AllievoHomeScreen = () => {
   const [freeChoiceBooking, setFreeChoiceBooking] = useState(false);
   const dayScrollRef = useRef<ScrollView | null>(null);
   const [showAllAgendaLessons, setShowAllAgendaLessons] = useState(false);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [weeklyAbsenceDeclared, setWeeklyAbsenceDeclared] = useState(false);
   const [weeklyAbsenceLoading, setWeeklyAbsenceLoading] = useState(false);
   // Open group-lesson invites available to this student (for the home CTA badge).
@@ -788,22 +745,6 @@ export const AllievoHomeScreen = () => {
     });
   }, [invalidateAllData, selectedStudentId]);
 
-  // Unread notification count — refresh on both data changes (live push
-  // events) and inbox updates (server sync at mount, markRead, etc.)
-  useEffect(() => {
-    const refreshCount = () => {
-      loadInbox().then((items) => {
-        setUnreadNotifCount(items.filter((n) => !n.read && !n.dismissed).length);
-      }).catch(() => {});
-    };
-    refreshCount();
-    const unsubData = notificationEvents.onDataChanged(refreshCount);
-    const unsubInbox = notificationEvents.onInboxUpdated(refreshCount);
-    return () => {
-      unsubData();
-      unsubInbox();
-    };
-  }, []);
 
 
   // Initial / dependency-driven fetch of the group-lesson count.
@@ -1048,18 +989,8 @@ export const AllievoHomeScreen = () => {
   // solo con la home a schermo e il quadratino STOP → OK già sparito.
   const celebrating = useBookingSuccessActive();
   const homeFocused = useIsFocused();
-  const {
-    shown: shownUpcoming,
-    armed: motionArmed,
-    plan: motionPlan,
-  } = useHeldUpcoming(allUpcoming, dataReady, homeFocused && !celebrating);
+  const { shown: shownUpcoming } = useHeldUpcoming(allUpcoming, dataReady, homeFocused && !celebrating);
   const nextLesson = shownUpcoming[0];
-  // REG-791 (anteprima H1): sotto le card, le guide dopo la prossima (che è
-  // già nella card grande o piccola). Al massimo 3; le altre in «In programma».
-  // REG-792: dove sta la card della prossima guida e dove comincia la sezione
-  // delle righe (coordinate del contenuto), per le righe che scendono o salgono.
-  const nextSlot = useRef({ y: 0, h: 0 });
-  const restY = useRef(0);
   const nextLessonIsGroup = !!nextLesson?.groupLessonId;
 
   const nextLessonCountdown = useMemo(() => {
@@ -1579,15 +1510,6 @@ export const AllievoHomeScreen = () => {
   );
 
   // ── Numeri e frasi della home ──
-  const firstName = selectedStudent?.firstName ?? 'Allievo';
-  const greeting = useMemo(() => {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 13) return 'Buongiorno';
-    if (h >= 13 && h < 18) return 'Buon pomeriggio';
-    return 'Buonasera';
-  }, []);
-
-
   // La settimana (lun–dom) contando anche le guide già fatte: le stesse che
   // conta il limite settimanale (non annullate, esami esclusi).
   const weekPhrase = useMemo(() => {
@@ -1611,48 +1533,14 @@ export const AllievoHomeScreen = () => {
     return weekMood(starts.length - ahead.length, ahead, now, minutes);
   }, [appointments]);
 
-  const featuredOffer = liveOffers[0] ?? null;
-  // Il posto liberato è la card grande solo se prima non c'è niente di più
-  // importante (esame, prossima guida, pausa, crediti); altrimenti è una riga.
-  const offerIsPrimary =
-    !!featuredOffer && !policyHold && !creditsHold && !nextLesson && !(nextExam && examCountdown);
-
-  const mood = useMemo(() => {
-    if (nextExam && examCountdown) return "Manca poco all'esame.";
-    if (policyHold === 'blocked') return 'Le guide che hai già fissato restano valide.';
-    if (creditsHold) return allUpcoming.length ? 'Le guide già fissate restano.' : 'Prima una ricarica, poi si guida.';
-    if (featuredOffer) return 'Si è liberato un posto: prendilo prima degli altri.';
-    if (policyMode === 'exceptions') return 'Le guide le fissa la tua autoscuola.';
-    if (policyMode === 'closed') return 'La tua autoscuola organizza le guide per te.';
-    if (weekPhrase) return weekPhrase;
-    if (allUpcoming.length) return 'La prossima guida ti aspetta.';
-    return 'Prenota la tua prossima guida quando vuoi.';
-  }, [policyHold, creditsHold, featuredOffer, policyMode, weekPhrase, allUpcoming.length, nextExam, examCountdown]);
-
-  const instructorInitials = (name: string | null | undefined) => {
-    if (!name) return null;
-    const parts = name.trim().split(/\s+/);
-    return `${parts[0]?.[0] ?? ''}${parts.length > 1 ? parts[parts.length - 1][0] : ''}`.toUpperCase();
-  };
-  const timeRange = (a: { startsAt: string; endsAt?: string | null }) =>
-    `${formatTime(a.startsAt)}${a.endsAt ? ` – ${formatTime(a.endsAt)}` : ''}`;
-  const longDay = (iso: string) => {
-    const d = new Date(iso);
-    const txt = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-    return txt.charAt(0).toUpperCase() + txt.slice(1);
-  };
-  const shortDay = (iso: string) => {
-    const d = new Date(iso);
-    const wd = d.toLocaleDateString('it-IT', { weekday: 'long' });
-    return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d.getDate()}`;
-  };
-
-  // ── Righe e sezioni ──
   const openAnyLessonDetail = useCallback(
     (lesson: AutoscuolaAppointmentWithRelations) =>
       lesson.groupLessonId ? openGroupLessonDetail(lesson) : openLessonDetail(lesson),
     [openGroupLessonDetail, openLessonDetail],
   );
+  // `openBookingFlow` si ricrea a ogni disegno: le azioni lo leggono da qui.
+  const openBookingRef = useRef(openBookingFlow);
+  openBookingRef.current = openBookingFlow;
 
   const openExam = useCallback(() => {
     if (!nextExam || !examCountdown) return;
@@ -1660,611 +1548,140 @@ export const AllievoHomeScreen = () => {
     router.push('/(tabs)/home/exam-detail');
   }, [nextExam, examCountdown, router]);
 
-  const bookingCases = useMemo<BookingCaseItem[]>(() => {
-    if (!bookingPolicy) return [];
-    const icons = { slotFill: HOME_ART.campanella, groupSeats: HOME_ART.persone, lastMinute: HOME_ART.orologio };
-    return bookingExceptionCases(bookingPolicy).map((c) => ({ ...c, icon: icons[c.key] }));
-  }, [bookingPolicy]);
-
   const canTakeGroupSeats =
     groupLessonsEligible &&
     !policyHold &&
     (policyMode === 'open' || (policyMode === 'exceptions' && !!bookingPolicy?.exceptions.groupSeats));
-  const firstGroupInvite = groupInvites[0] ?? null;
-
-  const freeRows = useMemo<HomeRow[]>(() => {
-    const rows: HomeRow[] = [];
-    for (const offer of liveOffers.slice(offerIsPrimary ? 1 : 0)) {
-      rows.push({
-        key: `offer-${offer.id}`,
-        icon: HOME_ART.campanella,
-        title: `${shortDay(offer.slot.startsAt)} · ${timeRange(offer.slot)}`,
-        subtitle: 'Si è liberato un posto',
-        onPress: () => openSlotOffer(offer.id),
-      });
-    }
-    if (canTakeGroupSeats && policyMode === 'exceptions' && firstGroupInvite) {
-      const left = firstGroupInvite.openSeats;
-      rows.push({
-        key: 'group',
-        icon: HOME_ART.persone,
-        title: `${shortDay(firstGroupInvite.startsAt)} · ${timeRange(firstGroupInvite)}`,
-        subtitle: `${firstGroupInvite.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo'} · ${
-          left === 1 ? '1 posto rimasto' : `${left} posti liberi`
-        }${groupInvites.length > 1 ? ` · altre ${groupInvites.length - 1}` : ''}`,
-        onPress: () => router.push('/(tabs)/home/group-lesson-invites'),
-      });
-    }
-    if (lastMinute && lastMinute.count > 0 && bookingPolicy) {
-      const first = lastMinute.first ? new Date(lastMinute.first) : null;
-      const isToday = first ? toDateString(first) === toDateString(new Date()) : false;
-      rows.push({
-        key: 'last-minute',
-        icon: HOME_ART.orologio,
-        title: `Prossime ${bookingPolicy.exceptions.lastMinuteHours} ore`,
-        subtitle: first
-          ? `${lastMinute.count} ${lastMinute.count === 1 ? 'orario' : 'orari'}, il primo ${
-              isToday ? 'oggi' : first.toLocaleDateString('it-IT', { weekday: 'long' })
-            } alle ${formatTime(first.toISOString())}`
-          : null,
-        onPress: () => router.push('/(tabs)/home/last-minute'),
-      });
-    }
-    return rows;
-  }, [liveOffers, offerIsPrimary, canTakeGroupSeats, policyMode, firstGroupInvite, groupInvites.length, lastMinute, bookingPolicy, openSlotOffer, router]);
-
-  const moreRows = useMemo<HomeRow[]>(() => {
-    const rows: HomeRow[] = [];
-    // REG-786: gli Scambi hanno la loro tab.
-    if (canTakeGroupSeats && policyMode === 'open') {
-      rows.push({
-        key: 'groups',
-        icon: HOME_ART.persone,
-        title: 'Guide di gruppo',
-        subtitle:
-          groupInvitesCount == null
-            ? 'Guide in compagnia di altri allievi'
-            : groupInvitesCount > 0
-              ? `${groupInvitesCount} ${groupInvitesCount === 1 ? 'posto libero' : 'posti liberi'} per te`
-              : 'Nessun posto libero al momento',
-        onPress: () => router.push('/(tabs)/home/group-lesson-invites'),
-      });
-    }
-    if (isLockedToInstructor && assignedInstructorName && weeklyAbsenceEnabled) {
-      rows.push({
-        key: 'absence',
-        icon: HOME_ART.agenda,
-        title: weeklyAbsenceDeclared ? 'Assenza segnalata' : 'Sarai assente questa settimana?',
-        subtitle: weeklyAbsenceDeclared ? `L'abbiamo detto a ${assignedInstructorName}` : `Avvisa ${assignedInstructorName}`,
-        onPress: weeklyAbsenceDeclared || weeklyAbsenceLoading ? undefined : handleDeclareAbsence,
-      });
-    }
-    return rows;
-  }, [canTakeGroupSeats, policyMode, groupInvitesCount, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled, weeklyAbsenceDeclared, weeklyAbsenceLoading, handleDeclareAbsence, router]);
-
-  // ── Home con l'esame: numero grande, una riga, la linea Oggi→Esame ──
-  const examHome = useMemo(() => {
-    if (!nextExam || !examCountdown) return null;
-    const days = examCountdown.days;
-    const examStart = new Date(nextExam.startsAt);
-    const mon = (d: Date) => d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
-    const place = nextExam.location?.name ?? null;
-    const whenLine = [
-      `${examStart.getDate()} ${mon(examStart)}`,
-      // «9:30», non «09:30» (come l'anteprima approvata).
-      examTimeIsTbd(nextExam) ? 'orario da definire' : `${examStart.getHours()}:${String(examStart.getMinutes()).padStart(2, '0')}`,
-      place,
-    ]
-      .filter(Boolean)
-      .join(' \u00B7 ');
-    const now = Date.now();
-    const span = Math.max(1, examStart.getTime() - now);
-    const beforeExam = [...upcoming, ...upcomingGroupLessons]
-      .filter((l) => {
-        const t = new Date(l.startsAt).getTime();
-        return t >= now && t < examStart.getTime();
-      })
-      .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-    const lessonPositions = beforeExam.map((l) => (new Date(l.startsAt).getTime() - now) / span);
-    let compact: { kicker: string; title: string } | null = null;
-    if (nextLesson) {
-      const d = new Date(nextLesson.startsAt);
-      const wd = d.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '');
-      const when = nextLessonCountdown ? ` \u00B7 ${nextLessonCountdown.toLowerCase()}` : '';
-      compact = {
-        // Sempre «Prossima guida»: «Ultima» si leggeva come una guida già fatta.
-        kicker: `Prossima guida${when}`,
-        title: `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${d.getDate()} ${mon(d)} \u00B7 ${timeRange(nextLesson)}`,
-      };
-    }
-    return {
-      big: days <= 0 ? 'Oggi' : String(days),
-      unit: days <= 0 ? "è il giorno dell'esame" : days === 1 ? "giorno all'esame" : "giorni all'esame",
-      whenLine,
-      lessonPositions,
-      compact,
-    };
-  }, [nextExam, examCountdown, upcoming, upcomingGroupLessons, nextLesson, nextLessonCountdown]);
 
   const callInstructor = useCallback(() => {
     if (!assignedInstructorPhone) return;
     void Linking.openURL(`tel:${assignedInstructorPhone.replace(/\s+/g, '')}`);
   }, [assignedInstructorPhone]);
   const instructorFirstName = assignedInstructorName?.trim().split(/\s+/)[0] ?? null;
-
-  // REG-793: copertina elastica come Guide e Scambi (quartiere con la sede).
-  const barOverlap = useTabBarOverlap();
-  const [viewH, setViewH] = useState(0);
-  const stretch = useStretchyCover({
-    base: Math.round(windowHeight * 0.3),
-    viewportHeight: viewH || windowHeight,
-    bottomInset: barOverlap,
-  });
   const canFreelyBook = !!bookingPolicy?.canBookFreely && policyMode === 'open';
 
-
-  const emptyCard = !nextLesson ? (
-    policyMode === 'closed' || policyHold ? (
-      <EmptyLessonCard
-        title="Nessuna guida in programma"
-        text="Le guide non si prenotano dall'app. Quando l'autoscuola ne fissa una ti arriva una notifica e la trovi qui."
-        action={
-          assignedInstructorPhone && instructorFirstName ? (
-            <CallInstructorButton name={instructorFirstName} onPress={callInstructor} />
-          ) : undefined
-        }
-      />
-    ) : policyMode === 'exceptions' ? (
-      <EmptyLessonCard
-        title="Nessuna guida in programma"
-        text="Quando l'autoscuola ne fissa una, o prendi un posto libero, la trovi qui."
-      />
-    ) : (
-      <EmptyLessonCard
-        title="Nessuna guida in programma"
-        text={
-          nextExam && examCountdown
-            ? `Mancano ${examCountdown.days} giorni all'esame: prenota le guide per arrivarci pronto.`
-            : 'Scegli giorno e orario: la tua prima guida è a un tocco.'
-        }
-      />
-    )
-  ) : null;
-
-  // ── Gerarchia a tre livelli (v6) ──
-  const isPaused = policyHold === 'blocked';
+  // Pausa per debito: il numero grande (guide, o ore a tempo REG-840) e l'etichetta.
   const unpaidCount =
     bookingOptions?.bookingBlockReason === 'unpaid_threshold' && bookingOptions.unpaidLessonCount
       ? bookingOptions.unpaidLessonCount
       : null;
-  // REG-840: a tempo il numero grande sono le ore («3 h», «1 h 30»), a guide le guide.
   const unpaidByTime = bookingOptions?.unpaidUnit === 'minutes' && (bookingOptions.unpaidMinutes ?? 0) > 0;
-  const unpaidBig = unpaidCount
-    ? unpaidByTime
-      ? formatDrivingTime(bookingOptions?.unpaidMinutes ?? 0)
-      : String(unpaidCount)
+  const unpaid = unpaidCount
+    ? {
+        big: unpaidByTime ? formatDrivingTime(bookingOptions?.unpaidMinutes ?? 0) : String(unpaidCount),
+        label: unpaidByTime ? 'da pagare' : unpaidCount === 1 ? 'guida da pagare' : 'guide da pagare',
+      }
     : null;
-  const unpaidLabel = unpaidByTime ? 'da pagare' : unpaidCount === 1 ? 'guida da pagare' : 'guide da pagare';
   const creditsLeft = bookingOptions?.lessonCredits?.required ? `${bookingOptions.lessonCredits.availableLabel} di credito` : null;
   const creditsTitle = creditsHold?.title ?? 'Crediti finiti';
-  const creditsLine = 'Ricarica in segreteria e prenoti.';
-  const openCreditsSheet = () =>
-    router.push({ pathname: '/(tabs)/home/credits-needed', params: { title: creditsTitle, line: creditsLine } });
-  const pausedLine = unpaidBig ? `${unpaidBig} ${unpaidLabel}` : 'Sospese dalla segreteria';
 
-  const pausedCard = (
-    <PausedCard
-      title="Prenotazioni in pausa"
-      count={unpaidBig}
-      countLabel={unpaidBig ? unpaidLabel : 'Sospese dalla segreteria'}
-      text={
-        unpaidCount
-          ? unpaidByTime
-            ? 'Finché non saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
-            : 'Finché non le saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
-          : 'Non puoi prenotare né prendere posti liberi. Per riaprirle parla con la segreteria.'
+  // ── Il fascicolo (modulo Gestionale): «Continua» o «Da sistemare» ──
+  const continueDossier = useContinueDossier();
+  const fixDossier = useFixDossier();
+  const homeDossier = useMemo<HomeDossier | null>(() => {
+    if (!dossier) return null;
+    const fixes = dossierFixes(dossier.items, extraRedos(dossier.extraDocuments));
+    if (fixes.length) return { mode: 'fix', fixes };
+    const progress = studentProgress(dossier.items);
+    const waiting = dossier.items.some((i) => i.state === 'todo')
+      ? null
+      : dossier.items.some((i) => i.key === 'guardian' && i.state === 'waiting')
+        ? 'aspetta il genitore'
+        : 'in verifica';
+    return { mode: 'progress', done: progress.done, total: progress.total, waiting };
+  }, [dossier]);
+
+  // ── La scala (piano 004): input puro → modello → vista ──
+  const model = useMemo(() => {
+    if (!dataReady) return null;
+    const now = Date.now();
+    const input: HomeInput = {
+      now,
+      dossier: homeDossier,
+      exam: nextExam ? { startsAt: nextExam.startsAt, place: nextExam.location?.name ?? null, timeTbd: examTimeIsTbd(nextExam) } : null,
+      upcoming: shownUpcoming,
+      swapAsked: new Set(mySwapByAppointment.keys()),
+      policyMode,
+      hold: policyHold,
+      holdNote: policyHold ? bookingHoldMessage(policyHold) : null,
+      canBookFreely: canFreelyBook,
+      creditsOut: creditsHold ? { title: creditsTitle } : null,
+      creditsLeft,
+      unpaid,
+      offers: liveOffers.filter((o) => new Date(o.expiresAt).getTime() > now),
+      groups: {
+        canTake: canTakeGroupSeats,
+        first: groupInvites[0] ?? null,
+        count: groupInvitesCount,
+      },
+      lastMinute:
+        lastMinute && bookingPolicy
+          ? { hours: bookingPolicy.exceptions.lastMinuteHours, count: lastMinute.count, first: lastMinute.first }
+          : null,
+      bookingCases: bookingPolicy
+        ? bookingExceptionCases(bookingPolicy).map((c) => ({
+            ...c,
+            icon: c.key === 'slotFill' ? ('biglietto' as const) : c.key === 'groupSeats' ? ('persone' as const) : ('orologio' as const),
+          }))
+        : [],
+      absence:
+        isLockedToInstructor && assignedInstructorName && weeklyAbsenceEnabled
+          ? { instructor: assignedInstructorName, declared: weeklyAbsenceDeclared, busy: weeklyAbsenceLoading }
+          : null,
+      callName: assignedInstructorPhone ? instructorFirstName : null,
+      weekPhrase,
+      guideTab: studentPhase === 'PRATICA',
+    };
+    return homeModel(input);
+  }, [
+    dataReady, homeDossier, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
+    creditsHold, creditsTitle, creditsLeft, unpaid?.big, unpaid?.label, liveOffers, canTakeGroupSeats, groupInvites,
+    groupInvitesCount, lastMinute, bookingPolicy, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
+    weeklyAbsenceDeclared, weeklyAbsenceLoading, assignedInstructorPhone, instructorFirstName, weekPhrase, studentPhase,
+  ]);
+
+  const onAction = useCallback(
+    (a: HomeAction) => {
+      switch (a.kind) {
+        case 'lesson':
+          return openAnyLessonDetail(a.lesson);
+        case 'exam':
+          return openExam();
+        case 'dossier':
+          return continueDossier();
+        case 'dossierFix':
+          return fixDossier();
+        case 'book':
+          return openBookingRef.current();
+        case 'offer':
+          return openSlotOffer(a.id);
+        case 'credits':
+          return router.push({ pathname: '/(tabs)/home/credits-needed', params: { title: creditsTitle, line: 'Ricarica in segreteria e prenoti.' } });
+        case 'groups':
+          return router.push('/(tabs)/home/group-lesson-invites');
+        case 'lastMinute':
+          return router.push('/(tabs)/home/last-minute');
+        case 'absence':
+          return handleDeclareAbsence();
+        case 'call':
+          return callInstructor();
+        case 'allLessons':
+          // «Tutte» porta alla sezione Guide già su «In programma» (la tab c'è solo in pratica).
+          return router.navigate({ pathname: '/(tabs)/guide', params: { view: 'upcoming', at: String(Date.now()) } });
       }
-    />
+    },
+    [openAnyLessonDetail, openExam, continueDossier, fixDossier, openSlotOffer, router, creditsTitle, handleDeclareAbsence, callInstructor],
   );
-
-  const nextLessonCard = nextLesson ? (
-    <NextLessonCard
-      when={`${nextLessonIsGroup ? 'Guida di gruppo' : 'Prossima guida'}${nextLessonCountdown ? ` · ${nextLessonCountdown.toLowerCase()}` : ''}`}
-      day={longDay(nextLesson.startsAt)}
-      time={`${timeRange(nextLesson)}${nextLesson.location ? ` · ${nextLesson.location.name}` : ''}`}
-      who={
-        nextLessonIsGroup
-          ? [nextLesson.instructor?.name ? `Con ${nextLesson.instructor.name.trim().split(/\s+/)[0]}` : null, nextLesson.vehicle?.name]
-              .filter(Boolean)
-              .join(' · ') || 'Guida di gruppo'
-          : mySwapByAppointment.has(nextLesson.id)
-            ? 'Sostituzione richiesta'
-            : [nextLesson.instructor?.name ?? 'Istruttore da assegnare', nextLesson.vehicle?.name]
-                .filter(Boolean)
-                .join(' · ')
-      }
-      initials={nextLessonIsGroup || mySwapByAppointment.has(nextLesson.id) ? null : instructorInitials(nextLesson.instructor?.name)}
-      // Un veicolo senza colore è bianco ovunque (righe, fogli, web); rossa solo senza veicolo.
-      carColor={nextLesson.vehicle ? nextLesson.vehicle.color ?? 'bianco' : null}
-      group={
-        nextLessonIsGroup
-          ? {
-              count: nextLesson.groupLessonFilled ?? null,
-              initials: initialsOf(user?.name),
-              instructor: nextLesson.instructor?.name
-                ? { id: nextLesson.instructor.userId ?? nextLesson.instructor.id, name: nextLesson.instructor.name }
-                : null,
-            }
-          : null
-      }
-      moto={
-        nextLessonIsGroup &&
-        (nextLesson.groupLessonKind === 'moto' || isMotoLicenseCategory(nextLesson.vehicle?.licenseCategory))
-      }
-      onPress={() => openAnyLessonDetail(nextLesson)}
-      contentKey={nextLesson.id}
-      animate={motionArmed}
-    />
-  ) : null;
-
-  let primaryCard: React.ReactNode;
-  let primaryKind = 'empty';
-  if (dossier) {
-    // REG-862 (anteprima m01): con il modulo «Gestionale» acceso e il fascicolo
-    // da completare, la cosa protagonista è il fascicolo (senza fascicolo
-    // completo non parte la pratica, quindi niente foglio rosa né guide).
-    primaryKind = 'dossier';
-    primaryCard = (
-      // m01: 20 pt sotto il nome (le altre card grandi hanno il loro respiro).
-      <View style={styles.dossierCard}>
-        <DossierHomeEntry dossier={dossier} />
-      </View>
-    );
-  } else if (examHome) {
-    primaryKind = 'exam';
-    primaryCard = (
-      <ExamHeroCard
-        big={examHome.big}
-        unit={examHome.unit}
-        whenLine={examHome.whenLine}
-        lessonPositions={examHome.lessonPositions}
-        onPress={openExam}
-      />
-    );
-  } else if (nextLessonCard) {
-    primaryKind = 'next';
-    primaryCard = nextLessonCard;
-  } else if (isPaused) {
-    primaryKind = 'paused';
-    primaryCard = pausedCard;
-  } else if (creditsHold) {
-    primaryKind = 'credits';
-    primaryCard = <CreditsPrimaryCard title={creditsTitle} line={creditsLine} />;
-  } else if (offerIsPrimary && featuredOffer) {
-    primaryKind = 'offer';
-    primaryCard = (
-      <LiveOfferCard
-        offer={featuredOffer}
-        day={`${shortDay(featuredOffer.slot.startsAt)} · ${formatTime(featuredOffer.slot.startsAt)}`}
-        onTake={() => openSlotOffer(featuredOffer.id)}
-      />
-    );
-  } else if (canFreelyBook) {
-    primaryKind = 'book';
-    primaryCard = (
-      <BookPrimaryCard
-        line={
-          creditsLeft
-            ? `Hai ${creditsLeft}.`
-            : nextExam && examCountdown
-              ? `Mancano ${examCountdown.days} giorni all'esame.`
-              : 'Scegli giorno e ora.'
-        }
-        onBook={() => openBookingFlow()}
-      />
-    );
-  } else {
-    primaryCard = emptyCard;
-  }
-  // «Prossime guide»: se in cima c'è la prossima guida si parte dalla seconda;
-  // se in cima c'è altro (fascicolo, esame…) si parte dalla prima, così nessuna
-  // guida sparisce (13/12/2026: con il fascicolo aperto la guida del 16/12 non c'era).
-  const laterLessons = shownUpcoming.slice(primaryKind === 'next' ? 1 : 0, primaryKind === 'next' ? 4 : 3);
-
-  // Livello 2: quello che viene subito dopo la card grande, in UNA card piccola.
-  // Sotto l'esame è la prossima guida, e la cosa dopo ancora (pausa, crediti,
-  // prenota) entra come riga in fondo alla stessa card.
-  const pigThumb = <PiggyCoin size={46} top={14} />;
-  const pauseThumb = <Icon3D source={HOME_ART.salvadanaio} size={50} />;
-  let smallCard: React.ReactNode = null;
-  let smallKind = 'none';
-  let bookRowLabel: string | null = null;
-  // REG-786 (Tiziano 25/11): «Prenota guida» è la CTA primaria, un bottone nero
-  // a tutta larghezza in un blocco a sé subito sotto la card principale (mai
-  // dentro la card, che racconta solo la prossima guida). Con l'esame non si
-  // aggancia alla card dell'esame: va sotto la card piccola della prossima guida.
-  let bookCtaLabel: string | null = null;
-  const canBookNow = canFreelyBook && !isPaused && !creditsHold;
-  if (examHome && nextLesson && examHome.compact) {
-    smallKind = 'next';
-    smallCard = (
-      <HomeSmallCard
-        testID="home-next-lesson-compact"
-        contentKey={nextLesson.id}
-        animate={motionArmed}
-        thumb={<Icon3D source={car34Art(nextLesson.vehicle ? nextLesson.vehicle.color ?? 'bianco' : 'rosso')} size={46} width={58} />}
-        kicker={examHome.compact.kicker}
-        title={examHome.compact.title}
-        onPress={() => openAnyLessonDetail(nextLesson)}
-        footer={
-          isPaused
-            ? { title: 'Prenotazioni in pausa', value: pausedLine }
-            : creditsHold
-              ? { title: creditsTitle, value: 'Ricarica in segreteria', onPress: openCreditsSheet }
-              : null
-        }
-      />
-    );
-    if (canBookNow) bookCtaLabel = "Prenota un'altra guida";
-  } else if (examHome || nextLesson) {
-    if (isPaused) {
-      smallKind = 'paused';
-      smallCard = <HomeSmallCard thumb={pauseThumb} titleFirst title="Prenotazioni in pausa" kicker={pausedLine} />;
-    } else if (creditsHold) {
-      smallKind = 'credits';
-      smallCard = (
-        <HomeSmallCard testID="home-credits-card" thumb={pigThumb} titleFirst title={creditsTitle} kicker={creditsLine} onPress={openCreditsSheet} />
-      );
-    } else if (canFreelyBook) {
-      bookCtaLabel = nextLesson ? "Prenota un'altra guida" : 'Prenota guida';
-    }
-  } else if (offerIsPrimary && canFreelyBook) {
-    // Col posto liberato la CTA nera è «Prendilo»: la prenotazione resta una riga.
-    bookRowLabel = 'Prenota una guida';
-  }
-  const bookCta = bookCtaLabel ? (
-    <BookCta title={bookCtaLabel} note={creditsLeft ? `Hai ${creditsLeft}` : null} onPress={() => openBookingFlow()} />
-  ) : null;
-  const bookRow = bookRowLabel ? (
-    <View style={styles.underRows}>
-      <FlatRow
-        first
-        strong
-        leading={<Icon3D source={HOME_ART.volante} size={34} />}
-        title={bookRowLabel}
-        subtitle={creditsLeft ? `Hai ${creditsLeft}` : null}
-        onPress={() => openBookingFlow()}
-        testID="home-book"
-      />
-    </View>
-  ) : null;
-
-  // REG-792: posizioni per le righe che scendono dalla card o ci salgono.
-  const onNextSlotLayout = (e: LayoutChangeEvent) => {
-    nextSlot.current = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
-  };
-  const onRestLayout = (e: LayoutChangeEvent) => {
-    restY.current = e.nativeEvent.layout.y;
-  };
-  // Centro della card nel sistema delle righe: la sezione ha 28 pt di margine in alto.
-  const cardCenterInSection = () => nextSlot.current.y + nextSlot.current.h / 2 - (restY.current + SECTION_TOP);
 
   return (
-    <View style={styles.root} onLayout={(e) => setViewH(Math.round(e.nativeEvent.layout.height))}>
-      <StatusBar style="dark" />
-      <StretchyCover style={stretch.coverStyle} testID="home-cover">
-        <Image source={HOME_COVER} style={styles.coverImg} resizeMode="cover" accessibilityIgnoresInvertColors />
-        {/* Velo bianco leggero in alto: ora e icone della barra di stato restano leggibili. */}
-        <View pointerEvents="none" style={[styles.coverVeil, { height: insets.top + 56 }]} />
-      </StretchyCover>
-
-      <Animated.ScrollView
-        style={StyleSheet.absoluteFill}
-        onScroll={stretch.onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={CLAY.ink3} />}
-        testID="home-screen"
-      >
-        <StretchySpacer style={stretch.spacerStyle} />
-        <View style={[stretchyPanel, styles.panel]} onLayout={stretch.onPanelLayout}>
-        <HomeGreeting greeting={greeting} name={firstName} mood={dataReady && !dossier ? mood : null} />
-
-        {!dataReady ? (
-          <Animated.View exiting={FadeOut.duration(150)} style={styles.skeleton}>
-            {/* Stessa forma della home: la card grande, poi righe. */}
-            <SkeletonBlock width="100%" height={258} radius={28} />
-            <View style={styles.skeletonRows}>
-              <SkeletonBlock width="38%" height={16} radius={8} />
-              <SkeletonBlock width="100%" height={44} radius={12} />
-              <SkeletonBlock width="100%" height={44} radius={12} />
-            </View>
-          </Animated.View>
-        ) : (
-          <Animated.View entering={FadeIn.duration(220)}>
-            {/* ── Livello 1: UNA card grande, la cosa più importante (v6, Tiziano 24/11):
-                esame > prossima guida > pausa > crediti finiti > posto liberato >
-                prenota > stato vuoto. ── */}
-            {/* REG-792: ogni blocco è un Animated.View con chiave stabile; durante il
-                riordino (`motionArmed`, ~450 ms) i blocchi scivolano al posto nuovo e le
-                card che cambiano tipo si dissolvono. Fuori dal riordino niente animazioni. */}
-            <Animated.View
-              key={`primary-${primaryKind}`}
-              layout={motionArmed ? HOME_MOVE : undefined}
-              entering={motionArmed ? HOME_FADE_IN : undefined}
-              exiting={motionArmed ? HOME_FADE_OUT : undefined}
-              onLayout={primaryKind === 'next' ? onNextSlotLayout : undefined}
-            >
-              {primaryCard}
-            </Animated.View>
-
-            {/* ── Livello 2: al massimo una card piccola ── */}
-            {smallCard ? (
-              <Animated.View
-                key={`small-${smallKind}`}
-                layout={motionArmed ? HOME_MOVE : undefined}
-                entering={motionArmed ? HOME_FADE_IN : undefined}
-                exiting={motionArmed ? HOME_FADE_OUT : undefined}
-                onLayout={smallKind === 'next' ? onNextSlotLayout : undefined}
-              >
-                {smallCard}
-              </Animated.View>
-            ) : null}
-
-            {/* ── CTA primaria: prenota, blocco a sé sotto le card ── */}
-            {bookCta ? (
-              <Animated.View
-                key="book-cta"
-                layout={motionArmed ? HOME_MOVE : undefined}
-                entering={motionArmed ? HOME_FADE_IN : undefined}
-                exiting={motionArmed ? HOME_FADE_OUT : undefined}
-              >
-                {bookCta}
-              </Animated.View>
-            ) : null}
-
-            {/* ── REG-791: le prossime guide, a righe; tocco = foglio della guida ── */}
-            <Animated.View layout={motionArmed ? HOME_MOVE : undefined} onLayout={onRestLayout}>
-              {laterLessons.length ? (
-                <Animated.View
-                  key="later"
-                  entering={motionArmed ? HOME_FADE_IN : undefined}
-                  exiting={motionArmed ? HOME_FADE_OUT : undefined}
-                >
-                  <HomeSection
-                    title="Prossime guide"
-                    // «Tutte» porta alla sezione Guide già su «In programma» (la tab c'è solo in pratica).
-                    right={studentPhase === 'PRATICA' ? `Tutte · ${shownUpcoming.length}` : null}
-                    onRightPress={() =>
-                      router.navigate({ pathname: '/(tabs)/guide', params: { view: 'upcoming', at: String(Date.now()) } })
-                    }
-                  >
-                    {laterLessons.map((l, i) => (
-                      <Animated.View
-                        key={l.id}
-                        layout={motionArmed ? HOME_MOVE : undefined}
-                        entering={
-                          motionArmed ? (motionPlan.fromCardId === l.id ? rowFromCard(cardCenterInSection()) : rowEnter) : undefined
-                        }
-                        exiting={motionArmed ? (motionPlan.toCardId === l.id ? rowToCard(cardCenterInSection()) : rowExit) : undefined}
-                      >
-                        <UpcomingLessonRow
-                          lesson={l}
-                          swapAsked={mySwapByAppointment.has(l.id)}
-                          first={i === 0}
-                          myInitials={initialsOf(user?.name)}
-                          onPress={openAnyLessonDetail}
-                        />
-                      </Animated.View>
-                    ))}
-                  </HomeSection>
-                </Animated.View>
-              ) : null}
-            </Animated.View>
-
-            <Animated.View layout={motionArmed ? HOME_MOVE : undefined}>
-            {/* ── Livello 3: tutto il resto a righe ── */}
-            {bookRow}
-
-            {/* ── Solo eccezioni senza posti: quando puoi prenotare tu ── */}
-            {!policyHold && policyMode === 'exceptions' && !featuredOffer && freeRows.length === 0 && bookingCases.length ? (
-              <HomeSection
-                title="Quando puoi prenotare tu"
-                right="Ora nessun posto"
-                footer="Per tutte le altre guide chiedi in segreteria o al tuo istruttore."
-              >
-                <BookingCasesCard cases={bookingCases} />
-              </HomeSection>
-            ) : null}
-
-            {!policyHold && freeRows.length ? (
-              <HomeSection
-                title={offerIsPrimary ? 'Altri posti liberi' : 'Posti liberi'}
-                footer={policyMode === 'exceptions' ? 'Questi li prenoti tu. Tutte le altre guide le fissa la tua autoscuola.' : null}
-              >
-                <HomeRowsList rows={freeRows} />
-              </HomeSection>
-            ) : null}
-
-            {moreRows.length ? (
-              <HomeSection title="Altro">
-                <HomeRowsList rows={moreRows} />
-              </HomeSection>
-            ) : null}
-
-            {policyHold && policyHold !== 'blocked' ? <Text style={styles.holdNote}>{bookingHoldMessage(policyHold)}</Text> : null}
-            </Animated.View>
-          </Animated.View>
-        )}
-        </View>
-        {/* Sotto la tab bar a vetro: bianco, fuori dalla misura del foglio. */}
-        <View style={[styles.panelFoot, { height: barOverlap }]} />
-      </Animated.ScrollView>
-
-      {/* Barra trasparente sulla copertina, bianca col nome quando il foglio ci passa sotto; campanella sempre lì. */}
-      <ClayNavBar
-        title={firstName}
-        scrollY={stretch.scrollY}
-        overlay={stretch.coverHeight - COVER_OVERLAP - (insets.top + NAV_BAR_H) + 30}
-        actions={
-          <ClayIconButton
-            icon={<Ionicons name="notifications-outline" size={21} color={CLAY.ink} />}
-            onPress={() => router.push('/(tabs)/home/notifications')}
-            accessibilityLabel={unreadNotifCount > 0 ? `Notifiche, ${unreadNotifCount} da leggere` : 'Notifiche'}
-            testID="home-bell"
-          />
-        }
+    <>
+      <PracticeHome
+        model={model}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
+        onAction={onAction}
       />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
-    </View>
+    </>
   );
 };
-
-/** Posto liberato in evidenza: il conto alla rovescia vive qui (timer locale, non nella schermata). */
-const OFFER_WINDOW_MS = 15 * 60 * 1000;
-const LiveOfferCard = React.memo(function LiveOfferCard({
-  offer,
-  day,
-  onTake,
-}: {
-  offer: AutoscuolaWaitlistOfferWithSlot;
-  day: string;
-  onTake: () => void;
-}) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 20000);
-    return () => clearInterval(id);
-  }, []);
-  const leftMs = Math.max(0, new Date(offer.expiresAt).getTime() - now);
-  const minutesLeft = Math.ceil(leftMs / 60000);
-  const total = Math.max(OFFER_WINDOW_MS, new Date(offer.expiresAt).getTime() - new Date(offer.sentAt).getTime());
-  const minutes = offer.slot.endsAt
-    ? Math.round((new Date(offer.slot.endsAt).getTime() - new Date(offer.slot.startsAt).getTime()) / 60000)
-    : null;
-  const detail = [offer.locationName, minutes ? `${minutes} min` : null].filter(Boolean).join(' · ') || 'Guida singola';
-  if (leftMs <= 0) return null;
-  return <FeaturedOfferCard day={day} detail={detail} minutesLeft={minutesLeft} progress={leftMs / total} onTake={onTake} />;
-});
-
-/** `marginTop` di `HomeSection` (s.sec in HomeSections). */
-const SECTION_TOP = 28;
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  coverImg: { width: '100%', height: '100%' },
-  coverVeil: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    experimental_backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 100%)',
-  },
-  panel: { paddingTop: 26, paddingHorizontal: 20, paddingBottom: 28 },
-  panelFoot: { backgroundColor: '#FFFFFF' },
-  skeleton: { marginTop: 18, gap: 14 },
-  dossierCard: { marginTop: 18 },
-  skeletonRows: { marginTop: 14, gap: 14 },
-  underRows: { marginTop: 10 },
-  holdNote: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, marginTop: 18, paddingHorizontal: 4 },
-});

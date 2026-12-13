@@ -60,15 +60,22 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
 - **In corso**: fase 4.
   - (a) FATTO: `src/screens/allievoHome/homeModel.ts`, funzione pura con la scala P1–P8 (input → protagonista,
     card piccola, unico nero, righe e sezioni, umore); 16 prove in `tests/home/homeModel.test.ts` (`npm run test:home`).
-  - (b) IN ATTESA: Tiziano (14/12 notte, via Hiro) NON vuole più la copertina del quartiere: Home TOTALMENTE nuova,
-    il più possibile Airbnb (pagina bianca, titolo grande nativo che collassa, card protagonista Viaggi con miniatura e
-    piede, righe e caroselli di card piccole). Manda gli screenshot della Home di Airbnb come riferimento: NON
-    impaginare la vista finché non arrivano. Bozza già scritta e non in commit: `allievoHome/PracticeHome.tsx` (su
-    `TabPage`, «Prossime guide» a carosello), `AllievoHomeScreen` già collegata al modello (`onAction`), rotta
-    `app/dev/home.tsx?stato=P1…P8teoria|caricamento`. Catture della prima bozza (con copertina, superata) in
-    `/tmp/hiro-anteprime/004-fase4/`.
-- **Prossimo passo**: ricevuti gli screenshot Airbnb, misurarli e rifare `PracticeHome` 1:1 su quelli; poi (c) ogni
-  variante con la rotta dev, (d) AWAITING, TEORIA, PATENTATO, (e) catture.
+  - (b) FATTO (14/12 notte): la Home è il CLONE di Esplora di Airbnb (cattura di Tiziano in
+    `/tmp/hiro-anteprime/ui-v2/home/airbnb-esplora-home.jpg`, misurata col righello: capsula 58 a 20 dai
+    bordi, card 24 dai bordi raggio 24, titolo 17/600, pila di due foto inclinate, sezione 18/600 con
+    freccia tonda, tessere 106×100, card promo 314×115 col bottone GRIGIO). Il modello ora dà `entry`
+    (capsula: «Prenota una guida» se si può, altrimenti «Le tue guide»), `primary`, `later` (carosello),
+    `promos` (livello 2), `sections` (righe informative). Nessun nero in pagina, come Esplora.
+    Chip categoria tolte: per l'allievo non filtrano niente di vero.
+  - (c) FATTO: campanella tolta dalla Home; Notifiche = tab anche per l'allievo in pratica
+    (Home · Guide · Passaguida · Notifiche · Profilo, max 5; «Notifiche» prima di «Profilo» come
+    «Messaggi» in Airbnb), badge lime col testo verde scuro (iOS `badgeTextColor`, Android `AppTabBar`);
+    il tocco sulla campanella dell'overlay apre la tab (in attesa e patentato resta `home/notifications`).
+  - Catture di tutte le varianti: `/tmp/hiro-anteprime/ui-v2/home/` (tavola-1…3, confronto-P3).
+- **Prossimo passo**: (d) zoom dalla card protagonista al dettaglio (§4.1) e riprova del carosello
+  «Prossime guide» → dettaglio; (e) AWAITING, TEORIA, PATENTATO con la stessa struttura; (f) catture finali,
+  poi commit di fine fase 4.
+
 - **Da verificare quando capita**: editor della disponibilità dentro registrazione e onboarding;
   indietro del dettaglio guida che a volte non risponde dopo molti giri Maestro.
 - **Decisioni**:

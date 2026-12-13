@@ -14,6 +14,7 @@ import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/R
 import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
 import { GroupDots, initialsOf } from '../components/studentLesson/GroupDots';
+import { DateTile } from '../components/studentLesson/DateTile';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { studentHistoryParams } from '../hooks/useStudentHistory';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
@@ -251,19 +252,6 @@ const DoneRow = memo(function DoneRow({
 });
 
 // ── In programma: card con la data (tavola 82) ───────────────────────────────
-
-const DateTile = memo(function DateTile({ iso, next }: { iso: string; next: boolean }) {
-  const d = new Date(iso);
-  const wd = d.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '');
-  return (
-    <View style={s.tile}>
-      <Text style={s.tileWd}>{wd}</Text>
-      <View style={[s.tileDay, next && s.tileDayNext]}>
-        <Text style={[s.tileDayTx, next && s.tileDayTxNext]}>{d.getDate()}</Text>
-      </View>
-    </View>
-  );
-});
 
 const UpcomingCard = memo(function UpcomingCard({
   lesson,
@@ -644,13 +632,6 @@ const s = StyleSheet.create({
   todo: { color: V2.ink },
 
   upCard: { marginTop: ab(16) },
-  tile: { flex: 1, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
-  tileWd: { ...V2_TYPE.footnote, fontSize: 12, lineHeight: 14 },
-  tileDay: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  tileDayNext: { backgroundColor: V2.lime },
-  tileDayTx: { ...V2_TYPE.headline, lineHeight: 22 },
-  /** Sul lime la cifra è verde scuro, mai nera. */
-  tileDayTxNext: { color: V2.onLime },
 
   skeleton: { marginTop: ab(16) },
   skRecap: { marginTop: ab(20) },

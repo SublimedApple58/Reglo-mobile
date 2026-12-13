@@ -32,6 +32,7 @@ export function RowCard({
   tone = 'plain',
   onPress,
   onDismiss,
+  footer,
   style,
   testID,
 }: {
@@ -44,6 +45,12 @@ export function RowCard({
   tone?: 'plain' | 'suggestion';
   onPress?: () => void;
   onDismiss?: () => void;
+  /**
+   * Riga in fondo alla card, sotto un filo (Home allievo: sotto l'esame la
+   * prossima guida porta qui la cosa dopo ancora, «Prenotazioni in pausa · 3 guide
+   * da pagare»). Così due cose di livello 2 non diventano due card.
+   */
+  footer?: { title: string; value?: string | null; onPress?: () => void; testID?: string } | null;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
@@ -82,6 +89,24 @@ export function RowCard({
       ) : (
         <View style={s.row}>{body}</View>
       )}
+      {footer ? (
+        <PressableScale
+          onPress={footer.onPress}
+          disabled={!footer.onPress}
+          accessibilityRole={footer.onPress ? 'button' : undefined}
+          testID={footer.testID}
+          style={s.foot}
+        >
+          <Text style={s.footTitle} numberOfLines={1}>
+            {footer.title}
+          </Text>
+          {footer.value ? (
+            <Text style={s.footValue} numberOfLines={1}>
+              {footer.value}
+            </Text>
+          ) : null}
+        </PressableScale>
+      ) : null}
       {onDismiss ? (
         <PressableScale onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Chiudi" hitSlop={10} style={s.close}>
           <Ionicons name="close" size={18} color={V2.ink3} />
@@ -106,5 +131,16 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.bodyStrong },
   subtitle: { ...V2_TYPE.footnote },
   lead: { color: V2.ink },
+  foot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: ab(12),
+    paddingVertical: ab(14),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: V2.line,
+  },
+  footTitle: { ...V2_TYPE.bodyStrong, flexShrink: 0 },
+  footValue: { ...V2_TYPE.footnote, flex: 1, textAlign: 'right' },
   close: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
 });

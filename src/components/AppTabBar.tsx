@@ -271,7 +271,7 @@ const st = StyleSheet.create({
     height: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#C13515',
+    backgroundColor: '#C8F169',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -279,8 +279,8 @@ const st = StyleSheet.create({
   },
   badgeText: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '600',
+    color: '#3D5A0B',
     letterSpacing: -0.2,
   },
 });
