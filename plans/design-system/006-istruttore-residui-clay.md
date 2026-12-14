@@ -200,7 +200,18 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
        ore 10/400 grigie e «10» al posto di «10:00» anche in Giorno, numero giorno 14 / lettera 10 con `DayNumber`
        comune (scelto = tondo lime, oggi = cifra verde scuro), non disponibile in Giorno squadrato con le linee
        delle ore sopra (come Settimana), pausa con filo grigio 1 pt `PAUSE_EDGE` (scelto sull'ombra, entrambe
-       catturate). ANCORA NON COMMITTATO, in attesa dell'ok (patch aggiornata, DayNumber.tsx nuovo).
+       catturate). APPROVATO e committato (9e561ed).
+     - 14/12 sera, VERIFICHE PUNTO 4 sul simulatore (staging, istruttore@reglo.it): Veicoli (senza cache scheletro →
+       cascata; con cache subito), Aspetto agenda, Disponibilità (dall'orologio dell'Agenda), Il mio gruppo, Crea esame,
+       «Con chi guidi?»: tutti pieni all'apertura. Corretti (16e98fc): sottotitolo di Veicoli che cambiava frase di
+       colpo (`PushPage leadPending`: riga vuota, poi dissolvenza; anche schede di teoria); foglio «Guida di gruppo»
+       con scheletro a ogni apertura perché aspettava `getStudents` dalla rete → parte dalla cache
+       (`peekVehicles/peekInstructorSettings`), allievi completi dopo.
+     - PRENOTA → ORARI (allievo6, staging, nessuna prenotazione): andata ok (capsula, scheletro ~1,5 s di rete, righe a
+       cascata). Ritorno corretto (9ffeeb5): card vuota che si apriva col contenuto di colpo alla fine → card e ricerca
+       incrociate 0 → 0,45; la freccia riapre il passo da cui è partita la ricerca. Video e catture in
+       `/tmp/hiro-anteprime/ui-v2/verifica-p4/`. Simulatore rimesso su istruttore@reglo.it.
+     - Prossimo passo dopo l'ok di Tiziano: fase 4 (build Release unica sull'iPhone 12).
      - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
        il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
