@@ -27,7 +27,7 @@ import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } fr
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
 import { useTabBarOverlap } from '../tabBarSpace';
 import { Face } from '../v2/Face';
-import { StripeFill } from '../agenda/StripeFill';
+import { StripeFill, PAUSE_EDGE } from '../agenda/StripeFill';
 import { formatLessonType, resolveAppointmentTypes } from '../../utils/lessonTypes';
 import { SkeletonPulse } from '../v2/Skeleton';
 import { useReveal } from '../v2/reveal';
@@ -242,7 +242,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
           style={[
             s.off,
             single
-              ? { left: x, width: colW, top: yOf(sm) + 1, height: yOf(em) - yOf(sm) - 1, borderRadius: 8 }
+              ? { left: x, width: colW, top: yOf(sm) + 1, height: yOf(em) - yOf(sm) - 1 }
               : { left: x + (colIdx === 0 ? 0 : 1), width: colW - (colIdx === 0 ? 0 : 1), top: yOf(sm) + 1, height: yOf(em) - yOf(sm) - 1 },
           ]}
         />
@@ -334,11 +334,11 @@ const SchoolColumn = React.memo(function SchoolColumn({
             key={`b-${block.id}`}
             onPress={() => onPressBlock?.(block)}
             disabled={!onPressBlock}
-            style={[s.block, b.big && s.blockBig, theory && s.blockSolid, { top: topOf(sm), height, left: b.left, width: b.width }, height < (b.big ? ONE_LINE_UNDER : 30) && s.oneLine]}
+            style={[s.block, b.big && s.blockBig, !theory && PAUSE_EDGE, theory && s.blockSolid, { top: topOf(sm), height, left: b.left, width: b.width }, height < (b.big ? ONE_LINE_UNDER : 30) && s.oneLine]}
           >
-            {theory ? null : <StripeFill />}
+            {theory ? null : <StripeFill radius={8} />}
             {titled ? (
-              <BlockTitle title={label} style={b.big ? { ...s.blockName, ...s.blockNameBig } : s.blockName} width={b.width - (b.big ? 24 : 12) - 2} height={height - 8 - 2} />
+              <BlockTitle title={label} style={b.big ? { ...s.blockName, ...s.blockNameBig } : s.blockName} width={b.width - (b.big ? 16 : 12) - 2} height={height - 8 - 2} />
             ) : b.big ? (
               <Text style={[s.blockName, s.blockNameBig]} numberOfLines={1}>
                 {label}
@@ -348,7 +348,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
               <Text style={s.blockName} numberOfLines={1}>{label}</Text>
             )}
             {height >= ONE_LINE_UNDER && !titled ? (
-              <Text style={[s.blockTime, b.big && s.blockNameBig]} numberOfLines={1}>{fmtMin(sm)} – {fmtMin(em)}</Text>
+              <Text style={[s.blockTime, b.big && s.blockTimeBig]} numberOfLines={1}>{fmtMin(sm)} – {fmtMin(em)}</Text>
             ) : null}
           </Pressable>
         );
@@ -716,7 +716,7 @@ export function SchoolDayColumns({
           {/* Colonna delle ore, ferma a sinistra */}
           <View style={s.gutter} pointerEvents="box-none">
             {hours.map((h) => (
-              <Text key={h} pointerEvents="none" style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 8 }]}>{String(h).padStart(2, '0')}:00</Text>
+              <Text key={h} pointerEvents="none" style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 8 }]}>{String(h).padStart(2, '0')}</Text>
             ))}
             {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
           </View>
@@ -736,10 +736,6 @@ export function SchoolDayColumns({
           >
             <View style={{ width: contentW, height: GRID_H + TOP_PAD * 2 }}>
               <View style={[s.grid, { width: n * COL_W }]}>
-                {hours.map((h) => (
-                  <View key={h} pointerEvents="none" style={[s.hline, { top: yOf(h * 60) }]} />
-                ))}
-
                 {visible.map((i) => {
                   const ins = instructors[i];
                   return (
@@ -762,6 +758,11 @@ export function SchoolDayColumns({
                     />
                   );
                 })}
+
+                {/* Linee delle ore SOPRA il grigio del non disponibile (come in Settimana), sotto i blocchi (zIndex 3). */}
+                {hours.map((h) => (
+                  <View key={h} pointerEvents="none" style={[s.hline, { top: yOf(h * 60) }]} />
+                ))}
 
                 {canBook && visible.map((i) => freeByCol[i]?.map(([sm, em]) => (
                   <GridBookableWindow
@@ -853,16 +854,16 @@ const s = StyleSheet.create({
   },
   headName: { fontSize: 12, lineHeight: 15, fontWeight: '600', color: V2.ink, marginTop: 3 },
   gutter: { width: GUTTER_W, backgroundColor: '#FFFFFF' },
-  // «08:00» 12/600 nero, allineato a destra, centrato sulla riga dell'ora.
+  // «08» 10/400 grigio come in Settimana, allineato a destra, centrato sulla riga dell'ora.
   hour: {
     position: 'absolute',
     left: 0,
     width: HOUR_LABEL_W,
     textAlign: 'right',
-    fontSize: 12,
+    fontSize: 10,
     lineHeight: 16,
-    fontWeight: '600',
-    color: V2.ink,
+    fontWeight: '400',
+    color: V2.ink2,
     fontVariant: ['tabular-nums'],
   },
   grid: { position: 'absolute', top: TOP_PAD, left: 0, height: GRID_H },
@@ -888,11 +889,12 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     zIndex: 3,
   },
-  blkBig: { paddingHorizontal: 12, paddingVertical: 5, justifyContent: 'flex-start' },
+  // Misure sulla scala della card avviso (14/13) e uguali alla Settimana: nome 12/600, orario 11/400 (Tiziano 14/12/2026, coerenza interna).
+  blkBig: { paddingHorizontal: 8, paddingVertical: 4, justifyContent: 'flex-start' },
   blkName: { fontSize: 12, fontWeight: '600', lineHeight: 15 },
   blkSub: { fontSize: 11, fontWeight: '400', lineHeight: 14, fontVariant: ['tabular-nums'] },
-  bigName: { fontSize: 15, fontWeight: '600', lineHeight: 19 },
-  bigSub: { fontSize: 15, fontWeight: '400', lineHeight: 19, fontVariant: ['tabular-nums'] },
+  bigName: { fontSize: 12, fontWeight: '600', lineHeight: 15 },
+  bigSub: { fontSize: 11, fontWeight: '400', lineHeight: 14, fontVariant: ['tabular-nums'] },
   absent: { color: NO_SHOW_INK, fontWeight: '600' },
   // Pausa e blocchi istruttore: righine grigie (StripeFill), niente bordo.
   block: {
@@ -903,10 +905,11 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     zIndex: 3,
   },
-  blockBig: { paddingHorizontal: 12, paddingTop: 5 },
+  blockBig: { paddingHorizontal: 8, paddingTop: 4 },
   blockSolid: { backgroundColor: '#FFFFFF', overflow: 'visible', boxShadow: agendaBlockShadow('rgba(17,17,17,0.10)') },
   blockName: { fontSize: 12, fontWeight: '400', color: V2.ink2, lineHeight: 15 },
-  blockNameBig: { fontSize: 15, lineHeight: 19 },
+  blockNameBig: { fontSize: 12, lineHeight: 15 },
+  blockTimeBig: { fontSize: 11, lineHeight: 14 },
   blockTime: { fontSize: 11, fontWeight: '400', color: V2.ink2, lineHeight: 14, fontVariant: ['tabular-nums'] },
   more: {
     position: 'absolute',

@@ -34,7 +34,8 @@ import {
 import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
 import { EXAM_LOOK as V2_EXAM, NO_SHOW_INK, agendaBlockShadow, blockLabel, groupLook, guideLook } from '../utils/agendaLook';
 import { V2 } from '../theme/v2';
-import { StripeFill } from './agenda/StripeFill';
+import { StripeFill, PAUSE_EDGE } from './agenda/StripeFill';
+import { DayLetter, DayNumber } from './agenda/DayNumber';
 import { SkeletonPulse } from './v2/Skeleton';
 import { useReveal } from './v2/reveal';
 import { useTabBarOverlap } from './tabBarSpace';
@@ -599,19 +600,8 @@ const WeekPage = React.memo(function WeekPage({
           const busy = appointmentsByCol[idx].some((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled') || blocksByCol[idx].length > 0;
           return (
             <View key={idx} style={[styles.dayHeaderCell, { width: colW }]}>
-              <Text style={[styles.dayLetter, isHoliday && styles.dayStrike]}>{DAY_LABELS[idx]}</Text>
-              <View style={[styles.dayCircle, isToday && styles.dayCircleOn]}>
-                <Text
-                  style={[
-                    styles.dayNumber,
-                    isPast && styles.dayNumberPast,
-                    isHoliday && styles.dayStrike,
-                    isToday && styles.dayNumberOn,
-                  ]}
-                >
-                  {day.getDate()}
-                </Text>
-              </View>
+              <DayLetter letter={DAY_LABELS[idx]} holiday={isHoliday} />
+              <DayNumber n={day.getDate()} selected={isToday} today={isToday} past={isPast} holiday={isHoliday} />
               {busy ? <View style={styles.dayDot} /> : <View style={styles.dayDotSpace} />}
             </View>
           );
@@ -993,6 +983,7 @@ const WeekPage = React.memo(function WeekPage({
                 disabled={!onPressBlock}
                 style={[
                   styles.block,
+                  !isTheory && PAUSE_EDGE,
                   isTheory && styles.blockSolid,
                   box.narrow && styles.blockNarrow,
                   box.tiny && styles.innerTiny,
@@ -1000,7 +991,7 @@ const WeekPage = React.memo(function WeekPage({
                   { top, height, left: box.left, width: box.width },
                 ]}
               >
-                {isTheory ? null : <StripeFill />}
+                {isTheory ? null : <StripeFill radius={8} />}
                 {/* Teorica: niente icona (in colonna stretta si sovrappone al titolo) */}
                 {/* Spazio utile = altezza − bordo (2×1.5). Sotto 13pt niente scritta
                     (resta il tratteggio), sotto 20pt carattere più piccolo. */}
@@ -1250,22 +1241,13 @@ const styles = StyleSheet.create({
   // Striscia dei giorni (tavola 31 = testata di Airbnb Host).
   dayHeaderRow: { flexDirection: 'row', paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
   dayHeaderCell: { alignItems: 'center' },
-  dayLetter: { fontSize: 12, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
-  dayCircle: { width: 28, height: 28, borderRadius: 14, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  // Oggi = tondo pieno nel colore del brand, come il «22» rosa del calendario
-  // host di Airbnb: da noi lime pieno con la cifra nera (DS §1.1.1).
-  dayCircleOn: { backgroundColor: V2.lime },
-  dayNumber: { fontSize: 16, lineHeight: 20, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
-  dayNumberPast: { color: V2.ink2 },
-  dayNumberOn: { color: V2.onLime, fontWeight: '600' },
-  dayStrike: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
   dayDotSpace: { height: 10 },
   scrollView: { flex: 1 },
-  // Ore «08» 12/600 nere a destra della colonna, centrate sulla riga.
+  // Ore «08» 10/400 grigie a destra della colonna, centrate sulla riga (scala della card avviso).
   hourLabel: {
     position: 'absolute', top: -8, left: 0, width: GUTTER_W - 8, textAlign: 'right',
-    fontSize: 12, lineHeight: 16, fontWeight: '600', color: V2.ink, fontVariant: ['tabular-nums'],
+    fontSize: 10, lineHeight: 16, fontWeight: '400', color: V2.ink2, fontVariant: ['tabular-nums'],
   },
   // Non disponibile: grigio chiaro (libero = bianco).
   offTint: { position: 'absolute', backgroundColor: '#F7F7F7' },

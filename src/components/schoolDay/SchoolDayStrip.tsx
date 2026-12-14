@@ -11,6 +11,7 @@ import {
 import * as Haptics from '../../utils/haptics';
 import { V2 } from '../../theme/v2';
 import { fmtLongDay } from '../agenda/ghost';
+import { DayLetter, DayNumber } from '../agenda/DayNumber';
 import { mondayOf, toDateKey } from './schoolDayModel';
 
 /**
@@ -68,12 +69,8 @@ const WeekCells = React.memo(function WeekCells({
             accessibilityLabel={fmtLongDay(day)}
             testID={`school-day-${key}`}
           >
-            <Text style={[s.letter, holiday && s.holiday]}>{letter}</Text>
-            <View style={[s.num, on && s.numOn]}>
-              <Text style={[s.numTx, past && !on && s.past, holiday && !on && s.holiday, on && s.numTxOn]}>
-                {day.getDate()}
-              </Text>
-            </View>
+            <DayLetter letter={letter} holiday={holiday} />
+            <DayNumber n={day.getDate()} selected={on} today={key === todayKey} past={past} holiday={holiday} />
             {busy.has(key) ? <View style={s.dot} /> : <View style={s.dotSpace} />}
           </Pressable>
         );
@@ -170,13 +167,6 @@ const s = StyleSheet.create({
   week: { flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center' },
   pressed: { opacity: 0.55 },
-  letter: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
-  num: { width: 28, height: 28, borderRadius: 14, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
-  numOn: { backgroundColor: V2.ink },
-  numTx: { fontSize: 18, lineHeight: 22, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
-  numTxOn: { color: '#FFFFFF' },
-  past: { color: V2.ink2 },
-  holiday: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
   dotSpace: { height: 10 },
 });

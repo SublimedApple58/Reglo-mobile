@@ -953,10 +953,11 @@ const s = StyleSheet.create({
   ghostRange: { fontFamily: V2_FONT.semibold, fontSize: 12.5, lineHeight: 16, marginTop: 1, color: '#222222', fontVariant: ['tabular-nums'] },
   ghostDur: { fontFamily: V2_FONT.regular, fontSize: 11, lineHeight: 14, marginTop: 1, color: V2.ink2, fontVariant: ['tabular-nums'] },
   // Colonna larga (Giorno): stesse misure del testo dei blocchi veri.
-  ghostKindWide: { fontSize: 14, lineHeight: 18 },
-  ghostRangeWide: { fontSize: 15, lineHeight: 19 },
+  // In Giorno sulla scala dei blocchi (nome 12/600, orario 11/400): Tiziano 14/12/2026.
+  ghostKindWide: { fontSize: 11, lineHeight: 14 },
+  ghostRangeWide: { fontSize: 12, lineHeight: 15 },
   // Durata (solo in mano) in alto a destra, sulla riga del tipo: in una guida da un'ora non c'è una terza riga.
-  ghostDurWide: { position: 'absolute', top: 5, right: 8, marginTop: 0, fontSize: 13, lineHeight: 18 },
+  ghostDurWide: { position: 'absolute', top: 5, right: 8, marginTop: 0, fontSize: 11, lineHeight: 14 },
   // Bordo in alto / in basso: si trascina per allungare, nessun segno visibile.
   edgeHit: { position: 'absolute', left: 0, right: 0, height: EDGE_HIT, zIndex: 9 },
   // Patina: bianca semitrasparente, sopra blocchi, fasce e linea dell'ora (fino a 10), sotto la bozza (12).
