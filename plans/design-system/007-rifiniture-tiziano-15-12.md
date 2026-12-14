@@ -21,6 +21,11 @@ sul simulatore (lasciato acceso con l'app aperta).
 5. **Splash e loader video** — logo Reglo 3D (incrocio pieno) con macchinine, eventualmente pedoni/semaforo, stile 3D
    Airbnb, generato con Gemini (frame iniziale e finale, poi video start/end frame); splash nativa = primo frame,
    passaggio senza stacco al video che fa da loader; nessun loader che gira. Niente blu.
+6. **Chiusura della guida mentre la mappa carica** (14/12 notte, Tiziano sull'iPhone 12) — verifica sul simulatore con
+   rete lenta, video, build Release per l'iPhone 12 pronta ma non installata.
+7. **Colore brand globale** — tutto il lime da UN token (`BRAND`) con le tinte calcolate; elenco di cosa non si lega.
+8. **Caricamento v3** — la macchinina non piace: 2–3 proposte semplici con un po' di lime (mai sul nero), logo nero
+   sempre presente, in codice; video in `/tmp/hiro-anteprime/loader-v3/`; NON integrate finché Tiziano non sceglie.
 
 ## Stato
 - **Fatto**:
@@ -57,8 +62,24 @@ sul simulatore (lasciato acceso con l'app aperta).
     schermo), poi in dissolvenza strisce pedonali e una macchinina 3D gialla (`auto-su-giallo` di Road) che gira
     sulla rotonda esagonale, in codice. Via il video e `expo-video` dal caricamento. Anteprime in
     `/tmp/hiro-anteprime/splash-v2/`.
-- **In corso**: nessuna fase: piano completo, in attesa delle prove di Tiziano.
-- **Prossimo passo**: Tiziano prova sul simulatore; poi build nativa (patch MapLibre, splash nuova).
+  - Fase 6 (chiusura guida): la build sull'iPhone 12 (598f1d9) è PRIMA del fix 79de611. Sul simulatore, tessere
+    rallentate a 3 s (proxy locale): chiusura a 600 ms, 1 s, 1,5 s, 2,5 s, 4 s dall'apertura = immediata (parte nel
+    fotogramma dopo), nessun blocco del thread principale oltre ~0,1 s quando la mappa si monta; X e trascinamento
+    giù ok, la guida dopo si apre subito. Unico limite: chiudendo entro ~0,4 s dalla fine dello zoom d'apertura la
+    chiusura parte ~0,5 s dopo, perché iOS mette in coda il ritorno finché la transizione nativa non è finita (non
+    c'entra la mappa: il JS chiama `back` in orario, i fotogrammi scorrono). `transitionEnd` non arriva mai con
+    `Link.AppleZoom`: la mappa si monta col ripiego a 900 ms. Video in `/tmp/hiro-anteprime/zoom-chiusura/`. Build
+    Release (HEAD 67264a5, staging, senza forzature) compilata per l'iPhone 12 e NON installata: copia in
+    `~/Developer/reglo/builds/007-iphone12-67264a5/Reglo.app`.
+  - Fase 7 (colore brand): `src/theme/brand.ts` (`BRAND`, `brandTints`, `withAlpha`); in `V2` le voci `brand`,
+    `onBrand`, `brandEdge`, `brandSoft` calcolate (identiche ai valori di prima) al posto di `lime`/`onLime`/
+    `limeEdge`/`limeSoft`/`limeInk`; badge della tab bar (JS e nativo) e traccia di Road dal token. Provato con un
+    arancio: cambia tutto. Fuori dal token: `chapter-06.png`, palette dell'Agenda, colori delle passate, parchi.
+- **In corso**: fase 8 (proposte di caricamento, `src/components/loader/LoaderVariants.tsx` + rotta di prova
+  `app/dev/loader-v3.tsx`, non committata).
+- **Prossimo passo**: registrare le tre proposte (scia, filo, onda) e aspettare la scelta di Tiziano; poi integrarla in
+  `LoadingScreen` al posto della macchinina. Installare la build sull'iPhone 12 quando Tiziano ha il telefono vicino:
+  `xcrun devicectl device install app --device 5937A09E-4B07-513B-8691-21CEE0716E09 ~/Developer/reglo/builds/007-iphone12-67264a5/Reglo.app`.
 - **Prompt video migliore** (Veo nell'app Gemini, con `start-1.jpg` allegato), da riusare se serve rifarlo:
   «Use the attached image as the exact first frame. Locked-off camera for the whole video: no camera movement,
   no zoom, no cut. A calm, slow toy traffic scene. Only three cars move: the red car (upper left of the hexagon
@@ -104,4 +125,7 @@ sul simulatore (lasciato acceso con l'app aperta).
   `src/road/useMapAfterTransition.ts` (nuovo), `StudentDoneLessonSheet.tsx`, `app/(tabs)/home/road-map.tsx`,
   `patches/@maplibre+maplibre-react-native+11.5.2.patch` (nuova), `docs/design-system.md`; fase 5:
   `assets/splash/reglo-splash.png` (nuovo), `assets/reglo-splash.png` (tolto), `src/screens/loaderPath.ts` (nuovo), `app.json`, `src/screens/LoadingScreen.tsx`,
-  `src/utils/splash.ts` (nuovo), `app/_layout.tsx`, `docs/design-system.md`.
+  `src/utils/splash.ts` (nuovo), `app/_layout.tsx`, `docs/design-system.md`; fase 7: `src/theme/brand.ts` (nuovo),
+  `src/theme/v2.ts`, `AppTabBar.tsx`, `app/(tabs)/_layout.tsx`, `app/road/index.tsx` e i 19 file che leggevano
+  `V2.lime*`, `docs/design-system.md`, `docs/features/reglo-road.md`; fase 8: `src/components/loader/LoaderVariants.tsx`
+  (nuovo, non montato).

@@ -925,8 +925,8 @@ const s = StyleSheet.create({
   skBlock: { position: 'absolute', borderRadius: 8, backgroundColor: V2.fill },
   // Linea dell'ora: 2 nera col pallino da 8 a sinistra.
   // Adesso: come la settimana, filo verde scuro e pallino lime col bordo verde scuro.
-  nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk, zIndex: 10 },
+  nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: V2.onBrand, zIndex: 10 },
   // Pallino dentro la colonna (14/12/2026): a sinistra del bordo veniva tagliato a metà.
   // Lime pieno senza bordo scuro (Tiziano 14/12): anello bianco fra il lime e il filo verde scuro.
-  nowDot: { position: 'absolute', left: 0, top: -5.25, width: 12, height: 12, borderRadius: 6, backgroundColor: V2.lime, borderWidth: 2, borderColor: V2.bg },
+  nowDot: { position: 'absolute', left: 0, top: -5.25, width: 12, height: 12, borderRadius: 6, backgroundColor: V2.brand, borderWidth: 2, borderColor: V2.bg },
 });

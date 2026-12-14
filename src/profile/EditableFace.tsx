@@ -40,7 +40,7 @@ function MyFace({ user, size }: { user: UserPublic | null; size: number }) {
 /**
  * Il volto della card col tondino che cambia la foto, nello stesso punto e
  * nella stessa proporzione del distintivo di Airbnb (95/308 del volto, in
- * basso a destra, a filo del volto): lime pieno con la fotocamera `V2.onLime`
+ * basso a destra, a filo del volto): lime pieno con la fotocamera `V2.onBrand`
  * (verde scuro: il lime non tocca mai il nero), ombra `thumb`. La pillola bianca
  * «Modifica» resta per i volti grandi dei fogli (§2.7).
  * Tocco su volto o tondino = cambia la foto.
@@ -52,7 +52,7 @@ export function EditableFace() {
     <PressableScale onPress={choose} accessibilityRole="button" accessibilityLabel="Cambia foto profilo" testID="profile-photo">
       <MyFace user={user} size={HERO_FACE} />
       <View style={[s.badge, V2_SHADOW.thumb]}>
-        {uploading ? <LoadingDots color={V2.onLime} size={4} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onLime} />}
+        {uploading ? <LoadingDots color={V2.onBrand} size={4} /> : <Ionicons name="camera" size={Math.floor(HERO_BADGE * 0.42)} color={V2.onBrand} />}
       </View>
     </PressableScale>
   );
@@ -69,6 +69,6 @@ const s = StyleSheet.create({
     borderRadius: HERO_BADGE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: V2.lime,
+    backgroundColor: V2.brand,
   },
 });

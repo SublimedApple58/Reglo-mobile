@@ -1,6 +1,7 @@
 import { Easing, ReduceMotion } from 'react-native-reanimated';
 import { Dimensions, type BoxShadowValue } from 'react-native';
 import { V2_FONT } from './fonts';
+import { BRAND_TINTS } from './brand';
 
 /**
  * Design system v2 (piano plans/design-system/001-design-system-v2.md, 12/12/2026).
@@ -44,27 +45,19 @@ export const V2 = {
   inkPressed: '#000000',
   /** Testo di azioni distruttive («Elimina», «Esci»). */
   danger: '#C13515',
-  /** LIME — colore tema, solo come RIEMPIMENTO. REGOLA (Tiziano 13/12/2026):
-   *  il lime non tocca MAI il nero (niente bordi, anelli, contorni né contenuto
-   *  #222 sopra): si accosta al bianco o a sfumature di sé stesso (`limeEdge`,
-   *  `limeSoft`, `limeInk`), come i colori delle categorie in Agenda. Altrimenti
-   *  il tema diventa cupo; Airbnb punta su chiaro, aria, freschezza. */
-  lime: '#C8F169',
-  /** Contenuto sopra il lime (icone, spunte, testo, etichetta delle CTA lime
-   *  `Button variant="brand"`): il VERDE SCURO del lime, mai nero (regola del
-   *  13/12/2026, sera: il lime non tocca il nero) e mai bianco (1,3:1).
-   *  Contrasto circa 6:1 sul lime pieno. */
-  onLime: '#3D5A0B',
-  /** Lime un po' più scuro: l'anello di un pallino lime su fondo chiaro, dove
-   *  il bianco da solo non si legge. */
-  limeEdge: '#9CCB3C',
-  /** Lime chiaro: fondo di un'etichetta o di un dato messo in luce (una volta
-   *  per schermata). Più acceso di prima (era #F1FBD9, slavato), sul riferimento
-   *  «NEWS» di Tiziano 13/12/2026 (#DFF8A7): il nostro lime schiarito. */
-  limeSoft: '#E4F8B4',
-  /** Testo su `limeSoft`: lo STESSO verde ma scuro, mai nero, mai lime pieno
-   *  (contrasto circa 7:1). */
-  limeInk: '#3D5A0B',
+  /** COLORE BRAND (oggi il lime #C8F169) — UN SOLO valore in `src/theme/brand.ts` (`BRAND`): cambia quello e
+   *  cambia tutta l'app; le tinte qui sotto sono calcolate da lì, mai scritte a mano (Tiziano 14/12/2026).
+   *  Solo come RIEMPIMENTO. REGOLA (Tiziano 13/12/2026): il brand non tocca MAI il nero (niente bordi, anelli,
+   *  contorni né contenuto #222 sopra): si accosta al bianco o a sfumature di sé stesso (`brandEdge`,
+   *  `brandSoft`, `onBrand`), come i colori delle categorie in Agenda. */
+  brand: BRAND_TINTS.brand,
+  /** Contenuto sopra il brand (icone, spunte, testo, etichetta delle CTA `Button variant="brand"`) e testo sul
+   *  brand chiaro: la stessa tinta ma SCURA, mai nero e mai bianco (circa 6:1 sul lime pieno, 7:1 sul chiaro). */
+  onBrand: BRAND_TINTS.onBrand,
+  /** Brand un po' più scuro: l'anello di un pallino brand su fondo chiaro, dove il bianco da solo non si legge. */
+  brandEdge: BRAND_TINTS.brandEdge,
+  /** Brand chiaro: fondo di un'etichetta o di un dato messo in luce (una volta per schermata). */
+  brandSoft: BRAND_TINTS.brandSoft,
 } as const;
 
 /**

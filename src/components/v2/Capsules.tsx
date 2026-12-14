@@ -238,5 +238,5 @@ const s = StyleSheet.create({
 
 const d = StyleSheet.create({
   ring: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 13, height: 13, borderRadius: 6.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeEdge },
+  dot: { width: 13, height: 13, borderRadius: 6.5, backgroundColor: V2.brand, borderWidth: 1.5, borderColor: V2.brandEdge },
 });

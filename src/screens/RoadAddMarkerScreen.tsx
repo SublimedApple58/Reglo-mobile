@@ -54,7 +54,7 @@ export function RoadAddMarkerScreen() {
   // MapLibre: percorso lime col bordo e segnalazioni (fissi come nel ripiego).
   const vector = useMemo(() => {
     const lines: VectorLineSpec[] = [
-      { id: 'add-track', coords: frozen.coords, color: V2.lime, width: 5, casing: { color: V2.limeInk, width: 8 } },
+      { id: 'add-track', coords: frozen.coords, color: V2.brand, width: 5, casing: { color: V2.onBrand, width: 8 } },
     ];
     const pins: RoadVectorPin[] = frozen.markers.map((m) => ({
       id: `add-${m.clientId || m.id}`,

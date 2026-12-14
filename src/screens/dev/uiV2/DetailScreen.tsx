@@ -183,7 +183,7 @@ const s = StyleSheet.create({
   hours: { fontSize: 22, fontWeight: '600', color: V2.ink, letterSpacing: -0.3 },
   hoursOf: { fontSize: 15, fontWeight: '400', color: V2.ink2, letterSpacing: 0 },
   bar: { height: 8, borderRadius: 4, backgroundColor: V2.fill, marginTop: 12, marginBottom: 12, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4, backgroundColor: V2.lime },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: V2.brand },
   note: {
     flexDirection: 'row',
     gap: 14,

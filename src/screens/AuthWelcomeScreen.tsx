@@ -51,7 +51,7 @@ function Dot({ on }: { on: boolean }) {
   const style = useAnimatedStyle(() => ({
     width: 6 + 12 * p.value,
     // Il puntino acceso è lime su bianco (tocco di brand, 14/12/2026): il lime non tocca il nero.
-    backgroundColor: p.value > 0.5 ? V2.lime : V2.lineStrong,
+    backgroundColor: p.value > 0.5 ? V2.brand : V2.lineStrong,
     opacity: 0.6 + 0.4 * p.value,
   }));
   return <Animated.View style={[s.dot, style]} />;

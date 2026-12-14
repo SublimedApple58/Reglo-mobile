@@ -550,7 +550,7 @@ const pin = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: V2.lime,
+    backgroundColor: V2.brand,
     // Anello bianco, mai nero: il lime non tocca il nero (Tiziano 13/12/2026).
     borderWidth: 3,
     borderColor: '#FFFFFF',
@@ -780,9 +780,9 @@ const md = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: V2.lime,
+    backgroundColor: V2.brand,
     borderWidth: 3,
     borderColor: '#FFFFFF',
-    boxShadow: `0px 0px 0px 1.5px ${V2.limeInk}, 0px 2px 6px rgba(0,0,0,0.25)`,
+    boxShadow: `0px 0px 0px 1.5px ${V2.onBrand}, 0px 2px 6px rgba(0,0,0,0.25)`,
   },
 });

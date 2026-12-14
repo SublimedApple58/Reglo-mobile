@@ -1,5 +1,6 @@
 import { BusyLabel } from '../../src/components/v2/LoadingDots';
 import { V2, V2_SHADOW } from '../../src/theme/v2';
+import { withAlpha } from '../../src/theme/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Alert,
@@ -208,9 +209,9 @@ function useTrackChunks(track: TrackPt[]) {
   return { chunks: cc.chunks, tail };
 }
 
-// v2 (13/12/2026, DS §1.1.2): di giorno la traccia è lime col bordo verde
-// scuro (#C8F169 / #3D5A0B), come il percorso nei fogli Road.
-const TRACK_INK = 'rgba(200,241,105,1)';
+// v2 (13/12/2026, DS §1.1.2): di giorno la traccia è del colore brand col bordo nella sua
+// tinta scura (`V2.brand` / `V2.onBrand`), come il percorso nei fogli Road.
+const TRACK_INK = withAlpha(V2.brand, 1);
 /** R4 Road Exam: la linea registrata è il segno dell'esame. */
 const EXAM_INK = 'rgba(139,92,246,1)';
 const TRACK_CASE = 'rgba(61,90,11,1)';
@@ -2583,7 +2584,7 @@ const LivePanel = React.memo(function LivePanel({
         <Button
           variant="brand"
           label="Segnala"
-          leading={<Ionicons name="add" size={22} color={V2.onLime} />}
+          leading={<Ionicons name="add" size={22} color={V2.onBrand} />}
           onPress={onSegnala}
           disabled={ending}
           style={[s.btn, { flex: 1 }]}
@@ -2771,7 +2772,7 @@ const s = StyleSheet.create({
   nameChevron: { marginLeft: 3, marginTop: 1 },
   liveRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
   // «In diretta»: come il pallino verde «Available» di Airbnb, lime col bordo verde scuro.
-  liveDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk, marginRight: 6 },
+  liveDot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.brand, borderWidth: 1.5, borderColor: V2.onBrand, marginRight: 6 },
   liveTx: { fontSize: 14, fontFamily: V2_FONT.regular, color: V2.ink2, flexShrink: 1 },
   liveRing: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: V2.ink, marginRight: 6 },
   liveWarn: { color: V2.ink },

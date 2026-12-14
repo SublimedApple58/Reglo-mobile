@@ -24,6 +24,7 @@ import {
 } from '../../src/components/tabBarSpace';
 import { TAB_ICON_PNG, tabIconKey } from '../../src/components/tabIcons';
 import { TAB_ICON_OFF } from '../../src/theme/tabIconArt';
+import { BRAND_TINTS } from '../../src/theme/brand';
 import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
 import { useUnreadNotifications } from '../../src/hooks/useUnreadNotifications';
 import { useTabBarCovered } from '../../src/components/sheetPresence';
@@ -334,9 +335,9 @@ export default function TabsLayout() {
 
 // Design system v2: nero morbido #222 (plans/design-system/001).
 const TAB_LABEL_ON = '#222222';
-// Il conteggio dove Airbnb ha il pallino rosa: lime col testo verde scuro (mai nero sul lime).
-const BADGE_LIME = '#C8F169';
-const BADGE_ON_LIME = '#3D5A0B';
+// Il conteggio dove Airbnb ha il pallino rosa: colore brand col testo nella sua tinta scura (mai nero sul brand).
+const BADGE_LIME = BRAND_TINTS.brand;
+const BADGE_ON_LIME = BRAND_TINTS.onBrand;
 
 const st = StyleSheet.create({
   fill: { flex: 1 },

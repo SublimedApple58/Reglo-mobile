@@ -260,7 +260,7 @@ const s = StyleSheet.create({
   circleOn: { backgroundColor: V2.ink },
   // Airbnb: il tondo dei «prezzi bassi» è più piccolo del giorno scelto (31 contro 42 pt) e tenue.
   circleGood: { width: ab(34), height: ab(34), borderRadius: ab(17), backgroundColor: '#EEF9D6' },
-  dayGood: { color: V2.onLime },
+  dayGood: { color: V2.onBrand },
   // Cifre proporzionali come Airbnb (con le tabellari «15» era largo 14,7 pt contro 12,7): stessa altezza (9,7) e stesso inchiostro.
   day: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: 20, color: V2.ink },
   dayOff: { color: '#B0B0B0', textDecorationLine: 'line-through' },

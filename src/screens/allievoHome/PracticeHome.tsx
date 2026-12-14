@@ -808,7 +808,7 @@ const c = StyleSheet.create({
   card: { width: TILE.w },
   tile: { width: TILE.w, height: TILE.h, borderRadius: V2_RADIUS, backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // Il punto di partenza: lime con l'anello bianco (il lime tocca solo il bianco).
-  pin: { width: ab(14), height: ab(14), borderRadius: ab(7), backgroundColor: V2.lime, borderWidth: ab(3), borderColor: '#FFFFFF', ...V2_SHADOW.thumb },
+  pin: { width: ab(14), height: ab(14), borderRadius: ab(7), backgroundColor: V2.brand, borderWidth: ab(3), borderColor: '#FFFFFF', ...V2_SHADOW.thumb },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginHorizontal: V2_GUTTER },
   rowThumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: ab(12), overflow: 'hidden', backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0 },

@@ -10,6 +10,7 @@ import { setTabBarBodyHeight } from './tabBarSpace';
 import { RoadMiniBar } from './road/RoadMiniBar';
 import { useAnySheetOpen, useTabBarCovered } from './sheetPresence';
 import { tabIconKey } from './tabIcons';
+import { BRAND_TINTS } from '../theme/brand';
 import { TAB_ICON_COLOR, TAB_ICON_OFF, TAB_ICON_OUTLINE, type TabIconKey } from '../theme/tabIconArt';
 
 /* Label overrides based on student phase context */
@@ -268,7 +269,7 @@ const st = StyleSheet.create({
     height: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#C8F169',
+    backgroundColor: BRAND_TINTS.brand,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
@@ -277,7 +278,7 @@ const st = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#3D5A0B',
+    color: BRAND_TINTS.onBrand,
     letterSpacing: -0.2,
   },
 });

@@ -25,7 +25,7 @@ const s = StyleSheet.create({
   tile: { flex: 1, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   wd: { ...V2_TYPE.footnote, fontSize: 12, lineHeight: 14 },
   day: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  dayNext: { backgroundColor: V2.lime },
+  dayNext: { backgroundColor: V2.brand },
   dayTx: { ...V2_TYPE.headline, lineHeight: 22 },
-  dayTxNext: { color: V2.onLime },
+  dayTxNext: { color: V2.onBrand },
 });

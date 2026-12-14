@@ -27,9 +27,9 @@ const s = StyleSheet.create({
   // Scala della card avviso (14/13): lettera 10, numero 14.
   letter: { fontSize: 10, lineHeight: 13, fontWeight: '400', color: V2.ink2 },
   circle: { width: 26, height: 26, borderRadius: 13, marginTop: 6, alignItems: 'center', justifyContent: 'center' },
-  circleOn: { backgroundColor: V2.lime },
+  circleOn: { backgroundColor: V2.brand },
   num: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
-  numOn: { color: V2.onLime, fontWeight: '600' },
+  numOn: { color: V2.onBrand, fontWeight: '600' },
   past: { color: V2.ink2 },
   strike: { color: '#B0B0B0', textDecorationLine: 'line-through' },
 });

@@ -241,7 +241,7 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title, fontSize: 28, lineHeight: 34 },
   sub: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   // In corso: il pallino lime col filo limeInk, come nella guida in corso (DS §1.1.2).
-  dot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk, marginRight: 6 },
+  dot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.brand, borderWidth: 1.5, borderColor: V2.onBrand, marginRight: 6 },
   subTx: { ...V2_TYPE.callout },
   big: { fontSize: 40, fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
   bigUnit: { fontSize: 19, fontFamily: V2_FONT.regular, color: V2.ink2, letterSpacing: -0.5 },

@@ -42,13 +42,13 @@ type StarRatingProps = {
 // voluta, il pagellino di valutazione (REG-443), che deve essere identico al
 // web — vedi docs/features/evaluation-sheet.md.
 // Lime (Tiziano 13/12/2026): la stella piena è lime con il bordo verde scuro
-// (`V2.limeInk`): il lime da solo sul bianco non si legge (1,3:1). Vuota = solo
+// (`V2.onBrand`): il lime da solo sul bianco non si legge (1,3:1). Vuota = solo
 // il contorno verde scuro; l'ultimo voto = lime chiaro col contorno.
-const STAR_COLOR = V2.lime;
-const STAR_EDGE = V2.limeInk;
+const STAR_COLOR = V2.brand;
+const STAR_EDGE = V2.onBrand;
 /** L'ultimo voto, chiaro, sotto il pieno. */
-const STAR_GHOST = V2.limeSoft;
-const STAR_EMPTY_COLOR = V2.limeInk;
+const STAR_GHOST = V2.brandSoft;
+const STAR_EMPTY_COLOR = V2.onBrand;
 const STAR_COLOR_GOLD = '#FACC15';
 const STAR_EMPTY_COLOR_GOLD = '#E7E7EC';
 /** R2: oro tenue dell'ultimo voto (stesso valore del web). */

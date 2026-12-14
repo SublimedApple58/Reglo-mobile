@@ -640,7 +640,7 @@ export function BookingSearchPanel() {
                 <Button
                   variant="brand"
                   label="Cerca orari"
-                  leading={<Ionicons name="search" size={ab(16)} color={V2.onLime} />}
+                  leading={<Ionicons name="search" size={ab(16)} color={V2.onBrand} />}
                   onPress={search}
                   busy={loading}
                   disabled={!dateOk}
