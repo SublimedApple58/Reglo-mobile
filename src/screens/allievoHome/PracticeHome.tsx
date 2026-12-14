@@ -68,7 +68,7 @@ const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza',
   lucchetto: require('../../../assets/vita/lucchetto.png'),
   esame: require('../../../assets/vita/esame.png'),
   moto: require('../../../assets/icons3d-ai/moto.png'),
-  cartellina: VITA_ART.cartellina,
+  cartellina: VITA_ART.iscrizione,
   avvertenza: VITA_ART.avvertenza,
 };
 

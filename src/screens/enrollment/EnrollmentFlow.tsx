@@ -507,7 +507,7 @@ export function EnrollmentFlow() {
         <Animated.View key="sent" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
           <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-sent">
             <CalmMoment
-              art={VITA_ART.cartellina}
+              art={VITA_ART.iscrizione}
               title={name ? `Inviato, ${name}` : 'Inviato'}
               line={school ? `Ora lo guarda ${school}.` : "Ora lo guarda l'autoscuola."}
             />
@@ -518,7 +518,7 @@ export function EnrollmentFlow() {
       {scene === 'fixed' ? (
         <Animated.View key="fixed" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
           <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-fixed">
-            <CalmMoment art={VITA_ART.cartellina} title={name ? `Sistemato, ${name}` : 'Sistemato'} line={fixedLine(fixedCount)} />
+            <CalmMoment art={VITA_ART.iscrizione} title={name ? `Sistemato, ${name}` : 'Sistemato'} line={fixedLine(fixedCount)} />
           </Pressable>
         </Animated.View>
       ) : null}

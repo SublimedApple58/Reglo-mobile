@@ -27,7 +27,7 @@ const LICENZA = require('../../../assets/web/plan/icon-licenza.png');
 const CHIAVE = require('../../../assets/web/3d/chiave-3d.png');
 // Le tappe che vengono dopo sono in grigio (la tavola usa `grayscale(1)`, che iOS non ha): PNG già grigi.
 const GRAY: Record<string, number> = {
-  iscrizione: require('../../../assets/vita/cartellina-grigio.png'),
+  iscrizione: require('../../../assets/icons3d-ai/timbro-grigio.png'),
   teoria: require('../../../assets/web/plan/icon-licenza-grigio.png'),
   'foglio-rosa': require('../../../assets/vita/volante-grigio.png'),
   patente: require('../../../assets/web/3d/chiave-3d-grigio.png'),
@@ -44,7 +44,7 @@ const NAMES: Record<(typeof ORDER)[number], string> = {
   patente: 'Patente',
 };
 const ARTS: Record<(typeof ORDER)[number], number> = {
-  iscrizione: VITA_ART.cartellina as number,
+  iscrizione: VITA_ART.iscrizione as number,
   teoria: LICENZA,
   'foglio-rosa': VITA_ART.volante as number,
   patente: CHIAVE,

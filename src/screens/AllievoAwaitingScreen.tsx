@@ -22,7 +22,8 @@ import { Cascade, CascadeItem, PressableScale, SectionHeader } from '../componen
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
-const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
+// Teoria = i libri della teoria, come ovunque (un concetto = un'icona, 14/12/2026).
+const NOTES_ART = require('../../assets/web/plan/icon-licenza.png');
 
 /**
  * Home dell'allievo in attesa (fase AWAITING): si è registrato con il codice

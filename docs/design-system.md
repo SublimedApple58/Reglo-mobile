@@ -369,7 +369,8 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Esame | `vita/esame` (cartellina con l'auto) — SOLO l'esame | `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
 | Pagellino | `vita/stella` (`VITA_ART.pagellino`) | prima la cartellina dell'esame |
 | Contratto (fascicolo) | `icons3d-ai/cartellino`, foglio giallo firmato (`VITA_ART.contratto`, `WARM_ART.contratto`) | `icons3d-ai/contratto` (era la cartellina dell'esame), `vita/cartellina` nella card |
-| Studio / teoria | `web/plan/icon-licenza` (libri) | `icons/study-books`, `icons/cta-practice` (tocco viola) |
+| Studio / teoria | `web/plan/icon-licenza` (libri) | `icons/study-books`, `icons/cta-practice` (tocco viola), `icons3d-ai/blocconote` (tappa Teoria in attesa) |
+| Iscrizione / pratica / «Sistemato» | `icons3d-ai/timbro` (`VITA_ART.iscrizione`; tappa futura `timbro-grigio`) | `vita/cartellina` e `cartellina-grigio` (cartellina con la spunta, simile a quella dell'esame) |
 | Tempo | `vita/orologio` | `icons/stat-countdown` |
 | Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |
 | Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |

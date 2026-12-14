@@ -74,7 +74,7 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   return (
     <ClaySurface testID="home-dossier-card">
       <View style={s.head}>
-        {art ? <Icon3D source={VITA_ART.cartellina} size={64} /> : null}
+        {art ? <Icon3D source={VITA_ART.iscrizione} size={64} /> : null}
         <View style={s.headText}>
           <Text style={s.cardTitle}>Il tuo fascicolo</Text>
           <Text style={s.cardLine}>{line ?? (waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total))}</Text>

@@ -42,7 +42,9 @@ export const VITA_ART = {
   /** REG-802 giro 2 (Gemini, 27/11): primo accesso normale — «Ciao Sara» (tessera), email (busta), riepilogo (cartellina). */
   tessera: require('../../assets/vita/tessera.png') as ImageSourcePropType,
   busta: require('../../assets/icons3d-ai/busta.png') as ImageSourcePropType,
-  cartellina: require('../../assets/vita/cartellina.png') as ImageSourcePropType,
+  /** Iscrizione / pratica / «Sistemato»: il timbro del set 3D (14/12/2026, un concetto = un'icona: prima la
+   *  cartellina con la spunta, troppo simile a quella dell'esame). Grigio: `icons3d-ai/timbro-grigio`. */
+  iscrizione: require('../../assets/icons3d-ai/timbro.png') as ImageSourcePropType,
   /** REG-862 (Gemini, 8/12/2026): certificato medico con lo stetoscopio, card del fascicolo. */
   certificato: require('../../assets/vita/certificato.png') as ImageSourcePropType,
   /** REG-812 (Gemini, 27/11): lucchetto, passo «Scegli una password» della registrazione. */

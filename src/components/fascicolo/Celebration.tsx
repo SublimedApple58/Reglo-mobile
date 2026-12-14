@@ -173,7 +173,7 @@ export function ResumeMoment({ title, line }: { title: string; line?: string | n
   return (
     <View style={s.moment} testID="enrollment-resume-moment">
       <Stage
-        hero={VITA_ART.cartellina}
+        hero={VITA_ART.iscrizione}
         heroSize={150}
         around={[
           { source: VITA_ART.orologio, size: 60, left: 4, top: 14, rotate: '-10deg', delay: 240 },
@@ -204,7 +204,7 @@ export function WelcomeMoment({ name, line }: { name?: string | null; line: stri
         heroSize={150}
         around={[
           { source: VITA_ART.stella, size: 56, left: 4, top: 10, rotate: '-12deg', delay: 260 },
-          { source: VITA_ART.cartellina, size: 58, left: STAGE - 62, top: 2, rotate: '10deg', delay: 340 },
+          { source: VITA_ART.iscrizione, size: 58, left: STAGE - 62, top: 2, rotate: '10deg', delay: 340 },
           { source: VITA_ART.certificato, size: 52, left: STAGE - 58, top: STAGE - 78, rotate: '-6deg', delay: 420 },
         ]}
       />
@@ -230,7 +230,7 @@ export function DoneMoment({ title, line }: { title: string; line: string }) {
         around={[
           { source: VITA_ART.stella, size: 54, left: 14, top: 26, rotate: '-14deg', delay: 280 },
           { source: VITA_ART.stella, size: 40, left: STAGE - 66, top: 8, rotate: '12deg', delay: 360 },
-          { source: VITA_ART.cartellina, size: 58, left: STAGE - 70, top: STAGE - 92, rotate: '8deg', delay: 440 },
+          { source: VITA_ART.iscrizione, size: 58, left: STAGE - 70, top: STAGE - 92, rotate: '8deg', delay: 440 },
         ]}
       />
       <Rise delay={240}>
@@ -250,7 +250,7 @@ export function CalmMoment({ title, line, art }: { title: string; line?: string 
   return (
     <View style={s.moment} testID="enrollment-calm">
       <Pop delay={40} from={0.9}>
-        <Icon3D source={art ?? VITA_ART.cartellina} size={112} />
+        <Icon3D source={art ?? VITA_ART.iscrizione} size={112} />
       </Pop>
       <Rise delay={200}>
         <Text style={[s.title, s.calmTitle]}>{title}</Text>
