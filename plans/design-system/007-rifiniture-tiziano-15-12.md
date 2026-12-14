@@ -75,11 +75,22 @@ sul simulatore (lasciato acceso con l'app aperta).
     `onBrand`, `brandEdge`, `brandSoft` calcolate (identiche ai valori di prima) al posto di `lime`/`onLime`/
     `limeEdge`/`limeSoft`/`limeInk`; badge della tab bar (JS e nativo) e traccia di Road dal token. Provato con un
     arancio: cambia tutto. Fuori dal token: `chapter-06.png`, palette dell'Agenda, colori delle passate, parchi.
-- **In corso**: fase 8 (proposte di caricamento, `src/components/loader/LoaderVariants.tsx` + rotta di prova
-  `app/dev/loader-v3.tsx`, non committata).
-- **Prossimo passo**: registrare le tre proposte (scia, filo, onda) e aspettare la scelta di Tiziano; poi integrarla in
-  `LoadingScreen` al posto della macchinina. Installare la build sull'iPhone 12 quando Tiziano ha il telefono vicino:
-  `xcrun devicectl device install app --device 5937A09E-4B07-513B-8691-21CEE0716E09 ~/Developer/reglo/builds/007-iphone12-67264a5/Reglo.app`.
+  - Fase 8 (caricamento v3, PROPOSTE non integrate): `src/components/loader/LoaderVariants.tsx` (non montato):
+    `scia` (tratto lime col bordo bianco che gira sulla rotonda, 1,9 s a giro), `filo` (filo lime 26 su binario
+    `#EFEFEF` 76×4, 22 pt sotto il logo, va e viene in 1,5 s), `onda` (due anelli lime che nascono appena fuori dalle
+    punte e si allargano svanendo, 1,7 s). Logo fermo, segno lime in dissolvenza dopo 180 ms. Video
+    `/tmp/hiro-anteprime/loader-v3/caricamento-{scia,filo,onda}.mp4` (avvio a freddo con una forzatura in
+    `app/_layout.tsx`, tolta; in debug prima compare ancora la splash piatta vecchia). La rotta `app/dev/loader-v3.tsx`
+    non è raggiungibile dall'app aperta: aprirla dalle tab fa scattare l'assert debug `assertExactlyOneFocusedTab`.
+- **In corso**: nessuna fase: in attesa della scelta di Tiziano sul caricamento.
+- **Prossimo passo**: integrare in `LoadingScreen` la variante scelta (al posto della macchinina, tolta `auto-su-giallo`
+  dal caricamento). Build Release per l'iPhone 12 SOLO quando Tiziano lo dice (ordine del 14/12 notte): quella già
+  compilata alle 23:18 (67264a5, prima dell'ordine; copia in `~/Developer/reglo/builds/007-iphone12-67264a5/`) è
+  vecchia rispetto a colore brand e caricamento: va rifatta. Comando: togliere le forzature (backup in
+  `~/Developer/reglo/backups/007-build-forzature/`), `set -a && . ./.env.development.local && set +a && xcodebuild
+  -workspace ios/Reglo.xcworkspace -scheme Reglo -configuration Release -destination 'id=00008101-00091C842E0B001E'
+  build`, poi `xcrun devicectl device install app --device 5937A09E-4B07-513B-8691-21CEE0716E09 <Reglo.app>` col
+  telefono vicino e sbloccato.
 - **Prompt video migliore** (Veo nell'app Gemini, con `start-1.jpg` allegato), da riusare se serve rifarlo:
   «Use the attached image as the exact first frame. Locked-off camera for the whole video: no camera movement,
   no zoom, no cut. A calm, slow toy traffic scene. Only three cars move: the red car (upper left of the hexagon
