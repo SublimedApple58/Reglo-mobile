@@ -50,14 +50,13 @@ sul simulatore (lasciato acceso con l'app aperta).
     in OTA). Chiusura elastica: c'è già, è quella nativa dello zoom di iOS 18 (trascinando giù); haptic alla soglia
     NON fattibile in modo pulito (UIKit non espone la soglia) → nota in design-system. Video in
     `/tmp/hiro-anteprime/zoom/`.
-  - Fase 5 (splash e loader video): su Gemini fotogramma iniziale e finale (diorama 3D dell'incrocio-logo, caldo,
-    niente blu); Flow oggi non espone più «Frames to Video», quindi Veo nell'app Gemini col solo fotogramma
-    iniziale. Tre video (Tiziano: tentativi limitati, fermarsi dopo il terzo): i primi due da scartare (auto che
-    compaiono dal nulla, si fondono, pedoni sul prato); il terzo buono fino a 5,7 s (tre auto girano come una
-    giostra, due ferme). Usato 0–5,5 s, ritagliato a quadrato 720, bianco portato a 255 (gamma piena), loop chiuso
-    con dissolvenza 0,4 s. Splash nativa = primo fotogramma (vale dalla prossima build nativa), `LoadingScreen` =
-    poster + video, splash nativa tolta solo a poster caricato (prima passava un lampo bianco). File sorgenti in
-    `/tmp/hiro-anteprime/splash/` (`start-1.jpg`, `end-1.jpg`, `veo-scelto-10s.mp4`).
+  - Fase 5 (splash e caricamento): primo giro col video Veo dell'incrocio-diorama BOCCIATO da Tiziano. Rifatta:
+    logo 3D generato su Gemini dal logo vero (immagine, primo tentativo; sagoma coincidente al logo piatto, IoU 0,95
+    con la differenza solo nell'ombra di contatto), nero come il logo, bianco portato a 255. Splash nativa = quel
+    logo (quadrato 280); `LoadingScreen` = stessa immagine allo stesso pixel (verificato: centro a 1 px dal centro
+    schermo), poi in dissolvenza strisce pedonali e una macchinina 3D gialla (`auto-su-giallo` di Road) che gira
+    sulla rotonda esagonale, in codice. Via il video e `expo-video` dal caricamento. Anteprime in
+    `/tmp/hiro-anteprime/splash-v2/`.
 - **In corso**: nessuna fase: piano completo, in attesa delle prove di Tiziano.
 - **Prossimo passo**: Tiziano prova sul simulatore; poi build nativa (patch MapLibre, splash nuova).
 - **Prompt video migliore** (Veo nell'app Gemini, con `start-1.jpg` allegato), da riusare se serve rifarlo:
@@ -91,9 +90,9 @@ sul simulatore (lasciato acceso con l'app aperta).
   - Fase 4: la mappa a tutto schermo durante lo zoom mostra il percorso disegnato su carta, poi le tessere in
     dissolvenza: un attimo senza strade, in cambio della X che risponde subito (alternativa se non piace: montarla
     subito, con il blocco dei tocchi di prima).
-  - Fase 5: il video fa da caricamento senza durata minima (non si fa aspettare nessuno: con la sessione in cache
-    si vede poco o niente); il loop serve solo per i caricamenti lunghi. Pedoni e semaforo restano dal fotogramma
-    di Gemini; il fotogramma finale non è servito (Veo nell'app accetta solo l'iniziale).
+  - Fase 5: il caricamento non ha durata minima (non si fa aspettare nessuno: con la sessione in cache si vede poco
+    o niente). Macchinina gialla (calda, si stacca dal nero, mai blu), in senso antiorario come nelle rotonde
+    italiane; strisce sul lato destro, la macchinina ci passa sopra. Il prompt Veo qui sotto resta solo come nota.
 - **File toccati**: `src/screens/NotificationInboxScreen.tsx`, `src/components/v2/PushPage.tsx`,
   `src/components/InboxBellButton.tsx`, `src/components/AppTabBar.tsx`, `docs/features/notifications.md`;
   fase 2: `src/components/v2/Capsules.tsx`, `src/screens/StudentGuideScreen.tsx`, `docs/features/student-tabs.md`,
@@ -104,5 +103,5 @@ sul simulatore (lasciato acceso con l'app aperta).
   `ExamSaved.tsx`, doc (design-system, impact-map, reglo-road, dettaglio-allievo); fase 4:
   `src/road/useMapAfterTransition.ts` (nuovo), `StudentDoneLessonSheet.tsx`, `app/(tabs)/home/road-map.tsx`,
   `patches/@maplibre+maplibre-react-native+11.5.2.patch` (nuova), `docs/design-system.md`; fase 5:
-  `assets/splash/` (nuovi), `assets/reglo-splash.png` (tolto), `app.json`, `src/screens/LoadingScreen.tsx`,
+  `assets/splash/reglo-splash.png` (nuovo), `assets/reglo-splash.png` (tolto), `src/screens/loaderPath.ts` (nuovo), `app.json`, `src/screens/LoadingScreen.tsx`,
   `src/utils/splash.ts` (nuovo), `app/_layout.tsx`, `docs/design-system.md`.

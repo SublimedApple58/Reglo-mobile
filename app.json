@@ -67,7 +67,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash/reglo-splash.png",
-          "imageWidth": 320,
+          "imageWidth": 280,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }

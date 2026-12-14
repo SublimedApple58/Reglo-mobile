@@ -1240,13 +1240,15 @@ copertina disegnano la stessa illustrazione alla stessa misura. Riferimento:
 
 **Elementi flottanti** (Tiziano, 13/12/2026): mai uno sopra l'altro. **Barre d'azione temporanee in fondo** (bozza dell'Agenda, come «Ripristina / Avanti» di Airbnb): prendono il posto della tab bar, che scende e sfuma (220–250 ms) e torna allo stesso modo; la barra sta in fondo a tutta larghezza, bianca, filo sottile sopra, safe area rispettata, nessun buco. Si chiede con `useTabBarCover(true)` (`components/sheetPresence`). Quando compare una barra in fondo (es. la bozza dell'Agenda con «Continua»), il bottone flottante («Nuovo») sparisce in dissolvenza 200–250 ms e torna allo stesso modo alla chiusura, niente scatti. **Zoom nei passaggi di creazione**: no (la sorgente è nella griglia e l'arrivo è un form sheet; vedi tavola 41).
 
-**Avvio dell'app** (piano 007, 14/12/2026): niente logo che gira. La splash nativa (`app.json`,
-`assets/splash/reglo-splash.png`, quadrato largo 320 su bianco) è il primo fotogramma del video di caricamento:
-l'incrocio 3D del logo (rotonda esagonale con le sei strade che si biforcano) con le macchinine che girano.
-`LoadingScreen` mette lo stesso quadrato nello stesso punto (fermo sotto, video `assets/splash/reglo-loader.mp4`
-sopra, visibile dal suo primo fotogramma) e la splash nativa si toglie solo a fotogramma fermo caricato
-(`src/utils/splash.ts`): nessun lampo bianco. Video a gamma piena (`yuvj420p`): il bianco resta 255 come il fondo.
-Cambiare l'immagine della splash richiede una build nativa.
+**Avvio dell'app** (piano 007, rifatto il 14/12/2026 con Tiziano): niente logo che gira, niente video. La splash
+nativa (`app.json`, `assets/splash/reglo-splash.png`, quadrato largo 280 su bianco) è il logo Reglo in 3D: stessa
+forma, proporzioni e nero del logo piatto (generato su Gemini dal logo vero, sagoma verificata al pixel), con volume,
+luce morbida e ombra. `LoadingScreen` mette lo stesso file nello stesso punto e alla stessa misura; la splash nativa si
+toglie solo a immagine caricata (`src/utils/splash.ts`), quindi nessuno stacco. Poi, in dissolvenza (180 ms di attesa,
+520 ms), entrano le strisce pedonali sul lato destro della rotonda esagonale e una macchinina gialla dall'alto (quella di
+Road) che ci gira intorno in senso antiorario, un giro ogni 5,2 s. Animazione tutta in codice (Reanimated): il percorso
+è la linea centrale della rotonda misurata sul logo (`src/screens/loaderPath.ts`). Cambiare l'immagine della splash
+richiede una build nativa.
 
 ### 4.2 Caricamento — entrata a cascata (Airbnb)
 
