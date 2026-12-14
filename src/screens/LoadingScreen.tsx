@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -23,8 +23,8 @@ export const LoadingScreen = () => {
     p.loop = true;
     p.play();
   });
+  // Il player lo libera `useVideoPlayer` allo smontaggio: niente pause() in uscita (darebbe errore).
   const [frame, setFrame] = useState(false);
-  useEffect(() => () => player.pause(), [player]);
   return (
     <View style={s.root} accessibilityLabel="Caricamento" accessible>
       <StatusBar style="dark" />
