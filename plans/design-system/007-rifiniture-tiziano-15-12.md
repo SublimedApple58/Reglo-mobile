@@ -82,7 +82,16 @@ sul simulatore (lasciato acceso con l'app aperta).
     `/tmp/hiro-anteprime/loader-v3/caricamento-{scia,filo,onda}.mp4` (avvio a freddo con una forzatura in
     `app/_layout.tsx`, tolta; in debug prima compare ancora la splash piatta vecchia). La rotta `app/dev/loader-v3.tsx`
     non è raggiungibile dall'app aperta: aprirla dalle tab fa scattare l'assert debug `assertExactlyOneFocusedTab`.
-- **In corso**: nessuna fase: in attesa della scelta di Tiziano sul caricamento.
+  - Fase 8, giro 2 (14/12 notte, Tiziano: niente logo 3D): le tre proposte rifatte sul logo Reglo 2D PIATTO originale
+    (`assets/splash/reglo-splash-2d.png`, identico a `assets/reglo-splash.png` di prima, 600 px a 300 pt). Scia sulla
+    linea centrale della rotonda misurata sul logo piatto (apotema 111/600, strada 50/600), tratto brand 7 col bordo
+    bianco 4 per lato, 1,6 s a giro; filo 1,4 s andata e ritorno; onda da 9 pt fuori dalle punte, 1,5 s. Dissolvenza
+    160 + 420 ms. Video `/tmp/hiro-anteprime/loader-v4/`: il simulatore ha ancora la splash nativa piatta a 300, quindi
+    il passaggio è quello vero (differenza media fra splash e caricamento 0,03/255).
+    Splash 2D PRONTA ma non attivata: per attivarla in `app.json` → expo-splash-screen `"image":
+    "./assets/splash/reglo-splash-2d.png"`, `"imageWidth": 300`; `LoadingScreen` sullo stesso file a 300 (vale dalla
+    prossima build nativa).
+- **In corso**: nessuna fase: in attesa della scelta di Tiziano sul caricamento (giro 2, logo 2D).
 - **Prossimo passo**: integrare in `LoadingScreen` la variante scelta (al posto della macchinina, tolta `auto-su-giallo`
   dal caricamento). Build Release per l'iPhone 12 SOLO quando Tiziano lo dice (ordine del 14/12 notte): quella già
   compilata alle 23:18 (67264a5, prima dell'ordine; copia in `~/Developer/reglo/builds/007-iphone12-67264a5/`) è

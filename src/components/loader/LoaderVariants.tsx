@@ -13,24 +13,32 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { V2 } from '../../theme/v2';
-import { LOOP_X, LOOP_Y, ZEBRA } from '../../screens/loaderPath';
 
 /**
- * Proposte per il caricamento dell'app (piano 007, 14/12/2026 notte), DA SCEGLIERE: nessuna è montata nell'app
- * (si vedono solo nella rotta di prova). Il logo 3D della splash resta fermo, stesso file e stessa misura
- * (`SIZE`, centrato): sopra entra in dissolvenza un solo segno lime, che non tocca mai il nero.
- *  - `scia`: una scia lime con il bordo bianco corre sulla rotonda del logo (il bianco la stacca dall'asfalto);
- *  - `filo`: un filo lime sotto il logo, su un binario grigio chiarissimo, che va e viene;
- *  - `onda`: un'onda lime che parte appena fuori dalle punte del logo e si allarga svanendo.
+ * Proposte per il caricamento dell'app (piano 007 fase 8, giro 2 del 14/12/2026 notte), DA SCEGLIERE: nessuna è
+ * montata nell'app. Logo Reglo 2D piatto, nero, lo STESSO file della splash di prima (`assets/splash/reglo-splash-2d.png`,
+ * 600 px mostrati a `SIZE` = 300, centrato su bianco, come `imageWidth: 300` di expo-splash-screen): splash e
+ * caricamento coincidono al pixel. Sopra entra in dissolvenza un solo segno nel colore brand (`V2.brand`), sempre con
+ * aria bianca fra lui e il nero:
+ *  - `scia`: un tratto brand col bordo bianco corre sulla linea centrale della rotonda esagonale;
+ *  - `filo`: una barretta brand sotto il logo, su un binario grigio chiarissimo, che va e viene;
+ *  - `onda`: anelli brand che nascono appena fuori dalle punte del logo e si allargano svanendo.
  */
 export type LoaderVariant = 'scia' | 'filo' | 'onda';
 
-export const SIZE = 280;
-const LOGO = require('../../../assets/splash/reglo-splash.png');
+/** Lato del quadrato del logo: la misura della splash (`imageWidth`). */
+export const SIZE = 300;
+export const LOGO_2D = require('../../../assets/splash/reglo-splash-2d.png');
 const NM = ReduceMotion.Never;
-const FADE_DELAY = 180;
-const FADE_MS = 520;
+const FADE_DELAY = 160;
+const FADE_MS = 420;
 const EASE_OUT = Easing.out(Easing.cubic);
+
+// Misure del logo (sul file 600 px, in frazioni del quadrato): centro della rotonda, apotema della sua linea
+// centrale e raggio delle punte più lontane.
+const C = { x: 300.6 / 600, y: 300.1 / 600 };
+const APOTHEM = 111 / 600;
+const TIP_R = 278 / 600;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -45,7 +53,7 @@ export function LoaderVariantView({ variant, playKey = 0 }: { variant: LoaderVar
   return (
     <View style={s.root}>
       <View style={s.box}>
-        <Image source={LOGO} style={s.fill} resizeMode="contain" />
+        <Image source={LOGO_2D} style={s.fill} resizeMode="contain" />
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
           {variant === 'scia' ? <Scia key={playKey} /> : variant === 'onda' ? <Onda key={playKey} /> : null}
         </Animated.View>
@@ -59,25 +67,59 @@ export function LoaderVariantView({ variant, playKey = 0 }: { variant: LoaderVar
   );
 }
 
-// ── Scia: un tratto lime con il bordo bianco che percorre la linea centrale della rotonda ──
-const ROAD = ZEBRA.road * SIZE;
-const TRAIL_W = Math.round(ROAD * 0.3 * 10) / 10;
-const CASING_W = TRAIL_W + 5;
-const LAP_MS = 1900;
+// ── Scia: un tratto brand col bordo bianco che percorre la linea centrale della rotonda ──
+const TRAIL_W = 7;
+/** Bordo bianco di 4 pt per lato: l'aria fra il brand e il nero della strada. */
+const CASING_W = TRAIL_W + 8;
+const LAP_MS = 1600;
+/** Quanto si arrotondano gli angoli della linea centrale (frazione del lato). */
+const CORNER = 0.22;
+
+type Pt = { x: number; y: number };
+
+/** Esagono a punta in alto con gli angoli arrotondati (curve quadratiche) e la sua lunghezza. */
+function ringPath() {
+  const cx = C.x * SIZE;
+  const cy = C.y * SIZE;
+  const R = (APOTHEM * SIZE) / Math.cos(Math.PI / 6);
+  const v: Pt[] = Array.from({ length: 6 }, (_, k) => {
+    const a = ((90 + 60 * k) * Math.PI) / 180;
+    return { x: cx + R * Math.cos(a), y: cy - R * Math.sin(a) };
+  });
+  const lerp = (p: Pt, q: Pt, t: number): Pt => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+  const f = (p: Pt) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+  let d = '';
+  let length = 0;
+  let last: Pt | null = null;
+  for (let k = 0; k <= 6; k += 1) {
+    const cur = v[k % 6];
+    const a = lerp(cur, v[(k + 5) % 6], CORNER);
+    const b = lerp(cur, v[(k + 1) % 6], CORNER);
+    if (!last) {
+      d += `M${f(b)}`;
+      last = b;
+      continue;
+    }
+    length += Math.hypot(a.x - last.x, a.y - last.y);
+    let p0 = a;
+    for (let i = 1; i <= 12; i += 1) {
+      const t = i / 12;
+      const p = {
+        x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cur.x + t * t * b.x,
+        y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cur.y + t * t * b.y,
+      };
+      length += Math.hypot(p.x - p0.x, p.y - p0.y);
+      p0 = p;
+    }
+    d += `L${f(a)}Q${f(cur)} ${f(b)}`;
+    last = b;
+  }
+  return { d: `${d}Z`, length };
+}
 
 function Scia() {
-  const { d, length } = useMemo(() => {
-    let len = 0;
-    let path = '';
-    for (let i = 0; i < LOOP_X.length; i += 1) {
-      const x = LOOP_X[i] * SIZE;
-      const y = LOOP_Y[i] * SIZE;
-      path += `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`;
-      if (i) len += Math.hypot(x - LOOP_X[i - 1] * SIZE, y - LOOP_Y[i - 1] * SIZE);
-    }
-    return { d: `${path}Z`, length: len };
-  }, []);
-  const seg = length * 0.2;
+  const { d, length } = useMemo(ringPath, []);
+  const seg = length * 0.22;
   const run = useSharedValue(0);
   useEffect(() => {
     run.value = withRepeat(withTiming(1, { duration: LAP_MS, easing: Easing.linear, reduceMotion: NM }), -1, false);
@@ -109,7 +151,7 @@ function Scia() {
   );
 }
 
-// ── Filo: binario grigio chiarissimo, un tratto lime che va da sinistra a destra e torna ──
+// ── Filo: binario grigio chiarissimo, una barretta brand che va da sinistra a destra e torna ──
 const WIRE_W = 76;
 const WIRE_H = 4;
 const WIRE_SEG = 26;
@@ -120,8 +162,8 @@ function Filo() {
     const ease = Easing.inOut(Easing.cubic);
     t.value = withRepeat(
       withSequence(
-        withTiming(1, { duration: 760, easing: ease, reduceMotion: NM }),
-        withTiming(0, { duration: 760, easing: ease, reduceMotion: NM }),
+        withTiming(1, { duration: 700, easing: ease, reduceMotion: NM }),
+        withTiming(0, { duration: 700, easing: ease, reduceMotion: NM }),
       ),
       -1,
       false,
@@ -135,11 +177,11 @@ function Filo() {
   );
 }
 
-// ── Onda: due anelli lime che nascono appena fuori dalle punte del logo e si allargano svanendo ──
-const R0 = 0.475 * SIZE;
-const R1 = 0.6 * SIZE;
-const WAVE_MS = 1700;
-const OUT = SIZE * 1.3;
+// ── Onda: anelli brand che nascono appena fuori dalle punte del logo e si allargano svanendo ──
+const R0 = TIP_R * SIZE + 9;
+const R1 = R0 + 40;
+const WAVE_MS = 1500;
+const OUT = Math.ceil((R1 + 6) * 2);
 
 function Wave({ delay }: { delay: number }) {
   const p = useSharedValue(0);
@@ -151,15 +193,15 @@ function Wave({ delay }: { delay: number }) {
   }, [p, delay]);
   const props = useAnimatedProps(() => ({
     r: R0 + (R1 - R0) * p.value,
-    strokeOpacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
-    strokeWidth: 7 - 5 * p.value,
+    strokeOpacity: p.value < 0.12 ? p.value / 0.12 : 1 - (p.value - 0.12) / 0.88,
+    strokeWidth: 6 - 4.5 * p.value,
   }));
   return <AnimatedCircle cx={OUT / 2} cy={OUT / 2} fill="none" stroke={V2.brand} animatedProps={props} />;
 }
 
 function Onda() {
   return (
-    <Svg width={OUT} height={OUT} style={{ position: 'absolute', left: (SIZE - OUT) / 2, top: (SIZE - OUT) / 2 }}>
+    <Svg width={OUT} height={OUT} style={{ position: 'absolute', left: C.x * SIZE - OUT / 2, top: C.y * SIZE - OUT / 2 }}>
       <Wave delay={0} />
       <Wave delay={WAVE_MS / 2} />
     </Svg>
@@ -171,7 +213,7 @@ const s = StyleSheet.create({
   box: { width: SIZE, height: SIZE },
   fill: { position: 'absolute', top: 0, left: 0, width: SIZE, height: SIZE },
   // Il filo sta sotto il quadrato del logo senza spostarlo: il logo resta al pixel della splash.
-  wireSlot: { position: 'absolute', top: '50%', marginTop: SIZE / 2 + 22, alignSelf: 'center' },
+  wireSlot: { position: 'absolute', top: '50%', marginTop: SIZE / 2 + 18, alignSelf: 'center' },
   wire: { width: WIRE_W, height: WIRE_H, borderRadius: WIRE_H / 2, backgroundColor: '#EFEFEF', overflow: 'hidden' },
   wireBar: { width: WIRE_SEG, height: WIRE_H, borderRadius: WIRE_H / 2, backgroundColor: V2.brand },
 });
