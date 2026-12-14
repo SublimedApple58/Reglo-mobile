@@ -52,9 +52,9 @@ export function useStudentLessonActions({
       try {
         await regloApi.createSwapOffer(appointmentId);
         await refreshSwaps();
-        notice('Richiesta di sostituzione inviata!', 'success');
+        notice('Guida lasciata: se un compagno la prende, ti avvisiamo.', 'success');
       } catch (err) {
-        notice(err instanceof Error ? err.message : 'Errore durante la richiesta di scambio', 'danger');
+        notice(err instanceof Error ? err.message : 'Non è andata: riprova.', 'danger');
       }
     },
     [refreshSwaps, notice],
@@ -66,7 +66,7 @@ export function useStudentLessonActions({
       try {
         await regloApi.cancelSwapOffer(offerId, studentId);
         await refreshSwaps();
-        notice('Richiesta di sostituzione revocata', 'info');
+        notice('La guida è di nuovo tua.', 'info');
       } catch (err) {
         notice(err instanceof Error ? err.message : 'Errore durante la revoca', 'danger');
       }

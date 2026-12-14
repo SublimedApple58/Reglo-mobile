@@ -26,6 +26,7 @@ import {
 import { NotificationItem, ConfirmationData, AvailableSlotsData, PersistedNotification } from '../types/notifications';
 import { colors } from '../theme';
 import { readAcceptedOfferIds } from '../screens/bookingExceptionParts';
+import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
 
 const lessonTypeLabelMap: Record<string, string> = {
   manovre: 'Manovre',
@@ -373,7 +374,7 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
   // ── Push intents ──
   useEffect(() => {
     if (!studentId || !isStudent) return;
-    const unsub = subscribePushIntent((intent, data) => {
+    const unsub = subscribePushIntent((intent, data, tapped) => {
       if (intent === 'slot_fill_offer') {
         loadWaitlistOffers(studentId);
         const offerId = String(data?.offerId ?? '');
@@ -389,9 +390,18 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
       }
       if (intent === 'swap_offer' && swapEnabled) {
         loadSwapOffers(studentId);
+        // Piano 008: il tocco apre la Passaguida col foglio di quella guida.
+        if (tapped) {
+          void consumePendingOrLaunchPushIntent();
+          openPassaguida(router, { view: 'prendi', offerId: data?.offerId ? String(data.offerId) : null });
+        }
         return;
       }
       if (intent === 'swap_accepted' && swapEnabled) {
+        if (tapped) {
+          void consumePendingOrLaunchPushIntent();
+          openUpcomingLessons(router);
+        }
         if (data) {
           const id = String(data.id ?? `swap_accepted_${Date.now()}`);
           const conf: ConfirmationData = {
@@ -616,7 +626,7 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
       }
     });
     return unsub;
-  }, [loadSwapOffers, loadWaitlistOffers, openSlotOffer, openFreeSlots, persistAvailableSlots, studentId, isStudent, swapEnabled]);
+  }, [loadSwapOffers, loadWaitlistOffers, openSlotOffer, openFreeSlots, persistAvailableSlots, studentId, isStudent, swapEnabled, router]);
 
   // ── Cold start: consume pending push intent ──
   useEffect(() => {
@@ -644,6 +654,11 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
         }
       } else if (intent === 'swap_offer' && swapEnabled) {
         loadSwapOffers(studentId);
+        // Un attimo: le tab devono essere montate prima di aprire la Passaguida.
+        const offerId = data?.offerId ? String(data.offerId) : null;
+        setTimeout(() => openPassaguida(router, { view: 'prendi', offerId }), 600);
+      } else if (intent === 'swap_accepted' && swapEnabled) {
+        setTimeout(() => openUpcomingLessons(router), 600);
       }
     }).catch(() => undefined);
   }, [studentId, isStudent]); // eslint-disable-line react-hooks/exhaustive-deps

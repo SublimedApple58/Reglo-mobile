@@ -374,7 +374,7 @@ export function homeModel(i: HomeInput): HomeModel {
 }
 
 export function lessonWho(lesson: HomeLesson, swapAsked: boolean): string {
-  if (swapAsked) return 'Sostituzione richiesta';
+  if (swapAsked) return 'In attesa di un compagno';
   const who = firstWordOf(lesson.instructor?.name);
   if (lesson.groupLessonId) {
     return [who ? `Con ${who}` : null, lesson.vehicle?.name].filter(Boolean).join(' · ') || 'Guida di gruppo';

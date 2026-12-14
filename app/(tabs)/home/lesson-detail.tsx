@@ -34,11 +34,18 @@ const atWords = (d: Date) => {
   return `${day} alle ${hm(d)}`;
 };
 
+/** «le 9:00» (stesso giorno della guida) o «le 23:30 del giorno prima»: un'ora prima dell'inizio. */
+const untilWords = (start: Date) => {
+  const until = new Date(start.getTime() - 3600000);
+  return until.getDate() === start.getDate() ? `le ${hm(until)}` : `le ${hm(until)} del giorno prima`;
+};
+
 /**
  * REG-789 — foglio della guida in programma dell'allievo, direzione B
  * «protagonista» (Tiziano, 25/11/2026; anteprima B1): l'ORA grande, il luogo
- * con la mappa del ritrovo in una card, istruttore e auto a righe, «Cerca
- * sostituto» come CTA e «Annulla guida» come testo. Niente pillola di stato.
+ * con la mappa del ritrovo in una card, istruttore e auto a righe, «Cedi la
+ * guida» come CTA (piano 008; guida già lasciata: «Riprendila») e «Annulla
+ * guida». Niente pillola di stato.
  * Una guida già passata (aperta dalle note) usa il foglio delle guide fatte.
  */
 export default function LessonDetailScreen() {
@@ -90,10 +97,8 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
         ? `Puoi annullarla senza penale fino a ${atWords(cutoff)}.`
         : 'Se la annulli adesso, potrebbe esserti addebitata lo stesso.'
       : null;
-  // Scambio: l'offerta resta aperta fino a un'ora prima della guida, poi la guida resta tua.
-  const swapNote = hasActiveSwap
-    ? `Hai chiesto un sostituto. Se nessun compagno la prende entro ${atWords(new Date(start.getTime() - 3600000))}, resta tua.`
-    : null;
+  // Passaguida: la guida lasciata resta aperta fino a un'ora prima, poi resta tua (piano 008, tavola 4).
+  const swapNote = hasActiveSwap ? `Resta tua se nessuno la prende entro ${untilWords(start)}.` : null;
 
   const showCta = hasActiveSwap || canSwap || canCancel;
 
@@ -101,19 +106,20 @@ function UpcomingLessonSheet({ data }: { data: NonNullable<ReturnType<typeof les
     <FormSheet
       testID="lesson-detail-sheet"
       title={longDay(lesson.startsAt)}
-      subtitle={whenWords(lesson.startsAt)}
+      // Piano 008, tavola 6: guida già lasciata → «In attesa di un compagno» sotto il titolo.
+      subtitle={hasActiveSwap ? 'In attesa di un compagno' : whenWords(lesson.startsAt)}
       cta={
         showCta ? (
           <View style={s.ctas}>
             {hasActiveSwap ? (
               <Button
                 variant="secondary"
-                label="Revoca richiesta"
+                label="Riprendila"
                 onPress={() => after(() => onRevokeSwap?.(activeSwapOfferId!))}
                 testID="lesson-revoke-swap"
               />
             ) : canSwap ? (
-              <Button label="Cerca sostituto" onPress={() => after(() => onSwap(lesson.id))} testID="lesson-swap" />
+              <Button label="Cedi la guida" onPress={() => after(() => onSwap(lesson.id))} testID="lesson-swap" />
             ) : null}
             {canCancel ? (
               <Button variant="danger" label="Annulla guida" onPress={() => after(() => onCancel(lesson.id))} testID="lesson-cancel" />

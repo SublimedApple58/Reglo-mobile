@@ -24,6 +24,7 @@ import { formatDay, formatTime } from '../utils/date';
 import { EXAM_TIME_TBD_SHORT } from '../utils/examTime';
 import { lessonEditedBody } from '../utils/lessonEdited';
 import { openEditedLesson } from '../utils/openEditedLesson';
+import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
 import { pathNoun } from '../utils/license';
 
 /** Rosso solo per il testo delle azioni distruttive (§0). */
@@ -36,9 +37,9 @@ const getTitle = (item: PersistedNotification): string => {
     case 'group_lesson_invite':
       return 'Guida di gruppo disponibile';
     case 'swap':
-      return `${item.data.requestingStudentName} cerca un sostituto`;
+      return `${item.data.requestingStudentName} lascia una guida`;
     case 'confirmation':
-      return `${item.data.acceptedByName} ti sostituisce`;
+      return `${item.data.acceptedByName} ha preso la tua guida`;
     case 'available_slots':
       return 'Guide disponibili';
     case 'holiday_declared':
@@ -186,12 +187,9 @@ const getSubtitle = (item: PersistedNotification): string => {
   }
 };
 
-// Swap-related notifications (a swap offer or a swap-accepted confirmation) open
-// the dedicated "Scambi" section. The other interactive kinds still open their
-// overlay drawer (being phased out gradually).
-const isSwapRelated = (kind: PersistedNotification['kind']): boolean =>
-  kind === 'swap' || kind === 'confirmation';
-
+// Le notifiche della Passaguida (`swap`, `confirmation`) aprono la tab o la
+// guida, vedi `handleTap`. Gli altri tipi interattivi aprono ancora il loro
+// cassetto (da togliere piano piano).
 const opensDrawer = (kind: PersistedNotification['kind']): boolean =>
   kind === 'waitlist' || kind === 'available_slots';
 
@@ -430,12 +428,14 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       await saveInbox(updated);
       notificationEvents.emitInboxUpdated();
 
-      // Swap-related (offer or accepted confirmation) → open the "Scambi"
-      // section (no drawer). From the tab we push (keep the tab in the stack);
-      // from the pushed route we replace (don't stack the inbox underneath).
-      // REG-786: gli scambi hanno la loro tab.
-      if (isSwapRelated(item.kind)) {
-        router.navigate('/(tabs)/swaps');
+      // Piano 008: un compagno lascia una guida → Passaguida su «Prendi» col
+      // foglio di quella guida; un compagno ha preso la tua → Guide «In programma».
+      if (item.kind === 'swap') {
+        openPassaguida(router, { view: 'prendi', offerId: item.data.id });
+        return;
+      }
+      if (item.kind === 'confirmation') {
+        openUpcomingLessons(router);
         return;
       }
 

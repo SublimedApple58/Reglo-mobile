@@ -7,8 +7,9 @@ Il nome «Scambi» è stato sostituito da **«Passaguida»** il 30/11/2026 (feed
 
 ## Access / navigation
 - **Tab «Passaguida»** (`app/(tabs)/swaps/`, `StudentSwapsScreen`): solo allievo in pratica con gli scambi accesi (`useSwapEnabled`). Dettagli delle tab in [student-tabs.md](student-tabs.md).
-- **Foglio della guida in programma** (`home/lesson-detail`): «Cerca sostituto» / «Revoca richiesta» fanno la stessa cosa della freccia in su (`createSwapOffer` / `cancelSwapOffer`).
-- `home/swaps` (`SwapOffersScreen`, vecchia pagina) resta solo per i link vecchi.
+- **Foglio della guida in programma** (`home/lesson-detail`): «Cedi la guida» / «Riprendila» (`createSwapOffer` / `cancelSwapOffer`); guida già lasciata: sotto il titolo «In attesa di un compagno» e «Resta tua se nessuno la prende entro le …» (piano 008).
+- **Notifiche** (piano 008, `src/utils/openPassaguida.ts`): «… lascia una guida» (`swap_offer`, riga `swap`) apre la tab su «Prendi» col foglio di quella guida (`?view=prendi&offer=<id>&at=…`; se è già stata presa, avviso); «… ha preso la tua guida» (`swap_accepted`, riga `confirmation`) apre Guide «In programma». Vale per la casella Notifiche, il tocco sulla push a app aperta e l'avvio da push.
+- `home/swaps`: solo reindirizzo alla tab (i link vecchi); `SwapOffersScreen` è stata tolta (piano 008).
 - Le notifiche di scambio aprono la tab (`NotificationInboxScreen`, `NotificationOverlay`).
 
 ## La schermata: «Prendi | Cedi» (`src/screens/StudentSwapsScreen.tsx`)
@@ -37,7 +38,6 @@ Proposta **A**, scelta da Tiziano il 30/11/2026 (la B «due mensole» era stata 
 - `src/components/passaguida/PassStage.tsx`, `src/components/passaguida/PassTicket.tsx`
 - `src/hooks/useStudentSwaps.ts`, `src/stores/swapDetailStore.ts`, `src/stores/swapNoticeStore.ts`
 - `app/(tabs)/home/swap-detail.tsx` (riepilogo, `LessonReview`), `app/(tabs)/home/lesson-detail.tsx`
-- `src/screens/SwapOffersScreen.tsx` (vecchia pagina)
 - `app/(tabs)/_layout.tsx` (titolo della tab)
 
 ## Tolti il 30/11/2026
@@ -45,7 +45,7 @@ Il foglio «Lascia una guida» (`swaps/leave-lesson`, `LeaveLessonSheet`): si ce
 
 ## Da allineare (non fatto)
 - Il colore del veicolo delle guide cedute: servirebbe `vehicleColor` in `getSwapOffers` / `getMySwapOffers` (backend).
-- I nomi nelle altre schermate sono ancora quelli vecchi: «Cerca sostituto», «Revoca richiesta», «Sostituzione richiesta» (home e foglio guida), «Ritira la richiesta» e «Lasciata da un compagno» (riepilogo), i testi delle notifiche.
+- Nomi (piano 008): si cede, non si scambia. Foglio guida e Home già allineati; «Ritira la richiesta» e «Lasciata da un compagno» del riepilogo si rifanno nella fase 5. I testi delle push li scrive il server («Richiesta sostituzione»), da allineare a parte.
 
 ## Connected features
 - **Notifications**: le offerte arrivano via push → `NotificationOverlay`

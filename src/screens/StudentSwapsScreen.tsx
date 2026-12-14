@@ -29,7 +29,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -644,6 +644,34 @@ export function StudentSwapsScreen() {
     },
     [sortedOffers, accept, router],
   );
+
+  // ── Ingressi (piano 008): notifica, casella Notifiche, link vecchi ──────────
+  // `view` sceglie la capsula; `offer` apre il foglio «Prendi la guida» di
+  // quella guida appena c'è (le offerte si ricaricano prima: la cache può
+  // essere vecchia). Se nel frattempo l'ha presa qualcun altro, lo si dice.
+  const entry = useLocalSearchParams<{ view?: string; offer?: string; at?: string }>();
+  const pendingOffer = useRef<string | null>(null);
+  const offersRef = useRef(sortedOffers);
+  offersRef.current = sortedOffers;
+  useEffect(() => {
+    if (!entry.at) return;
+    if (entry.view === "prendi" || entry.view === "cedi") show(entry.view);
+    const id = entry.offer || null;
+    pendingOffer.current = id;
+    if (!id) return;
+    void refetch().finally(() => {
+      if (pendingOffer.current !== id) return;
+      if (offersRef.current.some((o) => o.id === id)) return;
+      pendingOffer.current = null;
+      setToast({ text: "Questa guida l'ha già presa un compagno.", tone: "info" });
+    });
+  }, [entry.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const id = pendingOffer.current;
+    if (!id || !sortedOffers.some((o) => o.id === id)) return;
+    pendingOffer.current = null;
+    openOffer(id);
+  }, [sortedOffers, openOffer]);
 
   const select = useCallback(
     (id: string) => setSelected((cur) => (cur === id ? null : id)),
