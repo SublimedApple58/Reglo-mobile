@@ -890,7 +890,8 @@ export const StudentNotesDetailScreen = () => {
               accessibilityLabel={`Chiama ${firstName}`}
               style={s.callBtn}
             >
-              <Ionicons name="call-outline" size={22} color={V2.ink} />
+              {/* Cornetta piena nel tondo grigio, come `IconButton` (un concetto = un'icona). */}
+              <LineIcon name="phoneFill" size={20} />
             </PressableScale>
             <Button
               label="Scrivi su WhatsApp"

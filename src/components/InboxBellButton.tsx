@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useStackBase } from '../hooks/useStackBase';
 import { CLAY_SHADOW } from '../theme/clay';
+import { LineIcon } from './v2/LineIcon';
 
 /**
  * Design system v2 (fase 6): tondo grigio piatto da 40 come la campanella del
@@ -57,7 +58,8 @@ export function AvailabilityButton({
       accessibilityLabel={instructor ? `Disponibilità di ${instructor.name}` : 'Disponibilità'}
       testID="availability-button"
     >
-      <Ionicons name="time-outline" size={look === 'v2' ? 20 : 22} color={look === 'v2' ? '#222222' : '#111111'} />
+      {/* Un concetto = un'icona (14/12/2026): la disponibilità è l'orologio a linea di tutte le righe v2. */}
+      {look === 'v2' ? <LineIcon name="clock" size={20} /> : <Ionicons name="time-outline" size={22} color="#111111" />}
     </Pressable>
   );
 }

@@ -376,6 +376,8 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Calendario | `icons3d-ai/agenda` | `web/nav/agenda-3d` (stessa immagine, più piccola) |
 | Campanella | `web/menu/bell-gold` | `web/menu/bell-3d` (stessa immagine) |
 | Chiave / patente | `web/3d/chiave-3d` e `icons3d-ai/chiavi` sono la stessa immagine | — |
+| Telefono (comando) | cornetta `LineIcon phone` nelle righe, `phoneFill` nei tondi grigi | Ionicon `call-outline` nel tondo «Chiama» del dettaglio allievo |
+| Disponibilità (comando) | `LineIcon clock` | Ionicon `time-outline` nel tondo della Home istruttore v2 |
 
 **Inventario:**
 
