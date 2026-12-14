@@ -29,11 +29,21 @@ sul simulatore (lasciato acceso con l'app aperta).
     titolo che esce e poi entra, mai sovrapposta), badge di `InboxBellButton` e `AppTabBar`. Catture in
     `/tmp/hiro-anteprime/notifiche/`. Le notifiche lette stanno solo nel telefono (SecureStore): nessuna scrittura sul
     server nelle prove; ripristinate «2 da leggere» dopo le catture.
-- **In corso**: fase 2.
-- **Prossimo passo**: fase 2 — tab Guide allievo: capsule sotto il titolo grande; verificare `Capsules` trascinabili.
+  - Fase 2 (tab Guide allievo): titolo «Guide» sopra, capsule sotto allineate a sinistra, che scorrendo si fermano in
+    cima (`StudentGuideScreen`: `Animated.FlatList` + `translateY` dal valore di scroll, dissolvenza sotto la barra di
+    stato e sotto le capsule ferme). `Capsules`: cursore scuro unico che scivola sotto il dito (220 ms), ombra su
+    strato a parte che segue la capsula sotto il dito, attivazione del trascinamento a 4 pt; vale anche per l'Agenda.
+    Catture in `/tmp/hiro-anteprime/guide-allievo/`. Simulatore ora su allievo6.
+- **In corso**: fase 3.
+- **Prossimo passo**: fase 3 — mappe dell'istruttore identiche a quelle dell'allievo: trovare le miniature e le mappe
+  dell'app istruttore e sostituirle con i componenti dell'allievo (`RouteThumb`, `MiniMapBackdrop`, `RoadVectorMap`…).
 - **Decisioni**:
   - un piano nuovo (007) invece del 006: il 006 è chiuso con la build della fase 4.
   - Fase 1: non esiste uno «sfondo» delle righe da leggere nel v2 (righe Airbnb senza card né puntini): animati titolo,
     volto, frase e badge. Il badge della tab nativa iOS lo anima il sistema, non si tocca.
+  - Fase 2: capsule allineate a sinistra sotto il titolo (come i filtri sotto «Messaggi» di Airbnb), non centrate:
+    sotto un titolo a sinistra le capsule centrate sembravano staccate.
 - **File toccati**: `src/screens/NotificationInboxScreen.tsx`, `src/components/v2/PushPage.tsx`,
-  `src/components/InboxBellButton.tsx`, `src/components/AppTabBar.tsx`, `docs/features/notifications.md`.
+  `src/components/InboxBellButton.tsx`, `src/components/AppTabBar.tsx`, `docs/features/notifications.md`;
+  fase 2: `src/components/v2/Capsules.tsx`, `src/screens/StudentGuideScreen.tsx`, `docs/features/student-tabs.md`,
+  `docs/design-system.md`.

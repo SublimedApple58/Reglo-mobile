@@ -1,7 +1,7 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, ReduceMotion, runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -515,14 +515,35 @@ export function StudentGuideScreen() {
     [manualMode, openDone, roadVisible, activeCompanyId, myInitials, contentStyle, freshIds],
   );
 
-  const capsTop = insets.top + ab(8);
-  const bandH = capsTop + 40 + ab(8);
+  // Titolo grande sopra, capsule sotto (Tiziano 14/12/2026, piano 007). Le capsule scorrono col titolo finché
+  // arrivano in cima, poi restano ferme su una fascia bianca e l'elenco ci passa sotto in dissolvenza.
+  const listTop = insets.top + ab(8);
+  const capsRowH = ab(8) + 40 + ab(8);
+  const capsRest = useSharedValue(ab(10) + 36 + ab(6)); // dove stanno le capsule a scroll 0, sotto la barra di stato
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const capsStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, listTop - insets.top + capsRest.value - scrollY.value) }],
+  }));
+  const capsFade = useAnimatedStyle(() => {
+    const stick = listTop - insets.top + capsRest.value;
+    return { opacity: interpolate(scrollY.value, [stick - 8, stick], [0, 1], 'clamp') };
+  });
 
   const header = (
     <View style={s.head}>
       <Text style={s.title} accessibilityRole="header">
         Guide
       </Text>
+      {/* Il posto delle capsule (che stanno sopra, nella fascia che scorre e poi si ferma). */}
+      <View
+        style={{ height: capsRowH }}
+        onLayout={(e) => {
+          capsRest.value = e.nativeEvent.layout.y;
+        }}
+      />
       {!ready ? (
         <Animated.View exiting={OUT}>
           <GuideSkeleton withCard={notesShared} />
@@ -564,9 +585,11 @@ export function StudentGuideScreen() {
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
-      <FlatList
+      <Animated.FlatList
         style={StyleSheet.absoluteFill}
-        contentContainerStyle={{ paddingTop: bandH, paddingBottom: barOverlap + ab(32) }}
+        contentContainerStyle={{ paddingTop: listTop, paddingBottom: barOverlap + ab(32) }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={listData}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
@@ -576,9 +599,13 @@ export function StudentGuideScreen() {
         windowSize={7}
         testID="guide-screen"
       />
-      {/* Capsule ferme in cima, su una fascia bianca: il titolo e l'elenco ci scorrono sotto e svaniscono in dissolvenza. */}
-      <HeaderFade top={bandH} />
-      <View style={[s.band, { height: bandH, paddingTop: capsTop }]}>
+      {/* Barra di stato bianca ferma; sotto, le capsule che scorrono col titolo e poi si fermano in cima. */}
+      <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
+      <HeaderFade top={insets.top} />
+      <Animated.View style={[s.caps, { top: insets.top, height: capsRowH }, capsStyle]}>
+        <Animated.View pointerEvents="none" style={[s.capsFade, capsFade]}>
+          <HeaderFade top={0} />
+        </Animated.View>
         <Capsules<View2>
           options={[
             // Niente puntino sulla capsula «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
@@ -588,8 +615,9 @@ export function StudentGuideScreen() {
           value={tab}
           onChange={selectTab}
           testID="guide-view"
+          align="left"
         />
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -597,6 +625,8 @@ export function StudentGuideScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg },
+  caps: { position: 'absolute', left: 0, right: 0, paddingTop: ab(8), backgroundColor: V2.bg },
+  capsFade: { position: 'absolute', left: 0, right: 0, top: '100%', height: 20 },
   head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
   title: { ...V2_TYPE.largeTitle },
   lead: { ...V2_TYPE.callout, marginTop: ab(16) },

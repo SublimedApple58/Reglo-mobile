@@ -714,7 +714,7 @@ segmentato.
   per tutti i fogli e le testate (è nel `FormSheet`);
 - **fascia ferma senza filo = dissolvenza** (Tiziano 13/12/2026): dove il
   contenuto scorre sotto una fascia bianca ferma (capsule della tab Guide,
-  fascia sotto l'ora di `TabPage`) non si taglia mai di netto: sotto la fascia
+  che stanno sotto il titolo e si fermano in cima scorrendo; fascia sotto l'ora di `TabPage`) non si taglia mai di netto: sotto la fascia
   c'è `HeaderFade` (`src/components/v2/HeaderFade.tsx`), 20 pt dal bianco pieno
   al trasparente, e le righe svaniscono morbide. Le testate col filo che
   compare scorrendo (fogli, header nativo) restano come sono;
@@ -1086,7 +1086,8 @@ Feature doc: [features/agenda-istruttore.md](features/agenda-istruttore.md).
 La griglia settimanale resta (la vista Giorno a lista è stata bocciata il
 29/10/2026). Testata v2 (13/12/2026, tavola fase6/31 sul calendario di
 Airbnb Host): capsule «La mia · Tutti» centrate in cima (solo titolare-
-istruttore), titolo «dicembre ⌄» 26/600 che apre il menu delle viste, orologio
+istruttore; `Capsules`: un cursore scuro che scivola sotto il dito come il segmentato nativo, 220 ms, ombra
+su uno strato a parte che torna a fine corsa), titolo «dicembre ⌄» 26/600 che apre il menu delle viste, orologio
 e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
 «Nuovo» è la capsula nera al centro sopra la tab bar.
 
