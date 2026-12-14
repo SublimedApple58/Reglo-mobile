@@ -19,6 +19,9 @@ import { Icon3D } from '../components/clay';
  * misure si copiano 1:1.
  */
 export const WARM_ART = {
+  // Un concetto = un'icona (14/12/2026): il volante è SOLO quello scuro dell'app allievo (`vita/volante`,
+  // non ritagliato: w/h = 1). Il volante chiaro (corona marrone, centro bianco) è bandito.
+  volante: { source: require('../../assets/vita/volante.png'), w: 1, h: 1 },
   biglietto: { source: require('../../assets/icons3d-ai/biglietto.png'), w: 0.854, h: 0.586 },
   cartellino: { source: require('../../assets/icons3d-ai/cartellino.png'), w: 0.745, h: 0.629 },
   torta: { source: require('../../assets/icons3d-ai/torta.png'), w: 0.661, h: 0.782 },
