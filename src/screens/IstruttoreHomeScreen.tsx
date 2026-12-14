@@ -4378,7 +4378,9 @@ const styles = StyleSheet.create({
 const hd = StyleSheet.create({
   // Tavola 31: capsule in alto, poi «mese ⌄» 26/600 a sinistra e i tondi da 40
   // a destra; margini 24 (a destra 12, come i cerchi di Airbnb Host).
-  wrap: { paddingLeft: V2_GUTTER, paddingRight: 12, paddingTop: 6 },
+  // Sopra l'agenda (zIndex): le viste Giorno/Settimana hanno fondo pieno per la dissolvenza incrociata e,
+  // essendo dopo, coprivano l'ombra della card avviso, tagliata a filo della striscia dei giorni (14/12/2026).
+  wrap: { paddingLeft: V2_GUTTER, paddingRight: 12, paddingTop: 6, zIndex: 2 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   topAfter: { marginTop: 6 },
   titles: { flex: 1, minWidth: 0 },
