@@ -1069,7 +1069,8 @@ const WeekPage = React.memo(function WeekPage({
             {/* Adesso: filo verde scuro e pallino lime col bordo verde scuro (lime in dose piccola, leggibile sul bianco). */}
             <View style={{ position: 'absolute', top: -0.75, left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk }} />
             {/* Pallino DENTRO la colonna (Tiziano 14/12/2026): a sinistra del bordo la griglia lo tagliava a metà. */}
-            <View style={{ position: 'absolute', top: -5, left: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk }} />
+            {/* Lime pieno senza bordo scuro (Tiziano 14/12): l'anello bianco lo stacca dal filo, il lime non tocca lo scuro. */}
+            <View style={{ position: 'absolute', top: -6, left: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: V2.lime, borderWidth: 2, borderColor: V2.bg }} />
           </View>
         )}
         </View>

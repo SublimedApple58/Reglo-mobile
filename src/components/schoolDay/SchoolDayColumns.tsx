@@ -69,6 +69,14 @@ const ROW_H = 49;
 /** Colonna delle ore: etichetta larga 46 allineata a destra, poi 14 d'aria. */
 const GUTTER_W = 60;
 const HOUR_LABEL_W = 46;
+/**
+ * Margine a sinistra delle colonne (Tiziano 14/12/2026): lo scroll orizzontale
+ * taglia ai suoi bordi, e il blocco provvisorio sollevato, le ombre e il
+ * pallino dell'ora sporgevano a sinistra. Lo scroll entra di tanto nello spazio
+ * libero a destra delle ore (60 − 46 = 14 pt) e il contenuto rientra della
+ * stessa misura: le colonne restano dove sono, ma niente viene tagliato.
+ */
+const EDGE_BLEED = 12;
 /** Margine destro della griglia (tavola 31). */
 const RIGHT_PAD = 18;
 /** Colonna minima di «Tutti»: tre istruttori in vista su un telefono da 390. */
@@ -720,6 +728,8 @@ export function SchoolDayColumns({
             decelerationRate="fast"
             scrollEnabled={!single && n * COL_W > avail_W + 1}
             nestedScrollEnabled
+            style={{ marginLeft: -EDGE_BLEED }}
+            contentContainerStyle={{ paddingLeft: EDGE_BLEED }}
             testID="school-day-columns"
           >
             <View style={{ width: contentW, height: GRID_H + TOP_PAD * 2 }}>
@@ -911,5 +921,6 @@ const s = StyleSheet.create({
   // Adesso: come la settimana, filo verde scuro e pallino lime col bordo verde scuro.
   nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk, zIndex: 10 },
   // Pallino dentro la colonna (14/12/2026): a sinistra del bordo veniva tagliato a metà.
-  nowDot: { position: 'absolute', left: 0, top: -4.25, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk },
+  // Lime pieno senza bordo scuro (Tiziano 14/12): anello bianco fra il lime e il filo verde scuro.
+  nowDot: { position: 'absolute', left: 0, top: -5.25, width: 12, height: 12, borderRadius: 6, backgroundColor: V2.lime, borderWidth: 2, borderColor: V2.bg },
 });

@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { Easing, FadeIn, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, runOnJS, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -855,6 +855,24 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     scopeFadeSV.value = 0.35;
     scopeFadeSV.value = withTiming(1, { duration: 240, easing: SOFT, reduceMotion: ReduceMotion.Never });
   }, [scopeFadeSV]);
+  /**
+   * Cambio Giorno ↔ Settimana (Tiziano 14/12/2026: «di scatto»): dissolvenza
+   * incrociata morbida e veloce. La vista vecchia sfuma in 110 ms, si cambia
+   * a opacità zero, la nuova entra in 180 ms; niente overshoot, solo opacità
+   * (striscia dei giorni compresa: nessun salto di layout visibile).
+   */
+  const swapView = useCallback((apply: () => void) => {
+    scopeFadeSV.value = withTiming(0, { duration: 110, easing: SOFT, reduceMotion: ReduceMotion.Never }, (done) => {
+      if (done) runOnJS(apply)();
+    });
+  }, [scopeFadeSV]);
+  const viewSwapPending = useRef(false);
+  // La vista nuova è montata (effetto dopo il commit): entra in 180 ms.
+  useEffect(() => {
+    if (!viewSwapPending.current) return;
+    viewSwapPending.current = false;
+    scopeFadeSV.value = withTiming(1, { duration: 180, easing: SOFT, reduceMotion: ReduceMotion.Never });
+  }, [personalView, scopeFadeSV]);
   const applyScope = useCallback((scope: AgendaScope) => {
     fadeGrid();
     setFocusInstructorId(scope.kind === 'instructor' ? scope.instructorId : null);
@@ -2361,15 +2379,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     : mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
   const openMyDay = () => {
     if (personalView === 'day') return;
-    fadeGrid();
-    // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
-    if (mondayOf(selectedDate).getTime() === mondayOf(now).getTime()) setSelectedDate(new Date());
-    setPersonalView('day');
+    const toToday = mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
+    swapView(() => {
+      viewSwapPending.current = true;
+      // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
+      if (toToday) setSelectedDate(new Date());
+      setPersonalView('day');
+    });
   };
   const openMyWeek = () => {
     if (personalView === 'week') return;
-    fadeGrid();
-    setPersonalView('week');
+    swapView(() => {
+      viewSwapPending.current = true;
+      setPersonalView('week');
+    });
   };
   const viewItems =
     currentScope.kind === 'personal'
@@ -2479,17 +2502,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
         </Cascade>
 
-        {showDay ? (
-          <SchoolDayStrip
-            date={selectedDate}
-            width={screenWidth}
-            holidays={holidays}
-            busy={dayStripBusy}
-            onSelect={selectSchoolDay}
-          />
-        ) : null}
-
         <Animated.View style={[{ flex: 1 }, scopeFadeStyle]}>
+          {/* Striscia dei giorni DENTRO la dissolvenza: cambia insieme alla griglia. */}
+          {showDay ? (
+            <SchoolDayStrip
+              date={selectedDate}
+              width={screenWidth}
+              holidays={holidays}
+              busy={dayStripBusy}
+              onSelect={selectSchoolDay}
+            />
+          ) : null}
           {showSchoolDay ? (
             /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
             <SchoolDayView

@@ -122,6 +122,15 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      stessa molla nella capsula in alto («gio 24 dic · 60 min»); poi la lista entra a cascata (skeleton subito se gli
      orari non sono ancora arrivati, righe in dissolvenza 250–300 ms da 0,95 a 1, sfalsate 40–60 ms). Tornando
      indietro, il percorso inverso. Niente cambi di scatto. Cattura: `/tmp/hiro-anteprime/006/segnalazioni/prenota-orari.jpg`.
+- **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
+  nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
+  striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello
+  scroll orizzontale di `SchoolDayColumns` (la Settimana non taglia: colonne dentro lo scroll a tutta larghezza).
+  a. Cambio fra vista Giorno e Settimana di scatto: va reso morbido e veloce (dissolvenza incrociata, 200–300 ms,
+     senza overshoot, nessun salto di layout).
+  b. Pallino verde dell'ora, in Giorno e in Settimana: niente bordo scuro, lime pieno (il lime non tocca mai lo scuro).
+  c. Vista Giorno: la colonna degli eventi taglia a sinistra (blocco provvisorio tenuto premuto e trascinato, ombre,
+     pallino). Trovare il clip e non tagliare niente a sinistra; controllare anche la Settimana.
 - **Fuori ambito istruttore** (restano clay): `today/*` e `OwnerTodayScreen` (solo titolare), `home/swap-detail` e
   `LessonReview` (allievo), fascicolo, `RescheduleAppointmentSheet`/`InstructorManageScreen`/`TimePickerDrawer` (non
   montati da nessuno).
