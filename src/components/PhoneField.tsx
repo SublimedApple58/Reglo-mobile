@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { V2, V2_TYPE, ab } from '../theme/v2';
-import { GROUPED, GroupChrome, V2_INPUT_LINE, type FieldPosition } from './v2/TextField';
+import { FieldChrome, GROUPED, V2_INPUT_LINE, type FieldPosition } from './v2/TextField';
 import { countryPickerStore } from '../stores/countryPickerStore';
 import {
   ITALY,
@@ -156,9 +156,10 @@ export const PhoneField = forwardRef<TextInput, Props>(function PhoneField(
       <Pressable
         onPress={() => innerRef.current?.focus()}
         accessible={false}
-        style={[s.box, error ? s.err : null, focused && s.on, position !== 'single' && GROUPED.box]}
+        style={[s.box, position !== 'single' && GROUPED.box]}
       >
-        {position !== 'single' ? <GroupChrome position={position} focus={focused} error={!!error} /> : null}
+        {/* Cornice e filo nero in dissolvenza: strati a parte, lo stile del riquadro non cambia col focus. */}
+        <FieldChrome position={position} focus={focused} error={!!error} />
         <Text style={s.label} numberOfLines={1}>
           {label}
         </Text>
@@ -237,17 +238,13 @@ export function usePhoneValue(initial?: string | null) {
 const s = StyleSheet.create({
   raised: { zIndex: 2 },
   box: {
-    borderWidth: 1,
-    borderColor: '#B0B0B0',
     borderRadius: 12,
-    paddingHorizontal: ab(12),
-    paddingTop: ab(8),
-    paddingBottom: ab(6),
+    paddingHorizontal: ab(12) + 1,
+    paddingTop: ab(8) + 1,
+    paddingBottom: ab(6) + 1,
     minHeight: ab(58),
     backgroundColor: V2.bg,
   },
-  on: { borderWidth: 2, borderColor: V2.ink, paddingHorizontal: ab(12) - 1, paddingTop: ab(8) - 1, paddingBottom: ab(6) - 1 },
-  err: { borderColor: ERROR },
   label: { ...V2_TYPE.meta, fontSize: 12, lineHeight: 16 },
   line: { flexDirection: 'row', alignItems: 'center' },
   prefixWrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
