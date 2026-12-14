@@ -283,7 +283,6 @@ export default function BookingSearchScreen() {
   const {
     preferredDate, durationMinutes, selectedLessonTypes, selectedInstructorId, loading,
     availableDurations, availableLessonTypes, canSelectLessonType, isLockedToInstructor,
-    assignedInstructorName,
   } = data;
   const results = data.step === 2;
 
@@ -300,12 +299,13 @@ export default function BookingSearchScreen() {
 
   // ── Con chi ──
   const visible = visibleInstructorsOf(data);
-  const hasWho = !isLockedToInstructor && data.canSelectInstructor && visible.length > 1;
+  // «Con chi?» c'è SOLO se l'autoscuola lascia scegliere l'istruttore: setting web «Consenti scelta istruttore»
+  // (`limits.instructorPreferenceEnabled` → `bookingOptions.instructorPreferenceEnabled` → `canSelectInstructor`),
+  // e l'allievo non è legato a un istruttore. Niente deduzioni dal numero di istruttori e, se non si sceglie,
+  // nessuna riga col nome fisso: restano «Quando» e «Cosa» (Tiziano 14/12/2026).
+  const hasWho = data.canSelectInstructor && !isLockedToInstructor;
   const chosen = visible.find((i) => i.id === selectedInstructorId) ?? null;
-  const whoValue = isLockedToInstructor && assignedInstructorName
-    ? assignedInstructorName
-    : chosen?.name ?? (visible.length === 1 ? visible[0].name : 'Qualsiasi');
-  const showWhoRow = hasWho || (isLockedToInstructor && !!assignedInstructorName) || (data.canSelectInstructor && visible.length === 1);
+  const whoValue = chosen?.name ?? 'Qualsiasi';
 
   const order: Step[] = ['when', ...(hasWhat ? (['what'] as Step[]) : []), ...(hasWho ? (['who'] as Step[]) : [])];
   const isLast = order[order.length - 1] === step;
@@ -360,11 +360,7 @@ export default function BookingSearchScreen() {
   const cards: { key: Step | 'whoStatic'; label: string; value: string }[] = [
     { key: 'when', label: 'Quando', value: shortDay(preferredDate) },
     ...(hasWhat ? [{ key: 'what' as const, label: 'Cosa', value: whatValue }] : []),
-    ...(hasWho
-      ? [{ key: 'who' as const, label: 'Con chi', value: whoValue }]
-      : showWhoRow
-        ? [{ key: 'whoStatic' as const, label: 'Con chi', value: whoValue }]
-        : []),
+    ...(hasWho ? [{ key: 'who' as const, label: 'Con chi', value: whoValue }] : []),
   ];
   const present = cards.map((c) => STEP_INDEX[c.key]);
   // Spazio della card aperta con `n` card visibili: la pila meno le righe chiuse.
@@ -394,7 +390,7 @@ export default function BookingSearchScreen() {
             top={insets.top}
             bottom={insets.bottom}
             summaryTop={shortDay(preferredDate)}
-            summaryBottom={[whatValue, showWhoRow && whoValue !== 'Qualsiasi' ? whoValue : null].filter(Boolean).join(' · ')}
+            summaryBottom={[whatValue, hasWho && chosen ? chosen.name : null].filter(Boolean).join(' · ')}
             onBack={() => backToSearch()}
             onClose={close}
             onPick={(slot) => {
