@@ -150,7 +150,9 @@ export const PhoneField = forwardRef<TextInput, Props>(function PhoneField(
   const defaultPlaceholder = value.country.iso === 'IT' ? '333 123 4567' : 'Numero di telefono';
 
   return (
-    <View style={(focused || error) ? s.raised : null}>
+    // zIndex FISSO e vista mai appiattita (14/12/2026): se lo stile cambia col focus, su iOS (Fabric) la
+    // vista nativa viene ricreata o riordinata e il TextInput perde subito il focus (non si riusciva a scrivere).
+    <View style={position !== 'single' ? s.raised : null} collapsable={false}>
       <Pressable
         onPress={() => innerRef.current?.focus()}
         accessible={false}

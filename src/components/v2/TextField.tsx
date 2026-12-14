@@ -45,7 +45,10 @@ export const TextField = forwardRef<
         focus && s.on,
         focus && night && sn.on,
         grouped && GROUPED.box,
-        (focus || error) && s.raised,
+        // zIndex FISSO (mai legato al focus): su iOS (Fabric) un cambio di zIndex riordina le viste native,
+        // il TextInput esce e rientra nella finestra e perde il focus appena l'ha preso (14/12/2026, «Accedi»).
+        // Nel gruppo i campi stanno sempre sopra la cornice: il riquadro nero del campo acceso si vede.
+        grouped && s.raised,
         containerStyle,
       ]}
     >
