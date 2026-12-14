@@ -34,7 +34,7 @@ import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
-import { Bone, Cascade, CascadeItem, PhotoLabel, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
+import { Bone, Cascade, CascadeItem, LoadingDots, PhotoLabel, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -94,30 +94,15 @@ export type PracticeHomeProps = {
 };
 
 export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: PracticeHomeProps) {
-  const insets = useSafeAreaInsets();
-  const barOverlap = useTabBarOverlap();
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  // Scorrendo, la fascia diventa bianca e compare il filo (come Esplora).
-  const solid = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, [0, SOLID_AT], [0, 1], 'clamp') }));
-  const top = insets.top + BAR_H + BAR_GAP;
   const entry = model?.entry ?? { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction };
 
   let step = 0;
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-      <Animated.ScrollView
-        style={s.root}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: barOverlap + ab(32) }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={top} />}
-        testID="home-screen"
-      >
+    <HomeFrame
+      entry={{ label: entry.label, icon: entry.action.kind === 'book' ? 'search' : 'calendar-clear-outline', onPress: () => onAction(entry.action) }}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+    >
         {!model ? (
           <HomeSkeleton />
         ) : (
@@ -211,26 +196,78 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
             ) : null}
           </Cascade>
         )}
+    </HomeFrame>
+  );
+}
+
+export type HomeEntry = { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; onPress: () => void };
+
+/**
+ * La cornice di ogni Home dell'allievo (pratica, teoria, attesa, patentato):
+ * la capsula in alto come la ricerca di Esplora, sulla fascia grigio caldo che
+ * scorrendo diventa bianca col filo; sotto, il contenuto che scorre.
+ * `entry` null = niente capsula (resta la fascia).
+ */
+export function HomeFrame({
+  entry,
+  refreshing,
+  onRefresh,
+  children,
+  side,
+  testID = 'home-screen',
+}: {
+  entry: HomeEntry | null;
+  /** A destra della capsula (o da solo): il volto che apre il profilo, quando non c'è la tab. */
+  side?: React.ReactNode;
+  refreshing: boolean;
+  onRefresh: () => void;
+  children: React.ReactNode;
+  testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  const barOverlap = useTabBarOverlap();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  // Scorrendo, la fascia diventa bianca e compare il filo (come Esplora).
+  const solid = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, [0, SOLID_AT], [0, 1], 'clamp') }));
+  const bar = !!entry || !!side;
+  const top = insets.top + (bar ? BAR_H + BAR_GAP : ab(16));
+  return (
+    <View style={s.root}>
+      <StatusBar style="dark" />
+      <Animated.ScrollView
+        style={s.root}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: barOverlap + ab(32) }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={top} />}
+        testID={testID}
+      >
+        {children}
       </Animated.ScrollView>
 
       {/* Fascia in alto: grigio caldo che sfuma nel bianco; scorrendo, bianca col filo. */}
-      <View pointerEvents="box-none" style={[s.band, { height: insets.top + BAR_H + ab(16) }]}>
+      <View pointerEvents="box-none" style={[s.band, { height: insets.top + (bar ? BAR_H + ab(16) : 0) }]}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={[StyleSheet.absoluteFill, s.bandFade]} />
           <Animated.View style={[StyleSheet.absoluteFill, s.bandSolid, solid]} />
         </View>
-        <View style={[s.barRow, { marginTop: insets.top }]}>
-          <PressableScale
-            onPress={() => onAction(entry.action)}
-            accessibilityRole="button"
-            accessibilityLabel={entry.label}
-            style={s.capsule}
-            testID="home-entry"
-          >
-            <Ionicons name={entry.action.kind === 'book' ? 'search' : 'calendar-clear-outline'} size={ab(17)} color={V2.ink} />
-            <Text style={s.capsuleText}>{entry.label}</Text>
-          </PressableScale>
-        </View>
+        {bar ? (
+          <View style={[s.barRow, { marginTop: insets.top }]}>
+            {entry ? (
+              <PressableScale onPress={entry.onPress} accessibilityRole="button" accessibilityLabel={entry.label} style={s.capsule} testID="home-entry">
+                <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                <Text style={s.capsuleText}>{entry.label}</Text>
+              </PressableScale>
+            ) : (
+              <View style={s.flex} />
+            )}
+            {side}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -240,7 +277,7 @@ const Gap = () => <View style={{ width: V2_GAP }} />;
 
 // ── Livello 1: la card «Visualizza i dettagli del viaggio» ───────────────────
 
-type HeroText = {
+export type HeroText = {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
   title: string;
@@ -248,7 +285,8 @@ type HeroText = {
   /** Icona 3D o auto del veicolo; null = la foto/mappa della guida (`media`). */
   art: ImageSourcePropType | null;
   media?: HomeLesson;
-  action: HomeAction | null;
+  /** Un'azione della Home pratica o, per le altre Home, una funzione. */
+  action: HomeAction | (() => void) | null;
   testID: string;
 };
 
@@ -340,7 +378,7 @@ const Primary = memo(function Primary({ card, onAction }: { card: PrimaryCard; o
   return <Hero text={t} onAction={onAction} />;
 });
 
-function Hero({ text, label, onAction }: { text: HeroText; label?: string; onAction: (a: HomeAction) => void }) {
+export function Hero({ text, label, onAction }: { text: HeroText; label?: string; onAction?: (a: HomeAction) => void }) {
   const action = text.action;
   const body = (
     <>
@@ -366,8 +404,9 @@ function Hero({ text, label, onAction }: { text: HeroText; label?: string; onAct
       <PhotoStack art={text.art} lesson={text.media} />
     </>
   );
-  return action ? (
-    <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={`${label ?? text.label}, ${text.title}`} style={h.card} testID={text.testID}>
+  const run = action ? (typeof action === 'function' ? action : () => onAction?.(action)) : null;
+  return run ? (
+    <PressableScale onPress={run} accessibilityRole="button" accessibilityLabel={`${label ?? text.label}, ${text.title}`} style={h.card} testID={text.testID}>
       {body}
     </PressableScale>
   ) : (
@@ -562,23 +601,53 @@ const LessonRow = memo(function LessonRow({ lesson, next, onAction }: { lesson: 
 
 const PromoCard = memo(function PromoCard({ promo, onAction, wide }: { promo: HomePromo; onAction: (a: HomeAction) => void; wide: boolean }) {
   const action = promo.action;
+  return (
+    <PromoCardView
+      title={promo.title}
+      cta={promo.cta && action ? promo.cta : null}
+      onPress={action ? () => onAction(action) : undefined}
+      art={ART[promo.art]}
+      wide={wide}
+      testID={`home-promo-${promo.key}`}
+    />
+  );
+});
+
+/** La card suggerimento di Esplora, per qualunque Home: testo, bottone grigio, icona 3D. */
+export const PromoCardView = memo(function PromoCardView({
+  title,
+  cta,
+  onPress,
+  art,
+  wide,
+  busy,
+  testID,
+}: {
+  title: string;
+  cta: string | null;
+  onPress?: () => void;
+  art: ImageSourcePropType;
+  wide: boolean;
+  busy?: boolean;
+  testID: string;
+}) {
   const { width } = useWindowDimensions();
   return (
-    <View style={[p.card, wide && { width: width - V2_GUTTER * 2 }]} testID={`home-promo-${promo.key}`}>
+    <View style={[p.card, wide && { width: width - V2_GUTTER * 2 }]} testID={testID}>
       {/* Card «Milano: prenota un posto…» di Esplora, misurata: colonna di testo larga 190
           con il bottone grigio sotto, icona in una colonna sua centrata sulla card intera. */}
       <View style={p.body}>
         <Text style={p.title} numberOfLines={3}>
-          {promo.title}
+          {title}
         </Text>
-        {promo.cta && action ? (
-          <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={promo.cta} style={p.btn} testID={`home-promo-${promo.key}-cta`}>
-            <Text style={p.btnText}>{promo.cta}</Text>
+        {cta && onPress ? (
+          <PressableScale onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={cta} style={p.btn} testID={`${testID}-cta`}>
+            {busy ? <LoadingDots color={V2.ink} /> : <Text style={p.btnText}>{cta}</Text>}
           </PressableScale>
         ) : null}
       </View>
       <View style={p.artSlot}>
-        <Image source={ART[promo.art]} style={p.art} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Image source={art} style={p.art} resizeMode="contain" accessibilityIgnoresInvertColors />
       </View>
     </View>
   );
@@ -629,8 +698,10 @@ const s = StyleSheet.create({
   // Esplora: #E1E0DE sotto l'ora, bianco ~170 pt più giù (campionato sulla cattura).
   bandFade: { experimental_backgroundImage: 'linear-gradient(180deg, #E4E3E1 0%, #EEEDEB 55%, #FFFFFF 100%)' },
   bandSolid: { backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
-  barRow: { paddingHorizontal: BAR_SIDE },
+  barRow: { paddingHorizontal: BAR_SIDE, flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: BAR_H },
+  flex: { flex: 1 },
   capsule: {
+    flex: 1,
     height: BAR_H,
     borderRadius: BAR_H / 2,
     backgroundColor: V2.bg,
@@ -746,3 +817,6 @@ const r = StyleSheet.create({
   title: { ...V2_TYPE.body, lineHeight: 20 },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
 });
+
+/** Gli stili della cornice, per le altre Home (sezioni, note, binari dei caroselli). */
+export { s as homeStyles };

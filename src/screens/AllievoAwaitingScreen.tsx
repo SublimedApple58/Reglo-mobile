@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayList, ClayListRow, ClayPressable, Icon3D } from '../components/clay';
+import { ClayPressable } from '../components/clay';
 import { SessionFace } from '../components/ClayAccountParts';
 import { useSession } from '../context/SessionContext';
 import { CLAY } from '../theme/clay';
@@ -17,6 +17,10 @@ import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEn
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { DOSSIER_FADE, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 import { DossierDoneRow, WARM_HOME_COVER, WarmGreeting, WarmPathCard } from './allievoHome/WarmHome';
+import { HomeFrame, Hero, homeStyles } from './allievoHome/PracticeHome';
+import { Cascade, CascadeItem, PressableScale, SectionHeader } from '../components/v2';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 
 const NOTES_ART = require('../../assets/icons3d-ai/blocconote.png');
 
@@ -46,6 +50,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
   const school = company?.name;
   const { width } = useWindowDimensions();
   const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
   // REG-862: con il modulo «Gestionale» acceso, il fascicolo da completare è la
   // cosa da fare mentre si aspetta il via (anteprima m01). Spento: com'era.
   const dossierQuery = useMyDossier();
@@ -140,35 +145,55 @@ export const AllievoAwaitingScreen: React.FC = () => {
     );
   }
 
+  // Piano 004, fase 4: la cornice della Home pratica. Niente capsula (non c'è
+  // niente da cercare: tocca all'autoscuola); a destra il volto che apre il
+  // profilo (in attesa non c'è la tab). Protagonista la card dell'iscrizione,
+  // sotto il fascicolo di reg-966 com'era e il percorso a righe.
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-      <ScrollView
-        contentContainerStyle={[s.content, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 120 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View entering={fadeIn}>
-          {/* REG-966: in attesa non c'è la tab Profilo; il volto in alto a
-              destra (come l'account di iOS) apre lo stesso profilo. */}
-          <View style={s.heroRow}>
-            {/* Una sola illustrazione: l'avvertenza quando c'è da rifare, se no la sede. */}
-            <Icon3D source={fixes.length > 0 ? FIX_ART : VITA_ART.edificio} size={64} />
-            <ClayPressable
-              kind="small"
-              onPress={() => router.push('/(tabs)/home/profilo')}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Il tuo profilo"
-              testID="awaiting-profile"
-            >
-              <SessionFace user={user} size={36} />
-            </ClayPressable>
+    <HomeFrame
+      entry={null}
+      side={
+        <PressableScale
+          onPress={() => router.push('/(tabs)/home/profilo')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Il tuo profilo"
+          testID="awaiting-profile"
+        >
+          <View style={s.v2face}>
+            <SessionFace user={user} size={ab(40)} />
           </View>
-          <Text style={s.title}>{header.title}</Text>
-          <Text style={s.subtitle}>{header.line}</Text>
-
-          {dossier ? (
-            <Animated.View entering={DOSSIER_FADE} style={s.dossier}>
+        </PressableScale>
+      }
+      refreshing={refreshing}
+      onRefresh={async () => {
+        setRefreshing(true);
+        try {
+          await dossierQuery.refetch();
+        } finally {
+          setRefreshing(false);
+        }
+      }}
+      testID="awaiting-home"
+    >
+      <Cascade fast>
+        <CascadeItem index={0}>
+          <Hero
+            text={{
+              icon: fixes.length > 0 ? 'alert-circle-outline' : 'time-outline',
+              label: school ? `Iscrizione · ${school}` : 'Iscrizione',
+              title: header.title,
+              sub: null,
+              art: fixes.length > 0 ? FIX_ART : VITA_ART.edificio,
+              action: null,
+              testID: 'awaiting-hero',
+            }}
+          />
+          <Text style={homeStyles.note}>{header.line}</Text>
+        </CascadeItem>
+        {dossier ? (
+          <CascadeItem index={1} style={s.v2dossier}>
+            <Animated.View entering={DOSSIER_FADE}>
               <DossierHomeEntry dossier={dossier} bare />
               {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo; con una cosa da rifare la card è una sola. */}
               {approved || fixes.length > 0 ? null : (
@@ -177,28 +202,31 @@ export const AllievoAwaitingScreen: React.FC = () => {
                 </View>
               )}
             </Animated.View>
-          ) : null}
-
-          <Text style={s.section}>Il tuo percorso</Text>
-          <ClayList>
+          </CascadeItem>
+        ) : null}
+        <CascadeItem index={2} style={homeStyles.section}>
+          <SectionHeader title="Il tuo percorso" />
+          <View style={homeStyles.pad}>
             {STEPS.map((step, i) => (
-              <ClayListRow
-                key={step.key}
-                leading={<Icon3D source={step.art} size={40} width={48} />}
-                title={step.title}
-                subtitle={i === 0 ? hereLine : step.later}
-                dimmed={i !== 0}
-                chevron={false}
-              />
+              <View key={step.key} style={s.stepRow} accessible accessibilityLabel={`${step.title}, ${i === 0 ? hereLine : step.later}`}>
+                <View style={[s.stepArt, i !== 0 && s.stepLater]}>
+                  <Image source={step.art} style={s.stepImg} resizeMode="contain" accessibilityIgnoresInvertColors />
+                </View>
+                <View style={s.stepText}>
+                  <Text style={[s.stepTitle, i !== 0 && s.stepTitleLater]}>{step.title}</Text>
+                  <Text style={s.stepSub} numberOfLines={2}>
+                    {i === 0 ? hereLine : step.later}
+                  </Text>
+                </View>
+              </View>
             ))}
-          </ClayList>
-
-          <View style={s.exit}>
-            <OnboardingExit />
           </View>
-        </Animated.View>
-      </ScrollView>
-    </View>
+        </CascadeItem>
+        <CascadeItem index={3} style={s.v2exit}>
+          <OnboardingExit />
+        </CascadeItem>
+      </Cascade>
+    </HomeFrame>
   );
 };
 
@@ -220,4 +248,15 @@ const s = StyleSheet.create({
   exit: { marginTop: 28 },
   dossier: { marginTop: 28 },
   schoolRow: { marginTop: 20 },
+  v2face: { borderRadius: ab(20), boxShadow: '0 0 0 2px #FFFFFF, 0 4px 10px -4px rgba(0,0,0,0.35)' },
+  v2dossier: { marginTop: ab(28), paddingHorizontal: V2_GUTTER },
+  v2exit: { marginTop: ab(28), paddingHorizontal: V2_GUTTER },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12) },
+  stepArt: { width: ab(56), height: ab(56), borderRadius: ab(12), backgroundColor: '#F7F6F3', alignItems: 'center', justifyContent: 'center' },
+  stepLater: { opacity: 0.45 },
+  stepImg: { width: ab(38), height: ab(38) },
+  stepText: { flex: 1, minWidth: 0 },
+  stepTitle: { ...V2_TYPE.body, fontFamily: V2_FONT.medium },
+  stepTitleLater: { color: V2.ink2 },
+  stepSub: { ...V2_TYPE.meta, marginTop: 2 },
 });

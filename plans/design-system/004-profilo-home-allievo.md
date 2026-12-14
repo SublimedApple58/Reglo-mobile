@@ -64,7 +64,21 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     rettangolo alto (ora `alignmentRect` = riquadro reale dell'immagine nel visore). Resta un lampo di
     ~2 fotogrammi all'avvio dello zoom (rettangolo chiaro): di sistema, accettato.
     Catture: `/tmp/hiro-anteprime/004-fase3/zoom-doc/` (shots, open, close).
-- **In corso**: fase 4.
+- **Fase 4 FATTA (14/12 notte)**, oltre ai punti (a)–(c3) qui sotto:
+  - (d) zoom: solo dalle tessere «Le tue ultime guide» (miniatura percorso → copertina mappa della
+    guida fatta, rotta `home/done-lesson`); la card protagonista resta foglio (§4.1). Badge notifiche
+    verde scuro su lime VERIFICATO: servivano `processColor` del colore testo in react-native-screens
+    (JS) e `badgeTextAttributes` sull'item (nativo); patch in `patches/` (build nativa locale fatta).
+  - (e) AWAITING / TEORIA / PATENTATO con la cornice della Home pratica (`HomeFrame`, `Hero`,
+    `PromoCardView`, `homeStyles` esportati da `PracticeHome`): teoria = capsula «Tutti gli argomenti»,
+    protagonista esame (con data) o «Continua a studiare», tessere Simulazione/Esercitazione, promo
+    riprendi/ripassa, «I tuoi numeri» (`StatBox`), «Da migliorare»; attesa = volto a destra al posto
+    della capsula, card «Iscrizione · scuola», fascicolo reg-966 com'era, percorso a righe 56 pt; la
+    home calda e il momento «Rifai» di reg-966 NON toccati; patentato = card «Congratulazioni» con la
+    chiave 3D ed «Esci dall'app» secondario. Anteprime locali: `app/dev/home?stato=TEORIA|ATTESA|PATENTATO`.
+- **Prossimo passo**: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
+  la fase 5 (rami della Home) resta dopo.
+- **Storico fase 4**:
   - (a) FATTO: `src/screens/allievoHome/homeModel.ts`, funzione pura con la scala P1–P8 (input → protagonista,
     card piccola, unico nero, righe e sezioni, umore); 16 prove in `tests/home/homeModel.test.ts` (`npm run test:home`).
   - (b) FATTO (14/12 notte): la Home è il CLONE di Esplora di Airbnb (cattura di Tiziano in
