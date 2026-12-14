@@ -135,7 +135,7 @@ export default function HomeLayout() {
         {/* Piano 004: ricerca a tutto schermo come Airbnb. Niente animazione della rotta: lo zoom dalla capsula lo fa la schermata. */}
         <Stack.Screen
           name="booking-search"
-          options={{ presentation: 'transparentModal', animation: 'none', headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+          options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
         />
         <Stack.Screen name="booking-flow" options={FORM_SHEET} />
         <Stack.Screen name="booking-day" options={FORM_SHEET} />

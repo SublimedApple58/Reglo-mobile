@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -185,6 +185,8 @@ export default function BookingSearchScreen() {
   // ── Movimento ──
   // `open`: 0 = la capsula della Home, 1 = la ricerca aperta (zoom, sfocatura, cascata).
   const open = useSharedValue(0);
+  // 1 = si sta chiudendo: TUTTE le card (l'aperta e le righe) rientrano nella capsula, non solo la prima.
+  const shut = useSharedValue(0);
   // Altezza e dissolvenze di ogni card (Quando, Cosa, Con chi): restano montate.
   const h0 = useSharedValue(0);
   const h1 = useSharedValue(0);
@@ -232,6 +234,15 @@ export default function BookingSearchScreen() {
   const firstLayout = useRef(true);
   const opened = useRef(false);
   const closing = useRef(false);
+  const closeRef = useRef<() => void>(() => undefined);
+  // Ogni modo di chiudere fa lo stesso zoom: anche il «indietro» di Android (su iOS la rotta non ha gesto).
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
   const stackRef = useRef<View>(null);
 
   // Gli orari arrivano qui (niente foglio «Orari liberi»); lo store si svuota
@@ -300,15 +311,20 @@ export default function BookingSearchScreen() {
   const isLast = order[order.length - 1] === step;
   const next = () => setStep(order[Math.min(order.indexOf(step) + 1, order.length - 1)]);
 
-  // Chiudere = lo zoom al contrario verso la capsula, poi via (la rotta non ha animazione sua).
+  // Chiudere = lo zoom d'apertura al contrario (Tiziano 14/12/2026, come Airbnb): la card aperta e le righe si
+  // stringono nella capsula della Home da cui erano partite, il velo sfuma, resta la capsula; poi via (la
+  // rotta non ha animazione sua). Stessa durata e stessa curva dell'apertura, percorsa all'indietro; tutto sul
+  // thread UI, un solo passaggio a JS a fine corsa.
   const finishClose = () => { router.back(); data.onClose(); };
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    open.value = withTiming(0, { duration: 260, easing: EASE, reduceMotion: N }, (done) => {
+    shut.value = 1;
+    open.value = withTiming(0, { duration: OPEN_MS, easing: EASE, reduceMotion: N }, (done) => {
       if (done) runOnJS(finishClose)();
     });
   };
+  closeRef.current = close;
 
   const reset = () => {
     if (!initial) return;
@@ -428,6 +444,7 @@ export default function BookingSearchScreen() {
                         vis={vis[i]}
                         hidden={k >= shown}
                         open={open}
+                        shut={shut}
                         contentO={contentO[i]}
                         rowO={rowO[i]}
                         width={cardW}
@@ -623,7 +640,7 @@ function Fade({ open, children }: { open: SharedValue<number>; children: React.R
  *   fotogrammi: esce, prende la misura nuova a fine corsa e rientra (`Motion`).
  */
 function StepCard({
-  k, i, present, hs, shH, shO, maxH, vis, hidden, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
+  k, i, present, hs, shH, shO, maxH, vis, hidden, open, shut, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
 }: {
   k: number;
   i: number;
@@ -635,6 +652,7 @@ function StepCard({
   vis: SharedValue<number>;
   hidden: boolean;
   open: SharedValue<number>;
+  shut: SharedValue<number>;
   contentO: SharedValue<number>;
   rowO: SharedValue<number>;
   width: number;
@@ -651,8 +669,16 @@ function StepCard({
   const o0 = origin;
   // Le altezze si leggono DENTRO ogni stile animato (`H`, `V`): Reanimated ridisegna uno stile solo per i
   // valori condivisi che vede nella sua chiusura, non in quella delle funzioni di appoggio.
-  const topOf = (e: number, H: number[]) => {
+  // Chiusura: ogni card va dal suo posto a riposo (e = 1) alla capsula (e = 0).
+  const restTop = (H: number[]) => {
     'worklet';
+    let top = 0;
+    for (let j = 0; j < k; j++) top += H[present[j]] + GAP;
+    return top;
+  };
+  const topOf = (e: number, H: number[], S: number) => {
+    'worklet';
+    if (S > 0.5 && o0) return interpolate(e, [0, 1], [o0.y, restTop(H)]);
     const full0 = H[first];
     const fTop = o0 ? interpolate(e, [0, 1], [o0.y, 0]) : 0;
     if (k === 0) return fTop;
@@ -661,21 +687,25 @@ function StepCard({
     for (let j = 1; j < k; j++) top += H[present[j]] + GAP;
     return top;
   };
-  const heightOf = (e: number, H: number[]) => {
+  const heightOf = (e: number, H: number[], S: number) => {
     'worklet';
+    if (S > 0.5 && o0) return interpolate(e, [0, 1], [o0.height, H[i]]);
     if (k === 0 && o0) return interpolate(e, [0, 1], [o0.height, H[first]]);
     return H[i];
   };
-  const scaleOf = (e: number) => {
+  const scaleOf = (e: number, S: number) => {
     'worklet';
-    return k === 0 && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
+    return (k === 0 || S > 0.5) && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
   };
-  const fadeOf = (e: number, V: number) => {
+  const fadeOf = (e: number, V: number, S: number) => {
     'worklet';
+    // Chiudendo le altre card restano piene finché non sono quasi dentro la capsula, poi lasciano la prima.
+    if (S > 0.5 && o0) return k === 0 ? 1 : interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
     return k === 0 ? 1 : interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
   };
-  const shiftOf = (e: number, V: number) => {
+  const shiftOf = (e: number, V: number, S: number) => {
     'worklet';
+    if (S > 0.5 && o0) return 0;
     return k === 0 ? 0 : interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE;
   };
   // Finestra: cima e lati della card.
@@ -683,31 +713,34 @@ function StepCard({
     const e = open.value;
     const H = [hs[0].value, hs[1].value, hs[2].value];
     const V = vis.value;
+    const S = shut.value;
     return {
-      opacity: fadeOf(e, V),
+      opacity: fadeOf(e, V, S),
       transform: [
-        { translateX: k === 0 && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
-        { translateY: topOf(e, H) + shiftOf(e, V) },
-        { scaleX: scaleOf(e) },
+        { translateX: (k === 0 || S > 0.5) && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
+        { translateY: topOf(e, H, S) + shiftOf(e, V, S) },
+        { scaleX: scaleOf(e, S) },
       ],
     };
   });
   // Foglio bianco: il suo fondo è il fondo della card.
   const sheet = useAnimatedStyle(() => {
     const H = [hs[0].value, hs[1].value, hs[2].value];
-    return { transform: [{ translateY: heightOf(open.value, H) - maxH }] };
+    return { transform: [{ translateY: heightOf(open.value, H, shut.value) - maxH }] };
   });
   // Contenuto: fermo alla cima della card (controspostato) e, nello zoom, controscalato in larghezza.
   const holder = useAnimatedStyle(() => {
     const e = open.value;
     const H = [hs[0].value, hs[1].value, hs[2].value];
-    return { transform: [{ translateY: maxH - heightOf(e, H) }, { scaleX: 1 / scaleOf(e) }] };
+    const S = shut.value;
+    return { transform: [{ translateY: maxH - heightOf(e, H, S) }, { scaleX: 1 / scaleOf(e, S) }] };
   });
+  // Il contenuto se ne va per primo (aprendo arriva per ultimo), in ogni card quando si chiude.
   const content = useAnimatedStyle(() => ({
-    opacity: contentO.value * (k === 0 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
+    opacity: contentO.value * (k === 0 || shut.value > 0.5 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
   }));
   const row = useAnimatedStyle(() => ({
-    opacity: rowO.value * (k === 0 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
+    opacity: rowO.value * (k === 0 || shut.value > 0.5 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
   }));
   // La scritta della capsula si spegne mentre la card si allarga.
   const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
@@ -716,10 +749,11 @@ function StepCard({
     const e = open.value;
     const H = [hs[0].value, hs[1].value, hs[2].value];
     const V = vis.value;
+    const S = shut.value;
     return {
       height: shH.value,
-      opacity: shO.value * fadeOf(e, V) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
-      transform: [{ translateY: topOf(e, H) + shiftOf(e, V) }],
+      opacity: shO.value * fadeOf(e, V, S) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
+      transform: [{ translateY: topOf(e, H, S) + shiftOf(e, V, S) }],
     };
   });
   return (
