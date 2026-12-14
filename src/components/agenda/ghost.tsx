@@ -15,7 +15,7 @@ import Animated, {
   FadeOutDown,
   type SharedValue,
 } from 'react-native-reanimated';
-import { View, Text, Pressable, StyleSheet, BackHandler } from 'react-native';
+import { View, Text, Pressable, StyleSheet, BackHandler, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -336,7 +336,11 @@ export function useGhostPage({
   const selfDismiss = useRef(false);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
+  // Ora dell'ultima chiusura: lo stesso tocco arriva sia alla patina sia alla griglia sotto (tocco «crea»),
+  // e senza questa guardia la bozza si chiuderebbe e si riaprirebbe subito.
+  const lastDismissAt = useRef(0);
   const dismissHere = useCallback(() => {
+    lastDismissAt.current = Date.now();
     ghostOnRef.current = false;
     selfDismiss.current = true;
     setGhostOn(false);
@@ -347,6 +351,7 @@ export function useGhostPage({
   // (piano 006 punto 6, come Airbnb: si esce toccando fuori); per spostarla la si trascina. Senza `onDismiss`
   // resta il comportamento di prima (la bozza scivola lì, 220 ms).
   const tapCreate = useCallback((col: number, start: number, dur: number) => {
+    if (Date.now() - lastDismissAt.current < 350) return;
     if (ghostOnRef.current && onDismiss) {
       Haptics.selectionAsync();
       dismissHere();
@@ -693,6 +698,23 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
   );
 }
 
+/**
+ * Patina sul resto dell'agenda mentre c'è la bozza (piano 006 punto 6, Tiziano 15/12/2026): bianca
+ * semitrasparente, mai scura, su griglia, guide, pause, linea dell'ora, colonna delle ore e intestazioni dei
+ * giorni; la bozza (card bianca sollevata) resta SOPRA e la barra in basso resta pulita. L'opacità segue lo
+ * stesso valore della barra (`ghostBarShown`, 200 ms): entrano ed escono insieme. Il tocco sulla patina vale
+ * come tocco su uno spazio vuoto (chiude tutto); dentro uno ScrollView il trascinamento scorre come prima.
+ * Va messa in ogni pezzo dell'agenda, sotto la bozza (zIndex 11 nella griglia, bozza 12).
+ */
+export function GhostVeil({ shown, onPress, style }: { shown: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const a = useAnimatedStyle(() => ({ opacity: ghostBarShown.value }));
+  return (
+    <Animated.View pointerEvents={shown ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, s.veil, style, a]}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel="Chiudi la bozza" testID="agenda-ghost-veil" />
+    </Animated.View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Barra «crea» — tipo + giorno e fascia, una CTA (anteprima C-b)     */
 /* ------------------------------------------------------------------ */
@@ -937,6 +959,8 @@ const s = StyleSheet.create({
   ghostDurWide: { position: 'absolute', top: 5, right: 8, marginTop: 0, fontSize: 13, lineHeight: 18 },
   // Bordo in alto / in basso: si trascina per allungare, nessun segno visibile.
   edgeHit: { position: 'absolute', left: 0, right: 0, height: EDGE_HIT, zIndex: 9 },
+  // Patina: bianca semitrasparente, sopra blocchi, fasce e linea dell'ora (fino a 10), sotto la bozza (12).
+  veil: { backgroundColor: 'rgba(255,255,255,0.62)', zIndex: 11 },
   // Card sollevata (stile Airbnb), più marcata del token `fab`: la bozza è la protagonista per presenza propria.
   ghostRest: {
     boxShadow: [

@@ -41,7 +41,7 @@ import { useTabBarOverlap } from './tabBarSpace';
 import { useRouter } from 'expo-router';
 import {
   ALL_CREATE_KINDS,
-  GhostBlock,
+  GhostBlock, GhostVeil,
   GridBookableWindow,
   fmtLongDay,
   fmtMin,
@@ -590,6 +590,7 @@ const WeekPage = React.memo(function WeekPage({
           calendario di Airbnb Host: lettera grigia 13, numero 18 nel cerchio
           da 28 (oggi lime pieno, cifra nera), puntino sotto i giorni con qualcosa. */}
       <View style={styles.dayHeaderRow}>
+        {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
         <View style={{ width: GUTTER_W }} />
         {weekDays.map((day, idx) => {
           const isToday = isSameDay(day, today);
@@ -1054,6 +1055,9 @@ const WeekPage = React.memo(function WeekPage({
         )}
 
         </Animated.View>
+
+        {/* Patina sul resto mentre c'è la bozza (sotto la bozza, sopra tutto il resto) */}
+        {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
 
         {/* Ghost block — the draggable draft of the new lesson */}
         {ghost.ghostOn && canBook && (

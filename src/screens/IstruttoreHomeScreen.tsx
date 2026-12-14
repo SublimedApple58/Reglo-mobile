@@ -91,7 +91,7 @@ import { useTabBarOverlap, useTabBarTopFromBottom } from '../components/tabBarSp
 import { SOFT } from '../utils/motion';
 import { getAgendaBootstrapComplete } from '../services/agendaBootstrapPaged';
 import { ReduceMotion } from 'react-native-reanimated';
-import { ghostBarShown } from '../components/agenda/ghost';
+import { GhostVeil, ghostBarShown } from '../components/agenda/ghost';
 
 // REG-638: icona del bottone «Entra in Road» (stessa della live card).
 
@@ -2425,13 +2425,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       <>
         {/* Striscia dei giorni DENTRO la dissolvenza: cambia insieme alla griglia. */}
         {viewShowDay ? (
-          <SchoolDayStrip
-            date={selectedDate}
-            width={screenWidth}
-            holidays={holidays}
-            busy={dayStripBusy}
-            onSelect={selectSchoolDay}
-          />
+          <View>
+            <SchoolDayStrip
+              date={selectedDate}
+              width={screenWidth}
+              holidays={holidays}
+              busy={dayStripBusy}
+              onSelect={selectSchoolDay}
+            />
+            {/* Patina anche sui giorni mentre c'è la bozza: il tocco la chiude (come uno spazio vuoto). */}
+            <GhostVeil shown={ghostCtaActive} onPress={() => setGhostResetKey((k) => k + 1)} />
+          </View>
         ) : null}
         {showSchoolDay ? (
           /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */

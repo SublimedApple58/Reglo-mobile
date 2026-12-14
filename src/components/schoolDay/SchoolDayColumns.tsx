@@ -33,7 +33,7 @@ import { SkeletonPulse } from '../v2/Skeleton';
 import { useReveal } from '../v2/reveal';
 import { V2 } from '../../theme/v2';
 import {
-  GhostBlock,
+  GhostBlock, GhostVeil,
   GridBookableWindow,
   fmtLongDay,
   fmtMin,
@@ -694,6 +694,7 @@ export function SchoolDayColumns({
       {/* Fila dei volti: ferma in alto, segue lo scorrimento orizzontale */}
       {single ? null : (
         <View style={s.headRow}>
+          {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} style={{ zIndex: 5 }} /> : null}
           <View style={s.headClip}>
             <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>
               {instructors.map((ins, i) => (
@@ -713,10 +714,11 @@ export function SchoolDayColumns({
       >
         <View style={{ flexDirection: 'row', height: GRID_H + TOP_PAD * 2 }}>
           {/* Colonna delle ore, ferma a sinistra */}
-          <View style={s.gutter} pointerEvents="none">
+          <View style={s.gutter} pointerEvents="box-none">
             {hours.map((h) => (
-              <Text key={h} style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 8 }]}>{String(h).padStart(2, '0')}:00</Text>
+              <Text key={h} pointerEvents="none" style={[s.hour, { top: TOP_PAD + yOf(h * 60) - 8 }]}>{String(h).padStart(2, '0')}:00</Text>
             ))}
+            {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
           </View>
 
           <Animated.ScrollView
@@ -791,6 +793,7 @@ export function SchoolDayColumns({
                   </Animated.View>
                 ) : null}
 
+                {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
                 {ghost.ghostOn && canBook ? <GhostBlock geo={geo} page={ghost} onDismiss={dismissGhost} /> : null}
 
                 {showNow ? (
