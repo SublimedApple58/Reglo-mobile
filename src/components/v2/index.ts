@@ -7,6 +7,7 @@
 export { PressableScale } from './PressableScale';
 export { Button } from './Button';
 export { IconButton } from './IconButton';
+export { CloseX } from './CloseX';
 export { Segmented } from './Segmented';
 export { SkeletonPulse, Bone } from './Skeleton';
 export { Card } from './Card';

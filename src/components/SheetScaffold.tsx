@@ -22,8 +22,7 @@ import { usePreventRemove } from '@react-navigation/native';
 import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_PAD, SHEET_BOTTOM, SHEET_SYSTEM_BOTTOM } from '../utils/sheetPresentation';
 import { useSheetPresence } from './sheetPresence';
-import { ClayIconButton } from './clay/ClayIconButton';
-import { IconButton as V2IconButton } from './v2/IconButton';
+import { CloseX } from './v2/CloseX';
 import { PageGutterCtx } from './v2/List';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../theme/night';
@@ -262,7 +261,7 @@ export function FormSheet({
             subtitle
           )}
         </View>
-        <SheetCloseButton onPress={close} look={night ? 'clay' : look} />
+        <SheetCloseButton onPress={close} night={night} />
         {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night && fs.lineV2Color, headLine]} />}
       </View>
 
@@ -375,14 +374,12 @@ function AndroidKeyboardSpacer() {
 }
 
 /**
- * La X dei form sheet: SEMPRE il cerchio bianco in rilievo del clay v2
- * (`ClayIconButton`), identica in ogni foglio (Tiziano 28/10/2026, REG-639;
- * prima era un cerchio grigio pieno). Niente X «glass» di iOS 26.
+ * La X dei form sheet: X nera senza tondo, bersaglio 44 (Tiziano 14/12/2026,
+ * foglio «Come arrivare» di Airbnb; prima un tondo grigio). Identica in ogni
+ * foglio; di notte (Road) chiara. Niente X «glass» di iOS 26.
  */
-export function SheetCloseButton({ onPress, look = 'clay' }: { onPress: () => void; look?: 'clay' | 'v2' }) {
-  // Design system v2: X piatta (cerchio grigio tenue, glifo #222).
-  if (look === 'v2') return <V2IconButton icon="close" onPress={onPress} label="Chiudi" testID="sheet-close" />;
-  return <ClayIconButton icon="close" onPress={onPress} accessibilityLabel="Chiudi" testID="sheet-close" />;
+export function SheetCloseButton({ onPress, night = false }: { onPress: () => void; look?: 'clay' | 'v2'; night?: boolean }) {
+  return <CloseX onPress={onPress} color={night ? SHEET_NIGHT.ink : V2.ink} testID="sheet-close" />;
 }
 
 /**
@@ -483,8 +480,8 @@ const fs = StyleSheet.create({
   // v2 = foglio di Airbnb («Modifica profilo», set 3): testata alta 60 con la
   // linea `#EBEBEB` sempre sotto, tondo X da 40 a 16 dal bordo, titolo 16/600
   // centrato; piede con la linea sempre sopra e la CTA 16 sotto la linea.
-  headV2: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, minHeight: 60, alignItems: 'center' },
-  v2Spacer: { width: 40 },
+  headV2: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, minHeight: 60, alignItems: 'center' },
+  v2Spacer: { width: 44 },
   titleV2: { ...V2_TYPE.subhead, textAlign: 'center' },
   subtitleV2: { ...V2_TYPE.meta, textAlign: 'center', marginTop: 1 },
   lineV2: { opacity: 1, backgroundColor: V2.line, height: 1 },

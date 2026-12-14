@@ -675,9 +675,11 @@ segmentato.
 `<FormSheet>` (`src/components/SheetScaffold.tsx`; in v2 il `FormSheet` di
 `src/components/v2`, cioè `look="v2"`). Misure di Airbnb «Modifica profilo»:
 
-- **testata** alta 60: titolo 16/600 centrato (se c'è), **X in un tondo grigio
-  40, a 16 dal bordo destro e 12 dal bordo alto del foglio** (misurata sul
-  foglio di Airbnb, set 4: 120 px su 1170, margini 48 e 36 px);
+- **testata** alta 60: titolo 16/600 centrato (se c'è), **X nera SENZA tondo**
+  (Tiziano 14/12/2026, foglio «Come arrivare» di Airbnb misurato @3x: glifo 35 px
+  = 12 pt, tratto 1,5 con le punte tonde, centro a 36 pt dal bordo destro e a 30
+  dal bordo alto del foglio); bersaglio tattile 44 (`CloseX`,
+  `src/components/v2/CloseX.tsx`). Prima era una X in un tondo grigio 40: tolto;
 - **linea `#EBEBEB` sotto la testata SOLO a contenuto scorso** (Tiziano
   12/12/2026, come Airbnb): a scroll 0 non c'è; compare in dissolvenza (200 ms)
   quando il contenuto passa sotto la testata e sparisce tornando in cima. Vale
@@ -765,9 +767,11 @@ Cosa fa da solo, sempre uguale:
   tutto il foglio (con `zIndex` Fabric monta la testata dopo e lo scroll
   finiva sotto la CTA). testID: `sheet-body`, `sheet-scroll`, `sheet-foot`;
 - **intestazione** (misure Airbnb, «Modifica profilo»): alta 60, titolo
-  16/600 centrato (`V2_TYPE.subhead`), **X in un tondo grigio 40 a 16 dal
-  bordo destro** (`SheetCloseButton look="v2"` = `IconButton` «close»), a
-  sinistra uno spazio largo quanto la X (o `leading`); sotto la testata una
+  16/600 centrato (`V2_TYPE.subhead`), **X nera senza tondo, bersaglio 44 a 14
+  dal bordo destro** (`SheetCloseButton` = `CloseX`, anche nei fogli clay e di
+  notte, dove è chiara; `GlassCloseButton` dei fogli fatti a mano usa la stessa),
+  a sinistra uno spazio largo quanto la X (o `leading`). Le X sopra foto e mappe
+  (visore, mappe di Road) restano nel tondo bianco con l'ombra, per staccarsi dal fondo; sotto la testata una
   linea `#EBEBEB` sempre visibile. Niente eyebrow sopra il titolo;
 - **chiusura col gesto** (`useSheetDismissGuard`, anche esportato per i fogli
   fuori da `FormSheet`): trascinare giù / toccare fuori chiude; con `busy` il

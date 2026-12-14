@@ -545,17 +545,21 @@ const PromoCard = memo(function PromoCard({ promo, onAction, wide }: { promo: Ho
   const { width } = useWindowDimensions();
   return (
     <View style={[p.card, wide && { width: width - V2_GUTTER * 2 }]} testID={`home-promo-${promo.key}`}>
-      <View style={p.row}>
+      {/* Card «Milano: prenota un posto…» di Esplora, misurata: colonna di testo larga 190
+          con il bottone grigio sotto, icona in una colonna sua centrata sulla card intera. */}
+      <View style={p.body}>
         <Text style={p.title} numberOfLines={3}>
           {promo.title}
         </Text>
+        {promo.cta && action ? (
+          <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={promo.cta} style={p.btn} testID={`home-promo-${promo.key}-cta`}>
+            <Text style={p.btnText}>{promo.cta}</Text>
+          </PressableScale>
+        ) : null}
+      </View>
+      <View style={p.artSlot}>
         <Image source={ART[promo.art]} style={p.art} resizeMode="contain" accessibilityIgnoresInvertColors />
       </View>
-      {promo.cta && action ? (
-        <PressableScale onPress={() => onAction(action)} accessibilityRole="button" accessibilityLabel={promo.cta} style={p.btn} testID={`home-promo-${promo.key}-cta`}>
-          <Text style={p.btnText}>{promo.cta}</Text>
-        </PressableScale>
-      ) : null}
     </View>
   );
 });
@@ -690,26 +694,28 @@ const p = StyleSheet.create({
     borderRadius: V2_RADIUS_HERO,
     backgroundColor: V2.bg,
     paddingLeft: ab(20),
-    paddingRight: ab(16),
+    paddingRight: ab(10),
     paddingTop: ab(16),
     paddingBottom: ab(13),
-    justifyContent: 'space-between',
+    flexDirection: 'row',
+    alignItems: 'center',
     ...V2_SHADOW.card,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: ab(12) },
-  title: { flex: 1, fontFamily: V2_FONT.semibold, fontSize: ab(14.5), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.2 },
+  body: { flex: 1, maxWidth: ab(190), justifyContent: 'center' },
+  title: { fontFamily: V2_FONT.medium, fontSize: ab(15), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.2 },
+  artSlot: { width: ab(80), marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
   art: { width: ab(56), height: ab(56) },
   btn: {
     alignSelf: 'flex-start',
-    height: ab(28),
+    height: ab(27),
     borderRadius: ab(14),
-    paddingHorizontal: ab(13),
-    marginLeft: -ab(5),
-    marginTop: ab(8),
+    paddingHorizontal: ab(12),
+    marginLeft: -ab(4),
+    marginTop: ab(10),
     backgroundColor: V2.fill,
     justifyContent: 'center',
   },
-  btnText: { fontFamily: V2_FONT.semibold, fontSize: ab(13), lineHeight: ab(16), color: V2.ink },
+  btnText: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: ab(17), color: V2.ink },
 });
 
 const r = StyleSheet.create({

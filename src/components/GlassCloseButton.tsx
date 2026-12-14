@@ -1,12 +1,12 @@
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { ClayIconButton } from './clay/ClayIconButton';
+import { CloseX } from './v2/CloseX';
 
 /**
  * X di chiusura dei page/form sheet costruiti a mano (quelli non ancora su
- * `FormSheet`). Dal clay v2 (REG-639, Tiziano 28/10/2026) è SEMPRE il cerchio
- * bianco in rilievo, identico in tutti i fogli: niente più X «liquid glass»
- * di iOS 26, che cambiava resa da un fondo all'altro.
+ * `FormSheet`). Dal 14/12/2026 (Tiziano, foglio «Come arrivare» di Airbnb) è
+ * la stessa X dei fogli: nera, senza tondo, bersaglio 44 (`CloseX`). Niente X
+ * «liquid glass» di iOS 26.
  *
  * Il nome resta per non toccare le ~40 schermate che la usano; `children`
  * (la vecchia X di ripiego) è ignorato.
@@ -36,14 +36,14 @@ export function GlassCloseButton({
 }) {
   return (
     <View style={[s.wrap, style, disabled && s.disabled]} pointerEvents={disabled ? 'none' : 'auto'}>
-      <ClayIconButton icon="close" onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID} />
+      <CloseX onPress={onPress} label={accessibilityLabel} testID={testID} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   // Stesso ingombro della X glass di prima (44 con margini negativi): header e
-  // top bar non si spostano; il cerchio clay è 40.
+  // top bar non si spostano.
   wrap: { width: 44, height: 44, marginVertical: -5, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });

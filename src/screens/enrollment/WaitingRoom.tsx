@@ -4,7 +4,8 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withR
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ClayButton, ClayIconButton } from '../../components/clay';
+import { ClayIconButton } from '../../components/clay';
+import { Button } from '../../components/v2/Button';
 import { SchoolLogo } from '../../components/SchoolMark';
 import { Confetti } from '../../components/fascicolo/Celebration';
 import { DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
@@ -277,9 +278,10 @@ export function WaitingRoom({
       </ScrollView>
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 16) + 18 }]}>
         {m.cta ? (
-          <ClayButton title={m.cta} onPress={stage === 'fix' ? onFix : onContinue} testID="waiting-cta" />
+          <Button label={m.cta} onPress={stage === 'fix' ? onFix : onContinue} testID="waiting-cta" />
         ) : null}
-        <ClayButton title="Vedi il fascicolo" variant="secondary" onPress={openDossier} testID="waiting-dossier" />
+        {/* Secondario v2: grigio pieno, mai bianco bordato. */}
+        <Button label="Vedi il fascicolo" variant="secondary" onPress={openDossier} testID="waiting-dossier" />
       </View>
     </View>
   );
