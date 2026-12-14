@@ -25,6 +25,11 @@ export type FlowChrome = {
   below?: React.ReactNode;
   /** Cambia quando cambia `below` (il guscio non confronta i nodi). */
   belowKey?: string;
+  /**
+   * CTA lime (design system §1.1.1): solo dove il percorso compie l'azione
+   * chiave, cioè dove nasce o si attiva l'account («Crea account», «Conferma ed entra»).
+   */
+  ctaBrand?: boolean;
 };
 
 type MomentOptions = FlowMoment & {
@@ -97,7 +102,7 @@ export type FlowContextValue<D> = {
 const FlowContext = createContext<FlowContextValue<unknown> | null>(null);
 
 const chromeSignature = (c: FlowChrome) =>
-  [c.cta, c.ctaDisabled ? 1 : 0, c.loading ? 1 : 0, c.onClose ? 1 : 0, c.below ? 1 : 0, c.belowKey ?? ''].join('|');
+  [c.cta, c.ctaDisabled ? 1 : 0, c.loading ? 1 : 0, c.onClose ? 1 : 0, c.below ? 1 : 0, c.belowKey ?? '', c.ctaBrand ? 1 : 0].join('|');
 
 export function FlowProvider<D>({
   steps,

@@ -1,49 +1,56 @@
-import { LoadingDots } from '../components/v2/LoadingDots';
-import { V2 } from '../theme/v2';
 import React, { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AuthField } from '../components/AuthField';
+import Animated from 'react-native-reanimated';
+import {
+  Button,
+  FieldGroup,
+  FieldNote,
+  FormSheet,
+  IconButton,
+  PasswordReveal,
+  TextField,
+  TextLink,
+} from '../components/v2';
 import { PhoneField, phoneSubmitValue, usePhoneValue } from '../components/PhoneField';
-import { GradientCTABackground, primaryCtaShadow } from '../components/GradientCTA';
-import { RegloLogo } from '../components/RegloLogo';
 import { useSession } from '../context/SessionContext';
 import { RegloApiError } from '../services/apiClient';
-import { colors } from '../theme';
-import { GlassCloseButton } from '../components/GlassCloseButton';
-
-const NAVY = V2.ink; // #111111
-const IVORY = '#F5EFE6';
-const NAVY_300 = '#B0B0B0';
-const NAVY_400 = '#6A6A6A';
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
+import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 
 type LoginScreenProps = {
-  /** 'inline' = Android B1 full navy screen · 'sheet' = iOS native form sheet */
-  mode?: 'inline' | 'sheet';
+  /** `sheet` = iOS, form sheet nativo sopra il benvenuto · `page` = Android, pagina spinta. */
+  mode?: 'sheet' | 'page';
 };
 
-export const LoginScreen = ({ mode = 'inline' }: LoginScreenProps) => {
+/**
+ * «Accedi» in design system v2 (piano 004 fase 7, 14/12/2026), copiato da
+ * «Accedi o registrati» di Airbnb: UN campo «Email o telefono» (il prefisso
+ * entra alla prima cifra, come il campo unico di Airbnb) e la password nella
+ * stessa cornice, «Mostra» dentro il campo, la CTA nera, «Password
+ * dimenticata?» sottolineato; sotto «oppure» e l'altra strada a filo: il Primo
+ * accesso col numero, per chi è stato iscritto dall'autoscuola.
+ *
+ * iOS: form sheet v2 sopra il benvenuto. Android: pagina spinta (i form sheet
+ * di Android tagliano il fondo).
+ */
+export const LoginScreen = ({ mode = Platform.OS === 'ios' ? 'sheet' : 'page' }: LoginScreenProps) => {
   const { signIn } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // «Email o telefono»: col numero compare il prefisso (PhoneField).
   const identifier = usePhoneValue();
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const passwordRef = React.useRef<TextInput>(null);
+  const ok = identifier.value.text.trim().length > 0 && password.length > 0;
 
   const handleLogin = async () => {
-    if (loading) return;
+    if (loading || !ok) return;
     setError(null);
     setLoading(true);
     try {
@@ -54,187 +61,120 @@ export const LoginScreen = ({ mode = 'inline' }: LoginScreenProps) => {
       const code = err instanceof RegloApiError ? (err.payload as { code?: string } | null)?.code : undefined;
       if (code === 'ACTIVATION_REQUIRED') {
         const params = { phone: phoneSubmitValue(identifier.value) };
-        if (mode === 'sheet') router.back();
+        router.back();
         router.push({ pathname: '/(auth)/first-access', params });
         return;
       }
-      setError(err instanceof Error ? err.message : 'Login non riuscito');
+      setError(err instanceof Error ? err.message : 'Accesso non riuscito. Riprova.');
     } finally {
       setLoading(false);
     }
   };
 
-  const onForgot = () =>
+  const onForgot = () => {
+    Keyboard.dismiss();
     router.push(mode === 'sheet' ? '/(auth)/password-reset-sheet' : '/(auth)/password-reset');
+  };
+  const onFirstAccess = () => {
+    Keyboard.dismiss();
+    router.back();
+    router.push('/(auth)/first-access');
+  };
 
-  const dark = false;
-
-  const fields = (
-    <>
-      <PhoneField
-        label="Email o telefono"
-        variant="auth"
-        dark={dark}
-        allowEmail
-        placeholder="nome@email.it o 333 123 4567"
-        value={identifier.value}
-        onChange={identifier.setValue}
-        testID="login-identifier"
-      />
-      <AuthField
-        label="Password"
-        dark={dark}
-        password
-        placeholder="••••••••"
-        value={password}
-        onChangeText={setPassword}
-      />
-      <Pressable onPress={onForgot} hitSlop={8} style={styles.forgotWrap}>
-        <Text style={[styles.forgot, { color: dark ? NAVY_300 : NAVY }]}>Password dimenticata?</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </>
+  const body = (
+    <View>
+      <FieldGroup>
+        <PhoneField
+          position="top"
+          label="Email o telefono"
+          allowEmail
+          placeholder="nome@email.it o 333 123 4567"
+          value={identifier.value}
+          onChange={(v) => {
+            identifier.setValue(v);
+            if (error) setError(null);
+          }}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          testID="login-identifier"
+        />
+        <TextField
+          ref={passwordRef}
+          position="bottom"
+          label="Password"
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            if (error) setError(null);
+          }}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="password"
+          autoComplete="current-password"
+          returnKeyType="go"
+          onSubmitEditing={handleLogin}
+          error={!!error}
+          trailing={<PasswordReveal visible={visible} onToggle={() => setVisible((v) => !v)} />}
+          testID="login-password"
+        />
+      </FieldGroup>
+      {error ? (
+        <Animated.View entering={fadeIn}>
+          <FieldNote tone="error" testID="login-error">
+            {error}
+          </FieldNote>
+        </Animated.View>
+      ) : null}
+      <Button label="Accedi" onPress={handleLogin} busy={loading} disabled={!ok} style={s.cta} testID="login-submit" />
+      <TextLink action="Password dimenticata?" size="sm" onPress={onForgot} style={s.forgot} testID="login-forgot" />
+      <View style={s.or}>
+        <View style={s.orLine} />
+        <Text style={s.orText}>oppure</Text>
+        <View style={s.orLine} />
+      </View>
+      <Button label="Primo accesso col numero" variant="outline" onPress={onFirstAccess} testID="login-first-access" />
+      <Text style={s.help}>Per chi è stato iscritto dall&apos;autoscuola e non ha ancora una password.</Text>
+    </View>
   );
 
-  // ── iOS native form sheet ──
   if (mode === 'sheet') {
     return (
-      <View style={styles.sheetRoot}>
+      <FormSheet title="Accedi" testID="login-sheet">
         <StatusBar style="dark" />
-        <View style={styles.sheetTopBar}>
-          <GlassCloseButton onPress={() => router.back()}>
-            <Pressable onPress={() => router.back()} hitSlop={8} style={styles.close}>
-              <Ionicons name="close" size={20} color={NAVY_400} />
-            </Pressable>
-          </GlassCloseButton>
-        </View>
-        <Text style={styles.sheetTitle}>Accedi</Text>
-        <Text style={styles.sheetSub}>Bentornato 👋</Text>
-        {fields}
-        <CtaButton label="Accedi" tone="black" loading={loading} onPress={handleLogin} />
-      </View>
+        {body}
+      </FormSheet>
     );
   }
 
-  // ── Android B1 — full navy inline ──
+  // Android: pagina spinta, tondo «indietro» e titolo a sinistra.
   return (
-    <View style={[styles.inlineRoot, { paddingTop: insets.top + 56, paddingBottom: insets.bottom + 20 }]}>
+    <View style={[s.page, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      <View style={styles.halo} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.brand}>
-          <RegloLogo size={56} tone="black" />
-          <View>
-            <Text style={styles.brandTitle}>Bentornato</Text>
-            <Text style={styles.brandSub}>Accedi alla tua autoscuola</Text>
-          </View>
-        </View>
-
-        <View style={{ marginTop: 16 }}>{fields}</View>
-        <CtaButton label="Accedi" tone="black" loading={loading} onPress={handleLogin} />
-
-        <View style={styles.firstAccessRow}>
-          <Text style={styles.footerText}>L&apos;autoscuola ti ha già iscritto?</Text>
-          <Text style={styles.footerLink} onPress={() => router.push('/(auth)/first-access')}>
-            Primo accesso
-          </Text>
-        </View>
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Sei un allievo?</Text>
-          <Text style={styles.footerLink} onPress={() => router.push('/(auth)/signup')}>
-            Registrati
-          </Text>
-        </View>
-      </KeyboardAvoidingView>
+      <View style={s.bar}>
+        <IconButton icon="chevron-back" label="Indietro" onPress={() => router.back()} testID="login-back" />
+      </View>
+      <ScrollView
+        contentContainerStyle={[s.pageContent, { paddingBottom: insets.bottom + ab(24) }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={s.title}>Accedi</Text>
+        {body}
+      </ScrollView>
     </View>
   );
 };
 
-const CtaButton = ({
-  label,
-  tone,
-  loading,
-  onPress,
-}: {
-  label: string;
-  tone: 'black' | 'ivory';
-  loading: boolean;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={loading ? undefined : onPress}
-    style={({ pressed }) => [
-      styles.cta,
-      tone === 'black' ? styles.ctaBlack : styles.ctaIvory,
-      pressed && styles.ctaPressed,
-    ]}
-  >
-    {tone === 'black' && <GradientCTABackground radius={15} />}
-    {loading ? (
-      <LoadingDots color={tone === 'black' ? '#FFFFFF' : NAVY} />
-    ) : (
-      <Text style={[styles.ctaText, { color: tone === 'black' ? '#FFFFFF' : NAVY }]}>{label}</Text>
-    )}
-  </Pressable>
-);
-
-const styles = StyleSheet.create({
-  // sheet (iOS) — plain root, the native form sheet provides the rounded chrome.
-  sheetRoot: { backgroundColor: '#FFFFFF', paddingTop: 16, paddingHorizontal: 24, paddingBottom: 32 },
-  sheetTopBar: { flexDirection: 'row', justifyContent: 'flex-end', marginRight: -4, marginBottom: -2 },
-  close: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.navy[50],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetTitle: { fontSize: 21, fontWeight: '600', color: NAVY, letterSpacing: -0.2 },
-  sheetSub: { fontSize: 13.5, fontWeight: '400', color: NAVY_400, marginTop: 2 },
-
-  // inline (Android)
-  inlineRoot: { flex: 1, backgroundColor: '#FFFFFF', paddingHorizontal: 28 },
-  halo: {
-    position: 'absolute',
-    top: 20,
-    alignSelf: 'center',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: NAVY,
-    opacity: 0.04,
-  },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  brandTitle: { fontSize: 27, fontWeight: '600', letterSpacing: -0.4, color: '#1F1F1F' },
-  brandSub: { fontSize: 14.5, fontWeight: '400', color: '#8E8E8E', marginTop: 4 },
-
-  // shared
-  forgotWrap: { alignSelf: 'flex-end', marginTop: 11 },
-  forgot: { fontSize: 13, fontWeight: '600' },
-  error: { fontSize: 14, fontWeight: '500', color: colors.destructive, marginTop: 12, textAlign: 'center' },
-  cta: {
-    height: 54,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 18,
-  },
-  ctaBlack: {
-    ...primaryCtaShadow,
-  },
-  ctaIvory: {
-    backgroundColor: IVORY,
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 5,
-  },
-  ctaPressed: { transform: [{ scale: 0.985 }], opacity: 0.92 },
-  ctaText: { fontSize: 16, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 14 },
-  firstAccessRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 'auto' },
-  footerText: { fontSize: 14, color: NAVY_400 },
-  footerLink: { fontSize: 14, fontWeight: '600', color: NAVY },
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: V2.bg },
+  bar: { height: 58, paddingHorizontal: V2_HEADER_INSET, flexDirection: 'row', alignItems: 'center' },
+  pageContent: { paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
+  title: { ...V2_TYPE.title, marginBottom: ab(24) },
+  cta: { marginTop: ab(16) },
+  forgot: { marginTop: ab(4) },
+  or: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginTop: ab(12), marginBottom: ab(20) },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: V2.lineStrong },
+  orText: { ...V2_TYPE.meta, fontSize: ab(12) },
+  help: { ...V2_TYPE.meta, fontSize: ab(12), lineHeight: ab(16), textAlign: 'center', marginTop: ab(8) },
 });

@@ -70,7 +70,7 @@ Allievi di prova da `../reglo/scripts/seed-reg802.ts` (Sara: mai entrata, in pra
 
 - **Più calore**: icone 3D Gemini sopra il titolo di «Ciao Sara» (`VITA_ART.tessera`), «La tua email» (`VITA_ART.busta`, tolta la busta monocromatica dalla riga) e «Tutto giusto?» (`VITA_ART.cartellina`); tutti gli eroi dell'onboarding a 64 pt.
 - **Disponibilità guidata, un giorno alla volta** (giro 3): SUPERATA dal REG-819, «ancora poco intuitivo impostare gli orari» (Tiziano, 28/11). Ora c'è la settimana a riquadri.
-- **Riepilogo grafico**: in «Tutto giusto?» la disponibilità è la settimana a riquadri in piccolo (`StudentWeekCard`, tutta toccabile → torna allo step), non una riga di testo.
+- **Riepilogo grafico**: in «Tutto giusto?» la disponibilità è la settimana a riquadri in piccolo (`WeekSummaryRow` di `signup/StepParts`, tutta toccabile → torna allo step; dal 14/12/2026 in v2, piano 004 fase 7: niente icone 3D nei passi, email in sola lettura con «Scrivici su WhatsApp» secondario, «Configura in seguito» ed «Esci» come link sottolineati), non una riga di testo.
 - Il Primo accesso col telefono usa lo stesso editor e, dal REG-819, la stessa settimana in piccolo nel riepilogo.
 
 ## REG-812 — step `license` (27/11/2026)
@@ -99,13 +99,13 @@ Un solo editor di orari in tutta l'app, approvato da Tiziano su prototipo («pro
 - **Gli orari precisi**, sotto la griglia: una riga per ognuno («Giovedì · 15:00 – 17:00»; il tocco apre il foglio per cambiarlo, la × lo toglie) e, sempre presente, **«Aggiungi un orario preciso»**. Se ne aggiungono quanti servono, anche più d'uno nello stesso giorno. Nella griglia ognuno è un blocco più corto, in proporzione, con l'orario scritto dentro quando sono ore intere («15–17»). Appena se ne aggiunge uno la pagina scorre fino alla lista (`revealKey`).
 - **Foglio «Un orario preciso»** (`StudentPreciseSheet`, form sheet adattivo, X, niente maniglia): sette lettere per il giorno, rotelle «Dalle» / «Alle», CTA «Aggiungi». Da un orario in lista: «Cambia orario», «Fatto» e «Togli questo orario». Se l'orario non aggiunge niente («risulti già libero») o il giorno ha già troppi orari distinti, la CTA è spenta e una riga dice perché.
 - **Fase guide** (`required`): sottotitolo «Ti serve per prenotare le prime guide: scegli almeno un momento.», niente «Configura in seguito», «Continua» si accende al primo momento.
-- **Riepiloghi e staff**: `StudentWeekCard` (griglia compatta + «14 momenti»), al posto della settimana a barre.
+- **Riepiloghi**: `WeekSummaryRow` (griglia compatta `StudentWeekGrid compact`); `StudentWeekCard` tolto il 14/12/2026.
 
 **Micro-interazioni**: riquadro che si stringe sotto il dito (0,94 in 120 ms), nero che entra in dissolvenza e scala 0,86→1 in 220 ms con la curva del percorso (`flowTiming`), niente rimbalzo, `ReduceMotion.Never`. Aptica (`utils/haptics`): selezione a ogni riquadro e alla ×, impatto leggero per riga, colonna e interruttore, avviso quando un tocco non passa.
 
 **File**
 - `src/utils/studentGrid.ts` — conti puri: `toggleCell`, `toggleDay`, `toggleBandRow`, `setPrecise`, `removePrecise`, `preciseList`, `momentsCount`, `cellParts`. Test: `npm run test:availability` (`tests/availability/grid.test.ts`, 14 casi).
-- `src/components/studentAvailability/StudentWeekGrid.tsx` (griglia, anche `compact`), `StudentAvailabilityPicker.tsx` (l'editor), `StudentPreciseSheet.tsx` + `src/stores/studentPreciseStore.ts` (il foglio), `StudentWeekCard.tsx` (riepilogo), `TimeWheel.tsx` (invariata).
+- `src/components/studentAvailability/StudentWeekGrid.tsx` (griglia, anche `compact`), `StudentAvailabilityPicker.tsx` (l'editor), `StudentPreciseSheet.tsx` + `src/stores/studentPreciseStore.ts` (il foglio), `TimeWheel.tsx` (invariata).
 
 **Dati (formato invariato)**: la verità restano gli orari in minuti per giorno (`StudentRangesByDay`), una lista per giorno. La griglia è solo una lettura: un riquadro è pieno se gli orari coprono tutta la fascia, quello che resta fuori sono gli orari precisi. Per questo non c'è stato a parte e quello che torna dal server si ridisegna uguale. Vanno a `student-register` (`availability.ranges`), `first-access/complete`, `me/onboarding` e `PUT me/availability` come prima.
 

@@ -1,20 +1,31 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { FieldNote } from '../../components/v2';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
-import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { useSession } from '../../context/SessionContext';
-import { FlowStep, buildSteps, clearFlowDraft, remainingLabel, remainingSteps, resumePlan, useFlowFocus } from '../../flow';
+import {
+  FlowStep,
+  buildSteps,
+  clearFlowDraft,
+  remainingLabel,
+  remainingSteps,
+  resumePlan,
+  useFlowFocus,
+} from '../../flow';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { regloApi } from '../../services/regloApi';
-import { CLAY } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { errorText } from '../signup/SignupContext';
-import { FIRST_ACCESS_DRAFT_KEY, formatBirthDate, formatPhone, useFirstAccess, useFirstAccessFlow } from './FirstAccessContext';
+import { SummaryList, SummaryRow, WeekSummaryRow } from '../signup/StepParts';
+import {
+  FIRST_ACCESS_DRAFT_KEY,
+  formatBirthDate,
+  formatPhone,
+  useFirstAccess,
+  useFirstAccessFlow,
+} from './FirstAccessContext';
 
-const KEY_ART = require('../../../assets/web/3d/chiave-3d.png');
 /** Il push dal login deve finire prima che salga la tastiera del primo passo. */
 const AFTER_PUSH_MS = 620;
 
@@ -68,33 +79,32 @@ export function FirstAccessPhoneStep() {
     } catch (err) {
       // Sotto il campo ci sta una riga: la frase lunga del server si accorcia.
       const message = errorText(err, 'Non riusciamo a verificare il numero. Riprova.');
-      setError(message.startsWith('Non troviamo un account') ? 'Nessun account da attivare con questo numero.' : message);
+      setError(
+        message.startsWith('Non troviamo un account') ? 'Nessun account da attivare con questo numero.' : message,
+      );
       setLoading(false);
     }
   };
 
   return (
-    <FlowStep
-      hero={<Icon3D source={KEY_ART} size={64} />}
-      title="Primo accesso"
-      subtitle="Scrivi il numero di telefono che hai lasciato alla tua autoscuola."
-      ctaDisabled={!complete}
-      loading={loading}
-      onCta={submit}
-    >
-      <PhoneField
-        ref={ref}
-        label="Numero di cellulare"
-        value={draft.phone}
-        onChange={(phone) => {
-          update({ phone });
-          if (error) setError(null);
-          if (notice) setNotice(null);
-        }}
-        error={error ?? notice}
-        reserveErrorSpace
-        testID="first-access-phone"
-      />
+    <FlowStep title="Primo accesso" ctaDisabled={!complete} loading={loading} onCta={submit}>
+      <View>
+        <PhoneField
+          ref={ref}
+          label="Numero di cellulare"
+          value={draft.phone}
+          onChange={(phone) => {
+            update({ phone });
+            if (error) setError(null);
+            if (notice) setNotice(null);
+          }}
+          error={error ?? notice}
+          testID="first-access-phone"
+        />
+        {error || notice ? null : (
+          <FieldNote>Il numero che hai lasciato alla tua autoscuola quando ti ha iscritto.</FieldNote>
+        )}
+      </View>
     </FlowStep>
   );
 }
@@ -152,7 +162,12 @@ export function FirstAccessConfirmStep() {
     // Flusso unico (10/12): col modulo Gestionale acceso si continua con i
     // documenti (`app/iscrizione`), come dopo la registrazione.
     const continues = start.gestionale === true;
-    if (continues) await enrollmentStore.start({ userId: payload.user.id, offset: steps.length, fresh: true });
+    if (continues)
+      await enrollmentStore.start({
+        userId: payload.user.id,
+        offset: steps.length,
+        fresh: true,
+      });
     await runMoment({
       title: `Eccoti, ${draft.firstName.trim()}`,
       subtitle: continues ? undefined : start.companyName ? `${start.companyName} ti aspetta.` : 'Si parte.',
@@ -170,68 +185,56 @@ export function FirstAccessConfirmStep() {
     }
   };
 
+  const to = (fn: () => void) => (loading ? undefined : fn);
+
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="Tutto giusto?"
-      subtitle="Controlla i tuoi dati. Potrai cambiarli anche dopo, dal profilo."
+      subtitle="Potrai cambiare i tuoi dati anche dopo, dal profilo."
       cta="Conferma ed entra"
+      // L'account si attiva qui: è l'azione chiave del percorso (§1.1.1).
+      ctaBrand
       loading={loading}
       onCta={submit}
       error={error}
     >
-      <ClayList>
+      <SummaryList>
         {start?.companyName ? (
-          <ClayListRow title={start.companyName} subtitle="Autoscuola" chevron={false} testID="first-access-confirm-school" />
+          <SummaryRow label="Autoscuola" value={start.companyName} testID="first-access-confirm-school" />
         ) : null}
-        <ClayListRow
-          title={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
-          subtitle="Nome e cognome"
-          onPress={loading ? undefined : () => edit('name')}
+        <SummaryRow
+          label="Nome e cognome"
+          value={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
+          onPress={to(() => edit('name'))}
           testID="first-access-confirm-name"
         />
-        <ClayListRow
-          title={draft.email.trim()}
-          subtitle="Email"
-          onPress={loading ? undefined : () => edit('email')}
+        <SummaryRow
+          label="Email"
+          value={draft.email.trim()}
+          onPress={to(() => edit('email'))}
           testID="first-access-confirm-email"
         />
-        <ClayListRow
-          title={start ? formatPhone(start.phone) : ''}
-          subtitle="Cellulare per accedere"
-          chevron={false}
+        <SummaryRow
+          label="Cellulare per accedere"
+          value={start ? formatPhone(start.phone) : ''}
           testID="first-access-confirm-phone"
         />
-        <ClayListRow
-          title={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
-          subtitle="Data di nascita"
-          onPress={loading ? undefined : () => edit('birth')}
+        <SummaryRow
+          label="Data di nascita"
+          value={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
+          onPress={to(() => edit('birth'))}
           testID="first-access-confirm-birth"
         />
-      </ClayList>
-      {/* La settimana come immagine: solo se il percorso l'ha chiesta. */}
-      {asksDays ? (
-        <Pressable
-          onPress={loading ? undefined : () => edit('availability')}
-          style={({ pressed }) => pressed && s.pressedSoft}
-          accessibilityRole="button"
-          accessibilityLabel="La tua settimana, cambia"
-          testID="first-access-confirm-week"
-        >
-          <StudentWeekCard
+        {asksDays ? (
+          <WeekSummaryRow
             days={days}
             bands={start?.availability?.bands ?? DEFAULT_BANDS}
             rules={start?.availability?.rules ?? DEFAULT_RULES}
-            title="Quando puoi fare guida"
+            onPress={to(() => edit('availability'))}
+            testID="first-access-confirm-week"
           />
-          <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
-        </Pressable>
-      ) : null}
+        ) : null}
+      </SummaryList>
     </FlowStep>
   );
 }
-
-const s = StyleSheet.create({
-  pressedSoft: { opacity: 0.7 },
-  weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
-});

@@ -32,9 +32,10 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayButton, ClayIconButton, ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
+import { ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
+import { Button, CloseX, IconButton } from '../components/v2';
 import { VITA_ART } from '../theme/vitaArt';
-import { CLAY } from '../theme/clay';
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
   FLOW,
@@ -46,12 +47,18 @@ import {
   stageExiting,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
-import { WARM_BAR_H, WarmArt, WarmPhaseBar, WarmPhaseTitle, useFlowWarm, type WarmArtName } from './warm';
 
 /**
  * REG-819 — il guscio del percorso unico. Resta FERMO da un passo all'altro:
  * «indietro», linea di avanzamento e CTA non entrano e non escono mai. Si
  * muove solo il contenuto (scorre di 24 pt e dissolve, vedi `motion.ts`).
+ *
+ * Design system v2 (piano 004 fase 7, 14/12/2026), come i passi di Airbnb
+ * (registrazione e «Diventa host»): in alto il tondo grigio «indietro» e la X
+ * nera senza tondo; in fondo il piede fisso, che ha come filo superiore la
+ * barra di avanzamento (binario grigio, riempimento nero), poi la CTA nera a
+ * tutta larghezza e sotto il secondario come link sottolineato. La CTA è lime
+ * solo dove nasce l'account (`ctaBrand`, §1.1.1). Titolo 25/600 a sinistra.
  *
  * Il momento di pausa («Ci siamo quasi, Sara») prende il posto del contenuto
  * dentro lo stesso guscio: la linea non si azzera, «indietro» e CTA dissolvono.
@@ -68,6 +75,8 @@ const KEYBOARD_EASING = Easing.bezier(0.2, 0.8, 0.2, 1);
 const MOMENT_ART = VITA_ART.stella;
 /** Barra in alto più la linea di avanzamento. */
 const BAR_H = 58;
+/** Barra di avanzamento di Airbnb sopra il piede (host: binario grigio, riempimento nero). */
+const PROGRESS_H = 4;
 /** Senza fascia in alto il contenuto parte poco sotto la safe area. */
 const BARE_TOP = 12;
 
@@ -179,10 +188,7 @@ export function FlowShell({
   const { steps, step, index, progress, direction, moment, canGoBack, back, chrome, getChrome, skipMoment, keyboardHolder } = flow;
   const inMoment = moment !== null;
 
-  // Piano 008: col percorso caldo la linea diventa la fase «Account» (il primo
-  // dei tre tratti) e si riempie sui soli passi della registrazione.
-  const warm = useFlowWarm();
-  const line = warm && progress !== null ? (index + 1) / Math.max(steps.length, 1) : progress;
+  const line = progress;
   // Linea di avanzamento: una sola per tutto il percorso, non si azzera mai.
   const fill = useSharedValue(line ?? 0);
   useEffect(() => {
@@ -206,7 +212,7 @@ export function FlowShell({
 
   // La CTA sale CON la tastiera (stessa regola dello scheletro del Primo
   // accesso: `keyboardWillShow`, niente KeyboardAvoidingView).
-  const restBottom = Math.max(insets.bottom, 16) + 8;
+  const restBottom = Math.max(insets.bottom, 16);
   const lift = useSharedValue(0);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -278,7 +284,7 @@ export function FlowShell({
   // niente da mostrare, quindi niente fascia vuota (il contenuto sale e, se
   // scorre, non viene tagliato a metà del bianco).
   const bare = progress === null && !canGoBack && !chrome?.onClose && !onClose;
-  const topH = bare ? 0 : warm && progress !== null ? BAR_H - 2 + WARM_BAR_H : BAR_H;
+  const topH = bare ? 0 : BAR_H;
   // Con «indietro» o la X ma senza linea di avanzamento: appena il contenuto
   // scorre compare una linea sottile al posto di quella di avanzamento, così
   // sparisce lì sotto invece di essere tagliato nel bianco. A riposo non c'è.
@@ -294,12 +300,6 @@ export function FlowShell({
   if (step && keepMounted.includes(step.key)) visited.current.add(step.key);
   const onBleed = Boolean(step && bleed.includes(step.key));
   const bleedTop = onBleed ? { top: -(insets.top + topH) } : null;
-  // Piano 008, tavola 1: sulla copertina («È la tua autoscuola?») solo indietro e X, senza fase né tratti.
-  const phaseOn = useSharedValue(onBleed ? 0 : 1);
-  useEffect(() => {
-    phaseOn.value = withTiming(onBleed ? 0 : 1, flowTiming(FLOW.chromeMs));
-  }, [phaseOn, onBleed]);
-  const phaseStyle = useAnimatedStyle(() => ({ opacity: phaseOn.value }));
   const entering = stageEntering(direction);
   const exiting = stageExiting(direction);
   const loading = busy;
@@ -315,43 +315,26 @@ export function FlowShell({
         {bare ? null : (
           <View style={s.bar}>
             <Animated.View style={backStyle} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
-              <ClayIconButton
-                icon="back"
-                accessibilityLabel="Indietro"
+              <IconButton
+                icon="chevron-back"
+                label="Indietro"
+                // Sopra la copertina («È la tua autoscuola?») il tondo è bianco con l'ombra.
+                onImage={onBleed}
                 onPress={() => {
                   if (!loading) back();
                 }}
                 testID="flow-back"
               />
             </Animated.View>
-            {warm && progress !== null ? (
-              <Animated.View style={[StyleSheet.absoluteFill, phaseStyle]} pointerEvents="none">
-                <WarmPhaseTitle phase={0} />
-              </Animated.View>
-            ) : null}
             {chrome?.onClose || onClose ? (
               <Animated.View style={chromeStyle} pointerEvents={inMoment ? 'none' : 'auto'}>
-                <ClayIconButton
-                  icon="close"
-                  accessibilityLabel="Chiudi"
-                  onPress={() => (getChrome()?.onClose ?? onClose)?.()}
-                  testID="flow-close"
-                />
+                <CloseX onPress={() => (getChrome()?.onClose ?? onClose)?.()} testID="flow-close" />
               </Animated.View>
             ) : null}
           </View>
         )}
-        {progress !== null && warm ? (
-          <Animated.View style={phaseStyle}>
-            <WarmPhaseBar phase={0} fill={fill} />
-          </Animated.View>
-        ) : progress !== null ? (
-          <View style={s.track}>
-            <Animated.View style={[s.fill, fillStyle]} />
-          </View>
-        ) : bare ? null : (
-          <Animated.View style={[s.trackSpace, s.edge, edgeStyle]} />
-        )}
+        {/* Filo sottile sotto la barra, solo a contenuto scorso (mai a riposo). */}
+        {bare ? null : <Animated.View style={[s.edge, edgeStyle]} />}
 
         {/* Contenuto: l'unica cosa che si muove. */}
         <FlowScrolled.Provider value={scrolled}>
@@ -377,7 +360,7 @@ export function FlowShell({
                   ) : (
                     <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
                       <Animated.View entering={momentArtEntering}>
-                        <Icon3D source={momentArt} size={104} />
+                        <Icon3D source={momentArt} size={ab(104)} />
                       </Animated.View>
                       <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
                         {moment.title}
@@ -403,20 +386,32 @@ export function FlowShell({
 
         {Platform.OS === 'ios' ? <Animated.View style={keyboardSpace} /> : null}
 
-        {/* Guscio, parte bassa: la CTA resta al suo posto. */}
+        {/* Guscio, parte bassa: barra di avanzamento come filo, poi la CTA, che resta al suo posto. */}
         <Animated.View
-          style={[s.bottom, { paddingBottom: restBottom }, Platform.OS === 'ios' && liftStyle, chromeStyle]}
-          pointerEvents={inMoment ? 'none' : 'auto'}
+          style={[s.foot, Platform.OS === 'ios' && liftStyle]}
           onLayout={(e) => setBottomH(e.nativeEvent.layout.height)}
         >
-          <ClayButton
-            title={chrome?.cta ?? 'Continua'}
-            onPress={() => getChrome()?.onCta()}
-            loading={loading}
-            disabled={Boolean(chrome?.ctaDisabled) || loading || !chrome}
-            testID="flow-cta"
-          />
-          {chrome?.below}
+          {progress !== null ? (
+            <View style={s.track}>
+              <Animated.View style={[s.fill, fillStyle]} />
+            </View>
+          ) : (
+            <View style={s.footLine} />
+          )}
+          <Animated.View
+            style={[s.bottom, { paddingBottom: restBottom }, chromeStyle]}
+            pointerEvents={inMoment ? 'none' : 'auto'}
+          >
+            <Button
+              label={chrome?.cta ?? 'Continua'}
+              variant={chrome?.ctaBrand ? 'brand' : 'primary'}
+              onPress={() => getChrome()?.onCta()}
+              busy={loading}
+              disabled={Boolean(chrome?.ctaDisabled) || loading || !chrome}
+              testID="flow-cta"
+            />
+            {chrome?.below}
+          </Animated.View>
         </Animated.View>
       </View>
     </GestureDetector>
@@ -441,47 +436,29 @@ export function FlowStep({
   belowKey,
   error,
   revealKey,
-  art,
-  warmTitle,
-  warmSubtitle,
-  artSize,
-  alwaysWarm,
+  ctaBrand,
 }: {
-  /** Icona 3D sopra il titolo (64 pt). */
+  /**
+   * Un elemento sopra il titolo. I passi v2 non hanno icone 3D (design system
+   * §1.6: il 3D sta nei momenti a tutta pagina): resta per un logo o un volto.
+   */
   hero?: React.ReactNode;
   title: string;
   subtitle?: string;
-  /**
-   * Piano 008 — col percorso «caldo» acceso (`FlowWarm`, modulo Gestionale)
-   * l'oggetto grande con l'alone prende il posto di `hero`, e titolo e
-   * sottotitolo possono cambiare (`null` = senza sottotitolo).
-   */
-  art?: WarmArtName;
-  warmTitle?: string;
-  warmSubtitle?: string | null;
-  /** Lato dell'oggetto caldo, se diverso da `WARM_SIZE`. */
-  artSize?: number;
-  /** Caldo anche senza modulo: il passo del codice (piano 008, vale per tutte le autoscuole). */
-  alwaysWarm?: boolean;
   children?: React.ReactNode;
   /** Predefinito: va al passo dopo. */
   onCta?: () => void;
   error?: string | null;
   /** Quando cambia lo scroll porta il fondo in vista; `'top'` riporta in cima. */
   revealKey?: unknown;
-} & Partial<Pick<FlowChrome, 'cta' | 'ctaDisabled' | 'loading' | 'onClose' | 'below' | 'belowKey'>>) {
-  useFlowChrome({ cta, ctaDisabled, loading, onCta, onClose, below, belowKey });
+} & Partial<Pick<FlowChrome, 'cta' | 'ctaDisabled' | 'loading' | 'onClose' | 'below' | 'belowKey' | 'ctaBrand'>>) {
+  useFlowChrome({ cta, ctaDisabled, loading, onCta, onClose, below, belowKey, ctaBrand });
 
   const scrollRef = useRef<ScrollView>(null);
   // «C'è altro sotto»: vale per ogni passo lungo (riepilogo, patenti, settimana).
   const more = useScrollMore();
   const active = useContext(FlowActive);
   const bare = useContext(FlowBare);
-  const warm = (useFlowWarm() || !!alwaysWarm) && !!art;
-  if (warm) {
-    title = warmTitle ?? title;
-    subtitle = warmSubtitle === undefined ? subtitle : (warmSubtitle ?? undefined);
-  }
   // Dice al guscio se il contenuto è scorso (linea sottile sotto «indietro» e X).
   const scrolled = useContext(FlowScrolled);
   const wasScrolled = useRef(false);
@@ -512,25 +489,21 @@ export function FlowStep({
       <ScrollView
         ref={scrollRef}
         style={s.flex}
-        contentContainerStyle={[s.content, warm && s.contentWarm, bare && s.contentBare, { paddingBottom: 24 }]}
+        contentContainerStyle={[s.content, bare && s.contentBare, { paddingBottom: 24 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         testID="flow-step"
         {...more.scrollProps}
         onScroll={onScroll}
       >
-        {warm && art ? (
-          <Animated.View entering={heroEntering} style={s.heroWarm}>
-            <WarmArt name={art} size={artSize} />
-          </Animated.View>
-        ) : hero ? (
+        {hero ? (
           <Animated.View entering={heroEntering} style={s.hero}>
             {hero}
           </Animated.View>
         ) : null}
-        <Text style={[s.title, warm && s.titleWarm]}>{title}</Text>
-        {subtitle ? <Text style={[s.subtitle, warm && s.subtitleWarm]}>{subtitle}</Text> : null}
-        <View style={[s.body, warm && s.bodyWarm]}>{children}</View>
+        <Text style={s.title}>{title}</Text>
+        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+        <View style={s.body}>{children}</View>
         {error ? (
           <Animated.Text entering={errorIn} exiting={errorOut} style={s.error} testID="flow-error">
             {error}
@@ -584,34 +557,36 @@ export function useFlowFocus(ref: RefObject<TextInput | null>, delayMs = FLOW.in
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: V2.bg },
   flex: { flex: 1 },
   holder: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0 },
   // Sopra il contenuto: nei passi a tutta altezza l'immagine ci passa sotto.
-  bar: { height: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 },
-  // Senza linea lo spazio resta, così il titolo non salta (se c'è «indietro» o la X).
-  trackSpace: { height: 2 },
-  // Stessa linea di fondo dell'avanzamento, visibile solo a contenuto scorso.
-  edge: { marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', zIndex: 2 },
-  track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)', overflow: 'hidden', zIndex: 2 },
-  fill: { height: 2, width: '100%', backgroundColor: CLAY.ink, transformOrigin: 'left' },
+  bar: {
+    height: BAR_H,
+    paddingHorizontal: V2_HEADER_INSET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  // Filo sotto la barra, visibile solo a contenuto scorso (come la testata dei fogli v2).
+  edge: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line, zIndex: 2 },
+  // Piede: la barra di avanzamento È il suo filo superiore (Airbnb «Diventa host»).
+  foot: { backgroundColor: V2.bg },
+  track: { height: PROGRESS_H, backgroundColor: V2.line, overflow: 'hidden' },
+  fill: { height: PROGRESS_H, width: '100%', backgroundColor: V2.ink, transformOrigin: 'left' },
+  footLine: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
   stage: { flex: 1 },
   layer: { ...StyleSheet.absoluteFillObject },
-  content: { paddingHorizontal: 24, paddingTop: 28 },
+  content: { paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
   contentBare: { paddingTop: BARE_TOP },
-  hero: { marginBottom: 18, alignSelf: 'flex-start' },
-  // Piano 008 (anteprime `vivo.py`): oggetto 18 pt sotto la linea, titolo 20 pt sotto l'oggetto.
-  contentWarm: { paddingTop: 18 },
-  heroWarm: { marginBottom: 20, alignSelf: 'flex-start' },
-  titleWarm: { fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
-  subtitleWarm: { fontSize: 17, lineHeight: 24 },
-  bodyWarm: { marginTop: 24 },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8 },
-  subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
-  body: { marginTop: 28, gap: 18 },
-  error: { fontSize: 14.5, lineHeight: 20, fontWeight: '500', color: '#C13515', marginTop: 16 },
+  hero: { marginBottom: ab(16), alignSelf: 'flex-start' },
+  title: { ...V2_TYPE.title },
+  subtitle: { ...V2_TYPE.callout, marginTop: ab(8) },
+  body: { marginTop: ab(24), gap: ab(16) },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
   moment: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 60 },
-  momentTitle: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8, marginTop: 22, textAlign: 'center' },
-  momentSub: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
-  bottom: { paddingHorizontal: 24, paddingTop: 10, gap: 14, backgroundColor: '#FFFFFF' },
+  momentTitle: { ...V2_TYPE.title, marginTop: ab(24), textAlign: 'center' },
+  momentSub: { ...V2_TYPE.callout, marginTop: ab(8), textAlign: 'center' },
+  bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4) },
 });

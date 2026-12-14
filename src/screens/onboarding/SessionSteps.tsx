@@ -1,19 +1,18 @@
 import React, { useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { ClayButton, ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { Button, FieldNote, SelectField } from '../../components/v2';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
-import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
 import { FlowStep, useFlowFocus } from '../../flow';
-import { CLAY } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
+import { V2, ab } from '../../theme/v2';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { preciseList } from '../../utils/studentGrid';
 import { formatPhone } from '../firstAccess/FirstAccessContext';
 import { fadeIn } from '../firstAccess/FirstAccessStepScreen';
 import { errorText } from '../signup/SignupContext';
+import { BelowLink, SummaryList, SummaryRow, WeekSummaryRow } from '../signup/StepParts';
 import { TRANSMISSION_COPY, licenseTitle } from '../signup/SignupSteps';
 import { OnboardingExit } from './OnboardingExit';
 import { useSessionFlow, useSessionFlowData } from './SessionContext';
@@ -41,31 +40,20 @@ export function SessionEmailStep() {
   };
 
   return (
-    <FlowStep
-      hero={<Icon3D source={VITA_ART.busta} size={64} />}
-      title="La tua email"
-      subtitle="È quella con cui accedi. Ti serve anche per recuperare la password."
-    >
-      <ClayList>
-        <ClayListRow
-          title={email}
-          subtitle="Scelta dalla tua autoscuola"
-          trailing={<Ionicons name="lock-closed-outline" size={17} color={CLAY.chevron} />}
-          testID="onboarding-email"
-        />
-      </ClayList>
-      <View style={s.change}>
-        <Text style={s.changeText}>Non è la tua o vuoi cambiarla?</Text>
-        <ClayButton
-          title="Scrivici su WhatsApp"
-          variant="secondary"
-          compact
-          leading={<Ionicons name="logo-whatsapp" size={18} color={CLAY.ink} />}
-          onPress={contactSupport}
-          style={s.changeButton}
-          testID="onboarding-email-change"
-        />
+    <FlowStep title="La tua email" subtitle="È quella con cui accedi. Ti serve anche per recuperare la password.">
+      <View>
+        {/* Sola lettura: l'ha scelta l'autoscuola. */}
+        <SelectField label="Scelta dalla tua autoscuola" value={email} placeholder="" testID="onboarding-email" />
+        <FieldNote>Non è la tua o vuoi cambiarla? Scrivici: la cambiamo noi.</FieldNote>
       </View>
+      <Button
+        label="Scrivici su WhatsApp"
+        variant="secondary"
+        size="small"
+        leading={<Ionicons name="logo-whatsapp" size={18} color={V2.ink} />}
+        onPress={contactSupport}
+        testID="onboarding-email-change"
+      />
     </FlowStep>
   );
 }
@@ -83,8 +71,7 @@ export function SessionPhoneStep() {
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.telefono} size={64} />}
-      title="Il tuo numero di cellulare"
+      title="Il tuo cellulare"
       subtitle="Serve alla tua autoscuola per avvisarti delle guide e dei posti che si liberano."
       ctaDisabled={!ok}
       // Il passo dopo (patente o disponibilità) non ha campi: la tastiera scende.
@@ -131,7 +118,6 @@ export function SessionAvailabilityStep() {
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
       subtitle={
         required
@@ -144,13 +130,7 @@ export function SessionAvailabilityStep() {
       revealKey={preciseList(days, shownBands).length || undefined}
       below={
         !required ? (
-          <ClayButton
-            title="Configura in seguito"
-            variant="secondary"
-            onPress={later}
-            disabled={finishing}
-            testID="onboarding-availability-later"
-          />
+          <BelowLink action="Configura in seguito" onPress={later} disabled={finishing} testID="onboarding-availability-later" />
         ) : isFirst ? (
           <OnboardingExit />
         ) : undefined
@@ -183,7 +163,6 @@ export function SessionConfirmStep() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const days = draft.days ?? {};
-  const hasDays = hasAnyRange(days);
 
   const confirm = async () => {
     if (loading) return;
@@ -200,64 +179,55 @@ export function SessionConfirmStep() {
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="Tutto giusto?"
-      subtitle="Controlla i tuoi dati. Potrai cambiarli anche dopo, dal profilo."
+      subtitle="Potrai cambiare i tuoi dati anche dopo, dal profilo."
       cta="Conferma ed entra"
+      // Qui il profilo si completa e si entra: l'azione chiave del percorso (§1.1.1).
+      ctaBrand
       loading={loading}
       onCta={confirm}
       error={error}
     >
-      <ClayList>
+      <SummaryList>
         {has('name') ? (
-          <ClayListRow
-            title={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
-            subtitle="Nome e cognome"
+          <SummaryRow
+            label="Nome e cognome"
+            value={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
             onPress={to('name')}
             testID="onboarding-confirm-name"
           />
         ) : null}
-        {has('email') ? (
-          <ClayListRow title={email} subtitle="Email" onPress={to('email')} testID="onboarding-confirm-email" />
-        ) : null}
+        {has('email') ? <SummaryRow label="Email" value={email} onPress={to('email')} testID="onboarding-confirm-email" /> : null}
         {has('phone') ? (
-          <ClayListRow
-            title={formatPhone(phoneSubmitValue(draft.phone))}
-            subtitle="Cellulare"
+          <SummaryRow
+            label="Cellulare"
+            value={formatPhone(phoneSubmitValue(draft.phone))}
             onPress={to('phone')}
             testID="onboarding-confirm-phone"
           />
         ) : null}
         {has('license') && draft.licenseCategory && draft.transmission ? (
-          <ClayListRow
-            title={`${licenseTitle(draft.licenseCategory)} · ${TRANSMISSION_COPY[draft.transmission].title.toLowerCase()}`}
-            subtitle="Patente e cambio"
+          <SummaryRow
+            label="Patente e cambio"
+            value={`${licenseTitle(draft.licenseCategory)} · ${TRANSMISSION_COPY[draft.transmission].title.toLowerCase()}`}
             onPress={to('license')}
             testID="onboarding-confirm-license"
           />
         ) : null}
-      </ClayList>
-      {has('availability') ? (
-        <Pressable
-          onPress={to('availability')}
-          style={({ pressed }) => pressed && s.pressedSoft}
-          accessibilityRole="button"
-          accessibilityLabel="La tua settimana, cambia"
-          testID="onboarding-confirm-week"
-        >
-          <StudentWeekCard days={days} bands={bands ?? DEFAULT_BANDS} rules={rules ?? DEFAULT_RULES} title="Quando puoi fare guida" />
-          <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
-        </Pressable>
-      ) : null}
+        {has('availability') ? (
+          <WeekSummaryRow
+            days={days}
+            bands={bands ?? DEFAULT_BANDS}
+            rules={rules ?? DEFAULT_RULES}
+            onPress={to('availability')}
+            testID="onboarding-confirm-week"
+          />
+        ) : null}
+      </SummaryList>
     </FlowStep>
   );
 }
 
 const s = StyleSheet.create({
-  change: { marginTop: 8, gap: 12 },
-  changeText: { fontSize: 15, lineHeight: 20, color: CLAY.ink3, paddingHorizontal: 2 },
-  changeButton: { alignSelf: 'flex-start' },
-  placeholder: { height: 400 },
-  pressedSoft: { opacity: 0.7 },
-  weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
+  placeholder: { height: ab(400) },
 });

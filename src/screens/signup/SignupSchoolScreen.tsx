@@ -11,14 +11,14 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { ClayButton, Icon3D } from '../../components/clay';
+import { Icon3D } from '../../components/clay';
 import { FadeImage } from '../../components/FadeImage';
 import { initialsOf } from '../../road/format';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+import { V2, V2_RADIUS_HERO, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { VITA_ART } from '../../theme/vitaArt';
 import { useFlowChrome } from '../../flow';
 import { useSignup, useSignupSchool } from './SignupContext';
-import { BelowLink } from './SignupSteps';
+import { BelowLink } from './StepParts';
 
 /**
  * REG-818 — «È la tua autoscuola?» / «È il tuo istruttore?».
@@ -31,6 +31,10 @@ import { BelowLink } from './SignupSteps';
  * REG-819: è un passo del percorso unico. «Indietro», linea e CTA sono quelli
  * del guscio (`bleed`: la fascia arriva fino in cima, sotto la barra).
  *
+ * Design system v2 (piano 004 fase 7): tessera bianca piatta con l'ombra
+ * `card` e raggio 24, nome 25/600, riga 16 grigia, la domanda come CTA
+ * («Sì, è la mia») e «Ho un altro codice» come link sottolineato.
+ *
  * Il video parte UNA volta all'arrivo e si ferma sull'ultimo fotogramma
  * (niente loop). Sotto c'è sempre il poster (primo fotogramma, nel bundle):
  * il video gli entra sopra in dissolvenza quando è pronto, e se non parte
@@ -42,8 +46,7 @@ const HERO_VIDEO: number | null = require('../../../assets/signup/hero.mp4');
 
 /** Quota dell'altezza dello schermo presa dalla fascia. */
 const HERO_RATIO = 0.46;
-const HERO_RATIO_WARM = 0.48;
-const TILE = 124;
+const TILE = ab(120);
 // Sfumatura verso il bianco a più passi (curva morbida, non una rampa lineare che lascia la riga).
 const FADE = ['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0.88)', '#FFFFFF'] as const;
 // In alto più leggera: sotto la status bar il video si vede ancora.
@@ -88,7 +91,7 @@ function useEnter({
   }));
 }
 
-function Hero({ height, warm }: { height: number; warm?: boolean }) {
+function Hero({ height }: { height: number }) {
   const [play, setPlay] = useState(false);
   const shown: SharedValue<number> = useSharedValue(0);
   // Il video parte a schermata arrivata, non durante il push.
@@ -111,8 +114,6 @@ function Hero({ height, warm }: { height: number; warm?: boolean }) {
           />
         </Animated.View>
       ) : null}
-      {/* Piano 008, tavola 1: col percorso caldo la strada è «un filo più calda» (velo beige in moltiplica). */}
-      {warm ? <View style={s.warmTint} pointerEvents="none" /> : null}
       {/* Nessun bordo: il perimetro del video si scioglie nel bianco della pagina (REG-818). */}
       <LinearGradient colors={FADE_SOFT} locations={FADE_STOPS} style={s.fadeTop} pointerEvents="none" start={{ x: 0, y: 1 }} end={{ x: 0, y: 0 }} />
       <LinearGradient colors={FADE} locations={FADE_STOPS} style={s.fadeLeft} pointerEvents="none" start={{ x: 1, y: 0 }} end={{ x: 0, y: 0 }} />
@@ -145,7 +146,7 @@ function HeroVideo({ play, onFirstFrame }: { play: boolean; onFirstFrame: () => 
 
 function Initials({ name, color }: { name: string; color: string | null }) {
   return (
-    <View style={[s.face, { backgroundColor: color ?? CLAY.ink }]}>
+    <View style={[s.face, { backgroundColor: color ?? V2.ink }]}>
       <Text style={s.initials}>{initialsOf(name)}</Text>
     </View>
   );
@@ -171,36 +172,14 @@ export function SignupSchoolStep() {
       ? `Sede di ${school.locationName}`
       : 'È la tua autoscuola?';
 
-  // Piano 008, tavola 1 (solo col modulo Gestionale): «Sì, è la mia» e un bottone
-  // secondario vero «Ho un altro codice»; sotto il nome la domanda in una riga a sé.
-  const warm = school?.gestionale === true;
-  const warmDetail = instructor
-    ? `Il tuo istruttore · ${companyName}`
-    : school?.locationName
-      ? `Sede di ${school.locationName}`
-      : null;
-  const question = instructor ? 'È il tuo istruttore?' : 'È la tua autoscuola?';
-
   useFlowChrome({
-    cta: warm ? (instructor ? 'Sì, è il mio' : 'Sì, è la mia') : 'Sì, continua',
+    cta: instructor ? 'Sì, è il mio istruttore' : 'Sì, è la mia autoscuola',
     onCta: () => next(),
-    below: warm ? (
-      <View style={s.secondary}>
-        <ClayButton variant="secondary" title="Ho un altro codice" onPress={back} testID="signup-change-code" />
-      </View>
-    ) : (
-      <BelowLink
-        text={instructor ? 'Non è il tuo istruttore?' : 'Non è lei?'}
-        action="Cambia codice"
-        onPress={back}
-        testID="signup-change-code"
-      />
-    ),
-    belowKey: `${warm ? 'warm-' : ''}${instructor ? 'instructor' : 'school'}`,
+    below: <BelowLink text={instructor ? 'Non è il tuo istruttore?' : 'Non è lei?'} action="Ho un altro codice" onPress={back} testID="signup-change-code" />,
+    belowKey: instructor ? 'instructor' : 'school',
   });
 
-  // Piano 008: la copertina dell'anteprima è un filo più alta (420 su 874).
-  const heroH = Math.round(winH * (warm ? HERO_RATIO_WARM : HERO_RATIO));
+  const heroH = Math.round(winH * HERO_RATIO);
 
   const heroIn = useEnter(ENTER.hero);
   const tileIn = useEnter(ENTER.tile);
@@ -215,13 +194,13 @@ export function SignupSchoolStep() {
   return (
     <View style={s.root}>
       <Animated.View style={heroIn}>
-        <Hero height={heroH} warm={warm} />
+        <Hero height={heroH} />
       </Animated.View>
 
       <Animated.View style={[s.tileWrap, tileIn]}>
         {instructor ? (
           <View style={s.person}>
-            <View style={[s.faceRing, CLAY_SHADOW.raise]}>
+            <View style={[s.faceRing, V2_SHADOW.card]}>
               {instructor.photoUrl && !photoFailed ? (
                 <FadeImage
                   source={{ uri: instructor.photoUrl }}
@@ -234,45 +213,33 @@ export function SignupSchoolStep() {
               )}
             </View>
             {logo ? (
-              <Animated.View style={[s.logoChip, CLAY_SHADOW.raise, chipIn]}>
+              <Animated.View style={[s.logoChip, V2_SHADOW.card, chipIn]}>
                 {React.cloneElement(logo, { style: s.logoSmall })}
               </Animated.View>
             ) : null}
           </View>
         ) : (
-          <View style={[s.tile, CLAY_SHADOW.raise]}>{logo ?? <Icon3D source={VITA_ART.edificio} size={72} />}</View>
+          <View style={[s.tile, V2_SHADOW.card]}>{logo ?? <Icon3D source={VITA_ART.edificio} size={ab(72)} />}</View>
         )}
       </Animated.View>
 
-      <View style={[s.texts, warm && s.textsWarm]}>
-        <Animated.Text style={[s.title, warm && s.titleWarm, titleIn]} numberOfLines={3} testID="signup-school-name">
+      <View style={s.texts}>
+        <Animated.Text style={[s.title, titleIn]} numberOfLines={3} testID="signup-school-name">
           {title}
         </Animated.Text>
-        {warm ? (
-          <Animated.View style={detailIn}>
-            {warmDetail ? (
-              <Text style={[s.detail, s.detailWarm]} numberOfLines={2}>
-                {warmDetail}
-              </Text>
-            ) : null}
-            <Text style={s.question}>{question}</Text>
-          </Animated.View>
-        ) : (
-          <Animated.Text style={[s.detail, detailIn]} numberOfLines={2}>
-            {detail}
-          </Animated.Text>
-        )}
+        <Animated.Text style={[s.detail, detailIn]} numberOfLines={2}>
+          {detail}
+        </Animated.Text>
       </View>
-
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
+  root: { flex: 1, backgroundColor: V2.bg },
   hero: {
     width: '100%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: V2.bg,
     overflow: 'hidden',
   },
   fadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: '22%' },
@@ -281,48 +248,41 @@ const s = StyleSheet.create({
   fadeRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: '20%' },
   // Dimensioni esplicite: con il solo absoluteFill l'immagine del bundle restava a grandezza naturale.
   heroMedia: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
-  warmTint: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFF5E1', mixBlendMode: 'multiply' },
   // Nella zona sfumata in fondo alla fascia: metà sopra, metà sotto.
   tileWrap: { alignItems: 'center', marginTop: -TILE / 2 },
   tile: {
     width: TILE,
     height: TILE,
-    borderRadius: 36,
-    backgroundColor: '#FFFFFF',
+    borderRadius: V2_RADIUS_HERO,
+    backgroundColor: V2.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logo: { width: 90, height: 90, borderRadius: 18 },
+  logo: { width: TILE - ab(32), height: TILE - ab(32), borderRadius: ab(12) },
   person: { width: TILE, height: TILE },
   faceRing: {
     width: TILE,
     height: TILE,
     borderRadius: TILE / 2,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: V2.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  face: { width: TILE - 10, height: TILE - 10, borderRadius: (TILE - 10) / 2, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontSize: 40, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.5 },
+  face: { width: TILE - 8, height: TILE - 8, borderRadius: (TILE - 8) / 2, alignItems: 'center', justifyContent: 'center' },
+  initials: { ...V2_TYPE.title, fontSize: ab(36), lineHeight: ab(42), color: '#FFFFFF' },
   logoChip: {
     position: 'absolute',
-    right: -10,
-    bottom: -6,
-    width: 50,
-    height: 50,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    right: -ab(8),
+    bottom: -ab(4),
+    width: ab(48),
+    height: ab(48),
+    borderRadius: ab(12),
+    backgroundColor: V2.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoSmall: { width: 35, height: 35, borderRadius: 9 },
-  texts: { paddingHorizontal: 28, marginTop: 26, alignItems: 'center' },
-  textsWarm: { marginTop: 30 },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.8, textAlign: 'center' },
-  detail: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8, textAlign: 'center' },
-  // Tavola 1: titolo 36, indirizzo 17 e la domanda 500 17 a 22 pt.
-  titleWarm: { fontSize: 36, lineHeight: 40, letterSpacing: -0.6 },
-  detailWarm: { fontSize: 17, lineHeight: 24 },
-  question: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink, marginTop: 22, textAlign: 'center' },
-  secondary: { marginTop: 10 },
+  logoSmall: { width: ab(34), height: ab(34), borderRadius: ab(8) },
+  texts: { paddingHorizontal: ab(24), marginTop: ab(24), alignItems: 'center' },
+  title: { ...V2_TYPE.title, textAlign: 'center' },
+  detail: { ...V2_TYPE.callout, marginTop: ab(8), textAlign: 'center' },
 });

@@ -1,60 +1,52 @@
 import React, { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Animated from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
-import { ClayButton, ClayField, ClayList, ClayListRow, Icon3D } from '../../components/clay';
+import { FieldGroup, FieldNote, PasswordReveal, SelectField, TextField } from '../../components/v2';
 import { CodeBoxes } from '../../components/CodeBoxes';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
-import { StudentWeekCard } from '../../components/studentAvailability/StudentWeekCard';
-import { WarmAvailabilityPicker } from '../../components/studentAvailability/WarmAvailabilityPicker';
 import { useSession } from '../../context/SessionContext';
-import { FlowStep, clearFlowDraft, useFlow, useFlowFocus, useFlowWarm } from '../../flow';
+import { FlowStep, clearFlowDraft, useFlow, useFlowFocus } from '../../flow';
 import { Confetti } from '../../components/fascicolo/Celebration';
-import { WarmField } from './WarmField';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
-import { car34Art } from '../../road/markerArt';
 import { regloApi } from '../../services/regloApi';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
 import type { LicenseCategory, PreLoginAvailability, StudentRegisterInput, Transmission } from '../../types/regloApi';
 import { STUDENT_LICENSE_CATEGORIES, TRANSMISSIONS, isMotoLicenseCategory } from '../../utils/license';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
-import { SchoolMark } from '../../components/SchoolMark';
-import { RowChevron } from '../../fascicolo/steps/StepParts';
-import { initialsOf } from '../../road/format';
-import { bandSummaryText, preciseList } from '../../utils/studentGrid';
+import { preciseList } from '../../utils/studentGrid';
 import { formatBirthDate, formatPhone, isValidEmail } from '../firstAccess/FirstAccessContext';
-import { fadeIn, fadeOut } from '../firstAccess/FirstAccessStepScreen';
-import { CODE_LENGTH, SIGNUP_DRAFT_KEY, errorText, type LicenseDraft, useLicenseFlow, usePersonFlow, useSignup, useSignupSchool } from './SignupContext';
+import { fadeIn } from '../firstAccess/FirstAccessStepScreen';
+import {
+  CODE_LENGTH,
+  SIGNUP_DRAFT_KEY,
+  errorText,
+  type LicenseDraft,
+  useLicenseFlow,
+  usePersonFlow,
+  useSignup,
+  useSignupSchool,
+} from './SignupContext';
+import { BelowLink, ChoiceSection, RadioRow, SummaryList, SummaryRow, WeekSummaryRow } from './StepParts';
 
-const CAR_ART = car34Art('rosso');
-const MOTO_ART = require('../../../assets/icons3d-ai/moto.png');
+export { BelowLink } from './StepParts';
+
+/**
+ * I passi della registrazione in design system v2 (piano 004 fase 7,
+ * 14/12/2026), sul modello di «Completa la registrazione» di Airbnb: titolo
+ * 25/600 a sinistra, campi a riquadro con l'etichetta dentro (Nome sopra
+ * Cognome in una cornice sola), righe d'aiuto 12 grigie, «Mostra» dentro il
+ * campo password, scelte con il cerchio, riepilogo come «Informazioni
+ * personali». Niente icone 3D nei passi (§1.6): restano nei momenti.
+ * Prima c'erano due aspetti (clay e il percorso «caldo» del piano 008 per le
+ * autoscuole col modulo Gestionale): ora uno solo per tutti.
+ */
 
 /** Rotta del foglio «Un orario preciso» delle disponibilità (stack `(auth)`). */
 const DAY_HREF = '/(auth)/student-day';
 /** Il push dal login deve finire prima che salga la tastiera del primo passo. */
 const AFTER_PUSH_MS = 620;
-
-/** Testo toccabile sotto la CTA. */
-export function BelowLink({ text, action, onPress, testID }: { text?: string; action: string; onPress: () => void; testID?: string }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={12}
-      style={({ pressed }) => [s.below, pressed && s.pressed]}
-      accessibilityRole="button"
-      testID={testID}
-    >
-      <Text style={s.belowText}>
-        {text ? `${text} ` : ''}
-        <Text style={s.belowAction}>{action}</Text>
-      </Text>
-    </Pressable>
-  );
-}
 
 /** 1 · Il codice di invito: si controlla subito, così si vede a chi ci si iscrive. */
 export function SignupCodeStep() {
@@ -85,17 +77,13 @@ export function SignupCodeStep() {
 
   return (
     <FlowStep
-      // Piano 008, tavola 1 (Tiziano 11/12/2026): uguale per TUTTE le autoscuole, col biglietto
-      // grande e il primo accesso come secondario («Mi ha già iscritto l'autoscuola»).
-      alwaysWarm
-      art="biglietto"
-      artSize={140}
-      title={"Hai il codice\ndell'autoscuola?"}
-      subtitle="Te lo danno in segreteria."
+      title="Il codice della tua autoscuola"
+      subtitle="Sei caratteri: te lo danno in segreteria."
+      // Chi è già stato iscritto dall'autoscuola non ha un codice: fa il Primo accesso.
       below={
-        <ClayButton
-          title="Mi ha già iscritto l'autoscuola"
-          variant="secondary"
+        <BelowLink
+          text="Ti ha già iscritto l'autoscuola?"
+          action="Primo accesso"
           onPress={() => router.push('/(auth)/first-access')}
           testID="signup-first-access"
         />
@@ -119,7 +107,6 @@ export function SignupCodeStep() {
         onSubmit={submit}
         editable={!loading}
         testID="signup-code"
-        big
       />
     </FlowStep>
   );
@@ -130,18 +117,19 @@ export { SignupSchoolStep } from './SignupSchoolScreen';
 
 /**
  * I passi da qui alla disponibilità sono del CATALOGO: li montano uguali la
- * registrazione e il Primo accesso (`FirstAccessFlow`), che cambia solo i
- * testi dove serve. Leggono la parte comune della bozza (`PersonDraft`).
+ * registrazione, il Primo accesso (`FirstAccessFlow`) e l'onboarding
+ * (`SessionFlow`), che cambiano solo i testi dove serve. Leggono la parte
+ * comune della bozza (`PersonDraft`).
  */
 type Shared = {
   /** Prefisso dei testID (`signup`, `first-access`). */
   testPrefix?: string;
 };
 
-/** 3 · Come ti chiami: nome e cognome, due campi. */
+/** 3 · Come ti chiami: nome sopra cognome, una cornice sola (Airbnb «Nome legale»). */
 export function SignupNameStep({
   title = 'Come ti chiami?',
-  subtitle = "Scrivilo come sui documenti: serve all'autoscuola per la tua pratica.",
+  subtitle,
   focus = true,
   below,
   testPrefix = 'signup',
@@ -160,27 +148,22 @@ export function SignupNameStep({
   useFlowFocus(focus ? firstRef : none);
   const ok = draft.firstName.trim().length > 0 && draft.lastName.trim().length > 1;
   const go = () => ok && next();
-  const warm = useFlowWarm();
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.tessera} size={64} />}
       title={title}
       subtitle={subtitle}
-      art="cartellino"
-      warmTitle={'Piacere!\nCome ti chiami?'}
-      warmSubtitle={null}
       ctaDisabled={!ok}
       onCta={go}
       below={below}
       belowKey={below ? 'below' : ''}
     >
-      {warm ? (
-        <View>
-          <WarmField
-            first
+      <View>
+        <FieldGroup>
+          <TextField
             ref={firstRef}
-            placeholder="Nome"
+            position="top"
+            label="Nome"
             value={draft.firstName}
             onChangeText={(firstName) => update({ firstName })}
             autoCapitalize="words"
@@ -192,9 +175,10 @@ export function SignupNameStep({
             onSubmitEditing={() => lastRef.current?.focus()}
             testID={`${testPrefix}-first-name`}
           />
-          <WarmField
+          <TextField
             ref={lastRef}
-            placeholder="Cognome"
+            position="bottom"
+            label="Cognome"
             value={draft.lastName}
             onChangeText={(lastName) => update({ lastName })}
             autoCapitalize="words"
@@ -206,42 +190,11 @@ export function SignupNameStep({
             onSubmitEditing={go}
             testID={`${testPrefix}-last-name`}
           />
-        </View>
-      ) : (
-      // Affiancati: con l'icona sopra e la tastiera aperta, in colonna il cognome finiva sotto la CTA.
-      <View style={s.nameRow}>
-        <ClayField
-          ref={firstRef}
-          style={s.nameField}
-          label="Nome"
-          value={draft.firstName}
-          onChangeText={(firstName) => update({ firstName })}
-          autoCapitalize="words"
-          autoCorrect={false}
-          textContentType="givenName"
-          autoComplete="given-name"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => lastRef.current?.focus()}
-          testID={`${testPrefix}-first-name`}
-        />
-        <ClayField
-          ref={lastRef}
-          style={s.nameField}
-          label="Cognome"
-          value={draft.lastName}
-          onChangeText={(lastName) => update({ lastName })}
-          autoCapitalize="words"
-          autoCorrect={false}
-          textContentType="familyName"
-          autoComplete="family-name"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={go}
-          testID={`${testPrefix}-last-name`}
-        />
+        </FieldGroup>
+        <FieldNote>
+          Scrivili come sul documento d&apos;identità: servono all&apos;autoscuola per la tua pratica.
+        </FieldNote>
       </View>
-      )}
     </FlowStep>
   );
 }
@@ -283,48 +236,56 @@ export function SignupEmailStep({ testPrefix = 'signup' }: Shared) {
     setTimeout(() => router.push('/(auth)/login-sheet'), 450);
   };
 
-  const warm = useFlowWarm();
-  const emailError = error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null);
-  const emailProps = {
-    value: draft.email,
-    onChangeText: (email: string) => {
-      update({ email });
-      if (error) setError(null);
-      if (taken) setTaken(false);
-    },
-    onBlur: () => setTouched(true),
-    placeholder: 'nome@email.it',
-    keyboardType: 'email-address' as const,
-    autoCapitalize: 'none' as const,
-    autoCorrect: false,
-    // Solo «email»: l'utente dell'account è il campo nascosto accanto alla password.
-    textContentType: 'emailAddress' as const,
-    autoComplete: 'email' as const,
-    returnKeyType: 'next' as const,
-    submitBehavior: 'submit' as const,
-    onSubmitEditing: submit,
-    testID: `${testPrefix}-email`,
-  };
+  const emailError =
+    error ?? (touched && draft.email.trim() && !valid ? "Controlla l'email: non sembra valida." : null);
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.busta} size={64} />}
       title="La tua email"
-      subtitle="Ti serve per recuperare la password e per ricevere le comunicazioni dell'autoscuola."
-      art="busta"
-      warmTitle={'Qual è la tua\nemail?'}
-      warmSubtitle="Per recuperare la password e per gli avvisi dell'autoscuola."
       ctaDisabled={!valid}
       loading={loading}
       onCta={submit}
-      below={taken ? <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID={`${testPrefix}-to-login`} /> : undefined}
+      below={
+        taken ? (
+          <BelowLink text="È il tuo account?" action="Accedi" onPress={toLogin} testID={`${testPrefix}-to-login`} />
+        ) : undefined
+      }
       belowKey={taken ? 'login' : ''}
     >
-      {warm ? (
-        <WarmField first ref={ref} {...emailProps} error={emailError} style={s.warmSmall} />
-      ) : (
-        <ClayField ref={ref} label="Email" {...emailProps} error={emailError} />
-      )}
+      <View>
+        <TextField
+          ref={ref}
+          label="Email"
+          value={draft.email}
+          onChangeText={(email) => {
+            update({ email });
+            if (error) setError(null);
+            if (taken) setTaken(false);
+          }}
+          onBlur={() => setTouched(true)}
+          placeholder="nome@email.it"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          // Solo «email»: l'utente dell'account è il campo nascosto accanto alla password.
+          textContentType="emailAddress"
+          autoComplete="email"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={submit}
+          error={!!emailError}
+          testID={`${testPrefix}-email`}
+        />
+        {emailError ? (
+          <Animated.View entering={fadeIn}>
+            <FieldNote tone="error" testID={`${testPrefix}-email-error`}>
+              {emailError}
+            </FieldNote>
+          </Animated.View>
+        ) : (
+          <FieldNote>Ti serve per recuperare la password e per le comunicazioni dell&apos;autoscuola.</FieldNote>
+        )}
+      </View>
     </FlowStep>
   );
 }
@@ -337,26 +298,20 @@ export function SignupPhoneStep() {
   const ok = phoneIsComplete(draft.phone);
 
   return (
-    <FlowStep
-      hero={<Icon3D source={VITA_ART.telefono} size={64} />}
-      title="Il tuo numero di cellulare"
-      subtitle="Lo userai per entrare nell'app e per ricevere gli avvisi sulle guide."
-      art="telefono"
-      warmTitle={'E il tuo\ncellulare?'}
-      warmSubtitle="Per entrare nell'app e per gli avvisi sulle guide."
-      ctaDisabled={!ok}
-      onCta={() => ok && next()}
-    >
-      <PhoneField
-        ref={ref}
-        label="Numero di cellulare"
-        value={draft.phone}
-        onChange={(phone) => update({ phone })}
-        testID="signup-phone"
-      />
-      <Text style={s.note}>
-        Continuando accetti di riceverli su WhatsApp. Puoi smettere quando vuoi dal profilo o rispondendo STOP.
-      </Text>
+    <FlowStep title="Il tuo cellulare" ctaDisabled={!ok} onCta={() => ok && next()}>
+      <View>
+        <PhoneField
+          ref={ref}
+          label="Numero di cellulare"
+          value={draft.phone}
+          onChange={(phone) => update({ phone })}
+          testID="signup-phone"
+        />
+        <FieldNote>
+          Lo userai per entrare nell&apos;app e per gli avvisi sulle guide. Continuando accetti di riceverli su
+          WhatsApp: puoi smettere quando vuoi dal profilo o rispondendo STOP.
+        </FieldNote>
+      </View>
     </FlowStep>
   );
 }
@@ -384,34 +339,9 @@ export function SignupPasswordStep({
   const ok = draft.password.length >= 6;
   // Il passo dopo (data di nascita) non ha campi: la tastiera scende.
   const go = () => ok && next(undefined, { keyboard: 'dismiss' });
-  const warm = useFlowWarm();
-  const pwProps = {
-    value: draft.password,
-    onChangeText: (password: string) => update({ password }),
-    secureTextEntry: !visible,
-    autoCapitalize: 'none' as const,
-    autoCorrect: false,
-    textContentType: 'newPassword' as const,
-    autoComplete: 'new-password' as const,
-    passwordRules: 'minlength: 6;',
-    placeholder: 'Almeno 6 caratteri',
-    returnKeyType: 'next' as const,
-    submitBehavior: 'submit' as const,
-    onSubmitEditing: go,
-    testID: `${testPrefix}-password`,
-  };
 
   return (
-    <FlowStep
-      hero={<Icon3D source={VITA_ART.lucchetto} size={64} />}
-      title="Scegli una password"
-      subtitle={subtitle}
-      art="lucchetto"
-      warmTitle={'Scegli una\npassword'}
-      warmSubtitle="Con questa entrerai nell'app le prossime volte."
-      ctaDisabled={!ok}
-      onCta={go}
-    >
+    <FlowStep title="Scegli una password" subtitle={subtitle} ctaDisabled={!ok} onCta={go}>
       <View>
         <TextInput
           value={draft.email.trim()}
@@ -426,16 +356,27 @@ export function SignupPasswordStep({
           importantForAutofill="yes"
           tabIndex={-1}
         />
-        {warm ? (
-          <WarmField first ref={ref} {...pwProps} style={[s.warmSmall, s.warmPassword]} />
-        ) : (
-          <ClayField ref={ref} label="Password" {...pwProps} />
-        )}
-        <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10} style={warm ? s.revealWarm : s.reveal} accessibilityRole="button">
-          <Text style={s.revealText}>{visible ? 'Nascondi' : 'Mostra'}</Text>
-        </Pressable>
+        <TextField
+          ref={ref}
+          label="Password"
+          value={draft.password}
+          onChangeText={(password) => update({ password })}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="newPassword"
+          autoComplete="new-password"
+          passwordRules="minlength: 6;"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={go}
+          testID={`${testPrefix}-password`}
+          trailing={<PasswordReveal visible={visible} onToggle={() => setVisible((v) => !v)} />}
+        />
+        <FieldNote>
+          {ok ? 'Perfetto.' : `Almeno 6 caratteri: ancora ${Math.max(0, 6 - draft.password.length)}.`}
+        </FieldNote>
       </View>
-      <Text style={s.note}>{ok ? 'Perfetto.' : `Ancora ${Math.max(0, 6 - draft.password.length)} caratteri.`}</Text>
     </FlowStep>
   );
 }
@@ -449,16 +390,14 @@ const yearsAgo = (years: number) => {
 const toIso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-/** 7 · Data di nascita: ruota nativa su iOS, calendario nativo su Android. */
+/** 7 · Data di nascita: il campo, e sotto la ruota nativa su iOS; su Android il campo apre il calendario. */
 export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
   const { draft, update, next } = usePersonFlow();
   const [androidOpen, setAndroidOpen] = useState(false);
   const value = draft.birthDate ? new Date(`${draft.birthDate}T12:00:00`) : yearsAgo(18);
-  const warm = useFlowWarm();
   const today = new Date();
-  // Piano 008: se il compleanno è oggi, gli auguri e due coriandoli.
-  const birthday =
-    !!draft.birthDate && value.getDate() === today.getDate() && value.getMonth() === today.getMonth();
+  // Se il compleanno è oggi, gli auguri e un po' di coriandoli (piano 008).
+  const birthday = !!draft.birthDate && value.getDate() === today.getDate() && value.getMonth() === today.getMonth();
   const name = (draft.firstName ?? '').trim();
 
   const onChange = (event: DateTimePickerEvent, date?: Date) => {
@@ -469,29 +408,28 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="La tua data di nascita"
       subtitle="Serve all'autoscuola per la tua pratica."
-      art="torta"
-      warmTitle={'Quando è il tuo\ncompleanno?'}
-      warmSubtitle={null}
       ctaDisabled={!draft.birthDate}
       onCta={() => draft.birthDate && next()}
     >
-      {warm ? (
-        <View style={s.warmBirth}>
-          <Text style={[s.warmDate, !draft.birthDate && s.warmDateEmpty]} testID={`${testPrefix}-birth-value`}>
-            {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Gira la ruota'}
-          </Text>
-          {birthday ? (
-            <Animated.Text entering={fadeIn} style={s.warmWish}>
-              {name ? `Oggi! Tanti auguri, ${name}` : 'Oggi! Tanti auguri'}
-            </Animated.Text>
-          ) : null}
-        </View>
-      ) : null}
-      {warm && birthday ? (
-        <View style={s.warmConfetti} pointerEvents="none">
+      <View>
+        <SelectField
+          label="Data di nascita"
+          value={draft.birthDate ? formatBirthDate(draft.birthDate) : null}
+          placeholder={Platform.OS === 'ios' ? 'Gira la ruota qui sotto' : 'Scegli la data'}
+          onPress={Platform.OS === 'android' ? () => setAndroidOpen(true) : undefined}
+          active={Platform.OS === 'ios' || androidOpen}
+          testID={Platform.OS === 'ios' ? `${testPrefix}-birth-value` : `${testPrefix}-birth`}
+        />
+        {birthday ? (
+          <Animated.View entering={fadeIn}>
+            <FieldNote>{name ? `Oggi! Tanti auguri, ${name}.` : 'Oggi! Tanti auguri.'}</FieldNote>
+          </Animated.View>
+        ) : null}
+      </View>
+      {birthday ? (
+        <View style={s.confetti} pointerEvents="none">
           <Confetti count={14} delayMs={60} />
         </View>
       ) : null}
@@ -509,28 +447,14 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
             testID={`${testPrefix}-birth`}
           />
         </View>
-      ) : (
-        <>
-          <Pressable onPress={() => setAndroidOpen(true)} style={[s.dateField, CLAY_SHADOW.sink]} testID={`${testPrefix}-birth`}>
-            <Text style={draft.birthDate ? s.dateValue : s.datePlaceholder}>
-              {draft.birthDate ? formatBirthDate(draft.birthDate) : 'Scegli la data'}
-            </Text>
-          </Pressable>
-          {androidOpen ? (
-            <DateTimePicker
-              value={value}
-              mode="date"
-              maximumDate={yearsAgo(14)}
-              minimumDate={yearsAgo(100)}
-              onChange={onChange}
-            />
-          ) : null}
-        </>
-      )}
-      {draft.birthDate && Platform.OS === 'ios' && !warm ? (
-        <Animated.Text entering={fadeIn} style={s.birthValue} testID={`${testPrefix}-birth-value`}>
-          {formatBirthDate(draft.birthDate)}
-        </Animated.Text>
+      ) : androidOpen ? (
+        <DateTimePicker
+          value={value}
+          mode="date"
+          maximumDate={yearsAgo(14)}
+          minimumDate={yearsAgo(100)}
+          onChange={onChange}
+        />
       ) : null}
     </FlowStep>
   );
@@ -545,9 +469,9 @@ const LICENSE_COPY: Record<string, { title: string; subtitle: string }> = {
   AMQ: { title: 'Patente AM', subtitle: 'Microcar' },
   B1: { title: 'Patente B1', subtitle: 'Quadriciclo pesante' },
   AM: { title: 'Patente AM', subtitle: 'Ciclomotore' },
-  A1: { title: 'Patente A1', subtitle: 'Moto 125' },
+  A1: { title: 'Patente A1', subtitle: 'Moto fino a 125 cc' },
   A2: { title: 'Patente A2', subtitle: 'Moto di media potenza' },
-  A: { title: 'Patente A', subtitle: 'Moto senza limiti' },
+  A: { title: 'Patente A', subtitle: 'Tutte le moto' },
 };
 
 export const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: string }> = {
@@ -556,89 +480,35 @@ export const TRANSMISSION_COPY: Record<Transmission, { title: string; subtitle: 
 };
 
 export const licenseTitle = (category: LicenseCategory) => LICENSE_COPY[category]?.title ?? `Patente ${category}`;
-/** Righe della patente nel percorso caldo (tavola 3): sigla grande e il mezzo in due parole. */
-const WARM_LICENSE: Record<string, { code: string; label: string }> = {
-  B: { code: 'B', label: 'Auto' },
-  B1: { code: 'B1', label: 'Quadriciclo' },
-  AMQ: { code: 'AM', label: 'Microcar' },
-  AM: { code: 'AM', label: 'Ciclomotore' },
-  A1: { code: 'A1', label: 'Fino a 125 cc' },
-  A2: { code: 'A2', label: 'Media potenza' },
-  A: { code: 'A', label: 'Tutte le moto' },
-};
 
-const artFor = (category: LicenseCategory | null) => (isMotoLicenseCategory(category) ? MOTO_ART : CAR_ART);
+/** Ordine delle auto: B, B1, AM (microcar). */
+const CAR_ORDER = ['B', 'B1', 'AMQ'];
 
-/** Spunta della riga scelta: entra ed esce in dissolvenza, il posto resta (niente salti). */
-function Check({ on }: { on: boolean }) {
-  return (
-    <View style={s.check}>
-      {on ? (
-        <Animated.View entering={fadeIn} exiting={fadeOut}>
-          <Ionicons name="checkmark" size={22} color={CLAY.ink} />
-        </Animated.View>
-      ) : null}
-    </View>
-  );
-}
-
-/** 8 · Che patente fai? Solo se l'autoscuola lascia scegliere (REG-424). */
+/** 8 · Che patente fai? Solo se l'autoscuola lascia scegliere (REG-424). Auto e moto in due gruppi. */
 export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
   const { draft, update, next } = useLicenseFlow();
-  const warm = useFlowWarm();
-
-  if (warm) {
-    // Piano 008, tavola 3: righe tipografiche (sigla grande + mezzo), Auto e Moto separate, niente veicoli ripetuti.
-    const group = (title: string, cats: LicenseCategory[], first?: boolean) => (
-      <View key={title}>
-        <Text style={[s.warmSection, first && s.warmSectionFirst]}>{title}</Text>
-        <View style={[s.warmCard, CLAY_SHADOW.raise]}>
-          {cats.map((category, i) => (
-            <Pressable
-              key={category}
-              onPress={() => update({ licenseCategory: category })}
-              style={({ pressed }) => [s.warmRow, pressed && s.pressedSoft]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: draft.licenseCategory === category }}
-              testID={`license-${category}`}
-            >
-              {i > 0 ? <View style={s.warmRowLine} /> : null}
-              <Text style={s.warmCode}>{WARM_LICENSE[category]?.code ?? category}</Text>
-              <Text style={s.warmRowLabel}>{WARM_LICENSE[category]?.label ?? ''}</Text>
-              <Check on={draft.licenseCategory === category} />
-            </Pressable>
-          ))}
-        </View>
-      </View>
-    );
-    // Ordine della tavola: B, B1, AM (microcar).
-    const carOrder = Object.keys(WARM_LICENSE);
-    const cars = STUDENT_LICENSE_CATEGORIES.filter((c) => !isMotoLicenseCategory(c)).sort(
-      (a, b) => carOrder.indexOf(a) - carOrder.indexOf(b),
-    );
-    const motos = STUDENT_LICENSE_CATEGORIES.filter((c) => isMotoLicenseCategory(c));
-    return (
-      <FlowStep
-        title="Che patente fai?"
-        art="volante"
-        warmTitle={'Che patente\nvuoi prendere?'}
-        warmSubtitle={null}
-        ctaDisabled={!draft.licenseCategory}
-        onCta={() => draft.licenseCategory && next()}
-        below={below}
-        belowKey={below ? 'below' : ''}
-      >
-        <View style={s.warmBleed}>
-          {cars.length ? group('Auto', cars, true) : null}
-          {motos.length ? group('Moto', motos, !cars.length) : null}
-        </View>
-      </FlowStep>
-    );
-  }
+  const rank = (c: string) => (CAR_ORDER.includes(c) ? CAR_ORDER.indexOf(c) : CAR_ORDER.length);
+  const cars = STUDENT_LICENSE_CATEGORIES.filter((c) => !isMotoLicenseCategory(c)).sort((a, b) => rank(a) - rank(b));
+  const motos = STUDENT_LICENSE_CATEGORIES.filter((c) => isMotoLicenseCategory(c));
+  const group = (title: string, cats: LicenseCategory[], first: boolean) => (
+    <View key={title}>
+      <ChoiceSection title={title} first={first} />
+      {cats.map((category, i) => (
+        <RadioRow
+          key={category}
+          title={licenseTitle(category)}
+          subtitle={LICENSE_COPY[category]?.subtitle}
+          selected={draft.licenseCategory === category}
+          onPress={() => update({ licenseCategory: category })}
+          divider={i > 0}
+          testID={`license-${category}`}
+        />
+      ))}
+    </View>
+  );
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.volante} size={64} />}
       title="Che patente fai?"
       subtitle="Serve alla tua autoscuola per organizzare le guide."
       ctaDisabled={!draft.licenseCategory}
@@ -646,105 +516,65 @@ export function SignupLicenseStep({ below }: { below?: React.ReactNode }) {
       below={below}
       belowKey={below ? 'below' : ''}
     >
-      <ClayList>
-        {STUDENT_LICENSE_CATEGORIES.map((category) => (
-          <ClayListRow
-            key={category}
-            leading={<Icon3D source={artFor(category)} size={40} width={48} />}
-            title={licenseTitle(category)}
-            subtitle={LICENSE_COPY[category]?.subtitle ?? ''}
-            trailing={<Check on={draft.licenseCategory === category} />}
-            chevron={false}
-            onPress={() => update({ licenseCategory: category })}
-            testID={`license-${category}`}
-          />
-        ))}
-      </ClayList>
-    </FlowStep>
-  );
-}
-
-/** 9 · Cambio manuale o automatico? */
-export function SignupTransmissionStep() {
-  const { draft, update, next } = useLicenseFlow();
-  const warm = useFlowWarm();
-  // «Non lo so ancora» (piano 008): resta in bozza come scelta a sé; al server
-  // non si manda il cambio e la registrazione mette «manuale» (`signupLicenseChoice`),
-  // che l'autoscuola corregge.
-  const { draft: full, update: updateFull } = useFlow<LicenseDraft & { transmissionUnsure?: boolean }>();
-  const unsure = full.transmissionUnsure === true;
-
-  if (warm) {
-    const options: { key: Transmission | 'unsure'; title: string; subtitle: string }[] = [
-      { key: 'manual', title: 'Manuale', subtitle: 'Con la frizione, guidi tutto' },
-      { key: 'automatic', title: 'Automatico', subtitle: 'Senza frizione, si impara prima' },
-      { key: 'unsure', title: 'Non lo so ancora', subtitle: "Ne parli con l'autoscuola" },
-    ];
-    const chosen = (key: Transmission | 'unsure') => (key === 'unsure' ? unsure : !unsure && draft.transmission === key);
-    return (
-      <FlowStep
-        title="Cambio manuale o automatico?"
-        art="leva"
-        warmTitle={'Manuale\no automatico?'}
-        warmSubtitle="Si può cambiare più avanti."
-        ctaDisabled={!draft.transmission && !unsure}
-        onCta={() => (draft.transmission || unsure) && next()}
-      >
-        <View style={s.warmChoices}>
-          {options.map((o) => (
-            <Pressable
-              key={o.key}
-              onPress={() =>
-                o.key === 'unsure'
-                  ? updateFull({ transmission: null, transmissionUnsure: true })
-                  : updateFull({ transmission: o.key, transmissionUnsure: false })
-              }
-              style={({ pressed }) => [s.warmChoice, CLAY_SHADOW.raise, chosen(o.key) && s.warmChoiceOn, pressed && s.pressedSoft]}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: chosen(o.key) }}
-              testID={`transmission-${o.key}`}
-            >
-              <View style={s.warmChoiceText}>
-                <Text style={s.warmChoiceTitle}>{o.title}</Text>
-                <Text style={s.warmChoiceSub}>{o.subtitle}</Text>
-              </View>
-              <Check on={chosen(o.key)} />
-            </Pressable>
-          ))}
-        </View>
-      </FlowStep>
-    );
-  }
-
-  return (
-    <FlowStep
-      hero={<Icon3D source={artFor(draft.licenseCategory)} size={64} width={78} />}
-      title="Cambio manuale o automatico?"
-      subtitle="Se non lo sai ancora, scegli manuale: la tua autoscuola può cambiarlo."
-      ctaDisabled={!draft.transmission}
-      onCta={() => draft.transmission && next()}
-    >
-      <ClayList>
-        {TRANSMISSIONS.map((transmission) => (
-          <ClayListRow
-            key={transmission}
-            title={TRANSMISSION_COPY[transmission].title}
-            subtitle={TRANSMISSION_COPY[transmission].subtitle}
-            trailing={<Check on={draft.transmission === transmission} />}
-            chevron={false}
-            onPress={() => update({ transmission })}
-            testID={`transmission-${transmission}`}
-          />
-        ))}
-      </ClayList>
+      <View>
+        {cars.length ? group('Auto', cars, true) : null}
+        {motos.length ? group('Moto', motos, !cars.length) : null}
+      </View>
     </FlowStep>
   );
 }
 
 /**
- * 10 · Quando puoi fare guida? La scelta guidata, un giorno alla volta
- * (`StudentAvailabilityPicker`, la settimana a riquadri). Fasce e regole arrivano con il codice di invito;
- * se l'allievo parte dalle guide il passo non si rimanda.
+ * 9 · Cambio manuale o automatico? Con `allowUnsure` (registrazione) c'è anche
+ * «Non lo so ancora»: resta in bozza come scelta a sé, al server non si manda
+ * il cambio e la registrazione mette «manuale» (`signupLicenseChoice`), che
+ * l'autoscuola corregge. A sessione aperta (`setLicensePath`) il cambio serve.
+ */
+export function SignupTransmissionStep({ allowUnsure = false }: { allowUnsure?: boolean }) {
+  const { draft, next } = useLicenseFlow();
+  const { draft: full, update: updateFull } = useFlow<LicenseDraft & { transmissionUnsure?: boolean }>();
+  const unsure = allowUnsure && full.transmissionUnsure === true;
+  const options: { key: Transmission | 'unsure'; title: string; subtitle: string }[] = [
+    ...TRANSMISSIONS.map((key) => ({ key, ...TRANSMISSION_COPY[key] })),
+    ...(allowUnsure
+      ? [{ key: 'unsure' as const, title: 'Non lo so ancora', subtitle: "Ne parli con l'autoscuola" }]
+      : []),
+  ];
+  const chosen = (key: Transmission | 'unsure') => (key === 'unsure' ? unsure : !unsure && draft.transmission === key);
+  const ok = Boolean(draft.transmission) || unsure;
+
+  return (
+    <FlowStep
+      title="Cambio manuale o automatico?"
+      subtitle="Si può cambiare più avanti, con la tua autoscuola."
+      ctaDisabled={!ok}
+      onCta={() => ok && next()}
+    >
+      <View>
+        {options.map((o, i) => (
+          <RadioRow
+            key={o.key}
+            title={o.title}
+            subtitle={o.subtitle}
+            selected={chosen(o.key)}
+            onPress={() =>
+              o.key === 'unsure'
+                ? updateFull({ transmission: null, transmissionUnsure: true })
+                : updateFull({ transmission: o.key, transmissionUnsure: false })
+            }
+            divider={i > 0}
+            testID={`transmission-${o.key}`}
+          />
+        ))}
+      </View>
+    </FlowStep>
+  );
+}
+
+/**
+ * 10 · Quando puoi fare guida? La settimana a riquadri (`StudentAvailabilityPicker`).
+ * Fasce e regole arrivano con il codice di invito; se l'allievo parte dalle
+ * guide il passo non si rimanda (niente «Configura in seguito»).
  */
 export function SignupAvailabilityStep({
   availability,
@@ -758,41 +588,10 @@ export function SignupAvailabilityStep({
   const days = draft.days ?? {};
   const bands = availability?.bands ?? DEFAULT_BANDS;
   const preciseCount = preciseList(days, bands).length;
-  const warm = useFlowWarm();
-
-  if (warm) {
-    // Piano 008, tavola 4: «Sempre», tre fasce coi giorni tondi, un solo «Continua» (vuoto = dopo).
-    const empty = !hasAnyRange(days);
-    return (
-      <FlowStep
-        title="Quando puoi fare guida?"
-        art="agenda"
-        warmTitle="Quando puoi guidare?"
-        warmSubtitle={required ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.' : null}
-        cta="Continua"
-        ctaDisabled={required && empty}
-        onCta={() => (empty ? next({ days: null }) : next())}
-        revealKey={preciseCount || undefined}
-      >
-        <WarmAvailabilityPicker
-          days={days}
-          bands={bands}
-          rules={availability?.rules ?? DEFAULT_RULES}
-          onChange={(nextDays) => update({ days: nextDays })}
-          sheetHref={DAY_HREF}
-          testPrefix={`${testPrefix}-availability`}
-        />
-      </FlowStep>
-    );
-  }
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.orologio} size={64} />}
       title="Quando puoi fare guida?"
-      art="agenda"
-      warmTitle="Quando puoi guidare?"
-      warmSubtitle={null}
       subtitle={
         required
           ? 'Ti serve per prenotare le prime guide: scegli almeno un momento.'
@@ -805,9 +604,8 @@ export function SignupAvailabilityStep({
       revealKey={preciseCount || undefined}
       below={
         required ? undefined : (
-          <ClayButton
-            title="Configura in seguito"
-            variant="secondary"
+          <BelowLink
+            action="Configura in seguito"
             onPress={() => next({ days: null })}
             testID={`${testPrefix}-availability-later`}
           />
@@ -829,8 +627,9 @@ export function SignupAvailabilityStep({
 
 /**
  * 11 · «Tutto giusto?»: il riepilogo di TUTTO, una volta sola, alla fine. Qui
- * nasce l'account; ogni riga porta a correggere il suo passo e da lì si torna
- * dritti qui. Poi «Eccoti» e la sessione si apre.
+ * nasce l'account (CTA lime: è l'azione chiave del percorso, §1.1.1); ogni
+ * riga porta a correggere il suo passo e da lì si torna dritti qui. Poi
+ * «Eccoti» e la sessione si apre.
  */
 export function SignupConfirmStep() {
   const router = useRouter();
@@ -839,7 +638,6 @@ export function SignupConfirmStep() {
   const { school } = useSignupSchool();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const warm = useFlowWarm();
 
   const days = draft.days ?? {};
   const hasDays = hasAnyRange(days);
@@ -861,7 +659,10 @@ export function SignupConfirmStep() {
       whatsappConsent: true,
       birthDate: draft.birthDate,
       ...(withLicense
-        ? { licenseCategory: draft.licenseCategory!, ...(draft.transmission ? { transmission: draft.transmission } : {}) }
+        ? {
+            licenseCategory: draft.licenseCategory!,
+            ...(draft.transmission ? { transmission: draft.transmission } : {}),
+          }
         : {}),
       // REG-837: senza il passo (l'allievo non prenoterà dall'app) non si manda niente.
       ...(has('availability') ? (hasDays ? { availability: { ranges: days } } : { availabilityLater: true }) : {}),
@@ -900,205 +701,78 @@ export function SignupConfirmStep() {
     }
   };
 
-  if (warm) {
-    const fullName = `${draft.firstName.trim()} ${draft.lastName.trim()}`;
-    const companyName = school?.company.name ?? 'La tua autoscuola';
-    const rows: { key: string; label: string; value: string; onPress: () => void }[] = [
-      ...(withLicense
-        ? [{
-            key: 'license',
-            label: 'Patente',
-            value: `${WARM_LICENSE[draft.licenseCategory!]?.code ?? draft.licenseCategory} · ${draft.transmission ? TRANSMISSION_COPY[draft.transmission].title.toLowerCase() : 'cambio da decidere'}`,
-            onPress: () => edit('license'),
-          }]
-        : []),
-      { key: 'birth', label: 'Nascita', value: draft.birthDate ? formatBirthDate(draft.birthDate) : '', onPress: () => edit('birth') },
-      { key: 'email', label: 'Email', value: draft.email.trim(), onPress: () => edit('email') },
-      { key: 'phone', label: 'Cellulare', value: formatPhone(phoneSubmitValue(draft.phone)), onPress: () => edit('phone') },
-      ...(has('availability')
-        ? [{
-            key: 'week',
-            label: 'Libera',
-            value: hasDays ? bandSummaryText(days, school?.availability?.bands ?? DEFAULT_BANDS) ?? '' : 'Da scegliere',
-            onPress: () => edit('availability'),
-          }]
-        : []),
-    ];
-    return (
-      <FlowStep
-        title="Tutto giusto?"
-        art="timbro"
-        warmSubtitle={null}
-        cta="Crea il mio account"
-        loading={loading}
-        onCta={submit}
-        error={error}
-      >
-        <View style={[s.sumCard, CLAY_SHADOW.raise]}>
-          <Pressable
-            onPress={loading ? undefined : () => edit('name')}
-            style={({ pressed }) => [s.sumHead, pressed && s.pressedSoft]}
-            accessibilityRole="button"
-            testID="signup-confirm-name"
-          >
-            <View style={s.sumAvatar}>
-              <Text style={s.sumInitials}>{initialsOf(fullName)}</Text>
-            </View>
-            <View style={s.sumHeadText}>
-              <Text style={s.sumName} numberOfLines={1}>
-                {fullName}
-              </Text>
-              <Pressable onPress={loading ? undefined : () => goTo('code')} hitSlop={6} testID="signup-confirm-school">
-                <SchoolMark logoUrl={school?.company.logoUrl} name={companyName} />
-              </Pressable>
-            </View>
-          </Pressable>
-          {rows.map((r) => (
-            <Pressable
-              key={r.key}
-              onPress={loading ? undefined : r.onPress}
-              style={({ pressed }) => [s.sumRow, pressed && s.pressedSoft]}
-              accessibilityRole="button"
-              testID={`signup-confirm-${r.key}`}
-            >
-              <Text style={s.sumLabel}>{r.label}</Text>
-              <Text style={s.sumValue} numberOfLines={1}>
-                {r.value}
-              </Text>
-              <RowChevron />
-            </Pressable>
-          ))}
-        </View>
-      </FlowStep>
-    );
-  }
+  const to = (fn: () => void) => (loading ? undefined : fn);
+  const schoolLine = school?.instructorName
+    ? `${school?.company.name ?? draft.code} · con ${school.instructorName}`
+    : (school?.company.name ?? draft.code);
 
   return (
     <FlowStep
-      hero={<Icon3D source={VITA_ART.cartellina} size={64} />}
       title="Tutto giusto?"
-      subtitle="Controlla i tuoi dati. Potrai cambiarli anche dopo, dal profilo."
+      subtitle="Potrai cambiare i tuoi dati anche dopo, dal profilo."
       cta="Crea account"
+      ctaBrand
       loading={loading}
       onCta={submit}
       error={error}
     >
-      <ClayList>
-        <ClayListRow
-          title={school?.company.name ?? draft.code}
-          subtitle={school?.instructorName ? `Autoscuola · con ${school.instructorName}` : 'Autoscuola'}
-          // Cambiare codice può cambiare i passi: da lì si ripercorre tutto.
-          onPress={loading ? undefined : () => goTo('code')}
+      <SummaryList>
+        {/* Cambiare codice può cambiare i passi: da lì si ripercorre tutto. */}
+        <SummaryRow
+          label="Autoscuola"
+          value={schoolLine}
+          onPress={to(() => goTo('code'))}
           testID="signup-confirm-school"
         />
-        <ClayListRow
-          title={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
-          subtitle="Nome e cognome"
-          onPress={loading ? undefined : () => edit('name')}
+        <SummaryRow
+          label="Nome e cognome"
+          value={`${draft.firstName.trim()} ${draft.lastName.trim()}`}
+          onPress={to(() => edit('name'))}
           testID="signup-confirm-name"
         />
-        <ClayListRow
-          title={draft.email.trim()}
-          subtitle="Email"
-          onPress={loading ? undefined : () => edit('email')}
+        <SummaryRow
+          label="Email"
+          value={draft.email.trim()}
+          onPress={to(() => edit('email'))}
           testID="signup-confirm-email"
         />
-        <ClayListRow
-          title={formatPhone(phoneSubmitValue(draft.phone))}
-          subtitle="Cellulare"
-          onPress={loading ? undefined : () => edit('phone')}
+        <SummaryRow
+          label="Cellulare"
+          value={formatPhone(phoneSubmitValue(draft.phone))}
+          onPress={to(() => edit('phone'))}
           testID="signup-confirm-phone"
         />
-        <ClayListRow
-          title={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
-          subtitle="Data di nascita"
-          onPress={loading ? undefined : () => edit('birth')}
+        <SummaryRow
+          label="Data di nascita"
+          value={draft.birthDate ? formatBirthDate(draft.birthDate) : ''}
+          onPress={to(() => edit('birth'))}
           testID="signup-confirm-birth"
         />
         {withLicense ? (
-          <ClayListRow
-            title={`${licenseTitle(draft.licenseCategory!)} · ${draft.transmission ? TRANSMISSION_COPY[draft.transmission].title.toLowerCase() : 'cambio da decidere'}`}
-            subtitle="Patente e cambio"
-            onPress={loading ? undefined : () => edit('license')}
+          <SummaryRow
+            label="Patente e cambio"
+            value={`${licenseTitle(draft.licenseCategory!)} · ${draft.transmission ? TRANSMISSION_COPY[draft.transmission].title.toLowerCase() : 'cambio da decidere'}`}
+            onPress={to(() => edit('license'))}
             testID="signup-confirm-license"
           />
         ) : null}
-      </ClayList>
-      {/* La settimana come immagine: si capisce al volo, un tocco riporta al passo. */}
-      {has('availability') ? (
-        <Pressable
-          onPress={loading ? undefined : () => edit('availability')}
-          style={({ pressed }) => pressed && s.pressedSoft}
-          accessibilityRole="button"
-          accessibilityLabel="La tua settimana, cambia"
-          testID="signup-confirm-week"
-        >
-          <StudentWeekCard
+        {has('availability') ? (
+          <WeekSummaryRow
             days={days}
             bands={school?.availability?.bands ?? DEFAULT_BANDS}
             rules={school?.availability?.rules ?? DEFAULT_RULES}
-            title="Quando puoi fare guida"
+            onPress={to(() => edit('availability'))}
+            testID="signup-confirm-week"
           />
-          <Text style={s.weekHint}>{hasDays ? 'Tocca la settimana per cambiarla' : 'Da configurare: tocca per scegliere'}</Text>
-        </Pressable>
-      ) : null}
+        ) : null}
+      </SummaryList>
     </FlowStep>
   );
 }
 
 const s = StyleSheet.create({
-  below: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
-  pressed: { opacity: 0.5 },
-  pressedSoft: { opacity: 0.7 },
-  belowText: { fontSize: 15, lineHeight: 20, color: CLAY.ink3 },
-  belowAction: { fontWeight: '600', color: CLAY.ink },
-  nameRow: { flexDirection: 'row', gap: 12 },
-  nameField: { flex: 1 },
-  note: { fontSize: 13.5, lineHeight: 19, color: CLAY.ink3, paddingHorizontal: 2 },
   // Campo dell'utente per il portachiavi: c'è, ma non si vede e non si tocca.
   username: { position: 'absolute', top: 0, left: 0, width: 1, height: 1, opacity: 0 },
-  reveal: { position: 'absolute', right: 16, top: 38, height: 34, justifyContent: 'center' },
-  revealText: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
   wheel: { alignItems: 'center', marginHorizontal: -8 },
-  birthValue: { fontSize: 15, fontWeight: '500', color: CLAY.ink, textAlign: 'center' },
-  dateField: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
-  dateValue: { fontSize: 16, fontWeight: '500', color: CLAY.ink },
-  datePlaceholder: { fontSize: 16, color: CLAY.ink4 },
-  check: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  // Percorso caldo (piano 008): email e password scritte grandi ma un filo meno del nome, stanno su una riga.
-  warmSmall: { fontSize: 24, lineHeight: 30 },
-  warmPassword: { paddingRight: 84 },
-  warmBirth: { gap: 6 },
-  warmDate: { fontSize: 38, lineHeight: 44, fontWeight: '600', letterSpacing: -0.8, color: CLAY.ink },
-  warmDateEmpty: { color: '#C7C7CC' },
-  warmWish: { fontSize: 17, lineHeight: 22, color: CLAY.ink3 },
-  warmConfetti: { position: 'absolute', left: -24, right: -24, top: -150, height: 260 },
-  // Le card della tavola 3 stanno a 16 pt dal bordo, i titoli di sezione a 24.
-  warmBleed: { marginHorizontal: -8, marginTop: -4 },
-  warmSection: { fontSize: 20, lineHeight: 24, fontWeight: '600', color: CLAY.ink, paddingHorizontal: 8, marginTop: 20, marginBottom: 10 },
-  warmSectionFirst: { marginTop: 0, marginBottom: 12 },
-  warmCard: { borderRadius: 26, backgroundColor: '#FFFFFF' },
-  warmRow: { minHeight: 46, flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 20 },
-  // Separatore rientrato di 20 ai due lati, come nella tavola.
-  warmRowLine: { position: 'absolute', top: 0, left: 20, right: 20, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.1)' },
-  warmCode: { width: 46, fontSize: 20, fontWeight: '600', color: CLAY.ink },
-  warmRowLabel: { flex: 1, fontSize: 17, color: CLAY.ink },
-  warmChoices: { gap: 12, marginHorizontal: -4, marginTop: -2 },
-  warmChoice: { borderRadius: 26, backgroundColor: '#FFFFFF', padding: 20, flexDirection: 'row', alignItems: 'center' },
-  warmChoiceOn: { borderWidth: 2, borderColor: CLAY.ink, padding: 18 },
-  warmChoiceText: { flex: 1 },
-  warmChoiceTitle: { fontSize: 22, lineHeight: 27, fontWeight: '600', color: CLAY.ink },
-  warmChoiceSub: { fontSize: 16, lineHeight: 21, color: CLAY.ink3, marginTop: 4 },
-  revealWarm: { position: 'absolute', right: 0, top: 0, height: 30, justifyContent: 'center' },
-  // Tavola 5: una card sola, testa con iniziali, nome e logo; righe etichetta 96 pt + valore.
-  sumCard: { borderRadius: 26, backgroundColor: '#FFFFFF', marginHorizontal: -8 },
-  sumHead: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18 },
-  sumAvatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#EDEDED', alignItems: 'center', justifyContent: 'center', ...CLAY_SHADOW.raiseSm },
-  sumInitials: { fontSize: 22, fontWeight: '600', color: CLAY.ink },
-  sumHeadText: { flex: 1, gap: 4 },
-  sumName: { fontSize: 24, lineHeight: 29, fontWeight: '600', letterSpacing: -0.3, color: CLAY.ink },
-  sumRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.08)' },
-  sumLabel: { width: 96, fontSize: 16, color: CLAY.ink3 },
-  sumValue: { flex: 1, fontSize: 17, color: CLAY.ink, marginRight: 0 },
-  weekHint: { fontSize: 13.5, color: CLAY.ink4, marginTop: 10, textAlign: 'center' },
+  confetti: { position: 'absolute', left: -24, right: -24, top: -150, height: 260 },
 });

@@ -20,10 +20,10 @@ import { LoadingDots } from './LoadingDots';
  * - `outline`: bianco con bordo `#DDDDDD`, testo `#222` (scelte di un foglio d'azione);
  * - `danger`: bianco con bordo e testo `#C13515` («Rimuovi»);
  * - `plain`: solo testo `#222` sottolineato, per «Annulla» e simili;
- * - `brand`: LIME pieno, testo `#222` — SOLO la CTA principale di una barra
+ * - `brand`: LIME pieno, testo verde scuro `V2.onLime` (§1.1.0) — SOLO la CTA principale di una barra
  *   d'azione fissa in fondo che compie l'azione chiave della schermata (dove
  *   Airbnb usa il suo rosa: «Controlla la disponibilità», «Prenota»). Mai
- *   altrove (design system §1.1.1). Testo nero `#222`; font, peso, misure identici alle CTA di Airbnb (16/600, alta 48, raggio 12, padding 24, largo almeno 130).
+ *   altrove (design system §1.1.1). Font, peso, misure identici alle CTA di Airbnb (16/600, alta 48, raggio 12, padding 24, largo almeno 130).
  * Spento = grigio tenue con testo terziario. In attesa: l'etichetta non cambia,
  * compaiono tre puntini al suo posto (mai uno spinner). Lime solo con `brand`.
  */
@@ -58,7 +58,7 @@ export function Button({
   const off = disabled && !busy;
   const line = variant === 'outline' || variant === 'danger';
   const dayBg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.lime : V2.fill;
-  const dayFg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : V2.ink;
+  const dayFg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : variant === 'brand' ? V2.onLime : V2.ink;
   const nightBg = off ? NIGHT_FILL : variant === 'primary' ? NIGHT_INK : variant === 'brand' ? V2.lime : NIGHT_FILL;
   const nightFg = off ? NIGHT_OFF : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.onLime : NIGHT_INK;
   const plainish = variant === 'plain' || line;

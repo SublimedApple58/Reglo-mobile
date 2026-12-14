@@ -1,12 +1,13 @@
 import React, { forwardRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 
 /**
  * Codice a caselle (REG-812, codice di invito della registrazione): una
- * casella per carattere, stesso «incavo» clay dei campi. Sotto c'è un solo
- * campo vero e invisibile: tastiera, incolla e cancella sono quelli di sistema.
- * La casella dove si sta scrivendo ha il bordo nero.
+ * casella per carattere, con la cornice dei campi v2 (filo grigio, raggio 12,
+ * come «Conferma il numero» di Airbnb). Sotto c'è un solo campo vero e
+ * invisibile: tastiera, incolla e cancella sono quelli di sistema. La casella
+ * dove si sta scrivendo ha il filo nero da 2.
  */
 export const CodeBoxes = forwardRef<
   TextInput,
@@ -19,27 +20,31 @@ export const CodeBoxes = forwardRef<
     onSubmit?: () => void;
     editable?: boolean;
     testID?: string;
-    /** Piano 008, tavola 1: caselle 64 alte, raggio 18, cifre 600/32, anello nero di 2 pt. */
-    big?: boolean;
+    /** Solo cifre (codice ricevuto per email): tastiera numerica. */
+    numeric?: boolean;
+    accessibilityLabel?: string;
   }
->(function CodeBoxes({ value, onChange, length = 6, focused, onFocusChange, onSubmit, editable = true, testID, big }, ref) {
+>(function CodeBoxes(
+  { value, onChange, length = 6, focused, onFocusChange, onSubmit, editable = true, testID, numeric, accessibilityLabel = 'Codice di invito' },
+  ref,
+) {
   const chars = value.slice(0, length).split('');
   const active = focused ? Math.min(chars.length, length - 1) : -1;
   return (
     <Pressable
-      style={[s.row, big && s.rowBig]}
+      style={s.row}
       onPress={() => (ref as React.RefObject<TextInput | null>)?.current?.focus()}
       accessible={false}
     >
       {Array.from({ length }, (_, i) => (
-        <View key={i} style={[s.box, big && s.boxBig, CLAY_SHADOW.sink, i === active && (big ? s.boxActiveBig : s.boxActive)]}>
-          <Text style={[s.char, big && s.charBig]}>{chars[i] ?? ''}</Text>
+        <View key={i} style={[s.box, i === active && s.boxActive]}>
+          <Text style={s.char}>{chars[i] ?? ''}</Text>
         </View>
       ))}
       <TextInput
         ref={ref}
         value={value}
-        onChangeText={(t) => onChange(t.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, length))}
+        onChangeText={(t) => onChange(t.replace(numeric ? /[^0-9]/g : /[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, length))}
         onFocus={() => onFocusChange?.(true)}
         onBlur={() => onFocusChange?.(false)}
         onSubmitEditing={onSubmit}
@@ -49,12 +54,12 @@ export const CodeBoxes = forwardRef<
         spellCheck={false}
         autoComplete="off"
         textContentType="oneTimeCode"
-        keyboardType="default"
+        keyboardType={numeric ? 'number-pad' : 'default'}
         returnKeyType="done"
         maxLength={length}
         caretHidden
         style={s.input}
-        accessibilityLabel="Codice di invito"
+        accessibilityLabel={accessibilityLabel}
         testID={testID}
       />
     </Pressable>
@@ -62,23 +67,19 @@ export const CodeBoxes = forwardRef<
 });
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', gap: ab(8) },
   box: {
     flex: 1,
-    height: 60,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    height: ab(58),
+    borderRadius: 12,
+    backgroundColor: V2.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#B0B0B0',
   },
-  boxActive: { borderColor: CLAY.ink },
-  rowBig: { marginHorizontal: -4 },
-  boxBig: { height: 64, borderRadius: 18, borderWidth: 2 },
-  boxActiveBig: { borderColor: CLAY.ink },
-  charBig: { fontSize: 32, lineHeight: 38 },
-  char: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: 0 },
+  boxActive: { borderWidth: 2, borderColor: V2.ink },
+  char: { ...V2_TYPE.title, fontSize: ab(22), lineHeight: ab(28), color: V2.ink },
   // Sopra le caselle, invisibile: prende il tocco e la tastiera.
   input: { ...StyleSheet.absoluteFillObject, opacity: 0.011, color: 'transparent' },
 });

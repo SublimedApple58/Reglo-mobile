@@ -1,7 +1,7 @@
 import React from 'react';
 import { LoginScreen } from '../../src/screens/LoginScreen';
 
-// iOS native form sheet presenting the login form (opened from the welcome screen).
+// «Accedi»: form sheet v2 su iOS, pagina spinta su Android (vedi `(auth)/_layout`).
 export default function LoginSheetRoute() {
-  return <LoginScreen mode="sheet" />;
+  return <LoginScreen />;
 }

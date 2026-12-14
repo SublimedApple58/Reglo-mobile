@@ -1,7 +1,7 @@
 import React from 'react';
 import { PasswordResetScreen } from '../../src/screens/PasswordResetScreen';
 
-// Android B1 — full navy inline password-reset flow.
+// «Password dimenticata» su Android: pagina spinta v2.
 export default function PasswordResetRoute() {
-  return <PasswordResetScreen mode="inline" />;
+  return <PasswordResetScreen mode="page" />;
 }

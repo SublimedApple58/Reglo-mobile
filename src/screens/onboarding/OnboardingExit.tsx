@@ -1,11 +1,11 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert } from 'react-native';
+import { TextLink } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
-import { CLAY } from '../../theme/clay';
 
 /**
- * «Esci» discreto sotto la CTA di un onboarding bloccante: l'unica altra uscita
- * oltre a completare (come il vecchio PhoneGate). Chiede conferma.
+ * «Esci» sotto la CTA di un onboarding bloccante: l'unica altra uscita oltre a
+ * completare (come il vecchio PhoneGate). Chiede conferma. Link sottolineato v2.
  */
 export function OnboardingExit() {
   const { signOut } = useSession();
@@ -14,21 +14,5 @@ export function OnboardingExit() {
       { text: 'Annulla', style: 'cancel' },
       { text: 'Esci', style: 'destructive', onPress: () => signOut().catch(() => undefined) },
     ]);
-  return (
-    <Pressable
-      onPress={confirm}
-      hitSlop={12}
-      style={({ pressed }) => [s.wrap, pressed && s.pressed]}
-      accessibilityRole="button"
-      testID="onboarding-exit"
-    >
-      <Text style={s.text}>Esci</Text>
-    </Pressable>
-  );
+  return <TextLink action="Esci" onPress={confirm} testID="onboarding-exit" />;
 }
-
-const s = StyleSheet.create({
-  wrap: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
-  pressed: { opacity: 0.5 },
-  text: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: CLAY.ink3 },
-});

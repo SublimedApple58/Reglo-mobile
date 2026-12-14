@@ -5,11 +5,17 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { RegloLogo } from '../components/RegloLogo';
-import { ClayButton } from '../components/clay';
-import { WarmArt, WarmGlow, type WarmArtName } from '../flow/warm';
-import { CLAY } from '../theme/clay';
+import { Button, TextLink } from '../components/v2';
+import { WarmArt, type WarmArtName } from '../flow/warm';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 
 /**
+ * Design system v2 (piano 004 fase 7, 14/12/2026): stesse tre promesse, ma
+ * senza l'alone ambra (gli oggetti 3D restano: è un momento a tutta pagina),
+ * titolo 25/600, sotto «Inizia» nero a tutta larghezza e «Hai già un account?
+ * Accedi» sottolineato, come la pagina «Profilo» di Airbnb da disconnessi.
+ * Vale anche su Android (prima Android partiva dal modulo di accesso).
+ *
  * Piano 008, tavola 1 — benvenuto B «Tre promesse» (scelto da Tiziano l'11/12/2026,
  * vale per TUTTE le autoscuole). Un oggetto 3D grande per promessa che scorre
  * coi puntini, il logo Reglo in alto a sinistra e in basso «Accedi» e «Inizia»
@@ -32,10 +38,6 @@ const SLIDES: Slide[] = [
   { art: 'volante', size: 153, rotate: 6, title: 'Sai sempre\na che punto sei', sub: "Dall'iscrizione all'esame, passo passo." },
 ];
 
-// L'alone sta fermo dietro le pagine (lo ScrollView lo taglierebbe): quello della chiave, 0,95 × 230.
-const GLOW = 218;
-// Centro dell'oggetto: logo (50) + 70 + metà cornice.
-const GLOW_TOP = 50 + 70 + ART_H / 2 - GLOW;
 
 const AUTO_MS = 4500;
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
@@ -46,8 +48,9 @@ function Dot({ on }: { on: boolean }) {
     p.value = withTiming(on ? 1 : 0, { duration: 260, easing: EASE, reduceMotion: ReduceMotion.Never });
   }, [on, p]);
   const style = useAnimatedStyle(() => ({
-    width: 7 + 15 * p.value,
-    backgroundColor: `rgba(17,17,17,${0.18 + 0.82 * p.value})`,
+    width: 6 + 12 * p.value,
+    backgroundColor: p.value > 0.5 ? V2.ink : V2.lineStrong,
+    opacity: 0.5 + 0.5 * p.value,
   }));
   return <Animated.View style={[s.dot, style]} />;
 }
@@ -83,9 +86,6 @@ export const AuthWelcomeScreen = () => {
         <RegloLogo size={36} tone="black" />
       </View>
 
-      <View style={[s.glow, { top: insets.top + GLOW_TOP }]} pointerEvents="none">
-        <WarmGlow size={GLOW} />
-      </View>
       <ScrollView
         ref={scroller}
         horizontal
@@ -114,38 +114,29 @@ export const AuthWelcomeScreen = () => {
       </View>
 
       <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <ClayButton
-          title="Accedi"
-          variant="secondary"
+        <Button label="Inizia" onPress={() => router.push('/(auth)/signup')} testID="welcome-signup" />
+        <TextLink
+          text="Hai già un account?"
+          action="Accedi"
           onPress={() => router.push('/(auth)/login-sheet')}
-          style={s.flex}
+          style={s.login}
           testID="welcome-login"
         />
-        <ClayButton title="Inizia" onPress={() => router.push('/(auth)/signup')} style={s.flex} testID="welcome-signup" />
       </View>
     </View>
   );
 };
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
-  logo: { paddingTop: 14, paddingHorizontal: 24, height: 50 },
-  glow: { position: 'absolute', alignSelf: 'center' },
-  pager: { flexGrow: 0, marginTop: 70 },
-  page: { alignItems: 'center', paddingHorizontal: 28 },
+  root: { flex: 1, backgroundColor: V2.bg },
+  logo: { paddingTop: 14, paddingHorizontal: V2_GUTTER, height: 50 },
+  pager: { flexGrow: 0, marginTop: ab(64) },
+  page: { alignItems: 'center', paddingHorizontal: V2_GUTTER },
   art: { height: ART_H, justifyContent: 'center', alignItems: 'center' },
-  title: {
-    fontSize: 36,
-    lineHeight: 40,
-    fontWeight: '600',
-    letterSpacing: -0.6,
-    color: '#111111',
-    textAlign: 'center',
-    marginTop: 44,
-  },
-  sub: { fontSize: 17, lineHeight: 24, color: CLAY.ink3, textAlign: 'center', marginTop: 12, paddingHorizontal: 12 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 7, marginTop: 28 },
-  dot: { height: 7, borderRadius: 4 },
-  foot: { marginTop: 'auto', flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
-  flex: { flex: 1 },
+  title: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(40) },
+  sub: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(8), paddingHorizontal: ab(12) },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: ab(28) },
+  dot: { height: 6, borderRadius: 3 },
+  foot: { marginTop: 'auto', paddingHorizontal: V2_GUTTER, gap: ab(4) },
+  login: { marginTop: ab(4) },
 });

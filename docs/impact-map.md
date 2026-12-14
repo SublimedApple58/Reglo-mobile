@@ -288,7 +288,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Backend**: `POST /api/mobile/auth/first-access/{start,complete}`, login che accetta il telefono nel campo `email`. OTA-safe.
 
 ### Password Reset
-- **`PasswordResetScreen`** (sheet iOS / inline Android): 3 step email o telefono→codice (sempre via email)→password, riusa `AuthField` + `ToastNotice` + un suo campo codice (la registrazione usa `CodeBoxes`, REG-812).
+- **`PasswordResetScreen`** (sheet iOS / inline Android): 3 step email o telefono→codice (sempre via email)→password, v2 dal 14/12/2026: `PhoneField` + `TextField`/`FieldGroup` + `CodeBoxes numeric` + `ToastNotice`; foglio iOS, pagina Android.
 - → **Session & Auth**: usa `SessionContext.applyAuthPayload` per l'auto-login; se cambia la shape di `AuthPayload` aggiorna login + reset insieme.
 - → **LoginScreen**: `onForgot` apre la route per piattaforma (`password-reset-sheet` / `password-reset`); entrambe in `allowedAuthLeaves` (`app/_layout.tsx`).
 - → **Backend**: 3 route `POST /api/mobile/auth/password-reset/*`. OTA-safe (nessun modulo nativo nuovo).
@@ -301,7 +301,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **First Access**: lo scheletro `FirstAccessStepScreen` non esiste più (il file tiene solo `fadeIn` / `fadeOut`, importati da molte schermate); il Primo accesso sta sul percorso unico, ha il passo `availability` e manda `availability` o `availabilityLater` a `first-access/complete`, quindi dopo non apre più l'onboarding.
 - → **PhoneField**: `pickerHref` (il foglio «Prefisso» va registrato nello stack dove sta il campo), soglia +39 a 9 cifre, `formatNational`.
 - → **Settings**: Profilo › Disponibilità = `StudentAvailabilityScreen` (pagina piena); `settingsStore` non ha più i campi delle disponibilità.
-- → **Settimana a riquadri (REG-819)**: `StudentAvailabilityPicker` + `StudentWeekGrid` + `utils/studentGrid` sono l'UNICO editor delle disponibilità dell'allievo, montato da registrazione (`SignupSteps`), onboarding (`OnboardingAvailabilityStep`), Primo accesso (`SignupAvailabilityStep` dentro `FirstAccessFlow`) e Profilo (`StudentAvailabilityScreen`); `StudentWeekCard` sta nei riepiloghi (registrazione, onboarding) e nel foglio dello staff. Il foglio `StudentPreciseSheet` è la rotta `student-day` di quattro stack. Toccarne uno cambia tutti; il limite di orari distinti al giorno arriva dal server (`rules.maxPerDay`, 4 dal backend REG-819).
+- → **Settimana a riquadri (REG-819)**: `StudentAvailabilityPicker` + `StudentWeekGrid` + `utils/studentGrid` sono l'UNICO editor delle disponibilità dell'allievo, montato da registrazione (`SignupSteps`), onboarding (`OnboardingAvailabilityStep`), Primo accesso (`SignupAvailabilityStep` dentro `FirstAccessFlow`) e Profilo (`StudentAvailabilityScreen`); `WeekSummaryRow` (`signup/StepParts`) sta nei riepiloghi di registrazione, Primo accesso e onboarding. Il foglio `StudentPreciseSheet` è la rotta `student-day` di quattro stack. Toccarne uno cambia tutti; il limite di orari distinti al giorno arriva dal server (`rules.maxPerDay`, 4 dal backend REG-819).
 - → **Dettaglio allievo**: riga «Disponibilità» + foglio staff `student-availability` (stack home, notes, road).
 - → **Backend**: `GET /api/mobile/me` (`onboarding`), `POST /api/autoscuole/me/onboarding`, `GET|PUT /api/autoscuole/me/availability`, `POST .../snooze`, `GET /api/autoscuole/students/:id/availability`. Vedi [features/onboarding-allievo.md](features/onboarding-allievo.md).
 
@@ -383,7 +383,7 @@ When `../reglo/` backend changes:
 
 ## Flusso unico (10/12/2026) — `docs/features/flusso-unico.md`
 
-- **Percorso caldo (piano 008)**: `FlowWarm` (`src/flow/warm.tsx`) cambia l'aspetto dei passi del catalogo `SignupSteps` e dei passi del fascicolo solo col modulo Gestionale; `WaitingRoom` usa `WarmArt` e `SchoolLogo`. Toccare `warm.tsx` cambia registrazione, fascicolo e attesa insieme.
+- **Percorso caldo (piano 008)**: dal 14/12/2026 (piano 004 fase 7) i passi di `SignupSteps` non lo usano più; `warm.tsx` resta per il fascicolo; `WaitingRoom` usa `WarmArt` e `SchoolLogo`. Toccare `warm.tsx` cambia registrazione, fascicolo e attesa insieme.
 - **AuthGate** (`app/_layout.tsx`): nuovo ramo «iscrizione» dopo l'onboarding; legge `useMyDossier` (cancello) e `enrollmentStore`. Toccare l'ordine dei rami = riprovare registrazione, onboarding e home allievo.
 - **Registrazione / Primo accesso / Onboarding** (`SignupSteps`, `FirstAccessSteps`, `SessionFlow`): a fine percorso accendono `enrollmentStore` se il modulo è acceso. `FlowProvider.tailSteps` allunga la linea; `FlowShell.onClose` è la X.
 - **Passi del fascicolo** (`src/fascicolo/steps/*`): usati sia da soli (`home/fascicolo-*`) sia in fila (`EnrollmentFlow`). Le uscite passano da `useDossierExit`: mai `router.back()` diretto.
@@ -399,7 +399,7 @@ When `../reglo/` backend changes:
 - ← **Backend** `/api/mobile/me` e login (`firstName`/`lastName`), `/api/mobile/profile` (nome e cognome separati), `reglo/lib/user-name.ts`.
 
 ## Percorso caldo, momenti e home calda (piano 008, 11/12/2026)
-- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi di `SignupSteps`/fascicolo, `AuthWelcomeScreen`, `WarmMoments`.
+- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi del fascicolo, `AuthWelcomeScreen` (solo `WarmArt`), `WarmMoments`.
 - `src/components/fascicolo/WarmMoments.tsx` (`EccotiMoment`, `CiSiamoMoment`) → `EnrollmentFlow` (solo modulo Gestionale); usa `Confetti`/`Pop`/`Rise` di `Celebration.tsx`.
 - `src/screens/allievoHome/WarmHome.tsx` → `AllievoAwaitingScreen` (fascicolo approvato, nessuna voce da rifare); dipende da `useMyDossier` (`enabled:false` a modulo spento = home di sempre).
 

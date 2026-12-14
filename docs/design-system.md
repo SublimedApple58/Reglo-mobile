@@ -541,6 +541,11 @@ riprovare più tardi.
 | `ZoomCard` / `ZoomDetail` | card piatta che si apre con lo zoom (§2.10, §4.1) | — |
 | `PushPage` | pagina spinta da destra: tondo «indietro» (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; quando passa sotto la barra entrano insieme titolo piccolo 16/600 e filo (principio dell'header). `footer` = barra d'azione fissa in fondo (es. «Salva» della Disponibilità allievo), che prende il posto della tab bar finché c'è; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida, I tuoi dati, Documenti, Disponibilità allievo | header nativo + `Screen`, `ClayLargeTitleScroll` |
 | `TextField` | campo con etichetta piccola dentro il bordo (Airbnb «Modifica profilo»); lo `style` va all'input, i margini su un `View` attorno | `ClayInput` |
+| `FieldGroup` + `position` | più campi in UNA cornice raggio 12 con un filo in mezzo (Nome/Cognome, Email/Password, Airbnb «Completa la registrazione»); il campo acceso disegna il suo riquadro nero da 2. Mai raggi diversi per angolo su un campo con bordo: su iOS lasciano sbavature grigie | `ClayInput` affiancati |
+| `PasswordReveal` | «Mostra»/«Nascondi» sottolineato dentro il campo password (`trailing`) | icona occhio |
+| `FieldNote` | riga d'aiuto sotto il campo, 12 grigio (`tone="error"` rossa) | testo d'aiuto clay |
+| `SelectField` | campo che si sceglie (data di nascita, valori in sola lettura): stessa cornice, freccia giù | `ClayField` |
+| `TextLink` | link di testo: grigio + azione nera sottolineata 600 («Hai già un account? Accedi»), alto 44 | `ClayButton variant="secondary"` usato come link |
 | `Radio` / `Checkbox` | scelta singola (cerchio pieno `#222`) / multipla, a destra della riga | segni fatti a mano |
 | `LoadingDots` / `BusyLabel` | tre puntini di caricamento (§4.3 punti 5–6); `BusyLabel` per i bottoni fatti a mano | `ActivityIndicator` |
 | `PhotoLabel` | etichetta sulla foto (§2.11) | — |

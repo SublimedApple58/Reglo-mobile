@@ -10,9 +10,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import Animated, { FadeIn, FadeOut, ReduceMotion, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { CLAY, CLAY_SHADOW } from '../theme/clay';
-import { SOFT } from '../utils/motion';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import { V2, V2_TYPE, ab } from '../theme/v2';
+import { GROUPED, GroupChrome, type FieldPosition } from './v2/TextField';
 import { countryPickerStore } from '../stores/countryPickerStore';
 import {
   ITALY,
@@ -25,7 +25,7 @@ import {
   type PhoneCountry,
 } from '../utils/phoneCountries';
 
-const ERROR = '#C13515';
+const ERROR = V2.danger;
 const N = ReduceMotion.Never;
 const msgIn = FadeIn.duration(200).reduceMotion(N);
 const msgOut = FadeOut.duration(150).reduceMotion(N);
@@ -65,14 +65,12 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange' | 'style
   onChange: (value: PhoneValue) => void;
   /** «Email o telefono» (Accedi, Password dimenticata): il prefisso compare solo quando si scrive un numero. */
   allowEmail?: boolean;
-  /** Errore attaccato al campo: bordo rosso e messaggio subito sotto, in dissolvenza. */
+  /** Errore attaccato al campo: filo rosso e messaggio subito sotto, in dissolvenza. */
   error?: string | null;
   /** Riserva sotto il campo la riga dell'errore: quando compare non sposta nulla. */
   reserveErrorSpace?: boolean;
-  /** `clay` = passi del Primo accesso · `auth` = foglio Accedi / Password dimenticata. */
-  variant?: 'clay' | 'auth';
-  /** Variante scura dei campi `auth` (Android inline). */
-  dark?: boolean;
+  /** Posto in un gruppo di campi (Accedi: sopra la password, una cornice sola). */
+  position?: FieldPosition;
   /**
    * Rotta del foglio «Prefisso». Va registrata nello stack in cui sta il campo:
    * `/(auth)/country-picker` prima del login, `/onboarding/country-picker`
@@ -82,10 +80,12 @@ type Props = Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange' | 'style
 };
 
 /**
- * IL campo telefono di Reglo: a sinistra il prefisso del paese (bandierina e
- * `+39`, Italia preselezionata) che apre il foglio «Prefisso» con ricerca, a
- * destra il numero. Incollare `+41…` o `0041…` sceglie da sé il paese. Si usa
- * ovunque si scrive un numero: Primo accesso, Accedi, Password dimenticata.
+ * IL campo telefono di Reglo, nella cornice dei campi v2 (Airbnb: etichetta
+ * grigia dentro in alto, filo nero da 2 quando è acceso): sulla riga del
+ * valore, a sinistra il prefisso (bandierina e `+39`, Italia preselezionata)
+ * che apre il foglio «Prefisso» con ricerca, poi il numero. Incollare `+41…` o
+ * `0041…` sceglie da sé il paese. Con `allowEmail` è il campo unico di Airbnb
+ * «email o telefono»: il prefisso entra alla prima cifra.
  */
 export const PhoneField = forwardRef<TextInput, Props>(function PhoneField(
   {
@@ -95,8 +95,7 @@ export const PhoneField = forwardRef<TextInput, Props>(function PhoneField(
     allowEmail,
     error,
     reserveErrorSpace,
-    variant = 'clay',
-    dark,
+    position = 'single',
     pickerHref = '/(auth)/country-picker',
     placeholder,
     onFocus,
@@ -148,66 +147,64 @@ export const PhoneField = forwardRef<TextInput, Props>(function PhoneField(
     router.push(pickerHref);
   };
 
-  const errorOpacity = useAnimatedStyle(
-    () => ({ opacity: withTiming(error ? 1 : 0, { duration: 200, easing: SOFT, reduceMotion: N }) }),
-    [error],
-  );
-
-  const auth = variant === 'auth';
   const defaultPlaceholder = value.country.iso === 'IT' ? '333 123 4567' : 'Numero di telefono';
 
   return (
-    <View style={auth ? a.wrap : c.wrap}>
-      <Text style={auth ? [a.label, dark && a.labelDark] : c.label}>{label}</Text>
-      <View
-        style={
-          auth
-            ? [a.box, dark ? a.boxDark : a.boxLight, focused && (dark ? a.boxDarkFocus : a.boxLightFocus)]
-            : [c.box, CLAY_SHADOW.sink]
-        }
+    <View style={(focused || error) ? s.raised : null}>
+      <Pressable
+        onPress={() => innerRef.current?.focus()}
+        accessible={false}
+        style={[s.box, error ? s.err : null, focused && s.on, position !== 'single' && GROUPED.box]}
       >
-        {showPrefix ? (
-          <Animated.View entering={allowEmail ? msgIn : undefined} style={s.prefixWrap}>
-            <Pressable
-              onPress={openPicker}
-              hitSlop={{ top: 10, bottom: 10, left: 10 }}
-              style={({ pressed }) => [s.prefix, pressed && s.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={`Prefisso ${value.country.name} +${value.country.dial}. Cambia`}
-              testID="phone-country"
-            >
-              <Text style={s.flag}>{flagOf(value.country.iso)}</Text>
-              <Text style={[auth ? a.dial : c.dial, dark && a.inkDark]}>+{value.country.dial}</Text>
-              <Ionicons name="chevron-down" size={13} color={dark ? '#8B8B8B' : CLAY.ink4} />
-            </Pressable>
-            <View style={[s.divider, dark && s.dividerDark]} />
-          </Animated.View>
-        ) : null}
-        <TextInput
-          ref={setRefs}
-          keyboardType={allowEmail ? undefined : 'phone-pad'}
-          textContentType={allowEmail ? 'username' : 'telephoneNumber'}
-          autoComplete={allowEmail ? 'username' : 'tel-national'}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder={placeholder ?? defaultPlaceholder}
-          placeholderTextColor={dark ? '#8B8B8B' : auth ? '#A7A7A7' : CLAY.ink4}
-          {...input}
-          value={value.text}
-          onChangeText={change}
-          onFocus={(e) => {
-            setFocused(true);
-            onFocus?.(e);
-          }}
-          onBlur={(e) => {
-            setFocused(false);
-            onBlur?.(e);
-          }}
-          style={[auth ? a.input : c.input, auth && (dark ? a.inkDark : a.inkLight)]}
-        />
-        {/* Bordo d'errore: si accende in 200 ms, non cambia la misura del campo. */}
-        <Animated.View pointerEvents="none" style={[auth ? a.errorRing : c.errorRing, errorOpacity]} />
-      </View>
+        {position !== 'single' ? <GroupChrome position={position} focus={focused} error={!!error} /> : null}
+        <Text style={s.label} numberOfLines={1}>
+          {label}
+        </Text>
+        <View style={s.line}>
+          {showPrefix ? (
+            <Animated.View entering={allowEmail ? msgIn : undefined} style={s.prefixWrap}>
+              <Pressable
+                onPress={openPicker}
+                hitSlop={{ top: 12, bottom: 12, left: 12 }}
+                style={({ pressed }) => [s.prefix, pressed && s.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`Prefisso ${value.country.name} +${value.country.dial}. Cambia`}
+                testID="phone-country"
+              >
+                <Text style={s.flag}>{flagOf(value.country.iso)}</Text>
+                <Text style={s.dial}>+{value.country.dial}</Text>
+                <Ionicons name="chevron-down" size={12} color={V2.ink} />
+              </Pressable>
+              <View style={s.divider} />
+            </Animated.View>
+          ) : null}
+          <TextInput
+            ref={setRefs}
+            keyboardType={allowEmail ? undefined : 'phone-pad'}
+            textContentType={allowEmail ? 'username' : 'telephoneNumber'}
+            autoComplete={allowEmail ? 'username' : 'tel-national'}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={placeholder ?? defaultPlaceholder}
+            placeholderTextColor={V2.ink3}
+            selectionColor={V2.ink}
+            cursorColor={V2.ink}
+            accessibilityLabel={label}
+            {...input}
+            value={value.text}
+            onChangeText={change}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              onBlur?.(e);
+            }}
+            style={s.input}
+          />
+        </View>
+      </Pressable>
       <View style={reserveErrorSpace ? s.errorSlot : null}>
         {error ? (
           <Animated.Text entering={msgIn} exiting={msgOut} style={s.error} testID="phone-error">
@@ -233,47 +230,31 @@ export function usePhoneValue(initial?: string | null) {
   return useMemo(() => ({ value, setValue }), [value]);
 }
 
+
+// Stesse misure di `TextField` v2 (Airbnb 1:1).
 const s = StyleSheet.create({
-  prefixWrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-  prefix: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 12, alignSelf: 'stretch' },
-  pressed: { opacity: 0.55 },
-  flag: { fontSize: 20, lineHeight: 24 },
-  divider: { width: StyleSheet.hairlineWidth * 2, height: 22, backgroundColor: 'rgba(17,17,17,0.12)', marginRight: 12 },
-  dividerDark: { backgroundColor: 'rgba(245,239,230,0.18)' },
-  errorSlot: { minHeight: 18 },
-  error: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: ERROR, paddingHorizontal: 4, marginTop: 8 },
-});
-
-/** Variante clay: stessa misura e incavo di `ClayField`. */
-const c = StyleSheet.create({
-  wrap: { gap: 8 },
-  label: { fontSize: 15, fontWeight: '500', color: CLAY.ink, paddingHorizontal: 2 },
+  raised: { zIndex: 2 },
   box: {
-    minHeight: 50,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#B0B0B0',
+    borderRadius: 12,
+    paddingHorizontal: ab(12),
+    paddingTop: ab(8),
+    paddingBottom: ab(6),
+    minHeight: ab(58),
+    backgroundColor: V2.bg,
   },
-  dial: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
-  input: { flex: 1, fontSize: 16.5, color: CLAY.ink, letterSpacing: -0.2, paddingVertical: 12 },
-  errorRing: { ...StyleSheet.absoluteFillObject, borderRadius: 16, borderWidth: 1.5, borderColor: ERROR },
-});
-
-/** Variante dei fogli Accedi / Password dimenticata: stessa misura di `AuthField`. */
-const a = StyleSheet.create({
-  wrap: { marginTop: 13 },
-  label: { fontSize: 12.5, fontWeight: '600', marginBottom: 6, marginLeft: 3, color: '#0A0A0A' },
-  labelDark: { color: '#B0B0B0' },
-  box: { height: 54, borderRadius: 15, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  boxLight: { backgroundColor: '#FFFFFF', borderColor: '#EBEBEB' },
-  boxLightFocus: { borderColor: '#111111' },
-  boxDark: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(245,239,230,0.16)' },
-  boxDarkFocus: { borderColor: 'rgba(245,239,230,0.55)', backgroundColor: 'rgba(255,255,255,0.08)' },
-  dial: { fontSize: 15, fontWeight: '500', color: '#111111' },
-  input: { flex: 1, fontSize: 15, fontWeight: '500', paddingVertical: 0 },
-  inkLight: { color: '#111111' },
-  inkDark: { color: '#F5EFE6' },
-  errorRing: { position: 'absolute', top: -1.5, left: -1.5, right: -1.5, bottom: -1.5, borderRadius: 15, borderWidth: 1.5, borderColor: ERROR },
+  on: { borderWidth: 2, borderColor: V2.ink, paddingHorizontal: ab(12) - 1, paddingTop: ab(8) - 1, paddingBottom: ab(6) - 1 },
+  err: { borderColor: ERROR },
+  label: { ...V2_TYPE.meta, fontSize: 12, lineHeight: 16 },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  prefixWrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  prefix: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 10, alignSelf: 'stretch' },
+  pressed: { opacity: 0.55 },
+  flag: { fontSize: 17, lineHeight: 22 },
+  dial: { ...V2_TYPE.body, color: V2.ink },
+  divider: { width: StyleSheet.hairlineWidth * 2, height: 18, backgroundColor: V2.lineStrong, marginRight: 10 },
+  input: { ...V2_TYPE.body, flex: 1, color: V2.ink, paddingVertical: 2, padding: 0 },
+  errorSlot: { minHeight: 24 },
+  error: { ...V2_TYPE.meta, fontSize: ab(12), lineHeight: ab(16), color: ERROR, marginTop: ab(8) },
 });

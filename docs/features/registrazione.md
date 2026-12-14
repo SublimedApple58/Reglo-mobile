@@ -4,9 +4,23 @@
 
 Rifatta il 27/11/2026 a passi (REG-812) e portata il 28/11/2026 sul **percorso unico** (REG-819, [percorso-unico.md](percorso-unico.md)): una rotta sola (`app/(auth)/signup`), il guscio fermo di `FlowShell`, i passi scelti da `buildSteps` in base all'autoscuola del codice. **L'account nasce solo alla fine**, dal riepilogo, con una scrittura sola; non c'è più un secondo percorso di onboarding dopo.
 
+## Design system v2 (piano 004 fase 7, 14/12/2026)
+
+Accesso, registrazione, Primo accesso e onboarding sono rifatti in v2, stile Airbnb, **uguali per tutte le autoscuole**: il percorso «caldo» del piano 008 non c'è più nei passi (niente oggetti 3D né alone, niente `WarmField`). Il fascicolo (reg-966, `DossierStepShell`) non è toccato e usa ancora `warm.tsx`.
+- **Guscio** (`FlowShell`): tondo grigio «indietro» a sinistra, X nera senza cerchio a destra, filo sotto la barra solo a contenuto scorso; in fondo la barra d'avanzamento (4 pt, nera su grigio) come l'onboarding host di Airbnb, poi la CTA nera v2 (lime solo sull'azione chiave finale: `ctaBrand` su «Crea account» e «Conferma ed entra»), poi il link sotto.
+- **Campi**: `TextField` v2 con etichetta dentro; Nome+Cognome, Email+Password, nuova password+conferma stanno in UNA cornice (`FieldGroup` + `position`). «Mostra» dentro il campo password (`PasswordReveal`). Righe d'aiuto `FieldNote` (12 grigio, rossa per l'errore). Data di nascita = `SelectField`.
+- **Scelte**: patente e cambio con `RadioRow` (cerchio a destra), divise in «Auto» / «Moto».
+- **Riepilogo «Tutto giusto?»**: righe come «Informazioni personali» di Airbnb (`SummaryRow`: etichetta, valore grigio, «Modifica» sottolineato), la settimana in piccolo sotto la sua riga (`WeekSummaryRow`).
+- **Link**: `TextLink` (grigio + azione nera sottolineata) per «È il tuo account? Accedi», «Ti ha già iscritto l'autoscuola? Primo accesso», «Configura in seguito», «Esci».
+- **Benvenuto** (iOS e Android): tre promesse con gli oggetti 3D (momento a pagina intera) senza alone, «Inizia» nero e «Hai già un account? Accedi».
+- **Accedi**: form sheet v2 su iOS, pagina spinta su Android. Un campo «Email o telefono» (il prefisso entra alla prima cifra) e la password nella stessa cornice, «Accedi», «Password dimenticata?», «oppure», «Primo accesso col numero» (outline). `ACTIVATION_REQUIRED` porta ancora al Primo accesso.
+- **Password dimenticata**: stessi tre passi (email/telefono → codice a 6 caselle `CodeBoxes numeric` → nuova password due volte), foglio su iOS e pagina su Android.
+- **Scelta autoscuola** e **Accesso non abilitato**: v2 (righe col logo e chevron; «Esci» sottolineato). Foglio «Prefisso»: ricerca e righe v2.
+- Tolti perché non più usati: `WarmField`, `AuthField`, `WarmAvailabilityPicker`, `StudentWeekCard`.
+
 ## Percorso
 
-1. **Codice di invito** (`index`) — sei caselle (`CodeBoxes`), chiave 3D. «Continua» controlla il codice sul server.
+1. **Codice di invito** (`index`) — «Il codice della tua autoscuola», sei caselle (`CodeBoxes`). «Continua» controlla il codice sul server.
 2. **«È la tua autoscuola?» / «È il tuo istruttore?»** (`school`, REG-818, `src/screens/signup/SignupSchoolScreen.tsx`) — fascia in alto (46% dello schermo, senza bordo, il perimetro del video sfuma nel bianco con gradienti ampi in basso e ai lati e uno leggero in alto: diorama chiaro, la Panda arriva al semaforo verde: poster nel bundle `assets/signup/hero-poster.jpg` = primo fotogramma, sopra il video `assets/signup/hero.mp4` (880×880, 5,2 s a 1,3×, H.264 senza audio; ritaglio di 580 px del sorgente verticale che sale insieme all'auto, così l'auto è in vista dal primo fotogramma e il semaforo verde resta sotto la linea di avanzamento; fermo ~0,4 s dopo il verde) con `expo-av`, che parte una volta e resta sull'ultimo fotogramma; con `HERO_VIDEO` null resta il poster) e, a cavallo del bordo, la tessera clay protagonista: logo dell'autoscuola, oppure con un codice istruttore la foto (o le iniziali) dell'istruttore con il logo agganciato. Titolo = autoscuola o istruttore; riga sotto «È la tua autoscuola?», «Sede di <luogo>» o «Il tuo istruttore · <autoscuola>». «Non è lei? / Non è il tuo istruttore? Cambia codice». Entrata a coreografia (costanti `ENTER`, tutto entro ~820 ms, curva `bezier(0.22,1,0.36,1)`, `ReduceMotion.Never`): fascia in dissolvenza → tessera (scala 0,9→1, salita 10 pt) → logo agganciato → titolo → riga → CTA e «Cambia codice» dal basso.
 3. **Come ti chiami?** (`name`) — nome e cognome affiancati (in colonna, con l'icona e la tastiera, il cognome finiva sotto la CTA).
 4. **La tua email** (`email`) — «Continua» controlla che sia libera; se esiste già: errore + «È il tuo account? Accedi».
@@ -15,7 +29,7 @@ Rifatta il 27/11/2026 a passi (REG-812) e portata il 28/11/2026 sul **percorso u
 7. **La tua data di nascita** (`birth`) — ruota nativa su iOS, calendario su Android; 14–100 anni.
 8. **Che patente fai?** (`license`) e 9. **Cambio manuale o automatico?** (`transmission`) — solo se `asksLicensePath` è vero.
 10. **Quando puoi fare guida?** (`availability`) — la settimana a riquadri (`StudentAvailabilityPicker`: «Sono libero sempre», griglia giorni × momenti, orari precisi in lista; vedi `onboarding-allievo.md`), fasce e regole da `SignupSchool.availability`. «Configura in seguito» c'è solo se `availability.required` è falso (non si parte dalle guide); in fase guide «Continua» si accende al primo momento.
-11. **Tutto giusto?** (`confirm`) — riepilogo di tutto, settimana a riquadri compresa (`StudentWeekCard`). Ogni riga porta a correggere il suo passo e «Continua» (o «indietro») riporta dritti al riepilogo (`edit` del motore); la riga dell'autoscuola fa ripercorrere tutto, perché cambiare codice può cambiare i passi. «Crea account» chiama `regloApi.studentRegister` con tutto.
+11. **Tutto giusto?** (`confirm`) — riepilogo di tutto, settimana a riquadri compresa (`WeekSummaryRow`). Ogni riga porta a correggere il suo passo e «Continua» (o «indietro») riporta dritti al riepilogo (`edit` del motore); la riga dell'autoscuola fa ripercorrere tutto, perché cambiare codice può cambiare i passi. «Crea account» chiama `regloApi.studentRegister` con tutto.
 12. **«Eccoti, Sara»** — il momento finale nello stesso guscio (linea piena), almeno 1,4 s; poi `applyAuthPayload` apre la sessione e l'AuthGate porta alla home (per chi è in attesa: `AllievoAwaitingScreen`).
 
 Finché il codice non è verificato la linea conta il percorso più lungo (11 passi); dopo, quello vero.
@@ -79,7 +93,7 @@ Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passan
 - Primo accesso e sessione aperta non cambiano nell'app: decide già il server (`availability.due`, `onboarding.steps`). Se l'allievo passa a un percorso che prenota, il passo ricompare alla prossima apertura (`/me`).
 - Test: `npm run test:flow` (blocco REG-837).
 
-## Percorso «caldo» (piano 008, 11/12/2026)
+## Percorso «caldo» (piano 008, 11/12/2026) — SUPERATO dal v2 (14/12/2026, vedi sopra) per benvenuto, codice e passi; restano i momenti del fascicolo
 
 Solo per le autoscuole col modulo Gestionale (`school.gestionale`, da `student-register/check`): `SignupFlow` accende `FlowWarm` (`src/flow/warm.tsx`) e i passi mostrano un oggetto 3D grande con alone ambra (`WarmArt`, misure in `WARM_SIZE`), titoli più grandi, il campo `WarmField` (risposta 30 pt sottolineata) e il logo vero dell'autoscuola dove si nomina («Autoscuola trovata», «Tutto giusto?»). Senza modulo, e nel Primo accesso, i passi restano quelli di prima. 
 

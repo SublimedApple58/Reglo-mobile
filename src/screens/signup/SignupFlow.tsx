@@ -4,7 +4,6 @@ import { Alert, View } from 'react-native';
 import {
   FlowPersist,
   FlowProvider,
-  FlowWarm,
   FlowShell,
   buildSteps,
   loadFlowDraft,
@@ -100,7 +99,7 @@ const renderStep = (step: FlowStepModel) => {
     case 'license':
       return <SignupLicenseStep />;
     case 'transmission':
-      return <SignupTransmissionStep />;
+      return <SignupTransmissionStep allowUnsure />;
     case 'availability':
       return <SignupAvailability />;
     case 'confirm':
@@ -224,8 +223,6 @@ export function SignupFlow() {
           extra={school}
         />
         <SignupLicenseWatch onChange={setLicense} onBirth={setBirthDate} />
-        {/* Piano 008: il percorso «caldo» (icone grandi con alone, titoli grandi) solo col modulo Gestionale. */}
-        <FlowWarm.Provider value={gestionale}>
         <FlowShell
           render={renderStep}
           keepMounted={KEEP}
@@ -234,7 +231,6 @@ export function SignupFlow() {
           // «Rieccoti» ed «Eccoti» con la scena viva (auto e compagni di viaggio), solo col modulo acceso.
           momentStage={gestionale ? (m) => <ResumeMoment title={m.title} line={m.subtitle} /> : undefined}
         />
-        </FlowWarm.Provider>
       </FlowProvider>
     </SignupSchoolContext.Provider>
   );

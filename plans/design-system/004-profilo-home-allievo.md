@@ -89,7 +89,38 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
   push degli orari), `bookingFlowStore.ts` (`inlineResults`), `MonthsCalendar.tsx` (`tone`).
   Aperture: capsula → ricerca = **modale a tutto schermo in dissolvenza** (come Airbnb; non zoom: la capsula non
   diventa un dettaglio); orario → riepilogo = **foglio**; freccia/capsula dei risultati = cambio di contenuto.
-- **Prossimo passo**: fase 7 (accesso, registrazione e onboarding), poi fase 5 (rami della Home).
+- **Fase 7 FATTA (14/12)**: accesso, registrazione e onboarding in v2, scelte di design di Hiro (Tiziano dorme).
+  Riferimento Airbnb: «Accedi o registrati» con UN campo telefono/email (il prefisso compare alle prime cifre,
+  come il nostro `PhoneField allowEmail`), campi a riquadro con l'etichetta dentro raggruppati (Nome sopra
+  Cognome, una cornice sola), «Mostra» dentro il campo password, link sottolineati, riepilogo come
+  «Informazioni personali» (etichetta, valore grigio, «Modifica» sottolineato a destra, filo fra le righe).
+  Decisioni:
+  - Guscio dei passi (`FlowShell`) v2: tondo grigio «indietro» in alto a sinistra, X nera senza tondo a destra;
+    piede fisso = barra di avanzamento di Airbnb (host: binario grigio, riempimento nero) come filo del piede,
+    CTA nera a tutta larghezza, sotto il secondario come link sottolineato. CTA lime SOLO dove nasce l'account
+    («Crea account», «Conferma ed entra»: §1.1.1). Titoli 25/600, sottotitolo 16 grigio.
+  - Niente icone 3D nei passi (v2: 3D solo nei momenti a tutta pagina): restano nel benvenuto e nei momenti
+    «Rieccoti/Eccoti». Il percorso «caldo» del piano 008 (oggetti grandi con alone ambra, `WarmField`) esce da
+    registrazione/primo accesso/onboarding: tutte le autoscuole hanno lo stesso percorso v2. Il fascicolo
+    (`DossierStepShell`, reg-966) resta com'è: logica e aspetto non toccati; `warm.tsx` e `motion.ts` non cambiano.
+    Il momento con la scena viva (`ResumeMoment`) resta col modulo Gestionale: è il ponte verso il fascicolo.
+  - Funzioni del ramo caldo che restano per tutti: «Non lo so ancora» sul cambio, auguri il giorno del compleanno.
+  - Benvenuto: logo, tre pagine che scorrono (oggetti 3D senza alone), «Inizia» nero e «Hai già un account?
+    Accedi» sottolineato. Uguale su Android (prima Android apriva il modulo di accesso a tutta pagina).
+  - Accedi: foglio v2 «Accedi» (pagina spinta su Android) con i due campi in una cornice sola, «Password
+    dimenticata?» sottolineato, «oppure» e «Primo accesso col numero» a filo (ora raggiungibile anche da qui).
+  Fatto: `FlowShell`/`FlowContext` (`ctaBrand`), `SignupSteps` + `StepParts` (nuovo: `SummaryRow`,
+  `WeekSummaryRow`, `RadioRow`, `BelowLink`), `SignupSchoolScreen`, `SignupFlow`, `FirstAccessSteps`,
+  `SessionSteps`, `OnboardingExit`, `AuthWelcomeScreen` (anche Android), `LoginScreen` (foglio iOS / pagina
+  Android), `PasswordResetScreen`, `CompanySelectScreen`, `RoleBlockedScreen`, `country-picker`; v2 nuovi:
+  `TextLink`, `FieldGroup`/`GroupChrome`, `FieldNote`, `SelectField`, `PasswordReveal`; `PhoneField` e
+  `CodeBoxes` (`numeric`) in v2. Tolti `WarmField`, `AuthField`, `WarmAvailabilityPicker`, `StudentWeekCard`.
+  Gruppi di campi: una cornice sola (`FieldGroup`) invece dei raggi per angolo, che su iOS lasciavano
+  sbavature grigie alla giuntura. Verifica: tsc pulito, test flow/availability/dossier/home verdi, catture
+  sul simulatore di benvenuto, Accedi, password dimenticata, scelta autoscuola, accesso non abilitato, Primo
+  accesso e codice. Da provare a mano al mattino: registrazione fino al riepilogo su staging (codice in
+  segreteria dell'autoscuola di prova), Primo accesso, Android.
+- **Prossimo passo**: fase 5 (rami della Home: ogni foglio e schermata della lista «Aperture» in v2).
   Storico della richiesta: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
   la fase 5 (rami della Home) resta dopo. Ordine dato da Hiro (14/12 notte, Tiziano dorme, scelte di
   design le prende Hiro): fase 6 = ricognizione del flusso di oggi, proposta IN BREVE scritta a Hiro,

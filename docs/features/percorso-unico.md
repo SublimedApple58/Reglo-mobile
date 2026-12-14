@@ -80,7 +80,7 @@ La bozza si cancella quando l'account è creato, attivato o l'onboarding salvato
 
 ## Settimana a riquadri (28/11/2026)
 
-Il passo `availability` di tutti gli ingressi usa l'editor unico delle disponibilità (`StudentAvailabilityPicker`): griglia giorni × momenti, «Sono libero sempre», orari precisi in lista con «Aggiungi un orario preciso» sempre presente. Nel riepilogo la settimana è `StudentWeekCard`; toccarla fa `edit('availability')` e «Continua» riporta al riepilogo. Lo stesso editor sta in Profilo › Disponibilità. Dettagli, dati e limite per giorno in [onboarding-allievo.md](onboarding-allievo.md) («REG-819 — la settimana a riquadri»). Richiede il backend REG-819 (`maxPerDay` 4) prima dell'app.
+Il passo `availability` di tutti gli ingressi usa l'editor unico delle disponibilità (`StudentAvailabilityPicker`): griglia giorni × momenti, «Sono libero sempre», orari precisi in lista con «Aggiungi un orario preciso» sempre presente. Nel riepilogo la settimana è `WeekSummaryRow` (`src/screens/signup/StepParts.tsx`, v2 dal 14/12/2026); toccarla fa `edit('availability')` e «Continua» riporta al riepilogo. Lo stesso editor sta in Profilo › Disponibilità. Dettagli, dati e limite per giorno in [onboarding-allievo.md](onboarding-allievo.md) («REG-819 — la settimana a riquadri»). Richiede il backend REG-819 (`maxPerDay` 4) prima dell'app.
 
 ## Ancora da provare
 - **Telefono vero**: la proposta di salvare la password (elenco in [registrazione.md](registrazione.md)).
