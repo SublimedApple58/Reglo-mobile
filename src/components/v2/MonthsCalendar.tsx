@@ -181,8 +181,9 @@ export function MonthsCalendar({
 
 const s = StyleSheet.create({
   weekRow: { flexDirection: 'row', height: 24, alignItems: 'center' },
-  weekday: { flex: 1, textAlign: 'center', fontFamily: V2_FONT.regular, fontSize: 16, lineHeight: 20, color: V2.ink2 },
-  month: { fontFamily: V2_FONT.medium, fontSize: 18, lineHeight: LABEL_LINE, letterSpacing: -0.2, color: V2.ink, marginBottom: LABEL_GAP },
+  // Righello su Airbnb (14/12/2026, altezze dei segni a 390 pt): iniziali 10, mese 12,3, numeri 10.
+  weekday: { flex: 1, textAlign: 'center', fontFamily: V2_FONT.regular, fontSize: ab(15), lineHeight: 20, color: V2.ink2 },
+  month: { fontFamily: V2_FONT.medium, fontSize: ab(17), lineHeight: LABEL_LINE, letterSpacing: -0.2, color: V2.ink, marginBottom: LABEL_GAP },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: ROW, alignItems: 'center', justifyContent: 'center' },
   band: { position: 'absolute', top: (ROW - CIRCLE) / 2, height: CIRCLE, backgroundColor: '#F7F7F7' },
@@ -191,7 +192,7 @@ const s = StyleSheet.create({
   // Airbnb: il tondo dei «prezzi bassi» è più piccolo del giorno scelto (31 contro 42 pt) e tenue.
   circleGood: { width: ab(34), height: ab(34), borderRadius: ab(17), backgroundColor: '#EEF9D6' },
   dayGood: { color: V2.onLime },
-  day: { fontFamily: V2_FONT.medium, fontSize: 17, lineHeight: 22, color: V2.ink, fontVariant: ['tabular-nums'] },
+  day: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: 20, color: V2.ink, fontVariant: ['tabular-nums'] },
   dayOff: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dayOn: { color: '#FFFFFF' },
   dot: { position: 'absolute', bottom: ab(3), width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink3 },

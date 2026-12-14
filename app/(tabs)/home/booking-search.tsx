@@ -84,8 +84,10 @@ const MOVE = { duration: 280, easing: EASE, reduceMotion: N };
 const OUT = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: N };
 const IN = { duration: 170, easing: Easing.out(Easing.quad), reduceMotion: N };
 
-const ROW_H = ab(58);
-const GAP = ab(12);
+// Righello sul riferimento Airbnb (iPhone 390×844, 14/12/2026): righe chiuse 60, 16 fra le card, margini 12,
+// card aperta che finisce 16 sopra i pulsanti; pulsanti alti 48 che finiscono 50 sopra il fondo (34 + 16).
+const ROW_H = ab(60);
+const GAP = ab(16);
 const SIDE = ab(12);
 const RADIUS = ab(24);
 // Numeri già calcolati: dentro i worklet (thread UI) `ab()` non si può chiamare.
@@ -94,7 +96,7 @@ const CASCADE = ab(10);
 // Quanto vuole «Quando?» per stare comodo (titolo, iniziali, il mese intero e l'inizio del successivo, ~ la
 // card di Airbnb): se non ci sta, le domande dopo si nascondono finché non si richiude (Airbnb toglie «Chi?»
 // con il calendario aperto). Su iPhone 17 Pro: con tre card «Quando?» avrebbe ~510 pt → «Con chi» si nasconde.
-const WHEN_WANT = ab(540);
+const WHEN_WANT = ab(523); // la card «Quando?» di Airbnb, alta 523 pt
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -422,7 +424,7 @@ export default function BookingSearchScreen() {
           </View>
 
           <Chrome open={open} lift>
-            <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
+            <View style={[s.foot, { paddingBottom: insets.bottom + ab(16) }]}>
               <Pressable onPress={reset} hitSlop={12} style={({ pressed }) => pressed && s.pressed} testID="booking-search-reset">
                 <Text style={s.reset}>{isLast ? 'Cancella tutto' : 'Ripristina'}</Text>
               </Pressable>
@@ -904,7 +906,8 @@ const s = StyleSheet.create({
   rowValue: { fontFamily: V2_FONT.medium, fontSize: ab(15), lineHeight: ab(20), color: V2.ink, flexShrink: 1, textAlign: 'right' },
   cardHead: { paddingHorizontal: PAD, paddingTop: PAD },
   cardBody: { paddingHorizontal: PAD, paddingTop: PAD, paddingBottom: PAD },
-  cardTitle: { fontFamily: V2_FONT.semibold, fontSize: ab(26), lineHeight: ab(32), letterSpacing: -0.6, color: V2.ink },
+  // «Quando?» di Airbnb: maiuscola alta 21,6 pt (a 402 di larghezza) → 28.
+  cardTitle: { fontFamily: V2_FONT.semibold, fontSize: ab(28), lineHeight: ab(34), letterSpacing: -0.6, color: V2.ink },
   cardSub: { ...V2_TYPE.meta, marginTop: ab(4) },
   cardNote: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(10) },
   week: { marginTop: ab(18) },
@@ -919,7 +922,7 @@ const s = StyleSheet.create({
   blockSub: { ...V2_TYPE.meta, marginTop: ab(2), marginBottom: ab(4) },
   whoSub: { marginTop: ab(4), marginBottom: ab(8) },
   anyFace: { width: ab(44), height: ab(44), borderRadius: ab(22), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, paddingTop: ab(14) },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, paddingTop: ab(16) },
   reset: { ...V2_TYPE.button },
   footBtn: { minWidth: ab(130) },
   resultsBg: { backgroundColor: V2.bg },
