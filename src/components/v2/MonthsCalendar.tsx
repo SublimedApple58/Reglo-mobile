@@ -89,6 +89,14 @@ export function MonthsCalendar({
   testID?: string;
 }) {
   const today = todayIso();
+  // Come Airbnb (Tiziano 14/12/2026): i giorni passati e spenti si mostrano solo da una settimana prima di
+  // quella in corso, contata da domenica (oggi lunedì 14/12 → dal 6); quelli prima sono celle vuote.
+  // Solo i giorni spenti: dove il passato si può scegliere (orari, periodi) non cambia niente.
+  const hideBefore = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - d.getDay() - 7);
+    return isoDay(d.getFullYear(), d.getMonth(), d.getDate());
+  }, []);
   const disabled = isDisabled ?? ((d: string) => d < today);
   const months = useMemo(
     () => Array.from({ length: count }, (_, i) => new Date(from.getFullYear(), from.getMonth() + i, 1)),
@@ -140,6 +148,8 @@ export function MonthsCalendar({
                 const col = i % 7;
                 const sel = isSel(d);
                 const off = disabled(d);
+                // Solo nel mese in corso: i mesi passati interi (es. «Gestisci guida di gruppo», un mese indietro) restano barrati.
+                if (off && d < hideBefore && d < today && !sel && d.slice(0, 7) === today.slice(0, 7)) return <View key={`h${i}`} style={s.cell} />;
                 const inside = range != null && d > range.a && d < range.b;
                 const bandL = range != null && (inside || d === range.b);
                 const bandR = range != null && (inside || d === range.a);
