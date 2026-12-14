@@ -87,6 +87,7 @@ export const TopicListScreen: React.FC = () => {
     <PushPage
       title="Studio per argomento"
       lead={loading ? null : `${totalCompleted} di ${totalSchede} schede completate`}
+      leadPending={loading}
       testID="topic-list"
       scrollProps={{
         refreshControl: (

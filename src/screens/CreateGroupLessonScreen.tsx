@@ -45,9 +45,13 @@ export const CreateGroupLessonScreen = () => {
   const router = useRouter();
   const data = useSyncExternalStore(groupLessonSheetStore.subscribe, groupLessonSheetStore.get);
 
-  const [loading, setLoading] = useState(true);
-  const [vehicles, setVehicles] = useState<AutoscuolaVehicle[]>([]);
-  const [students, setStudents] = useState<AutoscuolaStudent[]>([]);
+  // Primo disegno dalla cache (piano 006): con veicoli e impostazioni già in memoria il foglio parte pieno.
+  const [seed] = useState(() => ({ veh: cachedFetch.peekVehicles(), settings: cachedFetch.peekInstructorSettings() }));
+  const [loading, setLoading] = useState(!seed.veh || !seed.settings);
+  const [vehicles, setVehicles] = useState<AutoscuolaVehicle[]>(() => (seed.veh ?? []).filter((v) => v.status === 'active'));
+  const [students, setStudents] = useState<AutoscuolaStudent[]>(
+    () => ((seed.settings?.students ?? []) as unknown as AutoscuolaStudent[]),
+  );
 
   const [startAt, setStartAt] = useState<Date>(() => (data ? new Date(data.initialDate) : new Date()));
   const [durationMin, setDurationMin] = useState<number>(180);
@@ -59,8 +63,10 @@ export const CreateGroupLessonScreen = () => {
   // Moto group: the chosen fleet of motos + one shared follow car.
   const [fleetIds, setFleetIds] = useState<string[]>([]);
   const [followVehicleId, setFollowVehicleId] = useState<string | null>(null);
-  const [followCarRules, setFollowCarRules] = useState<Record<string, { enabled: boolean }>>({});
-  const [instructorId, setInstructorId] = useState<string | null>(null);
+  const [followCarRules, setFollowCarRules] = useState<Record<string, { enabled: boolean }>>(
+    () => (seed.settings as { followCarRules?: Record<string, { enabled: boolean }> } | undefined)?.followCarRules ?? {},
+  );
+  const [instructorId, setInstructorId] = useState<string | null>(() => seed.settings?.instructorId ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [openInvites, setOpenInvites] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,13 +88,14 @@ export const CreateGroupLessonScreen = () => {
           (settings as { followCarRules?: Record<string, { enabled: boolean }> }).followCarRules ?? {},
         );
       }
-      const allStudents = await regloApi.getStudents().catch(() => [] as AutoscuolaStudent[]);
-      if (allStudents.length) setStudents(allStudents);
     } catch {
       Alert.alert('Errore', 'Errore nel caricamento dati.');
     } finally {
       setLoading(false);
     }
+    // L'elenco completo degli allievi arriva dopo, senza tenere fermo il foglio (serve solo alla scelta).
+    const allStudents = await regloApi.getStudents().catch(() => [] as AutoscuolaStudent[]);
+    if (allStudents.length) setStudents(allStudents);
   }, []);
 
   useEffect(() => { load(); }, [load]);

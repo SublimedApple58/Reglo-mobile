@@ -65,7 +65,7 @@ export const VehiclesScreen = () => {
   // Una riga umana sotto il titolo: quanti mezzi e qual è il tuo.
   const mineVehicle = instructorId ? vehicles.find((v) => v.assignedInstructorId === instructorId) : null;
   const headerLine = loading
-    ? "I mezzi dell'autoscuola disponibili per le guide."
+    ? null
     : [
         vehicles.length === 1 ? '1 mezzo' : `${vehicles.length} mezzi`,
         mineVehicle ? `la ${mineVehicle.name} è la tua` : null,
@@ -76,6 +76,7 @@ export const VehiclesScreen = () => {
       <PushPage
         title="Veicoli"
         lead={headerLine}
+        leadPending={loading}
         right={<IconButton icon="add" onPress={() => openForm(null)} label="Aggiungi veicolo" testID="vehicles-add" />}
         scrollProps={{ refreshControl: <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink3} colors={[V2.ink]} /> }}
         testID="vehicles"

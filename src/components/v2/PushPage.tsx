@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from 'react-native';
-import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useRoute } from '@react-navigation/native';
 import { useTabPageReserve } from '../tabBarSpace';
@@ -33,6 +33,7 @@ const TITLE_BOTTOM = ab(8) + 32;
 export function PushPage({
   title,
   lead,
+  leadPending,
   right,
   children,
   footer,
@@ -43,6 +44,9 @@ export function PushPage({
 }: {
   title: string;
   lead?: string | null;
+  /** La riga sotto il titolo arriva coi dati: finché manca tiene il suo spazio (una riga vuota), poi entra in
+   *  dissolvenza. Mai una frase segnaposto che poi cambia di colpo (Tiziano 14/12/2026). */
+  leadPending?: boolean;
   right?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -86,7 +90,11 @@ export function PushPage({
         contentContainerStyle={[s.content, { paddingBottom: (footer ? ab(96) : insets.bottom) + ab(48) }]}
       >
         <Text style={s.title} accessibilityRole="header">{title}</Text>
-        {lead ? <Text style={s.lead}>{lead}</Text> : null}
+        {leadPending ? (
+          <Text style={[s.lead, { opacity: 0 }]} accessibilityElementsHidden> </Text>
+        ) : lead ? (
+          <Animated.Text entering={FadeIn.duration(220)} style={s.lead}>{lead}</Animated.Text>
+        ) : null}
         <PageGutterCtx.Provider value>{children}</PageGutterCtx.Provider>
       </Animated.ScrollView>
       {footer ? <View style={[s.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>{footer}</View> : null}

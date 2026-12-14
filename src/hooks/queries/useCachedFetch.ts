@@ -34,5 +34,16 @@ export const useCachedFetch = () => {
     [queryClient, activeCompanyId],
   );
 
-  return { instructorSettings, vehicles };
+  // Lettura sincrona della cache (per il primo disegno: il foglio parte già pieno, nemmeno un fotogramma di
+  // scheletro); `undefined` se non c'è ancora niente.
+  const peekInstructorSettings = useCallback(
+    () => queryClient.getQueryData<Awaited<ReturnType<typeof regloApi.getInstructorSettings>>>(queryKeys.instructorSettings(activeCompanyId)),
+    [queryClient, activeCompanyId],
+  );
+  const peekVehicles = useCallback(
+    () => queryClient.getQueryData<Awaited<ReturnType<typeof regloApi.getVehicles>>>(queryKeys.vehicles(activeCompanyId)),
+    [queryClient, activeCompanyId],
+  );
+
+  return { instructorSettings, vehicles, peekInstructorSettings, peekVehicles };
 };
