@@ -143,6 +143,11 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      leggibile; testo 400, semibold solo dove serve. Prima 2 varianti nel codice vero (non HTML a parte), catturate
      sul simulatore col via di Tiziano (HIRO_SHOT: fermo e mentre lo trascini, ritagliate e pulite); si implementa
      la scelta SOLO dopo l'ok di Tiziano.
+     Varianti PRONTE nel codice (commit a parte), interruttore `GHOST_VARIANT` in `src/components/agenda/ghost.tsx`
+     (ora 'A'): A «barrette» = barretta di presa 18×3 `limeEdge` al centro in alto e in basso, tipo semibold e
+     orario 400; B «pallini» = pallini bianchi con anello `limeEdge` agli angoli, orario semibold protagonista e
+     tipo 400. Entrambe: `limeSoft` pieno (in mano `#D7F392`), testo `limeInk`, niente bordi, ombra corta solo in
+     mano (`ghostLift`). Dopo la scelta: togliere la variante scartata e `draftLook` da `createKinds.ts`.
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
   nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
   striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello

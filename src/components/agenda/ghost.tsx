@@ -22,12 +22,13 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from '../../utils/haptics';
 import { V2 } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import { SOFT } from '../../utils/motion';
 import { Button as V2Button } from '../v2/Button';
 import { useTabBarCover } from '../sheetPresence';
 import { useTabBarKind } from '../tabBarSpace';
 import { createKindSheetStore } from '../../stores/createKindSheetStore';
-import { CREATE_LABEL, draftLook } from './createKinds';
+import { CREATE_LABEL } from './createKinds';
 
 /**
  * Blocco fantasma dell'agenda (REG-671), condiviso dalle griglie (REG-794):
@@ -455,6 +456,18 @@ export const GridBookableWindow = React.memo(function GridBookableWindow({
 /* ------------------------------------------------------------------ */
 
 const KNOB = 9;
+
+/**
+ * Bozza v2 (piano 006 punto 6, DUE VARIANTI da far scegliere a Tiziano, poi resta solo la scelta):
+ * lime chiaro pieno con testo verde scuro, niente bordi né volume; l'ombra corta c'è solo in mano.
+ * - 'A' «barrette»: una barretta di presa in alto e una in basso, al centro; tipo in semibold, orario 400.
+ * - 'B' «pallini»: pallini bianchi con anello lime agli angoli (come il Calendario); orario protagonista.
+ */
+export const GHOST_VARIANT: 'A' | 'B' = 'A';
+const DRAFT_FILL = V2.limeSoft;
+const GRIP_INSET = 3;
+/** Presa in mano: un filo più piena, mai il lime pieno (il testo resta leggibile). */
+const DRAFT_FILL_LIVE = '#D7F392';
 const setGhostEdge = (min: number) => ghostEdgeLabel.set(fmtMin(min));
 
 // The ghost lives entirely on shared values: position/size animate on the UI
@@ -478,7 +491,6 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
   const gEdge = useSharedValue(0);
 
   const kind = (useTextStore(ghostKindStore) || 'lesson') as AgendaCreateKind;
-  const look = draftLook(kind);
   const rangeText = useTextStore(ghostTightRangeLabel);
   const durText = useTextStore(ghostDurLabel);
   const edgeText = useTextStore(ghostEdgeLabel);
@@ -596,11 +608,11 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
     width: colW - 4,
     transform: [{ scale: interpolate(gLive.value, [0, 1], [1, 1.02]) }],
   }));
-  // Velo e contorno: più pieni presi in mano (colori, non ombre: l'ombra resta ferma).
+  // Lime chiaro, un filo più pieno in mano; l'ombra (vista a parte, ferma) si accende solo in mano.
   const skinStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(gLive.value, [0, 1], [look.fill, look.fillLive]),
-    borderColor: interpolateColor(gLive.value, [0, 1], [look.ring, look.ringLive]),
+    backgroundColor: interpolateColor(gLive.value, [0, 1], [DRAFT_FILL, DRAFT_FILL_LIVE]),
   }));
+  const liftStyle = useAnimatedStyle(() => ({ opacity: gLive.value }));
   const topKnobStyle = useAnimatedStyle(() => ({
     transform: [{ scale: withTiming(gEdge.value === 1 ? 1.33 : 1, { duration: 140, reduceMotion: ReduceMotion.Never }) }],
   }));
@@ -624,25 +636,34 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
         <Animated.View
           entering={GHOST_IN}
           exiting={GHOST_OUT}
-          style={[s.ghost, { boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -8, color: look.glow }] }, frameStyle]}
+          style={[s.ghost, frameStyle]}
           testID="agenda-ghost"
           accessibilityRole="button"
           accessibilityLabel={`${CREATE_LABEL[kind]} ${rangeText}. Tocca per togliere.`}
         >
-          <Animated.View style={[s.ghostSkin, skinStyle]}>
-            <Text style={s.ghostKind} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
-            <Text style={s.ghostRange}>{rangeText}</Text>
-            <Animated.Text style={[s.ghostDur, durStyle]} numberOfLines={1}>{durText}</Animated.Text>
-          </Animated.View>
+          <Animated.View pointerEvents="none" style={[s.ghostLift, liftStyle]} />
+          {GHOST_VARIANT === 'A' ? (
+            <Animated.View style={[s.ghostSkin, s.ghostSkinA, skinStyle]}>
+              <Text style={s.ghostKindA} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
+              <Text style={s.ghostRangeA} numberOfLines={1}>{rangeText}</Text>
+              <Animated.Text style={[s.ghostDur, durStyle]} numberOfLines={1}>{durText}</Animated.Text>
+            </Animated.View>
+          ) : (
+            <Animated.View style={[s.ghostSkin, s.ghostSkinB, skinStyle]}>
+              <Text style={s.ghostRangeB} numberOfLines={1}>{rangeText}</Text>
+              <Text style={s.ghostKindB} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
+              <Animated.Text style={[s.ghostDur, durStyle]} numberOfLines={1}>{durText}</Animated.Text>
+            </Animated.View>
+          )}
           <GestureDetector gesture={topKnobPan}>
             <Animated.View
-              style={[s.ghostKnob, { top: -KNOB / 2, right: 6, borderColor: look.dot }, topKnobStyle]}
+              style={[GHOST_VARIANT === 'A' ? [s.grip, { top: GRIP_INSET }] : [s.ghostKnob, { top: -KNOB / 2, right: 6 }], topKnobStyle]}
               hitSlop={{ top: 14, bottom: 10, left: 18, right: 18 }}
             />
           </GestureDetector>
           <GestureDetector gesture={botKnobPan}>
             <Animated.View
-              style={[s.ghostKnob, { bottom: -KNOB / 2, left: 6, borderColor: look.dot }, botKnobStyle]}
+              style={[GHOST_VARIANT === 'A' ? [s.grip, { bottom: GRIP_INSET }] : [s.ghostKnob, { bottom: -KNOB / 2, left: 6 }], botKnobStyle]}
               hitSlop={{ top: 10, bottom: 14, left: 18, right: 18 }}
             />
           </GestureDetector>
@@ -857,23 +878,49 @@ const s = StyleSheet.create({
   ghostSkin: {
     flex: 1,
     borderRadius: 10,
-    borderWidth: 1.5,
-    paddingHorizontal: 5,
-    paddingTop: 5,
+    paddingHorizontal: 6,
     overflow: 'hidden',
   },
-  ghostKind: { fontSize: 11, fontWeight: '600', lineHeight: 14, color: 'rgba(17,17,17,0.86)' },
-  ghostRange: { fontSize: 9, fontWeight: '500', marginTop: 2, color: 'rgba(17,17,17,0.62)', fontVariant: ['tabular-nums'] },
-  ghostDur: { fontSize: 9, fontWeight: '600', marginTop: 2, color: 'rgba(17,17,17,0.78)', fontVariant: ['tabular-nums'] },
+  ghostSkinA: { paddingTop: 9 },
+  ghostSkinB: { paddingTop: 5 },
+  // Ombra corta e morbida, solo in mano: vista ferma sotto la bozza, si accende in opacità.
+  ghostLift: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 10,
+    backgroundColor: DRAFT_FILL,
+    boxShadow: [
+      { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: 'rgba(61,90,11,0.14)' },
+      { offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -4, color: 'rgba(17,17,17,0.12)' },
+    ],
+  },
+  // A: tipo semibold, orario 400.
+  ghostKindA: { fontFamily: V2_FONT.semibold, fontSize: 12, lineHeight: 15, color: V2.limeInk },
+  ghostRangeA: { fontFamily: V2_FONT.regular, fontSize: 11.5, lineHeight: 14, marginTop: 1, color: V2.limeInk, fontVariant: ['tabular-nums'] },
+  // B: l'orario è la cosa da leggere (semibold), il tipo sotto a 400.
+  ghostRangeB: { fontFamily: V2_FONT.semibold, fontSize: 12.5, lineHeight: 16, color: V2.limeInk, fontVariant: ['tabular-nums'] },
+  ghostKindB: { fontFamily: V2_FONT.regular, fontSize: 11.5, lineHeight: 14, marginTop: 1, color: V2.limeInk },
+  ghostDur: { fontFamily: V2_FONT.regular, fontSize: 11, lineHeight: 14, marginTop: 1, color: V2.limeInk, opacity: 0.8, fontVariant: ['tabular-nums'] },
+  // A: barretta di presa (come quelle dei fogli), verde del lime, al centro del bordo.
+  grip: {
+    position: 'absolute',
+    alignSelf: 'center',
+    width: 18,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: V2.limeEdge,
+    zIndex: 9,
+  },
+  // B: pallino bianco con anello lime (il lime accanto al bianco, mai al nero).
   ghostKnob: {
     position: 'absolute',
-    width: KNOB,
-    height: KNOB,
-    borderRadius: KNOB / 2,
+    width: KNOB + 1,
+    height: KNOB + 1,
+    borderRadius: (KNOB + 1) / 2,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
+    borderColor: V2.limeEdge,
     zIndex: 9,
-    boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: 'rgba(17,17,17,0.18)' }],
+    boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 2, spreadDistance: 0, color: 'rgba(17,17,17,0.12)' }],
   },
   // Orario del bordo in mano, sopra l'etichetta dell'ora nella colonna a sinistra.
   // «14:15» è più largo delle etichette «14» della colonna: carattere un filo più
