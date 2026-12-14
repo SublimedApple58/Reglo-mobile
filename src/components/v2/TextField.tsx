@@ -73,7 +73,7 @@ export const TextField = forwardRef<
             setFocus(false);
             onBlur?.(e);
           }}
-          style={[s.input, night && sn.input, style]}
+          style={[rest.multiline ? s.input : s.inputLine, night && sn.input, style]}
         />
       </View>
       {trailing ? <View style={s.trailing}>{trailing}</View> : null}
@@ -157,11 +157,22 @@ export function GroupChrome({ position, focus, error }: { position: FieldPositio
     <>
       {position === 'middle' || position === 'bottom' ? <View pointerEvents="none" style={GROUPED.seam} /> : null}
       {focus || error ? (
-        <View pointerEvents="none" style={[GROUPED.ring, focus ? GROUPED.ringOn : GROUPED.ringErr]} />
+        <View pointerEvents="none" style={[GROUPED.ring, RING_CORNERS[position], focus ? GROUPED.ringOn : GROUPED.ringErr]} />
       ) : null}
     </>
   );
 }
+
+/**
+ * Angoli del riquadro acceso nel gruppo: quelli della cornice dove la tocca, dritti sul filo fra i campi
+ * (Tiziano 14/12/2026: col raggio 12 anche in basso il nero non combaciava con la cornice grigia).
+ */
+const RING_CORNERS: Record<FieldPosition, ViewStyle> = {
+  single: { borderRadius: 12 },
+  top: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
+  middle: {},
+  bottom: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12 },
+};
 
 /** Stile del riquadro di un campo dentro `FieldGroup` (niente bordo proprio: lo dà il gruppo). */
 export const GROUPED = StyleSheet.create({
@@ -176,7 +187,7 @@ export const GROUPED = StyleSheet.create({
     paddingBottom: ab(6) + 1,
   },
   seam: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: '#B0B0B0' },
-  ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 12 },
+  ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   ringOn: { borderWidth: 2, borderColor: V2.ink },
   ringErr: { borderWidth: 1, borderColor: V2.danger },
 });
@@ -193,6 +204,20 @@ export function FieldNote({ children, tone, style, testID }: { children: React.R
 }
 
 const R = 12;
+
+/**
+ * Valore di un campo a UNA riga (anche `PhoneField`): 16 su 24 come Airbnb, altezza fissa e NIENTE lineHeight.
+ * Su iOS il lineHeight in un TextInput a una riga spinge il testo in basso e taglia le code (g, p, @:
+ * «istruttore@reglo.it», Tiziano 14/12/2026).
+ */
+export const V2_INPUT_LINE = {
+  fontSize: V2_TYPE.body.fontSize,
+  fontFamily: V2_TYPE.body.fontFamily,
+  letterSpacing: V2_TYPE.body.letterSpacing,
+  color: V2.ink,
+  height: ab(24),
+  padding: 0,
+} as const;
 
 const s = StyleSheet.create({
   box: {
@@ -214,6 +239,7 @@ const s = StyleSheet.create({
   err: { borderColor: V2.danger },
   label: { ...V2_TYPE.meta, fontSize: 12, lineHeight: 16 },
   input: { ...V2_TYPE.body, color: V2.ink, paddingVertical: 2, padding: 0 },
+  inputLine: V2_INPUT_LINE,
   trailing: { marginLeft: ab(12), justifyContent: 'center' },
   placeholder: { color: V2.ink3 },
   reveal: { ...V2_TYPE.buttonSmall, textDecorationLine: 'underline', color: V2.ink, paddingVertical: ab(8) },

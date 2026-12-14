@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   FlatListProps,
+  Keyboard,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
@@ -11,6 +12,7 @@ import {
   StyleProp,
   StyleSheet,
   Text,
+  TextInput,
   View,
   ViewStyle,
   useWindowDimensions,
@@ -159,7 +161,12 @@ export function FormSheet({
   // un contenuto lungo porta il foglio fin sotto la status bar (X sopra la
   // batteria, Tiziano 12/12).
   const topInset = Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
-  const maxH = winH - topInset - SHEET_SYSTEM_BOTTOM - SHEET_TOP_GAP;
+  // Tastiera (iOS, Tiziano 14/12/2026, «Nuovo luogo»): il form sheet nativo SALE DA SOLO sopra la tastiera.
+  // Lo scroll non aggiunge il suo margine (`automaticallyAdjustKeyboardInsets` lo calcolava prima che il foglio
+  // salisse: il contenuto scorreva via e restava un foglio vuoto). Con la tastiera aperta il tetto si accorcia
+  // dello spazio che lei occupa; se il contenuto non ci sta più, scorre fino al campo attivo.
+  const kb = useIosKeyboardHeight();
+  const maxH = winH - topInset - SHEET_TOP_GAP - (kb > 0 ? kb : SHEET_SYSTEM_BOTTOM);
   // Il centro ha un tetto esplicito (tetto del foglio − testata − footer
   // misurati): con `flexShrink` lo scroll dentro un form sheet fitToContents
   // collassava a pochi punti.
@@ -194,6 +201,26 @@ export function FormSheet({
 
   // Linea sotto la testata solo a contenuto scorso; linea sopra il footer solo
   // se sotto c'è ancora contenuto (come le barre native di iOS).
+  const scrollRef = useRef<ScrollView>(null);
+  const contentRef = useRef<View>(null);
+  // Il campo attivo resta in vista sopra la tastiera (dopo che il centro ha preso la sua altezza nuova).
+  useEffect(() => {
+    if (!isIOS || kb <= 0 || list) return;
+    const t = setTimeout(() => {
+      const input = TextInput.State.currentlyFocusedInput() as unknown as View | null;
+      const content = contentRef.current;
+      if (!input || !content || !scrollRef.current) return;
+      input.measureLayout(content, (_x, y, _w, h) => {
+        const top = y - KB_FIELD_MARGIN;
+        const bottom = y + h + KB_FIELD_MARGIN + BODY_PAD_TOP;
+        const view = viewH.current;
+        const off = offsetY.current;
+        if (top < off) scrollRef.current?.scrollTo({ y: Math.max(0, top), animated: true });
+        else if (bottom > off + view) scrollRef.current?.scrollTo({ y: bottom - view, animated: true });
+      }, () => undefined);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [kb, list]);
   const [scrolled, setScrolled] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
   const viewH = useRef(0);
@@ -284,7 +311,7 @@ export function FormSheet({
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
-          automaticallyAdjustKeyboardInsets
+          automaticallyAdjustKeyboardInsets={!isIOS}
           showsVerticalScrollIndicator={false}
           alwaysBounceVertical={false}
           ListHeaderComponent={<SheetAnticipateContext.Provider value={anticipate}><PageGutterCtx.Provider value={look === 'v2'}>{children}</PageGutterCtx.Provider></SheetAnticipateContext.Provider>}
@@ -306,6 +333,7 @@ export function FormSheet({
         />
       ) : (
       <ScrollView
+        ref={scrollRef}
         testID="sheet-scroll"
         style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}
         contentContainerStyle={[fs.body, look === 'v2' && !night && fs.padV2, cta ? null : fs.bodyLast]}
@@ -317,8 +345,9 @@ export function FormSheet({
         // coperta dalla tastiera e porta in vista il campo con il focus (lo fa
         // RN nativamente con questa prop); scorrere non chiude più la tastiera,
         // la si trascina giù col dito come in Note/Messaggi.
+        // iOS dal 14/12/2026: niente margine automatico, il foglio sale da solo (vedi `useIosKeyboardHeight`).
         keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
+        automaticallyAdjustKeyboardInsets={!isIOS}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}
         {...scrollProps}
@@ -338,6 +367,7 @@ export function FormSheet({
         scrollEventThrottle={32}
       >
         <Animated.View
+          ref={contentRef}
           key={contentKey ?? 'content'}
           entering={contentKey ? SOFT_TEXT_IN : softEnter()}
           exiting={SOFT_TEXT_OUT}
@@ -365,6 +395,22 @@ export function FormSheet({
       {isAndroid ? <AndroidKeyboardSpacer /> : null}
     </View>
   );
+}
+
+const isIOS = Platform.OS === 'ios';
+/** Aria sopra e sotto il campo attivo quando il foglio scorre per mostrarlo. */
+const KB_FIELD_MARGIN = 16;
+
+/** Altezza della tastiera su iOS (0 chiusa, sempre 0 su Android: lì c'è `AndroidKeyboardSpacer`). */
+function useIosKeyboardHeight() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (!isIOS) return;
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setH(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setH(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return h;
 }
 
 function AndroidKeyboardSpacer() {

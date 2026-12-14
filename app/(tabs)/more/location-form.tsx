@@ -19,7 +19,8 @@ const uuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slic
 
 /**
  * Aggiungi / modifica luogo (tab «Tu» → Luoghi guida) — v2 (12/12/2026):
- * titolo a sinistra (il nome del luogo in modifica), campi v2, interruttore v2,
+ * titolo centrato nella testata (il nome del luogo in modifica; prima a sinistra nel contenuto,
+ * tolto il 14/12/2026), campi v2, interruttore v2,
  * i suggerimenti di Places come righe semplici; in modifica «Apri in Maps» ed
  * «Elimina luogo» come righe in fondo (prima nel «⋯» della lista). «Salva»
  * compare alla prima modifica valida.
@@ -180,6 +181,7 @@ export default function LocationFormScreen() {
 
   return (
     <FormSheet
+      title={initialValue ? initialValue.name : 'Nuovo luogo'}
       testID="location-form-sheet"
       busy={saving}
       dirty={changed && !saving}
@@ -191,11 +193,6 @@ export default function LocationFormScreen() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
-        {initialValue ? initialValue.name : 'Nuovo luogo'}
-      </Text>
-
-      <View style={s.first}>
       <TextField
         label="Nome del luogo"
         value={name}
@@ -205,7 +202,6 @@ export default function LocationFormScreen() {
         returnKeyType="done"
         testID="location-form-name"
       />
-      </View>
 
       <View style={s.toggleRow}>
         <View style={s.toggleText}>
@@ -260,8 +256,6 @@ export default function LocationFormScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  title: { ...V2_TYPE.title },
-  first: { marginTop: ab(24) },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(20) },
   toggleText: { flex: 1, minWidth: 0 },
   toggleTitle: { ...V2_TYPE.rowTitle },

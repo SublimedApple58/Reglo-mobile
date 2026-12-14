@@ -156,5 +156,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  exactInput: { width: '100%', height: ab(48), textAlign: 'center', ...V2_TYPE.rowTitle, fontVariant: ['tabular-nums'] },
+  // Niente lineHeight in un TextInput a una riga (su iOS taglia le code): altezza fissa e testo centrato.
+  exactInput: { width: '100%', height: ab(48), textAlign: 'center', ...V2_TYPE.rowTitle, lineHeight: undefined, fontVariant: ['tabular-nums'] },
 });

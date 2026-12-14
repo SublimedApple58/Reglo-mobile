@@ -1,0 +1,66 @@
+# 006 — App istruttore: via i residui clay, campi di testo e tastiera nei fogli
+
+Branch `feat/ui-v2-maplibre` (worktree `reglo-mobile-worktrees/ui-v2-maplibre`). Correzioni di Tiziano del 14/12/2026
+dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging). Catture in
+`~/Developer/hiro/data/uploads/2026-12-14/*-foto-1797239986-{1..5}.jpg` (copie ridotte in `/tmp/hiro-anteprime/005/istr/`).
+
+## Obiettivo
+
+1. **Principio**: nell'app istruttore nessun foglio o componente resta in stile clay/3D. Tutto segue le regole v2
+   di `docs/design-system.md` (Airbnb 1:1): titolo del foglio centrato, X nera nuda, CTA nera `#222` piatta con
+   raggio 12, secondari in grigio pieno, selezioni come Airbnb, niente card fluttuanti, al massimo 2 righe accanto a
+   un'icona 3D, foglio ad altezza adattiva. Esempi segnalati: «Guide fuori disponibilità» (foto 2), «Entri in
+   modalità Road?» (foto 3), checkbox clay col bordo grigio spesso (foto 4). Il lavoro si fa ricorsivamente: agenda,
+   fogli, Road, disponibilità, Tu e sottosezioni.
+2. **Bug della tastiera** (foto 5): nel foglio nuovo luogo (`app/(tabs)/more/location-form.tsx`) il campo attivo
+   sparisce quando compare la tastiera. Deve restare visibile sopra la tastiera in un form sheet nativo che scorre,
+   senza ScrollView interne. Lo stesso va controllato in tutti gli altri fogli con campi.
+3. **Campi di testo** (foto 1): il bordo nero di focus deve avere lo stesso raggio del campo e il testo non deve
+   essere tagliato in basso. Altezza, padding e line-height vanno presi da Airbnb. Va verificato su tutti i campi
+   dell'app.
+
+## Fasi
+
+1. **Campi di testo e tastiera** — `TextField`/`FieldGroup` v2 (raggio del focus, altezza, line-height); bug del
+   foglio luogo; giro su tutti i fogli con campi.
+2. **Inventario e fogli istruttore** — elenco completo di schermate, fogli e componenti clay raggiungibili
+   dall'istruttore. Si portano a v2 agenda e i suoi fogli (fuori disponibilità, scambi, presenza, inviti Road,
+   checkbox).
+3. **Road, disponibilità, Tu** — il resto dell'inventario: Road (avvio, gruppo, piano, esame), disponibilità,
+   veicoli, note, aspetto, luoghi, impostazioni.
+4. **Verifica e build** — catture sul simulatore, confronto con Airbnb, righe HIRO_SHOT con ritagli in
+   `/tmp/hiro-anteprime/005/`, aggiornamento di doc/design-system, una sola build Release sull'iPhone di Tiziano
+   (staging), elenco delle modifiche.
+
+## Stato
+
+- **Fatto**:
+  - ritocco «Prenota guida» del piano 005 (f21036f); ricognizione; piano.
+  - **fase 1**: campi a una riga senza lineHeight (`V2_INPUT_LINE` in `TextField`, usato anche da `PhoneField`; ora
+    il testo non è più tagliato) e filo nero del campo acceso nel `FieldGroup` con gli angoli della cornice (Accedi).
+    `TimePickerSheet` (ora esatta) senza lineHeight. Tastiera nei fogli iOS: il `FormSheet` non usa più
+    `automaticallyAdjustKeyboardInsets`, il foglio nativo sale da solo, il tetto si accorcia della tastiera e lo
+    scroll porta in vista il campo attivo. «Nuovo luogo» ha il titolo centrato nella testata. Provati sul
+    simulatore: Accedi (email e password), Nuovo luogo (nome, poi posizione precisa e indirizzo) e un foglio lungo di
+    9 campi (rotte di prova locali `app/dev/luogo|luoghi|lungo.tsx`, mai in commit). Gli altri fogli con campi
+    passano tutti da `FormSheet`; `LocationPickerSheet` e `SearchableSelect` non li usa nessuno.
+- **In corso**: —
+- **Prossimo passo**: fase 2. Inventario completo dei fogli e componenti clay raggiungibili dall'istruttore (partire
+  da `app/(tabs)/_layout.tsx` per i ruoli e seguire ogni `router.push` delle schermate istruttore). Poi portare a v2
+  agenda e i suoi fogli: `out-of-availability.tsx`, `road-invite.tsx` (con `RoadPlanCard`), checkbox clay.
+- **Decisioni**:
+  - una sola build Release a fine fase 4 (Tiziano, 14/12);
+  - prima le correzioni concrete (fase 1), poi il giro per principio (fasi 2–3);
+  - tastiera iOS: niente inset automatici, il form sheet sale da solo (14/12, dopo la cattura a tutto schermo che era
+    solo la rotta di prova aperta da un link).
+- **File toccati**: `src/components/v2/TextField.tsx`, `src/components/PhoneField.tsx`,
+  `src/components/v2/TimePickerSheet.tsx`, `src/components/SheetScaffold.tsx`, `app/(tabs)/more/location-form.tsx`,
+  `docs/design-system.md`.
+- **Ricognizione (14/12)**: 96 file usano ancora `Clay*`/`CLAY_*` (molti lato allievo e fascicolo, fuori
+  scope). Candidati istruttore: `app/(tabs)/home/out-of-availability.tsx`, `road-invite.tsx`,
+  `road-group-invite|roster|surface.tsx`, `road-privacy.tsx`, `swap-detail.tsx`, `app/(tabs)/today/instructor.tsx`,
+  `app/(tabs)/drive/index.tsx`, `src/screens/IstruttoreHomeScreen.tsx`, `InstructorAvailabilityScreen.tsx`,
+  `InstructorNotesScreen.tsx`, `InstructorVehiclesScreen.tsx`, `AppearanceSettingsScreen.tsx`,
+  `PublicationModeEditor.tsx`, `RoadMarkersSheet.tsx`, `src/components/road/*`, `src/road/avvioParts.tsx`,
+  `PresenceSwitch`, `OptionsPickerSheet`, `LessonReview`, `MonthHoursCard`, `SettingsRows`, `InlineLocation*`.
+  Checkbox: `manage-co-instructors`, `select-exam-students`, `notes/group-students`, `more/vehicle-form`.

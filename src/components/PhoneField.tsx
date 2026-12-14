@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { V2, V2_TYPE, ab } from '../theme/v2';
-import { GROUPED, GroupChrome, type FieldPosition } from './v2/TextField';
+import { GROUPED, GroupChrome, V2_INPUT_LINE, type FieldPosition } from './v2/TextField';
 import { countryPickerStore } from '../stores/countryPickerStore';
 import {
   ITALY,
@@ -256,7 +256,7 @@ const s = StyleSheet.create({
   flag: { fontSize: 17, lineHeight: 22 },
   dial: { ...V2_TYPE.body, color: V2.ink },
   divider: { width: StyleSheet.hairlineWidth * 2, height: 18, backgroundColor: V2.lineStrong, marginRight: 10 },
-  input: { ...V2_TYPE.body, flex: 1, color: V2.ink, paddingVertical: 2, padding: 0 },
+  input: { ...V2_INPUT_LINE, flex: 1 },
   errorSlot: { minHeight: 24 },
   error: { ...V2_TYPE.meta, fontSize: ab(12), lineHeight: ab(16), color: ERROR, marginTop: ab(8) },
 });
