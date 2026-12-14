@@ -66,6 +66,7 @@ export function MonthsCalendar({
   onPress,
   isDisabled,
   marked,
+  tone,
   onMeasureSelected,
   testID,
 }: {
@@ -78,6 +79,8 @@ export function MonthsCalendar({
   /** Giorni non toccabili (grigi e barrati). Default: i giorni passati. */
   isDisabled?: (iso: string) => boolean;
   marked?: Set<string>;
+  /** `'good'` = giorno con orari liberi: tondo lime tenue col numero verde scuro (prenotazione, come i prezzi bassi di Airbnb). */
+  tone?: (iso: string) => 'good' | null;
   /** Centro (y, dall'inizio del calendario) della riga del giorno scelto: per scorrerci. */
   onMeasureSelected?: (centerY: number) => void;
   testID?: string;
@@ -161,8 +164,8 @@ export function MonthsCalendar({
                         ]}
                       />
                     ) : null}
-                    <View style={[s.circle, sel && s.circleOn]}>
-                      <Text style={[s.day, off && !sel && s.dayOff, sel && s.dayOn]}>{day}</Text>
+                    <View style={[s.circle, !sel && !off && tone?.(d) === 'good' && s.circleGood, sel && s.circleOn]}>
+                      <Text style={[s.day, !sel && !off && tone?.(d) === 'good' && s.dayGood, off && !sel && s.dayOff, sel && s.dayOn]}>{day}</Text>
                     </View>
                     {marked?.has(d) && !sel ? <View style={s.dot} /> : null}
                   </Pressable>
@@ -185,6 +188,9 @@ const s = StyleSheet.create({
   band: { position: 'absolute', top: (ROW - CIRCLE) / 2, height: CIRCLE, backgroundColor: '#F7F7F7' },
   circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
   circleOn: { backgroundColor: V2.ink },
+  // Airbnb: il tondo dei «prezzi bassi» è più piccolo del giorno scelto (31 contro 42 pt) e tenue.
+  circleGood: { width: ab(34), height: ab(34), borderRadius: ab(17), backgroundColor: '#EEF9D6' },
+  dayGood: { color: V2.onLime },
   day: { fontFamily: V2_FONT.medium, fontSize: 17, lineHeight: 22, color: V2.ink, fontVariant: ['tabular-nums'] },
   dayOff: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dayOn: { color: '#FFFFFF' },

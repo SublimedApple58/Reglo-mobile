@@ -132,6 +132,11 @@ export default function HomeLayout() {
         <Stack.Screen name="slot-offer" options={FORM_SHEET} />
         <Stack.Screen name="last-minute" options={FORM_SHEET} />
         {/* Prenotazione allievo riallineata a Clay (M8): form sheet ad altezza adattiva. */}
+        {/* Piano 004 fase 6: ricerca a tutto schermo come Airbnb (dissolvenza, home sfocata dietro). */}
+        <Stack.Screen
+          name="booking-search"
+          options={{ presentation: 'transparentModal', animation: 'fade', headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+        />
         <Stack.Screen name="booking-flow" options={FORM_SHEET} />
         <Stack.Screen name="booking-day" options={FORM_SHEET} />
         <Stack.Screen name="booking-slots" options={FORM_SHEET} />

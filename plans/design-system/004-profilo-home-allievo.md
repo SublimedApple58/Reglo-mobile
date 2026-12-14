@@ -69,6 +69,10 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     guida fatta, rotta `home/done-lesson`); la card protagonista resta foglio (§4.1). Badge notifiche
     verde scuro su lime VERIFICATO: servivano `processColor` del colore testo in react-native-screens
     (JS) e `badgeTextAttributes` sull'item (nativo); patch in `patches/` (build nativa locale fatta).
+  - File toccati fase 4: `PracticeHome.tsx`, `homeModel.ts`, `AllievoHomeScreen.tsx`,
+    `StudentDoneLessonSheet.tsx`, `app/(tabs)/home/done-lesson.tsx` + `_layout.tsx`,
+    `AllievoAwaitingScreen.tsx`, `AllievoTheoryHomeScreen.tsx`, `AllievoLicensedScreen.tsx`,
+    `patches/react-native-screens+4.23.0.patch`, `patches/expo-router+55.0.18.patch` (commit ace0a7c, f1da154).
   - (e) AWAITING / TEORIA / PATENTATO con la cornice della Home pratica (`HomeFrame`, `Hero`,
     `PromoCardView`, `homeStyles` esportati da `PracticeHome`): teoria = capsula «Tutti gli argomenti»,
     protagonista esame (con data) o «Continua a studiare», tessere Simulazione/Esercitazione, promo
@@ -76,8 +80,35 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     della capsula, card «Iscrizione · scuola», fascicolo reg-966 com'era, percorso a righe 56 pt; la
     home calda e il momento «Rifai» di reg-966 NON toccati; patentato = card «Congratulazioni» con la
     chiave 3D ed «Esci dall'app» secondario. Anteprime locali: `app/dev/home?stato=TEORIA|ATTESA|PATENTATO`.
-- **Prossimo passo**: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
-  la fase 5 (rami della Home) resta dopo.
+- **Fase 6 FATTA (14/12 notte)**: `home/booking-search` (modale trasparente in dissolvenza, Home sfocata): card
+  Quando? (calendario coi giorni liberi lime tenue, `tone` in `MonthsCalendar`) · Cosa? (tipo + durata) · Con chi?
+  (solo se scegliibile), piede Ripristina|Avanti → Cancella tutto|Cerca orari lime; orari come risultati nella stessa
+  schermata (`inlineResults`), tocco → `booking-review` (foglio, invariato). Provato sul simulatore con allievo6
+  fino al riepilogo (senza confermare). Catture `/tmp/hiro-anteprime/004-fase6/`. Doc: `docs/features/booking-flow.md`.
+  File: `app/(tabs)/home/booking-search.tsx` (nuovo), `_layout.tsx`, `AllievoHomeScreen.tsx` (apre la ricerca, niente
+  push degli orari), `bookingFlowStore.ts` (`inlineResults`), `MonthsCalendar.tsx` (`tone`).
+  Aperture: capsula → ricerca = **modale a tutto schermo in dissolvenza** (come Airbnb; non zoom: la capsula non
+  diventa un dettaglio); orario → riepilogo = **foglio**; freccia/capsula dei risultati = cambio di contenuto.
+- **Prossimo passo**: fase 7 (accesso, registrazione e onboarding), poi fase 5 (rami della Home).
+  Storico della richiesta: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
+  la fase 5 (rami della Home) resta dopo. Ordine dato da Hiro (14/12 notte, Tiziano dorme, scelte di
+  design le prende Hiro): fase 6 = ricognizione del flusso di oggi, proposta IN BREVE scritta a Hiro,
+  poi IMPLEMENTARE senza aspettare l'ok; fase 7 = rifare da zero accesso, registrazione e onboarding
+  (schermate obbligatorie come il cellulare comprese) con tutte le funzioni di oggi, senza toccare la
+  logica del fascicolo reg-966; dove manca un riferimento cercare online le schermate Airbnb.
+  - Fase 6, punto di partenza già raccolto: video `/tmp/hiro-anteprime/ui-v2/prenotazione-airbnb/`
+    (fotogrammi f001–f052 a 2 fps, `contact1.jpg`): capsula → modale a tutto schermo con card impilate
+    (Dove / Quando / Chi: attiva aperta, le altre righe riassuntive che si riaprono), segmentato
+    Date/Flessibili, calendario coi giorni colorati e il giorno scelto nel tondo nero, chip «±1/±2»,
+    piede «Ripristina | Avanti» poi «Cancella tutto | Ricerca» (da noi CTA lime in basso), risultati =
+    mappa sopra e foglio con la lista. Flusso di oggi in `docs/features/booking-flow.md` (sezione v2):
+    rotte `home/booking-flow` (Giorno · Tipo · Istruttore · Durata, «Cerca orari»), `home/booking-day`
+    (`MonthsCalendar`), `home/booking-slots` (Mattina/Pomeriggio/Sera), `home/booking-review`
+    (conferma, CTA lime) + `BookingSuccessOverlay`; limite settimanale, crediti, `bookingBlocked`,
+    luoghi (`slotLocation`), istruttore solo se assegnato/preferenza: restano tutti. Proposta di
+    mappatura: Quando = calendario colorato per disponibilità (`date-availability`), Cosa = tipo +
+    durata, Con chi = istruttore (se l'autoscuola lo permette), poi orari come «risultati».
+    Musiche: misure, animazioni 200–300 ms senza rimbalzo e tipografia 1:1 dal video.
 - **Storico fase 4**:
   - (a) FATTO: `src/screens/allievoHome/homeModel.ts`, funzione pura con la scala P1–P8 (input → protagonista,
     card piccola, unico nero, righe e sezioni, umore); 16 prove in `tests/home/homeModel.test.ts` (`npm run test:home`).

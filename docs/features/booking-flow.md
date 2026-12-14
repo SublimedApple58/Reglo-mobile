@@ -132,3 +132,25 @@ Ramo intero in v2, anteprima `/tmp/hiro-anteprime/ui-v2/prenota/50-prenota-ramo.
 - `home/booking-slots`: titolo «Orari liberi», sotto «gio 18 dic · 60 min · sede»; sezioni Mattina/Pomeriggio/Sera con righe `PickRow` (tondo di scelta); vuoto = `EmptyState` v2.
 - `home/booking-review`: titolo «Conferma la guida», `InfoPair` Inizio | Fine, righe Guida · Istruttore (solo con istruttore assegnato o `instructorPreferenceEnabled`, come in «Prenota una guida») · Punto di ritrovo · Annullamento (icona `shield`), CTA lime nella barra in fondo.
 - Aperture: tutto a fogli in pila (niente zoom: nessuna card piatta; niente push: si resta sulla home).
+
+## Ricerca a tutto schermo come Airbnb (14/12/2026, piano design-system 004 fase 6)
+
+Video di riferimento `/tmp/hiro-anteprime/ui-v2/prenotazione-airbnb/` (ricerca di Airbnb: Dove · Quando · Chi).
+- La capsula «Prenota una guida» della Home (`openBookingFlow`) apre `home/booking-search` (`transparentModal`,
+  dissolvenza; Home sfocata dietro con `BlurView` + velo grigio), non più il foglio `booking-flow`.
+- Card bianche impilate (raggio 24, margine 12): la domanda attiva è aperta, le altre sono righe riassuntive
+  (etichetta grigia a sinistra, valore a destra) che si riaprono al tocco. **Quando?** = calendario
+  (`MonthsCalendar` con il nuovo `tone`: giorni con orari liberi di `date-availability` nel tondo lime tenue
+  `#EEF9D6` col numero verde scuro, più piccolo del giorno scelto nel tondo nero; spenti e barrati i giorni fuori
+  finestra, senza disponibilità, in una settimana piena o oltre l'ultimo minuto). **Cosa?** = tipo di guida
+  (più d'uno, almeno uno) + durata (`Segmented` fino a 4, righe oltre). **Con chi?** = istruttore solo se
+  l'autoscuola lo lascia scegliere e ce n'è più d'uno quel giorno; istruttore fisso = riga ferma col nome.
+- Piede sul fondo grigio: «Ripristina» | «Avanti» nero; all'ultima domanda «Cancella tutto» | «Cerca orari» lime.
+- Gli orari arrivano nella STESSA schermata (`inlineResults` + `step: 2` nello store, niente `booking-slots`):
+  capsula di riepilogo in alto con freccia (torna alle domande) e X, «18 orari liberi · sede», sezioni
+  Mattina / Pomeriggio / Sera. Tocco su un orario = `booking-review` (foglio sopra la ricerca, invariato);
+  conferma, quadratino, rifiuti, crediti e limite settimanale come prima (stesse callback di `AllievoHomeScreen`).
+- Tolti «±1/±2 giorni» e «Flessibili» del video: il server cerca un giorno alla volta, niente finte funzioni.
+- `booking-flow`, `booking-day`, `booking-slots` restano nel codice (non più aperte dalla Home).
+- Attenzione in sviluppo: le callback stanno nello store dall'apertura; dopo un Fast Refresh di
+  `AllievoHomeScreen` chiudi e riapri la ricerca, altrimenti gira la versione vecchia.

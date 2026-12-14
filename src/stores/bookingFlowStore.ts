@@ -17,6 +17,11 @@ export type BookingFlowState = {
   selectedInstructorId: string | null;
   selectedSlot: AvailableSlot | null;
   calendarOpen: boolean;
+  /**
+   * Ricerca a tutto schermo (`booking-search`, piano 004 fase 6): gli orari
+   * compaiono nella stessa schermata (`step: 2`), niente foglio «Orari liberi».
+   */
+  inlineResults?: boolean;
 
   // Business data (synced from parent)
   slots: AvailableSlot[];

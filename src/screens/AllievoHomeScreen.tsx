@@ -405,8 +405,9 @@ export const AllievoHomeScreen = () => {
           ...(canSelectLessonType ? { lessonType: s.selectedLessonTypes[0], types: s.selectedLessonTypes } : {}),
           ...(s.selectedInstructorId ? { instructorId: s.selectedInstructorId } : {}),
         }).then((slots) => {
-          bookingFlowStore.set({ slots, slotsLoading: false, loading: false, selectedSlot: null });
-          router.push('/(tabs)/home/booking-slots');
+          bookingFlowStore.set({ slots, slotsLoading: false, loading: false, selectedSlot: null, step: 2 });
+          // Ricerca a tutto schermo: gli orari compaiono lì stesso (piano 004 fase 6).
+          if (!bookingFlowStore.get()?.inlineResults) router.push('/(tabs)/home/booking-slots');
         }).catch((err) => {
           // Rifiuto del server (blocco prenotazioni, cutoff, …) o rete: mai
           // silenzioso — lo dice l'Avviso sopra il foglio, che resta aperto.
@@ -494,10 +495,12 @@ export const AllievoHomeScreen = () => {
       },
       onClose: () => { bookingFlowStore.clear(); },
     });
-    router.push('/(tabs)/home/booking-flow');
+    // Piano 004 fase 6: la capsula apre la ricerca a tutto schermo come Airbnb
+    // (Quando · Cosa · Con chi, poi gli orari); «Quando?» è già aperto.
+    router.push('/(tabs)/home/booking-search');
     // Dopo «Settimana al completo»: si riapre già sul calendario, appena il
     // foglio è salito (un modale non si presenta mentre un altro sta entrando).
-    if (options?.calendar) setTimeout(() => bookingFlowStore.set({ calendarOpen: true }), 520);
+    void options; // «Quando?» è la prima domanda della ricerca: è già aperto.
   };
   // Sempre l'ultima versione (il Foglio di notizia la chiama a distanza di tempo).
   const reopenBookingRef = useRef<() => void>(() => undefined);
@@ -1730,3 +1733,4 @@ export const AllievoHomeScreen = () => {
     </>
   );
 };
+
