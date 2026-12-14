@@ -4,6 +4,7 @@ import { markerArt } from '../../road/markerArt';
 import { formatHm } from '../../road/format';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import type { RoadHotspotCheck } from '../../types/regloApi';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-681 — i ripassi sui punti critici di una guida («Meglio» / «Ancora no»
@@ -36,15 +37,15 @@ export function RoadCheckList({ checks }: { checks: RoadHotspotCheck[] }) {
 }
 
 const s = StyleSheet.create({
-  head: { fontSize: 15, fontWeight: '500', color: '#111111', letterSpacing: -0.2, marginTop: 14, marginBottom: 2 },
+  head: { fontSize: 15, fontFamily: V2_FONT.medium, color: '#111111', letterSpacing: -0.2, marginTop: 14, marginBottom: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 58 },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(60,60,67,0.18)' },
   sy: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   img: { width: 34, height: 34 },
   tx: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: '500', color: '#111111', letterSpacing: -0.2 },
-  sub: { fontSize: 13, fontWeight: '400', color: '#6A6A6A', marginTop: 1 },
-  time: { fontSize: 14, fontWeight: '400', color: '#6A6A6A', fontVariant: ['tabular-nums'] },
+  title: { fontSize: 15, fontFamily: V2_FONT.medium, color: '#111111', letterSpacing: -0.2 },
+  sub: { fontSize: 13, fontFamily: V2_FONT.regular, color: '#6A6A6A', marginTop: 1 },
+  time: { fontSize: 14, fontFamily: V2_FONT.regular, color: '#6A6A6A', fontVariant: ['tabular-nums'] },
 });
 
 const n = StyleSheet.create({

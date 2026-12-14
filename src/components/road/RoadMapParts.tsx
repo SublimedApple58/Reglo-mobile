@@ -5,6 +5,7 @@ import { Marker, Polyline } from 'react-native-maps';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { carTopArt, markerArt } from '../../road/markerArt';
 import { sentimentColor, type Sentiment } from './RoadSentiment';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-638 Reglo Road — pezzi di mappa condivisi (Road dal vivo, riepilogo,
@@ -484,7 +485,7 @@ const pin = StyleSheet.create({
   },
   discImg: { width: 20, height: 20 },
   gone: { opacity: 0 },
-  label: { fontSize: 13.5, fontWeight: '600', color: '#111111', letterSpacing: -0.1 },
+  label: { fontSize: 13.5, fontFamily: V2_FONT.semibold, color: '#111111', letterSpacing: -0.1 },
   // REG-723: la punta sta in una riga larga quanto il fumetto e si centra da
   // sola. Prima `left: '50%'` su un fumetto senza larghezza fissa: fuori dai
   // Marker (segnaposto grande sopra la mappa) finiva di lato, un quadratino
@@ -742,7 +743,7 @@ const hh = StyleSheet.create({
     height: HH_LABEL_H,
     fontSize: 13,
     lineHeight: HH_LABEL_H,
-    fontWeight: '600',
+    fontFamily: V2_FONT.semibold,
     color: V2.ink,
     textShadowColor: 'rgba(255,255,255,1)',
     textShadowRadius: 3,

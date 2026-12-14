@@ -7,6 +7,7 @@ import { regionFor } from './RoadMiniMap';
 import { ANDROID_DAY_STYLE } from '../../road/night';
 import { hasMapLibre } from '../../road/maplibre';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from './RoadVectorMap';
+import { V2_FONT } from '../../theme/fonts';
 
 type Pt = { lat: number; lng: number };
 
@@ -196,7 +197,7 @@ const s = StyleSheet.create({
     boxShadow: '0px 2px 6px rgba(0,0,0,0.3)',
   },
   numSmall: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
-  numTx: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  numTx: { color: '#FFFFFF', fontSize: 13, fontFamily: V2_FONT.semibold, fontVariant: ['tabular-nums'] },
   numTxSmall: { fontSize: 10.5 },
   start: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 4, borderColor: '#111111' },
   startSmall: { width: 11, height: 11, borderRadius: 5.5, borderWidth: 3 },

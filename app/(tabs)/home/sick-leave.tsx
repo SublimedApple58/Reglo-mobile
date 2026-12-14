@@ -117,17 +117,13 @@ export default function SickLeaveScreen() {
     })();
   };
 
-  const summaryMain = multiDay && !sameYMD(startDate, endDate)
-    ? `${fmtDay(startDate)} – ${fmtDay(endDate)}`
-    : fmtDay(startDate);
-  const summarySub = halfDay ? `Dalle ${fmtTime(startTime)}` : 'Tutto il giorno';
-
   // Mentre registra il modulo è fermo: le righe non aprono nulla.
   const guard = (fn: () => void) => () => { if (!pending) fn(); };
 
   /*
-   * v2 (fase Agenda-L, 13/12/2026): titolo centrato accanto alla X, sotto il
-   * riepilogo; via il termometro e la frase. Righe di dettaglio: Giorno (o
+   * v2 (fase Agenda-L, 13/12/2026): titolo centrato accanto alla X; via il
+   * termometro e la frase. Piano 006: niente sottotitolo di riepilogo (lo
+   * dicono già le righe). Righe di dettaglio: Giorno (o
    * Periodo), «Più giorni» e «Mezza giornata» interruttori, «Dalle» quando
    * serve. L'unica riga sotto dice la conseguenza che non si vede (le guide
    * annullate e gli allievi avvisati).
@@ -135,7 +131,6 @@ export default function SickLeaveScreen() {
   return (
     <FormSheet
       title={`${vacation ? 'Ferie' : 'Malattia'}${data.forInstructorName ? ` di ${data.forInstructorName.trim().split(/\s+/)[0]}` : ''}`}
-      subtitle={`${summaryMain} · ${summarySub}`}
       onClose={() => { if (!pending) router.back(); }}
       busy={pending}
       testID="sick-leave-sheet"

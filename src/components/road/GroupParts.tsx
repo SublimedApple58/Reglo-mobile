@@ -3,12 +3,9 @@ import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyl
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
 
-import { Avatar, CLAY_ROW_PRESSED, clayRowPadding, markClayRow, type ClayRowPosition } from '../clay';
-import { CLAY, CLAY_SHADOW } from '../../theme';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { Face } from '../v2';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
-import { SENTIMENT_BAD, SENTIMENT_GOOD } from './RoadSentiment';
 import { moto34Art, YARD_HERO_ART, YARD_SYMBOL } from '../../road/markerArt';
 import { firstNameOf } from '../../road/group';
 import * as Haptics from '../../utils/haptics';
@@ -17,74 +14,6 @@ import * as Haptics from '../../utils/haptics';
  * REG-801 Road di gruppo — pezzi condivisi dai fogli e dalle schermate
  * (anteprime approvate da Tiziano il 29/11/2026, `plans/road/reg-801/`).
  */
-
-/**
- * Riga di una lista del gruppo (dentro `ClayList`): come `ClayListRow`, ma resta
- * premibile anche quando è attenuata (assente: si tocca per rimetterlo) e può
- * avere due righe sotto il nome.
- */
-export const GroupRow = markClayRow(
-  React.memo(function GroupRow({
-    leading,
-    title,
-    subtitle,
-    second,
-    secondStrong,
-    muted,
-    trailing,
-    onPress,
-    selected,
-    divider,
-    first,
-    last,
-    accessibilityLabel,
-    testID,
-  }: ClayRowPosition & {
-    leading?: React.ReactNode;
-    title: string;
-    subtitle?: string | null;
-    /** Seconda riga sotto il nome (es. stato del pagellino). */
-    second?: string | null;
-    secondStrong?: boolean;
-    /** Assente: volto attenuato e nome in grigio. */
-    muted?: boolean;
-    trailing?: React.ReactNode;
-    onPress?: () => void;
-    selected?: boolean;
-    accessibilityLabel?: string;
-    testID?: string;
-  }) {
-    const night = useSheetNight();
-    const body = (
-      <>
-        {divider ? <View style={[s.rowDiv, night && n.div]} /> : null}
-        {leading ? <View style={muted && s.rowDim}>{leading}</View> : null}
-        <View style={s.rowMain}>
-          <Text style={[s.rowT, night && n.ink, muted && (night ? n.ink4 : s.rowMuted)]} numberOfLines={1}>{title}</Text>
-          {subtitle ? <Text style={[s.rowSub, night && n.ink3]} numberOfLines={1}>{subtitle}</Text> : null}
-          {second ? (
-            <Text style={[s.rowSub, night && n.ink3, secondStrong && (night ? n.inkStrong : s.rowStrong)]} numberOfLines={1}>{second}</Text>
-          ) : null}
-        </View>
-        {trailing}
-      </>
-    );
-    const pad = clayRowPadding({ first, last }, 10);
-    if (!onPress) return <View style={[s.row, pad]} testID={testID}>{body}</View>;
-    return (
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [s.row, pad, pressed && (night ? n.pressed : CLAY_ROW_PRESSED)]}
-        accessibilityRole="button"
-        accessibilityState={selected === undefined ? undefined : { selected }}
-        accessibilityLabel={accessibilityLabel ?? [title, subtitle, second].filter(Boolean).join(', ')}
-        testID={testID}
-      >
-        {body}
-      </Pressable>
-    );
-  }),
-);
 
 /**
  * v2 (13/12/2026) — riga di una persona del gruppo nei fogli di Road, come le
@@ -97,6 +26,8 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
   leading,
   title,
   subtitle,
+  second,
+  secondStrong,
   muted,
   trailing,
   onPress,
@@ -110,6 +41,9 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
   leading?: React.ReactNode;
   title: string;
   subtitle?: string | null;
+  /** Seconda riga grigia (riepilogo: lo stato del pagellino); `secondStrong` = in nero, è da fare. */
+  second?: string | null;
+  secondStrong?: boolean;
   muted?: boolean;
   trailing?: React.ReactNode;
   onPress?: () => void;
@@ -134,6 +68,9 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
       <View style={s.rowMain}>
         <Text style={[v.title, night && n.ink, muted && (night ? n.ink4 : v.muted)]} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={[v.sub, night && n.ink3]} numberOfLines={1}>{subtitle}</Text> : null}
+        {second ? (
+          <Text style={[v.sub, v.second, night && n.ink3, secondStrong && (night ? n.ink : v.strong)]} numberOfLines={1}>{second}</Text>
+        ) : null}
       </View>
       {trailing}
     </>
@@ -145,7 +82,7 @@ export const GroupRowV2 = React.memo(function GroupRowV2({
       style={({ pressed }) => [v.row, pressed && v.pressed]}
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
-      accessibilityLabel={accessibilityLabel ?? [title, subtitle].filter(Boolean).join(', ')}
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle, second].filter(Boolean).join(', ')}
       testID={testID}
     >
       {body}
@@ -160,16 +97,9 @@ const v = StyleSheet.create({
   title: { ...V2_TYPE.rowTitle },
   muted: { color: V2.ink3 },
   sub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
+  second: { marginTop: 1 },
+  strong: { color: V2.ink },
 });
-
-/** Casella clay: nera con la spunta = presente, incavata = assente. */
-export function GroupCheck({ on }: { on: boolean }) {
-  return (
-    <View style={[s.box, on ? [s.boxOn, CLAY_SHADOW.ink] : CLAY_SHADOW.sink]}>
-      {on ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
-    </View>
-  );
-}
 
 export type WhoPerson = { studentId: string; name: string; sub?: string | null };
 
@@ -211,7 +141,10 @@ export const GroupWhoRow = React.memo(function GroupWhoRow({
             accessibilityLabel={p.name}
             testID={`road-who-${p.studentId}`}
           >
-            <Avatar userId={p.studentId} name={p.name} size={52} selected={on} />
+            {/* v2: volto piatto; la scelta è un anello nero staccato di 2 (come i volti scelti di Airbnb). */}
+            <View style={[s.ring, on && (night ? n.ringOn : s.ringOn)]}>
+              <Face userId={p.studentId} name={p.name} size={ab(48)} />
+            </View>
             <Text style={[s.wpTx, night && n.ink3, on && (night ? n.ink : s.wpOn)]} numberOfLines={1}>
               {firstNameOf(p.name)}
             </Text>
@@ -236,34 +169,12 @@ export const GroupAvatarStack = React.memo(function GroupAvatarStack({
     <View style={s.stack}>
       {people.slice(0, 4).map((p, i) => (
         <View key={p.studentId} style={[s.stackItem, { marginLeft: i ? -10 : 0, borderRadius: size / 2 + 2 }, p.dim && s.dim]}>
-          <Avatar userId={p.studentId} name={p.name} size={size} />
+          <Face userId={p.studentId} name={p.name} size={size} />
         </View>
       ))}
     </View>
   );
 });
-
-/** Conteggi in riga: pallino rosso/verde + numero. */
-export function GroupTally({ bad, good }: { bad: number; good: number }) {
-  const night = useSheetNight();
-  if (!bad && !good) return null;
-  return (
-    <View style={s.tally} accessibilityLabel={`${bad} da migliorare, ${good} fatte bene`}>
-      {bad ? (
-        <View style={s.tallyItem}>
-          <View style={[s.dot, { backgroundColor: SENTIMENT_BAD }]} />
-          <Text style={[s.tallyTx, night && n.ink]}>{bad}</Text>
-        </View>
-      ) : null}
-      {good ? (
-        <View style={s.tallyItem}>
-          <View style={[s.dot, { backgroundColor: SENTIMENT_GOOD }]} />
-          <Text style={[s.tallyTx, night && n.ink]}>{good}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 /** La moto 3D dell'allievo, nel colore del suo veicolo. */
 export function GroupMoto({
@@ -341,18 +252,12 @@ const hero = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, minHeight: 66 },
-  rowDiv: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
   rowDim: { opacity: 0.45 },
   rowMain: { flex: 1, minWidth: 0 },
-  rowT: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25 },
-  rowMuted: { color: CLAY.ink4 },
-  rowSub: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, marginTop: 3, lineHeight: 18 },
-  rowStrong: { color: CLAY.ink, fontWeight: '600' },
-  box: { width: 26, height: 26, borderRadius: 8, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: CLAY.ink },
   who: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginTop: 2, marginBottom: 16 },
   wp: { alignItems: 'center', gap: 5, maxWidth: 72 },
+  ring: { padding: 2, borderRadius: 999, borderWidth: 2, borderColor: 'transparent' },
+  ringOn: { borderColor: V2.ink },
   wpTx: { ...V2_TYPE.footnote },
   wpOn: { color: V2.ink, fontFamily: V2_TYPE.rowTitle.fontFamily },
   wpSub: { ...V2_TYPE.footnote, fontSize: 12, color: V2.ink3, marginTop: -3 },
@@ -360,17 +265,11 @@ const s = StyleSheet.create({
   stack: { flexDirection: 'row' },
   stackItem: { borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#FFFFFF' },
   dim: { opacity: 0.4 },
-  tally: { flexDirection: 'row', gap: 10, marginRight: 2 },
-  tallyItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  tallyTx: { fontSize: 15, fontWeight: '600', color: CLAY.ink, fontVariant: ['tabular-nums'] },
-  dot: { width: 8, height: 8, borderRadius: 4 },
 });
 
 const n = StyleSheet.create({
   noFace: { backgroundColor: SHEET_NIGHT.surface },
-  div: { backgroundColor: SHEET_NIGHT.hair },
-  pressed: { backgroundColor: SHEET_NIGHT.pressed },
-  inkStrong: { color: SHEET_NIGHT.ink, fontWeight: '600' },
+  ringOn: { borderColor: SHEET_NIGHT.ink },
   ink: { color: SHEET_NIGHT.ink },
   ink3: { color: SHEET_NIGHT.ink3 },
   ink4: { color: SHEET_NIGHT.ink4 },

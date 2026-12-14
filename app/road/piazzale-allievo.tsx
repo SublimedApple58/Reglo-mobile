@@ -3,7 +3,6 @@ import { Alert, Image, Platform, Pressable, StyleSheet, Text, View } from 'react
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FormSheet, ListRow, ListSection, Segmented } from '../../src/components/v2';
-import { GroupMoto } from '../../src/components/road/GroupParts';
 import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../src/theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import * as Haptics from '../../src/utils/haptics';
@@ -19,14 +18,15 @@ import type { RoadLesson } from '../../src/types/regloApi';
 type Item = { kind: string; label: string; short: string };
 
 /**
- * REG-801 — piazzale, tocco su un allievo: in testata la sua moto, poi il segno
+ * REG-801 — piazzale, tocco su un allievo: il segno
  * (fatto bene / da migliorare), gli esercizi (griglia a 3) e sotto Pagellino,
  * Nota e «Ha finito». Tocco su un esercizio = segnato per lui, senza posizione;
  * pressione lunga = con una nota. Nessuna riga d'aiuto (Tiziano 29/11).
  *
  * v2 (13/12/2026): come «Segnala» — segmentato v2, tessere grigio tenue
  * raggio 12 (categorie di Airbnb), righe di dettaglio v2 per Pagellino, Nota e
- * «Ha finito».
+ * «Ha finito». Piano 006: la moto è la prima riga di dettaglio (niente
+ * icona né sottotitolo in testata).
  */
 export default function PiazzaleAllievoSheet() {
   const router = useRouter();
@@ -84,9 +84,6 @@ export default function PiazzaleAllievoSheet() {
   return (
     <FormSheet
       title={p.name}
-      subtitle={p.vehicle?.name ?? 'Moto a rotazione'}
-      leading={<GroupMoto color={p.vehicle?.color} seed={p.studentId} size={56} style={s.lead} />}
-      headerStyle={s.head}
       testID="road-yard-student"
     >
       <Segmented
@@ -123,6 +120,8 @@ export default function PiazzaleAllievoSheet() {
       </View>
 
       <ListSection flush detail style={s.rows}>
+        {/* v2 (piano 006): la moto non sta più in testata (titolo centrato, niente sottotitolo): è una riga di dettaglio. */}
+        <ListRow icon="car" label="Moto" subtitle={p.vehicle?.name ?? 'A rotazione'} testID="road-yard-moto" />
         {evaluationOn ? (
           <ListRow
             icon="clipboard"
@@ -157,8 +156,6 @@ function NoteRow({ lesson, onPress }: { lesson: RoadLesson; onPress: () => void 
 
 const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF' },
-  head: { alignItems: 'center' },
-  lead: { marginLeft: -6, marginRight: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: ab(20), rowGap: ab(16), marginHorizontal: -4 },
   tile: { width: '33.333%', alignItems: 'center', gap: ab(8), paddingHorizontal: 4 },
   sq: { width: ab(72), height: ab(72), borderRadius: V2_RADIUS_SMALL, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },

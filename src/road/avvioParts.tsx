@@ -1,12 +1,7 @@
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { InteractionManager } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import type { AutoscuolaStudent, RoadFreeOptions, RoadFreeVehicle } from '../types/regloApi';
-import { ClayListRow, Icon3D, markClayRow } from '../components/clay';
-import { RoadAvatar } from '../components/road/RoadTabParts';
-import { CLAY } from '../theme';
 import { vehicleServesStudent } from '../utils/license';
-import { car34Art } from './markerArt';
 import { formatHm } from './format';
 import { getRoadStudents, refreshRoadStudents, roadFreeStore } from './freeStartStore';
 
@@ -97,67 +92,3 @@ export function vehiclesFor(options: RoadFreeOptions | null, student: Autoscuola
   const all = options?.vehicles ?? [];
   return student ? all.filter((v) => vehicleServesStudent(v, student)) : all;
 }
-
-export function VehicleRow({
-  vehicle,
-  selected,
-  onPress,
-  divider,
-  first,
-  last,
-}: {
-  vehicle: RoadFreeVehicle;
-  selected: boolean;
-  onPress?: () => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
-}) {
-  return (
-    <ClayListRow
-      divider={divider}
-      first={first}
-      last={last}
-      dimmed={vehicle.busy}
-      leading={<Icon3D source={car34Art(vehicle.carColor)} size={42} width={58} />}
-      title={vehicle.name}
-      subtitle={vehicleDetail(vehicle)}
-      onPress={onPress}
-      chevron={false}
-      trailing={selected ? <Ionicons name="checkmark" size={21} color={CLAY.ink} /> : null}
-    />
-  );
-}
-
-/** Riga allievo statica (niente entrate a cascata: la lista è virtualizzata). */
-export const PersonRow = React.memo(function PersonRow({
-  person,
-  onPick,
-  divider,
-  first,
-  last,
-}: {
-  person: Person;
-  onPick: (id: string) => void;
-  index: number;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
-}) {
-  return (
-    <ClayListRow
-      divider={divider}
-      first={first}
-      last={last}
-      leading={<RoadAvatar userId={person.id} name={person.name} size={44} />}
-      title={person.name}
-      subtitle={person.detail}
-      onPress={() => onPick(person.id)}
-      testID="road-free-student"
-    />
-  );
-});
-
-// Passano `first`/`last` alla ClayListRow: il respiro di bordo è nella riga.
-markClayRow(VehicleRow);
-markClayRow(PersonRow);

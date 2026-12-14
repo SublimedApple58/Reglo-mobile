@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { Ionicons } from '@expo/vector-icons';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-638 Reglo Road — segno delle segnalazioni: «fatto bene» (verde) o
@@ -85,7 +86,7 @@ const s = StyleSheet.create({
   counts: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  countTx: { fontSize: 13.5, fontWeight: '400', color: '#3A3A3C', letterSpacing: -0.1 },
+  countTx: { fontSize: 13.5, fontFamily: V2_FONT.regular, color: '#3A3A3C', letterSpacing: -0.1 },
 });
 
 const n = StyleSheet.create({

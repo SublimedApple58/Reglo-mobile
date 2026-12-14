@@ -29,6 +29,7 @@ export default function GruppoSheet() {
   const turns = useRoadSelector((s) => s.turns);
   const markers = useRoadSelector((s) => s.markers);
   const evaluationOn = useRoadSelector((s) => s.evaluationEnabled);
+  const night = useSheetNight();
   const [busy, setBusy] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -56,10 +57,12 @@ export default function GruppoSheet() {
   );
 
   return (
-    <FormSheet title="Il gruppo" subtitle={presentLine(participants)} testID="road-group-sheet">
+    <FormSheet title="Il gruppo" testID="road-group-sheet">
       {participants.map((p) => (
         <PersonRow key={p.appointmentId} p={p} turns={turns} markers={markers} now={now} busy={busy === p.appointmentId} onHere={onHere} onMore={onMore} />
       ))}
+      {/* v2 (piano 006): il conto dei presenti non sta in testata: chiude l'elenco, grigio. */}
+      <Text style={[s.note, night && { color: SHEET_NIGHT.ink3 }]}>{presentLine(participants)}</Text>
     </FormSheet>
   );
 }
@@ -115,5 +118,6 @@ const PersonRow = React.memo(function PersonRow({
 });
 
 const s = StyleSheet.create({
+  note: { ...V2_TYPE.meta, marginTop: 16 },
   act: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
 });

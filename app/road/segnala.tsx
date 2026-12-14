@@ -135,7 +135,6 @@ export default function SegnalaSheet() {
   return (
     <FormSheet
       title={good ? 'Cosa è andato bene?' : 'Cosa è da migliorare?'}
-      subtitle={[street, formatHm(openedAt)].filter(Boolean).join(' · ')}
       testID="road-segnala-sheet"
     >
 
@@ -186,6 +185,8 @@ export default function SegnalaSheet() {
           </View>
         ) : null}
       </View>
+      {/* v2 (piano 006): dove e quando non stanno in testata: in fondo, grigi. */}
+      <Text style={[s.where, night && n.ink3]} testID="road-segnala-where">{['Qui', street, formatHm(openedAt)].filter(Boolean).join(' · ')}</Text>
     </FormSheet>
   );
 }
@@ -205,6 +206,7 @@ const s = StyleSheet.create({
   sqImg: { width: ab(48), height: ab(48) },
   tileTx: { ...V2_TYPE.footnote, color: V2.ink, textAlign: 'center' },
   sec: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },
+  where: { ...V2_TYPE.meta, marginTop: ab(20) },
   noteBox: { marginTop: ab(20), gap: ab(12) },
   noteTitle: { ...V2_TYPE.rowTitle },
   noteInput: { minHeight: ab(56), textAlignVertical: 'top' },

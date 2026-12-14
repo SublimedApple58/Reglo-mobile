@@ -64,7 +64,6 @@ export default function RoadAppenaFinitaSheet() {
   return (
     <FormSheet
       title="Guida finita"
-      subtitle={`${dayLabel} · ${formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}`}
       testID="road-appena-finita"
       cta={<Button label="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />}
     >
@@ -76,6 +75,8 @@ export default function RoadAppenaFinitaSheet() {
           <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(72)} />
         )}
         <Text style={s.name} accessibilityRole="header" numberOfLines={2}>{name}</Text>
+        {/* v2 (piano 006): giorno e orario sotto il nome, non in testata. */}
+        <Text style={s.when} numberOfLines={1}>{`${dayLabel} · ${formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}`}</Text>
       </View>
       <StatBox items={stats} style={s.stats} testID="road-appena-finita-stats" />
       {/* Giro Road (Tiziano 28/10): le note subito alla fine, nello stesso foglio. */}
@@ -88,6 +89,7 @@ const s = StyleSheet.create({
   art: { width: ab(72), height: ab(72) },
   hero: { alignItems: 'center', paddingTop: ab(8) },
   name: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(12) },
+  when: { ...V2_TYPE.meta, textAlign: 'center', marginTop: ab(4) },
   stats: { marginTop: ab(24) },
   rows: { marginTop: ab(8) },
 });

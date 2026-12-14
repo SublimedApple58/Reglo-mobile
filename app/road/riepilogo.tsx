@@ -201,7 +201,6 @@ function LessonSummary() {
   return (
     <FormSheet
       title={lessonStudentName(lesson)}
-      subtitle={`Guida completata · ${sub}`}
       testID="road-summary"
       onClose={close}
       // Trascinarlo giù = «Chiudi»: si esce da Road, non resta un foglio orfano.
@@ -232,6 +231,9 @@ function LessonSummary() {
           { value: String(summary.markers.length), label: 'Segnalazioni' },
         ]}
       />
+
+      {/* v2 (piano 006): niente sottotitolo in testata: giorno, orario e auto sotto i numeri, grigi. */}
+      <Text style={[s.syncTx, night && n.ink3]} testID="road-summary-when">{`Guida completata · ${sub}`}</Text>
 
       {/* REG-836: chiusa da sola alla scadenza; in agenda resta la fine prenotata. */}
       {autoClosedLine(summary) ? (

@@ -30,7 +30,7 @@ import { useSession } from '../context/SessionContext';
  * foto caricata dal titolare da web, `coverPhotoUrl` della sessione; senza foto
  * o se non si carica, il segnaposto `sedeFoto`), indietro clay sopra la copertina, poi una card in rilievo
  * che sale sulla copertina con titolo, riga e la settimana a colpo d'occhio;
- * sotto le righe dei giorni e le eccezioni (ClaySection/ClayList).
+ * sotto le righe dei giorni e le eccezioni (righe v2).
  *
  * REG-794 «per conto di»: con il parametro `instructorId` di un altro
  * istruttore la apre il titolare (foglio istruttore di Oggi, orologio della

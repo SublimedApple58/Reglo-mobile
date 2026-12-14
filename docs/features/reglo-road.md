@@ -298,7 +298,7 @@ Sostituisce la scelta B (Road al centro in rilievo, rimossa con il suo codice). 
 
 - `app/(tabs)/drive/index.tsx`: mappa bassa (36% dello schermo, non interattiva) con auto e pin «Sede» (solo se il server manda `headquarters`), pannello bianco a due stati: guida in agenda tra poco (briefing + «Entra in Road» + «Parti con un altro allievo»), libero («Con chi guidi?», 3 volti suggeriti + «Tutti», briefing del volto scelto, «Parti con X · N min»). Sotto, «Ultime guide» → `road-percorso` registrato anche nello stack `drive`.
 - Guida appena finita col pagellino ancora vuoto (`toClose` del server: da R1, 10/11/2026, basta **una** voce votata per chiuderlo; prima servivano tutte e il foglio tornava alla guida dopo): NIENTE CTA nella tab (Tiziano 28/10: una sola primaria, «Parti con»). Sulla tab si apre da solo il form sheet `app/(tabs)/drive/appena-finita.tsx` («Appena finita · orari», allievo, km/durata/segnalazioni, «Compila il pagellino» + «Più tardi»), UNA volta per guida (`src/road/pagellinoPrompt.ts`, salvato in AsyncStorage `road.pagellinoPrompt.shown`, ultime 20 sessioni; il focus aspetta `pagellinoPrompt.ready()`). Il riepilogo propone «Compila il pagellino» solo se è ancora vuoto. Dopo, in «Ultime guide» la riga di quella guida dice «… · Pagellino da compilare» in grigio e il tap apre il pagellino.
-- `src/components/road/RoadTabParts.tsx`: `BriefingLines` (tab), `BriefingRows` (foglio), `RoadAvatar`, `RouteThumb` (mappa vera senza gesti: tracciato se il percorso supera ~50 m, altrimenti zona del punto di partenza o della sede con un puntino; mai riquadro vuoto). Glifi monocromatici, niente pillole.
+- `src/components/road/RoadTabParts.tsx`: solo `trackRegion` (piano 006 fase 3: tolte le parti clay `BriefingLines`, `BriefingRows`, `RoadAvatar`, `RouteThumb`, `SessionNumbers`, che nessuno usava più; le righe v2 sono in `RoadRowsV2`).
 - `app/(tabs)/drive/avvia.tsx`: con un volto scelto si apre su «Parti con» (`roadFreePreselect`): allievo con riga del server, briefing, «Guida» con l'auto e «Cambia», durate, «Fino alle … · alle … hai …» (rosso se si sovrappone), «Parti con X». Intestazioni di sezione in frase normale (niente maiuscoletto).
 - «Annulla» 10 s: `roadFreeStarted` (memoria) → banner nero in `app/road/index.tsx` → `undoRoadFree()` → `POST /road/free/undo`, GPS spento, si torna alle tab. Il riepilogo aggiunge «In agenda diventa …; prezzo e crediti restano quelli dei N minuti scelti».
 
@@ -566,7 +566,7 @@ Piano approvato da Tiziano (04/11): il ripasso è un bottone, non parte da solo;
   righe `RoadMarkerRow` memo, `getItemLayout` 58 pt). Riga → la mappa va sul segnaposto (300 ms)
   e lo ingrandisce, riga velata; segnaposto → l'elenco scorre alla riga; mappa vuota → tutto il
   percorso. Due route: `app/road/segnalazioni.tsx` (`source="summary"`, dati vivi dello store,
-  «⋯» corregge con `openRoadMarkerMenu`, anche senza rete) e `(tabs)/{home,drive,notes}/road-segnalazioni`
+  il tocco sulla riga corregge, anche senza rete: piano 006) e `(tabs)/{home,drive,notes}/road-segnalazioni`
   (`source="percorso"`, dati di `roadRouteMapStore`, sola lettura). Riepilogo e «Percorso»
   mostrano 3 righe + la riga «Tutte le N segnalazioni ›»; nel riepilogo anche la minimappa la apre.
 - **`RoadRouteMap`** (`RoadMiniMap.tsx`): `selectedId` (segnaposto grande, zIndex 9, camera
@@ -641,7 +641,7 @@ Piano approvato da Tiziano (04/11): il ripasso è un bottone, non parte da solo;
 
 Anteprima `r3-pin` approvata da Tiziano. Istruttore e titolare modificano le segnalazioni sempre (niente finestra di 2 h).
 - **Foglio «Segnalazione»** `app/road/segnalazione.tsx` (FORM_SHEET, notte compresa): giudizio (`ClaySegmented`), Tipo (griglia di «Segnala» nello stesso foglio, dissolvenza via `contentKey`), Nota (prompt nativo su iOS, campo su Android), «Sposta sulla mappa», «Elimina segnalazione» (conferma). Ogni modifica si salva subito, niente Salva.
-- Si apre dal **fumetto in guida** (ora toccabile, con «›») e dal «⋯» di riepilogo, ripasso e «Tutte le segnalazioni» (`openRoadMarkerSheet`). Il vecchio menu nativo `src/road/markerMenu.ts` è stato tolto.
+- Si apre dal **fumetto in guida** (ora toccabile, con «›»), dal «⋯» del ripasso e toccando la riga (con «›») in riepilogo, resoconto, «Percorso» e «Tutte le segnalazioni» (`openRoadMarkerSheet`; piano 006: niente più «⋯» nelle righe). Il vecchio menu nativo `src/road/markerMenu.ts` è stato tolto.
 - **«Sposta»** `app/road/sposta.tsx` (fullScreenModal): mirino fisso, si muove la mappa; il posto di prima è tratteggiato (unico figlio della MapView, mai cambiato: crash AIRMap); «Metti qui» manda lat/lng, la via la ricalcola il server.
 - Stato e azioni: `src/road/markerEdit.ts` (`MarkerEditTarget` = sessione + clientId + dal vivo/riepilogo; `applyMarkerEdit` passa da `correctRoadMarker`, quindi coda offline compresa; poi `roadStore.updateLocalMarker` in guida o `refreshRoadSummary` a guida finita). Niente aggiornamento ottimistico.
 - «Dove» (punto o tratto) arriva con R7.
@@ -733,7 +733,7 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 
 Anteprime approvate da Tiziano il 3/12 (`/tmp/hiro-anteprime/reg-832/`). A guida finita le segnalazioni si aggiungono, si spostano, si cambiano e si eliminano dal foglio «Percorso», quindi da dettaglio allievo, dettaglio guida e tab Road. Backend: `../reglo/docs/features/reglo-road.md` › REG-832.
 
-- **Foglio «Percorso»** (`app/(tabs)/home/road-percorso.tsx`): con `detail.edit.allowed` ogni riga ha il «⋯» (`RoadMarkerRow onMore`) che apre il foglio «Segnalazione» di R3, e sotto l'elenco c'è «Aggiungi segnalazione» (`ClayButton` secondario, solo se la guida ha un percorso). Il bottone sta nel footer del foglio (`FormSheet cta`, §13.2.1): sotto resta solo il respiro del sistema. Durante il caricamento il footer c'è già (scheletro alto 54): senza, il foglio cresceva all'arrivo dei dati e restava una fascia grigia in fondo. «Tutte le N segnalazioni» (`RoadMarkersSheet`, `source="percorso"`) ha lo stesso «⋯». Uscite di gruppo e Road Exam restano in sola lettura (`edit` assente o `allowed: false`).
+- **Foglio «Percorso»** (`app/(tabs)/home/road-percorso.tsx`): con `detail.edit.allowed` ogni riga si tocca per intero, con «›» (`RoadMarkerRow onMore`), e apre il foglio «Segnalazione» di R3, e sotto l'elenco c'è «Aggiungi segnalazione» (`ClayButton` secondario, solo se la guida ha un percorso). Il bottone sta nel footer del foglio (`FormSheet cta`, §13.2.1): sotto resta solo il respiro del sistema. Durante il caricamento il footer c'è già (scheletro alto 54): senza, il foglio cresceva all'arrivo dei dati e restava una fascia grigia in fondo. «Tutte le N segnalazioni» (`RoadMarkersSheet`, `source="percorso"`) fa lo stesso. Uscite di gruppo e Road Exam restano in sola lettura (`edit` assente o `allowed: false`).
 - **Modifica** (`src/road/markerEdit.ts`): `MarkerEditTarget.percorso = { stack }`. La segnalazione si legge da `roadRouteMapStore`, si scrive direttamente sul server (niente coda offline: a guida finita un errore si mostra) e poi si rilegge il percorso (`refreshRoadPercorso`, che aggiorna anche la cache di `openRoadPercorso`). Niente aggiornamento ottimistico. I fogli si aprono nello stack da cui si arriva (`markerEditHref`): rotte `road-segnalazione` e `road-sposta` in home, notes e drive (re-export di `app/road/segnalazione` e `sposta`); dentro Road restano `/road/segnalazione` e `/road/sposta`.
 - **Aggiunta in due passi** (rotte `road-aggiungi` e `road-aggiungi-tipo` nei quattro stack):
   1. `src/screens/RoadAddMarkerScreen.tsx` — «Dove è successo?»: mirino fisso, si muove la mappa (come «Sposta»); percorso e segnalazioni esistenti sono figli fissi della MapView. In basso la via (`Location.reverseGeocodeAsync`, o «Sul percorso») e «Passato qui alle HH:MM» da `passageNear` (`src/road/markerExtent.ts`, gemella di `passageTimeMs` del server). Oltre 40 m dal percorso (`ANCHOR_MAX_M`): «Fuori dal percorso» e «Metti qui» spento.
@@ -827,3 +827,26 @@ stile unico pastello della tavola 49 A). Regole visive in `design-system.md` §1
   linee sotto la linea.
 
 - 13/12 sera: copertina con UN segnaposto (Tiziano: «si dovrà vedere la sede»): sede = casa a linea su cerchio bianco 40 con ombra morbida (`CoverPin`, icona `home`); senza sede, puntino nero col bordo bianco sulla posizione. Riquadro ~2 km (`COVER_SPAN` 0.018), segnaposto al centro della parte visibile fra testata e foglio. MapLibre: pin della mappa; mappa Apple di riserva: vista sopra la MapView (mai figli che cambiano).
+
+## Road in v2: residui clay (piano design-system/006 fase 3, 14/12/2026)
+
+- **Fogli senza sottotitolo in testata** (titolo centrato, X nuda): ciò che stava sotto il titolo è sceso
+  nel contenuto, in grigio. Riepilogo singolo e di gruppo: «Guida completata · giorno · orario · auto»
+  sotto i numeri. «Guida finita» (`drive/appena-finita`): giorno e orario sotto il nome. «Segnala»: «Qui ·
+  via · ora» in fondo. «Chi guida adesso?», «Prova un percorso d'esame», «Il gruppo»: la frase o il conto
+  dei presenti in fondo. Piazzale: la moto è la prima riga di dettaglio («Moto»). Resoconto: i minuti sono
+  nei numeri, sotto resta solo «in N turni» quando c'è.
+- **Riepilogo di gruppo** (`GroupSummary`) come quello singolo: mappa raggio 16 piatta, `StatBox`,
+  righe `GroupRowV2` (con la seconda riga del pagellino, in nero quando è da fare), CTA v2.
+- **Road Exam**: «Percorso salvato» (`ExamSaved`) con righe di dettaglio v2 e niente scintille; la CTA
+  viola dell'esame (`ExamCta`) è piatta, raggio 12, alta 48. Il viola resta (scelta del 10/11 e del 13/12).
+- **«Tutte le segnalazioni»** (`RoadMarkersSheet`): un solo foglio v2 per storico e riepilogo dal vivo
+  (anche di notte). La riga (`RoadMarkerRow`) è solo v2: si tocca per intero, con «›», e apre il foglio
+  «Segnalazione» (cambia segno, sposta, elimina); il «⋯» non c'è più. Nel riepilogo lo stesso tocco
+  evidenzia anche il punto sulla mappa; per tornare a tutto il percorso si tocca la mappa vuota.
+- **Guida in corso**: solo stile, niente animazioni nuove né mappe in più. Palette di giorno `DAY` di
+  `src/road/night.ts` sui token v2; card di navigazione, bussola, quadrante moto, avviso del punto
+  critico e pin della sede con font Figtree e ombra `V2_SHADOW.float`; «Meglio» / «Ancora no» del punto
+  critico = CTA nera e secondaria grigia piena, raggio 12, alte 58 per il tocco in guida.
+- Tolte le parti clay non più usate: `RoadLessonCard`, `VehicleRow`/`PersonRow` di `avvioParts`,
+  `GroupRow`/`GroupCheck`/`GroupTally` di `GroupParts`, tutto `RoadTabParts` tranne `trackRegion`.

@@ -1,14 +1,13 @@
 import React, { useCallback, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button, FormSheet, ListRow, ListSection, StatBox } from '../../src/components/v2';
-import { V2, ab } from '../../src/theme/v2';
+import { V2, V2_TYPE, ab } from '../../src/theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import { RoadRouteMap, roadMarkerKey } from '../../src/components/road/RoadMiniMap';
 import { RoadMarkerList, toMarkerItem } from '../../src/components/road/RoadMarkerList';
 import { countSentiments, SentimentCounts } from '../../src/components/road/RoadSentiment';
-import { GroupMoto } from '../../src/components/road/GroupParts';
 import { useRoadSelector } from '../../src/road/roadStore';
 import { refreshRoadSummary } from '../../src/road/roadActions';
 import { openRoadMarkerSheet } from '../../src/road/markerEdit';
@@ -63,9 +62,6 @@ export default function ResocontoSheet() {
   return (
     <FormSheet
       title={p.name}
-      subtitle={shareLine(share, yard)}
-      leading={yard ? <GroupMoto color={p.vehicle?.color} seed={p.studentId} size={56} style={s.lead} /> : undefined}
-      headerStyle={yard ? s.head : undefined}
       testID="road-resoconto"
       cta={cta ? <Button label={cta.title} onPress={cta.onPress} testID={cta.testID} /> : undefined}
     >
@@ -83,6 +79,11 @@ export default function ResocontoSheet() {
           { value: String(markers.length), label: 'Segnalazioni' },
         ]}
       />
+
+      {/* v2 (piano 006): niente sottotitolo né moto in testata; i minuti sono nei numeri, qui solo i turni. */}
+      {share.byTurns && share.turns > 1 ? (
+        <Text style={[s.turns, night && n.ink3]}>{shareLine(share, yard)}</Text>
+      ) : null}
 
       <SentimentCounts {...countSentiments(markers)} style={{ marginTop: 14 }} />
 
@@ -133,12 +134,11 @@ function NoteRow({ lesson, first, onPress }: { lesson: RoadLesson; first: string
 
 const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF' },
-  head: { alignItems: 'center' },
-  lead: { marginLeft: -6, marginRight: 2 },
   miniWrap: { borderRadius: 16, backgroundColor: V2.fill, overflow: 'hidden' },
   mini: { height: ab(172), borderRadius: 16, overflow: 'hidden' },
   sum: { marginTop: ab(16) },
   sumYard: { marginTop: ab(4) },
+  turns: { ...V2_TYPE.meta, marginTop: ab(12) },
   list: { marginTop: ab(8) },
   rows: { marginTop: ab(8) },
 });
@@ -146,4 +146,5 @@ const s = StyleSheet.create({
 const n = StyleSheet.create({
   root: { backgroundColor: SHEET_NIGHT.bg },
   surface: { backgroundColor: SHEET_NIGHT.surface },
+  ink3: { color: SHEET_NIGHT.ink3 },
 });

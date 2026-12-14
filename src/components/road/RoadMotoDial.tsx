@@ -3,9 +3,10 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { CLAY, CLAY_SHADOW } from '../../theme';
+import { V2, V2_SHADOW } from '../../theme/v2';
 import { NIGHT } from '../../road/night';
 import { formatKm, formatMinutes } from '../../road/format';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-753 «Cruscotto» — nelle guide moto prende il posto del cerchio della
@@ -69,8 +70,8 @@ export const RoadMotoDial = React.memo(function RoadMotoDial({
     strokeOpacity: p.value > 0.008 ? 1 : 0,
   }));
 
-  const ink = night ? NIGHT.ink : CLAY.ink;
-  const ink3 = night ? NIGHT.ink3 : CLAY.ink3;
+  const ink = night ? NIGHT.ink : V2.ink;
+  const ink3 = night ? NIGHT.ink3 : V2.ink2;
   const track = night ? 'rgba(255,255,255,0.12)' : 'rgba(17,17,17,0.08)';
   const tick = night ? 'rgba(255,255,255,0.28)' : 'rgba(17,17,17,0.22)';
   const minutes = formatMinutes(elapsedSec);
@@ -79,7 +80,7 @@ export const RoadMotoDial = React.memo(function RoadMotoDial({
 
   return (
     <View
-      style={[s.dial, { backgroundColor: night ? NIGHT.surface : CLAY.surface }, CLAY_SHADOW.raise, style]}
+      style={[s.dial, { backgroundColor: night ? NIGHT.surface : V2.bg }, V2_SHADOW.float, style]}
       accessibilityLabel={`In guida da ${minutes} minuti, ${km} chilometri`}
       testID="road-moto-dial"
     >
@@ -144,13 +145,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  num: { fontSize: 24, fontWeight: '600', letterSpacing: -0.7, lineHeight: 26, fontVariant: ['tabular-nums'], marginTop: -4 },
-  unit: { fontSize: 10.5, fontWeight: '500', marginTop: -1 },
+  num: { fontSize: 24, fontFamily: V2_FONT.semibold, letterSpacing: -0.7, lineHeight: 26, fontVariant: ['tabular-nums'], marginTop: -4 },
+  unit: { fontSize: 10.5, fontFamily: V2_FONT.medium, marginTop: -1 },
   km: {
     position: 'absolute',
     bottom: 7,
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: V2_FONT.semibold,
     letterSpacing: -0.1,
     fontVariant: ['tabular-nums'],
   },

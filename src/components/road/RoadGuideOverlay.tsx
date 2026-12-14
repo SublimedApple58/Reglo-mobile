@@ -4,8 +4,9 @@ import { Marker, Polyline } from 'react-native-maps';
 
 import type { RoadPlanStop, RoadStudentHotspot } from '../../types/regloApi';
 import { GUIDE_HOTSPOT_SLOTS, type LatLngTuple } from '../../road/roadGuide';
-import { CLAY, CLAY_SHADOW } from '../../theme';
+import { V2, V2_SHADOW } from '../../theme/v2';
 import { RoadMarkerPin } from './RoadMapParts';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-652 — la guida del giro sulla mappa di Road: linea suggerita (nera con
@@ -239,7 +240,7 @@ const GuideStopMarker = React.memo(function GuideStopMarker({ lat, lng, n, opaci
   const coordinate = useMemo(() => ({ latitude: lat, longitude: lng }), [lat, lng]);
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={!ready} opacity={opacity} zIndex={4}>
-      <View style={[s.stop, CLAY_SHADOW.raiseSm]} onLayout={() => setReady(true)}>
+      <View style={[s.stop, V2_SHADOW.float]} onLayout={() => setReady(true)}>
         <Text style={s.stopTx}>{n}</Text>
       </View>
     </Marker>
@@ -252,7 +253,7 @@ const GuideHqMarker = React.memo(function GuideHqMarker({ lat, lng, visible }: {
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={!ready} opacity={visible ? 1 : 0} zIndex={3}>
       <View style={s.hq} onLayout={() => setReady(true)}>
-        <View style={[s.hqIc, CLAY_SHADOW.raiseSm]}>
+        <View style={[s.hqIc, V2_SHADOW.float]}>
           <View style={s.hqDot} />
         </View>
         <Text style={s.hqTx}>Sede</Text>
@@ -267,20 +268,20 @@ const s = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: CLAY.ink,
+    backgroundColor: V2.ink,
     borderWidth: 2,
     borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopTx: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  stopTx: { color: '#FFFFFF', fontSize: 12.5, fontFamily: V2_FONT.semibold, fontVariant: ['tabular-nums'] },
   hq: { alignItems: 'center', gap: 4 },
-  hqIc: { width: 26, height: 26, borderRadius: 13, backgroundColor: CLAY.surface, alignItems: 'center', justifyContent: 'center' },
-  hqDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: CLAY.ink },
+  hqIc: { width: 26, height: 26, borderRadius: 13, backgroundColor: V2.bg, alignItems: 'center', justifyContent: 'center' },
+  hqDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: V2.ink },
   hqTx: {
     fontSize: 12.5,
-    fontWeight: '600',
-    color: CLAY.ink,
+    fontFamily: V2_FONT.semibold,
+    color: V2.ink,
     textShadowColor: 'rgba(255,255,255,0.95)',
     textShadowRadius: 3,
     textShadowOffset: { width: 0, height: 0 },

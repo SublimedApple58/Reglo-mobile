@@ -15,6 +15,7 @@ import { V2_SHADOW, V2_TYPE } from '../../theme/v2';
 import { formatKm } from '../../road/format';
 import { useRoadSelector } from '../../road/roadStore';
 import { ExamCta } from './ExamCta';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * R4 Road Exam in guida — variante B scelta da Tiziano (10/11/2026): base
@@ -147,11 +148,11 @@ const s = StyleSheet.create({
   rec: { width: 7, height: 7, alignItems: 'center', justifyContent: 'center' },
   recHalo: { position: 'absolute', width: 15, height: 15, borderRadius: 8, backgroundColor: 'rgba(139,92,246,0.35)' },
   recDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#8B5CF6' },
-  recTx: { fontSize: 13, fontWeight: '600', color: CLAY_EXAM.ink2 },
+  recTx: { fontSize: 13, fontFamily: V2_FONT.semibold, color: CLAY_EXAM.ink2 },
   nums: { flexDirection: 'row', gap: 34, marginTop: 12 },
   numRow: { flexDirection: 'row', alignItems: 'baseline' },
-  num: { fontSize: 30, fontWeight: '600', letterSpacing: -0.8, color: CLAY_EXAM.ink, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 15, fontWeight: '400', color: CLAY_EXAM.label, marginLeft: 2 },
-  label: { fontSize: 13, fontWeight: '400', color: CLAY_EXAM.label, marginTop: 1 },
+  num: { fontSize: 30, fontFamily: V2_FONT.semibold, letterSpacing: -0.8, color: CLAY_EXAM.ink, fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 15, fontFamily: V2_FONT.regular, color: CLAY_EXAM.label, marginLeft: 2 },
+  label: { fontSize: 13, fontFamily: V2_FONT.regular, color: CLAY_EXAM.label, marginTop: 1 },
   cta: { marginTop: 18 },
 });

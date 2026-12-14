@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { ClayEmpty } from '../components/clay';
-import { CLAY } from '../theme/clay';
+import { EmptyState } from '../components/v2';
+import { V2 } from '../theme/v2';
 import { VehiclesScreen } from './VehiclesScreen';
 import { useSession } from '../context/SessionContext';
 
@@ -13,7 +13,7 @@ export const InstructorVehiclesScreen = () => {
     return (
       <View style={styles.root}>
         <StatusBar style="dark" />
-        <ClayEmpty title="Profilo istruttore mancante" />
+        <EmptyState title="Profilo istruttore mancante" />
       </View>
     );
   }
@@ -22,5 +22,5 @@ export const InstructorVehiclesScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg, justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: V2.bg, justifyContent: 'center' },
 });

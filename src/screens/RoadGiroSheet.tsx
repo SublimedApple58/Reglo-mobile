@@ -29,6 +29,7 @@ import {
   useSavedPlan,
 } from '../road/planStore';
 import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 
 /** «alle 17:12» oggi, «il 29/10 alle 17:12» gli altri giorni. */
 function savedWhen(iso: string) {
@@ -443,7 +444,7 @@ const s = StyleSheet.create({
   minusOff: { opacity: 0.35 },
   minusBar: { width: 11, height: 2, borderRadius: 1, backgroundColor: V2.ink },
   num: { width: 26, height: 26, borderRadius: 13, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
-  numTx: { color: '#FFFFFF', fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  numTx: { color: '#FFFFFF', fontSize: 13, fontFamily: V2_FONT.semibold, fontVariant: ['tabular-nums'] },
   stopText: { flex: 1, minWidth: 0 },
   stopTitle: { ...V2_TYPE.rowTitle },
   reason: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 2 },

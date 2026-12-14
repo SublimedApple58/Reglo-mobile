@@ -54,7 +54,7 @@ export default function PercorsiEsameSheet() {
     [`${formatKm(r.lengthMeters)} km`, r.origin === 'exam' ? `registrato ${dayOf(r.examAt ?? r.createdAt) ?? ''}`.trim() : 'disegnato'].join(' · ');
 
   return (
-    <FormSheet title="Prova un percorso d'esame" subtitle="Il percorso va nel giro di questa guida" testID="road-exam-routes-sheet">
+    <FormSheet title="Prova un percorso d'esame" testID="road-exam-routes-sheet">
       {groups == null ? (
         <View style={s.loading}>
           <LoadingDots color={night ? SHEET_NIGHT.ink3 : V2.ink3} />
@@ -92,6 +92,10 @@ export default function PercorsiEsameSheet() {
           </View>
         ))
       )}
+      {/* v2 (piano 006): niente sottotitolo nella testata; la spiegazione sta in fondo, grigia. */}
+      {groups?.length ? (
+        <Text style={[s.note, night && { color: SHEET_NIGHT.ink3 }]}>Il percorso che scegli va nel giro di questa guida.</Text>
+      ) : null}
     </FormSheet>
   );
 }
@@ -102,4 +106,5 @@ const s = StyleSheet.create({
   gt: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },
   gs: { ...V2_TYPE.meta, marginTop: 2 },
   rows: { marginTop: ab(8) },
+  note: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

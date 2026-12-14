@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { roadStore } from './roadStore';
 import { roadNightMode, useRoadNightMode } from './nightMode';
-import { CLAY } from '../theme';
+import { V2 } from '../theme/v2';
 
 /**
  * REG-697 Reglo Road — mappa notte automatica.
@@ -90,14 +90,15 @@ export type RoadPalette = {
 };
 
 export const DAY: RoadPalette = {
-  surface: CLAY.surface,
-  surface2: CLAY.surface,
-  ink: CLAY.ink,
-  ink2: CLAY.ink2,
-  ink3: CLAY.ink3,
+  // v2 (piano 006 fase 3): nero morbido #222, grigio Airbnb, fili e riempimenti v2.
+  surface: V2.bg,
+  surface2: V2.bg,
+  ink: V2.ink,
+  ink2: V2.ink2,
+  ink3: V2.ink2,
   onInk: '#FFFFFF',
-  soft: 'rgba(17,17,17,0.06)',
-  hair: 'rgba(17,17,17,0.14)',
+  soft: V2.fill,
+  hair: V2.line,
 };
 
 export const NIGHT: RoadPalette = {

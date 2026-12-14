@@ -348,7 +348,7 @@ export const AppearanceSettingsScreen = () => {
 const Swatch = ({ color }: { color: string }) => <View style={[s.dot, { backgroundColor: color }]} />;
 
 /**
- * Riga con interruttore dentro una `ClayList`: il titolo va a capo (non
+ * Riga con interruttore dentro una lista v2: il titolo va a capo (non
  * tronca), `accessory` sta prima dell'interruttore. Il separatore lo passa
  * la lista (`divider`).
  */

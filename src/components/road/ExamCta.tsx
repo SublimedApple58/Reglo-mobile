@@ -3,18 +3,20 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CLAY_EXAM } from '../../theme/clay';
+import { V2_FONT } from '../../theme/fonts';
+import { V2_CTA_HEIGHT, V2_CTA_RADIUS } from '../../theme/v2';
 
 /**
  * R4 Road Exam — CTA nel viola scuro dell'esame (anteprime approvate il
  * 10/11/2026): «Avvia Road Exam» nel foglio esame e «Termina registrazione»
- * nel pannello in guida (variante B). Stesso volume e stessa pressione delle
- * CTA clay nere, spinner al posto del testo mentre attende.
+ * nel pannello in guida (variante B). Piatta come la CTA v2 (raggio 12, piano 006),
+ * tre puntini al posto del testo mentre attende.
  */
 export function ExamCta({
   title,
   onPress,
   loading,
-  height = 54,
+  height = V2_CTA_HEIGHT,
   style,
   testID,
 }: {
@@ -32,7 +34,7 @@ export function ExamCta({
       accessibilityRole="button"
       accessibilityState={{ busy: !!loading }}
       testID={testID}
-      style={({ pressed }) => [s.cta, { height, borderRadius: height / 2 }, pressed && s.pressed, style]}
+      style={({ pressed }) => [s.cta, { height }, pressed && s.pressed, style]}
     >
       <BusyLabel busy={!!loading} color={'#FFFFFF'}><Text style={s.tx}>{title}</Text></BusyLabel>
     </Pressable>
@@ -43,9 +45,10 @@ const s = StyleSheet.create({
   cta: {
     alignItems: 'center',
     justifyContent: 'center',
+    // v2 (piano 006 fase 3): piatta come la CTA v2, raggio 12, niente volume clay; resta il viola dell'esame.
+    borderRadius: V2_CTA_RADIUS,
     backgroundColor: CLAY_EXAM.ink,
-    boxShadow: '0px 10px 20px -8px rgba(46,16,101,0.5), inset 0px 1px 0px rgba(255,255,255,0.18), inset 0px -4px 2px rgba(0,0,0,0.35)',
   },
-  pressed: { transform: [{ scale: 0.97 }], boxShadow: '0px 2px 6px -2px rgba(46,16,101,0.4), inset 0px 2px 6px rgba(0,0,0,0.45)' },
-  tx: { fontSize: 17, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+  tx: { fontSize: 16, fontFamily: V2_FONT.semibold, color: '#FFFFFF', letterSpacing: -0.2 },
 });

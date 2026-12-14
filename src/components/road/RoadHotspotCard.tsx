@@ -8,8 +8,9 @@ import { formatDistance, hotspotLine, hotspotStatusLine, HOTSPOT_AHEAD_M, type H
 import { markerArt } from '../../road/markerArt';
 import { ROAD_TEXT_IN } from '../../road/motion';
 import type { RoadHotspotOutcome } from '../../types/regloApi';
-import { CLAY_CTA, CLAY_SHADOW } from '../../theme';
+import { V2_CTA_RADIUS, V2_RADIUS_HERO, V2_SHADOW } from '../../theme/v2';
 import { DAY, NIGHT, roadPalette, type RoadPalette } from '../../road/night';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-681 Reglo Road — il punto critico dell'allievo che si avvicina.
@@ -54,7 +55,7 @@ export const RoadHotspotCard = React.memo(function RoadHotspotCard({
   const asking = alert.phase !== 'ahead' && !decided;
 
   return (
-    <View style={[s.card, CLAY_SHADOW.raise, style]} testID="road-hotspot-card">
+    <View style={[s.card, V2_SHADOW.float, style]} testID="road-hotspot-card">
       <Pressable onPress={onClose} style={s.row} accessibilityRole="button" accessibilityHint="Chiude l'avviso">
         <View style={s.icon}>
           <Image source={markerArt(h.kind)} style={s.img} resizeMode="contain" />
@@ -74,7 +75,7 @@ export const RoadHotspotCard = React.memo(function RoadHotspotCard({
         <Animated.View entering={ROAD_TEXT_IN} style={s.btns}>
           <Pressable
             onPress={() => onDecide('better')}
-            style={({ pressed }) => [s.btn, s.btnInk, pressed ? CLAY_CTA.primaryPressed : CLAY_CTA.primary, night && s.btnInk]}
+            style={({ pressed }) => [s.btn, s.btnInk, pressed && s.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`${h.label}: questa volta meglio`}
             hitSlop={6}
@@ -85,7 +86,7 @@ export const RoadHotspotCard = React.memo(function RoadHotspotCard({
           </Pressable>
           <Pressable
             onPress={() => onDecide('worse')}
-            style={({ pressed }) => [s.btn, s.btnWhite, CLAY_SHADOW.raiseSm, pressed && { transform: [{ scale: 0.97 }] }]}
+            style={({ pressed }) => [s.btn, s.btnWhite, pressed && s.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`${h.label}: ancora no`}
             hitSlop={6}
@@ -123,7 +124,7 @@ const makeStyles = (P: RoadPalette, night: boolean) =>
     position: 'absolute',
     left: 12,
     right: 12,
-    borderRadius: 28,
+    borderRadius: V2_RADIUS_HERO,
     backgroundColor: P.surface,
     paddingHorizontal: 16,
     paddingTop: 14,
@@ -134,20 +135,22 @@ const makeStyles = (P: RoadPalette, night: boolean) =>
   icon: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   img: { width: 48, height: 48 },
   texts: { flex: 1, minWidth: 0 },
-  t1: { fontSize: 13.5, fontWeight: '500', color: P.ink3 },
-  t2: { fontSize: 18, fontWeight: '600', color: P.ink, letterSpacing: -0.3, marginTop: 1 },
+  t1: { fontSize: 13.5, fontFamily: V2_FONT.medium, color: P.ink3 },
+  t2: { fontSize: 18, fontFamily: V2_FONT.semibold, color: P.ink, letterSpacing: -0.3, marginTop: 1 },
   t3: { fontSize: 15, color: P.ink2, lineHeight: 19, marginTop: 2 },
   t4: { fontSize: 13.5, color: P.ink3, marginTop: 3 },
   btns: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  btn: { flex: 1, height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  btnInk: { backgroundColor: night ? P.ink : '#1E1E1E' },
-  btnInkTx: { fontSize: 17, fontWeight: '600', color: P.onInk },
-  btnWhite: { backgroundColor: P.surface2 },
-  btnWhiteTx: { fontSize: 17, fontWeight: '600', color: P.ink },
+  // v2: CTA nera raggio 12 e secondaria grigia piena; alte 58 per toccarle guidando.
+  btn: { flex: 1, height: 58, borderRadius: V2_CTA_RADIUS, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  btnInk: { backgroundColor: P.ink },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
+  btnInkTx: { fontSize: 17, fontFamily: V2_FONT.semibold, color: P.onInk },
+  btnWhite: { backgroundColor: P.soft },
+  btnWhiteTx: { fontSize: 17, fontFamily: V2_FONT.semibold, color: P.ink },
   done: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: P.hair },
-  doneTx: { flex: 1, fontSize: 16, fontWeight: '600', color: P.ink },
+  doneTx: { flex: 1, fontSize: 16, fontFamily: V2_FONT.semibold, color: P.ink },
   undo: { paddingHorizontal: 6, paddingVertical: 4 },
-  undoTx: { fontSize: 16, fontWeight: '600', color: P.ink3 },
+  undoTx: { fontSize: 16, fontFamily: V2_FONT.semibold, color: P.ink3 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: P.soft },
   bar: { height: 3, backgroundColor: P.ink },
   });

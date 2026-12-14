@@ -54,8 +54,30 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
     (non usato), via import clay inutile in `IstruttoreHomeScreen`. Provati sul simulatore con la rotta di prova
     locale `app/dev/istr.tsx` (dati finti, nessuna azione toccata; catture in `/tmp/hiro-anteprime/006/f2/`).
   - piano 005: testata del pannello «Prenota una guida» vuota, solo la X (commit a parte 345ad1e).
+  - campi (richiesta di Tiziano, commit a parte 8923f5a): filo nero di focus in dissolvenza 180 ms (entrata,
+    uscita, passaggio Email → Password) e angoli del `FieldGroup` senza il rettangolino grigio (`FieldChrome`:
+    cornice e filo come strati a parte, un raggio solo per bordo). Verificato sul simulatore con video (fotogrammi
+    ogni 16,7 ms) su Accedi e sulla rotta locale `app/dev/campi.tsx` (gruppo, singolo, errore, uscita dal campo).
+  - **fase 3** (Road, disponibilità, Tu): tab Road con `ClayNavBar look="v2"`; fogli di Road senza sottotitolo
+    in testata (riepilogo singolo e di gruppo, «Guida finita», «Segnala», «Chi guida adesso?», «Prova un percorso
+    d'esame», «Il gruppo», piazzale, resoconto: le righe scendono nel contenuto in grigio); `GroupSummary`,
+    `ExamSaved`, `RoadMarkersSheet`/`RoadMarkerRow` solo v2 (la correzione si apre toccando la riga, «⋯» tolto);
+    `ExamCta` piatta; guida in corso solo stile (palette `DAY` v2, Figtree, ombre `V2_SHADOW.float`, bottoni del
+    punto critico raggio 12); `GroupParts` v2 (`GroupWhoRow`/`GroupAvatarStack` con `Face`); via le parti clay
+    morte (`RoadLessonCard`, righe di `avvioParts`, `RoadTabParts` tranne `trackRegion`, `GroupRow/Check/Tally`).
+    Disponibilità: «Malattia/Ferie» senza sottotitolo (lo dicevano già le righe). Tu: «Profilo istruttore
+    mancante» con `EmptyState`, `MaintenanceScreen` v2. Controllo dei tipi pulito, bundle iOS di Metro ok.
+    Fogli di Road NON visti sul simulatore (servirebbe seminare `roadStore` in fase «riepilogo», che porta
+    tutta l'app nello stack di Road): catture in fase 4.
 - **In corso**: —
-- **Prossimo passo**: fase 3. Road (`app/(tabs)/drive/index.tsx` con `ClayNavBar` clay, `src/components/road/*`:
+- **Prossimo passo**: PRIMA della fase 4, la richiesta in coda di Tiziano (commit a parte): icone 3D nuove dal
+  Desktop («icona esami.jpg» = banco col computer, «icona allievi o guida di gruppo.jpg» = tre persone; COPIARLE,
+  mai spostarle o cancellarle), PNG trasparenti senza alone con l'ombra morbida; il banco sostituisce l'icona
+  dell'esame ovunque (allievo e istruttore), le tre persone diventano l'unica icona per guide di gruppo e allievi
+  (un concetto = una icona); solo come miniatura di riga-card o grandi a tutta pagina; elenco dei punti. Poi fase 4
+  (catture, HIRO_SHOT, build Release sull'iPhone, elenco). Da guardare a vista: i
+  fogli di Road della fase 3 (riepilogo, gruppo, esame, segnalazioni, piazzale, resoconto, segnala), la tab Road,
+  la barra Allievi in ricerca, «Malattia», manutenzione. Prima: fase 3 fatta — Road (`app/(tabs)/drive/index.tsx` con `ClayNavBar` clay, `src/components/road/*`:
   `GroupSummary`, `GroupParts` (`GroupRow` clay), `ExamSaved`, `ExamLive`, `RoadTabParts`, `RoadLessonCard`,
   `RoadHotspotCard`, `RoadGuideOverlay` solo stile, `src/road/avvioParts.tsx`, `RoadMarkersSheet`), disponibilità
   (`InstructorAvailabilityScreen`, `PublicationModeEditor`, `more/availability-mode`), Tu (`InstructorVehiclesScreen`,
@@ -74,7 +96,7 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   - prima le correzioni concrete (fase 1), poi il giro per principio (fasi 2–3);
   - tastiera iOS: niente inset automatici, il form sheet sale da solo (14/12, dopo la cattura a tutto schermo che era
     solo la rotta di prova aperta da un link).
-- **File toccati**: fase 2: `app/(tabs)/home/out-of-availability|road-invite|road-privacy|road-group-invite|road-group-surface|road-group-roster.tsx`, `src/components/road/RoadPlanCard.tsx`, `src/components/OptionsPickerSheet(V2).tsx`, `src/components/v2/Checkbox.tsx`, `src/components/InboxBellButton.tsx`, `src/components/ClayLargeTitle.tsx`, `src/components/PresenceSwitch.tsx`, `src/screens/IstruttoreHomeScreen.tsx`, `docs/design-system.md`. Fase 1: `src/components/v2/TextField.tsx`, `src/components/PhoneField.tsx`,
+- **File toccati**: fase 3: `app/(tabs)/drive/index|appena-finita.tsx`, `app/road/chi-guida|gruppo|percorsi-esame|piazzale-allievo|resoconto|riepilogo|segnala|index.tsx`, `app/(tabs)/home/sick-leave.tsx`, `src/components/road/{ExamCta,ExamLive,ExamSaved,GroupParts,GroupSummary,RoadCompass,RoadGuideOverlay,RoadHotspotCard,RoadMarkerList,RoadMotoDial,RoadNavCard,RoadTabParts,RoadCheckList,RoadMapParts,RoadPlanMap,RoadSentiment,YardLive,OsmCredit}.tsx` (via `RoadLessonCard`), `src/road/avvioParts.tsx`, `src/road/night.ts`, `src/screens/{RoadMarkersSheet,RoadGiroSheet,InstructorVehiclesScreen,MaintenanceScreen,InstructorAvailabilityScreen,PublicationModeEditor,AppearanceSettingsScreen}.tsx`, `docs/features/reglo-road.md`, `docs/impact-map.md`. Fase 2: `app/(tabs)/home/out-of-availability|road-invite|road-privacy|road-group-invite|road-group-surface|road-group-roster.tsx`, `src/components/road/RoadPlanCard.tsx`, `src/components/OptionsPickerSheet(V2).tsx`, `src/components/v2/Checkbox.tsx`, `src/components/InboxBellButton.tsx`, `src/components/ClayLargeTitle.tsx`, `src/components/PresenceSwitch.tsx`, `src/screens/IstruttoreHomeScreen.tsx`, `docs/design-system.md`. Fase 1: `src/components/v2/TextField.tsx`, `src/components/PhoneField.tsx`,
   `src/components/v2/TimePickerSheet.tsx`, `src/components/SheetScaffold.tsx`, `app/(tabs)/more/location-form.tsx`,
   `docs/design-system.md`.
 - **Ricognizione (14/12)**: 96 file usano ancora `Clay*`/`CLAY_*` (molti lato allievo e fascicolo, fuori

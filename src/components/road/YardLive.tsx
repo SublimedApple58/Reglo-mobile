@@ -22,6 +22,7 @@ import { lessonDriveEnd } from '../../road/returnEta';
 import { GroupMoto, GroupRowV2, YardHero } from './GroupParts';
 import { SentimentBadge } from './RoadSentiment';
 import type { RoadParticipant } from '../../types/regloApi';
+import { V2_FONT } from '../../theme/fonts';
 
 const TOAST_MS = 8_000;
 const TOAST_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
@@ -242,8 +243,8 @@ const s = StyleSheet.create({
   // In corso: il pallino lime col filo limeInk, come nella guida in corso (DS §1.1.2).
   dot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk, marginRight: 6 },
   subTx: { ...V2_TYPE.callout },
-  big: { fontSize: 40, fontWeight: '600', color: V2.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
-  bigUnit: { fontSize: 19, fontWeight: '400', color: V2.ink2, letterSpacing: -0.5 },
+  big: { fontSize: 40, fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
+  bigUnit: { fontSize: 19, fontFamily: V2_FONT.regular, color: V2.ink2, letterSpacing: -0.5 },
   act: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
@@ -264,10 +265,10 @@ const s = StyleSheet.create({
   toastIc: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   toastImg: { width: 32, height: 32 },
   toastSg: { position: 'absolute', right: -4, bottom: -4 },
-  toastT1: { fontSize: 15, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.2 },
-  toastT2: { fontSize: 13, fontWeight: '400', color: 'rgba(255,255,255,0.65)', marginTop: 2 },
+  toastT1: { fontSize: 15, fontFamily: V2_FONT.semibold, color: '#FFFFFF', letterSpacing: -0.2 },
+  toastT2: { fontSize: 13, fontFamily: V2_FONT.regular, color: 'rgba(255,255,255,0.65)', marginTop: 2 },
   undo: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  undoTx: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  undoTx: { fontSize: 14, fontFamily: V2_FONT.semibold, color: '#FFFFFF' },
 });
 
 const n = StyleSheet.create({

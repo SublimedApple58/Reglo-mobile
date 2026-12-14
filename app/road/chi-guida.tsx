@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 import { LoadingDots } from "../../src/components/v2/LoadingDots";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { FormSheet } from "../../src/components/v2";
 import { GroupRowV2 } from "../../src/components/road/GroupParts";
-import { V2 } from "../../src/theme/v2";
+import { V2, V2_TYPE, ab } from "../../src/theme/v2";
 import { SHEET_NIGHT, useSheetNight } from "../../src/theme/night";
 import * as Haptics from "../../src/utils/haptics";
 import { useRoadSelector } from "../../src/road/roadStore";
@@ -76,7 +77,6 @@ export default function ChiGuidaSheet() {
   return (
     <FormSheet
       title="Chi guida adesso?"
-      subtitle="Il percorso da qui in poi è di chi scegli"
       testID="road-driver-sheet"
       busy={!!busy}
     >
@@ -97,6 +97,8 @@ export default function ChiGuidaSheet() {
         onPress={() => void pick(null)}
         testID="road-driver-nobody"
       />
+      {/* v2 (piano 006): niente sottotitolo nella testata; la spiegazione sta in fondo, grigia. */}
+      <Text style={[s.note, night && { color: SHEET_NIGHT.ink3 }]}>Il percorso da qui in poi è di chi scegli.</Text>
     </FormSheet>
   );
 }
@@ -125,4 +127,8 @@ const DriverRow = React.memo(function DriverRow({
       testID={`road-driver-${p.studentId}`}
     />
   );
+});
+
+const s = StyleSheet.create({
+  note: { ...V2_TYPE.meta, marginTop: ab(16) },
 });

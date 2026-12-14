@@ -3,14 +3,12 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSegments } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
-import { FormSheet } from '../components/SheetScaffold';
 import { FormSheet as FormSheetV2 } from '../components/v2';
 import { V2, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
 import { formatShortDay } from '../utils/date';
 import { RoadRouteMap, roadMarkerKey } from '../components/road/RoadMiniMap';
 import { MARKER_ROW_V2_H, RoadMarkerRow, toMarkerItem, type RoadMarkerItem } from '../components/road/RoadMarkerList';
-import { CLAY, CLAY_SHADOW } from '../theme';
-import { SHEET_NIGHT, SHEET_NIGHT_SHADOW, useSheetNight } from '../theme/night';
+import { SHEET_NIGHT, useSheetNight } from '../theme/night';
 import { lessonStudentName, useRoadSelector } from '../road/roadStore';
 import { roadRouteMapStore } from '../road/routeMapStore';
 import { openRoadMarkerSheet } from '../road/markerEdit';
@@ -18,8 +16,6 @@ import { guardPercorsoEdit } from '../road/percorsoEdit';
 import { studentSheetStack } from '../utils/studentSheetRoute';
 import { dayLabel } from '../road/format';
 import type { RoadMarker, RoadStop } from '../types/regloApi';
-
-const ROW_H = 58;
 
 /**
  * REG-715 — «Tutte le segnalazioni» di una guida: UNA mappa fissa in alto e
@@ -32,9 +28,6 @@ const ROW_H = 58;
  *   a guida finita «⋯» corregge anche qui (`detail.edit.allowed`).
  */
 export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' }) {
-  // v2 (12/12/2026): dallo storico (scheda allievo, dettaglio guida). Il
-  // riepilogo di fine guida resta com'è finché non si rifà Road dal vivo.
-  const v2 = source === 'percorso';
   // Ricca 7: aperto da Road di notte (fuori da Road sempre false).
   const night = useSheetNight();
   const summary = useRoadSelector((s) => s.summary);
@@ -121,19 +114,19 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
         item={item}
         index={index}
         // v2: la riga apre il foglio e accende il punto sulla mappa (al ritorno resta acceso).
-        onPress={v2 && correctable ? onSelect : onRow}
+        onPress={correctable ? onSelect : onRow}
         onMore={correctable ? onMore : undefined}
         selected={item.key === selected}
-        look={v2 ? 'v2' : undefined}
+        look="v2"
       />
     ),
-    [onRow, onSelect, onMore, correctable, selected, v2],
+    [onRow, onSelect, onMore, correctable, selected],
   );
 
   if (!data) return <View style={[s.root, night && { backgroundColor: SHEET_NIGHT.bg }]} />;
 
   const n = data.markers.length;
-  const rowH = v2 ? MARKER_ROW_V2_H : ROW_H;
+  const rowH = MARKER_ROW_V2_H;
   const list = {
     data: items,
     renderItem,
@@ -143,51 +136,28 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
     initialNumToRender: 12,
     windowSize: 7,
   };
-  if (v2 && percorso) {
-    // Titolo a sinistra e mappa fissi in alto, l'elenco scorre sotto (niente sottotitolo di testata).
-    return (
-      <FormSheetV2
-        testID="road-markers-sheet"
-        listRef={listRef}
-        fixedTop={
-          <View>
-            <Text style={w.title} accessibilityRole="header">{n === 1 ? '1 segnalazione' : `${n} segnalazioni`}</Text>
-            <Text style={w.lead}>{formatShortDay(percorso.startedAt)}</Text>
-            <View style={w.mapWrap}>
-              <RoadRouteMap
-                track={data.track}
-                markers={data.markers}
-                stops={data.stops}
-                selectedId={selected}
-                onPressMarker={onPin}
-                onPressMap={onMap}
-                style={StyleSheet.absoluteFill}
-              />
-            </View>
-          </View>
-        }
-        list={list}
-      />
-    );
-  }
+  // v2 (piano 006 fase 3): un solo foglio per storico e riepilogo dal vivo — titolo
+  // e mappa fissi in alto, l'elenco scorre sotto (niente sottotitolo di testata);
+  // di notte (Road) le stesse misure coi colori scuri.
   return (
-    <FormSheet
-      title={n === 1 ? '1 segnalazione' : `${n} segnalazioni`}
-      subtitle={data.title}
+    <FormSheetV2
       testID="road-markers-sheet"
       listRef={listRef}
       fixedTop={
-        // La mappa si ritaglia nel figlio: l'ombra clay sta sul contenitore.
-        <View style={[s.mapWrap, night ? [{ backgroundColor: SHEET_NIGHT.surface }, SHEET_NIGHT_SHADOW.raise] : CLAY_SHADOW.raise]}>
-          <RoadRouteMap
-            track={data.track}
-            markers={data.markers}
-            stops={data.stops}
-            selectedId={selected}
-            onPressMarker={onPin}
-            onPressMap={onMap}
-            style={s.map}
-          />
+        <View>
+          <Text style={[w.title, night && { color: SHEET_NIGHT.ink }]} accessibilityRole="header">{n === 1 ? '1 segnalazione' : `${n} segnalazioni`}</Text>
+          <Text style={[w.lead, night && { color: SHEET_NIGHT.ink3 }]}>{percorso && source === 'percorso' ? formatShortDay(percorso.startedAt) : data.title}</Text>
+          <View style={[w.mapWrap, night && { backgroundColor: SHEET_NIGHT.surface }]}>
+            <RoadRouteMap
+              track={data.track}
+              markers={data.markers}
+              stops={data.stops}
+              selectedId={selected}
+              onPressMarker={onPin}
+              onPressMap={onMap}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
         </View>
       }
       list={list}
@@ -196,9 +166,7 @@ export function RoadMarkersSheet({ source }: { source: 'summary' | 'percorso' })
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
-  mapWrap: { borderRadius: 24, backgroundColor: CLAY.surface, marginTop: 2, marginBottom: 8 },
-  map: { height: 236, borderRadius: 24, overflow: 'hidden' },
+  root: { backgroundColor: V2.bg },
 });
 
 const w = StyleSheet.create({

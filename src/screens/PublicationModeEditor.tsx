@@ -101,7 +101,7 @@ const SwipeRow = ({
   onEdit: () => void;
   /** REG-724: con la disponibilità per luogo accesa aggiunge il nome del luogo. */
   formatRanges?: (ranges: TimeRange[]) => string;
-  /** Li imposta `ClayList`. */
+  /** Posizione nella lista (compatibilità). */
   divider?: boolean;
   first?: boolean;
   last?: boolean;

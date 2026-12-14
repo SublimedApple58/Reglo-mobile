@@ -338,6 +338,7 @@ export default function RoadTab() {
       {/* Barra a titolo grande: trasparente sulla copertina, bianca col titolo
           quando il foglio ci arriva sotto. La campanella resta sempre a portata. */}
       <ClayNavBar
+        look="v2"
         title="Road"
         scrollY={stretch.scrollY}
         overlay={stretch.coverHeight - COVER_OVERLAP - (insets.top + NAV_BAR_H) + 30}

@@ -2,8 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { CLAY } from '../../theme';
+import { V2 } from '../../theme/v2';
 import { NIGHT } from '../../road/night';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * REG-723 — la bussola della mappa, come quella di Apple Mappe: ago rosso
@@ -25,7 +26,7 @@ export const RoadCompass = React.memo(function RoadCompass({ heading, night }: {
   }, [heading, rot]);
   const dialStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rot.value}deg` }] }));
   const letterStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-rot.value}deg` }] }));
-  const ink = night ? NIGHT.ink : CLAY.ink;
+  const ink = night ? NIGHT.ink : V2.ink;
   const south = night ? 'rgba(242,242,242,0.55)' : 'rgba(17,17,17,0.85)';
   return (
     <Animated.View style={[c.dial, dialStyle]} pointerEvents="none">
@@ -49,7 +50,7 @@ const c = StyleSheet.create({
   dial: { width: DIAL, height: DIAL },
   ring: { position: 'absolute', left: 0, top: 0, width: DIAL, height: DIAL, borderRadius: DIAL / 2, borderWidth: 1.5 },
   letterSlot: { position: 'absolute', top: 1, left: 0, right: 0, height: 13, alignItems: 'center', justifyContent: 'center' },
-  n: { fontSize: 11.5, lineHeight: 13, fontWeight: '600', letterSpacing: 0 },
+  n: { fontSize: 11.5, lineHeight: 13, fontFamily: V2_FONT.semibold, letterSpacing: 0 },
   up: {
     position: 'absolute',
     top: DIAL / 2 - NEEDLE,
