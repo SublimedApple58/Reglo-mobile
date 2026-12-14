@@ -190,7 +190,15 @@ function freeSegStart(pos: number, free: number[], fallback: number): number {
 // REG-671: il fantasma compare in dissolvenza e scivola dove si tocca (mai di botto, niente rimbalzo).
 const GHOST_IN = FadeIn.duration(200).easing(SOFT).reduceMotion(ReduceMotion.Never);
 const GHOST_GLIDE = { duration: 220, easing: SOFT, reduceMotion: ReduceMotion.Never } as const;
-const GHOST_OUT = FadeOut.duration(150).easing(SOFT).reduceMotion(ReduceMotion.Never);
+// Uscita morbida (piano 006 punto 6): sfuma e si stringe appena (0,96) in 200 ms, mai di botto.
+const GHOST_OUT = () => {
+  'worklet';
+  const cfg = { duration: 200, easing: SOFT, reduceMotion: ReduceMotion.Never };
+  return {
+    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
+    animations: { opacity: withTiming(0, cfg), transform: [{ scale: withTiming(0.96, cfg) }] },
+  };
+};
 // Barra in basso (C-b): entra salendo di 14 pt in dissolvenza mentre la tab bar
 // sfuma via (150 ms), così a metà le due si sovrappongono e non c'è mai un vuoto.
 const BAR_IN = FadeInDown.duration(240).delay(60).easing(SOFT).reduceMotion(ReduceMotion.Never)
@@ -259,12 +267,15 @@ export function useGhostPage({
   columnAt,
   onGhostChange,
   ghostDismissTick,
+  onDismiss,
 }: {
   dayMin: number;
   defaultDur: number;
   columnAt: (col: number) => GhostColumn | undefined;
   onGhostChange: (info: GhostInfo | null) => void;
   ghostDismissTick: number;
+  /** Tocco su uno spazio vuoto con la bozza già a schermo: la bozza si chiude (piano 006 punto 6). */
+  onDismiss?: () => void;
 }): GhostPage {
   const gCol = useSharedValue(0);
   const gStart = useSharedValue(dayMin);
@@ -317,9 +328,15 @@ export function useGhostPage({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [setLabels, emit]);
 
-  // Tocco su uno spazio libero: nasce il fantasma, oppure quello che c'è già
-  // ci scivola (220 ms, niente rimbalzo) tenendo la sua durata.
+  // Tocco su uno spazio libero: nasce il fantasma. Con la bozza già a schermo il tocco sul vuoto la CHIUDE
+  // (piano 006 punto 6, come Airbnb: si esce toccando fuori); per spostarla la si trascina. Senza `onDismiss`
+  // resta il comportamento di prima (la bozza scivola lì, 220 ms).
   const tapCreate = useCallback((col: number, start: number, dur: number) => {
+    if (ghostOnRef.current && onDismiss) {
+      Haptics.selectionAsync();
+      onDismiss();
+      return;
+    }
     if (ghostOnRef.current) {
       gCol.value = withTiming(col, GHOST_GLIDE);
       gStart.value = withTiming(start, GHOST_GLIDE);
@@ -333,7 +350,7 @@ export function useGhostPage({
     setLabels(col, start, dur);
     emit(col, start, dur);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setLabels, emit]);
+  }, [setLabels, emit, onDismiss]);
 
   // Parent-driven dismiss (tocco sulla bozza, creazione riuscita, cambio pagina).
   useEffect(() => {
@@ -694,12 +711,14 @@ const GhostBar = React.memo(function GhostBar({
   bottom,
   onChangeKind,
   onContinue,
+  onCancel,
 }: {
   bottomPad: number;
   /** Sempre 0: la barra prende il posto della tab bar. */
   bottom: number;
   onChangeKind: () => void;
   onContinue: () => void;
+  onCancel: () => void;
 }) {
   const kind = (useTextStore(ghostKindStore) || 'lesson') as AgendaCreateKind;
   const day = useTextStore(ghostShortDayLabel);
@@ -707,22 +726,37 @@ const GhostBar = React.memo(function GhostBar({
   const who = useTextStore(ghostWhoLabel);
   return (
     <Animated.View entering={BAR_IN} exiting={BAR_OUT} style={[s.bar, { paddingBottom: bottomPad, bottom }]} testID="agenda-create-bar">
-      <Pressable
-        onPress={onChangeKind}
-        style={({ pressed }) => [s.barWhen, pressed && { opacity: 0.55 }]}
-        hitSlop={{ top: 10, bottom: 10 }}
-        accessibilityRole="button"
-        accessibilityLabel={`${CREATE_LABEL[kind]}, ${day} ${range}${who ? `, ${who}` : ''}. Cambia tipo`}
-        testID="agenda-create-kind"
-      >
-        <View style={s.barKindRow}>
-          <Text style={s.barKind} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
-          <Ionicons name="chevron-down" size={15} color={V2.ink} />
-        </View>
-        <Text style={s.barDay} numberOfLines={1}>
-          {day} · <Text style={s.barRange}>{range}</Text>{who ? ` · ${who}` : ''}
+      {/* Barra v2 (piano 006 punto 6, come la barra di prenotazione di Airbnb): a sinistra l'orario della bozza,
+          sotto il tipo (si cambia al tocco) e «Annulla», l'uscita chiara; a destra la sola CTA lime. */}
+      <View style={s.barWhen}>
+        <Text style={s.barRangeV2} numberOfLines={1} accessibilityLabel={`${CREATE_LABEL[kind]}, ${day} ${range}${who ? `, ${who}` : ''}`}>
+          {range}<Text style={s.barDayV2}>{`  ${day}${who ? ` · ${who}` : ''}`}</Text>
         </Text>
-      </Pressable>
+        <View style={s.barActions}>
+          <Pressable
+            onPress={onChangeKind}
+            style={({ pressed }) => [s.barKindRow, pressed && { opacity: 0.55 }]}
+            hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${CREATE_LABEL[kind]}. Cambia tipo`}
+            testID="agenda-create-kind"
+          >
+            <Text style={s.barKindV2} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
+            <Ionicons name="chevron-down" size={13} color={V2.ink2} />
+          </Pressable>
+          <Text style={s.barDot}>·</Text>
+          <Pressable
+            onPress={onCancel}
+            style={({ pressed }) => pressed && { opacity: 0.55 }}
+            hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Annulla la bozza"
+            testID="agenda-create-cancel"
+          >
+            <Text style={s.barCancel}>Annulla</Text>
+          </Pressable>
+        </View>
+      </View>
       {/* Lime: CTA principale della barra fissa in fondo (criterio Airbnb, §1). */}
       <V2Button label="Continua" variant="brand" onPress={onContinue} testID="agenda-create-continue" />
     </Animated.View>
@@ -852,7 +886,7 @@ export function useGhostDraft({
   }, [ghostResetKey, dismissGhost]);
 
   const bar = barActive ? (
-    <GhostBar bottomPad={barBottomPad} bottom={barBottom} onChangeKind={openKindSheet} onContinue={continueCreate} />
+    <GhostBar bottomPad={barBottomPad} bottom={barBottom} onChangeKind={openKindSheet} onContinue={continueCreate} onCancel={dismissGhost} />
   ) : null;
 
   return { ghostInfo, handleGhostChange, dismissGhost, ghostDismissTick, bar };
@@ -948,4 +982,11 @@ const s = StyleSheet.create({
   barKind: { fontSize: 17, fontWeight: '600', color: V2.ink, letterSpacing: -0.3, lineHeight: 22 },
   barDay: { fontSize: 13.5, fontWeight: '500', color: V2.ink2, marginTop: 1, lineHeight: 18 },
   barRange: { color: V2.ink, textDecorationLine: 'underline', fontVariant: ['tabular-nums'] },
+  // Barra v2: orario semibold (la cosa da leggere), giorno e chi a 400; tipo e «Annulla» a 400, Annulla sottolineato.
+  barRangeV2: { fontFamily: V2_FONT.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, color: V2.ink, fontVariant: ['tabular-nums'] },
+  barDayV2: { fontFamily: V2_FONT.regular, fontSize: 14, color: V2.ink2, letterSpacing: 0 },
+  barActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
+  barKindV2: { fontFamily: V2_FONT.regular, fontSize: 14, lineHeight: 18, color: V2.ink2 },
+  barDot: { fontFamily: V2_FONT.regular, fontSize: 14, color: V2.ink3 },
+  barCancel: { fontFamily: V2_FONT.medium, fontSize: 14, lineHeight: 18, color: V2.ink, textDecorationLine: 'underline' },
 });

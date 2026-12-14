@@ -148,6 +148,12 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      orario 400; B «pallini» = pallini bianchi con anello `limeEdge` agli angoli, orario semibold protagonista e
      tipo 400. Entrambe: `limeSoft` pieno (in mano `#D7F392`), testo `limeInk`, niente bordi, ombra corta solo in
      mano (`ghostLift`). Dopo la scelta: togliere la variante scartata e `draftLook` da `createKinds.ts`.
+     AGGIUNTA (Tiziano 14/12): anche la BARRA della bozza. Fatta nel codice, da mostrare insieme alle varianti
+     (HIRO_SHOT della barra intera): a sinistra l'orario semibold + giorno (e chi) a 400; sotto «Guida ⌄» (cambia
+     tipo, si tiene: c'era già) · «Annulla» sottolineato (= `dismissGhost`); a destra la CTA lime «Continua».
+     Il tocco su uno spazio vuoto con la bozza a schermo ora la CHIUDE (prima la faceva scivolare lì; si sposta
+     trascinandola): `useGhostPage({ onDismiss })` in Settimana e Giorno della scuola. Uscita morbida: bozza in
+     dissolvenza con scala 0,96 in 200 ms, barra che scende sfumando (220 ms, c'era già).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
   nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
   striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello

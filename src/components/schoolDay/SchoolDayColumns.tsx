@@ -602,7 +602,7 @@ export function SchoolDayColumns({
     const ins = instructors[Math.max(0, Math.min(n - 1, col))];
     return ins ? { date, instructorId: ins.id, instructorName: ins.isMe ? 'Tu' : ins.name } : undefined;
   }, [instructors, n, date]);
-  const ghost = useGhostPage({ dayMin: DAY_MIN, defaultDur, columnAt, onGhostChange: handleGhostChange, ghostDismissTick });
+  const ghost = useGhostPage({ dayMin: DAY_MIN, defaultDur, columnAt, onGhostChange: handleGhostChange, ghostDismissTick, onDismiss: dismissGhost });
   const geo = useMemo((): GhostGeometry => ({
     rowH: ROW_H, dayMin: DAY_MIN, dayMax: DAY_MAX,
     x0: 0, colW: COL_W, stride: COL_W, maxCol: Math.max(0, n - 1), edgeLabel: false,

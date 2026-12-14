@@ -333,7 +333,7 @@ const WeekPage = React.memo(function WeekPage({
     const date = weekDays[Math.max(0, Math.min(5, col))];
     return date ? { date, instructorName: ghostInstructorName } : undefined;
   }, [weekDays, ghostInstructorName]);
-  const ghost = useGhostPage({ dayMin: DAY_MIN, defaultDur, columnAt, onGhostChange, ghostDismissTick });
+  const ghost = useGhostPage({ dayMin: DAY_MIN, defaultDur, columnAt, onGhostChange, ghostDismissTick, onDismiss: onGhostDismiss });
   const { gFree } = ghost;
   const geo = useMemo((): GhostGeometry => ({
     rowH: ROW_H, dayMin: DAY_MIN, dayMax: DAY_MAX,
