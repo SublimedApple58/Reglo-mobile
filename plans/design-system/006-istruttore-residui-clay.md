@@ -211,7 +211,12 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
        cascata). Ritorno corretto (9ffeeb5): card vuota che si apriva col contenuto di colpo alla fine → card e ricerca
        incrociate 0 → 0,45; la freccia riapre il passo da cui è partita la ricerca. Video e catture in
        `/tmp/hiro-anteprime/ui-v2/verifica-p4/`. Simulatore rimesso su istruttore@reglo.it.
-     - Prossimo passo dopo l'ok di Tiziano: fase 4 (build Release unica sull'iPhone 12).
+     - FASE 4 (14/12 sera): build Release unica (HEAD 598f1d9, staging) installata via Wi-Fi sull'iPhone 12
+       (devicectl 5937A09E…, UDID 00008101-00091C842E0B001E): compilazione incrementale ok (0 errori), processo
+       appeso su «Connecting to: iPhone» dopo l'installazione e chiuso a mano. Forzature locali (onboarding.ts,
+       rotte app/dev non committate) tolte per la build e rimesse dopo, backup in
+       ~/Developer/reglo/backups/006-build-forzature/. Tiziano la sta provando sul telefono.
+     - Prossimo passo: le osservazioni di Tiziano sulla build; niente push/OTA senza suo via.
      - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
        il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
