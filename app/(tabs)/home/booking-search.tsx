@@ -77,8 +77,12 @@ type SlotWithInstructor = AvailableSlot & { instructorName?: string | null };
 const N = ReduceMotion.Never;
 const FADE_IN = FadeIn.duration(220).easing(Easing.out(Easing.quad)).reduceMotion(N);
 
-// Morbido, senza rimbalzo (come Airbnb): parte deciso e si posa piano.
-const EASE = Easing.bezier(0.2, 0, 0, 1);
+// Ease-out marcato come Airbnb (Tiziano 14/12/2026): parte veloce e si posa piano, senza rimbalzo. Vale per
+// OGNI direzione: `withTiming` applica la curva all'avanzamento, quindi anche la chiusura (1 → 0) è ease-out
+// e non l'apertura percorsa all'indietro. Stessa curva dei percorsi a passi (`src/flow/motion.ts`, §4.4): il 40%
+// nel primo decimo, il 99% al 65% della corsa. La (0.16, 1, 0.3, 1) provata il 14/12 faceva metà strada in
+// ~30 ms: nel primo fotogramma la card era già quasi capsula e sembrava uno scatto, non uno scivolare.
+const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const OPEN_MS = 300;
 const MOVE = { duration: 280, easing: EASE, reduceMotion: N };
 // Il contenuto dentro la card: esce subito, entra quando la card ha quasi finito di allargarsi.
@@ -607,8 +611,8 @@ function Motion({
  * ogni fotogramma sotto un'opacità che cambia; il velo da solo è una dissolvenza e basta).
  */
 function Backdrop({ open }: { open: SharedValue<number> }) {
-  // Il velo è già sparito quando la card arriva alla capsula (e < 0,05), così la capsula vera sotto è pulita.
-  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.05, 0.6], [0, 1], 'clamp') }));
+  // Il velo è già sparito quando la card arriva alla capsula (e < 0,01), così la capsula vera sotto è pulita.
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.01, 0.6], [0, 1], 'clamp') }));
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, style]} />;
 }
 
@@ -667,10 +671,10 @@ function StepCard({
   // Le altezze si leggono DENTRO ogni stile animato (`H`, `V`): Reanimated ridisegna uno stile solo per i
   // valori condivisi che vede nella sua chiusura, non in quella delle funzioni di appoggio.
   // Chiusura: ogni card va dal suo posto a riposo (e = 1) alla capsula (e = 0).
-  // Chiudendo la forma arriva ESATTA sulla capsula a e = 0,05 e lì resta mentre sfuma (niente testo doppio).
+  // Chiudendo la forma arriva ESATTA sulla capsula a e = 0,01 e lì resta mentre sfuma (niente testo doppio).
   const land = (e: number) => {
     'worklet';
-    return interpolate(e, [0.05, 1], [0, 1], 'clamp');
+    return interpolate(e, [0.01, 1], [0, 1], 'clamp');
   };
   const restTop = (H: number[]) => {
     'worklet';
@@ -703,11 +707,11 @@ function StepCard({
   const fadeOf = (e: number, V: number, S: number) => {
     'worklet';
     // Chiudendo le altre card restano piene finché non sono quasi dentro la capsula, poi lasciano la prima.
-    // Gli ultimi ~80 ms (e < 0,05: la card è già quasi la capsula) la prima card sfuma sulla capsula vera
+    // Gli ultimi ~110 ms (e < 0,01: la card è già quasi la capsula) la prima card sfuma sulla capsula vera
     // della Home, già lì sotto con la sua ombra e il velo già andato: lo scambio avviene a opacità zero, niente
     // scatto di raggio, testo o ombra (Tiziano 14/12/2026). Senza capsula d'origine sfuma tutta la corsa.
     if (S > 0.5) {
-      if (k === 0) return o0 ? interpolate(e, [0, 0.05], [0, 1], 'clamp') : interpolate(e, [0, 0.6], [0, 1], 'clamp');
+      if (k === 0) return o0 ? interpolate(e, [0, 0.01], [0, 1], 'clamp') : interpolate(e, [0, 0.6], [0, 1], 'clamp');
       return interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
     }
     return k === 0 ? 1 : interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
