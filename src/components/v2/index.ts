@@ -41,7 +41,7 @@ export { TextLink } from './TextLink';
 export { Radio } from './Radio';
 export { PushPage } from './PushPage';
 export { ToggleRow, ValueRow, Stepper, StepperRow, SearchField } from './SettingRows';
-export { MonthsCalendar, CalendarWeekHeader, useScrollToDay, CALENDAR_WEEKDAYS as V2_CALENDAR_WEEKDAYS, isoDay, todayIso, monthHeadHeight } from './MonthsCalendar';
+export { MonthsCalendar, CalendarWeekHeader, useScrollToDay, CALENDAR_WEEKDAYS as V2_CALENDAR_WEEKDAYS, isoDay, todayIso, monthHeadHeight, CALENDAR_ROW } from './MonthsCalendar';
 export type { CalendarSelection } from './MonthsCalendar';
 export { ChoiceChips } from './ChoiceChips';
 export { PickRow, PickRowsSkeleton } from './PickRow';

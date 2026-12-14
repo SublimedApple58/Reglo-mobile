@@ -30,6 +30,8 @@ import {
   PickRow,
   Segmented,
   isoDay,
+  monthHeadHeight,
+  CALENDAR_ROW,
 } from '../../../src/components/v2';
 import { MORALE_ART } from '../../../src/theme/moraleArt';
 import { V2, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -96,7 +98,22 @@ const CASCADE = ab(10);
 // Quanto vuole «Quando?» per stare comodo (titolo, iniziali, il mese intero e l'inizio del successivo, ~ la
 // card di Airbnb): se non ci sta, le domande dopo si nascondono finché non si richiude (Airbnb toglie «Chi?»
 // con il calendario aperto). Su iPhone 17 Pro: con tre card «Quando?» avrebbe ~510 pt → «Con chi» si nasconde.
-const WHEN_WANT = ab(523); // la card «Quando?» di Airbnb, alta 523 pt
+// «Quando?» a riposo mostra UN mese, come Airbnb (Tiziano 14/12/2026): la card è alta quanto la sua testa
+// (titolo e iniziali, misurata), lo spazio sotto le iniziali, il mese corrente (titolo + righe, 5 o 6) e sotto
+// l'ultima riga lo stesso bianco di Airbnb: 55 pt dal centro dell'ultima riga alla barra in fondo, meno mezza
+// riga = 32. Il mese dopo comincia 40 pt sotto l'ultima riga: arriva solo scorrendo.
+const CAL_CLIP = ab(8);
+const CAL_BOTTOM = ab(32);
+/** Righe (settimane, da lunedì) del mese di `d`. */
+const weeksOf = (d: Date) => {
+  const offset = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7;
+  const days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return Math.ceil((offset + days) / 7);
+};
+/** Area visibile del calendario a riposo: il primo mese intero (il contenuto risale degli 8 del ritaglio). */
+const calendarViewport = (first: Date) => monthHeadHeight(true) - CAL_CLIP + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
+// Testa della card prima della misura (24 + titolo 34 + 18 + iniziali 24).
+const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(18) + 24;
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -182,6 +199,7 @@ export default function BookingSearchScreen() {
   const [home] = useState(() => takeBookingOrigin());
   const [frame, setFrame] = useState<{ x: number; y: number; h: number } | null>(null);
   const [natural, setNatural] = useState<[number, number, number]>([0, 0, 0]);
+  const [whenHead, setWhenHead] = useState(0);
   const firstLayout = useRef(true);
   const opened = useRef(false);
   const closing = useRef(false);
@@ -294,12 +312,16 @@ export default function BookingSearchScreen() {
   const availFor = (n: number) => (frame ? Math.max(ROW_H, frame.h - (n - 1) * (ROW_H + GAP)) : 0);
   // Le domande dopo quella aperta che non ci stanno si nascondono (dall'ultima), così il piede resta su.
   const openK = cards.findIndex((c) => c.key === step);
-  const want = step === 'when' ? WHEN_WANT : natural[STEP_INDEX[step]] || 0;
+  const firstMonth = data.calendarMonths?.length
+    ? new Date(data.calendarMonths[0].year, data.calendarMonths[0].month, 1)
+    : new Date();
+  const whenWant = (whenHead || WHEN_HEAD_GUESS) + CAL_CLIP + calendarViewport(firstMonth);
+  const want = step === 'when' ? whenWant : natural[STEP_INDEX[step]] || 0;
   let shown = cards.length;
   while (frame && shown - 1 > openK && availFor(shown) < want) shown -= 1;
   const avail = availFor(shown);
   const openH = (k: Step | 'whoStatic') =>
-    k === 'when' ? avail : k === 'whoStatic' ? ROW_H : Math.min(natural[STEP_INDEX[k]] || avail, avail);
+    k === 'when' ? Math.min(whenWant, avail) : k === 'whoStatic' ? ROW_H : Math.min(natural[STEP_INDEX[k]] || avail, avail);
 
   return (
     <View style={s.flex} testID="booking-search">
@@ -373,6 +395,8 @@ export default function BookingSearchScreen() {
                           <WhenCard
                             data={data}
                             dayOff={dayOff}
+                            viewport={Math.min(whenWant, avail) - (whenHead || WHEN_HEAD_GUESS) - CAL_CLIP}
+                            onHead={(hgt) => setWhenHead((v) => (Math.abs(v - hgt) < 0.5 ? v : hgt))}
                           />
                         ) : c.key === 'what' ? (
                           <WhatCard
@@ -634,10 +658,13 @@ function SummaryRow({ label, value, onPress, testID }: { label: string; value: s
 }
 
 function WhenCard({
-  data, dayOff,
+  data, dayOff, onHead, viewport,
 }: {
   data: BookingFlowState;
   dayOff: (d: Date) => boolean;
+  onHead: (h: number) => void;
+  /** Altezza visibile del calendario (sotto le iniziali). */
+  viewport: number;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const scrolled = useRef(false);
@@ -659,7 +686,7 @@ function WhenCard({
   // né la data scelta, né «settimana piena», né «i giorni barrati…». I giorni spenti parlano da soli.
   return (
     <>
-      <View style={s.cardHead}>
+      <View style={s.cardHead} onLayout={(e) => onHead(e.nativeEvent.layout.height)}>
         <Text style={s.cardTitle} accessibilityRole="header">Quando?</Text>
         <CalendarWeekHeader style={s.week} />
       </View>
@@ -678,7 +705,9 @@ function WhenCard({
           onMeasureSelected={(y) => {
             if (scrolled.current) return;
             scrolled.current = true;
-            if (y > ab(260)) scrollRef.current?.scrollTo({ y: y - ab(160), animated: false });
+            // Si scorre solo se il giorno scelto sta fuori dal mese visibile (un mese dopo): lo si porta a metà.
+            const inView = y - CAL_CLIP + CALENDAR_ROW / 2;
+            if (inView > viewport) scrollRef.current?.scrollTo({ y: Math.max(0, inView - viewport / 2 - CALENDAR_ROW / 2), animated: false });
           }}
           testID="booking-search-calendar"
         />
@@ -903,8 +932,8 @@ const s = StyleSheet.create({
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
   // 8 pt sotto di loro (uno spazio vero sopra la ScrollView: col margine sulla ScrollView il 14/12 si
   // misuravano 30 pt invece di 38). Iniziali → mese resta 38 fra i centri: il contenuto risale degli 8 del ritaglio.
-  calClip: { height: ab(8) },
-  calPad: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -ab(8) },
+  calClip: { height: CAL_CLIP },
+  calPad: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -CAL_CLIP },
   block: { marginTop: ab(24) },
   blockTitle: { ...V2_TYPE.sectionTitle },
   blockTitleGap: { marginBottom: ab(14) },
