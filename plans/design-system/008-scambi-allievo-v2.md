@@ -13,7 +13,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
 6. Prova del flusso completo sul simulatore (staging) + catture HIRO_SHOT; docs; commit.
 
 ## Stato
-- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12), fase 4 (tab Passaguida v2, 15/12).
+- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12), fase 4 (tab Passaguida v2, 15/12; approvata da Tiziano 15/12, anche il vuoto di Cedi), fase 5 (fogli, 15/12).
   - Il codice degli scambi c'è ancora tutto: tab `swaps` (Passaguida, `StudentSwapsScreen`), «Cerca sostituto» /
     «Revoca richiesta» nel foglio `home/lesson-detail` (aperto dalle «Prossime guide» della Home e da «In programma»
     della tab Guide via `useStudentLessonActions`), notifiche di scambio → `/(tabs)/swaps` (`NotificationInboxScreen`,
@@ -60,11 +60,16 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     staging): tavole 2 e 3 con dati veri, scelta e CTA; tavole 1 e 4 con una forzatura locale di dati finti (tolta,
     non in commit). Catture in `/tmp/hiro-anteprime/scambi/fase4/`. Cedi senza guide: `EmptyState` «Nessuna guida da
     cedere» (non c'era una tavola).
-- **In corso**: niente; fase 4 chiusa, si aspetta il via di Tiziano per la fase 5.
-- **Prossimo passo**: fase 5, fogli v2: `home/swap-detail` = tavola 5 «Prendi la guida» (gemello del foglio guida:
-  header data + «Lasciata da X», Inizio/Fine `InfoPair`, istruttore, auto, luogo, «Usa 1 guida / Te ne restano N»,
-  CTA nera «Prendi la guida» con i tre puntini; via «Ritira la richiesta» e «Lasciata da un compagno» vecchi) e
-  `home/credits-needed` controllato v2; avvisi `swapNoticeStore`.
+  - Fase 5 (15/12): `home/swap-detail` riscritto v2 dalla tavola 5 (`FormSheet` v2, «Lasciata da X» sotto il titolo,
+    `InfoPair`, `PersonRow`, righe auto / luogo / crediti, CTA nera «Prendi la guida» con i puntini). Crediti da
+    `useBookingOptions().lessonCredits` (riga solo se l'autoscuola li usa; allievo6 no). Tolti `LessonReview` dal foglio,
+    «Lasciata da un compagno», la nota di scadenza e il ramo `mine`/`onRevoke` di `swapDetailStore` (non lo usava più
+    nessuno). `credits-needed` era già v2: controllato sul simulatore, invariato. Catture (forzature locali tolte) in
+    `/tmp/hiro-anteprime/scambi/fase5/`.
+- **In corso**: fase 6 (via di Tiziano 15/12, insieme alla 5).
+- **Prossimo passo**: fase 6, prova vera su staging: allievo6 cede una guida dalla tab Cedi → push/casella su allievo14
+  → allievo14 apre il foglio dalla notifica e prende la guida → allievo6 vede «… ha preso la tua guida». Catture
+  HIRO_SHOT; poi `swaps.md` riletto da cima a fondo.
 - **Decisioni**: testi delle push lato server: Tiziano (15/12) vuole allinearli a «Passaguida / Cedi / Prendi», ma come
   lavoro a parte su `reglo` DOPO la fase 6 (ora non si tocca `reglo`). Cosa cambiare (vedi «Dopo il piano» in fondo).
 - **File toccati**: questo piano; `app/(tabs)/home/lesson-detail.tsx`, `app/(tabs)/home/swaps.tsx`,
@@ -72,7 +77,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
   `src/screens/StudentSwapsScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/allievoHome/homeModel.ts`,
   `src/screens/SwapOffersScreen.tsx` (tolta), `docs/features/swaps.md`, `docs/INDEX.md`, `docs/impact-map.md`; fase 4:
   `src/components/v2/RowCard.tsx`, `Checkbox.tsx`, `EmptyState.tsx`, `src/utils/studentLessons.ts`,
-  `src/components/passaguida/*` (tolti), `docs/features/student-tabs.md`, `docs/design-system.md` §2.9.
+  `src/components/passaguida/*` (tolti), `docs/features/student-tabs.md`, `docs/design-system.md` §2.9; fase 5: `app/(tabs)/home/swap-detail.tsx`, `src/stores/swapDetailStore.ts`.
 
 ## Dopo il piano: testi del server da allineare (lavoro a parte su `reglo`, dopo la fase 6)
 Tutto in `reglo/lib/actions/autoscuole-swap.actions.ts` salvo dove detto. Parole: si **cede** e si **prende**, mai

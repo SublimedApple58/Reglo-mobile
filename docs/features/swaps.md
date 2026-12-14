@@ -23,8 +23,11 @@ Rifatta nel design system v2 (piano `plans/design-system/008-scambi-allievo-v2.m
 - **Ingressi**: `?view` sceglie la capsula senza dissolvenza, `?offer` apre il foglio di quella guida appena c'è (se l'ha già presa un altro: avviso), `?at` fa ripartire l'ingresso (fase 3).
 - **Caricamento**: skeleton con la forma vera (protagonista + righe, oppure riga grigia + righe), poi entrata a cascata (`Cascade`). Righe che entrano/escono in dissolvenza con `HOME_MOVE`. Avvisi con `showNotice` (anche quelli dei fogli, via `swapNoticeStore`). Nessun aggiornamento ottimistico: i bottoni mostrano i tre puntini finché il server risponde.
 
+## Il foglio «Prendi la guida» (`app/(tabs)/home/swap-detail.tsx`, v2 dal 15/12/2026)
+Tavola 5 del piano 008, 1:1. Form sheet v2 gemello del foglio della guida in programma: titolo «Sabato 19 dicembre», sottotitolo «Lasciata da Giulia»; riquadro Inizio | Fine (`InfoPair`); istruttore (`PersonRow`, «Il tuo istruttore · guida di 1 h»); auto («L'auto della guida»); luogo («Punto di ritrovo»: il server manda solo il nome, niente indirizzo né coordinate, quindi la riga non apre Mappe); se l'autoscuola usa i crediti, «Usa 1 guida · Te ne restano 4» (a tempo: «Usa 1 h · Te ne restano 3 h»; se non bastano: «Ne hai …»), da `useBookingOptions().lessonCredits`. CTA nera «Prendi la guida» nel piede, tre puntini mentre il server risponde. Esiti (`SwapTakeResult`): presa → il foglio si chiude con «È tua» (`closeAndCelebrate`); errore → avviso sopra il foglio, si può riprovare; crediti insufficienti → il foglio si chiude e si apre `credits-needed` (già v2: salvadanaio, «Ho capito»). Tolti il vecchio riepilogo clay (`LessonReview`), «Lasciata da un compagno», la nota sulla scadenza e il ramo `mine` («Ritira la richiesta»): la propria guida lasciata si riprende dalla tab Cedi o dal foglio della guida.
+
 ## Dati
-`useStudentSwaps` (`['swap-offers']`, `['swap-my-offers']`: push di scambio, `notificationEvents.emitDataChanged`, ogni 30 s a tab aperta) + `useAppointments` (oggi → +120 giorni) per le proprie guide. `swapDetailStore` porta l'offerta e le azioni al riepilogo; `swapNoticeStore` riporta alla schermata gli avvisi dei fogli. `swapStore` NON c'entra: è lo «Scambia con…» dell'istruttore.
+`useStudentSwaps` (`['swap-offers']`, `['swap-my-offers']`: push di scambio, `notificationEvents.emitDataChanged`, ogni 30 s a tab aperta) + `useAppointments` (oggi → +120 giorni) per le proprie guide. `swapDetailStore` porta l'offerta e `onAccept` al foglio «Prendi la guida»; `swapNoticeStore` riporta alla schermata gli avvisi dei fogli. `swapStore` NON c'entra: è lo «Scambia con…» dell'istruttore.
 
 ## API functions used
 `getSwapOffers`, `getMySwapOffers`, `respondSwapOffer`, `cancelSwapOffer`, `createSwapOffer`, `getAppointments`
@@ -34,14 +37,14 @@ Rifatta nel design system v2 (piano `plans/design-system/008-scambi-allievo-v2.m
 - `src/screens/StudentSwapsScreen.tsx`
 - `src/components/v2/RowCard.tsx` (`trailing`, `selected`, `off`), `Checkbox` (`round`), `EmptyState` (`iconSize`), `src/components/studentLesson/DateTile.tsx`
 - `src/hooks/useStudentSwaps.ts`, `src/stores/swapDetailStore.ts`, `src/stores/swapNoticeStore.ts`
-- `app/(tabs)/home/swap-detail.tsx` (riepilogo, `LessonReview`), `app/(tabs)/home/lesson-detail.tsx`
+- `app/(tabs)/home/swap-detail.tsx` (foglio «Prendi la guida»), `app/(tabs)/home/lesson-detail.tsx`
 - `app/(tabs)/_layout.tsx` (titolo della tab)
 
 ## Tolti il 30/11/2026
 Il foglio «Lascia una guida» (`swaps/leave-lesson`, `LeaveLessonSheet`): si cede dalla vista «Cedi». La copertina `assets/vita/scambi-chiavi` e la card protagonista che cambiava con lo stato. La variante B «due mensole» (mai rilasciata).
 
 ## Da allineare (non fatto)
-- Nomi (piano 008): si cede, non si scambia. Foglio guida e Home già allineati; «Ritira la richiesta» e «Lasciata da un compagno» del riepilogo si rifanno nella fase 5. I testi delle push e i messaggi d'errore li scrive il server («Richiesta sostituzione», «scambio»): elenco nel piano 008, «Dopo il piano», lavoro a parte su `reglo` dopo la fase 6.
+- Nomi (piano 008): si cede, non si scambia. Foglio guida, Home, tab e foglio «Prendi la guida» allineati (fasi 3–5). I testi delle push e i messaggi d'errore li scrive il server («Richiesta sostituzione», «scambio»): elenco nel piano 008, «Dopo il piano», lavoro a parte su `reglo` dopo la fase 6.
 
 ## Connected features
 - **Notifications**: le offerte arrivano via push → `NotificationOverlay`

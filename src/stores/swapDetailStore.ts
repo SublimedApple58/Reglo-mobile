@@ -12,10 +12,7 @@ export type SwapTakeResult =
 
 type SwapDetailData = {
   offer: AutoscuolaSwapOfferWithDetails;
-  /** When true the offer was created by the viewer → show revoke instead of accept. */
-  mine?: boolean;
   onAccept?: (offerId: string) => Promise<SwapTakeResult>;
-  onRevoke?: (offerId: string) => void;
 };
 
 let _data: SwapDetailData | null = null;
