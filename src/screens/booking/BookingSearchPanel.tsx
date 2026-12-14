@@ -215,6 +215,8 @@ export function BookingSearchPanel() {
   // Le righe degli orari: escono in dissolvenza prima che la capsula si riapra.
   const listO = useSharedValue(1);
   const awaiting = useRef(false);
+  // Il passo da cui è partita la ricerca: tornando dagli orari si riapre quello (percorso inverso vero).
+  const searchedFrom = useRef<Step>('when');
 
   // ── Movimento ──
   // `open`: 0 = la capsula della Home, 1 = la ricerca aperta (zoom, sfocatura, cascata).
@@ -415,6 +417,7 @@ export function BookingSearchPanel() {
     // Orari di una ricerca vecchia (tornati indietro prima che arrivassero): via, mai mostrati come nuovi.
     if (data.step === 2) bookingFlowStore.set({ step: 1, slots: [], selectedSlot: null });
     awaiting.current = true;
+    searchedFrom.current = step;
     listO.value = 1;
     setMode('toResults');
     morph.value = withSpring(1, CLOSE_SPRING, (done) => {
@@ -437,7 +440,7 @@ export function BookingSearchPanel() {
     setMode('search');
   };
   // Il percorso inverso: le righe escono, la capsula si riapre nella pila. Lo store si svuota a fine corsa.
-  const backToSearch = (to: Step = 'when') => {
+  const backToSearch = (to: Step = searchedFrom.current) => {
     if (mode === 'toSearch' || mode === 'search') return;
     awaiting.current = false;
     setStep(to);
@@ -1303,9 +1306,12 @@ function SlotsSkeleton() {
   );
 }
 
-/** La ricerca sotto gli orari: si spegne nel primo terzo della molla e si riaccende nell'ultimo tornando. */
+/**
+ * La ricerca sotto gli orari: si spegne nella prima metà della molla e si riaccende nell'ultima tornando, incrociata
+ * con la card che si richiude (`MorphCapsule`): mai la card vuota che si apre e poi il contenuto di colpo (14/12/2026).
+ */
 function SearchLayer({ morph, active, children }: { morph: SharedValue<number>; active: boolean; children: React.ReactNode }) {
-  const style = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0, 0.3], [1, 0], 'clamp') }));
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0, 0.45], [1, 0], 'clamp') }));
   return (
     <Animated.View pointerEvents={active ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, style]}>
       {children}
@@ -1330,7 +1336,8 @@ function MorphCapsule({
   const box = useAnimatedStyle(() => {
     const m = morph.value;
     return {
-      opacity: m > 0.001 && m < 0.999 ? 1 : 0,
+      // Incrociata con la ricerca sotto (0 → 0,45): tornando sfuma mentre cresce, il contenuto vero la sostituisce.
+      opacity: m < 0.999 ? interpolate(m, [0, 0.45], [0, 1], 'clamp') : 0,
       left: from.x + (to.x - from.x) * m,
       top: from.y + (to.y - from.y) * m,
       width: from.w + (to.w - from.w) * m,

@@ -35,6 +35,11 @@ torna capsula. Non è una rotta: è un pannello montato sopra la tab bar.
 - Mentre la molla di chiusura si spegne (`bookingSearch.closing()`), il pannello non prende tocchi: la Home
   risponde subito. Il pannello è `memo` così il cambio di `pointerEvents` non lo ridisegna.
 - `open()` con il pannello già aperto non fa nulla (doppio tocco: la misura della capsula è asincrona).
+- Ricerca → orari (piano 006): la pila si richiude nella capsula (`MorphCapsule`, `CLOSE_SPRING`), sotto lo
+  scheletro e poi gli orari a cascata. Ricerca e card della capsula si incrociano in dissolvenza (0 → 0,45 della
+  corsa): tornando la card sfuma mentre cresce e il contenuto vero la sostituisce, mai una card vuota con il contenuto
+  che arriva di colpo alla fine. La freccia riapre il passo da cui è partita la ricerca (`searchedFrom`); una ricerca
+  fallita riapre «Quando».
 
 ## Verifica
 - Video del simulatore (`xcrun simctl io booted recordVideo`), fotogrammi ffmpeg a 60 fps e differenze PIL sulla
