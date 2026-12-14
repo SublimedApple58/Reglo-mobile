@@ -136,6 +136,10 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
     `slot-offer`, `booking-*`, `notifications`, `profilo`. Fascicolo fuori piano (deciso 14/12).
   Verifica: tsc pulito, test flow/home/availability verdi, catture sul simulatore (esame, crediti, notizia,
   posti liberi, guide di gruppo, argomenti, schede d'esame) con la rotta locale `app/dev/rami.tsx` (mai in commit).
+- **Correzioni dopo il giro di Tiziano (14/12, commit 601b90c)**: benvenuto rifatto sul primo avvio vero di Airbnb
+  (foglio «Log in or sign up», niente carosello: una CTA lime «Inizia», «oppure», contorni per Accedi e Primo
+  accesso); un concetto = un'icona (tabella in `docs/design-system.md` §1.6, volante chiaro bandito). Da decidere con
+  Tiziano: la cartellina dell'esame è anche pagellino e contratto (stessa immagine per tre cose).
 - **Prossimo passo**: nessuna fase aperta nel piano 004. Da provare a mano: i rami con dati veri su staging
   (allievo6), la griglia di un capitolo con schede vere, Android.
   Storico della richiesta: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
