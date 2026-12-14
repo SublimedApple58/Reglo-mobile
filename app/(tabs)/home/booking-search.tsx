@@ -607,7 +607,8 @@ function Motion({
  * ogni fotogramma sotto un'opacità che cambia; il velo da solo è una dissolvenza e basta).
  */
 function Backdrop({ open }: { open: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.6], [0, 1], 'clamp') }));
+  // Il velo è già sparito quando la card arriva alla capsula (e < 0,05), così la capsula vera sotto è pulita.
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0.05, 0.6], [0, 1], 'clamp') }));
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, style]} />;
 }
 
@@ -666,6 +667,11 @@ function StepCard({
   // Le altezze si leggono DENTRO ogni stile animato (`H`, `V`): Reanimated ridisegna uno stile solo per i
   // valori condivisi che vede nella sua chiusura, non in quella delle funzioni di appoggio.
   // Chiusura: ogni card va dal suo posto a riposo (e = 1) alla capsula (e = 0).
+  // Chiudendo la forma arriva ESATTA sulla capsula a e = 0,05 e lì resta mentre sfuma (niente testo doppio).
+  const land = (e: number) => {
+    'worklet';
+    return interpolate(e, [0.05, 1], [0, 1], 'clamp');
+  };
   const restTop = (H: number[]) => {
     'worklet';
     let top = 0;
@@ -674,7 +680,7 @@ function StepCard({
   };
   const topOf = (e: number, H: number[], S: number) => {
     'worklet';
-    if (S > 0.5 && o0) return interpolate(e, [0, 1], [o0.y, restTop(H)]);
+    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.y, restTop(H)]);
     const full0 = H[first];
     const fTop = o0 ? interpolate(e, [0, 1], [o0.y, 0]) : 0;
     if (k === 0) return fTop;
@@ -685,18 +691,25 @@ function StepCard({
   };
   const heightOf = (e: number, H: number[], S: number) => {
     'worklet';
-    if (S > 0.5 && o0) return interpolate(e, [0, 1], [o0.height, H[i]]);
+    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.height, H[i]]);
     if (k === 0 && o0) return interpolate(e, [0, 1], [o0.height, H[first]]);
     return H[i];
   };
   const scaleOf = (e: number, S: number) => {
     'worklet';
-    return (k === 0 || S > 0.5) && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
+    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.width, width]) / width;
+    return k === 0 && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
   };
   const fadeOf = (e: number, V: number, S: number) => {
     'worklet';
     // Chiudendo le altre card restano piene finché non sono quasi dentro la capsula, poi lasciano la prima.
-    if (S > 0.5 && o0) return k === 0 ? 1 : interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
+    // Gli ultimi ~80 ms (e < 0,05: la card è già quasi la capsula) la prima card sfuma sulla capsula vera
+    // della Home, già lì sotto con la sua ombra e il velo già andato: lo scambio avviene a opacità zero, niente
+    // scatto di raggio, testo o ombra (Tiziano 14/12/2026). Senza capsula d'origine sfuma tutta la corsa.
+    if (S > 0.5) {
+      if (k === 0) return o0 ? interpolate(e, [0, 0.05], [0, 1], 'clamp') : interpolate(e, [0, 0.6], [0, 1], 'clamp');
+      return interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
+    }
     return k === 0 ? 1 : interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
   };
   const shiftOf = (e: number, V: number, S: number) => {
@@ -713,7 +726,7 @@ function StepCard({
     return {
       opacity: fadeOf(e, V, S),
       transform: [
-        { translateX: (k === 0 || S > 0.5) && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
+        { translateX: S > 0.5 && o0 ? interpolate(land(e), [0, 1], [o0.x, 0]) : k === 0 && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
         { translateY: topOf(e, H, S) + shiftOf(e, V, S) },
         { scaleX: scaleOf(e, S) },
       ],
