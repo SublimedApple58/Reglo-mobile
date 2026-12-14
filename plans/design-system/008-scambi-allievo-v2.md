@@ -13,7 +13,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
 6. Prova del flusso completo sul simulatore (staging) + catture HIRO_SHOT; docs; commit.
 
 ## Stato
-- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12).
+- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12), fase 4 (tab Passaguida v2, 15/12).
   - Il codice degli scambi c'è ancora tutto: tab `swaps` (Passaguida, `StudentSwapsScreen`), «Cerca sostituto» /
     «Revoca richiesta» nel foglio `home/lesson-detail` (aperto dalle «Prossime guide» della Home e da «In programma»
     della tab Guide via `useStudentLessonActions`), notifiche di scambio → `/(tabs)/swaps` (`NotificationInboxScreen`,
@@ -49,15 +49,42 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     casella: «X lascia una guida», «X ha preso la tua guida». `SwapOffersScreen` tolta. Verificato sul simulatore
     (allievo6, staging): foglio guida come tavola 6, link vecchio e `view=cedi` arrivano alla tab. Catture in
     `/tmp/hiro-anteprime/scambi/fase3/`.
-- **In corso**: niente.
-- **Prossimo passo**: fase 4, `StudentSwapsScreen` v2 1:1 dalle tavole 1–4: `TabPage` con titolo grande «Passaguida»
-  + `Capsules` Prendi/Cedi (senza puntino), Prendi = card protagonista con «Prendila» + «Altre guide lasciate» a
-  righe-card con la data; vuoto col biglietto 3D; Cedi = righe-card con casella, CTA nera sopra la tab bar, guide non
-  cedibili spente col motivo; guida lasciata = card con clessidra 3D e «Riprendila» grigio + «Altre guide da cedere».
-  Tenere la gestione di `?view&offer&at`. Skeleton con la forma vera, `Cascade`.
-- **Decisioni**: testi delle push lato server («🔁 Richiesta sostituzione», «🤝 Affare fatto!») non toccati: sono del
-  backend (`reglo`), fuori da questo piano; da segnalare a Tiziano.
+  - Fase 4 (15/12): `StudentSwapsScreen` riscritta v2 dalle tavole 1–4: titolo grande + `Capsules` sticky come la tab
+    Guide (senza puntino), Prendi = card protagonista (tessera data, orario · istruttore, auto · luogo, «Lasciata da»,
+    «Prendila») + «Altre guide lasciate» a `RowCard`; vuoto = `EmptyState` biglietto 120; Cedi = riga grigia + `RowCard`
+    con `Checkbox round`, filo nero di scelta, CTA nera sopra la tab bar; guida lasciata = card con clessidra e
+    «Riprendila» grigio + «Altre guide da cedere»; spente col motivo («Esame · non si può cedere»: testi di
+    `swapBlockReason` passati a «cedere»). `?view&offer&at` tenuti. Skeleton con la forma vera + `Cascade`; avvisi con
+    `showNotice`. Aggiunte ai componenti v2: `RowCard` `trailing`/`selected`/`off`, `Checkbox` `round`, `EmptyState`
+    `iconSize`. Tolti `src/components/passaguida/` (PassStage, PassTicket). Verificato sul simulatore (allievo6,
+    staging): tavole 2 e 3 con dati veri, scelta e CTA; tavole 1 e 4 con una forzatura locale di dati finti (tolta,
+    non in commit). Catture in `/tmp/hiro-anteprime/scambi/fase4/`. Cedi senza guide: `EmptyState` «Nessuna guida da
+    cedere» (non c'era una tavola).
+- **In corso**: niente; fase 4 chiusa, si aspetta il via di Tiziano per la fase 5.
+- **Prossimo passo**: fase 5, fogli v2: `home/swap-detail` = tavola 5 «Prendi la guida» (gemello del foglio guida:
+  header data + «Lasciata da X», Inizio/Fine `InfoPair`, istruttore, auto, luogo, «Usa 1 guida / Te ne restano N»,
+  CTA nera «Prendi la guida» con i tre puntini; via «Ritira la richiesta» e «Lasciata da un compagno» vecchi) e
+  `home/credits-needed` controllato v2; avvisi `swapNoticeStore`.
+- **Decisioni**: testi delle push lato server: Tiziano (15/12) vuole allinearli a «Passaguida / Cedi / Prendi», ma come
+  lavoro a parte su `reglo` DOPO la fase 6 (ora non si tocca `reglo`). Cosa cambiare (vedi «Dopo il piano» in fondo).
 - **File toccati**: questo piano; `app/(tabs)/home/lesson-detail.tsx`, `app/(tabs)/home/swaps.tsx`,
   `src/utils/openPassaguida.ts`, `src/components/NotificationOverlay.tsx`, `src/screens/NotificationInboxScreen.tsx`,
   `src/screens/StudentSwapsScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/allievoHome/homeModel.ts`,
-  `src/screens/SwapOffersScreen.tsx` (tolta), `docs/features/swaps.md`, `docs/INDEX.md`, `docs/impact-map.md`.
+  `src/screens/SwapOffersScreen.tsx` (tolta), `docs/features/swaps.md`, `docs/INDEX.md`, `docs/impact-map.md`; fase 4:
+  `src/components/v2/RowCard.tsx`, `Checkbox.tsx`, `EmptyState.tsx`, `src/utils/studentLessons.ts`,
+  `src/components/passaguida/*` (tolti), `docs/features/student-tabs.md`, `docs/design-system.md` §2.9.
+
+## Dopo il piano: testi del server da allineare (lavoro a parte su `reglo`, dopo la fase 6)
+Tutto in `reglo/lib/actions/autoscuole-swap.actions.ts` salvo dove detto. Parole: si **cede** e si **prende**, mai
+«scambio» / «sostituto».
+- riga ~386, push `swap_offer` ai compagni: titolo «🔁 Richiesta sostituzione», testo «X sta cercando un sostituto per la
+  guida di … alle …. Apri Reglo per accettare o rifiutare.» → es. «X lascia una guida» / «Mercoledì 17 alle 9:00. Apri
+  Passaguida per prenderla.» (allineato alla riga della casella dell'app).
+- riga ~928, push `swap_accepted` a chi ha ceduto: «🤝 Affare fatto!», «X ti sostituirà per la guida di …» → es.
+  «X ha preso la tua guida» / «Mercoledì 17 alle 9:00 non è più tua.».
+- Messaggi d'errore che l'app mostra all'allievo: righe ~217, 232, 237 («…per lo scambio», «richiesta di scambio
+  attiva», «Troppo tardi per richiedere uno scambio»), 656 («non è scambiabile»), 701, 711, 729, 785 («accettare
+  scambi», «accettando questo scambio»); `reglo/lib/autoscuole/swap-rules.ts` righe 26–28 (motivi delle guide non
+  cedibili: «non si possono scambiare» → «non si possono cedere»), che la tab Cedi mostra sotto le guide spente.
+- Righe 1255/1270/1372 sono dello scambio fatto dall'istruttore/segreteria (non Passaguida): da lasciare o valutare.
+- `kind` (`swap_offer`, `swap_accepted`) e `whatsapp-templates.ts` restano: sono chiavi, non testi.

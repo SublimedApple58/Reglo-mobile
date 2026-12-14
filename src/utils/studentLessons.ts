@@ -146,7 +146,7 @@ export const scoreWord = (score: number, scaleMax: number) => {
 };
 
 /**
- * REG-789 — perché una guida in programma NON si può lasciare a un compagno
+ * REG-789 — perché una guida in programma NON si può cedere a un compagno (riga spenta della tab Passaguida «Cedi»)
  * (null = si può). Le stesse regole di `createSwapOffer` sul server
  * (`autoscuole-swap.actions.ts`): niente posti di gruppo, esami, guide con
  * auto al seguito; solo guide programmate/confermate; fino a un'ora prima;
@@ -158,10 +158,10 @@ export const swapBlockReason = (
   now = Date.now(),
 ): string | null => {
   if (hasOpenRequest) return 'Già lasciata, in attesa di un compagno';
-  if (l.groupLessonId || norm(l.type) === 'group_lesson') return 'Guida di gruppo: non si può lasciare';
-  if (isExamLesson(l)) return 'Esame: non si può lasciare';
-  if ((l as { followVehicleId?: string | null }).followVehicleId || l.followVehicle) return "Con l'auto al seguito: non si può lasciare";
-  if (!['scheduled', 'confirmed'].includes(lessonStatus(l))) return 'Non si può lasciare';
+  if (l.groupLessonId || norm(l.type) === 'group_lesson') return 'Guida di gruppo · non si può cedere';
+  if (isExamLesson(l)) return 'Esame · non si può cedere';
+  if ((l as { followVehicleId?: string | null }).followVehicleId || l.followVehicle) return "Con l'auto al seguito · non si può cedere";
+  if (!['scheduled', 'confirmed'].includes(lessonStatus(l))) return 'Non si può cedere';
   if (new Date(l.startsAt).getTime() - now < 3600000) return "Manca meno di un'ora";
   return null;
 };

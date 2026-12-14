@@ -10,6 +10,7 @@ import { V2_TYPE, ab } from '../../theme/v2';
  */
 export function EmptyState({
   icon,
+  iconSize,
   title,
   text,
   action,
@@ -17,6 +18,8 @@ export function EmptyState({
   testID,
 }: {
   icon?: ImageSourcePropType;
+  /** Lato dell'icona (default 72; la tab Passaguida vuota la vuole a 120, tavola 2 del piano 008). */
+  iconSize?: number;
   title: string;
   text?: string;
   action?: React.ReactNode;
@@ -25,7 +28,7 @@ export function EmptyState({
 }) {
   return (
     <View style={[s.wrap, style]} testID={testID}>
-      {icon ? <Image source={icon} style={s.icon} contentFit="contain" /> : null}
+      {icon ? <Image source={icon} style={[s.icon, iconSize ? { width: iconSize, height: iconSize, marginBottom: ab(18) } : null]} contentFit="contain" /> : null}
       <Text style={s.title} accessibilityRole="header">{title}</Text>
       {text ? <Text style={s.text}>{text}</Text> : null}
       {action ? <View style={s.action}>{action}</View> : null}

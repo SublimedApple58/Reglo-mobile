@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { V2, V2_CARD_PAD, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
@@ -22,6 +23,11 @@ import { PressableScale } from './PressableScale';
  * Mai una riga-card senza contenuto: titolo e sottotitolo sono il contenuto.
  * Al massimo DUE righe: titolo + una riga sotto, entrambe su una riga sola
  * (Tiziano 13/12/2026, vale per tutte le card con l'icona 3D).
+ *
+ * Scelta (tab Passaguida «Cedi», piano 008 tavola 3): `trailing` = la casella a
+ * destra; `selected` = filo nero 2 attorno alla card (entra in dissolvenza,
+ * strato a parte: l'ombra non si ricrea); `off` = card spenta (opacità 0,45,
+ * niente ombra, filo `#EBEBEB`), non si tocca.
  */
 export function RowCard({
   icon,
@@ -33,6 +39,10 @@ export function RowCard({
   onPress,
   onDismiss,
   footer,
+  trailing,
+  selected,
+  off = false,
+  accessibilityRole,
   style,
   testID,
 }: {
@@ -51,9 +61,18 @@ export function RowCard({
    * da pagare»). Così due cose di livello 2 non diventano due card.
    */
   footer?: { title: string; value?: string | null; onPress?: () => void; testID?: string } | null;
+  trailing?: React.ReactNode;
+  selected?: boolean;
+  off?: boolean;
+  accessibilityRole?: 'button' | 'radio';
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const ring = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    ring.value = withTiming(selected ? 1 : 0, RING_MOVE);
+  }, [selected, ring]);
+  const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
   const suggestion = tone === 'suggestion';
   const body = (
     <>
@@ -77,18 +96,28 @@ export function RowCard({
           </Text>
         ) : null}
       </View>
+      {trailing ? <View style={s.trailing}>{trailing}</View> : null}
     </>
   );
-  const look = [s.card, suggestion ? s.suggestion : s.plain, style];
+  const look = [s.card, suggestion ? s.suggestion : s.plain, off && s.off, style];
+  const rowStyle = [s.row, trailing ? s.rowTrailing : null];
   return (
     <View style={look} testID={testID}>
       {onPress ? (
-        <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={s.row}>
+        <PressableScale
+          onPress={onPress}
+          disabled={off}
+          accessibilityRole={accessibilityRole ?? 'button'}
+          accessibilityState={selected !== undefined || off ? { selected: !!selected, disabled: off } : undefined}
+          accessibilityLabel={title}
+          style={rowStyle}
+        >
           {body}
         </PressableScale>
       ) : (
-        <View style={s.row}>{body}</View>
+        <View style={rowStyle}>{body}</View>
       )}
+      {selected !== undefined ? <Animated.View pointerEvents="none" style={[s.ring, ringStyle]} /> : null}
       {footer ? (
         <PressableScale
           onPress={footer.onPress}
@@ -117,10 +146,15 @@ export function RowCard({
 }
 
 const THUMB = V2_THUMB.row;
+const RING_MOVE = { duration: 180, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
 
 const s = StyleSheet.create({
   card: { borderRadius: V2_RADIUS, ...V2_SHADOW.card },
   plain: { backgroundColor: V2.bg },
+  off: { opacity: 0.45, boxShadow: [], borderWidth: 1, borderColor: V2.line },
+  ring: { ...StyleSheet.absoluteFillObject, borderRadius: V2_RADIUS, borderWidth: 2, borderColor: V2.ink },
+  rowTrailing: { paddingRight: V2_CARD_PAD },
+  trailing: { marginRight: ab(10) },
   suggestion: { backgroundColor: V2.fill, borderWidth: 1, borderColor: V2.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), padding: V2_CARD_PAD, paddingRight: ab(36), minHeight: THUMB + V2_CARD_PAD * 2 },
   iconSlot: { width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },

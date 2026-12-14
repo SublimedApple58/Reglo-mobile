@@ -971,6 +971,11 @@ padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:
 **confermata** (bianca) e **suggerimento** chiudibile (`tone="suggestion"`:
 fondo `#F2F2F2`, bordo bianco 1, X grigia). Se apre un dettaglio: push nativo
 da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona aggiunti a mano.
+**Scelta** (tab Passaguida «Cedi», piano 008, 15/12/2026): `trailing` = casella
+tonda a destra (`Checkbox round`: 24, filo 1,5 `#B0B0B0`, piena = tondo nero con
+la spunta); `selected` = filo nero 2 attorno alla card, strato a parte che entra
+in dissolvenza (180 ms, l'ombra non si ricrea); `off` = card spenta che non si
+tocca (opacità 0,45, niente ombra, filo `#EBEBEB`) col motivo come sottotitolo.
 
 ### 2.10 Card piatta che si apre — `ZoomCard`
 

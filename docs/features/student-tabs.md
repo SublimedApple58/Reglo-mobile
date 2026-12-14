@@ -40,8 +40,8 @@ Via per l'allievo in pratica: tab **Notifiche** (resta la campanella della home 
 ## Fogli della guida (v2 dal 13/12/2026, tavola 90)
 La guida fatta è una **pagina** (push, mappa come copertina); «Come stai andando», la guida in programma e il posto di gruppo sono **FormSheet v2**; la mappa grande resta a tutto schermo. Tutto in [student-lesson-sheets.md](student-lesson-sheets.md). La versione REG-789 «protagonista» (ora grande, icone 3D nei titoli, ambra nel pagellino) è stata sostituita.
 
-## Passaguida (`src/screens/StudentSwapsScreen.tsx`, rifatta il 30/11/2026)
-Ex «Scambi». Proposta A scelta da Tiziano: in testa tu, i compagni e un biglietto che passa dagli uni agli altri; i titoli «Prendi | Cedi» fanno da selettore. Prendi = le guide cedute dai compagni (biglietto grande «Prendila», poi biglietti piccoli «Prendi», riepilogo `swap-detail`). Cedi = le proprie guide, si sceglie toccando e la CTA dice cosa succede; la guida ceduta resta in cima con «Resta tua fino alle …» e «Riprendila». Nessuna copertina, nessuna riga di spiegazione, niente foglio «Lascia una guida». Tutto in [swaps.md](swaps.md).
+## Passaguida (`src/screens/StudentSwapsScreen.tsx`, v2 dal 15/12/2026, piano 008)
+Ex «Scambi». Titolo grande «Passaguida» e capsule «Prendi · Cedi» (come la tab Guide, senza puntino). Prendi = la guida lasciata più vicina in una card protagonista con «Prendila», le altre a righe-card con la data (foglio `swap-detail`). Cedi = le proprie guide a righe-card con la casella; la scelta fa comparire la CTA nera sopra la tab bar; la guida già lasciata è la protagonista con la clessidra e «Riprendila». Tutto in [swaps.md](swaps.md).
 
 ## Route riusate in più stack
 `guide/lesson-detail`, `guide/group-lesson-detail`, `guide/road-map`, `swaps/swap-detail`, `swaps/credits-needed` ri-esportano le route di `home/`. `home/lesson-detail` apre la mappa nello stack in cui sta (`useSegments`).

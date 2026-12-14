@@ -12,7 +12,7 @@ import { V2 } from '../../theme/v2';
  * spunta si traccia (200 ms, niente rimbalzo), e così esce. Alla prima
  * comparsa è già nello stato giusto.
  */
-export function Checkbox({ on }: { on: boolean }) {
+export function Checkbox({ on, round = false }: { on: boolean; /** Tonda (scelta di UNA guida da cedere, tavola 3 del piano 008): filo 1,5, nero pieno. */ round?: boolean }) {
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
     p.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
@@ -23,8 +23,8 @@ export function Checkbox({ on }: { on: boolean }) {
   const stroke = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LEN * (1 - p.value) }));
   return (
     <View style={s.box}>
-      <Animated.View style={[s.ring, ring]} />
-      <Animated.View style={[s.fill, fill]}>
+      <Animated.View style={[s.ring, round && s.ringRound, ring]} />
+      <Animated.View style={[s.fill, round && s.round, fill]}>
         <Svg width={24} height={24} viewBox="0 0 24 24">
           <AnimatedPath
             d={CHECK_PATH}
@@ -49,5 +49,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const s = StyleSheet.create({
   box: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   ring: { ...StyleSheet.absoluteFillObject, borderRadius: 6, borderWidth: 1, borderColor: '#B0B0B0' },
+  ringRound: { borderRadius: 12, borderWidth: 1.5 },
+  round: { borderRadius: 12 },
   fill: { ...StyleSheet.absoluteFillObject, borderRadius: 6, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
 });

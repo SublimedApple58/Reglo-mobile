@@ -1,379 +1,169 @@
-import React, {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  ImageSourcePropType,
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle,
-} from "react-native";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  interpolate,
   ReduceMotion,
-  SharedValue,
-  interpolateColor,
   runOnJS,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-} from "react-native-reanimated";
-import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Avatar, ClayButton, ClayPressable, Icon3D } from "../components/clay";
+} from 'react-native-reanimated';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  FLIGHT,
-  NEAR_ME,
-  NEAR_MATES,
-  PassStage,
-  type StageMate,
-} from "../components/passaguida/PassStage";
-import {
-  DayStub,
-  TICKET_ROW_H,
-  TicketShell,
-} from "../components/passaguida/PassTicket";
-import { initialsOf } from "../components/studentLesson/GroupDots";
-import { firstName } from "../components/studentLesson/LessonSheetParts";
-import { useTabBarOverlap } from "../components/tabBarSpace";
-import { SkeletonBlock } from "../components/Skeleton";
-import { ToastNotice, ToastTone } from "../components/ToastNotice";
-import { useSession } from "../context/SessionContext";
-import { useAppointments } from "../hooks/queries/useAppointments";
-import { useStudentSwaps } from "../hooks/useStudentSwaps";
-import { regloApi } from "../services/regloApi";
-import { notificationEvents } from "../services/notificationEvents";
-import { car34Art } from "../road/markerArt";
-import {
-  swapDetailStore,
-  type SwapTakeResult,
-} from "../stores/swapDetailStore";
-import { swapNoticeStore } from "../stores/swapNoticeStore";
-import { CLAY } from "../theme/clay";
-import { lessonCreditsSheetParams } from "../utils/lessonCreditsError";
-import {
-  isUpcomingLesson,
-  swapBlockReason,
-  timeRangeWords,
-  weekdayWord,
-} from "../utils/studentLessons";
-import { HOME_MOVE } from "./allievoHome/homeMotion";
-import type {
-  AutoscuolaAppointmentWithRelations,
-  AutoscuolaSwapOfferWithDetails,
-} from "../types/regloApi";
+  Bone,
+  Button,
+  Capsules,
+  Card,
+  Cascade,
+  CascadeItem,
+  Checkbox,
+  EmptyState,
+  Face,
+  HeaderFade,
+  RowCard,
+  SkeletonPulse,
+} from '../components/v2';
+import { DateTile } from '../components/studentLesson/DateTile';
+import { firstName } from '../components/studentLesson/LessonSheetParts';
+import { useTabBarOverlap } from '../components/tabBarSpace';
+import { showNotice } from '../feedback/notice';
+import { useAppointments } from '../hooks/queries/useAppointments';
+import { useStudentSwaps } from '../hooks/useStudentSwaps';
+import { regloApi } from '../services/regloApi';
+import { notificationEvents } from '../services/notificationEvents';
+import { swapDetailStore, type SwapTakeResult } from '../stores/swapDetailStore';
+import { swapNoticeStore } from '../stores/swapNoticeStore';
+import { V2, V2_GUTTER, V2_RADIUS, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
+import { lessonCreditsSheetParams } from '../utils/lessonCreditsError';
+import { isUpcomingLesson, longDay, swapBlockReason, timeRangeWords, weekdayWord } from '../utils/studentLessons';
+import { HOME_MOVE, rowExit } from './allievoHome/homeMotion';
+import type { AutoscuolaAppointmentWithRelations, AutoscuolaSwapOfferWithDetails } from '../types/regloApi';
 
 const ART = {
-  campanella: require("../../assets/web/menu/bell-gold.png"),
-  volante: require("../../assets/vita/volante.png"),
-  orologio: require("../../assets/vita/orologio.png"),
+  biglietto: require('../../assets/icons3d-ai/biglietto.png'),
+  clessidra: require('../../assets/icons3d-ai/clessidra.png'),
 };
 const N = ReduceMotion.Never;
-const IN = FadeIn.duration(220).reduceMotion(N);
+const IN = FadeIn.duration(200).reduceMotion(N);
 const OUT = FadeOut.duration(150).reduceMotion(N);
-const VIEW_MOVE = { duration: 220, reduceMotion: N };
-/** Le liste si scambiano dopo l'arrivo del biglietto. */
-const LIST_FADE = { duration: 180, reduceMotion: N };
-const TICK = {
-  duration: 200,
-  easing: Easing.out(Easing.cubic),
-  reduceMotion: N,
-};
-const ART_IN = { duration: 180, reduceMotion: N };
+const CONTENT_OUT = { duration: 70, easing: Easing.out(Easing.cubic), reduceMotion: N } as const;
+const CONTENT_IN = { duration: 130, easing: Easing.out(Easing.cubic), reduceMotion: N } as const;
+const THUMB = V2_THUMB.row;
 
-/** Le icone 3D entrano in dissolvenza quando l'immagine è pronta, mai di botto. */
-const FadeArt = memo(function FadeArt({
-  source,
-  size,
-  width,
-  style,
-}: {
-  source: ImageSourcePropType;
-  size: number;
-  width?: number;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const o = useSharedValue(0);
-  const st = useAnimatedStyle(() => ({ opacity: o.value }));
-  const show = useCallback(() => {
-    o.value = withTiming(1, ART_IN);
-  }, [o]);
-  return (
-    <Animated.View style={[style, st]}>
-      <Icon3D source={source} size={size} width={width} onLoad={show} />
-    </Animated.View>
-  );
-});
-
-/** Il cerchio della scelta: la spunta nera entra sopra l'incavo (dissolvenza e scala 0,86 → 1, senza rimbalzo). */
-const ChoiceMark = memo(function ChoiceMark({ on }: { on: boolean }) {
-  const k = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    k.value = withTiming(on ? 1 : 0, TICK);
-  }, [on, k]);
-  const st = useAnimatedStyle(() => ({
-    opacity: k.value,
-    transform: [{ scale: 0.86 + 0.14 * k.value }],
-  }));
-  return (
-    <View style={s.ring}>
-      <Animated.View style={[s.tick, st]}>
-        <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-      </Animated.View>
-    </View>
-  );
-});
-const PAD_X = 20;
-/** Quanto sale la sfumatura bianca sopra la CTA di «Cedi». */
-const DOCK_FADE = 64;
-
-type PassView = "prendi" | "cedi";
-type MineItem = {
-  key: string;
-  lesson: AutoscuolaAppointmentWithRelations;
-  blocked: string | null;
-};
+type PassView = 'prendi' | 'cedi';
+type MineItem = { lesson: AutoscuolaAppointmentWithRelations; blocked: string | null };
 
 const hm = (iso: string) => {
   const d = new Date(iso);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const byStart = (a: { startsAt: string }, b: { startsAt: string }) =>
-  new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
-const byOfferStart = (
-  a: AutoscuolaSwapOfferWithDetails,
-  b: AutoscuolaSwapOfferWithDetails,
-) => byStart(a.appointment, b.appointment);
-/** «Guida di gruppo: non si può lasciare» → «Guida di gruppo». */
-const shortReason = (reason: string) => reason.split(":")[0];
-const dot = (...parts: (string | null | undefined)[]) =>
-  parts.filter(Boolean).join(" · ");
+const byStart = (a: { startsAt: string }, b: { startsAt: string }) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+const byOfferStart = (a: AutoscuolaSwapOfferWithDetails, b: AutoscuolaSwapOfferWithDetails) => byStart(a.appointment, b.appointment);
+const withWho = (when: string, name: string | null | undefined) => {
+  const who = firstName(name);
+  return who ? `${when} · con ${who}` : when;
+};
 
-// ── I due titoli grandi: sono loro il selettore ────────────────────────────
-
-const ViewTitle = memo(function ViewTitle({
-  label,
-  count,
-  on,
-  k,
-  onPress,
-}: {
-  label: string;
-  /** Il numero in apice (solo «Prendi»: quante guide ci sono). */
-  count?: number;
-  on: boolean;
-  /** 1 quando questo titolo è quello attivo. */
-  k: SharedValue<number>;
-  onPress: () => void;
-}) {
-  const st = useAnimatedStyle(() => ({
-    color: interpolateColor(k.value, [0, 1], ["#C4C2BD", "#111111"]),
-  }));
-  const sup = useAnimatedStyle(() => ({
-    color: interpolateColor(k.value, [0, 1], ["#C4C2BD", "#6A6A6A"]),
-  }));
+/** La data nella miniatura della riga-card (64, raggio 12), come la tab Guide «In programma». */
+const Tile = memo(function Tile({ iso, next = false }: { iso: string; next?: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      style={s.titleHit}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: on }}
-      accessibilityLabel={count ? `${label}, ${count}` : label}
-      testID={`pass-title-${label.toLowerCase()}`}
-    >
-      <Animated.Text style={[s.titleTx, st]} allowFontScaling={false}>
-        {label}
-      </Animated.Text>
-      {count ? (
-        <Animated.Text
-          key={count}
-          entering={IN}
-          exiting={OUT}
-          style={[s.titleSup, sup]}
-          allowFontScaling={false}
-        >
-          {count}
-        </Animated.Text>
-      ) : null}
-    </Pressable>
+    <View style={s.tile}>
+      <DateTile iso={iso} next={next} />
+    </View>
   );
 });
 
-// ── Vista «Prendi» ─────────────────────────────────────────────────────────
+// ── Prendi (tavola 1) ────────────────────────────────────────────────────────
 
-const FeaturedOffer = memo(function FeaturedOffer({
-  offer,
-  onOpen,
-}: {
-  offer: AutoscuolaSwapOfferWithDetails;
-  onOpen: (id: string) => void;
-}) {
+/** La guida lasciata più vicina: l'unica protagonista, con la CTA nera. */
+const FeaturedOffer = memo(function FeaturedOffer({ offer, onOpen }: { offer: AutoscuolaSwapOfferWithDetails; onOpen: (id: string) => void }) {
   const a = offer.appointment;
   const open = () => onOpen(offer.id);
+  const place = [a.vehicleName, a.locationName].filter(Boolean).join(' · ');
   return (
-    <ClayPressable
-      kind="card"
-      onPress={open}
-      accessibilityRole="button"
-      accessibilityLabel={`Guida di un compagno, ${weekdayWord(a.startsAt)} ${new Date(a.startsAt).getDate()}, ${timeRangeWords(a)}`}
-    >
-      <TicketShell size="big" stub={<DayStub iso={a.startsAt} size="big" />}>
-        <View style={s.bigBody}>
-          {/* Il server non manda il colore del veicolo delle guide cedute: l'auto è quella rossa dell'anteprima. */}
-          <FadeArt
-            source={car34Art("rosso")}
-            size={50}
-            width={62}
-            style={s.bigArt}
-          />
-          <Text style={s.big} numberOfLines={1}>
-            {weekdayWord(a.startsAt)}
+    <Card onPress={open} style={s.hero} accessibilityLabel={`${longDay(a.startsAt)}, ${timeRangeWords(a)}, lasciata da ${firstName(offer.requestingStudentName)}`} testID="pass-featured">
+      <View style={s.heroTop}>
+        <Tile iso={a.startsAt} />
+        <View style={s.heroText}>
+          <Text style={s.heroTitle} numberOfLines={1}>
+            {longDay(a.startsAt)}
           </Text>
-          <Text style={s.line} numberOfLines={1}>
-            {timeRangeWords(a)}
+          <Text style={s.when} numberOfLines={1}>
+            {withWho(timeRangeWords(a), a.instructorName)}
           </Text>
-          {a.locationName ? (
-            <Text style={[s.line, s.lineSoft]} numberOfLines={1}>
-              {a.locationName}
+          {place ? (
+            <Text style={s.when} numberOfLines={1}>
+              {place}
             </Text>
           ) : null}
-          {a.instructorName ? (
-            <View style={s.who}>
-              <Avatar userId={null} name={a.instructorName} size={26} />
-              <Text style={s.whoTx} numberOfLines={1}>
-                {dot(firstName(a.instructorName), a.vehicleName)}
-              </Text>
-            </View>
-          ) : null}
-          <ClayButton
-            title="Prendila"
-            compact
-            onPress={open}
-            style={s.bigCta}
-            testID="pass-take-featured"
-          />
         </View>
-      </TicketShell>
-    </ClayPressable>
+      </View>
+      <View style={s.who}>
+        <Face userId={offer.requestingStudentId} name={offer.requestingStudentName} size={28} />
+        <Text style={s.whoTx} numberOfLines={1}>
+          Lasciata da {firstName(offer.requestingStudentName) || 'un compagno'}
+        </Text>
+      </View>
+      <Button label="Prendila" onPress={open} style={s.heroCta} testID="pass-take-featured" />
+    </Card>
   );
 });
 
-const OfferRow = memo(function OfferRow({
-  offer,
-  onOpen,
-}: {
-  offer: AutoscuolaSwapOfferWithDetails;
-  onOpen: (id: string) => void;
-}) {
+const OfferRow = memo(function OfferRow({ offer, onOpen }: { offer: AutoscuolaSwapOfferWithDetails; onOpen: (id: string) => void }) {
   const a = offer.appointment;
   return (
-    <Animated.View entering={IN} exiting={OUT}>
-      <ClayPressable
-        kind="card"
-        onPress={() => onOpen(offer.id)}
-        accessibilityRole="button"
-        testID={`pass-take-${offer.id}`}
-      >
-        <TicketShell
-          size="row"
-          style={s.rowTicket}
-          stub={<DayStub iso={a.startsAt} size="row" />}
-        >
-          <View style={s.rowBody}>
-            <View style={s.rowText}>
-              <Text style={s.t1} numberOfLines={1}>
-                {weekdayWord(a.startsAt)} · {timeRangeWords(a)}
-              </Text>
-              <Text style={s.t2} numberOfLines={1}>
-                {dot(a.locationName, firstName(a.instructorName)) || "Guida"}
-              </Text>
-            </View>
-            <Text style={s.take}>Prendi</Text>
-          </View>
-        </TicketShell>
-      </ClayPressable>
-    </Animated.View>
+    <RowCard
+      thumb={<Tile iso={a.startsAt} />}
+      title={longDay(a.startsAt)}
+      subtitle={withWho(timeRangeWords(a), a.instructorName)}
+      onPress={() => onOpen(offer.id)}
+      style={s.rowCard}
+      testID={`pass-take-${offer.id}`}
+    />
   );
 });
 
-// ── Vista «Cedi» ───────────────────────────────────────────────────────────
+// ── Cedi (tavole 3 e 4) ──────────────────────────────────────────────────────
 
 const MineRow = memo(function MineRow({
   item,
+  next,
   selected,
-  disabled,
   onSelect,
 }: {
   item: MineItem;
+  /** La tua prossima guida: il giorno nel tondo lime, una volta sola (come la tab Guide). */
+  next: boolean;
   selected: boolean;
-  disabled: boolean;
   onSelect: (id: string) => void;
 }) {
   const l = item.lesson;
   return (
-    <Animated.View entering={IN} exiting={OUT}>
-      <ClayPressable
-        kind="card"
-        onPress={() => onSelect(item.key)}
-        disabled={!!item.blocked || disabled}
-        accessibilityRole="radio"
-        accessibilityState={{ selected, disabled: !!item.blocked }}
-        testID={`pass-give-${item.blocked ? "off" : "on"}-${item.key}`}
-      >
-        <TicketShell
-          size="row"
-          style={s.rowTicket}
-          selected={item.blocked ? undefined : selected}
-          dimmed={!!item.blocked}
-          stub={<DayStub iso={l.startsAt} size="row" />}
-        >
-          <View style={s.rowBody}>
-            <View style={s.rowText}>
-              <Text style={s.t1} numberOfLines={1}>
-                {weekdayWord(l.startsAt)} · {timeRangeWords(l)}
-              </Text>
-              <Text style={s.t2} numberOfLines={1}>
-                {item.blocked
-                  ? shortReason(item.blocked)
-                  : dot(firstName(l.instructor?.name), l.vehicle?.name) ||
-                    "Guida"}
-              </Text>
-            </View>
-            {item.blocked ? null : (
-              <>
-                {l.vehicle ? (
-                  <FadeArt
-                    source={car34Art(l.vehicle.color)}
-                    size={28}
-                    width={34}
-                  />
-                ) : null}
-                <ChoiceMark on={selected} />
-              </>
-            )}
-          </View>
-        </TicketShell>
-      </ClayPressable>
-    </Animated.View>
+    <RowCard
+      thumb={<Tile iso={l.startsAt} next={next} />}
+      title={longDay(l.startsAt)}
+      subtitle={item.blocked ?? withWho(timeRangeWords(l), l.instructor?.name)}
+      onPress={() => onSelect(l.id)}
+      off={!!item.blocked}
+      selected={item.blocked ? undefined : selected}
+      trailing={item.blocked ? undefined : <Checkbox on={selected} round />}
+      accessibilityRole="radio"
+      style={s.rowCard}
+      testID={`pass-give-${item.blocked ? 'off' : 'on'}-${l.id}`}
+    />
   );
 });
 
-/** La guida ceduta: resta in cima, un po' staccata, finché un compagno la prende o la riprendi. */
-const PendingTicket = memo(function PendingTicket({
+/** La guida lasciata: protagonista finché un compagno la prende o la riprendi. */
+const PendingCard = memo(function PendingCard({
   offer,
   busy,
   onRevoke,
@@ -384,90 +174,71 @@ const PendingTicket = memo(function PendingTicket({
 }) {
   const a = offer.appointment;
   return (
-    <Animated.View
-      entering={IN}
-      exiting={OUT}
-      style={s.pending}
-      testID={`pass-pending-${offer.id}`}
-    >
-      <TicketShell size="big" stub={<DayStub iso={a.startsAt} size="big" />}>
-        <View style={s.bigBody}>
-          <FadeArt source={ART.orologio} size={66} style={s.pendingArt} />
-          <Text style={s.big} numberOfLines={1}>
-            {weekdayWord(a.startsAt)} · {hm(a.startsAt)}
+    <Card style={s.hero} testID={`pass-pending-${offer.id}`}>
+      <View style={s.heroTop}>
+        <View style={s.heroText}>
+          <Text style={s.heroTitle}>In attesa di un compagno</Text>
+          <Text style={s.when}>
+            {longDay(a.startsAt)}, {timeRangeWords(a)}
           </Text>
-          <Text style={s.line} numberOfLines={1}>
-            In attesa di un compagno
-          </Text>
-          <Text style={[s.line, s.lineSoft]} numberOfLines={1}>
-            Resta tua fino alle {hm(offer.expiresAt)}
-          </Text>
-          <ClayButton
-            title="Riprendila"
-            variant="secondary"
-            compact
-            loading={busy}
-            onPress={() => onRevoke(offer.id)}
-            style={s.pendingCta}
-            testID="pass-revoke"
-          />
+          <Text style={[s.when, s.until]}>Resta tua se nessuno la prende entro le {hm(offer.expiresAt)}.</Text>
         </View>
-      </TicketShell>
-    </Animated.View>
+        <Image source={ART.clessidra} style={s.pendingArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+      <Button label="Riprendila" variant="secondary" size="medium" busy={busy} onPress={() => onRevoke(offer.id)} style={s.pendingCta} testID="pass-revoke" />
+    </Card>
   );
 });
 
-/** Il posto vuoto: la sagoma tratteggiata del biglietto. */
-const EmptySlot = memo(function EmptySlot({
-  art,
-  text,
-}: {
-  art: number;
-  text: string;
-}) {
-  return (
-    <Animated.View entering={IN} exiting={OUT} style={s.slot}>
-      <View style={s.slotTear} pointerEvents="none">
-        {Array.from({ length: 30 }, (_, i) => (
-          <View key={i} style={s.slotDash} />
-        ))}
-      </View>
-      <View style={s.slotBody}>
-        <FadeArt source={art} size={64} />
-        <Text style={s.slotTx}>{text}</Text>
-      </View>
-    </Animated.View>
-  );
-});
+// ── Caricamento: la stessa forma ─────────────────────────────────────────────
 
-const ListSkeleton = () => (
-  <Animated.View exiting={OUT} style={s.skeleton}>
-    <SkeletonBlock height={178} radius={24} />
-    <SkeletonBlock height={TICKET_ROW_H} radius={20} />
-    <SkeletonBlock height={TICKET_ROW_H} radius={20} />
-  </Animated.View>
+const Rows = ({ n }: { n: number }) => (
+  <>
+    {Array.from({ length: n }, (_, k) => (
+      <View key={k} style={s.skRow}>
+        <Bone w={THUMB} h={THUMB} r={V2_RADIUS_SMALL} />
+        <View style={s.skText}>
+          <Bone w="55%" h={15} />
+          <Bone w="70%" h={13} />
+        </View>
+      </View>
+    ))}
+  </>
+);
+const PrendiSkeleton = () => (
+  <SkeletonPulse style={s.top}>
+    <Bone w="100%" h={ab(190)} r={24} />
+    <Bone w="46%" h={18} style={s.skSection} />
+    <Rows n={2} />
+  </SkeletonPulse>
+);
+const CediSkeleton = () => (
+  <SkeletonPulse style={s.recapTop}>
+    <Bone w="78%" h={14} />
+    <View style={s.recapGap} />
+    <Rows n={3} />
+  </SkeletonPulse>
 );
 
-const Sep = () => <View style={s.sep} />;
-const offerKey = (o: AutoscuolaSwapOfferWithDetails) => o.id;
-const mineKey = (i: MineItem) => i.key;
-
 /**
- * Tab «Passaguida» dell'allievo (ex «Scambi»). Proposta A, scelta da Tiziano
- * il 30/11/2026 dopo il feedback di Riccardo («dal nome non si capisce»): le
- * anteprime `proposta-A1…A6` sono la fonte di verità, 1:1.
+ * Tab «Passaguida» dell'allievo, design system v2 (piano 008, tavole 1–4
+ * approvate da Tiziano il 15/12/2026: fonte 1:1).
  *
- * Niente righe di spiegazione: la funzione sta nella forma.
- * - In testa `PassStage`: tu, i compagni e un biglietto che passa dagli uni
- *   agli altri.
- * - «Prendi | Cedi»: i due titoli grandi sono il selettore (accanto a «Prendi»
- *   quante guide ci sono).
- * - Prendi: le guide cedute dai compagni, la più vicina in un biglietto grande
- *   («Prendila»), le altre a biglietti piccoli («Prendi»). Il tocco apre il
- *   riepilogo `swap-detail`: è una prenotazione vera.
- * - Cedi: le tue guide in programma, si sceglie toccando (bordo nero e spunta)
- *   e la CTA dice cosa succede («Cedi sabato 5 alle 9:00»). La guida ceduta
- *   resta in cima, staccata, con «Resta tua fino alle …» e «Riprendila».
+ * - Titolo grande «Passaguida» e sotto le capsule «Prendi · Cedi» (`Capsules`,
+ *   trascinabili, senza puntino lime): scorrono col titolo e poi restano ferme
+ *   in cima, come la tab Guide. Cambio capsula = dissolvenza del contenuto.
+ * - Prendi: la guida lasciata più vicina è la protagonista (card con «Prendila»
+ *   nera e chi la lascia), le altre a righe-card con la data sotto «Altre guide
+ *   lasciate». Il tocco apre il foglio `swap-detail` (azione rapida: foglio,
+ *   non zoom, la sorgente è una card con ombra). Nessuna: stato vuoto col
+ *   biglietto 3D.
+ * - Cedi: le tue guide in programma a righe-card con la casella tonda; la
+ *   scelta mette il filo nero e fa comparire la CTA nera sopra la tab bar
+ *   («Cedi mercoledì 16 alle 10:00»). Le guide che non si possono cedere restano
+ *   spente col motivo. Una guida già lasciata diventa la protagonista (clessidra
+ *   3D, «Riprendila» grigio) e le altre scendono sotto «Altre guide da cedere».
+ * - Ingressi (fase 3): `?view` sceglie la capsula, `?offer` apre il foglio di
+ *   quella guida appena c'è, `?at` fa ripartire l'ingresso.
  *
  * Nessun aggiornamento ottimistico: i bottoni aspettano il server.
  */
@@ -476,50 +247,37 @@ export function StudentSwapsScreen() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
-  const { user } = useSession();
-  const initials = initialsOf(user?.name) || "·";
-  const { studentId, offers, myOffers, loading, refetch } = useStudentSwaps({
-    enabled: true,
-    poll: true,
-  });
-  const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(
-    null,
+  const { studentId, offers, myOffers, loading, refetch } = useStudentSwaps({ enabled: true, poll: true });
+
+  /** La capsula scelta. */
+  const [tab, setTab] = useState<PassView>('prendi');
+  /** Il contenuto che si vede: segue `tab` a metà dissolvenza, così il cambio avviene a contenuto invisibile. */
+  const [shown, setShown] = useState<PassView>('prendi');
+  const contentFade = useSharedValue(1);
+  const showView = useCallback(
+    (v: PassView) => {
+      setShown(v);
+      requestAnimationFrame(() => {
+        contentFade.value = withTiming(1, CONTENT_IN);
+      });
+    },
+    [contentFade],
   );
-  const [view, setView] = useState<PassView>("prendi");
+  const selectTab = useCallback(
+    (v: PassView) => {
+      if (v === tab) return;
+      setTab(v);
+      contentFade.value = withTiming(0, CONTENT_OUT, (finished) => {
+        if (finished) runOnJS(showView)(v);
+      });
+    },
+    [contentFade, showView, tab],
+  );
+  const contentStyle = useAnimatedStyle(() => ({ opacity: contentFade.value }));
+
   const [selected, setSelected] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
-
-  // Colore dei titoli e dissolvenza delle due liste (montate tutte e due: nessun rimontaggio al cambio).
-  const kCedi = useSharedValue(0);
-  const kPrendi = useSharedValue(1);
-  // Il biglietto della testata: un solo valore (0 = da te, 1 = dai compagni).
-  const stageP = useSharedValue(NEAR_ME);
-  const stageDir = useSharedValue(-1);
-  const kList = useSharedValue(0);
-  const target = useRef<PassView>("prendi");
-  // Al tocco partono subito, sul thread UI, il titolo e il viaggio del
-  // biglietto; la vista (liste, giorno, CTA) cambia solo all'arrivo, così
-  // durante il volo non c'è nessun re-render.
-  const show = useCallback(
-    (next: PassView) => {
-      if (target.current === next) return;
-      target.current = next;
-      const cedi = next === "cedi";
-      kCedi.value = withTiming(cedi ? 1 : 0, VIEW_MOVE);
-      kPrendi.value = withTiming(cedi ? 0 : 1, VIEW_MOVE);
-      stageDir.value = cedi ? 1 : -1;
-      stageP.value = withTiming(cedi ? NEAR_MATES : NEAR_ME, FLIGHT, (done) => {
-        if (done) runOnJS(setView)(next);
-      });
-    },
-    [kCedi, kPrendi, stageDir, stageP],
-  );
-  useEffect(() => {
-    kList.value = withTiming(view === "cedi" ? 1 : 0, LIST_FADE);
-  }, [view, kList]);
-  const prendiStyle = useAnimatedStyle(() => ({ opacity: 1 - kList.value }));
-  const cediStyle = useAnimatedStyle(() => ({ opacity: kList.value }));
 
   const params = useMemo(() => {
     if (!studentId) return null;
@@ -528,108 +286,47 @@ export function StudentSwapsScreen() {
     const to = new Date();
     to.setDate(to.getDate() + 120);
     to.setHours(23, 59, 59, 999);
-    return {
-      studentId,
-      from: from.toISOString(),
-      to: to.toISOString(),
-      limit: 200,
-    };
+    return { studentId, from: from.toISOString(), to: to.toISOString(), limit: 200 };
   }, [studentId]);
   const lessonsQuery = useAppointments(params);
-  const lessonsLoading =
-    !!params && !lessonsQuery.data && !lessonsQuery.isError;
+  const lessonsLoading = !!params && !lessonsQuery.data && !lessonsQuery.isError;
 
-  // ── Dati delle due viste ─────────────────────────────────────────────────
+  // ── Dati ─────────────────────────────────────────────────────────────────
   const sortedOffers = useMemo(() => [...offers].sort(byOfferStart), [offers]);
   const featured = sortedOffers[0] ?? null;
   const others = useMemo(() => sortedOffers.slice(1), [sortedOffers]);
   const pending = useMemo(() => [...myOffers].sort(byOfferStart), [myOffers]);
+  const upcoming = useMemo(() => (lessonsQuery.data ?? []).filter((l) => isUpcomingLesson(l)).sort(byStart), [lessonsQuery.data]);
   const mine = useMemo<MineItem[]>(() => {
     const ceded = new Set(myOffers.map((o) => o.appointmentId));
-    return (lessonsQuery.data ?? [])
-      .filter((l) => isUpcomingLesson(l) && !ceded.has(l.id))
-      .sort(byStart)
-      .map((lesson) => ({
-        key: lesson.id,
-        lesson,
-        blocked: swapBlockReason(lesson, false),
-      }));
-  }, [lessonsQuery.data, myOffers]);
+    return upcoming.filter((l) => !ceded.has(l.id)).map((lesson) => ({ lesson, blocked: swapBlockReason(lesson, false) }));
+  }, [upcoming, myOffers]);
+  /** La tua prossima guida (lime): se è quella già lasciata, nessuna riga sotto la porta. */
+  const nextId = upcoming[0]?.id ?? null;
   const chosen = useMemo(() => {
-    const it = mine.find((i) => i.key === selected);
+    const it = mine.find((i) => i.lesson.id === selected);
     return it && !it.blocked ? it.lesson : null;
   }, [mine, selected]);
-  const firstFree = useMemo(
-    () => mine.find((i) => !i.blocked)?.lesson ?? null,
-    [mine],
-  );
-
-  // ── La testata: chi offre guide e se c'è un biglietto da mostrare ────────
-  const mates = useMemo<StageMate[]>(() => {
-    const seen = new Set<string>();
-    const out: StageMate[] = [];
-    for (const o of sortedOffers) {
-      if (seen.has(o.requestingStudentId)) continue;
-      seen.add(o.requestingStudentId);
-      out.push({ id: o.requestingStudentId, name: o.requestingStudentName });
-      if (out.length === 3) break;
-    }
-    return out;
-  }, [sortedOffers]);
-  const me = useMemo(
-    () => ({ id: user?.id ?? null, initials }),
-    [user?.id, initials],
-  );
-  const stageIso =
-    view === "prendi"
-      ? featured?.appointment.startsAt
-      : (chosen?.startsAt ??
-        pending[0]?.appointment.startsAt ??
-        firstFree?.startsAt);
-  const stageDay = stageIso ? new Date(stageIso).getDate() : null;
 
   // ── Azioni ───────────────────────────────────────────────────────────────
   const accept = useCallback(
     async (offerId: string): Promise<SwapTakeResult> => {
-      if (!studentId)
-        return {
-          status: "error",
-          message: "Sessione scaduta: riapri l'app e riprova.",
-        };
-      setToast(null);
+      if (!studentId) return { status: 'error', message: "Sessione scaduta: riapri l'app e riprova." };
       try {
-        const res = await regloApi.respondSwapOffer(offerId, {
-          studentId,
-          response: "accept",
-        });
+        const res = await regloApi.respondSwapOffer(offerId, { studentId, response: 'accept' });
         void refetch();
         if (res.accepted) {
-          void queryClient
-            .invalidateQueries({ queryKey: ["appointments"] })
-            .then(() => notificationEvents.emitDataChanged());
-          return { status: "taken" };
+          void queryClient.invalidateQueries({ queryKey: ['appointments'] }).then(() => notificationEvents.emitDataChanged());
+          return { status: 'taken' };
         }
-        return { status: "error", message: "Qualcuno l'ha presa prima di te." };
+        return { status: 'error', message: "Qualcuno l'ha presa prima di te." };
       } catch (err) {
         // REG-784: crediti non bastano → il foglio dei crediti.
         const credits = lessonCreditsSheetParams(err);
         if (credits) {
-          return {
-            status: "leave",
-            after: () =>
-              router.push({
-                pathname: "/(tabs)/swaps/credits-needed",
-                params: credits,
-              }),
-          };
+          return { status: 'leave', after: () => router.push({ pathname: '/(tabs)/swaps/credits-needed', params: credits }) };
         }
-        return {
-          status: "error",
-          message:
-            err instanceof Error && err.message
-              ? err.message
-              : "Non è andata: riprova.",
-        };
+        return { status: 'error', message: err instanceof Error && err.message ? err.message : 'Non è andata: riprova.' };
       }
     },
     [studentId, queryClient, refetch, router],
@@ -640,7 +337,7 @@ export function StudentSwapsScreen() {
       const offer = sortedOffers.find((o) => o.id === offerId);
       if (!offer) return;
       swapDetailStore.set({ offer, onAccept: accept });
-      router.push("/(tabs)/swaps/swap-detail");
+      router.push('/(tabs)/swaps/swap-detail');
     },
     [sortedOffers, accept, router],
   );
@@ -655,7 +352,12 @@ export function StudentSwapsScreen() {
   offersRef.current = sortedOffers;
   useEffect(() => {
     if (!entry.at) return;
-    if (entry.view === "prendi" || entry.view === "cedi") show(entry.view);
+    // Arrivando da fuori la capsula è già quella giusta: niente dissolvenza.
+    if (entry.view === 'prendi' || entry.view === 'cedi') {
+      setTab(entry.view);
+      setShown(entry.view);
+      contentFade.value = 1;
+    }
     const id = entry.offer || null;
     pendingOffer.current = id;
     if (!id) return;
@@ -663,7 +365,7 @@ export function StudentSwapsScreen() {
       if (pendingOffer.current !== id) return;
       if (offersRef.current.some((o) => o.id === id)) return;
       pendingOffer.current = null;
-      setToast({ text: "Questa guida l'ha già presa un compagno.", tone: "info" });
+      showNotice("Questa guida l'ha già presa un compagno.", 'info');
     });
   }, [entry.at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -673,31 +375,21 @@ export function StudentSwapsScreen() {
     openOffer(id);
   }, [sortedOffers, openOffer]);
 
-  const select = useCallback(
-    (id: string) => setSelected((cur) => (cur === id ? null : id)),
-    [],
-  );
+  const select = useCallback((id: string) => setSelected((cur) => (cur === id ? null : id)), []);
 
   const cede = useCallback(async () => {
     if (!chosen || sending) return;
-    setToast(null);
     setSending(true);
     try {
       await regloApi.createSwapOffer(chosen.id);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["swap-my-offers"] }),
-        queryClient.invalidateQueries({ queryKey: ["swap-offers"] }),
+        queryClient.invalidateQueries({ queryKey: ['swap-my-offers'] }),
+        queryClient.invalidateQueries({ queryKey: ['swap-offers'] }),
       ]);
       notificationEvents.emitDataChanged();
       setSelected(null);
     } catch (err) {
-      setToast({
-        text:
-          err instanceof Error && err.message
-            ? err.message
-            : "Non è andata: riprova.",
-        tone: "danger",
-      });
+      showNotice(err instanceof Error && err.message ? err.message : 'Non è andata: riprova.', 'danger');
     } finally {
       setSending(false);
     }
@@ -706,20 +398,13 @@ export function StudentSwapsScreen() {
   const revoke = useCallback(
     async (offerId: string) => {
       if (!studentId || revoking) return;
-      setToast(null);
       setRevoking(offerId);
       try {
         await regloApi.cancelSwapOffer(offerId, studentId);
         notificationEvents.emitDataChanged();
         await refetch();
       } catch (err) {
-        setToast({
-          text:
-            err instanceof Error && err.message
-              ? err.message
-              : "Non è andata: riprova.",
-          tone: "danger",
-        });
+        showNotice(err instanceof Error && err.message ? err.message : 'Non è andata: riprova.', 'danger');
       } finally {
         setRevoking(null);
       }
@@ -732,173 +417,175 @@ export function StudentSwapsScreen() {
     () =>
       swapNoticeStore.subscribe(() => {
         const n = swapNoticeStore.take();
-        if (n) setToast(n);
+        if (n) showNotice(n.text, n.tone);
       }),
     [],
   );
 
-  // ── Liste ────────────────────────────────────────────────────────────────
-  const renderOffer = useCallback(
-    ({ item }: { item: AutoscuolaSwapOfferWithDetails }) => (
-      <OfferRow offer={item} onOpen={openOffer} />
-    ),
-    [openOffer],
-  );
-  const renderMine = useCallback(
-    ({ item }: { item: MineItem }) => (
-      <MineRow
-        item={item}
-        selected={selected === item.key}
-        disabled={sending}
-        onSelect={select}
-      />
-    ),
-    [selected, sending, select],
-  );
+  // ── Capsule che scorrono col titolo e poi si fermano (come la tab Guide) ──
+  const listTop = insets.top + ab(8);
+  const capsRowH = ab(8) + 40 + ab(8);
+  const capsRest = useSharedValue(ab(10) + 36 + ab(6));
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const capsStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, listTop - insets.top + capsRest.value - scrollY.value) }],
+  }));
+  const capsFade = useAnimatedStyle(() => {
+    const stick = listTop - insets.top + capsRest.value;
+    return { opacity: interpolate(scrollY.value, [stick - 8, stick], [0, 1], 'clamp') };
+  });
 
-  const prendiHeader = useMemo(
-    () =>
-      loading ? (
-        <ListSkeleton />
-      ) : featured ? (
-        <Animated.View
-          key={featured.id}
-          entering={IN}
-          exiting={OUT}
-          style={others.length ? s.headGap : undefined}
-        >
+  const prendiReady = !loading;
+  const cediReady = !loading && !lessonsLoading;
+  const showCedi = shown === 'cedi';
+  const ctaOn = tab === 'cedi' && showCedi && !!chosen;
+  const ctaLabel = chosen ? `Cedi ${weekdayWord(chosen.startsAt).toLowerCase()} ${new Date(chosen.startsAt).getDate()} alle ${hm(chosen.startsAt)}` : '';
+
+  const prendi = !prendiReady ? (
+    <Animated.View exiting={OUT}>
+      <PrendiSkeleton />
+    </Animated.View>
+  ) : featured ? (
+    <Cascade>
+      <CascadeItem index={0} style={s.top}>
+        <Animated.View key={featured.id} entering={IN}>
           <FeaturedOffer offer={featured} onOpen={openOffer} />
         </Animated.View>
-      ) : (
-        <EmptySlot art={ART.campanella} text="Nessuna, per ora" />
-      ),
-    [loading, featured, others.length, openOffer],
-  );
-
-  const cediHeader = useMemo(
-    () =>
-      loading || lessonsLoading ? (
-        <ListSkeleton />
-      ) : pending.length ? (
-        <View style={s.pendingWrap}>
-          {pending.map((o) => (
-            <PendingTicket
-              key={o.id}
-              offer={o}
-              busy={revoking === o.id}
-              onRevoke={revoke}
-            />
+      </CascadeItem>
+      {others.length ? (
+        <CascadeItem index={1}>
+          <Text style={s.section} accessibilityRole="header">
+            Altre guide lasciate
+          </Text>
+          {others.map((o) => (
+            <Animated.View key={o.id} entering={IN} exiting={rowExit} layout={HOME_MOVE}>
+              <OfferRow offer={o} onOpen={openOffer} />
+            </Animated.View>
           ))}
-        </View>
-      ) : mine.length ? null : (
-        <EmptySlot art={ART.volante} text="Nessuna in programma" />
-      ),
-    [loading, lessonsLoading, pending, mine.length, revoking, revoke],
+        </CascadeItem>
+      ) : null}
+    </Cascade>
+  ) : (
+    <Animated.View entering={IN}>
+      <EmptyState
+        icon={ART.biglietto}
+        iconSize={120}
+        title="Nessuna guida da prendere"
+        text="Quando un compagno ne lascia una, ti avvisiamo."
+        style={s.empty}
+        testID="pass-empty-prendi"
+      />
+    </Animated.View>
   );
 
-  const dock = barOverlap + 18;
-  const listPad = useMemo(
-    () => ({
-      paddingHorizontal: PAD_X,
-      paddingTop: 2,
-      paddingBottom: dock + (chosen ? 86 : 10),
-    }),
-    [dock, chosen],
+  const cedi = !cediReady ? (
+    <Animated.View exiting={OUT}>
+      <CediSkeleton />
+    </Animated.View>
+  ) : pending.length || mine.length ? (
+    <Cascade>
+      {pending.length ? (
+        <CascadeItem index={0} style={s.top}>
+          {pending.map((o) => (
+            <Animated.View key={o.id} entering={IN} exiting={rowExit} layout={HOME_MOVE} style={s.pendingGap}>
+              <PendingCard offer={o} busy={revoking === o.id} onRevoke={revoke} />
+            </Animated.View>
+          ))}
+          {mine.length ? (
+            <Text style={[s.section, s.sectionAfterPending]} accessibilityRole="header">
+              Altre guide da cedere
+            </Text>
+          ) : null}
+        </CascadeItem>
+      ) : (
+        <CascadeItem index={0} style={s.recapTop}>
+          <Text style={s.recap}>Se nessuno la prende entro un&apos;ora dall&apos;inizio, resta tua.</Text>
+          <View style={s.recapGap} />
+        </CascadeItem>
+      )}
+      <CascadeItem index={1}>
+        {mine.map((it) => (
+          <Animated.View key={it.lesson.id} entering={IN} exiting={rowExit} layout={HOME_MOVE}>
+            <MineRow item={it} next={it.lesson.id === nextId} selected={selected === it.lesson.id} onSelect={select} />
+          </Animated.View>
+        ))}
+      </CascadeItem>
+    </Cascade>
+  ) : (
+    <Animated.View entering={IN}>
+      <EmptyState
+        icon={ART.biglietto}
+        iconSize={120}
+        title="Nessuna guida da cedere"
+        text="Quando prenoti una guida, la trovi qui."
+        style={s.empty}
+        testID="pass-empty-cedi"
+      />
+    </Animated.View>
   );
 
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
-      <ToastNotice
-        message={toast?.text ?? null}
-        tone={toast?.tone}
-        onHide={() => setToast(null)}
-      />
-
-      {/* Testata e titoli stanno fuori dallo scroll: sotto la barra nativa iOS dà agli scroll un margine suo. */}
-      <View style={[s.top, { paddingTop: insets.top + 2 }]}>
-        <PassStage
-          p={stageP}
-          dir={stageDir}
-          day={stageDay}
-          me={me}
-          mates={mates}
-        />
-        <View style={s.titles} accessibilityRole="tablist">
-          <ViewTitle
-            label="Prendi"
-            count={sortedOffers.length || undefined}
-            on={view === "prendi"}
-            k={kPrendi}
-            onPress={() => show("prendi")}
+      <Animated.ScrollView
+        style={StyleSheet.absoluteFill}
+        contentContainerStyle={{ paddingTop: listTop, paddingBottom: barOverlap + ab(32) + (ctaOn ? 48 + 24 : 0) }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        testID="pass-screen"
+      >
+        <View style={s.head}>
+          <Text style={s.title} accessibilityRole="header">
+            Passaguida
+          </Text>
+          {/* Il posto delle capsule (che stanno sopra, nella fascia che scorre e poi si ferma). */}
+          <View
+            style={{ height: capsRowH }}
+            onLayout={(e) => {
+              capsRest.value = e.nativeEvent.layout.y;
+            }}
           />
-          <ViewTitle
-            label="Cedi"
-            on={view === "cedi"}
-            k={kCedi}
-            onPress={() => show("cedi")}
-          />
+          <Animated.View style={contentStyle}>
+            {/* I due contenuti restano montati: cambia solo quale si vede. */}
+            <View style={showCedi ? s.hidden : null} testID="pass-list-prendi">
+              {prendi}
+            </View>
+            <View style={showCedi ? null : s.hidden} testID="pass-list-cedi">
+              {cedi}
+            </View>
+          </Animated.View>
         </View>
-      </View>
+      </Animated.ScrollView>
 
-      <View style={s.lists}>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, prendiStyle]}
-          pointerEvents={view === "prendi" ? "auto" : "none"}
-        >
-          <Animated.FlatList
-            data={loading ? [] : others}
-            renderItem={renderOffer}
-            keyExtractor={offerKey}
-            ListHeaderComponent={prendiHeader}
-            ItemSeparatorComponent={Sep}
-            itemLayoutAnimation={HOME_MOVE}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={listPad}
-            testID="pass-list-prendi"
-          />
+      {/* Barra di stato bianca ferma; sotto, le capsule che scorrono col titolo e poi si fermano in cima. */}
+      <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
+      <HeaderFade top={insets.top} />
+      <Animated.View style={[s.caps, { top: insets.top, height: capsRowH }, capsStyle]}>
+        <Animated.View pointerEvents="none" style={[s.capsFade, capsFade]}>
+          <HeaderFade top={0} />
         </Animated.View>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, cediStyle]}
-          pointerEvents={view === "cedi" ? "auto" : "none"}
-        >
-          <Animated.FlatList
-            data={loading || lessonsLoading ? [] : mine}
-            renderItem={renderMine}
-            keyExtractor={mineKey}
-            extraData={selected}
-            ListHeaderComponent={cediHeader}
-            ItemSeparatorComponent={Sep}
-            itemLayoutAnimation={HOME_MOVE}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={listPad}
-            testID="pass-list-cedi"
-          />
-        </Animated.View>
-      </View>
+        <Capsules<PassView>
+          options={[
+            // Niente puntino lime sulla capsula scelta (Tiziano 15/12/2026: il lime non tocca il nero).
+            { value: 'prendi', label: 'Prendi' },
+            { value: 'cedi', label: 'Cedi' },
+          ]}
+          value={tab}
+          onChange={selectTab}
+          testID="pass-view"
+          align="left"
+        />
+      </Animated.View>
 
-      {/* La CTA compare solo con una guida scelta, sopra la tab bar. */}
-      {view === "cedi" && chosen ? (
-        <Animated.View
-          entering={IN}
-          exiting={OUT}
-          style={[s.dock, { height: dock + 54 + DOCK_FADE }]}
-          pointerEvents="box-none"
-        >
-          {/* Le righe sfumano nel bianco prima di arrivare alla CTA. */}
-          <LinearGradient
-            colors={["rgba(255,255,255,0)", "#FFFFFF"]}
-            locations={[0, (DOCK_FADE - 8) / (dock + 54 + DOCK_FADE)]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <ClayButton
-            title={`Cedi ${weekdayWord(chosen.startsAt).toLowerCase()} ${new Date(chosen.startsAt).getDate()} alle ${hm(chosen.startsAt)}`}
-            loading={sending}
-            onPress={cede}
-            style={[s.dockCta, { bottom: dock }]}
-            testID="pass-give-confirm"
-          />
+      {/* La CTA compare solo con una guida scelta, sopra la tab bar; le righe sfumano nel bianco prima. */}
+      {ctaOn && chosen ? (
+        <Animated.View entering={IN} exiting={OUT} style={[s.dock, { bottom: barOverlap }]} pointerEvents="box-none">
+          <LinearGradient colors={['rgba(255,255,255,0)', V2.bg]} locations={[0, 0.22]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+          <Button label={ctaLabel} busy={sending} onPress={cede} testID="pass-give-confirm" />
         </Animated.View>
       ) : null}
     </View>
@@ -906,180 +593,46 @@ export function StudentSwapsScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  top: { paddingHorizontal: PAD_X },
-  titles: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 18,
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  titleHit: { flexDirection: "row", alignItems: "baseline" },
-  titleTx: {
-    fontSize: 34,
-    lineHeight: 41,
-    fontWeight: "600",
-    letterSpacing: -1.1,
-  },
-  titleSup: {
-    fontSize: 15,
-    fontWeight: "600",
-    marginLeft: 6,
-    marginRight: -6,
-    top: -15,
-  },
-  lists: { flex: 1 },
-  sep: { height: 12 },
-  headGap: { marginBottom: 16 },
-  skeleton: { gap: 12 },
+  root: { flex: 1, backgroundColor: V2.bg },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg },
+  caps: { position: 'absolute', left: 0, right: 0, paddingTop: ab(8), backgroundColor: V2.bg },
+  capsFade: { position: 'absolute', left: 0, right: 0, top: '100%', height: 20 },
+  head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
+  title: { ...V2_TYPE.largeTitle },
+  hidden: { display: 'none' },
 
-  // Biglietto grande
-  bigBody: {
-    flex: 1,
-    minWidth: 0,
-    paddingTop: 18,
-    paddingBottom: 18,
-    paddingLeft: 20,
-    paddingRight: 18,
-  },
-  bigArt: { position: "absolute", right: 14, top: 14 },
-  big: {
-    fontSize: 23,
-    lineHeight: 28,
-    fontWeight: "600",
-    color: CLAY.ink,
-    letterSpacing: -0.7,
-  },
-  line: { fontSize: 15.5, lineHeight: 21, color: CLAY.ink2, marginTop: 2 },
-  lineSoft: { color: CLAY.ink3 },
-  who: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
-  whoTx: { flex: 1, fontSize: 15, color: CLAY.ink2 },
-  bigCta: { marginTop: 16 },
+  // Tavola 1: la protagonista 22 sotto le capsule, raggio 24, padding 20.
+  top: { marginTop: ab(14) },
+  hero: { padding: ab(20), borderRadius: 24 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: ab(14) },
+  heroText: { flex: 1, minWidth: 0 },
+  heroTitle: { ...V2_TYPE.headline, letterSpacing: -0.3 },
+  when: { ...V2_TYPE.meta, lineHeight: 20, marginTop: 2 },
+  until: { marginTop: 6 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: ab(10), marginTop: ab(16) },
+  whoTx: { ...V2_TYPE.meta, lineHeight: 20, flex: 1 },
+  heroCta: { marginTop: ab(18) },
+  tile: { width: THUMB, height: THUMB, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden' },
 
-  // Biglietti piccoli
-  rowTicket: { minHeight: TICKET_ROW_H },
-  rowBody: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingLeft: 16,
-    paddingRight: 14,
-  },
-  rowText: { flex: 1, minWidth: 0 },
-  t1: {
-    fontSize: 15.5,
-    lineHeight: 19,
-    fontWeight: "600",
-    color: CLAY.ink,
-    letterSpacing: -0.3,
-  },
-  t2: { fontSize: 14, lineHeight: 17, color: CLAY.ink3, marginTop: 2 },
-  take: { fontSize: 15.5, fontWeight: "600", color: CLAY.ink },
-  ring: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: CLAY.surface,
-    boxShadow: [
-      {
-        offsetX: 0,
-        offsetY: 0,
-        blurRadius: 0,
-        spreadDistance: 1,
-        color: "rgba(17,17,17,0.06)",
-        inset: true,
-      },
-      {
-        offsetX: 0,
-        offsetY: 2,
-        blurRadius: 5,
-        spreadDistance: 0,
-        color: "rgba(17,17,17,0.1)",
-        inset: true,
-      },
-    ],
-  },
-  tick: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: CLAY.ink,
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: [
-      {
-        offsetX: 0,
-        offsetY: 1.5,
-        blurRadius: 1,
-        spreadDistance: 0,
-        color: "rgba(255,255,255,0.22)",
-        inset: true,
-      },
-      {
-        offsetX: 0,
-        offsetY: -3,
-        blurRadius: 5,
-        spreadDistance: 0,
-        color: "rgba(0,0,0,0.55)",
-        inset: true,
-      },
-      {
-        offsetX: 0,
-        offsetY: 10,
-        blurRadius: 18,
-        spreadDistance: -8,
-        color: "rgba(17,17,17,0.45)",
-      },
-    ],
-  },
+  section: { ...V2_TYPE.sectionTitle, letterSpacing: -0.3, marginTop: ab(32), marginBottom: ab(12) },
+  sectionAfterPending: { marginTop: ab(20) },
+  rowCard: { marginBottom: ab(12), borderRadius: V2_RADIUS },
 
-  // Guida ceduta, in attesa
-  pendingWrap: { gap: 14, marginBottom: 18 },
-  pending: { transform: [{ rotate: "-1.6deg" }, { translateX: 6 }] },
-  pendingArt: { position: "absolute", right: 10, top: 8 },
-  pendingCta: { marginTop: 16, width: 150, alignSelf: "flex-start" },
+  // Tavola 3: la riga che spiega, 18 sotto le capsule, poi 14 e le righe.
+  recapTop: { marginTop: ab(10) },
+  recap: { ...V2_TYPE.meta, lineHeight: 20 },
+  recapGap: { height: ab(14) },
 
-  // Vuoto
-  slot: {
-    height: 178,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderStyle: "dashed",
-    borderColor: "rgba(17,17,17,0.16)",
-    flexDirection: "row",
-  },
-  slotTear: {
-    position: "absolute",
-    left: 84,
-    top: 14,
-    bottom: 14,
-    width: 2,
-    gap: 5,
-    overflow: "hidden",
-  },
-  slotDash: { width: 2, height: 6, backgroundColor: "rgba(17,17,17,0.12)" },
-  slotBody: {
-    flex: 1,
-    marginLeft: 84,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  slotTx: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: "500",
-    color: CLAY.ink3,
-    textAlign: "center",
-  },
+  // Tavola 4: clessidra 64 a destra, «Riprendila» grigio alto 40.
+  pendingArt: { width: 64, height: 64 },
+  pendingCta: { marginTop: ab(16) },
+  pendingGap: { marginBottom: ab(12) },
 
-  // CTA sopra la tab bar
-  dock: { position: "absolute", left: 0, right: 0, bottom: 0 },
-  dockCta: { position: "absolute", left: PAD_X, right: PAD_X },
+  empty: { marginTop: ab(50) },
+
+  dock: { position: 'absolute', left: 0, right: 0, paddingHorizontal: V2_GUTTER, paddingTop: ab(20), paddingBottom: ab(12) },
+
+  skSection: { marginTop: ab(34), marginBottom: ab(14) },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(14), minHeight: THUMB + ab(16), marginBottom: ab(12), paddingHorizontal: ab(8) },
+  skText: { flex: 1, gap: 8 },
 });
