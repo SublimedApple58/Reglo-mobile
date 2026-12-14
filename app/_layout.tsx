@@ -15,7 +15,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import NetInfo from '@react-native-community/netinfo';
 import { SessionProvider, useSession } from '../src/context/SessionContext';
 import { LoadingScreen } from '../src/screens/LoadingScreen';
-import { hideSplash } from '../src/utils/splash';
 import { ForceUpdateScreen } from '../src/screens/ForceUpdateScreen';
 import { MaintenanceScreen } from '../src/screens/MaintenanceScreen';
 import { currentAppVersion, isBelowVersion, isLegacyBlocked } from '../src/config/forceUpdate';
@@ -268,10 +267,18 @@ const AuthGate = () => {
   }, [status]);
 
   const showLoader = status === 'loading' || waitSettings || waitGate;
-  // Senza caricamento da mostrare la splash nativa si toglie al primo disegno; col caricamento la toglie
-  // `LoadingScreen` quando il suo fotogramma fermo (identico alla splash) è pronto.
+  // Avvio come Airbnb (piano 007): la splash nativa la toglie `LoadingScreen` quando il suo logo (stessa immagine e
+  // misura della splash) è disegnato. A dati pronti il caricamento NON esce subito: aspetta che l'app sotto abbia
+  // finito di disegnarsi (`requestIdleCallback`, al massimo 600 ms), altrimenti fra il logo e la Home passava un
+  // attimo di bianco; poi esce con la dissolvenza veloce.
+  const [loaderOn, setLoaderOn] = useState(true);
   useEffect(() => {
-    if (!showLoader) hideSplash();
+    if (showLoader) {
+      setLoaderOn(true);
+      return;
+    }
+    const id = requestIdleCallback(() => setLoaderOn(false), { timeout: 600 });
+    return () => cancelIdleCallback(id);
   }, [showLoader]);
 
   return (
@@ -292,7 +299,7 @@ const AuthGate = () => {
           <NoticeHost />
         </>
       ) : null}
-      {showLoader ? (
+      {loaderOn ? (
         <Animated.View style={StyleSheet.absoluteFill} exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}>
           <LoadingScreen />
         </Animated.View>

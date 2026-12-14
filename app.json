@@ -66,8 +66,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash/reglo-splash.png",
-          "imageWidth": 280,
+          "image": "./assets/splash/reglo-splash-airbnb.png",
+          "imageWidth": 70,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }

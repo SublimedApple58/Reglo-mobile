@@ -103,9 +103,17 @@ sul simulatore (lasciato acceso con l'app aperta).
     `"imageWidth": 70`; in `app/_layout.tsx` `LoadingScreenLogo` al posto di `LoadingScreen`; togliere
     `LoadingScreen` (macchinina), `loaderPath.ts`, `LoaderVariants.tsx`, `reglo-splash.png` 3D e `reglo-splash-2d.png`;
     riscrivere «Avvio dell'app» in design-system; splash nuova solo con la prossima build nativa.
-- **In corso**: nessuna fase: in attesa dell'ok di Tiziano sul caricamento come Airbnb (giro 3).
-- **Prossimo passo**: integrare in `LoadingScreen` la variante scelta (al posto della macchinina, tolta `auto-su-giallo`
-  dal caricamento). Build Release per l'iPhone 12 SOLO quando Tiziano lo dice (ordine del 14/12 notte): quella già
+  - Fase 8 CHIUSA (14/12 notte, Tiziano ha APPROVATO l'avvio come Airbnb, barra di stato com'è): integrato.
+    `app.json` splash = `assets/splash/reglo-splash-airbnb.png` a 70; `src/screens/LoadingScreen.tsx` = logo grigio
+    70 pt fermo (ex `LoadingScreenLogo`); tolti macchinina, `loaderPath.ts`, `LoaderVariants.tsx`, logo 3D
+    `reglo-splash.png` e `reglo-splash-2d.png`. In `app/_layout.tsx` il caricamento esce solo dopo un
+    `requestIdleCallback` (max 600 ms): senza, fra logo e Home c'erano ~0,35 s di bianco (visto nel video). Verificato
+    sul simulatore con la splash nuova messa nell'`Assets.car` dell'app installata (resta lì, coincide col codice):
+    splash = caricamento al pixel, poi dissolvenza sull'app, nessun fotogramma vuoto. Splash nuova sul telefono solo
+    con la prossima build nativa. «Avvio dell'app» in design-system riscritto.
+- **In corso**: nessuna fase: piano 007 completato (8/8).
+- **Prossimo passo**: build Release per l'iPhone 12 SOLO quando Tiziano lo dice (ordine del 14/12 notte); è la build che porta anche la splash
+  nuova. Quella già
   compilata alle 23:18 (67264a5, prima dell'ordine; copia in `~/Developer/reglo/builds/007-iphone12-67264a5/`) è
   vecchia rispetto a colore brand e caricamento: va rifatta. Comando: togliere le forzature (backup in
   `~/Developer/reglo/backups/007-build-forzature/`), `set -a && . ./.env.development.local && set +a && xcodebuild
