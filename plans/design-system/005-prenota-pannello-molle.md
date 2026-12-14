@@ -33,6 +33,9 @@ Ricognizione (14/12/2026):
   sola; card 0 a quattro ritagli senza `scaleX`, raggio dalla capsula a 24). Verificata sul simulatore: apertura e
   chiusura fluide, a fine chiusura la zona capsula si ferma senza salto (diff fotogramma 0,48 → 0,01).
 - **In corso**: —
+- **Da verificare (fase 1)**: provato solo apri/chiudi. Mancano: risultati/orari, riepilogo, prenotazione fatta
+  (`bookingSearch.dismiss()` + festa), crediti finiti, settimana piena (riapre il calendario), indietro di Android,
+  doppio tocco veloce sulla capsula, ruoli non allievo (il Host si monta solo se `isStudent`).
 - **Prossimo passo**: fase 2 — sostituire `withTiming(EASE)` di `open` e `MOVE` in
   `src/screens/booking/BookingSearchPanel.tsx` con `withSpring` a smorzamento critico (dampingRatio 1, niente
   overshoot), X a metà apertura che riparte dalla velocità attuale, card sfalsate.
