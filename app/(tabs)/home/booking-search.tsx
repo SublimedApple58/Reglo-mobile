@@ -30,7 +30,6 @@ import {
   PickRow,
   Segmented,
   isoDay,
-  monthHeadHeight,
   CALENDAR_ROW,
 } from '../../../src/components/v2';
 import { MORALE_ART } from '../../../src/theme/moraleArt';
@@ -103,7 +102,11 @@ const CASCADE = ab(10);
 // l'ultima riga lo stesso bianco di Airbnb: 55 pt dal centro dell'ultima riga alla barra in fondo, meno mezza
 // riga = 32. Il mese dopo comincia 40 pt sotto l'ultima riga: arriva solo scorrendo.
 const CAL_CLIP = ab(8);
-const CAL_BOTTOM = ab(32);
+// Righello su `airbnb-quando-3.jpg` (a riposo, 390 pt): iniziali → «dicembre 2026» 46,5 fra i centri; sotto
+// l'ultima riga 46 dal centro alla barra in fondo, meno mezza riga = 23. (Il riferimento precedente era
+// scorso di 9 pt: dava 38 e 32.) 12 (mezze iniziali) + 8 (ritaglio) + 15,5 + 12 (mezzo mese) ≈ 46,5 a schermo.
+const CAL_BOTTOM = ab(23);
+const SEARCH_FIRST_MONTH_TOP = ab(15.5);
 /** Righe (settimane, da lunedì) del mese di `d`. */
 const weeksOf = (d: Date) => {
   const offset = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7;
@@ -111,9 +114,8 @@ const weeksOf = (d: Date) => {
   return Math.ceil((offset + days) / 7);
 };
 /** Area visibile del calendario a riposo: il primo mese intero (il contenuto risale degli 8 del ritaglio). */
-const calendarViewport = (first: Date) => monthHeadHeight(true) - CAL_CLIP + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
-/** Riga del nome del mese + spazio sotto (24 + 6): `monthHeadHeight(true)` meno questo = spazio sopra il primo mese. */
-const LABEL_REST = 24 + ab(6);
+const LABEL_REST = 24 + ab(6); // riga del nome del mese + spazio sotto (come `MonthsCalendar`)
+const calendarViewport = (first: Date) => SEARCH_FIRST_MONTH_TOP + LABEL_REST + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
 // Testa della card prima della misura (24 + titolo 34 + 18 + iniziali 24).
 const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(18) + 24;
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
@@ -711,7 +713,7 @@ function WhenCard({
             const inView = y + CALENDAR_ROW / 2;
             if (inView > viewport) scrollRef.current?.scrollTo({ y: Math.max(0, inView - viewport / 2 - CALENDAR_ROW / 2), animated: false });
           }}
-          firstMonthTop={monthHeadHeight(true) - LABEL_REST - CAL_CLIP}
+          firstMonthTop={SEARCH_FIRST_MONTH_TOP}
           testID="booking-search-calendar"
         />
       </ScrollView>
@@ -934,7 +936,7 @@ const s = StyleSheet.create({
   week: { marginTop: ab(18) },
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
   // 8 pt sotto di loro (uno spazio vero sopra la ScrollView). Iniziali → mese resta 38 fra i centri perché sopra
-  // il primo mese ci sono 14 − 8 = 6 pt (`firstMonthTop`). Un margine negativo nel contenuto spostava il doppio
+  // il primo mese c'è `SEARCH_FIRST_MONTH_TOP`. Un margine negativo nel contenuto spostava il doppio
   // (misurati 30 pt invece di 38 il 14/12): niente margini negativi.
   calClip: { height: CAL_CLIP },
   calPad: { paddingHorizontal: PAD, paddingBottom: PAD },
