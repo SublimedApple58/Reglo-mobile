@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -17,6 +17,7 @@ import {
 } from '../services/notificationStore';
 import { NotificationItem, PersistedNotification } from '../types/notifications';
 import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 import { Face, IconButton, PushPage } from '../components/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { formatDay, formatTime } from '../utils/date';
@@ -284,6 +285,16 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
  */
 const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
   const swipeableRef = useRef<any>(null);
+  // Da leggere → letta (Tiziano 14/12/2026): niente scatti. 0 = da leggere, 1 = letta; titolo nero 600 e titolo
+  // grigio 400 sovrapposti si incrociano, il volto sfuma al 60 %. 240 ms, uscita morbida, niente overshoot.
+  const readSV = useSharedValue(item.read ? 1 : 0);
+  useEffect(() => {
+    readSV.value = withTiming(item.read ? 1 : 0, READ_TIMING);
+  }, [item.read, readSV]);
+  // Sovrapposizione corta (i due pesi hanno larghezze diverse: incrociati a lungo sembrano sfocati).
+  const unreadTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0, 0.6], [1, 0], 'clamp') }));
+  const readTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0.35, 1], [0, 1], 'clamp') }));
+  const faceStyle = useAnimatedStyle(() => ({ opacity: 1 - 0.4 * readSV.value }));
 
   const handleDelete = useCallback(() => {
     swipeableRef.current?.close();
@@ -298,7 +309,7 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
   const roomy = item.kind === 'lesson_edited_by_colleague';
 
   return (
-    <View>
+    <Animated.View layout={ROW_LAYOUT} exiting={ROW_EXIT}>
       <ReanimatedSwipeable
         ref={swipeableRef}
         friction={2}
@@ -317,14 +328,19 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
           accessibilityLabel={`${item.read ? '' : 'Da leggere. '}${title}${subtitle ? `, ${subtitle}` : ''}`}
         >
           {person ? (
-            <View style={item.read ? styles.faceRead : undefined}>
+            <Animated.View style={faceStyle}>
               <Face userId={person.userId} name={person.name} size={ab(48)} />
-            </View>
+            </Animated.View>
           ) : null}
           <View style={styles.rowMain}>
-            <Text style={[styles.rowTitle, item.read && styles.rowTitleRead]} numberOfLines={roomy ? 2 : 1}>
-              {title}
-            </Text>
+            <View>
+              <Animated.Text style={[styles.rowTitle, unreadTitle]} numberOfLines={roomy ? 2 : 1}>
+                {title}
+              </Animated.Text>
+              <Animated.Text style={[styles.rowTitle, styles.rowTitleRead, styles.titleOver, readTitle]} numberOfLines={roomy ? 2 : 1}>
+                {title}
+              </Animated.Text>
+            </View>
             {subtitle ? (
               <Text style={styles.rowSub} numberOfLines={roomy ? 3 : 2}>
                 {subtitle}
@@ -334,9 +350,14 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
           <Text style={styles.rowTime}>{formatTime(item.receivedAt)}</Text>
         </Pressable>
       </ReanimatedSwipeable>
-    </View>
+    </Animated.View>
   );
 });
+
+// Transizioni della lista (piano 007): stesse misure per lette, eliminate e spostamenti.
+const READ_TIMING = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
+const ROW_LAYOUT = LinearTransition.duration(260).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never);
+const ROW_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.Never);
 
 type DayGroup = { key: string; title: string; items: PersistedNotification[] };
 
@@ -477,9 +498,19 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   const groups = useMemo(() => groupByDay(items.filter((i) => !i.dismissed)), [items]);
 
   const markAll = hasUnread ? (
-    <IconButton icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
+    <Animated.View
+      entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}
+      exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}
+    >
+      <IconButton icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
+    </Animated.View>
   ) : null;
-  const lead = unreadCount === 1 ? '1 da leggere' : unreadCount > 1 ? `${unreadCount} da leggere` : null;
+  // La riga resta anche a zero («Tutte lette»): sparendo faceva salire di colpo tutta la lista.
+  const lead = unreadCount === 1
+    ? '1 da leggere'
+    : unreadCount > 1
+      ? `${unreadCount} da leggere`
+      : visibleItems.length > 0 ? 'Tutte lette' : null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -518,9 +549,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), backgroundColor: V2.bg },
   pressed: { opacity: 0.55 },
   rowMain: { flex: 1, minWidth: 0 },
-  faceRead: { opacity: 0.6 },
   rowTitle: { ...V2_TYPE.rowTitle },
-  rowTitleRead: { fontWeight: '400', color: V2.ink2 },
+  rowTitleRead: { fontFamily: V2_FONT.regular, color: V2.ink2 },
+  titleOver: { position: 'absolute', top: 0, left: 0, right: 0 },
   rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
   rowTime: { ...V2_TYPE.meta, alignSelf: 'flex-start', marginTop: 2 },
 

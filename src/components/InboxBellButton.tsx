@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useStackBase } from '../hooks/useStackBase';
@@ -72,10 +73,17 @@ export function InboxBellButton({ style }: { style?: StyleProp<ViewStyle>; /** S
       testID="inbox-bell"
     >
       <Ionicons name="notifications-outline" size={20} color="#222222" />
+      {/* Notifiche lette: il pallino esce in dissolvenza, il numero cambia incrociato (piano 007). */}
       {unread > 0 ? (
-        <View style={s.badge}>
-          <Text style={s.badgeTx}>{unread > 9 ? '9+' : String(unread)}</Text>
-        </View>
+        <Animated.View
+          style={s.badge}
+          entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}
+          exiting={FadeOut.duration(220).reduceMotion(ReduceMotion.Never)}
+        >
+          <Animated.Text key={unread > 9 ? '9+' : unread} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.badgeTx}>
+            {unread > 9 ? '9+' : String(unread)}
+          </Animated.Text>
+        </Animated.View>
       ) : null}
     </Pressable>
   );

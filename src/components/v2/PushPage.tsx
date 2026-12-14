@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from 'react-native';
-import Animated, { FadeIn, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useRoute } from '@react-navigation/native';
 import { useTabPageReserve } from '../tabBarSpace';
@@ -93,7 +93,19 @@ export function PushPage({
         {leadPending ? (
           <Text style={[s.lead, { opacity: 0 }]} accessibilityElementsHidden> </Text>
         ) : lead ? (
-          <Animated.Text entering={FadeIn.duration(220)} style={s.lead}>{lead}</Animated.Text>
+          // Ogni cambio di frase («2 da leggere» → «Tutte lette»): la copia invisibile tiene l'altezza, sopra la
+          // vecchia esce (120 ms) e poi la nuova entra (190 ms): mai le due frasi sovrapposte da leggere. (piano 007)
+          <View>
+            <Text style={[s.lead, { opacity: 0 }]} accessibilityElementsHidden>{lead}</Text>
+            <Animated.Text
+              key={lead}
+              entering={FadeIn.delay(110).duration(190)}
+              exiting={FadeOut.duration(120)}
+              style={[s.lead, s.leadOver]}
+            >
+              {lead}
+            </Animated.Text>
+          </View>
         ) : null}
         <PageGutterCtx.Provider value>{children}</PageGutterCtx.Provider>
       </Animated.ScrollView>
@@ -114,6 +126,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
   title: { ...V2_TYPE.title, fontSize: 26, lineHeight: 32 },
   lead: { ...V2_TYPE.callout, marginTop: ab(8) },
+  leadOver: { position: 'absolute', top: 0, left: 0, right: 0 },
   footer: {
     position: 'absolute',
     left: 0,

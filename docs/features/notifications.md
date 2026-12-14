@@ -72,6 +72,7 @@ funzionava già. `components/LessonsOverview.tsx` e `agendaLessons` /
 
 ## Inbox features
 - **v2 (fase Agenda-N, 13/12/2026)** — `NotificationInboxScreen` è una `PushPage` per tutti (istruttore, allievo, tab con `noBack`): titolo «Notifiche», sotto «2 da leggere» solo se c'è qualcosa, «Segna tutte come lette» in alto a destra; giorni come titoli di sezione, righe senza card come i messaggi Airbnb (volto 48 se c'è una persona, titolo 16 600 da leggere / 400 grigio letta, dettaglio 14, ora a destra), scorri a sinistra = elimina; vuoto = illustrazione + «Nessuna notifica». Non più FlatList virtualizzata per l'allievo (l'inbox è corta). Il blocco qui sotto descrive la versione clay.
+- **Lette senza scatti (piano 007, 14/12/2026)** — segnare come letta (una o tutte) anima tutto in ~250 ms senza overshoot: titolo 600 nero → 400 grigio incrociati, volto al 60 %, la frase sotto il titolo esce e la nuova entra («2 da leggere» → «Tutte lette», che resta finché c'è una notifica: niente lista che sale), il bottone «Segna tutte» sfuma, righe eliminate in dissolvenza con le altre che scivolano (`LinearTransition` 260 ms). Badge della campanella (`InboxBellButton`) e della tab Android (`AppTabBar`) entrano/escono in dissolvenza e il numero cambia incrociato; il badge nativo della tab iOS lo disegna il sistema.
 - **Clay v2 (REG-639 notte, 28/10/2026, commit `302f679`)** — `NotificationInboxScreen`:
   - testata come l'Agenda: titolo grande «Notifiche» + riga grigia («Hai
     aggiornamenti da leggere» / «Sei in pari»), «Segna tutte come lette» =

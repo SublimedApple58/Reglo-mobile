@@ -3,17 +3,7 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { SvgXml } from 'react-native-svg';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  interpolate,
-  LinearTransition,
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { setTabBarBodyHeight } from './tabBarSpace';
@@ -86,9 +76,16 @@ const TabItem = ({ label, isFocused, onPress, onPressIn, onPressOut, icon, badge
       <Animated.View style={iconStyle}>
         <SvgXml xml={isFocused ? TAB_ICON_COLOR[icon] : TAB_ICON_OUTLINE[icon]} width={ICON} height={ICON} color={INACTIVE} />
         {badgeCount > 0 ? (
-          <View style={st.badge}>
-            <Text style={st.badgeText}>{badgeCount > 9 ? '9+' : String(badgeCount)}</Text>
-          </View>
+          // Notifiche lette (piano 007): il pallino esce in dissolvenza, il numero cambia incrociato.
+          <Animated.View
+            style={st.badge}
+            entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}
+            exiting={FadeOut.duration(220).reduceMotion(ReduceMotion.Never)}
+          >
+            <Animated.Text key={badgeCount > 9 ? '9+' : badgeCount} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={st.badgeText}>
+              {badgeCount > 9 ? '9+' : String(badgeCount)}
+            </Animated.Text>
+          </Animated.View>
         ) : null}
       </Animated.View>
       <Text
