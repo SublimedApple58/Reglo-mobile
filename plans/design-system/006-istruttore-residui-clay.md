@@ -164,6 +164,24 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      bozza (l'effetto del «tick» arrivava dopo la nuova bozza): ora la pagina si spegne da sé (`selfDismiss`).
      Catture: `/tmp/hiro-anteprime/006/verifica/HIRO-ghost-{settimana,giorno}-{fermo,trascinato}.png`,
      `HIRO-barra-bozza.png`.
+     STATO AL 14/12 ore 12:26 (interrotto, Tiziano chiude il Mac) — commit WIP:
+     - FATTO nel codice: terza versione voluta da Tiziano = card BIANCA piena, bordo sottile grigio chiaro,
+       ombra flottante più marcata di `fab` (`ghostRest`, in mano `ghostLift`), orario #222 semibold, «Guida» 400;
+       VELO TOLTO (`GhostVeil` eliminato). Colonna larga (Giorno): testo 14/15 pt, durata in alto a destra.
+     - FATTO: uscita bozza unificata (`page.dismiss` = `dismissHere`): tocco sulla bozza, tocco sul vuoto e
+       «Annulla» chiudono bozza + barra + modalità. Verificato in Settimana (bozza → tocco bozza → tutto chiuso;
+       tocco sul vuoto → tutto chiuso).
+     - DA FARE: (1) ricontrollare in Giorno dopo un reload COMPLETO che posizione e orario della bozza coincidano
+       (visto un disallineamento solo dopo hot reload, probabile artefatto); (2) ricatturare HIRO_SHOT fermo e
+       trascinato in Giorno e Settimana con la card bianca (quelli in /tmp/.../verifica sono in parte della
+       versione grigia: «settimana-fermo», «giorno-fermo» e «giorno-trascinato» sono già bianchi, manca
+       «settimana-trascinato»); per il trascinato serve la forzatura locale `gLive.value = 1` (MAI in commit);
+       (3) cambio Giorno/Settimana: oggi è dissolvenza fuori 110 + dentro 180 ms con un istante di GRIGLIA
+       VUOTA in mezzo: farlo incrociato vero (le due viste sovrapposte); video `HIRO-giorno-settimana.mp4`;
+       (4) resto delle verifiche: punto 4 (Disponibilità, Veicoli, Aspetto, Il mio gruppo, crea esame/gruppo,
+       Con chi guidi), Prenota → orari (video), poi fase 4.
+     - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
+       il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
   nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
   striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello

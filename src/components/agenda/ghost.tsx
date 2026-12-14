@@ -254,6 +254,8 @@ export type GhostPage = {
   lift: () => void;
   place: (col: number, start: number, dur: number) => void;
   tapCreate: (col: number, start: number, dur: number) => void;
+  /** Chiude la bozza da questa pagina (tocco sulla bozza): bozza, barra e modalità, tutto insieme. */
+  dismiss: () => void;
 };
 
 /**
@@ -328,18 +330,26 @@ export function useGhostPage({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [setLabels, emit]);
 
+  // Ogni chiusura che parte dalla pagina (tocco sulla bozza, tocco sul vuoto) passa di qui: la bozza si spegne
+  // SUBITO e il genitore toglie barra e modalità. Se l'effetto del «tick» arrivasse dopo un tocco che ha già
+  // fatto nascere una bozza nuova, la spegnerebbe lasciando la barra accesa senza bozza (bug visto il 14/12).
+  const selfDismiss = useRef(false);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+  const dismissHere = useCallback(() => {
+    ghostOnRef.current = false;
+    selfDismiss.current = true;
+    setGhostOn(false);
+    onDismissRef.current?.();
+  }, []);
+
   // Tocco su uno spazio libero: nasce il fantasma. Con la bozza già a schermo il tocco sul vuoto la CHIUDE
   // (piano 006 punto 6, come Airbnb: si esce toccando fuori); per spostarla la si trascina. Senza `onDismiss`
   // resta il comportamento di prima (la bozza scivola lì, 220 ms).
   const tapCreate = useCallback((col: number, start: number, dur: number) => {
     if (ghostOnRef.current && onDismiss) {
       Haptics.selectionAsync();
-      // Si spegne QUI, subito: se l'effetto del «tick» arrivasse dopo un secondo tocco (nuova bozza), la
-      // spegnerebbe lasciando la barra accesa senza bozza (visto il 14/12 con due tocchi ravvicinati).
-      ghostOnRef.current = false;
-      selfDismiss.current = true;
-      setGhostOn(false);
-      onDismiss();
+      dismissHere();
       return;
     }
     if (ghostOnRef.current) {
@@ -355,17 +365,16 @@ export function useGhostPage({
     setLabels(col, start, dur);
     emit(col, start, dur);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setLabels, emit, onDismiss]);
+  }, [setLabels, emit, onDismiss, dismissHere]);
 
   // Parent-driven dismiss (tocco sulla bozza, creazione riuscita, cambio pagina).
-  const selfDismiss = useRef(false);
   useEffect(() => {
     // Chiusura partita da questa pagina: già spenta, e una bozza nata nel frattempo resta.
     if (selfDismiss.current) { selfDismiss.current = false; return; }
     if (ghostDismissTick > 0) setGhostOn(false);
   }, [ghostDismissTick]);
 
-  return { gCol, gStart, gDur, gLive, gFree, ghostOn, arm, step, lift, place, tapCreate };
+  return { gCol, gStart, gDur, gLive, gFree, ghostOn, arm, step, lift, place, tapCreate, dismiss: dismissHere };
 }
 
 /* ------------------------------------------------------------------ */
@@ -482,16 +491,15 @@ export const GridBookableWindow = React.memo(function GridBookableWindow({
 
 
 /**
- * Bozza ghost (piano 006 punto 6, Tiziano 14/12/2026, dopo aver bocciato le varianti lime con maniglie): un
- * blocco FANTASMA neutro, uguale per guida, gruppo, esame, teoria e blocco. Velo grigio chiaro trasparente,
- * contorno sottile tratteggiato grigio (mai nero), testo grigio scuro 400, nessuna maniglia né effetto.
- * Solo mentre lo trascini: velo un filo più pieno e un'ombra corta e morbida. I bordi in alto e in basso
- * restano trascinabili per allungarlo (zone di tocco invisibili, nessun segno a schermo).
+ * Bozza (piano 006 punto 6, Tiziano 14/12/2026, terza versione): protagonista per presenza propria, restando
+ * neutra. Card BIANCA piena, bordo sottile grigio chiaro, ombra da elemento flottante (più marcata di `fab`);
+ * orario #222 semibold, tipo 400 grigio scuro. Niente lime, niente maniglie, niente velo sul resto: le guide
+ * restano come sono. In mano l'ombra cresce (`ghostLift`). I bordi in alto e in basso restano trascinabili
+ * per allungarla (zone di tocco invisibili).
  */
-// Pieno (non trasparente): sopra il velo resta nitido.
-const DRAFT_FILL = '#F1F1F1';
-const DRAFT_FILL_LIVE = '#EBEBEB';
-const DRAFT_RING = 'rgba(17,17,17,0.28)';
+const DRAFT_FILL = '#FFFFFF';
+const DRAFT_FILL_LIVE = '#FFFFFF';
+const DRAFT_RING = 'rgba(17,17,17,0.12)';
 /** Zona di tocco invisibile sui bordi (alta 16, a cavallo del bordo). */
 const EDGE_HIT = 16;
 const setGhostEdge = (min: number) => ghostEdgeLabel.set(fmtMin(min));
@@ -623,8 +631,8 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
     .maxDuration(250)
     .requireExternalGestureToFail(topKnobPan, botKnobPan)
     .onEnd((_e, success) => {
-      if (success) runOnJS(onDismiss)();
-    }), [topKnobPan, botKnobPan, onDismiss]);
+      if (success) runOnJS(page.dismiss)();
+    }), [topKnobPan, botKnobPan, page.dismiss]);
   const bodyGesture = useMemo(() => Gesture.Exclusive(movePan, tapBody), [movePan, tapBody]);
 
   const frameStyle = useAnimatedStyle(() => ({
@@ -663,10 +671,10 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
         >
           <Animated.View pointerEvents="none" style={[s.ghostLift, liftStyle]} />
           <Animated.View style={[s.ghostSkin, skinStyle]}>
-            <Text style={s.ghostKind} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
+            <Text style={[s.ghostKind, colW >= 90 && s.ghostKindWide]} numberOfLines={1}>{CREATE_LABEL[kind]}</Text>
             {/* Colonna stretta (Settimana): solo l'inizio, come i blocchi veri («Costa 10:00»); la fascia intera è nella barra. */}
-            <Text style={s.ghostRange} numberOfLines={1}>{colW < 90 ? rangeText.split(/[–-]/)[0].trim() : rangeText}</Text>
-            {colW < 90 ? null : <Animated.Text style={[s.ghostDur, durStyle]} numberOfLines={1}>{durText}</Animated.Text>}
+            <Text style={[s.ghostRange, colW >= 90 && s.ghostRangeWide]} numberOfLines={1}>{colW < 90 ? rangeText.split(/[–-]/)[0].trim() : rangeText}</Text>
+            {colW < 90 ? null : <Animated.Text style={[s.ghostDur, s.ghostDurWide, durStyle]} numberOfLines={1}>{durText}</Animated.Text>}
           </Animated.View>
           <GestureDetector gesture={topKnobPan}>
             <View style={[s.edgeHit, { top: -EDGE_HIT / 2 }]} />
@@ -683,17 +691,6 @@ export function GhostBlock({ geo, page, onDismiss }: { geo: GhostGeometry; page:
       ) : null}
     </>
   );
-}
-
-/**
- * Velo chiaro sopra griglia e guide mentre c'è la bozza (piano 006 punto 6, Tiziano 14/12/2026): la bozza è la
- * protagonista, il resto passa in secondo piano (le guide restano leggibili a ~40%). Bianco semitrasparente,
- * mai scuro; entra ed esce in dissolvenza (200 ms) con la barra, sullo stesso valore (`ghostBarShown`).
- * Non prende tocchi: il tocco sul vuoto arriva alla griglia e chiude la bozza.
- */
-export function GhostVeil() {
-  const style = useAnimatedStyle(() => ({ opacity: ghostBarShown.value }));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, style]} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -913,8 +910,7 @@ const s = StyleSheet.create({
   ghostSkin: {
     flex: 1,
     borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: 'dashed',
+    borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: DRAFT_RING,
     paddingHorizontal: 6,
     paddingTop: 5,
@@ -926,19 +922,28 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: '#FFFFFF',
     boxShadow: [
-      { offsetX: 0, offsetY: 1, blurRadius: 3, spreadDistance: 0, color: 'rgba(17,17,17,0.08)' },
-      { offsetX: 0, offsetY: 6, blurRadius: 14, spreadDistance: -4, color: 'rgba(17,17,17,0.12)' },
+      { offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: 0, color: 'rgba(17,17,17,0.10)' },
+      { offsetX: 0, offsetY: 16, blurRadius: 32, spreadDistance: -2, color: 'rgba(17,17,17,0.22)' },
     ],
   },
   ghostKind: { fontFamily: V2_FONT.regular, fontSize: 12, lineHeight: 15, color: V2.ink2 },
-  ghostRange: { fontFamily: V2_FONT.regular, fontSize: 11.5, lineHeight: 14, marginTop: 1, color: V2.ink2, fontVariant: ['tabular-nums'] },
+  // L'orario è la cosa da leggere: #222 semibold.
+  ghostRange: { fontFamily: V2_FONT.semibold, fontSize: 12.5, lineHeight: 16, marginTop: 1, color: '#222222', fontVariant: ['tabular-nums'] },
   ghostDur: { fontFamily: V2_FONT.regular, fontSize: 11, lineHeight: 14, marginTop: 1, color: V2.ink2, fontVariant: ['tabular-nums'] },
+  // Colonna larga (Giorno): stesse misure del testo dei blocchi veri.
+  ghostKindWide: { fontSize: 14, lineHeight: 18 },
+  ghostRangeWide: { fontSize: 15, lineHeight: 19 },
+  // Durata (solo in mano) in alto a destra, sulla riga del tipo: in una guida da un'ora non c'è una terza riga.
+  ghostDurWide: { position: 'absolute', top: 5, right: 8, marginTop: 0, fontSize: 13, lineHeight: 18 },
   // Bordo in alto / in basso: si trascina per allungare, nessun segno visibile.
   edgeHit: { position: 'absolute', left: 0, right: 0, height: EDGE_HIT, zIndex: 9 },
-  // Sopra blocchi, fasce e linea dell'ora (fino a 10), sotto la bozza (12).
-  veil: { backgroundColor: 'rgba(255,255,255,0.6)', zIndex: 11 },
-  // Ombra corta e morbida che stacca la bozza dal velo, sempre; in mano si aggiunge `ghostLift`.
-  ghostRest: { boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 4, spreadDistance: 0, color: 'rgba(17,17,17,0.10)' }] },
+  // Card sollevata (stile Airbnb), più marcata del token `fab`: la bozza è la protagonista per presenza propria.
+  ghostRest: {
+    boxShadow: [
+      { offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(17,17,17,0.10)' },
+      { offsetX: 0, offsetY: 10, blurRadius: 24, spreadDistance: -2, color: 'rgba(17,17,17,0.20)' },
+    ],
+  },
   // Orario del bordo in mano, sopra l'etichetta dell'ora nella colonna a sinistra.
   // «14:15» è più largo delle etichette «14» della colonna: carattere un filo più
   // piccolo e stretto, su una riga sola, così non va mai a capo.
