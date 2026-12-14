@@ -41,7 +41,7 @@ import { useTabBarOverlap } from './tabBarSpace';
 import { useRouter } from 'expo-router';
 import {
   ALL_CREATE_KINDS,
-  GhostBlock,
+  GhostBlock, GhostVeil,
   GridBookableWindow,
   fmtLongDay,
   fmtMin,
@@ -1056,6 +1056,7 @@ const WeekPage = React.memo(function WeekPage({
         </Animated.View>
 
         {/* Ghost block — the draggable draft of the new lesson */}
+        {canBook ? <GhostVeil /> : null}
         {ghost.ghostOn && canBook && (
           <GhostBlock geo={geo} page={ghost} onDismiss={onGhostDismiss} />
         )}

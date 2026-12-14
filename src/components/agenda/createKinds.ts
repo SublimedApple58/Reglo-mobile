@@ -45,30 +45,3 @@ export const createArt = (kind: AgendaCreateKind, carColor: string | null | unde
     default: return VITA_ART.orologio;
   }
 };
-
-/**
- * Bozza sulla griglia (anteprima W1 approvata): velo nella tinta del tipo,
- * contorno sottile, pallini bianchi bordati. Preso in mano il velo si riempie
- * e il contorno si scurisce. Guida = giallo delle guide; gruppo = verde foglia
- * dei gruppi; esame, teoria e blocco = neutri come i loro blocchi.
- */
-export type DraftLook = { fill: string; fillLive: string; ring: string; ringLive: string; dot: string; glow: string };
-
-const AMBER: DraftLook = {
-  fill: 'rgba(252,239,199,0.55)', fillLive: 'rgba(252,239,199,0.85)',
-  ring: 'rgba(214,150,20,0.65)', ringLive: 'rgba(214,150,20,0.9)',
-  dot: '#D99A1E', glow: 'rgba(214,140,10,0.3)',
-};
-const LEAF: DraftLook = {
-  fill: 'rgba(213,237,225,0.6)', fillLive: 'rgba(213,237,225,0.9)',
-  ring: 'rgba(47,163,107,0.6)', ringLive: 'rgba(47,163,107,0.85)',
-  dot: '#2FA36B', glow: 'rgba(47,163,107,0.28)',
-};
-const NEUTRAL: DraftLook = {
-  fill: 'rgba(17,17,17,0.03)', fillLive: 'rgba(17,17,17,0.06)',
-  ring: 'rgba(17,17,17,0.32)', ringLive: 'rgba(17,17,17,0.55)',
-  dot: '#3A3A3C', glow: 'rgba(17,17,17,0.16)',
-};
-
-export const draftLook = (kind: AgendaCreateKind): DraftLook =>
-  kind === 'lesson' ? AMBER : kind === 'group' ? LEAF : NEUTRAL;

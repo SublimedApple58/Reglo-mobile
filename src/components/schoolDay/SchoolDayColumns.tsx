@@ -33,7 +33,7 @@ import { SkeletonPulse } from '../v2/Skeleton';
 import { useReveal } from '../v2/reveal';
 import { V2 } from '../../theme/v2';
 import {
-  GhostBlock,
+  GhostBlock, GhostVeil,
   GridBookableWindow,
   fmtLongDay,
   fmtMin,
@@ -791,6 +791,7 @@ export function SchoolDayColumns({
                   </Animated.View>
                 ) : null}
 
+                {canBook ? <GhostVeil /> : null}
                 {ghost.ghostOn && canBook ? <GhostBlock geo={geo} page={ghost} onDismiss={dismissGhost} /> : null}
 
                 {showNow ? (

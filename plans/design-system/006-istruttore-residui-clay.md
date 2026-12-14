@@ -154,6 +154,16 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      Il tocco su uno spazio vuoto con la bozza a schermo ora la CHIUDE (prima la faceva scivolare lì; si sposta
      trascinandola): `useGhostPage({ onDismiss })` in Settimana e Giorno della scuola. Uscita morbida: bozza in
      dissolvenza con scala 0,96 in 200 ms, barra che scende sfumando (220 ms, c'era già).
+     BOCCIATE da Tiziano (14/12) le due varianti lime con maniglie: TOLTE. Al loro posto UNA bozza ghost neutra
+     per tutti i tipi: grigio chiaro pieno (#F1F1F1, in mano #EBEBEB), contorno 1 pt tratteggiato grigio 28%,
+     testo grigio scuro 400, nessuna maniglia (bordi alto/basso trascinabili con zone di tocco invisibili),
+     ombra corta sempre + ombra in mano (`ghostLift`). Colonna stretta (Settimana): solo l'inizio («Guida
+     13:30»), niente durata. In più (Tiziano 14/12) `GhostVeil`: velo bianco 60% sopra griglia, guide e linea
+     dell'ora mentre c'è la bozza (sullo stesso `ghostBarShown` della barra, 200 ms). `draftLook` tolto da
+     `createKinds.ts`. Bug corretto: tocco sul vuoto + secondo tocco ravvicinato lasciavano la barra senza
+     bozza (l'effetto del «tick» arrivava dopo la nuova bozza): ora la pagina si spegne da sé (`selfDismiss`).
+     Catture: `/tmp/hiro-anteprime/006/verifica/HIRO-ghost-{settimana,giorno}-{fermo,trascinato}.png`,
+     `HIRO-barra-bozza.png`.
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
   nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
   striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello
