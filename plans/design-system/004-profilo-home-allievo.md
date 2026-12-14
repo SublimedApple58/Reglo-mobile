@@ -120,7 +120,24 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
   sul simulatore di benvenuto, Accedi, password dimenticata, scelta autoscuola, accesso non abilitato, Primo
   accesso e codice. Da provare a mano al mattino: registrazione fino al riepilogo su staging (codice in
   segreteria dell'autoscuola di prova), Primo accesso, Android.
-- **Prossimo passo**: fase 5 (rami della Home: ogni foglio e schermata della lista «Aperture» in v2).
+- **Fase 5 FATTA (14/12, notte, scelte di Hiro)**: rami della Home in v2.
+  - `exam-detail`: da `TALL_SHEET` clay (alone viola, icona 3D, card incassata) a `FORM_SHEET` + `FormSheet` v2:
+    titolo «Esame di guida», sottotitolo «Tra N giorni», `InfoPair` Giorno · Ora, righe di dettaglio
+    (accompagnatore, «Chiama Chiara», auto, luogo con chevron verso le mappe).
+  - `credits-needed`: `FormSheet` v2, salvadanaio senza alone, titolo 22/600, «Ho capito» nero v2.
+  - `news` (`NewsSheet`): `FormSheet` v2, riga 16 grigia, «Ho capito» v2.
+  - `last-minute` (`LastMinuteSheet`): intestazione v2 centrata, `Segmented`, `PickRow`, `PickRowsSkeleton`,
+    `EmptyState`, `Button`; `bookingExceptionParts` senza clay (righe Quando/Veicolo/Luogo col filo; tolti
+    `CenteredState`, `KvSkeletonList`, `InitialsFace` inutilizzati).
+  - `group-lesson-invites`: `PushPage`, blocchi col filo, «Non mi interessa» + «Prendi il posto» affiancati.
+  - Teoria: `topic-list` (`RowCard` per capitolo + `StatBox`), `scheda-grid` ed `exam-schede` (`PushPage`,
+    `StatBox`, griglia condivisa `SchedeTiles`). `quiz-session`/risultati invariati (schermo intero).
+  - Già v2 e non toccati: `lesson-detail`/`done-lesson` (`StudentDoneLessonSheet`), `group-lesson-detail`,
+    `slot-offer`, `booking-*`, `notifications`, `profilo`. Fascicolo fuori piano (deciso 14/12).
+  Verifica: tsc pulito, test flow/home/availability verdi, catture sul simulatore (esame, crediti, notizia,
+  posti liberi, guide di gruppo, argomenti, schede d'esame) con la rotta locale `app/dev/rami.tsx` (mai in commit).
+- **Prossimo passo**: nessuna fase aperta nel piano 004. Da provare a mano: i rami con dati veri su staging
+  (allievo6), la griglia di un capitolo con schede vere, Android.
   Storico della richiesta: fase 6 (prenotazione come la ricerca di Airbnb), poi fase 7 (accesso e onboarding);
   la fase 5 (rami della Home) resta dopo. Ordine dato da Hiro (14/12 notte, Tiziano dorme, scelte di
   design le prende Hiro): fase 6 = ricognizione del flusso di oggi, proposta IN BREVE scritta a Hiro,

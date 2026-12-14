@@ -1,14 +1,14 @@
 import React, { useRef, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton } from '../components/clay';
-import { CLAY } from '../theme/clay';
+import { Button, FormSheet } from '../components/v2';
+import { V2_TYPE } from '../theme/v2';
 import { SHEET_SETTLE_MS, newsStore } from './news';
 
 /**
  * Corpo del Foglio di notizia (vedi `news.ts`): titolo, una o due righe, un
  * bottone nero. Niente icone né etichette: la notizia è il testo.
+ * v2 (piano 004 fase 5): form sheet v2, riga 16 grigia, «Ho capito» nero v2.
  */
 export default function NewsSheet() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export default function NewsSheet() {
     <FormSheet
       title={news.title}
       testID="news-sheet"
-      cta={<ClayButton title={news.cta || 'Ho capito'} onPress={onCta} testID="news-sheet-cta" />}
+      cta={<Button label={news.cta || 'Ho capito'} onPress={onCta} testID="news-sheet-cta" />}
     >
       <Text style={s.line} accessibilityRole="alert">{news.line}</Text>
     </FormSheet>
@@ -38,5 +38,5 @@ export default function NewsSheet() {
 
 const s = StyleSheet.create({
   empty: { height: 1, backgroundColor: '#FFFFFF' },
-  line: { fontSize: 16.5, lineHeight: 23, fontWeight: '400', color: CLAY.ink2, letterSpacing: -0.2, paddingHorizontal: 2, paddingBottom: 6 },
+  line: { ...V2_TYPE.callout, paddingBottom: 6 },
 });

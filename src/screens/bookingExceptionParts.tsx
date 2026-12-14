@@ -5,23 +5,19 @@
  * (`docs/features/student-booking-exceptions.md`).
  *
  * - date a parole («Oggi», «Domani», «Giovedì», «Giovedì 13 novembre»);
- * - righe chiave/valore in card clay (Istruttore · Veicolo · Luogo);
- * - stato centrato con icona 3D (scaduto, già preso);
+ * - righe chiave/valore v2 (Quando · Veicolo · Luogo), senza card;
  * - successo «È tua, Luca!» con la cartina e il mezzo: sostituisce
  *   `BookingCelebration` in questi due flussi (una sola celebrazione).
  */
 import React from 'react';
-import { Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
-import { CLAY, CLAY_SHADOW } from '../theme';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { car34Art } from '../road/markerArt';
 import { isMotoLicenseCategory } from '../utils/license';
-import { ClayList, clayRowPadding, markClayRow, type ClayRowPosition } from '../components/clay';
-import { Icon3D } from '../components/clay/Icon3D';
-import { SkeletonBlock } from '../components/Skeleton';
 import { notificationEvents } from '../services/notificationEvents';
 import type { AutoscuolaStudent } from '../types/regloApi';
 
@@ -127,79 +123,27 @@ export async function markOfferAccepted(id: string) {
 // ── Righe chiave / valore ───────────────────────────────────────────────────
 export type KvItem = { key: string; label: string; value: React.ReactNode };
 
-export const KvRow = markClayRow(function KvRow({
-  label,
-  value,
-  divider,
-  first,
-  last,
-}: { label: string; value: React.ReactNode } & ClayRowPosition) {
-  return (
-    <View style={[s.kvRow, clayRowPadding({ first, last }, 13)]}>
-      {divider ? <View style={s.divider} /> : null}
-      <Text style={s.kvKey}>{label}</Text>
-      {typeof value === 'string' ? (
-        <Text style={s.kvValue} numberOfLines={1}>
-          {value}
-        </Text>
-      ) : (
-        <View style={s.kvValueBox}>{value}</View>
-      )}
-    </View>
-  );
-});
-
+/**
+ * Righe «Quando · Veicolo · Luogo» v2 (piano 004 fase 5): niente card, come
+ * le righe di dettaglio di una prenotazione Airbnb: voce 16 grigia a sinistra,
+ * valore 16 nero a destra, filo `#EBEBEB` fra le righe.
+ */
 export function KvList({ items, style }: { items: KvItem[]; style?: object }) {
   if (!items.length) return null;
   return (
-    <ClayList style={style}>
-      {items.map((it) => (
-        <KvRow key={it.key} label={it.label} value={it.value} />
+    <View style={style}>
+      {items.map((it, i) => (
+        <View key={it.key} style={[s.kvRow, i > 0 && s.kvDivided]}>
+          <Text style={s.kvKey}>{it.label}</Text>
+          {typeof it.value === 'string' ? (
+            <Text style={s.kvValue} numberOfLines={1}>
+              {it.value}
+            </Text>
+          ) : (
+            <View style={s.kvValueBox}>{it.value}</View>
+          )}
+        </View>
       ))}
-    </ClayList>
-  );
-}
-
-/** Volto piccolo a iniziali (riga Istruttore). */
-export function InitialsFace({ name }: { name: string }) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const initials = `${parts[0]?.[0] ?? ''}${parts.length > 1 ? parts[parts.length - 1][0] : ''}`.toUpperCase();
-  return (
-    <View style={s.face}>
-      <Text style={s.faceTx}>{initials}</Text>
-    </View>
-  );
-}
-
-export function KvSkeletonList({ labels, widths, style }: { labels: string[]; widths: number[]; style?: object }) {
-  return (
-    <ClayList style={style}>
-      {labels.map((label, i) => (
-        <KvRow key={label} label={label} value={<SkeletonBlock width={widths[i] ?? 120} height={14} radius={7} />} />
-      ))}
-    </ClayList>
-  );
-}
-
-// ── Stato centrato (già preso, scaduto) ─────────────────────────────────────
-export function CenteredState({
-  art,
-  artSize = 104,
-  title,
-  text,
-  testID,
-}: {
-  art: ImageSourcePropType;
-  artSize?: number;
-  title: string;
-  text: string;
-  testID?: string;
-}) {
-  return (
-    <View style={s.center} testID={testID}>
-      <Icon3D source={art} size={artSize} />
-      <Text style={s.centerTitle}>{title}</Text>
-      <Text style={s.centerText}>{text}</Text>
     </View>
   );
 }
@@ -283,25 +227,15 @@ export function SuccessBody({ info }: { info: SuccessInfo }) {
 }
 
 const s = StyleSheet.create({
-  kvRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, minHeight: 54 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  kvKey: { width: 92, fontSize: 16, color: CLAY.ink3 },
-  kvValue: { flex: 1, textAlign: 'right', fontSize: 16, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.2 },
+  kvRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56) },
+  kvDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: V2.line },
+  kvKey: { ...V2_TYPE.callout, width: ab(92) },
+  kvValue: { ...V2_TYPE.body, flex: 1, textAlign: 'right' },
   kvValueBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  face: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...CLAY_SHADOW.raiseSm,
-  },
-  faceTx: { fontSize: 12, fontWeight: '600', color: CLAY.ink },
   center: { alignItems: 'center', paddingHorizontal: 4 },
-  centerTitle: { fontSize: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, marginTop: 10, textAlign: 'center' },
-  joyTitle: { fontSize: 28, letterSpacing: -0.7, marginTop: 0 },
-  centerText: { fontSize: 15.5, lineHeight: 22, color: CLAY.ink2, marginTop: 8, textAlign: 'center' },
+  centerTitle: { ...V2_TYPE.title, textAlign: 'center' },
+  joyTitle: {},
+  centerText: { ...V2_TYPE.callout, marginTop: ab(8), textAlign: 'center' },
   cover: { position: 'absolute', top: 0, left: 0, right: 0, height: SUCCESS_COVER_H, overflow: 'hidden' },
   coverMap: { ...StyleSheet.absoluteFillObject, width: undefined, height: undefined, opacity: 0.9 },
   halo: {

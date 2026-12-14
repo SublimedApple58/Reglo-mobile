@@ -11,25 +11,24 @@
  *   aperta («si sono liberati posti per giovedì»). Prende il posto del vecchio
  *   foglio a mano «Scegli un orario» dell'overlay.
  *
+ * v2 (piano 004 fase 5, 14/12/2026): form sheet v2, durate col `Segmented`
+ * v2, righe di scelta col cerchio (`PickRow`), stato vuoto `EmptyState`.
+ *
  * Elenco a spunta (una scelta), segmentato delle durate se più di una,
  * scheletro all'apertura, stato vuoto. Prenota con `createBookingRequest`
  * (`selectedStartsAt` + `locationId`, come la home); riuscita = «È tua, Luca!»
  * nel foglio stesso (niente BookingCelebration). Niente optimistic update.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { FormSheet } from '../components/SheetScaffold';
-import { ClayButton, ClayEmpty, ClayList, ClaySegmented, CLAY_ROW_PRESSED, clayRowPadding, markClayRow } from '../components/clay';
-import type { ClayRowPosition } from '../components/clay';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Button, EmptyState, FormSheet, PickRow, PickRowsSkeleton, Segmented } from '../components/v2';
 import { useSession } from '../context/SessionContext';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { regloApi } from '../services/regloApi';
-import { CLAY } from '../theme';
+import { V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import type { AutoscuolaStudent, AvailableSlot } from '../types/regloApi';
 import { resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
@@ -274,13 +273,14 @@ export default function LastMinuteSheet() {
 
   const segmented =
     durations.length > 1 && phase !== 'success' ? (
-      <ClaySegmented
-        options={durations.map((d) => ({ value: d, label: `${d} min` }))}
-        value={activeDuration}
-        onChange={changeDuration}
-        style={s.seg}
-        testID="last-minute-durations"
-      />
+      <View style={s.seg}>
+        <Segmented
+          options={durations.map((d) => ({ value: String(d), label: `${d} min` }))}
+          value={String(activeDuration)}
+          onChange={(v) => changeDuration(Number(v))}
+          testID="last-minute-durations"
+        />
+      </View>
     ) : null;
 
   const ctaLabel = selected
@@ -290,20 +290,20 @@ export default function LastMinuteSheet() {
   let cta: React.ReactNode = null;
   if (phase === 'list' || phase === 'loading') {
     cta = (
-      <ClayButton
-        title={phase === 'loading' ? 'Prenota' : ctaLabel}
+      <Button
+        label={phase === 'loading' ? 'Prenota' : ctaLabel}
         onPress={book}
-        loading={booking}
+        busy={booking}
         disabled={phase !== 'list' || !selected}
         testID="last-minute-book"
       />
     );
   } else if (phase === 'success') {
-    cta = <ClayButton title="Fatto" onPress={() => router.back()} testID="last-minute-done" />;
+    cta = <Button label="Fatto" onPress={() => router.back()} testID="last-minute-done" />;
   } else if (phase === 'error') {
     cta = (
-      <ClayButton
-        title="Riprova"
+      <Button
+        label="Riprova"
         variant="secondary"
         onPress={() => {
           if (!studentId) return;
@@ -313,7 +313,7 @@ export default function LastMinuteSheet() {
       />
     );
   } else {
-    cta = <ClayButton title="Chiudi" variant="secondary" onPress={() => router.back()} />;
+    cta = <Button label="Chiudi" variant="secondary" onPress={() => router.back()} />;
   }
 
   // Le parti sopra l'elenco cambiano in dissolvenza (la lista non ha `contentKey`).
@@ -323,7 +323,7 @@ export default function LastMinuteSheet() {
       {phase === 'loading' ? <SlotsSkeleton /> : null}
       {phase === 'empty' ? (
         <View style={s.emptyWrap}>
-          <ClayEmpty
+          <EmptyState
             icon={MORALE_ART.espresso}
             title="Nessun posto libero"
             text={windowMode ? `Nelle prossime ${hours} ore è tutto pieno. Ti avvisiamo noi se si libera qualcosa.` : 'Per questo giorno i posti sono già finiti.'}
@@ -342,14 +342,8 @@ export default function LastMinuteSheet() {
 
   return (
     <FormSheet
-      title={
-        phase === 'success' ? undefined : (
-          <Animated.Text entering={SOFT_SWAP_IN} style={s.title} numberOfLines={2}>
-            {title}
-          </Animated.Text>
-        )
-      }
-      subtitle={subtitle ? <Text style={s.subtitle} numberOfLines={2}>{subtitle}</Text> : undefined}
+      title={phase === 'success' ? undefined : title}
+      subtitle={subtitle}
       leading={phase === 'success' && success ? <SuccessCover licenseCategory={success.licenseCategory} vehicleColor={success.vehicleColor} /> : undefined}
       contentKey={phase === 'success' ? 'success' : 'list'}
       busy={booking}
@@ -390,98 +384,43 @@ const DaySection = memo(function DaySection({
   onSelect: (slot: AvailableSlot) => void;
 }) {
   return (
-    <Animated.View entering={SOFT_SWAP_IN}>
+    <Animated.View entering={SOFT_SWAP_IN} pointerEvents={disabled ? 'none' : 'auto'}>
       <Text style={s.dayH}>{day.label}</Text>
-      <ClayList>
-        {day.slots.map((slot) => (
-          <SlotRow
+      {day.slots.map((slot) => {
+        const minutes = Math.round((new Date(slot.endsAt).getTime() - new Date(slot.startsAt).getTime()) / 60_000);
+        // L'API degli slot non dice istruttore e veicolo: sotto l'orario il luogo
+        // (con più luoghi) oppure la durata.
+        const sub = showLocation && slot.locationName ? slot.locationName : `${minutes} min`;
+        return (
+          <PickRow
             key={slotKey(slot)}
-            slot={slot}
-            checked={slotKey(slot) === selectedKey}
-            showLocation={showLocation}
-            disabled={disabled}
-            onSelect={onSelect}
+            label={`${hm(slot.startsAt)} – ${hm(slot.endsAt)}`}
+            sub={sub}
+            on={slotKey(slot) === selectedKey}
+            onPress={() => onSelect(slot)}
+            testID={`last-minute-slot-${slot.startsAt}`}
           />
-        ))}
-      </ClayList>
+        );
+      })}
     </Animated.View>
   );
 });
 
-const SlotRow = markClayRow(
-  memo(function SlotRow({
-    slot,
-    checked,
-    showLocation,
-    disabled,
-    onSelect,
-    divider,
-    first,
-    last,
-  }: {
-    slot: AvailableSlot;
-    checked: boolean;
-    showLocation: boolean;
-    disabled: boolean;
-    onSelect: (slot: AvailableSlot) => void;
-  } & ClayRowPosition) {
-    const minutes = Math.round((new Date(slot.endsAt).getTime() - new Date(slot.startsAt).getTime()) / 60_000);
-    // L'API degli slot non dice istruttore e veicolo: sotto l'orario il luogo
-    // (con più luoghi) oppure la durata.
-    const sub = showLocation && slot.locationName ? slot.locationName : `${minutes} min`;
-    return (
-      <Pressable
-        onPress={() => onSelect(slot)}
-        disabled={disabled}
-        style={({ pressed }) => [s.row, clayRowPadding({ first, last }, 13), pressed && CLAY_ROW_PRESSED]}
-        accessibilityRole="radio"
-        accessibilityState={{ checked }}
-        accessibilityLabel={`${hm(slot.startsAt)} – ${hm(slot.endsAt)}, ${sub}`}
-        testID={`last-minute-slot-${slot.startsAt}`}
-      >
-        {divider ? <View style={s.divider} /> : null}
-        <View style={s.rowMain}>
-          <Text style={s.rowTitle}>{`${hm(slot.startsAt)} – ${hm(slot.endsAt)}`}</Text>
-          <Text style={s.rowSub} numberOfLines={1}>
-            {sub}
-          </Text>
-        </View>
-        {checked ? <Ionicons name="checkmark" size={22} color={CLAY.ink} /> : null}
-      </Pressable>
-    );
-  }),
-);
-
 function SlotsSkeleton() {
   return (
     <View testID="last-minute-skeleton">
-      <SkeletonBlock width={60} height={14} radius={7} style={s.skDay} />
-      <ClayList>
-        {[0, 1].map((i) => (
-          <View key={i} style={[s.row, clayRowPadding({ first: i === 0, last: i === 1 }, 13)]}>
-            <View style={s.rowMain}>
-              <SkeletonBlock width={120} height={16} radius={8} />
-              <SkeletonBlock width={170} height={12} radius={6} style={{ marginTop: 7 }} />
-            </View>
-          </View>
-        ))}
-      </ClayList>
+      <View style={s.skDay} />
+      <PickRowsSkeleton />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '600', color: '#111111', letterSpacing: -0.5, lineHeight: 28 },
-  subtitle: { fontSize: 15, fontWeight: '400', color: '#6A6A6A', marginTop: 3, lineHeight: 20 },
-  seg: { marginBottom: 2 },
-  dayH: { fontSize: 15, fontWeight: '600', color: CLAY.ink, marginTop: 18, marginBottom: 10, marginHorizontal: 4 },
-  skDay: { marginTop: 20, marginBottom: 12, marginHorizontal: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, minHeight: 62 },
-  divider: { position: 'absolute', top: 0, left: 18, right: 18, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  rowMain: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 16.5, fontWeight: '500', color: CLAY.ink, letterSpacing: -0.25, fontVariant: ['tabular-nums'] },
-  rowSub: { fontSize: 13.5, lineHeight: 18, color: CLAY.ink3, marginTop: 3 },
-  emptyWrap: { paddingTop: 12 },
-  stateTitle: { fontSize: 16, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2, marginTop: 6 },
-  stateTx: { fontSize: 15, lineHeight: 21, color: CLAY.ink3, marginTop: 2 },
+  seg: { marginBottom: ab(4) },
+  // Giorno come i titoli di gruppo nei fogli di Airbnb: 18/600.
+  dayH: { ...V2_TYPE.headline, marginTop: ab(20), marginBottom: ab(4) },
+  skDay: { height: ab(28) },
+  emptyWrap: { paddingTop: ab(4) },
+  stateTitle: { ...V2_TYPE.headline, marginTop: ab(6) },
+  stateTx: { ...V2_TYPE.callout, marginTop: ab(4) },
 });

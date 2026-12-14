@@ -141,7 +141,7 @@ export default function HomeLayout() {
         <Stack.Screen name="booking-day" options={FORM_SHEET} />
         <Stack.Screen name="booking-slots" options={FORM_SHEET} />
         <Stack.Screen name="booking-review" options={FORM_SHEET} />
-        <Stack.Screen name="exam-detail" options={TALL_SHEET} />
+        <Stack.Screen name="exam-detail" options={FORM_SHEET} />
         <Stack.Screen name="all-lessons" options={SCROLL_SHEET} />
         <Stack.Screen name="quiz-hint" options={{ presentation: 'modal', headerShown: false, gestureEnabled: true }} />
         <Stack.Screen name="swaps" options={{ headerShown: false }} />

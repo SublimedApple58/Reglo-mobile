@@ -51,7 +51,7 @@ guardare `endsAt` scrive «00:00». Succedeva in sei punti dell'app allievo.
 | File | Cosa mostrava |
 |---|---|
 | `AllievoHomeScreen.tsx` | chip ⏱ dell'hero esame e card esame compatta |
-| `app/(tabs)/home/exam-detail.tsx` | l'ora grande dell'hero viola |
+| `app/(tabs)/home/exam-detail.tsx` | l'ora grande dell'hero viola (dal 14/12/2026 foglio v2: riquadro Giorno · Ora) |
 | `StudentNotesDetailScreen.tsx` | la timeline del pagellino |
 | `NotificationInboxScreen.tsx` | *«Spostata al gio 08 ott · 00:00»* |
 

@@ -1,16 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { ClayLargeTitle, ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { ClayButton, ClayEmpty, ClaySurface } from '../components/clay';
-import { SkeletonBlock } from '../components/Skeleton';
-import { CLAY } from '../theme/clay';
+import { Bone, Button, EmptyState, PushPage, SkeletonPulse } from '../components/v2';
+import { V2, V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../utils/motoLessonType';
 import { bookingHoldMessage, resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
@@ -62,12 +58,15 @@ const FADE = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
  * «Guide di gruppo» dell'allievo: i posti liberi che può prendere (REG-639
  * clay, feature «solo eccezioni»). Se la modalità dell'autoscuola non consente
  * i posti di gruppo il server restituisce già l'elenco vuoto.
+ *
+ * v2 (piano 004 fase 5, 14/12/2026): pagina spinta `PushPage` (titolo grande
+ * che scorre via, tondo indietro), una guida per blocco separato dal filo come
+ * i viaggi di Airbnb (niente card con ombra): giorno 18/600, orario e
+ * dettagli grigi, posti in nero; «Prendi il posto» nero e «Non mi interessa»
+ * secondario grigio, affiancati.
  */
 export const GroupLessonInvitesScreen = () => {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { user } = useSession();
-  const { scrollY, onScroll } = useLargeTitleScroll();
 
   const [students, setStudents] = useState<AutoscuolaStudent[]>([]);
   const [studentsLoaded, setStudentsLoaded] = useState(false);
@@ -144,19 +143,6 @@ export const GroupLessonInvitesScreen = () => {
     [studentId, pendingId],
   );
 
-  const renderItem = useCallback(
-    ({ item }: { item: GroupLessonInvite }) => (
-      <InviteCard
-        invite={item}
-        holdText={holdText}
-        pending={pendingId === item.inviteId}
-        busy={pendingId !== null}
-        onRespond={respond}
-      />
-    ),
-    [holdText, pendingId, respond],
-  );
-
   const bookableCount = invites.filter((i) => i.bookable !== false).length;
   const subtitle = loading
     ? null
@@ -168,47 +154,45 @@ export const GroupLessonInvitesScreen = () => {
           ? '1 posto che puoi prendere'
           : `${bookableCount} guide con posti liberi`;
 
-  const goBack = () => (router.canGoBack() ? router.back() : router.navigate('/(tabs)/home'));
-
   return (
     <View style={s.root}>
-      <ClayNavBar title="Guide di gruppo" scrollY={scrollY} onBack={goBack} />
-      <Animated.FlatList
-        data={loading ? EMPTY : invites}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        extraData={pendingId}
-        ListHeaderComponent={<ClayLargeTitle title="Guide di gruppo" subtitle={subtitle} />}
-        ListEmptyComponent={
-          loading ? (
-            <InvitesSkeleton />
-          ) : (
-            <Animated.View entering={FADE}>
-              <ClayEmpty
-                icon={MORALE_ART.piantina}
-                title="Nessun posto libero, per ora"
-                text="Quando si libera un posto in una guida di gruppo te lo diciamo con una notifica, e lo trovi qui."
-                testID="group-invites-empty"
-              />
-            </Animated.View>
-          )
-        }
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + 32 }]}
-        initialNumToRender={4}
-        windowSize={7}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink} colors={[CLAY.ink]} />}
+      <PushPage
+        title="Guide di gruppo"
+        lead={subtitle}
         testID="group-invites-list"
-      />
+        scrollProps={{
+          refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink} colors={[V2.ink]} />,
+        }}
+      >
+        {loading ? (
+          <InvitesSkeleton />
+        ) : invites.length === 0 ? (
+          <Animated.View entering={FADE}>
+            <EmptyState
+              icon={MORALE_ART.piantina}
+              title="Nessun posto libero, per ora"
+              text="Quando si libera un posto in una guida di gruppo te lo diciamo con una notifica, e lo trovi qui."
+              testID="group-invites-empty"
+            />
+          </Animated.View>
+        ) : (
+          invites.map((item, i) => (
+            <InviteCard
+              key={item.inviteId}
+              invite={item}
+              first={i === 0}
+              holdText={holdText}
+              pending={pendingId === item.inviteId}
+              busy={pendingId !== null}
+              onRespond={respond}
+            />
+          ))
+        )}
+      </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </View>
   );
 };
-
-const EMPTY: GroupLessonInvite[] = [];
-const keyOf = (inv: GroupLessonInvite) => inv.inviteId;
 
 /**
  * Una guida di gruppo con posti liberi. Se l'allievo non può prenderla
@@ -217,12 +201,14 @@ const keyOf = (inv: GroupLessonInvite) => inv.inviteId;
  */
 const InviteCard = React.memo(function InviteCard({
   invite: inv,
+  first,
   holdText,
   pending,
   busy,
   onRespond,
 }: {
   invite: GroupLessonInvite;
+  first: boolean;
   holdText: string;
   pending: boolean;
   busy: boolean;
@@ -238,8 +224,8 @@ const InviteCard = React.memo(function InviteCard({
   }
 
   return (
-    <Animated.View entering={FADE} style={s.cardWrap}>
-      <ClaySurface testID={`group-invite-${inv.inviteId}`}>
+    <Animated.View entering={FADE} style={[s.item, !first && s.divided]} testID={`group-invite-${inv.inviteId}`}>
+      <View>
         <View style={blocked ? s.off : undefined} accessibilityState={{ disabled: blocked }}>
           <Text style={s.when}>{fmtDate(inv.startsAt)}</Text>
           <Text style={s.whenSub}>{fmtTimeRange(inv.startsAt, inv.endsAt)}</Text>
@@ -259,66 +245,65 @@ const InviteCard = React.memo(function InviteCard({
           </Text>
         ) : (
           <View style={s.actions}>
-            <ClayButton
-              title="Prendi il posto"
-              loading={pending}
-              disabled={busy && !pending}
-              onPress={() => onRespond(inv, 'accept')}
-              testID={`group-invite-accept-${inv.inviteId}`}
-            />
-            <Pressable
-              onPress={() => onRespond(inv, 'decline')}
-              disabled={busy}
-              hitSlop={6}
-              style={({ pressed }) => [s.ghost, pressed && s.ghostPressed]}
-              accessibilityRole="button"
-              testID={`group-invite-decline-${inv.inviteId}`}
-            >
-              <Text style={s.ghostText}>Non mi interessa</Text>
-            </Pressable>
+            <View style={s.flex}>
+              <Button
+                label="Non mi interessa"
+                variant="secondary"
+                size="medium"
+                disabled={busy}
+                onPress={() => onRespond(inv, 'decline')}
+                testID={`group-invite-decline-${inv.inviteId}`}
+              />
+            </View>
+            <View style={s.flex}>
+              <Button
+                label="Prendi il posto"
+                size="medium"
+                busy={pending}
+                disabled={busy && !pending}
+                onPress={() => onRespond(inv, 'accept')}
+                testID={`group-invite-accept-${inv.inviteId}`}
+              />
+            </View>
           </View>
         )}
-      </ClaySurface>
+      </View>
     </Animated.View>
   );
 });
 
 function InvitesSkeleton() {
   return (
-    <View>
+    <SkeletonPulse>
       {[0, 1].map((i) => (
-        <View key={i} style={s.cardWrap}>
-          <ClaySurface>
-            <SkeletonBlock width="60%" height={22} radius={8} />
-            <SkeletonBlock width="40%" height={14} radius={6} style={s.skelGap} />
-            <SkeletonBlock width="70%" height={14} radius={6} style={s.skelGapLg} />
-            <SkeletonBlock height={54} radius={27} style={s.skelGapLg} />
-          </ClaySurface>
+        <View key={i} style={[s.item, i > 0 && s.divided]}>
+          <Bone w="60%" h={ab(22)} />
+          <Bone w="40%" h={ab(14)} style={s.skelGap} />
+          <Bone w="70%" h={ab(14)} style={s.skelGapLg} />
+          <Bone w="100%" h={ab(40)} r={12} style={s.skelGapLg} />
         </View>
       ))}
-    </View>
+    </SkeletonPulse>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingHorizontal: 20, paddingTop: 4 },
-  cardWrap: { marginTop: 18 },
+  root: { flex: 1, backgroundColor: V2.bg },
+  item: { paddingVertical: ab(24) },
+  divided: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
 
-  when: { fontSize: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.5, lineHeight: 27 },
-  whenSub: { fontSize: 15, color: CLAY.ink3, marginTop: 3 },
-  details: { marginTop: 14, gap: 4 },
-  detail: { fontSize: 15, lineHeight: 21, color: CLAY.ink2 },
-  seats: { fontSize: 15, lineHeight: 21, fontWeight: '500', color: CLAY.ink, marginTop: 2 },
+  when: { ...V2_TYPE.headline },
+  whenSub: { ...V2_TYPE.callout, marginTop: ab(2) },
+  details: { marginTop: ab(12), gap: ab(2) },
+  detail: { ...V2_TYPE.meta },
+  seats: { ...V2_TYPE.body, marginTop: ab(4) },
 
   off: { opacity: 0.45 },
-  holdText: { fontSize: 15, lineHeight: 21, color: CLAY.ink2, marginTop: 16 },
+  holdText: { ...V2_TYPE.meta, marginTop: ab(16) },
 
-  actions: { marginTop: 18 },
-  ghost: { height: 46, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  ghostPressed: { opacity: 0.5 },
-  ghostText: { fontSize: 15, fontWeight: '500', color: CLAY.ink3 },
+  actions: { marginTop: ab(16), flexDirection: 'row', gap: ab(8) },
+  flex: { flex: 1 },
 
-  skelGap: { marginTop: 8 },
-  skelGapLg: { marginTop: 18 },
+  skelGap: { marginTop: ab(8) },
+  skelGapLg: { marginTop: ab(16) },
 });

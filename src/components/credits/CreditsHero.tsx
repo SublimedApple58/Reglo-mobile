@@ -8,13 +8,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { CLAY } from '../../theme/clay';
+import { V2_TYPE, ab } from '../../theme/v2';
 import { VITA_ART } from '../../theme/vitaArt';
 
 /**
  * REG-784 — l'allievo senza crediti (o a cui mancano minuti) con «Servono
  * crediti per prenotare» acceso. Variante «Moneta» approvata da Tiziano:
- * salvadanaio ambra su un bagliore caldo; all'ingresso il salvadanaio compare
+ * salvadanaio ambra (dal 14/12/2026 senza bagliore: v2, niente aloni); all'ingresso il salvadanaio compare
  * (260 ms) e una moneta cade nella fessura e sparisce (380 ms, una volta, senza
  * rimbalzo). Testi cortissimi: titolo di 2-4 parole + una riga.
  * L'animazione gira sempre, anche con «Riduci movimento» (design-system §0.8).
@@ -46,7 +46,6 @@ export const PiggyHero = memo(function PiggyHero({ size = 132 }: { size?: number
   }));
   return (
     <View style={{ width: size + 40, height: size + top, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={[s.halo, { width: size * 0.62, height: size * 0.22, bottom: size * 0.16 }]} />
       <Animated.Image
         source={VITA_ART.salvadanaioAmbra}
         style={[{ width: size, height: size }, pigStyle]}
@@ -131,22 +130,8 @@ export const PiggyCoin = memo(function PiggyCoin({ size, top }: { size: number; 
 });
 
 const s = StyleSheet.create({
-  // Bagliore caldo sfumato (niente radial-gradient su iOS: velo + boxShadow sfocato).
-  halo: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(245,165,36,0.20)',
-    boxShadow: '0 0 44px 30px rgba(245,165,36,0.20)',
-  },
   haloSmall: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(245,165,36,0.20)' },
-  title: {
-    marginTop: 10,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '600',
-    color: CLAY.ink,
-    letterSpacing: -0.7,
-    textAlign: 'center',
-  },
-  line: { marginTop: 6, fontSize: 16, lineHeight: 21, color: CLAY.ink2, textAlign: 'center' },
+  // v2 (piano 004 fase 5): come lo stato vuoto di Airbnb, titolo 22/600 e una riga 16 grigia.
+  title: { ...V2_TYPE.title, fontSize: ab(22), lineHeight: ab(28), marginTop: ab(12), textAlign: 'center' },
+  line: { ...V2_TYPE.callout, marginTop: ab(6), textAlign: 'center' },
 });

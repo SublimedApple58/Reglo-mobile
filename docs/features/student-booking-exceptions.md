@@ -47,7 +47,7 @@ true` + `data.lastMinuteHours`. Push `slot_fill_offer`: `data.offerId`,
 | `src/utils/studentBookingPolicy.ts` | stato della prenotazione + testi |
 | `app/(tabs)/home/slot-offer.tsx` → `src/screens/SlotOfferSheet.tsx` | foglio «Si è liberato un posto» (FORM_SHEET) |
 | `app/(tabs)/home/last-minute.tsx` → `src/screens/LastMinuteSheet.tsx` | foglio «Posti liberi a breve» / «Posti liberi» di un giorno (FORM_SHEET) |
-| `src/screens/bookingExceptionParts.tsx` | date a parole, offerte accettate in SecureStore, invalidazione dopo la prenotazione; righe chiave/valore, stato centrato e successo «È tua» (cartina + mezzo) restano solo per «Posti liberi a breve» (`LastMinuteSheet`, ancora clay) |
+| `src/screens/bookingExceptionParts.tsx` | date a parole, offerte accettate in SecureStore, invalidazione dopo la prenotazione; righe chiave/valore, stato centrato e successo «È tua» (cartina + mezzo) restano solo per «Posti liberi a breve» (`LastMinuteSheet`); dal 14/12/2026 in v2 (righe senza card col filo, piano 004 fase 5) |
 | `src/components/NotificationOverlay.tsx` | apre i due fogli da push (calde e fredde), posta, apertura automatica |
 | `app/(tabs)/home/_layout.tsx` | registra `slot-offer` e `last-minute` come `FORM_SHEET` |
 
@@ -92,8 +92,10 @@ trasparente la lascia sfumare sotto il titolo).
   prenotazione aperta), titolo «Posti liberi», sottotitolo con la data.
 - Segmentato delle durate se più di una (`bookingSlotDurations`); elenco a
   spunta, una scelta, prima voce già scelta; `FormSheet list` (FlatList, un
-  elemento per giorno, righe memo); scheletro; stato vuoto `ClayEmpty`
-  (espresso).
+  elemento per giorno, righe memo); scheletro; stato vuoto (espresso).
+  Dal 14/12/2026 in v2 (piano 004 fase 5): form sheet v2 con intestazione
+  centrata, `Segmented` v2, righe `PickRow` col cerchio, `PickRowsSkeleton`,
+  `EmptyState`, CTA `Button` v2.
 - CTA «Prenota oggi alle 18:00» → `createBookingRequest({ selectedStartsAt,
   locationId })` come la home; `matched` → successo «È tua» nel foglio;
   non `matched` → avviso e ricarica.

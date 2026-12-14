@@ -39,6 +39,11 @@ Quiz ministeriali per la teoria della patente. Tab "Quiz" condizionale per stude
 - Lista risposte sbagliate espandibili con hint
 - Azioni: "Nuova simulazione" (EXAM) / "Nuova esercitazione" (PRACTICE), ripeti errori, torna alla home
 
+## Pagine della Home TEORIA in v2 (piano 004 fase 5, 14/12/2026)
+- `TopicListScreen` («Studio per argomento»): `PushPage`, numeri in `StatBox`, un capitolo per `RowCard` (icona del capitolo, «Capitolo N · x/y schede · %»).
+- `SchedaGridScreen` (schede di un capitolo) ed `ExamSchedeListScreen` («Schede d'esame»): `PushPage`, `StatBox`, griglia `SchedeTiles` (esportata da `SchedaGridScreen`): riquadri bianchi col filo, numero e stato a parole; superata = grigio pieno con spunta, errori in rosso. Logica di avvio scheda e risultati invariata.
+- `QuizSessionScreen` e i risultati restano com'erano (schermo intero).
+
 ## Routing
 
 ```
