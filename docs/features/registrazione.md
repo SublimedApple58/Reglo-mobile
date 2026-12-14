@@ -93,14 +93,15 @@ Provato sul simulatore il 28/11 (iOS 26.2): la proposta **non esce più** passan
 - Primo accesso e sessione aperta non cambiano nell'app: decide già il server (`availability.due`, `onboarding.steps`). Se l'allievo passa a un percorso che prenota, il passo ricompare alla prossima apertura (`/me`).
 - Test: `npm run test:flow` (blocco REG-837).
 
-## Percorso «caldo» (piano 008, 11/12/2026) — SUPERATO dal v2 (14/12/2026, vedi sopra) per benvenuto, codice e passi; restano i momenti del fascicolo
+## Cosa resta del percorso «caldo» (piano 008)
 
-Solo per le autoscuole col modulo Gestionale (`school.gestionale`, da `student-register/check`): `SignupFlow` accende `FlowWarm` (`src/flow/warm.tsx`) e i passi mostrano un oggetto 3D grande con alone ambra (`WarmArt`, misure in `WARM_SIZE`), titoli più grandi, il campo `WarmField` (risposta 30 pt sottolineata) e il logo vero dell'autoscuola dove si nomina («Autoscuola trovata», «Tutto giusto?»). Senza modulo, e nel Primo accesso, i passi restano quelli di prima. 
+Dal 14/12/2026 (piano 004 fase 7) registrazione, Primo accesso e onboarding hanno **un solo aspetto per tutte le autoscuole**, quello v2 descritto sopra. Il percorso caldo dell'11/12 (oggetti 3D grandi con alone ambra, `WarmField`, titoli più grandi, passo del codice `alwaysWarm`, «Mi ha già iscritto l'autoscuola» sotto le caselle) non c'è più. Il Primo accesso si raggiunge da «Ti ha già iscritto l'autoscuola? Primo accesso» sotto il codice e da «Primo accesso col numero» in «Accedi».
 
-**Per TUTTE le autoscuole** (verdetto 4 di Tiziano, 11/12/2026):
-- **Benvenuto B «Tre promesse»** (`AuthWelcomeScreen`): logo Reglo in alto a sinistra, tre pagine che scorrono da sole ogni 4,5 s finché non le tocchi (chiavi «Dalla prima guida alla patente», agenda, volante) con l'alone ambra fermo dietro, puntini, in fondo «Accedi» (secondario) e «Inizia» affiancati. «Primo accesso» non sta più qui.
-- **Passo del codice** (`alwaysWarm`): sempre nello stile caldo (chiave 3D grande, titolo grande), intestazione semplice (l'autoscuola non si conosce ancora); sotto le caselle il secondario `ClayButton variant="secondary"` «Mi ha già iscritto l'autoscuola» (`signup-first-access`) → `(auth)/first-access`.
+Restano, per tutti:
+- **«Non lo so ancora»** sul cambio (`SignupTransmissionStep allowUnsure`): resta in bozza, al server va «manuale», poi lo corregge l'autoscuola.
+- **Auguri il giorno del compleanno** nel passo della data di nascita (`SignupBirthStep`).
 
-**Solo col modulo** (montati da `EnrollmentFlow` / home in attesa): «Eccoti, Sara!» a pagina piena (`EccotiMoment` in `src/components/fascicolo/WarmMoments.tsx`: fondo caldo, raggiera, sparacoriandoli, logo «ti dà il benvenuto»), «Ci siamo, Sara!» (`CiSiamoMoment`, chiavi con alone) e la home calda dopo l'approvazione (vedi [flusso-unico.md](flusso-unico.md)).
-
-Verifica 11/12 su staging con un'autoscuola senza modulo: dopo il benvenuto e il codice, «Autoscuola trovata», i passi, «Tutto giusto?» e la home sono quelli di sempre.
+Restano **solo col modulo Gestionale** (`school.gestionale`), perché fanno da ponte verso il fascicolo:
+- `ResumeMoment` (`src/components/fascicolo/Celebration.tsx`) come momento finale della registrazione (`SignupFlow`, `momentStage`).
+- In `EnrollmentFlow`: «Eccoti, Sara!» (`EccotiMoment`) e «Ci siamo, Sara!» (`CiSiamoMoment`) in `src/components/fascicolo/WarmMoments.tsx`, e la home calda dopo l'approvazione (vedi [flusso-unico.md](flusso-unico.md)).
+- Il fascicolo (reg-966, `DossierStepShell`) usa ancora `src/flow/warm.tsx` (`FlowWarm`, `WarmArt`); non è stato toccato.
