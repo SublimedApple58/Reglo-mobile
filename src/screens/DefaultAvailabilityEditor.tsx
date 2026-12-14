@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useStackBase } from '../hooks/useStackBase';
 import { useRangeLocations } from '../hooks/useRangeLocations';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bone, Button, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { Bone, Button, Cascade, CascadeItem, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { ToastTone } from '../components/ToastNotice';
 import { DailyAvailabilityOverride, TimeRange } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
@@ -16,7 +16,7 @@ import { useDefaultAvailability } from '../hooks/queries/useDefaultAvailability'
 import { useDailyOverrides } from '../hooks/queries/useDailyOverrides';
 import { useSaveAvailability } from '../hooks/mutations/useSaveAvailability';
 import { queryKeys } from '../hooks/queries/queryKeys';
-import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_MOTION, V2_TYPE, ab } from '../theme/v2';
 import { softEnter, SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 
 // Render order Lun→Dom; values follow the backend convention 0=Sun..6=Sat.
@@ -73,13 +73,15 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
 
   // ── Orari settimanali (per-weekday base) — editable local copy seeded from the
   // (cached, persisted) query; edits stay local until "Salva orari". ──
-  const [schedule, setSchedule] = useState<Schedule>({});
-  const [loading, setLoading] = useState(true);
-  const savedRef = useRef<string>(''); // key of last-saved schedule; '' until loaded
+  const baseQuery = useDefaultAvailability(instructorId);
+  // Dati già in cache (persistita): si parte con quelli, senza nemmeno un fotogramma di skeleton.
+  const cachedAtMount = useRef(baseQuery.data ?? undefined).current;
+  const [schedule, setSchedule] = useState<Schedule>(() => cachedAtMount?.scheduleByDay ?? {});
+  const [loading, setLoading] = useState(() => !cachedAtMount);
+  // key of last-saved schedule; '' until loaded
+  const savedRef = useRef<string>(cachedAtMount ? keyOf(cachedAtMount.scheduleByDay) : '');
   const scheduleRef = useRef<Schedule>(schedule);
   scheduleRef.current = schedule;
-
-  const baseQuery = useDefaultAvailability(instructorId);
   const overridesQuery = useDailyOverrides(instructorId);
   const saveMutation = useSaveAvailability();
   const saving = saveMutation.isPending;
@@ -224,33 +226,43 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
 
   const isDirty = !loading && savedRef.current !== '' && savedRef.current !== keyOf(schedule);
 
+  // Piano 006 punto 4: impalcatura subito (totale, binari, righe), poi i dati entrano a cascata
+  // (§4.2) e le barre crescono; con la cache la variante breve, mai uno skeleton.
   return (
+    <Cascade fast={!!cachedAtMount} pending={loading}>
     <View>
       {/* La settimana a colpo d'occhio: il totale e una colonna per giorno. */}
-      <Text style={st.total} testID="availability-weekly-total">
-        {!loading && weekly.days > 0 ? (
-          <>
-            <Text style={st.totalNum}>{weekly.label}</Text>
-            {` a settimana · ${weekly.days === 1 ? '1 giorno' : `${weekly.days} giorni`}`}
-          </>
-        ) : ' '}
-      </Text>
-      <WeekStrip schedule={loading ? null : schedule} onPressDay={openDaySheet} />
+      {loading ? (
+        <AvailabilityTotalSkeleton />
+      ) : (
+        <CascadeItem index={0}>
+          <Text style={st.total} testID="availability-weekly-total">
+            {weekly.days > 0 ? (
+              <>
+                <Text style={st.totalNum}>{weekly.label}</Text>
+                {` a settimana · ${weekly.days === 1 ? '1 giorno' : `${weekly.days} giorni`}`}
+              </>
+            ) : ' '}
+          </Text>
+        </CascadeItem>
+      )}
+      <WeekStrip schedule={loading ? null : schedule} onPressDay={openDaySheet} grow={!cachedAtMount} />
 
       <ListSection title="Ogni settimana" detail>
         {loading
           ? ORDER.map((d) => <SkeletonRow key={d} width={140} />)
-          : ORDER.map((day) => {
+          : ORDER.map((day, i) => {
               const ranges = schedule[day] ?? [];
               return (
-                <ListRow
-                  key={day}
-                  label={DAY_FULL[day]}
-                  subtitle={ranges.length ? rangeLocations.rangesText(ranges) : 'Giorno libero'}
-                  chevron
-                  onPress={() => openDaySheet(day)}
-                  testID={`availability-day-${day}`}
-                />
+                <CascadeItem key={day} index={i + 1}>
+                  <ListRow
+                    label={DAY_FULL[day]}
+                    subtitle={ranges.length ? rangeLocations.rangesText(ranges) : 'Giorno libero'}
+                    chevron
+                    onPress={() => openDaySheet(day)}
+                    testID={`availability-day-${day}`}
+                  />
+                </CascadeItem>
               );
             })}
       </ListSection>
@@ -302,6 +314,7 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
         testID="availability-add-exception"
       />
     </View>
+    </Cascade>
   );
 };
 
@@ -309,7 +322,7 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
  * La settimana a colpo d'occhio: una colonna per giorno, le fasce in nero
  * sulla stessa scala oraria su un binario grigio tenue. Tocco = orari del giorno.
  */
-const WeekStrip = ({ schedule, onPressDay }: { schedule: Schedule | null; onPressDay: (day: number) => void }) => {
+const WeekStrip = ({ schedule, onPressDay, grow = false }: { schedule: Schedule | null; onPressDay: (day: number) => void; grow?: boolean }) => {
   const all = schedule ? ORDER.flatMap((d) => schedule[d] ?? []) : [];
   const from = all.length ? Math.floor(Math.min(...all.map((r) => r.startMinutes)) / 60) * 60 : 8 * 60;
   const to = all.length ? Math.ceil(Math.max(...all.map((r) => r.endMinutes)) / 60) * 60 : 20 * 60;
@@ -328,15 +341,12 @@ const WeekStrip = ({ schedule, onPressDay }: { schedule: Schedule | null; onPres
           <Text style={st.stripDay}>{SHORT_DAYS[day].toLowerCase()}</Text>
           <View style={st.stripTrack}>
             {(schedule?.[day] ?? []).map((r, i) => (
-              <View
+              <StripFill
                 key={i}
-                style={[
-                  st.stripFill,
-                  {
-                    top: `${((r.startMinutes - from) / span) * 100}%`,
-                    height: `${((r.endMinutes - r.startMinutes) / span) * 100}%`,
-                  },
-                ]}
+                grow={grow}
+                delay={ORDER.indexOf(day) * 40}
+                top={`${((r.startMinutes - from) / span) * 100}%`}
+                height={`${((r.endMinutes - r.startMinutes) / span) * 100}%`}
               />
             ))}
           </View>
@@ -346,6 +356,44 @@ const WeekStrip = ({ schedule, onPressDay }: { schedule: Schedule | null; onPres
   );
 };
 
+/**
+ * Fascia nera di un giorno. Arrivata coi dati (`grow`) cresce dall'alto in 280 ms
+ * (scala verticale e opacità, sul thread UI: nessuna misura di layout animata),
+ * 40 ms dopo il giorno prima. Dalla cache è già al suo posto.
+ */
+const StripFill = ({ grow, delay, top, height }: { grow: boolean; delay: number; top: `${number}%`; height: `${number}%` }) => {
+  const p = useSharedValue(grow ? 0 : 1);
+  useEffect(() => {
+    if (!grow) return;
+    const id = setTimeout(() => { p.value = withTiming(1, V2_MOTION.enter); }, delay);
+    return () => clearTimeout(id);
+  }, [grow, delay, p]);
+  const a = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2), transform: [{ scaleY: 0.2 + 0.8 * p.value }] }));
+  return <Animated.View style={[st.stripFill, { top, height }, a]} />;
+};
+
+/** Impalcatura del totale («50 h a settimana · 5 giorni»), stessa altezza della riga vera. */
+const AvailabilityTotalSkeleton = () => (
+  <SkeletonPulse style={st.totalSk}>
+    <Bone w={190} h={16} />
+  </SkeletonPulse>
+);
+
+/**
+ * Impalcatura della pagina Disponibilità finché non si sa la modalità: la stessa
+ * dell'editor (totale, binari dei 7 giorni, «Ogni settimana» con le righe), così
+ * il passaggio all'editor non cambia forma.
+ */
+export const AvailabilitySkeleton = () => (
+  <View>
+    <AvailabilityTotalSkeleton />
+    <WeekStrip schedule={null} onPressDay={() => undefined} />
+    <ListSection title="Ogni settimana" detail>
+      {ORDER.map((d) => <SkeletonRow key={d} width={140} />)}
+    </ListSection>
+  </View>
+);
+
 const st = StyleSheet.create({
   total: { ...V2_TYPE.callout, marginTop: ab(8) },
   totalNum: { ...V2_TYPE.rowTitle, fontSize: ab(18), fontVariant: ['tabular-nums'] },
@@ -353,7 +401,8 @@ const st = StyleSheet.create({
   stripCol: { flex: 1, alignItems: 'center' },
   stripDay: { ...V2_TYPE.meta },
   stripTrack: { marginTop: ab(8), width: ab(32), height: ab(112), borderRadius: 10, backgroundColor: V2.fill, overflow: 'hidden' },
-  stripFill: { position: 'absolute', left: 0, right: 0, borderRadius: 8, backgroundColor: V2.ink },
+  stripFill: { position: 'absolute', left: 0, right: 0, borderRadius: 8, backgroundColor: V2.ink, transformOrigin: 'top' },
+  totalSk: { marginTop: ab(8), height: ab(24), justifyContent: 'center' },
   save: { marginTop: ab(16) },
   add: { alignSelf: 'flex-start', marginTop: ab(16) },
   skRow: { paddingVertical: ab(16) },

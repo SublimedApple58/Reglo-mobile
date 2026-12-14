@@ -69,7 +69,16 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
     mancante» con `EmptyState`, `MaintenanceScreen` v2. Controllo dei tipi pulito, bundle iOS di Metro ok.
     Fogli di Road NON visti sul simulatore (servirebbe seminare `roadStore` in fase «riepilogo», che porta
     tutta l'app nello stack di Road): catture in fase 4.
-- **In corso**: —
+- **In corso** (14/12, punto 4 della coda): Disponibilità fatta nel codice, NON ancora vista sul simulatore
+  (alle 11:38 il simulatore era in uso da Tiziano: «Con chi guidi?» aperto, guida in bozza alle 17:00; niente
+  catture senza il suo via). `DefaultAvailabilityEditor`: con la cache si parte coi dati (nessun fotogramma di
+  skeleton); senza cache impalcatura (totale, binari, righe) e poi `Cascade`/`CascadeItem` (280 ms, 0,95 → 1,
+  50 ms); barre `StripFill` che crescono (scala verticale + opacità, 40 ms fra i giorni). `InstructorAvailabilityScreen`:
+  attesa della modalità con la STESSA impalcatura (`AvailabilitySkeleton`), via gli `entering` (layout animation),
+  assenze in `FadeInView`. Non committato. Inventario delle altre schermate istruttore (script
+  `scratchpad/loadscan.py`): senza cascata `drive/index` (tab Road), `more/vehicles`, `more/appearance`,
+  `notes/cluster-settings`, `home/lesson-detail`, `group-lesson-detail`, `manage-group-lesson`, `done-lesson`,
+  `exam-manage`, `create-exam`, `create-group-lesson`, `drive/avvia*`, `appena-finita`; da verificare una per una.
 - **Fatto il 14/12 (fuori fase)**: build Release (005 + 006 fasi 1–3 + focus dei campi) installata sull'iPhone 12 di
   Tiziano su staging; correzione delle segnalazioni di Road verificata (si apre toccando la riga con «›», in
   `RoadMarkersSheet`, `road-percorso`, riepilogo, resoconto). Icone nuove (commit a parte): banco = `vita/esame`,

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, InteractionManager, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, IconButton, PushPage, Segmented, SkeletonPulse } from '../components/v2';
-import { DefaultAvailabilityEditor } from './DefaultAvailabilityEditor';
+import { FadeInView, IconButton, PushPage, Segmented } from '../components/v2';
+import { AvailabilitySkeleton, DefaultAvailabilityEditor } from './DefaultAvailabilityEditor';
 import { PublicationModeEditor } from './PublicationModeEditor';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
@@ -16,7 +15,6 @@ import { AbsencesSection } from '../components/availability/AbsencesSection';
 import { regloApi } from '../services/regloApi';
 import type { AvailabilityMode } from '../types/regloApi';
 import { V2, V2_TYPE, ab } from '../theme/v2';
-import { softEnter } from '../utils/motion';
 import { useSession } from '../context/SessionContext';
 
 /**
@@ -196,29 +194,26 @@ export const InstructorAvailabilityScreen = () => {
             <Text style={styles.empty}>Disponibilità non caricata. Tira giù per riprovare.</Text>
           </>
         ) : modeLoading ? (
-          <SkeletonPulse style={styles.skeleton}>
-            {Array.from({ length: 5 }).map((_, i) => (
-              <View key={i} style={styles.skRow}>
-                <Bone w={110} h={16} />
-                <Bone w={150} h={13} style={styles.skSub} />
-              </View>
-            ))}
-          </SkeletonPulse>
+          // Stessa impalcatura dell'editor: nessun cambio di forma quando arriva la modalità.
+          <AvailabilitySkeleton />
         ) : (
-          <Animated.View entering={softEnter()} key={editorKey}>
+          // Niente `entering` (layout animation): il contenuto entra a cascata dentro l'editor.
+          <View key={editorKey}>
             {intro}
             {isPublication ? (
               <PublicationModeEditor instructorId={instructorId} onToast={onToast} forName={forFirst ?? undefined} />
             ) : (
               <DefaultAvailabilityEditor instructorId={instructorId} weeks={weeks} onToast={onToast} forName={forFirst ?? undefined} />
             )}
-          </Animated.View>
+          </View>
         )}
 
         {forId && forFirst && settled && !modeLoading ? (
-          <Animated.View entering={softEnter()} onLayout={(e) => onAbsencesY(e.nativeEvent.layout.y)}>
-            <AbsencesSection instructorId={forId} firstName={forFirst} onToast={onToast} />
-          </Animated.View>
+          <View onLayout={(e) => onAbsencesY(e.nativeEvent.layout.y)}>
+            <FadeInView>
+              <AbsencesSection instructorId={forId} firstName={forFirst} onToast={onToast} />
+            </FadeInView>
+          </View>
         ) : null}
       </PushPage>
     </GestureHandlerRootView>
@@ -229,7 +224,4 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   seg: { marginTop: ab(20) },
   empty: { ...V2_TYPE.callout, marginTop: ab(16) },
-  skeleton: { marginTop: ab(24) },
-  skRow: { paddingVertical: ab(16) },
-  skSub: { marginTop: 8 },
 });
