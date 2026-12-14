@@ -91,6 +91,10 @@ const RADIUS = ab(24);
 // Numeri già calcolati: dentro i worklet (thread UI) `ab()` non si può chiamare.
 const LIFT = ab(16);
 const CASCADE = ab(10);
+// Quanto vuole «Quando?» per stare comodo (titolo, iniziali, il mese intero e l'inizio del successivo, ~ la
+// card di Airbnb): se non ci sta, le domande dopo si nascondono finché non si richiude (Airbnb toglie «Chi?»
+// con il calendario aperto). Su iPhone 17 Pro: con tre card «Quando?» avrebbe ~510 pt → «Con chi» si nasconde.
+const WHEN_WANT = ab(540);
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -167,6 +171,10 @@ export default function BookingSearchScreen() {
   const r0 = useSharedValue(1);
   const r1 = useSharedValue(1);
   const r2 = useSharedValue(1);
+  const v0 = useSharedValue(1);
+  const v1 = useSharedValue(1);
+  const v2 = useSharedValue(1);
+  const vis = [v0, v1, v2];
   const hs = [h0, h1, h2];
   const contentO = [c0, c1, c2];
   const rowO = [r0, r1, r2];
@@ -284,8 +292,14 @@ export default function BookingSearchScreen() {
         : []),
   ];
   const present = cards.map((c) => STEP_INDEX[c.key]);
-  // Spazio della card aperta: la pila meno le righe chiuse.
-  const avail = frame ? Math.max(ROW_H, frame.h - (cards.length - 1) * (ROW_H + GAP)) : 0;
+  // Spazio della card aperta con `n` card visibili: la pila meno le righe chiuse.
+  const availFor = (n: number) => (frame ? Math.max(ROW_H, frame.h - (n - 1) * (ROW_H + GAP)) : 0);
+  // Le domande dopo quella aperta che non ci stanno si nascondono (dall'ultima), così il piede resta su.
+  const openK = cards.findIndex((c) => c.key === step);
+  const want = step === 'when' ? WHEN_WANT : natural[STEP_INDEX[step]] || 0;
+  let shown = cards.length;
+  while (frame && shown - 1 > openK && availFor(shown) < want) shown -= 1;
+  const avail = availFor(shown);
   const openH = (k: Step | 'whoStatic') =>
     k === 'when' ? avail : k === 'whoStatic' ? ROW_H : Math.min(natural[STEP_INDEX[k]] || avail, avail);
 
@@ -343,6 +357,8 @@ export default function BookingSearchScreen() {
                         i={i}
                         present={present}
                         hs={hs}
+                        vis={vis[i]}
+                        hidden={k >= shown}
                         open={open}
                         contentO={contentO[i]}
                         rowO={rowO[i]}
@@ -384,8 +400,14 @@ export default function BookingSearchScreen() {
                 : null}
               {frame ? (
                 <Motion
-                  cards={cards.map((c) => ({ i: STEP_INDEX[c.key], h: c.key === step ? openH(c.key) : ROW_H, on: c.key === step }))}
+                  cards={cards.map((c, k) => ({
+                    i: STEP_INDEX[c.key],
+                    h: c.key === step ? openH(c.key) : ROW_H,
+                    on: c.key === step,
+                    shown: k < shown,
+                  }))}
                   hs={hs}
+                  vis={vis}
                   contentO={contentO}
                   rowO={rowO}
                   first={firstLayout}
@@ -443,27 +465,31 @@ function originIn(home: ReturnType<typeof takeBookingOrigin>, frame: { x: number
  * volta di colpo (poi parte lo zoom d'apertura), dopo animate.
  */
 function Motion({
-  cards, hs, contentO, rowO, first, onReady,
+  cards, hs, vis, contentO, rowO, first, onReady,
 }: {
-  cards: { i: number; h: number; on: boolean }[];
+  cards: { i: number; h: number; on: boolean; shown: boolean }[];
   hs: SharedValue<number>[];
+  vis: SharedValue<number>[];
   contentO: SharedValue<number>[];
   rowO: SharedValue<number>[];
   first: React.MutableRefObject<boolean>;
   onReady: () => void;
 }) {
-  const sig = cards.map((c) => `${c.i}:${Math.round(c.h)}:${c.on ? 1 : 0}`).join('|');
+  const sig = cards.map((c) => `${c.i}:${Math.round(c.h)}:${c.on ? 1 : 0}:${c.shown ? 1 : 0}`).join('|');
   useEffect(() => {
     const now = first.current;
     first.current = false;
-    cards.forEach(({ i, h, on }) => {
+    cards.forEach(({ i, h, on, shown }) => {
       if (now) {
+        vis[i].value = shown ? 1 : 0;
         hs[i].value = h;
         contentO[i].value = on ? 1 : 0;
         rowO[i].value = on ? 0 : 1;
         return;
       }
       hs[i].value = withTiming(h, MOVE);
+      // Nascosta: se ne va subito mentre l'altra si allarga; ricompare quando lo spazio si è liberato.
+      vis[i].value = shown ? withDelay(120, withTiming(1, { ...MOVE, duration: 180 })) : withTiming(0, { ...MOVE, duration: 160 });
       if (on) {
         rowO[i].value = withTiming(0, OUT);
         contentO[i].value = withDelay(110, withTiming(1, IN));
@@ -510,12 +536,14 @@ function Fade({ open, children }: { open: SharedValue<number>; children: React.R
  * quanto serve, e la riga chiusa; si scambiano in dissolvenza veloce.
  */
 function StepCard({
-  k, i, present, hs, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
+  k, i, present, hs, vis, hidden, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
 }: {
   k: number;
   i: number;
   present: number[];
   hs: SharedValue<number>[];
+  vis: SharedValue<number>;
+  hidden: boolean;
   open: SharedValue<number>;
   contentO: SharedValue<number>;
   rowO: SharedValue<number>;
@@ -557,8 +585,8 @@ function StepCard({
       left: 0,
       width,
       borderRadius: RADIUS,
-      opacity: interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp'),
-      transform: [{ translateY: interpolate(e, [0, 1], [-CASCADE * k, 0]) }],
+      opacity: interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * vis.value,
+      transform: [{ translateY: interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - vis.value) * CASCADE }],
     };
   });
   const content = useAnimatedStyle(() => ({
@@ -571,7 +599,7 @@ function StepCard({
   const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
   const clip = useAnimatedStyle(() => ({ borderRadius: k === 0 && o0 ? interpolate(open.value, [0, 1], [o0.height / 2, RADIUS]) : RADIUS }));
   return (
-    <Animated.View style={[s.card, s.abs, box]} testID={testID}>
+    <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={[s.card, s.abs, box]} testID={testID}>
       <Animated.View style={[StyleSheet.absoluteFill, s.clip, clip]}>
         <Animated.View
           pointerEvents={expanded ? 'auto' : 'none'}
@@ -642,7 +670,7 @@ function WhenCard({
         {note ? <Text style={s.cardNote} testID="booking-search-note">{note}</Text> : null}
         <CalendarWeekHeader style={s.week} />
       </View>
-      <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={s.calPad} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} style={[s.flex, s.calClip]} contentContainerStyle={s.calPad} showsVerticalScrollIndicator={false}>
         <MonthsCalendar
           from={from}
           count={months?.length ?? 2}
@@ -880,7 +908,11 @@ const s = StyleSheet.create({
   cardSub: { ...V2_TYPE.meta, marginTop: ab(4) },
   cardNote: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(10) },
   week: { marginTop: ab(18) },
-  calPad: { paddingHorizontal: PAD, paddingBottom: PAD },
+  // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
+  // 8 pt sotto di loro (20 sotto il centro delle iniziali). Il mese resta a 38 fra i centri: lo spazio tolto
+  // sopra la griglia è quello del ritaglio.
+  calClip: { marginTop: ab(8) },
+  calPad: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -ab(8) },
   block: { marginTop: ab(24) },
   blockTitle: { ...V2_TYPE.sectionTitle },
   blockTitleGap: { marginBottom: ab(14) },
