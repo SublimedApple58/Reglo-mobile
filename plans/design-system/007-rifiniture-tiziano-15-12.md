@@ -91,7 +91,19 @@ sul simulatore (lasciato acceso con l'app aperta).
     Splash 2D PRONTA ma non attivata: per attivarla in `app.json` → expo-splash-screen `"image":
     "./assets/splash/reglo-splash-2d.png"`, `"imageWidth": 300`; `LoadingScreen` sullo stesso file a 300 (vale dalla
     prossima build nativa).
-- **In corso**: nessuna fase: in attesa della scelta di Tiziano sul caricamento (giro 2, logo 2D).
+  - Fase 8, giro 3 (14/12 notte, Tiziano ha scartato scia/filo/onda: «copiamo Airbnb 1:1»): misurato l'avvio di
+    Airbnb sull'iPhone di Tiziano (logo 69 × 74 pt su 390, grigio #DDDDDD, centrato, fermo, bianco puro). Pronto e NON
+    montato: `assets/splash/reglo-splash-airbnb.png` (logo 2D piatto ritagliato 540 px, grigio #DDDDDD con l'alfa dal
+    nero) e `src/screens/LoadingScreenLogo.tsx` (70 × 70 pt, centrato, toglie la splash sull'`onLoad`). Prova sul
+    simulatore con la splash nativa vera: ricompilato solo `Assets.car` con il nuovo `SplashScreenLogo` (70/140/210 px)
+    e messo nell'app installata, poi rimesso l'originale (backup `~/Developer/reglo/backups/007-splash-simulatore/`).
+    Splash e caricamento: stesso riquadro al pixel, differenza media 0,008/255. Video e tavola
+    `/tmp/hiro-anteprime/loader-v5/`.
+    PER INTEGRARE (dopo l'ok): `app.json` expo-splash-screen `"image": "./assets/splash/reglo-splash-airbnb.png"`,
+    `"imageWidth": 70`; in `app/_layout.tsx` `LoadingScreenLogo` al posto di `LoadingScreen`; togliere
+    `LoadingScreen` (macchinina), `loaderPath.ts`, `LoaderVariants.tsx`, `reglo-splash.png` 3D e `reglo-splash-2d.png`;
+    riscrivere «Avvio dell'app» in design-system; splash nuova solo con la prossima build nativa.
+- **In corso**: nessuna fase: in attesa dell'ok di Tiziano sul caricamento come Airbnb (giro 3).
 - **Prossimo passo**: integrare in `LoadingScreen` la variante scelta (al posto della macchinina, tolta `auto-su-giallo`
   dal caricamento). Build Release per l'iPhone 12 SOLO quando Tiziano lo dice (ordine del 14/12 notte): quella già
   compilata alle 23:18 (67264a5, prima dell'ordine; copia in `~/Developer/reglo/builds/007-iphone12-67264a5/`) è
