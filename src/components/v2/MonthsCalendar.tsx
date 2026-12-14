@@ -68,6 +68,7 @@ export function MonthsCalendar({
   marked,
   tone,
   onMeasureSelected,
+  firstMonthTop = FIRST_MONTH_TOP,
   testID,
 }: {
   /** Primo mese mostrato (qualunque giorno del mese). */
@@ -83,6 +84,8 @@ export function MonthsCalendar({
   tone?: (iso: string) => 'good' | null;
   /** Centro (y, dall'inizio del calendario) della riga del giorno scelto: per scorrerci. */
   onMeasureSelected?: (centerY: number) => void;
+  /** Spazio sopra il primo mese (default 14). La ricerca lo riduce dello spazio che lascia sotto le iniziali. */
+  firstMonthTop?: number;
   testID?: string;
 }) {
   const today = todayIso();
@@ -117,7 +120,7 @@ export function MonthsCalendar({
           ...Array.from({ length: offset }, () => null),
           ...Array.from({ length: days }, (_, i) => i + 1),
         ];
-        const head = monthHeadHeight(mi === 0);
+        const head = (mi === 0 ? firstMonthTop : MONTH_TOP) + LABEL_LINE + LABEL_GAP;
         const hasFocus = focus != null && focus.startsWith(`${y}-${pad(mo + 1)}-`);
         const onLayout =
           hasFocus && onMeasureSelected
@@ -128,7 +131,7 @@ export function MonthsCalendar({
               }
             : undefined;
         return (
-          <View key={`${y}-${mo}`} style={{ paddingTop: mi === 0 ? FIRST_MONTH_TOP : MONTH_TOP }} onLayout={onLayout}>
+          <View key={`${y}-${mo}`} style={{ paddingTop: mi === 0 ? firstMonthTop : MONTH_TOP }} onLayout={onLayout}>
             <Text style={s.month} accessibilityRole="header">{`${MONTHS[mo]} ${y}`}</Text>
             <View style={s.grid}>
               {cells.map((day, i) => {

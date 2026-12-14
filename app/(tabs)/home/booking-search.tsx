@@ -112,6 +112,8 @@ const weeksOf = (d: Date) => {
 };
 /** Area visibile del calendario a riposo: il primo mese intero (il contenuto risale degli 8 del ritaglio). */
 const calendarViewport = (first: Date) => monthHeadHeight(true) - CAL_CLIP + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
+/** Riga del nome del mese + spazio sotto (24 + 6): `monthHeadHeight(true)` meno questo = spazio sopra il primo mese. */
+const LABEL_REST = 24 + ab(6);
 // Testa della card prima della misura (24 + titolo 34 + 18 + iniziali 24).
 const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(18) + 24;
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
@@ -706,9 +708,10 @@ function WhenCard({
             if (scrolled.current) return;
             scrolled.current = true;
             // Si scorre solo se il giorno scelto sta fuori dal mese visibile (un mese dopo): lo si porta a metà.
-            const inView = y - CAL_CLIP + CALENDAR_ROW / 2;
+            const inView = y + CALENDAR_ROW / 2;
             if (inView > viewport) scrollRef.current?.scrollTo({ y: Math.max(0, inView - viewport / 2 - CALENDAR_ROW / 2), animated: false });
           }}
+          firstMonthTop={monthHeadHeight(true) - LABEL_REST - CAL_CLIP}
           testID="booking-search-calendar"
         />
       </ScrollView>
@@ -930,10 +933,11 @@ const s = StyleSheet.create({
   cardTitle: { fontFamily: V2_FONT.semibold, fontSize: ab(28), lineHeight: ab(34), letterSpacing: -0.6, color: V2.ink },
   week: { marginTop: ab(18) },
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
-  // 8 pt sotto di loro (uno spazio vero sopra la ScrollView: col margine sulla ScrollView il 14/12 si
-  // misuravano 30 pt invece di 38). Iniziali → mese resta 38 fra i centri: il contenuto risale degli 8 del ritaglio.
+  // 8 pt sotto di loro (uno spazio vero sopra la ScrollView). Iniziali → mese resta 38 fra i centri perché sopra
+  // il primo mese ci sono 14 − 8 = 6 pt (`firstMonthTop`). Un margine negativo nel contenuto spostava il doppio
+  // (misurati 30 pt invece di 38 il 14/12): niente margini negativi.
   calClip: { height: CAL_CLIP },
-  calPad: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -CAL_CLIP },
+  calPad: { paddingHorizontal: PAD, paddingBottom: PAD },
   block: { marginTop: ab(24) },
   blockTitle: { ...V2_TYPE.sectionTitle },
   blockTitleGap: { marginBottom: ab(14) },
