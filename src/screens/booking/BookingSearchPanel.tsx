@@ -89,6 +89,9 @@ const OPEN_SPRING = { duration: 500, dampingRatio: 1, reduceMotion: N };
 const CLOSE_SPRING = { duration: 450, dampingRatio: 1, reduceMotion: N };
 // Cambio di domanda (le card cambiano altezza).
 const MOVE_SPRING = { duration: 320, dampingRatio: 1, reduceMotion: N };
+// Chiudendo, la scritta della capsula rientra nell'ultimo tratto della molla salendo di qualche punto.
+const CLOSE_LABEL_FROM = 0.4;
+const CLOSE_LABEL_RISE = ab(8);
 // Le card sotto la prima partono un poco dopo (come Airbnb): ciascuna ha la sua molla, ritardata di tanto.
 const STAGGER_MS = 40;
 // Il contenuto dentro la card: esce subito, entra quando la card ha quasi finito di allargarsi.
@@ -202,6 +205,8 @@ export function BookingSearchPanel() {
   const open = searchProgress;
   // 1 = si sta chiudendo: TUTTE le card (l'aperta e le righe) rientrano nella capsula, non solo la prima.
   const shut = useSharedValue(0);
+  // 1 = la chiusura è partita: la scritta della capsula rientra salendo (`OriginPill`).
+  const back = useSharedValue(0);
   // Altezza e dissolvenze di ogni card (Quando, Cosa, Con chi): restano montate.
   const h0 = useSharedValue(0);
   const h1 = useSharedValue(0);
@@ -342,6 +347,7 @@ export function BookingSearchPanel() {
     // Aperta del tutto: TUTTE le card rientrano nella capsula. Interrotta a metà apertura: si ripercorre
     // all'indietro la strada dell'apertura (stessa geometria, nessun salto) partendo dalla velocità attuale.
     shut.value = open.value > 0.999 ? 1 : 0;
+    back.value = 1;
     bookingSearch.closing();
     p1.value = withSpring(0, CLOSE_SPRING);
     p2.value = withSpring(0, CLOSE_SPRING);
@@ -573,7 +579,7 @@ export function BookingSearchPanel() {
           </Chrome>
         </View>
       )}
-      {home && !results ? <OriginPill open={open} home={home} /> : null}
+      {home && !results ? <OriginPill open={open} back={back} home={home} /> : null}
     </View>
   );
 }
@@ -583,8 +589,20 @@ export function BookingSearchPanel() {
  * del pannello alle coordinate di finestra della capsula (non dentro la pila, spostata di `frame.y`): così la
  * scritta si arrotonda ai pixel come quella vera e allo scambio non si sposta nemmeno di un pixel.
  */
-function OriginPill({ open, home }: { open: SharedValue<number>; home: NonNullable<ReturnType<typeof takeBookingOrigin>> }) {
-  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
+function OriginPill({
+  open, back, home,
+}: { open: SharedValue<number>; back: SharedValue<number>; home: NonNullable<ReturnType<typeof takeBookingOrigin>> }) {
+  // Aprendo: si spegne ferma nel primo 30% della molla. Chiudendo (`back`, come Airbnb, Tiziano 14/12/2026):
+  // si riaccende nell'ultimo 40% salendo di 8 pt dal basso. Tutto guidato dalla molla di chiusura (nessuna curva
+  // a tempo): a molla ferma è già al suo posto, identica alla scritta vera che torna nello stesso fotogramma.
+  const style = useAnimatedStyle(() => {
+    const p = open.value;
+    if (back.value === 0) return { opacity: interpolate(p, [0, 0.3], [1, 0], 'clamp'), transform: [{ translateY: 0 }] };
+    return {
+      opacity: interpolate(p, [0, CLOSE_LABEL_FROM], [1, 0], 'clamp'),
+      transform: [{ translateY: interpolate(p, [0, CLOSE_LABEL_FROM], [0, CLOSE_LABEL_RISE], 'clamp') }],
+    };
+  });
   return (
     <Animated.View
       pointerEvents="none"
