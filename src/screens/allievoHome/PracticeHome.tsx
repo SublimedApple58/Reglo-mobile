@@ -20,7 +20,7 @@
  * cuore sulle foto): il segno della prossima guida nel carosello.
  */
 import React, { memo, useEffect, useState } from 'react';
-import { FlatList, Image, useWindowDimensions, ImageSourcePropType, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Platform, useWindowDimensions, ImageSourcePropType, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ import { Image as PhotoImage } from 'expo-image';
 import { MINI_MAP, MiniMapBackdrop, backdropSeed } from '../../components/road/MiniMapBackdrop';
 import { useInstructorPhotoUrl } from '../../services/userPhotos';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'expo-router';
 import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
@@ -75,6 +76,8 @@ const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza',
 const BAR_SIDE = ab(20);
 const BAR_H = ab(58);
 const BAR_GAP = ab(24);
+/** Zoom nativo (iOS 18+ via `Link.AppleZoom`; altrove expo-router fa un push). */
+const ZOOM = Platform.OS === 'ios';
 const PROMO_W = ab(314);
 const PROMO_H = ab(115);
 const TILE = V2_CAROUSEL.small;
@@ -483,24 +486,34 @@ const DoneTile = memo(function DoneTile({
   const line = completed
     ? [durationWords(lessonMinutes(lesson)), track ? `${formatKm(detail!.distanceMeters)} km` : null].filter(Boolean).join(' · ')
     : status ?? '';
-  return (
+  const art = track ? (
+    <>
+      <MiniMapBackdrop size={TILE.w} seed={backdropSeed(track[0])} />
+      <RouteArt track={track} w={TILE.w} h={TILE.h} pad={ab(16)} k={1.1} />
+    </>
+  ) : fetchable && detail === undefined ? null : (
+    <LessonMedia lesson={lesson} size={TILE.w} />
+  );
+  // §4.1: zoom sulla miniatura piatta del percorso, che si allarga nella copertina
+  // mappa della guida (iOS 18+); senza percorso la pagina arriva col push.
+  const zoom = ZOOM && !!track;
+  const tile = (
     <PressableScale
-      onPress={() => onAction({ kind: 'done', lesson })}
+      onPress={zoom ? undefined : () => onAction({ kind: 'done', lesson })}
       accessibilityRole="button"
       accessibilityLabel={`${weekdayWord(lesson.startsAt)} ${d.getDate()}, ${line}`}
       style={c.card}
       testID={`home-done-${lesson.id}`}
     >
-      <View style={c.tile}>
-        {track ? (
-          <>
-            <MiniMapBackdrop size={TILE.w} seed={backdropSeed(track[0])} />
-            <RouteArt track={track} w={TILE.w} h={TILE.h} pad={ab(16)} k={1.1} />
-          </>
-        ) : fetchable && detail === undefined ? null : (
-          <LessonMedia lesson={lesson} size={TILE.w} />
-        )}
-      </View>
+      {zoom ? (
+        <Link.AppleZoom>
+          <View collapsable={false} style={c.tile}>
+            {art}
+          </View>
+        </Link.AppleZoom>
+      ) : (
+        <View style={c.tile}>{art}</View>
+      )}
       <Text style={c.caption} numberOfLines={1}>
         {`${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)}`}
       </Text>
@@ -508,6 +521,13 @@ const DoneTile = memo(function DoneTile({
         {line}
       </Text>
     </PressableScale>
+  );
+  if (!zoom) return tile;
+  // Il Link naviga; prima il seed della pagina (senza spingerla).
+  return (
+    <Link href="/(tabs)/home/done-lesson" onPress={() => onAction({ kind: 'done', lesson, navigate: false })} asChild>
+      {tile}
+    </Link>
   );
 });
 

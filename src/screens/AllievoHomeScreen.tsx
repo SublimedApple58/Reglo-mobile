@@ -1683,7 +1683,9 @@ export const AllievoHomeScreen = () => {
         case 'done':
           // La pagina della guida fatta sta nella tab Guide (zoom e foglio suoi).
           doneLessonStore.set({ lesson: a.lesson, manualMode, roadVisible, completedCount });
-          return router.push('/(tabs)/guide/lesson');
+          // Su iOS naviga il `Link` della tessera (zoom nativo): qui solo il seed.
+          if (a.navigate === false) return;
+          return router.push('/(tabs)/home/done-lesson');
         case 'allDone':
           return router.navigate({ pathname: '/(tabs)/guide', params: { view: 'done', at: String(Date.now()) } });
         case 'allLessons':

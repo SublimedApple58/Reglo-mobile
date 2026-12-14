@@ -1,3 +1,23 @@
+diff --git a/node_modules/react-native-screens/ios/bottom-tabs/RNSTabBarAppearanceCoordinator.mm b/node_modules/react-native-screens/ios/bottom-tabs/RNSTabBarAppearanceCoordinator.mm
+index d550ce3..d698319 100644
+--- a/node_modules/react-native-screens/ios/bottom-tabs/RNSTabBarAppearanceCoordinator.mm
++++ b/node_modules/react-native-screens/ios/bottom-tabs/RNSTabBarAppearanceCoordinator.mm
+@@ -242,6 +242,15 @@
+         [RCTConvert UIColor:itemStateAppearanceProps[@"tabBarItemBadgeBackgroundColor"]];
+   }
+ 
++  // Reglo (patch): colore del numero nel badge (iOS non lo riceveva, solo Android).
++  // Il valore può arrivare null (NSNull) in alcuni stati: mai un nil nel dizionario.
++  id badgeTextColorProp = itemStateAppearanceProps[@"tabBarItemBadgeTextColor"];
++  UIColor *badgeTextColor =
++      (badgeTextColorProp != nil && badgeTextColorProp != [NSNull null]) ? [RCTConvert UIColor:badgeTextColorProp] : nil;
++  if (badgeTextColor != nil) {
++    tabBarItemStateAppearance.badgeTextAttributes = @{NSForegroundColorAttributeName : badgeTextColor};
++  }
++
+   if (itemStateAppearanceProps[@"tabBarItemIconColor"] != nil) {
+     tabBarItemStateAppearance.iconColor = [RCTConvert UIColor:itemStateAppearanceProps[@"tabBarItemIconColor"]];
+   }
 diff --git a/node_modules/react-native-screens/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm b/node_modules/react-native-screens/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm
 index fc6257e..f4b22cb 100644
 --- a/node_modules/react-native-screens/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm
@@ -20,3 +40,66 @@ index fc6257e..f4b22cb 100644
    } else
  #endif // RNS_IPHONE_OS_VERSION_AVAILABLE(18_0)
    {
+diff --git a/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm b/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm
+index 3da4fc4..cbf0998 100644
+--- a/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm
++++ b/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm
+@@ -26,6 +26,8 @@ namespace react = facebook::react;
+ 
+ @implementation RNSBottomTabsScreenComponentView {
+   RNSTabsScreenViewController *_controller;
++  // Reglo (patch): colore del numero nel badge, che iOS altrimenti lascia bianco.
++  UIColor *_Nullable _regloBadgeTextColor;
+   RNSBottomTabsHostComponentView *__weak _Nullable _reactSuperview;
+ 
+   RNSBottomTabsScreenEventEmitter *_Nonnull _reactEventEmitter;
+@@ -202,6 +204,11 @@ RNS_IGNORE_SUPER_CALL_END
+   if (![tabBarItem.badgeValue isEqualToString:_badgeValue]) {
+     tabBarItem.badgeValue = _badgeValue;
+   }
++  if (_regloBadgeTextColor != nil) {
++    NSDictionary *attrs = @{NSForegroundColorAttributeName : _regloBadgeTextColor};
++    [tabBarItem setBadgeTextAttributes:attrs forState:UIControlStateNormal];
++    [tabBarItem setBadgeTextAttributes:attrs forState:UIControlStateSelected];
++  }
+ }
+ 
+ - (void)updateTabBarItemTitle:(NSString *)newTitle
+@@ -287,6 +294,11 @@ RNS_IGNORE_SUPER_CALL_END
+     tabBarItemNeedsUpdate = YES;
+   }
+ 
++  if (newComponentProps.tabBarItemBadgeTextColor != oldComponentProps.tabBarItemBadgeTextColor) {
++    _regloBadgeTextColor = RCTUIColorFromSharedColor(newComponentProps.tabBarItemBadgeTextColor);
++    tabBarItemNeedsUpdate = YES;
++  }
++
+   if (newComponentProps.tabBarItemTestID != oldComponentProps.tabBarItemTestID) {
+     _tabItemTestID = RCTNSStringFromStringNilIfEmpty(newComponentProps.tabBarItemTestID);
+     _tabBarItemNeedsA11yUpdate = YES;
+diff --git a/node_modules/react-native-screens/src/components/tabs/TabsScreen.tsx b/node_modules/react-native-screens/src/components/tabs/TabsScreen.tsx
+index 630879e..4cea59f 100644
+--- a/node_modules/react-native-screens/src/components/tabs/TabsScreen.tsx
++++ b/node_modules/react-native-screens/src/components/tabs/TabsScreen.tsx
+@@ -204,8 +204,9 @@ function mapItemStateAppearanceToNativeProp(
+     tabBarItemTitleFontColor,
+     tabBarItemIconColor,
+     tabBarItemBadgeBackgroundColor,
++    tabBarItemBadgeTextColor,
+     tabBarItemTitleFontWeight,
+-  } = itemStateAppearance;
++  } = itemStateAppearance as typeof itemStateAppearance & { tabBarItemBadgeTextColor?: string };
+ 
+   return {
+     ...itemStateAppearance,
+@@ -214,6 +215,10 @@ function mapItemStateAppearanceToNativeProp(
+     tabBarItemBadgeBackgroundColor: processColor(
+       tabBarItemBadgeBackgroundColor,
+     ),
++    // Reglo (patch): anche il colore del numero nel badge, come lo sfondo.
++    ...(tabBarItemBadgeTextColor !== undefined
++      ? { tabBarItemBadgeTextColor: processColor(tabBarItemBadgeTextColor) }
++      : {}),
+     tabBarItemTitleFontWeight:
+       tabBarItemTitleFontWeight !== undefined
+         ? String(tabBarItemTitleFontWeight)

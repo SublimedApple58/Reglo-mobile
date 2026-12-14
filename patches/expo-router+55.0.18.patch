@@ -1,0 +1,56 @@
+diff --git a/node_modules/expo-router/build/native-tabs/NativeTabsView.js b/node_modules/expo-router/build/native-tabs/NativeTabsView.js
+index 14822ae..83ffc09 100644
+--- a/node_modules/expo-router/build/native-tabs/NativeTabsView.js
++++ b/node_modules/expo-router/build/native-tabs/NativeTabsView.js
+@@ -136,7 +136,7 @@ function Screen(props) {
+             return content;
+         }
+     }, [content, options.disableAutomaticContentInsets]);
+-    return (<react_native_screens_1.Tabs.Screen {...options} overrideScrollViewContentInsetAdjustmentBehavior={!options.disableAutomaticContentInsets} tabBarItemBadgeBackgroundColor={standardAppearance.stacked?.normal?.tabBarItemBadgeBackgroundColor} tabBarItemBadgeTextColor={badgeTextColor} standardAppearance={standardAppearance} scrollEdgeAppearance={scrollEdgeAppearance} icon={(0, icon_1.convertOptionsIconToRNScreensPropsIcon)(icon, standardAppearance?.stacked?.normal?.tabBarItemIconColor)} selectedIcon={(0, icon_1.convertOptionsIconToIOSPropsIcon)(selectedIcon, standardAppearance?.stacked?.selected?.tabBarItemIconColor)} title={title} freezeContents={false} systemItem={options.role} {...options.nativeProps} tabKey={routeKey} isFocused={isFocused}>
++    return (<react_native_screens_1.Tabs.Screen {...options} overrideScrollViewContentInsetAdjustmentBehavior={!options.disableAutomaticContentInsets} tabBarItemBadgeBackgroundColor={standardAppearance.stacked?.normal?.tabBarItemBadgeBackgroundColor} tabBarItemBadgeTextColor={badgeTextColor ?? standardAppearance.stacked?.normal?.tabBarItemBadgeTextColor} standardAppearance={standardAppearance} scrollEdgeAppearance={scrollEdgeAppearance} icon={(0, icon_1.convertOptionsIconToRNScreensPropsIcon)(icon, standardAppearance?.stacked?.normal?.tabBarItemIconColor)} selectedIcon={(0, icon_1.convertOptionsIconToIOSPropsIcon)(selectedIcon, standardAppearance?.stacked?.selected?.tabBarItemIconColor)} title={title} freezeContents={false} systemItem={options.role} {...options.nativeProps} tabKey={routeKey} isFocused={isFocused}>
+       {wrappedContent}
+     </react_native_screens_1.Tabs.Screen>);
+ }
+diff --git a/node_modules/expo-router/build/native-tabs/appearance.js b/node_modules/expo-router/build/native-tabs/appearance.js
+index 039441c..884563e 100644
+--- a/node_modules/expo-router/build/native-tabs/appearance.js
++++ b/node_modules/expo-router/build/native-tabs/appearance.js
+@@ -21,6 +21,7 @@ function createStandardAppearanceFromOptions(options) {
+         backgroundColor: options.backgroundColor,
+         blurEffect,
+         badgeBackgroundColor: options.badgeBackgroundColor,
++        badgeTextColor: options.badgeTextColor,
+         titlePositionAdjustment: options.titlePositionAdjustment,
+         shadowColor: options.shadowColor,
+     }, {}, ['normal', 'focused', 'selected']);
+@@ -28,6 +29,7 @@ function createStandardAppearanceFromOptions(options) {
+         ...(options.selectedLabelStyle ?? {}),
+         iconColor: options.selectedIconColor,
+         badgeBackgroundColor: options.selectedBadgeBackgroundColor,
++        badgeTextColor: options.badgeTextColor,
+         titlePositionAdjustment: options.selectedTitlePositionAdjustment,
+     }, appearance);
+ }
+@@ -44,12 +46,14 @@ function createScrollEdgeAppearanceFromOptions(options) {
+         backgroundColor: options.disableTransparentOnScrollEdge ? options.backgroundColor : null,
+         shadowColor: options.disableTransparentOnScrollEdge ? options.shadowColor : 'transparent',
+         badgeBackgroundColor: options.badgeBackgroundColor,
++        badgeTextColor: options.badgeTextColor,
+         titlePositionAdjustment: options.titlePositionAdjustment,
+     }, {}, ['normal', 'focused', 'selected']);
+     return appendSelectedStyleToAppearance({
+         ...(options.selectedLabelStyle ?? {}),
+         iconColor: options.selectedIconColor,
+         badgeBackgroundColor: options.selectedBadgeBackgroundColor,
++        badgeTextColor: options.badgeTextColor,
+         titlePositionAdjustment: options.selectedTitlePositionAdjustment,
+     }, appearance);
+ }
+@@ -115,6 +119,7 @@ function convertStyleToItemStateAppearance(style) {
+     }
+     const stateAppearance = {
+         tabBarItemBadgeBackgroundColor: style.badgeBackgroundColor,
++        tabBarItemBadgeTextColor: style.badgeTextColor,
+         tabBarItemTitlePositionAdjustment: style.titlePositionAdjustment,
+         tabBarItemIconColor: style.iconColor,
+         tabBarItemTitleFontFamily: style.fontFamily,

@@ -70,7 +70,7 @@ export const fetchRoadForAppointment = async (appointmentId: string): Promise<Ro
  * PAGINA spinta da destra, con la mappa come copertina elastica. Il seed
  * arriva da `doneLessonStore`.
  */
-export function StudentDoneLessonSheet() {
+export function StudentDoneLessonSheet({ stack = 'guide' }: { stack?: 'home' | 'guide' } = {}) {
   const live = useSyncExternalStore(doneLessonStore.subscribe, doneLessonStore.get);
   // Il seed vale per tutta la vita della pagina: chi apre un'altra guida dopo non lo cambia sotto.
   const [data] = useState(() => live);
@@ -87,7 +87,7 @@ export function StudentDoneLessonSheet() {
     [data],
   );
   if (!data) return <View style={s.root} />;
-  return <DoneLessonSheetView data={data} stack="guide" mode="page" />;
+  return <DoneLessonSheetView data={data} stack={stack} mode="page" />;
 }
 
 /**

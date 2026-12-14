@@ -41,7 +41,7 @@ export type HomeAction =
   | { kind: 'absence' }
   | { kind: 'call' }
   | { kind: 'allLessons' }
-  | { kind: 'done'; lesson: HomeLesson }
+  | { kind: 'done'; lesson: HomeLesson; navigate?: boolean }
   | { kind: 'allDone' };
 
 export type HomeInput = {

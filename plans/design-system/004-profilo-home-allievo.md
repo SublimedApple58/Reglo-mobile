@@ -32,6 +32,13 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
 4. **Home allievo: implementazione** della scala e delle varianti, provate sul simulatore
    (dati di prova su staging solo dove già esistono; niente dati nuovi senza ok).
 5. **Rami della Home** — ogni foglio e schermata che si apre dalla Home, in v2.
+6. **Prenotazione come la ricerca di Airbnb** (video di Tiziano, `/tmp/hiro-anteprime/ui-v2/prenotazione-airbnb/`):
+   la capsula si espande in un modale a tutto schermo con card impilate, una per domanda (attiva aperta,
+   le altre righe riassuntive), poi gli orari come risultati e il riepilogo di oggi. Regole dell'autoscuola,
+   limite settimanale, crediti, istruttori, luoghi e durate restano quelli del server. Proposta in Stato.
+7. **Accesso, registrazione e onboarding da zero** in stile Airbnb (login, registrazione col codice
+   dell'autoscuola, cellulare obbligatorio e simili), con tutte le funzioni di oggi; la logica del
+   fascicolo di reg-966 non si tocca.
 
 ## Stato
 
@@ -88,6 +95,12 @@ Gemini col prompt del DS. Un solo simulatore e un solo Metro (di Tiziano, già a
   «Prossime guide» → dettaglio; (e) AWAITING, TEORIA, PATENTATO con la stessa struttura; (f) catture finali,
   poi commit di fine fase 4.
 
+- **Da riconciliare al merge con reg-966** (`feat/reg-966-profilo-allievo`): `src/screens/enrollment/WaitingRoom.tsx`
+  qui ha i due bottoni in v2 (`Button` primario + secondario grigio pieno al posto dei `ClayButton`, richiesta di
+  Tiziano 14/12): al merge tenere la versione v2 dei bottoni sopra quella di reg-966.
+- **Patch native** (14/12): `patches/react-native-screens+4.23.0.patch` (colore del numero nel badge iOS,
+  `badgeTextAttributes`) + `patches/expo-router+55.0.18.patch` (passa `badgeTextColor` nell'aspetto iOS). Vanno
+  nella prossima build nativa; senza, il numero resta bianco (niente crash).
 - **Da verificare quando capita**: editor della disponibilità dentro registrazione e onboarding;
   indietro del dettaglio guida che a volte non risponde dopo molti giri Maestro.
 - **Decisioni**:
