@@ -14,8 +14,10 @@ import { makeMutable } from 'react-native-reanimated';
 export const searchProgress = makeMutable(0);
 export const capsuleHidden = makeMutable(0);
 
-type State = { open: boolean; seq: number };
-let state: State = { open: false, seq: 0 };
+// `closing`: la molla di chiusura sta finendo (la coda dura fino a 1,5 × la durata): il pannello non prende più
+// tocchi, così la Home risponde subito anche se il pannello si smonta un attimo dopo.
+type State = { open: boolean; seq: number; closing: boolean };
+let state: State = { open: false, seq: 0, closing: false };
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
 
@@ -29,13 +31,19 @@ export const bookingSearch = {
   open() {
     // Doppio tocco sulla capsula: la misura è asincrona e arrivano due `open()`; il secondo non rimonta il pannello.
     if (state.open) return;
-    state = { open: true, seq: state.seq + 1 };
+    state = { open: true, seq: state.seq + 1, closing: false };
+    notify();
+  },
+  /** Il pannello comincia a richiudersi: da qui i tocchi passano alla Home. */
+  closing() {
+    if (!state.open || state.closing) return;
+    state = { ...state, closing: true };
     notify();
   },
   /** Il pannello ha finito di richiudersi nella capsula: si smonta. */
   closed() {
     if (!state.open) return;
-    state = { ...state, open: false };
+    state = { ...state, open: false, closing: false };
     notify();
   },
   /**

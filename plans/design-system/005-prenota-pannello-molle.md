@@ -29,23 +29,39 @@ Ricognizione (14/12/2026):
 
 ## Stato
 
-- **Fatto**: ricognizione pacchetti; piano; **fase 1** (pannello sopra le tab, niente rotta; capsula e card una cosa
-  sola; card 0 a quattro ritagli senza `scaleX`, raggio dalla capsula a 24). Verificata sul simulatore: apertura e
-  chiusura fluide, a fine chiusura la zona capsula si ferma senza salto (diff fotogramma 0,48 → 0,01).
+- **Fatto**:
+  - ricognizione pacchetti; piano;
+  - **fase 1** (pannello sopra le tab, niente rotta; capsula e card una cosa sola; card 0 a quattro ritagli senza
+    `scaleX`). Provata il 14/12 sul simulatore (staging, allievo6): apertura, Avanti, orari, riepilogo (si chiude
+    con la X e torna agli orari), indietro alla ricerca, X. Il doppio tocco apriva due volte → `open()` ignorato
+    se già aperto (071b7f0). «Settimana al completo» → «Scegli un altro giorno» riapriva senza origine (capsula
+    finta, scatto alla chiusura) → la Home ricorda la misura della capsula (`setCapsuleRect`). Crediti finiti e
+    settimana piena verificati SOLO leggendo il codice (`bookingSearch.dismiss()` + foglio/notizia).
+  - **fase 2** (molle): `withSpring` a smorzamento critico per apertura (500), chiusura (450) e cambi di domanda
+    (320); X a metà apertura = strada dell'apertura all'indietro con la velocità ereditata; card 1 e 2 sfalsate
+    di 40 ms con molle proprie; ombre che rientrano a fine molla; tocchi alla Home durante la coda della chiusura.
+    Corretto anche 1 px di salto della scritta allo scambio (`OriginPill` in coordinate di finestra).
+    Verificata con video a 60 fps: nessun salto a fine chiusura né all'inversione. Doc in
+    `docs/features/booking-search.md`, INDEX, impact-map, booking-flow, design-system.
+- **Incidente 14/12**: una prova «crediti finiti» con forzatura locale non attiva (Fast Refresh non arrivato) ha
+  prenotato davvero su staging (allievo6, lun 14/12 9:30). Annullata dall'app come allievo6; nessun credito
+  toccato (`creditApplied` false, saldo 5, nessun movimento). Da allora: reload via websocket di Metro e niente
+  conferme vere nelle prove.
 - **In corso**: —
-- **Da verificare (fase 1)**: provato solo apri/chiudi. Mancano: risultati/orari, riepilogo, prenotazione fatta
-  (`bookingSearch.dismiss()` + festa), crediti finiti, settimana piena (riapre il calendario), indietro di Android,
-  doppio tocco veloce sulla capsula, ruoli non allievo (il Host si monta solo se `isStudent`).
-- **Prossimo passo**: fase 2 — sostituire `withTiming(EASE)` di `open` e `MOVE` in
-  `src/screens/booking/BookingSearchPanel.tsx` con `withSpring` a smorzamento critico (dampingRatio 1, niente
-  overshoot), X a metà apertura che riparte dalla velocità attuale, card sfalsate.
+- **Da verificare**: indietro di Android; ruoli non allievo (il Host si monta solo se `isStudent`); resa vera sul
+  telefono (fase 3).
+- **Prossimo passo**: fase 3 — liberare spazio (serve il via di Tiziano sulle voci), poi
+  `npx expo run:ios --device --configuration Release` sull'iPhone di Tiziano (id 00008101-00091C842E0B001E).
 - **Decisioni**:
   - niente pacchetti (vedi ricognizione);
   - pannello nel livello sopra le tab (`BookingSearchHost` in `app/(tabs)/_layout.tsx`), non rotta;
   - capsula: ombra e corpo separati; l'ombra segue `searchProgress`, il corpo `capsuleHidden` (scambio nello stesso
     fotogramma, mai due capsule né nessuna);
   - raggio della card 0 animato (unica proprietà non transform, su viste senza ombra);
-  - la build Release richiede ~10–15 GB liberi: il 14/12 ce n'erano 3,9 (da liberare prima della fase 3).
-- **File toccati**: `src/flow/bookingSearch.ts` (nuovo), `src/screens/booking/BookingSearchPanel.tsx` (era
-  `app/(tabs)/home/booking-search.tsx`), `app/(tabs)/_layout.tsx`, `app/(tabs)/home/_layout.tsx`,
-  `src/screens/AllievoHomeScreen.tsx`, `src/screens/allievoHome/PracticeHome.tsx`.
+  - molle con `duration` + `dampingRatio: 1`, mai `overshootClamping` (chiude di colpo un'inversione);
+  - la build Release richiede ~10–15 GB liberi: il 14/12 ce n'erano 3,9.
+- **File toccati**: `src/flow/bookingSearch.ts` (nuovo), `src/flow/bookingOrigin.ts`,
+  `src/screens/booking/BookingSearchPanel.tsx` (era `app/(tabs)/home/booking-search.tsx`), `app/(tabs)/_layout.tsx`,
+  `app/(tabs)/home/_layout.tsx`, `src/screens/AllievoHomeScreen.tsx`, `src/screens/allievoHome/PracticeHome.tsx`,
+  `docs/features/booking-search.md` (nuovo), `docs/INDEX.md`, `docs/impact-map.md`, `docs/features/booking-flow.md`,
+  `docs/design-system.md`.

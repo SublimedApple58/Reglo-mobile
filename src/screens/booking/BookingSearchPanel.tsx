@@ -9,7 +9,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -78,14 +78,19 @@ type SlotWithInstructor = AvailableSlot & { instructorName?: string | null };
 const N = ReduceMotion.Never;
 const FADE_IN = FadeIn.duration(220).easing(Easing.out(Easing.quad)).reduceMotion(N);
 
-// Ease-out MORBIDO (Tiziano 14/12/2026, terzo giro): easeOutCubic, a metà tempo l'87% del percorso, movimento
-// visibile e distribuito fino alla fine. Le curve estreme (0.16,1,0.3,1) e (0.22,1,0.36,1) facevano quasi tutto
-// nei primi 50-60 ms e sembravano uno scatto. Vale per OGNI direzione: `withTiming` applica la curva
-// all'avanzamento, quindi anche la chiusura (1 → 0) è ease-out e non l'apertura percorsa all'indietro.
-const EASE = Easing.bezier(0.33, 1, 0.68, 1);
-const OPEN_MS = 450;
-const CLOSE_MS = 400;
-const MOVE = { duration: 280, easing: EASE, reduceMotion: N };
+// Molle a smorzamento critico (piano 005 fase 2, Tiziano 14/12/2026): niente rimbalzo, si possono interrompere e
+// la molla nuova parte dalla velocità di quella vecchia (Reanimated la eredita). `duration` è la durata percepita:
+// Reanimated tara la rigidità perché la molla si spenga a 1,5 × `duration` con un residuo di ~1/10.000 del
+// percorso, quindi l'arrivo non ha scattino. Il grosso del movimento somiglia al vecchio easeOutCubic 450/400:
+// ~88% del percorso a metà della durata percepita.
+// MAI `overshootClamping`: una chiusura partita a metà apertura ha la velocità nel verso opposto e il clamp di
+// Reanimated la chiuderebbe di colpo al primo fotogramma.
+const OPEN_SPRING = { duration: 500, dampingRatio: 1, reduceMotion: N };
+const CLOSE_SPRING = { duration: 450, dampingRatio: 1, reduceMotion: N };
+// Cambio di domanda (le card cambiano altezza).
+const MOVE_SPRING = { duration: 320, dampingRatio: 1, reduceMotion: N };
+// Le card sotto la prima partono un poco dopo (come Airbnb): ciascuna ha la sua molla, ritardata di tanto.
+const STAGGER_MS = 40;
 // Il contenuto dentro la card: esce subito, entra quando la card ha quasi finito di allargarsi.
 const OUT = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: N };
 const IN = { duration: 170, easing: Easing.out(Easing.quad), reduceMotion: N };
@@ -128,6 +133,8 @@ const WHEN_HEAD = ab(24) + ab(34) + ab(10.5) + 24;
 // ridisegnate a ogni fotogramma).
 const SH_OUT = { duration: 60, easing: Easing.out(Easing.quad), reduceMotion: N };
 const SH_IN = { duration: 180, easing: Easing.out(Easing.quad), reduceMotion: N };
+const FADE_SHOW = { duration: 180, easing: Easing.out(Easing.quad), reduceMotion: N };
+const FADE_HIDE = { duration: 160, easing: Easing.out(Easing.quad), reduceMotion: N };
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -221,6 +228,10 @@ export function BookingSearchPanel() {
   const hs = [h0, h1, h2];
   const contentO = [c0, c1, c2];
   const rowO = [r0, r1, r2];
+  // Molla di ogni card dopo la prima (per posizione nella pila): sfalsata rispetto a `open` (piano 005 fase 2).
+  const p1 = useSharedValue(0);
+  const p2 = useSharedValue(0);
+  const lagOf = [open, p1, p2];
   const { width: winW, height: winH } = useWindowDimensions();
   const cardW = winW - SIDE * 2;
   const [home] = useState(() => takeBookingOrigin());
@@ -328,8 +339,13 @@ export function BookingSearchPanel() {
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    shut.value = 1;
-    open.value = withTiming(0, { duration: CLOSE_MS, easing: EASE, reduceMotion: N }, (done) => {
+    // Aperta del tutto: TUTTE le card rientrano nella capsula. Interrotta a metà apertura: si ripercorre
+    // all'indietro la strada dell'apertura (stessa geometria, nessun salto) partendo dalla velocità attuale.
+    shut.value = open.value > 0.999 ? 1 : 0;
+    bookingSearch.closing();
+    p1.value = withSpring(0, CLOSE_SPRING);
+    p2.value = withSpring(0, CLOSE_SPRING);
+    open.value = withSpring(0, CLOSE_SPRING, (done) => {
       if (!done) return;
       // Stesso fotogramma: la capsula vera torna e la card (identica, ferma sulla capsula) se ne va.
       capsuleHidden.value = 0;
@@ -452,6 +468,7 @@ export function BookingSearchPanel() {
                         vis={vis[i]}
                         hidden={k >= shown}
                         open={open}
+                        lag={lagOf[k] ?? open}
                         shut={shut}
                         contentO={contentO[i]}
                         rowO={rowO[i]}
@@ -512,9 +529,13 @@ export function BookingSearchPanel() {
                     // Il primo fotogramma del pannello è già disegnato con la card sulla capsula: ora la capsula
                     // vera può sparire (prima ci sono due capsule identiche una sull'altra, mai nessuna).
                     open.value = 0;
+                    p1.value = 0;
+                    p2.value = 0;
                     capsuleHidden.value = 1;
+                    p1.value = withDelay(STAGGER_MS, withSpring(1, OPEN_SPRING));
+                    p2.value = withDelay(STAGGER_MS * 2, withSpring(1, OPEN_SPRING));
                     // Un solo passaggio al thread JS, a zoom finito (mai nei fotogrammi): arrivano gli altri mesi.
-                    open.value = withTiming(1, { duration: OPEN_MS, easing: EASE, reduceMotion: N }, (done) => {
+                    open.value = withSpring(1, OPEN_SPRING, (done) => {
                       if (done) runOnJS(setSettled)(true);
                     });
                   }}
@@ -552,7 +573,26 @@ export function BookingSearchPanel() {
           </Chrome>
         </View>
       )}
+      {home && !results ? <OriginPill open={open} home={home} /> : null}
     </View>
+  );
+}
+
+/**
+ * La scritta della capsula: ferma dov'è la capsula, si spegne aprendo e si riaccende chiudendo. Sta nella radice
+ * del pannello alle coordinate di finestra della capsula (non dentro la pila, spostata di `frame.y`): così la
+ * scritta si arrotonda ai pixel come quella vera e allo scambio non si sposta nemmeno di un pixel.
+ */
+function OriginPill({ open, home }: { open: SharedValue<number>; home: NonNullable<ReturnType<typeof takeBookingOrigin>> }) {
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[s.abs, s.pill, { left: home.x, top: home.y, width: home.width, height: home.height }, style]}
+    >
+      <Ionicons name="search" size={ab(17)} color={V2.ink} />
+      <Text style={s.pillText}>{home.label}</Text>
+    </Animated.View>
   );
 }
 
@@ -595,15 +635,20 @@ function Motion({
         rowO[i].value = on ? 0 : 1;
         return;
       }
-      hs[i].value = withTiming(h, MOVE);
-      // L'ombra non segue la misura fotogramma per fotogramma: esce, prende la misura nuova a fine corsa e rientra.
-      if (Math.round(lastH.current[i]) !== Math.round(h)) {
-        shO[i].value = withSequence(withTiming(0, SH_OUT), withDelay(MOVE.duration - SH_OUT.duration, withTiming(1, SH_IN)));
-        shH[i].value = withDelay(MOVE.duration, withTiming(h, { duration: 0, reduceMotion: N }));
-      }
+      // L'ombra non segue la misura fotogramma per fotogramma: esce, prende la misura nuova quando la molla si è
+      // fermata e rientra. Anche se questo passo non cambia misura, a fine molla l'ombra torna (un passo
+      // precedente interrotto l'aveva lasciata spenta).
+      if (Math.round(lastH.current[i]) !== Math.round(h)) shO[i].value = withTiming(0, SH_OUT);
+      const sh = shH[i];
+      const so = shO[i];
+      hs[i].value = withSpring(h, MOVE_SPRING, (done) => {
+        if (!done) return;
+        sh.value = h;
+        if (so.value < 1) so.value = withTiming(1, SH_IN);
+      });
       lastH.current[i] = h;
       // Nascosta: se ne va subito mentre l'altra si allarga; ricompare quando lo spazio si è liberato.
-      vis[i].value = shown ? withDelay(120, withTiming(1, { ...MOVE, duration: 180 })) : withTiming(0, { ...MOVE, duration: 160 });
+      vis[i].value = shown ? withDelay(120, withTiming(1, FADE_SHOW)) : withTiming(0, FADE_HIDE);
       if (on) {
         rowO[i].value = withTiming(0, OUT);
         contentO[i].value = withDelay(110, withTiming(1, IN));
@@ -655,7 +700,7 @@ function Fade({ open, children }: { open: SharedValue<number>; children: React.R
  *   fotogrammi: esce, prende la misura nuova a fine corsa e rientra (`Motion`).
  */
 function StepCard({
-  k, i, present, hs, shH, shO, maxH, vis, hidden, open, shut, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
+  k, i, present, hs, shH, shO, maxH, vis, hidden, open, lag, shut, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
 }: {
   k: number;
   i: number;
@@ -667,6 +712,8 @@ function StepCard({
   vis: SharedValue<number>;
   hidden: boolean;
   open: SharedValue<number>;
+  /** La molla sfalsata di questa card (la prima usa `open`). */
+  lag: SharedValue<number>;
   shut: SharedValue<number>;
   contentO: SharedValue<number>;
   rowO: SharedValue<number>;
@@ -698,7 +745,7 @@ function StepCard({
     return top;
   };
   /** Rettangolo della card nella pila: [x, y, larghezza, altezza]. Le altezze si leggono dentro gli stili. */
-  const rect = (e: number, H: number[], V: number, S: number) => {
+  const rect = (e: number, H: number[], V: number, S: number, L: number) => {
     'worklet';
     if (S > 0.5 && o0) {
       const g = land(e);
@@ -722,13 +769,14 @@ function StepCard({
     }
     let top = fTop + fH + GAP;
     for (let j = 1; j < k; j++) top += H[present[j]] + GAP;
-    return [0, top + interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE, W, H[i]];
+    // Cascata sfalsata: la card segue il fondo della prima, ma la sua salita va con la sua molla.
+    return [0, top + interpolate(L, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE, W, H[i]];
   };
-  const fadeOf = (e: number, V: number, S: number) => {
+  const fadeOf = (e: number, V: number, S: number, L: number) => {
     'worklet';
     if (k === 0) return 1;
     if (S > 0.5) return interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
-    return interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
+    return interpolate(L, [0.25, 0.8], [0, 1], 'clamp') * V;
   };
   const radiusOf = (e: number, S: number) => {
     'worklet';
@@ -740,33 +788,33 @@ function StepCard({
     const e = open.value;
     const S = shut.value;
     const V = vis.value;
-    const [x, y] = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S);
-    return { opacity: fadeOf(e, V, S), borderRadius: radiusOf(e, S), transform: [{ translateX: x }, { translateY: y }] };
+    const [x, y] = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S, lag.value);
+    return { opacity: fadeOf(e, V, S, lag.value), borderRadius: radiusOf(e, S), transform: [{ translateX: x }, { translateY: y }] };
   });
   // B: in alto a destra.
   const b = useAnimatedStyle(() => {
     const e = open.value;
     const S = shut.value;
-    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S)[2];
+    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S, lag.value)[2];
     return { borderRadius: radiusOf(e, S), transform: [{ translateX: w - W }] };
   });
   // C: in basso a sinistra.
   const c = useAnimatedStyle(() => {
     const e = open.value;
     const S = shut.value;
-    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S);
+    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S, lag.value);
     return { borderRadius: radiusOf(e, S), transform: [{ translateX: W - r[2] }, { translateY: r[3] - M }] };
   });
   // D: in basso a destra (il bianco della card).
   const d = useAnimatedStyle(() => {
     const e = open.value;
     const S = shut.value;
-    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S)[2];
+    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S, lag.value)[2];
     return { borderRadius: radiusOf(e, S), transform: [{ translateX: w - W }] };
   });
   // Contenuto: fermo all'angolo in alto a sinistra della card.
   const holder = useAnimatedStyle(() => {
-    const r = rect(open.value, [hs[0].value, hs[1].value, hs[2].value], vis.value, shut.value);
+    const r = rect(open.value, [hs[0].value, hs[1].value, hs[2].value], vis.value, shut.value, lag.value);
     return { transform: [{ translateX: W - r[2] }, { translateY: M - r[3] }] };
   });
   // Il contenuto se ne va per primo (aprendo arriva per ultimo), in ogni card quando si chiude.
@@ -776,17 +824,15 @@ function StepCard({
   const row = useAnimatedStyle(() => ({
     opacity: rowO.value * (k === 0 || shut.value > 0.5 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
   }));
-  // La scritta della capsula: ferma dov'è la capsula, si spegne aprendo e si riaccende chiudendo.
-  const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
   // Ombra a riposo: compare solo a zoom finito e fuori dai cambi di misura.
   const shadow = useAnimatedStyle(() => {
     const e = open.value;
     const S = shut.value;
     const V = vis.value;
-    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S);
+    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S, lag.value);
     return {
       height: shH.value,
-      opacity: shO.value * fadeOf(e, V, S) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
+      opacity: shO.value * fadeOf(e, V, S, lag.value) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
       transform: [{ translateY: r[1] }],
     };
   });
@@ -813,15 +859,6 @@ function StepCard({
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      {k === 0 && o0?.label ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[s.abs, s.pill, { left: o0.x, top: o0.y, width: o0.width, height: o0.height }, pill]}
-        >
-          <Ionicons name="search" size={ab(17)} color={V2.ink} />
-          <Text style={s.pillText}>{o0.label}</Text>
-        </Animated.View>
-      ) : null}
     </>
   );
 }
@@ -1161,12 +1198,15 @@ const s = StyleSheet.create({
  * Il livello della ricerca sopra la tab bar (piano 005): niente rotta, il pannello si monta all'apertura e si
  * smonta quando è tornato capsula. Prende i tocchi solo mentre è aperto.
  */
+// Memo: quando l'Host cambia solo i tocchi (chiusura), il pannello non si ridisegna mentre la molla corre.
+const Panel = memo(BookingSearchPanel);
+
 export function BookingSearchHost() {
   const st = useSyncExternalStore(bookingSearch.subscribe, bookingSearch.get);
   if (!st.open) return null;
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <BookingSearchPanel key={st.seq} />
+    <View style={StyleSheet.absoluteFill} pointerEvents={st.closing ? 'none' : 'auto'}>
+      <Panel key={st.seq} />
     </View>
   );
 }

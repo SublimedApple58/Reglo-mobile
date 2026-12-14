@@ -136,8 +136,9 @@ Ramo intero in v2, anteprima `/tmp/hiro-anteprime/ui-v2/prenota/50-prenota-ramo.
 ## Ricerca a tutto schermo come Airbnb (14/12/2026, piano design-system 004 fase 6)
 
 Video di riferimento `/tmp/hiro-anteprime/ui-v2/prenotazione-airbnb/` (ricerca di Airbnb: Dove · Quando · Chi).
-- La capsula «Prenota una guida» della Home (`openBookingFlow`) apre `home/booking-search` (`transparentModal`,
-  dissolvenza; Home sfocata dietro con `BlurView` + velo grigio), non più il foglio `booking-flow`.
+- La capsula «Prenota una guida» della Home (`openBookingFlow`) apre il pannello della ricerca sopra le tab
+  (`bookingSearch.open()`, dal piano 005 non è più la rotta `home/booking-search`): la capsula diventa la card
+  «Quando?», Home velata dietro. Movimento e file in [booking-search.md](booking-search.md).
 - Card bianche impilate (raggio 24, margine 12): la domanda attiva è aperta, le altre sono righe riassuntive
   (etichetta grigia a sinistra, valore a destra) che si riaprono al tocco. **Quando?** = calendario
   (`MonthsCalendar` con il nuovo `tone`: giorni con orari liberi di `date-availability` nel tondo lime tenue
