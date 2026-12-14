@@ -1,11 +1,14 @@
-import React, { useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '../../../src/components/v2';
 import { V2, V2_SHADOW, V2_TYPE } from '../../../src/theme/v2';
 import { RoadRouteMap } from '../../../src/components/road/RoadMiniMap';
+import { coverCamera, RouteCoverArt } from '../../../src/components/road/RouteCoverArt';
+import { useMapAfterTransition } from '../../../src/road/useMapAfterTransition';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
 import { formatKm, formatMinutes } from '../../../src/road/format';
 
@@ -18,24 +21,66 @@ export default function RoadMapScreen() {
   const insets = useSafeAreaInsets();
   const live = useSyncExternalStore(roadRouteMapStore.subscribe, roadRouteMapStore.get);
   const [detail] = useState(() => live);
+  const { width, height } = useWindowDimensions();
+  // Piano 007: durante lo zoom c'è il disegno del percorso (nessun costo); la mappa interattiva si monta a zoom
+  // finito, entra in dissolvenza a tessere pronte e si smonta all'inizio della chiusura (`useMapAfterTransition`).
+  const { mounted, closing } = useMapAfterTransition();
+  const [rendered, setRendered] = useState(false);
+  const under = detail?.outing?.mine.length ? detail.outing.track : undefined;
+  const segments = detail?.mode === 'group' ? detail.segments : undefined;
+  const camera = useMemo(() => {
+    if (!detail) return null;
+    const pts = [
+      ...detail.track.map(([latitude, longitude]) => ({ latitude, longitude })),
+      ...(under ?? []).map(([latitude, longitude]) => ({ latitude, longitude })),
+      ...detail.markers.map((m) => ({ latitude: m.lat, longitude: m.lng })),
+    ];
+    return coverCamera(pts, width, height, { top: 56, right: 56, bottom: 56, left: 56 });
+  }, [detail, under, width, height]);
+  const fade = useSharedValue(0);
+  useEffect(() => {
+    fade.value = withTiming(mounted && rendered && !closing ? 1 : 0, {
+      duration: closing ? 120 : 320,
+      reduceMotion: ReduceMotion.Never,
+    });
+  }, [mounted, rendered, closing, fade]);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
   if (!detail) return <View style={s.root} />;
 
   return (
     <View style={s.root}>
-      <RoadRouteMap
-        track={detail.track}
-        markers={detail.markers}
-        stops={detail.stops}
-        // REG-801: guida di gruppo vista dall'allievo = solo i suoi tratti, staccati.
-        segments={detail.mode === 'group' ? detail.segments : undefined}
-        ghost={false}
-        under={detail.outing?.mine.length ? detail.outing.track : undefined}
-        interactive
-        labeled
-        style={StyleSheet.absoluteFill}
-        edgePadding={56}
-      />
+      {camera ? (
+        <RouteCoverArt
+          camera={camera}
+          width={width}
+          height={height}
+          track={detail.track}
+          markers={detail.markers}
+          stops={detail.stops}
+          segments={segments}
+          ghost={false}
+          under={under}
+        />
+      ) : null}
+      {mounted ? (
+        <Animated.View style={[StyleSheet.absoluteFill, fadeStyle]}>
+          <RoadRouteMap
+            track={detail.track}
+            markers={detail.markers}
+            stops={detail.stops}
+            // REG-801: guida di gruppo vista dall'allievo = solo i suoi tratti, staccati.
+            segments={segments}
+            ghost={false}
+            under={under}
+            interactive
+            labeled
+            onRendered={() => setRendered(true)}
+            style={StyleSheet.absoluteFill}
+            edgePadding={56}
+          />
+        </Animated.View>
+      ) : null}
       <View style={[s.bar, { top: insets.top + 8 }]}>
         {/* Come la mappa a tutto schermo di Airbnb: chiudi a sinistra, i numeri a destra. */}
         <IconButton icon="close" onPress={() => router.back()} label="Chiudi" testID="sheet-close" />

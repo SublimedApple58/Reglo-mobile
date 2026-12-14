@@ -1,0 +1,14 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
+index 2221274..9941363 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
+@@ -25,6 +25,9 @@ static double const M2PI = M_PI * 2;
+ - (instancetype)initWithFrame:(CGRect)frame {
+   if (self = [super initWithFrame:frame]) {
+     self.delegate = self;
++    // Reglo (piano 007, 14/12/2026): niente haptic della mappa (MapLibre lo fa quando l'orientamento torna a nord,
++    // e Tiziano lo sentiva all'apertura della guida, a caricamento finito).
++    self.hapticFeedbackEnabled = NO;
+ 
+     _pendingInitialLayout = YES;
+     _lastTapPoint = CGPointZero;

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigation, useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { regloApi } from '../services/regloApi';
 import { storeReview } from '../services/storeReview';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { roadRouteMapStore } from '../road/routeMapStore';
+import { useMapAfterTransition } from '../road/useMapAfterTransition';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../theme/v2';
@@ -471,9 +472,10 @@ function DoneLessonPage({
 /**
  * Fase 4 (tavola 91) — la copertina durante lo zoom. La mappa viva (MapLibre)
  * non si anima né si fotografa bene: sotto c'è sempre il tracciato disegnato,
- * lo stesso della miniatura della lista, ingrandito. All'arrivo la mappa
- * compare sopra in dissolvenza (dopo 200 ms); appena parte il ritorno sfuma
- * (150 ms), così a richiudersi nella miniatura è un'immagine ferma.
+ * lo stesso della miniatura della lista, ingrandito. La mappa si monta solo a
+ * zoom finito e a interfaccia ferma e compare in dissolvenza quando le tessere
+ * sono pronte; appena parte il ritorno sfuma (120 ms) e si smonta, così a
+ * richiudersi nella miniatura è un'immagine ferma (piano 007: mai tocchi bloccati).
  */
 function CoverRoute({
   road,
@@ -488,7 +490,6 @@ function CoverRoute({
   height: number;
   top: number;
 }) {
-  const navigation = useNavigation();
   const { width } = useWindowDimensions();
   // Una sola camera per il disegno e per la mappa (stessi margini di prima:
   // barra in alto, pannello che copre il fondo, COVER_PAD ai lati).
@@ -505,35 +506,11 @@ function CoverRoute({
       left: COVER_PAD,
     });
   }, [road.track, road.markers, under, width, height, top]);
-  // La mappa entra solo quando la transizione è finita E le tessere sono
-  // disegnate: prima si vede il disegno, identico, quindi nessuno stacco.
-  const [arrived, setArrived] = useState(false);
+  // Piano 007: la mappa viva si monta solo a zoom finito e si smonta all'inizio della chiusura (`useMapAfterTransition`).
+  const { mounted, closing } = useMapAfterTransition();
   const [rendered, setRendered] = useState(false);
-  const [closing, setClosing] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setArrived(true), 700);
-    const nav = navigation as unknown as {
-      addListener: (e: string, cb: (ev: { data?: { closing?: boolean } }) => void) => () => void;
-    };
-    const offs = [
-      nav.addListener('transitionEnd', (ev) => {
-        if (!ev.data?.closing) {
-          clearTimeout(t);
-          setArrived(true);
-        }
-      }),
-      nav.addListener('transitionStart', (ev) => {
-        if (ev.data?.closing) setClosing(true);
-      }),
-      nav.addListener('beforeRemove', () => setClosing(true)),
-    ];
-    return () => {
-      clearTimeout(t);
-      offs.forEach((off) => off());
-    };
-  }, [navigation]);
   const live = useSharedValue(0);
-  const show = arrived && rendered && !closing;
+  const show = mounted && rendered && !closing;
   useEffect(() => {
     live.value = show
       ? withTiming(1, { duration: 320, reduceMotion: ReduceMotion.Never })
@@ -554,19 +531,21 @@ function CoverRoute({
         ghost={false}
         under={under}
       />
-      <Animated.View style={[StyleSheet.absoluteFill, liveStyle]} pointerEvents="none">
-        <RoadRouteMap
-          track={road.track}
-          markers={road.markers}
-          stops={road.stops}
-          segments={group ? road.segments : undefined}
-          ghost={false}
-          under={under}
-          camera={{ center: camera.center, zoom: camera.zoom }}
-          onRendered={() => setRendered(true)}
-          style={{ height }}
-        />
-      </Animated.View>
+      {mounted ? (
+        <Animated.View style={[StyleSheet.absoluteFill, liveStyle]} pointerEvents="none">
+          <RoadRouteMap
+            track={road.track}
+            markers={road.markers}
+            stops={road.stops}
+            segments={group ? road.segments : undefined}
+            ghost={false}
+            under={under}
+            camera={{ center: camera.center, zoom: camera.zoom }}
+            onRendered={() => setRendered(true)}
+            style={{ height }}
+          />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

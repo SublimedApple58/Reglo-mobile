@@ -40,10 +40,19 @@ sul simulatore (lasciato acceso con l'app aperta).
     `RouteMapFrame` unico (236 a tutta larghezza, «espandi» 36 in basso a destra) nel foglio della guida fatta
     dell'allievo, nel foglio «Percorso» e nei riepiloghi di fine guida (riepilogo, gruppo, resoconto, esame salvato),
     con `ghost={false}` come la pagina dell'allievo. Catture in `/tmp/hiro-anteprime/mappe-istruttore/`.
-- **In corso**: fase 4.
-- **Prossimo passo**: fase 4 — vedi «Note per la fase 4» qui sotto: montare la mappa della copertina solo a zoom
-  finito, spegnere l'haptic di MapLibre (patch), poi chiusura elastica + haptic alla soglia.
-- **Da rifare**: le due catture PNG della tab Guide (fase 2) cancellate per errore in pulizia: rifarle da allievo.
+  - Fase 4 (zoom e ritardi): causa (dal codice) = la mappa MapLibre della copertina si montava durante lo zoom e
+    disegna le tessere sul thread principale: fino alla prima inquadratura completa (il momento dell'haptic) tocchi e
+    gesti in ritardo; alla chiusura si smontava a transizione finita, proprio quando si tocca un'altra guida. Ora
+    `useMapAfterTransition` (nuovo): mappa montata a zoom finito + `requestIdleCallback`, smontata 130 ms dopo l'inizio
+    della chiusura, rimontata se il gesto si annulla; usato nella copertina della guida fatta (tab Guide e Home) e
+    nella mappa a tutto schermo (che durante lo zoom mostra il disegno su carta). Haptic: è di MapLibre
+    (`hapticFeedbackEnabled`, acceso di default) → patch nativa che lo spegne (vale dalla prossima build nativa, non
+    in OTA). Chiusura elastica: c'è già, è quella nativa dello zoom di iOS 18 (trascinando giù); haptic alla soglia
+    NON fattibile in modo pulito (UIKit non espone la soglia) → nota in design-system. Video in
+    `/tmp/hiro-anteprime/zoom/`.
+- **In corso**: fase 5.
+- **Prossimo passo**: fase 5 — splash e loader video: frame iniziale e finale su Gemini (usa_il_mac), poi video con
+  start/end frame, valutazione, integrazione (splash nativa = primo frame → video → app).
 - **Note per la fase 4 (lette in anticipo)**: lo zoom è quello nativo (`Link.AppleZoom`) e c'è solo nell'app allievo
   (tab Guide → `guide/lesson`, carosello della Home, documenti del profilo). In `CoverRoute`
   (`StudentDoneLessonSheet.tsx`) la `RoadRouteMap` MapLibre si monta SUBITO, durante lo zoom, con opacità 0: la
@@ -59,6 +68,9 @@ sul simulatore (lasciato acceso con l'app aperta).
   - Fase 3: in «Tutte le guide» la miniatura resta a destra (prima della freccia) ma passa da 44 a 64, la misura
     dell'allievo: spostarla a sinistra avrebbe disallineato le righe senza percorso. La mappa della tab Road (copertina
     con la sede) non ha un equivalente nell'app allievo: non toccata.
+  - Fase 4: la mappa a tutto schermo durante lo zoom mostra il percorso disegnato su carta, poi le tessere in
+    dissolvenza: un attimo senza strade, in cambio della X che risponde subito (alternativa se non piace: montarla
+    subito, con il blocco dei tocchi di prima).
 - **File toccati**: `src/screens/NotificationInboxScreen.tsx`, `src/components/v2/PushPage.tsx`,
   `src/components/InboxBellButton.tsx`, `src/components/AppTabBar.tsx`, `docs/features/notifications.md`;
   fase 2: `src/components/v2/Capsules.tsx`, `src/screens/StudentGuideScreen.tsx`, `docs/features/student-tabs.md`,
@@ -66,4 +78,6 @@ sul simulatore (lasciato acceso con l'app aperta).
   (nuovo), `RouteThumbStatic.tsx` (tolto), `RoadRowsV2.tsx`, `LessonHistoryRow.tsx`, `StudentRoadSheet.tsx`,
   `StudentNotesDetailScreen.tsx`, `StudentDoneLessonSheet.tsx`, `app/(tabs)/home/manage-lesson-details.tsx`,
   `app/(tabs)/home/road-percorso.tsx`, `app/road/riepilogo.tsx`, `app/road/resoconto.tsx`, `GroupSummary.tsx`,
-  `ExamSaved.tsx`, doc (design-system, impact-map, reglo-road, dettaglio-allievo).
+  `ExamSaved.tsx`, doc (design-system, impact-map, reglo-road, dettaglio-allievo); fase 4:
+  `src/road/useMapAfterTransition.ts` (nuovo), `StudentDoneLessonSheet.tsx`, `app/(tabs)/home/road-map.tsx`,
+  `patches/@maplibre+maplibre-react-native+11.5.2.patch` (nuova), `docs/design-system.md`.
