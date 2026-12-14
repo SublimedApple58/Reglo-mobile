@@ -196,6 +196,11 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      - MISURE agenda (coerenza con la card avviso 14/13): blocchi Giorno 13/600 + 12/400, ore 11/400 grigie,
        numeri dei giorni 15, lettere 11, testo largo del ghost 13/12. NON COMMITTATO, in attesa dell'ok:
        patch in /tmp/hiro-anteprime/ui-v2/agenda-misure/misure.patch. Il bordo del cambio automatico NON si tocca.
+     - Secondo giro MISURE (Tiziano: ancora più piccole, coerenza interna): blocchi Giorno 12/600 + 11/400 = Settimana,
+       ore 10/400 grigie e «10» al posto di «10:00» anche in Giorno, numero giorno 14 / lettera 10 con `DayNumber`
+       comune (scelto = tondo lime, oggi = cifra verde scuro), non disponibile in Giorno squadrato con le linee
+       delle ore sopra (come Settimana), pausa con filo grigio 1 pt `PAUSE_EDGE` (scelto sull'ombra, entrambe
+       catturate). ANCORA NON COMMITTATO, in attesa dell'ok (patch aggiornata, DayNumber.tsx nuovo).
      - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
        il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
