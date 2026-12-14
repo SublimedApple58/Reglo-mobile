@@ -41,6 +41,7 @@ import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
 import { V2, V2_CAROUSEL, V2_GAP, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 import { setBookingOrigin } from '../../flow/bookingOrigin';
+import { capsuleHidden, searchProgress } from '../../flow/bookingSearch';
 import { isMotoLicenseCategory } from '../../utils/license';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
 import {
@@ -234,6 +235,10 @@ export function HomeFrame({
   });
   // Scorrendo, la fascia diventa bianca e compare il filo (come Esplora).
   const solid = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, [0, SOLID_AT], [0, 1], 'clamp') }));
+  // Piano 005: la capsula è la stessa cosa della prima card della ricerca. L'ombra segue la molla del pannello
+  // (sfuma aprendo, torna chiudendo); bianco, lente e scritta spariscono solo mentre la card ne ha preso il posto.
+  const capShadow = useAnimatedStyle(() => ({ opacity: interpolate(searchProgress.value, [0, 0.15], [1, 0], 'clamp') }));
+  const capBody = useAnimatedStyle(() => ({ opacity: 1 - capsuleHidden.value }));
   const bar = !!entry || !!side;
   const top = insets.top + (bar ? BAR_H + BAR_GAP : ab(16));
   return (
@@ -276,8 +281,12 @@ export function HomeFrame({
                   style={[s.capsule, s.capsuleInWrap]}
                   testID="home-entry"
                 >
-                  <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
-                  <Text style={s.capsuleText}>{entry.label}</Text>
+                  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleShadow, capShadow]} />
+                  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleBody, capBody]} />
+                  <Animated.View pointerEvents="none" style={[s.capsuleRow, capBody]}>
+                    <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                    <Text style={s.capsuleText}>{entry.label}</Text>
+                  </Animated.View>
                 </PressableScale>
               </View>
             ) : (
@@ -722,13 +731,13 @@ const s = StyleSheet.create({
     flex: 1,
     height: BAR_H,
     borderRadius: BAR_H / 2,
-    backgroundColor: V2.bg,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: ab(9),
-    ...V2_SHADOW.float,
   },
+  // Ombra e corpo separati (piano 005): l'ombra senza fondo sotto, il bianco sopra.
+  capsuleShadow: { borderRadius: BAR_H / 2, ...V2_SHADOW.float },
+  capsuleBody: { borderRadius: BAR_H / 2, backgroundColor: V2.bg },
+  capsuleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },
   // Dentro il contenitore misurato la capsula non si allunga in verticale: solo in larghezza.
   capsuleInWrap: { flex: 0, alignSelf: 'stretch' },
   capsuleText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },

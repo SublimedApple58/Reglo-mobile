@@ -1,0 +1,48 @@
+import { makeMutable } from 'react-native-reanimated';
+
+/**
+ * «Prenota una guida» come pannello unico sopra le tab (piano 005, Tiziano 14/12/2026): non è più una rotta.
+ * La Home lo apre (`bookingSearch.open()`), il pannello si monta nel livello sopra la tab bar
+ * (`BookingSearchHost` nel layout delle tab) e la capsula della Home DIVENTA la prima card.
+ *
+ * Valori condivisi letti anche dalla capsula della Home, sul thread UI:
+ * - `searchProgress`: 0 = capsula, 1 = pannello aperto (la molla del pannello);
+ * - `capsuleHidden`: 1 = la card ha preso il posto della capsula, la capsula vera non si disegna.
+ *   Si accende dopo il primo fotogramma del pannello e si spegne nello stesso fotogramma in cui la
+ *   card, tornata capsula, se ne va: c'è sempre una sola capsula a schermo, mai due e mai nessuna.
+ */
+export const searchProgress = makeMutable(0);
+export const capsuleHidden = makeMutable(0);
+
+type State = { open: boolean; seq: number };
+let state: State = { open: false, seq: 0 };
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((fn) => fn());
+
+export const bookingSearch = {
+  get: (): State => state,
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    return () => { listeners.delete(fn); };
+  },
+  /** Apre il pannello (un'apertura nuova = un pannello nuovo). */
+  open() {
+    state = { open: true, seq: state.seq + 1 };
+    notify();
+  },
+  /** Il pannello ha finito di richiudersi nella capsula: si smonta. */
+  closed() {
+    if (!state.open) return;
+    state = { ...state, open: false };
+    notify();
+  },
+  /**
+   * Chiusura senza animazione (prenotazione fatta, crediti finiti, settimana piena: un foglio o una
+   * festa prendono il posto della ricerca). La capsula torna subito.
+   */
+  dismiss() {
+    capsuleHidden.value = 0;
+    searchProgress.value = 0;
+    bookingSearch.closed();
+  },
+};

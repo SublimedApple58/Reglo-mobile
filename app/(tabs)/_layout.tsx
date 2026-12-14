@@ -10,6 +10,7 @@ import { useQuizEnabled } from '../../src/hooks/useQuizEnabled';
 import { QuizProvider } from '../../src/context/QuizContext';
 import { useStudentPhase } from '../../src/hooks/useStudentPhase';
 import { NotificationOverlay } from '../../src/components/NotificationOverlay';
+import { BookingSearchHost } from '../../src/screens/booking/BookingSearchPanel';
 import { AppTabBar } from '../../src/components/AppTabBar';
 import { isInstructor as isInstructorRole, isOwner as isOwnerRole, isStudent as isStudentRole } from '../../src/utils/roles';
 import { useInstructorTabs } from '../../src/hooks/useInstructorTabs';
@@ -218,12 +219,16 @@ export default function TabsLayout() {
   if (licenseMissing) return null;
 
   const overlay = (
+    <>
+    {/* Piano 005: la ricerca «Prenota una guida» vive qui, sopra la tab bar, e nasce dalla capsula della Home. */}
+    {isStudent ? <BookingSearchHost /> : null}
     <NotificationOverlay
       isStudent={isStudent}
       isInstructor={isInstructor}
       isOwner={autoscuolaRole === 'OWNER' || autoscuolaRole === 'INSTRUCTOR_OWNER'}
       swapEnabled={swapEnabled}
     />
+    </>
   );
 
   if (barKind === 'native') {

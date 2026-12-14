@@ -17,7 +17,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { bookingFlowStore, type BookingFlowState } from '../../../src/stores/bookingFlowStore';
+import { bookingFlowStore, type BookingFlowState } from '../../stores/bookingFlowStore';
 import {
   Button,
   CalendarWeekHeader,
@@ -31,17 +31,18 @@ import {
   Segmented,
   isoDay,
   CALENDAR_ROW,
-} from '../../../src/components/v2';
-import { MORALE_ART } from '../../../src/theme/moraleArt';
-import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
-import { V2_FONT } from '../../../src/theme/fonts';
-import { useSession } from '../../../src/context/SessionContext';
-import { takeBookingOrigin } from '../../../src/flow/bookingOrigin';
-import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
-import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
-import { fullWeekOf } from '../../../src/utils/weeklyLimit';
-import { isSameSlot, slotKey, slotLocationMode } from '../../../src/utils/slotLocation';
-import type { AvailableSlot } from '../../../src/types/regloApi';
+} from '../../components/v2';
+import { MORALE_ART } from '../../theme/moraleArt';
+import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
+import { useSession } from '../../context/SessionContext';
+import { takeBookingOrigin } from '../../flow/bookingOrigin';
+import { bookingSearch, capsuleHidden, searchProgress } from '../../flow/bookingSearch';
+import { useBookingOptions } from '../../hooks/queries/useBookingOptions';
+import { resolveStudentBookingPolicy } from '../../utils/studentBookingPolicy';
+import { fullWeekOf } from '../../utils/weeklyLimit';
+import { isSameSlot, slotKey, slotLocationMode } from '../../utils/slotLocation';
+import type { AvailableSlot } from '../../types/regloApi';
 
 /**
  * «Prenota una guida» come la ricerca di Airbnb (piano 004 fase 6, video di
@@ -170,7 +171,8 @@ const visibleInstructorsOf = (s: BookingFlowState) => {
   return s.instructors.filter((i) => ids.includes(i.id));
 };
 
-export default function BookingSearchScreen() {
+/** Il pannello della ricerca: lo monta `BookingSearchHost` sopra le tab, una volta per apertura (piano 005). */
+export function BookingSearchPanel() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const live = useSyncExternalStore(bookingFlowStore.subscribe, bookingFlowStore.get);
@@ -188,7 +190,9 @@ export default function BookingSearchScreen() {
 
   // ── Movimento ──
   // `open`: 0 = la capsula della Home, 1 = la ricerca aperta (zoom, sfocatura, cascata).
-  const open = useSharedValue(0);
+  // La molla del pannello è condivisa con la capsula della Home (`searchProgress`): la capsula ne legge
+  // l'ombra, così la card e la capsula sono la stessa cosa in ogni fotogramma.
+  const open = searchProgress;
   // 1 = si sta chiudendo: TUTTE le card (l'aperta e le righe) rientrano nella capsula, non solo la prima.
   const shut = useSharedValue(0);
   // Altezza e dissolvenze di ogni card (Quando, Cosa, Con chi): restano montate.
@@ -319,13 +323,17 @@ export default function BookingSearchScreen() {
   // stringono nella capsula della Home da cui erano partite, il velo sfuma, resta la capsula; poi via (la
   // rotta non ha animazione sua). Stessa curva dell'apertura (ease-out anche in questa direzione), 400 ms; tutto sul
   // thread UI, un solo passaggio a JS a fine corsa.
-  const finishClose = () => { router.back(); data.onClose(); };
+  // Niente rotta da togliere: il pannello si smonta (la capsula vera è già tornata nello stesso fotogramma).
+  const finishClose = () => { bookingSearch.closed(); data.onClose(); };
   const close = () => {
     if (closing.current) return;
     closing.current = true;
     shut.value = 1;
     open.value = withTiming(0, { duration: CLOSE_MS, easing: EASE, reduceMotion: N }, (done) => {
-      if (done) runOnJS(finishClose)();
+      if (!done) return;
+      // Stesso fotogramma: la capsula vera torna e la card (identica, ferma sulla capsula) se ne va.
+      capsuleHidden.value = 0;
+      runOnJS(finishClose)();
     });
   };
   closeRef.current = close;
@@ -501,6 +509,10 @@ export default function BookingSearchScreen() {
                   onReady={() => {
                     if (opened.current) return;
                     opened.current = true;
+                    // Il primo fotogramma del pannello è già disegnato con la card sulla capsula: ora la capsula
+                    // vera può sparire (prima ci sono due capsule identiche una sull'altra, mai nessuna).
+                    open.value = 0;
+                    capsuleHidden.value = 1;
                     // Un solo passaggio al thread JS, a zoom finito (mai nei fotogrammi): arrivano gli altri mesi.
                     open.value = withTiming(1, { duration: OPEN_MS, easing: EASE, reduceMotion: N }, (done) => {
                       if (done) runOnJS(setSettled)(true);
@@ -632,12 +644,14 @@ function Fade({ open, children }: { open: SharedValue<number>; children: React.R
 }
 
 /**
- * Una card della pila. Resta montata e si muove SOLO con transform e opacità (§4.4, fluidità 14/12/2026):
- * - la forma bianca è una finestra fissa alta quanto la pila (`maxH`) con dentro un foglio bianco della
- *   stessa altezza fatto salire: la cima tonda viene dalla finestra, il fondo tondo dal foglio, e l'altezza
- *   visibile (`h`) cambia con due `translateY` opposti, senza mai ricalcolare il layout;
- * - la prima card nello zoom si allarga dalla capsula con `scaleX` (testi e righe controscalati);
- * - l'ombra (due strati, come le card a riposo) sta su una vista a parte che non cambia misura nei
+ * Una card della pila (piano 005). Resta montata e si muove con transform e opacità; l'unica altra proprietà
+ * animata è il raggio della prima card (dalla capsula, alta/2, a 24: un `cornerRadius` su viste senza ombra).
+ * - La forma è l'incrocio di QUATTRO ritagli fissi (larghi quanto la card, alti quanto la pila), uno per
+ *   angolo: ognuno è spostato perché il suo angolo cada sull'angolo voluto. Così cambiano davvero larghezza
+ *   e altezza visibili senza `scaleX` né layout: il testo resta alla sua scala, gli angoli restano tondi.
+ * - La prima card parte esattamente dalla capsula della Home (posizione, misura, raggio) e chiudendo ci
+ *   torna esatta; la scritta della capsula è una vista ferma alla posizione della capsula, mai scalata.
+ * - L'ombra (due strati, come le card a riposo) sta su una vista a parte che non cambia misura nei
  *   fotogrammi: esce, prende la misura nuova a fine corsa e rientra (`Motion`).
  */
 function StepCard({
@@ -668,10 +682,11 @@ function StepCard({
 }) {
   const first = present[0];
   const o0 = origin;
-  // Le altezze si leggono DENTRO ogni stile animato (`H`, `V`): Reanimated ridisegna uno stile solo per i
-  // valori condivisi che vede nella sua chiusura, non in quella delle funzioni di appoggio.
-  // Chiusura: ogni card va dal suo posto a riposo (e = 1) alla capsula (e = 0).
-  // Chiudendo la forma arriva ESATTA sulla capsula a e = 0,01 e lì resta mentre sfuma (niente testo doppio).
+  const W = width;
+  const M = maxH;
+  const R0 = o0 ? o0.height / 2 : RADIUS;
+
+  // Chiudendo la forma arriva ESATTA sulla capsula a e = 0,01 e lì resta.
   const land = (e: number) => {
     'worklet';
     return interpolate(e, [0.01, 1], [0, 1], 'clamp');
@@ -682,71 +697,77 @@ function StepCard({
     for (let j = 0; j < k; j++) top += H[present[j]] + GAP;
     return top;
   };
-  const topOf = (e: number, H: number[], S: number) => {
+  /** Rettangolo della card nella pila: [x, y, larghezza, altezza]. Le altezze si leggono dentro gli stili. */
+  const rect = (e: number, H: number[], V: number, S: number) => {
     'worklet';
-    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.y, restTop(H)]);
+    if (S > 0.5 && o0) {
+      const g = land(e);
+      return [
+        interpolate(g, [0, 1], [o0.x, 0]),
+        interpolate(g, [0, 1], [o0.y, restTop(H)]),
+        interpolate(g, [0, 1], [o0.width, W]),
+        interpolate(g, [0, 1], [o0.height, H[i]]),
+      ];
+    }
     const full0 = H[first];
     const fTop = o0 ? interpolate(e, [0, 1], [o0.y, 0]) : 0;
-    if (k === 0) return fTop;
     const fH = o0 ? interpolate(e, [0, 1], [o0.height, full0]) : full0;
+    if (k === 0) {
+      return [
+        o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0,
+        fTop,
+        o0 ? interpolate(e, [0, 1], [o0.width, W]) : W,
+        fH,
+      ];
+    }
     let top = fTop + fH + GAP;
     for (let j = 1; j < k; j++) top += H[present[j]] + GAP;
-    return top;
-  };
-  const heightOf = (e: number, H: number[], S: number) => {
-    'worklet';
-    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.height, H[i]]);
-    if (k === 0 && o0) return interpolate(e, [0, 1], [o0.height, H[first]]);
-    return H[i];
-  };
-  const scaleOf = (e: number, S: number) => {
-    'worklet';
-    if (S > 0.5 && o0) return interpolate(land(e), [0, 1], [o0.width, width]) / width;
-    return k === 0 && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
+    return [0, top + interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE, W, H[i]];
   };
   const fadeOf = (e: number, V: number, S: number) => {
     'worklet';
-    // Chiudendo le altre card restano piene finché non sono quasi dentro la capsula, poi lasciano la prima.
-    // Gli ultimi ~85 ms (e < 0,01: la card è già quasi la capsula) la prima card sfuma sulla capsula vera
-    // della Home, già lì sotto con la sua ombra e il velo già andato: lo scambio avviene a opacità zero, niente
-    // scatto di raggio, testo o ombra (Tiziano 14/12/2026). Senza capsula d'origine sfuma tutta la corsa.
-    if (S > 0.5) {
-      if (k === 0) return o0 ? interpolate(e, [0, 0.01], [0, 1], 'clamp') : interpolate(e, [0, 0.6], [0, 1], 'clamp');
-      return interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
-    }
-    return k === 0 ? 1 : interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
+    if (k === 0) return 1;
+    if (S > 0.5) return interpolate(e, [0.3, 0.5], [0, 1], 'clamp') * V;
+    return interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
   };
-  const shiftOf = (e: number, V: number, S: number) => {
+  const radiusOf = (e: number, S: number) => {
     'worklet';
-    if (S > 0.5 && o0) return 0;
-    return k === 0 ? 0 : interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE;
+    if (k !== 0 || !o0) return RADIUS;
+    return interpolate(S > 0.5 ? land(e) : e, [0, 1], [R0, RADIUS], 'clamp');
   };
-  // Finestra: cima e lati della card.
-  const win = useAnimatedStyle(() => {
+  // A: angolo in alto a sinistra.
+  const a = useAnimatedStyle(() => {
     const e = open.value;
-    const H = [hs[0].value, hs[1].value, hs[2].value];
+    const S = shut.value;
     const V = vis.value;
-    const S = shut.value;
-    return {
-      opacity: fadeOf(e, V, S),
-      transform: [
-        { translateX: S > 0.5 && o0 ? interpolate(land(e), [0, 1], [o0.x, 0]) : k === 0 && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
-        { translateY: topOf(e, H, S) + shiftOf(e, V, S) },
-        { scaleX: scaleOf(e, S) },
-      ],
-    };
+    const [x, y] = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S);
+    return { opacity: fadeOf(e, V, S), borderRadius: radiusOf(e, S), transform: [{ translateX: x }, { translateY: y }] };
   });
-  // Foglio bianco: il suo fondo è il fondo della card.
-  const sheet = useAnimatedStyle(() => {
-    const H = [hs[0].value, hs[1].value, hs[2].value];
-    return { transform: [{ translateY: heightOf(open.value, H, shut.value) - maxH }] };
-  });
-  // Contenuto: fermo alla cima della card (controspostato) e, nello zoom, controscalato in larghezza.
-  const holder = useAnimatedStyle(() => {
+  // B: in alto a destra.
+  const b = useAnimatedStyle(() => {
     const e = open.value;
-    const H = [hs[0].value, hs[1].value, hs[2].value];
     const S = shut.value;
-    return { transform: [{ translateY: maxH - heightOf(e, H, S) }, { scaleX: 1 / scaleOf(e, S) }] };
+    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S)[2];
+    return { borderRadius: radiusOf(e, S), transform: [{ translateX: w - W }] };
+  });
+  // C: in basso a sinistra.
+  const c = useAnimatedStyle(() => {
+    const e = open.value;
+    const S = shut.value;
+    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S);
+    return { borderRadius: radiusOf(e, S), transform: [{ translateX: W - r[2] }, { translateY: r[3] - M }] };
+  });
+  // D: in basso a destra (il bianco della card).
+  const d = useAnimatedStyle(() => {
+    const e = open.value;
+    const S = shut.value;
+    const w = rect(e, [hs[0].value, hs[1].value, hs[2].value], vis.value, S)[2];
+    return { borderRadius: radiusOf(e, S), transform: [{ translateX: w - W }] };
+  });
+  // Contenuto: fermo all'angolo in alto a sinistra della card.
+  const holder = useAnimatedStyle(() => {
+    const r = rect(open.value, [hs[0].value, hs[1].value, hs[2].value], vis.value, shut.value);
+    return { transform: [{ translateX: W - r[2] }, { translateY: M - r[3] }] };
   });
   // Il contenuto se ne va per primo (aprendo arriva per ultimo), in ogni card quando si chiude.
   const content = useAnimatedStyle(() => ({
@@ -755,48 +776,52 @@ function StepCard({
   const row = useAnimatedStyle(() => ({
     opacity: rowO.value * (k === 0 || shut.value > 0.5 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
   }));
-  // La scritta della capsula si spegne mentre la card si allarga.
+  // La scritta della capsula: ferma dov'è la capsula, si spegne aprendo e si riaccende chiudendo.
   const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
   // Ombra a riposo: compare solo a zoom finito e fuori dai cambi di misura.
   const shadow = useAnimatedStyle(() => {
     const e = open.value;
-    const H = [hs[0].value, hs[1].value, hs[2].value];
-    const V = vis.value;
     const S = shut.value;
+    const V = vis.value;
+    const r = rect(e, [hs[0].value, hs[1].value, hs[2].value], V, S);
     return {
       height: shH.value,
       opacity: shO.value * fadeOf(e, V, S) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
-      transform: [{ translateY: topOf(e, H, S) + shiftOf(e, V, S) }],
+      transform: [{ translateY: r[1] }],
     };
   });
+  const box = { width: W, height: M };
   return (
     <>
-      <Animated.View pointerEvents="none" style={[s.abs, s.shadowCard, { width }, shadow]} />
-      <Animated.View
-        pointerEvents={hidden ? 'none' : 'box-none'}
-        style={[s.abs, s.win, { width, height: maxH }, win]}
-        testID={testID}
-      >
-        <Animated.View pointerEvents="box-none" style={[s.abs, s.sheet, { width, height: maxH }, sheet]}>
-          <Animated.View pointerEvents="box-none" style={[s.abs, { width, height: maxH }, holder]}>
-            <Animated.View
-              pointerEvents={expanded ? 'auto' : 'none'}
-              style={[s.layer, { width, height: layerH }, content]}
-            >
-              {children}
-            </Animated.View>
-            <Animated.View pointerEvents={expanded ? 'none' : 'auto'} style={[s.rowLayer, { width }, row]}>
-              <SummaryRow label={label} value={value} onPress={onPressRow} testID={testID ? `${testID}-row` : undefined} />
-            </Animated.View>
-            {k === 0 && o0?.label ? (
-              <Animated.View pointerEvents="none" style={[s.pill, { height: o0.height }, pill]}>
-                <Ionicons name="search" size={ab(17)} color={V2.ink} />
-                <Text style={s.pillText}>{o0.label}</Text>
+      <Animated.View pointerEvents="none" style={[s.abs, s.shadowCard, { width: W }, shadow]} />
+      <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={[s.abs, s.clipBox, box, a]} testID={testID}>
+        <Animated.View pointerEvents="box-none" style={[s.abs, s.clipBox, box, b]}>
+          <Animated.View pointerEvents="box-none" style={[s.abs, s.clipBox, box, c]}>
+            <Animated.View pointerEvents="box-none" style={[s.abs, s.clipBox, s.white, box, d]}>
+              <Animated.View pointerEvents="box-none" style={[s.abs, box, holder]}>
+                <Animated.View
+                  pointerEvents={expanded ? 'auto' : 'none'}
+                  style={[s.layer, { width: W, height: layerH }, content]}
+                >
+                  {children}
+                </Animated.View>
+                <Animated.View pointerEvents={expanded ? 'none' : 'auto'} style={[s.rowLayer, { width: W }, row]}>
+                  <SummaryRow label={label} value={value} onPress={onPressRow} testID={testID ? `${testID}-row` : undefined} />
+                </Animated.View>
               </Animated.View>
-            ) : null}
+            </Animated.View>
           </Animated.View>
         </Animated.View>
       </Animated.View>
+      {k === 0 && o0?.label ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[s.abs, s.pill, { left: o0.x, top: o0.y, width: o0.width, height: o0.height }, pill]}
+        >
+          <Ionicons name="search" size={ab(17)} color={V2.ink} />
+          <Text style={s.pillText}>{o0.label}</Text>
+        </Animated.View>
+      ) : null}
     </>
   );
 }
@@ -1089,12 +1114,12 @@ const s = StyleSheet.create({
   abs: { position: 'absolute', top: 0, left: 0 },
   // Ombra della card a riposo: vista a parte, bianca come la card, sotto la finestra.
   shadowCard: { backgroundColor: V2.bg, borderRadius: RADIUS, ...V2_SHADOW.card },
-  // Finestra (cima tonda) e foglio (fondo tondo): misure fisse, si muovono solo per traslazione.
-  win: { borderRadius: RADIUS, overflow: 'hidden', transformOrigin: 'left top' },
-  sheet: { backgroundColor: V2.bg, borderRadius: RADIUS, overflow: 'hidden' },
+  // I quattro ritagli della card: misure fisse, si muovono solo per traslazione.
+  clipBox: { borderRadius: RADIUS, overflow: 'hidden' },
+  white: { backgroundColor: V2.bg },
   layer: { position: 'absolute', top: 0, left: 0 },
   rowLayer: { position: 'absolute', top: 0, left: 0, height: ROW_H },
-  pill: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },
+  pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },
   pillText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },
   row: { height: ab(58), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: ab(20), gap: ab(16) },
   rowPressed: { opacity: 0.7 },
@@ -1131,3 +1156,17 @@ const s = StyleSheet.create({
   group: { marginTop: ab(20) },
   groupTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
 });
+
+/**
+ * Il livello della ricerca sopra la tab bar (piano 005): niente rotta, il pannello si monta all'apertura e si
+ * smonta quando è tornato capsula. Prende i tocchi solo mentre è aperto.
+ */
+export function BookingSearchHost() {
+  const st = useSyncExternalStore(bookingSearch.subscribe, bookingSearch.get);
+  if (!st.open) return null;
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <BookingSearchPanel key={st.seq} />
+    </View>
+  );
+}

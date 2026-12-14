@@ -17,6 +17,7 @@ import { spacing } from '../theme';
 
 import { useRouter, useFocusEffect } from 'expo-router';
 import { closeAndCelebrate, useBookingSuccessActive } from '../components/BookingSuccessOverlay';
+import { bookingSearch } from '../flow/bookingSearch';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { CalendarNavigatorRange } from '../components/CalendarNavigator';
 import { useSession } from '../context/SessionContext';
@@ -440,6 +441,7 @@ export const AllievoHomeScreen = () => {
             void invalidateAllData();
             void closeAndCelebrate(() => {
               router.dismissTo('/(tabs)/home');
+              bookingSearch.dismiss();
               bookingFlowStore.clear();
             }, 'Prenotata');
             return;
@@ -459,6 +461,7 @@ export const AllievoHomeScreen = () => {
           const credits = lessonCreditsSheetParams(err);
           if (credits) {
             router.dismissTo('/(tabs)/home');
+            bookingSearch.dismiss();
             bookingFlowStore.clear();
             setTimeout(() => router.push({ pathname: '/(tabs)/home/credits-needed', params: credits }), 350);
             void invalidateAllData();
@@ -476,6 +479,7 @@ export const AllievoHomeScreen = () => {
               loadDateAvailabilityRef.current(),
               new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
             ]).then((fresh) => {
+              bookingSearch.dismiss();
               bookingFlowStore.clear();
               openNews(
                 router,
@@ -497,7 +501,7 @@ export const AllievoHomeScreen = () => {
     });
     // Piano 004 fase 6: la capsula apre la ricerca a tutto schermo come Airbnb
     // (Quando · Cosa · Con chi, poi gli orari); «Quando?» è già aperto.
-    router.push('/(tabs)/home/booking-search');
+    bookingSearch.open();
     // Dopo «Settimana al completo»: si riapre già sul calendario, appena il
     // foglio è salito (un modale non si presenta mentre un altro sta entrando).
     void options; // «Quando?» è la prima domanda della ricerca: è già aperto.
