@@ -672,7 +672,8 @@ function WhenCard({
         {note ? <Text style={s.cardNote} testID="booking-search-note">{note}</Text> : null}
         <CalendarWeekHeader style={s.week} />
       </View>
-      <ScrollView ref={scrollRef} style={[s.flex, s.calClip]} contentContainerStyle={s.calPad} showsVerticalScrollIndicator={false}>
+      <View style={s.calClip} />
+      <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={s.calPad} showsVerticalScrollIndicator={false}>
         <MonthsCalendar
           from={from}
           count={months?.length ?? 2}
@@ -912,9 +913,9 @@ const s = StyleSheet.create({
   cardNote: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(10) },
   week: { marginTop: ab(18) },
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
-  // 8 pt sotto di loro (20 sotto il centro delle iniziali). Il mese resta a 38 fra i centri: lo spazio tolto
-  // sopra la griglia è quello del ritaglio.
-  calClip: { marginTop: ab(8) },
+  // 8 pt sotto di loro (uno spazio vero sopra la ScrollView: col margine sulla ScrollView il 14/12 si
+  // misuravano 30 pt invece di 38). Iniziali → mese resta 38 fra i centri: il contenuto risale degli 8 del ritaglio.
+  calClip: { height: ab(8) },
   calPad: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -ab(8) },
   block: { marginTop: ab(24) },
   blockTitle: { ...V2_TYPE.sectionTitle },
