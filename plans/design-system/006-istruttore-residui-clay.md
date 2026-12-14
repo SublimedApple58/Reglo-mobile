@@ -190,6 +190,12 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      - (3) FATTO: anteprime del ghost bianco in `/tmp/hiro-anteprime/ui-v2/ghost/` (giorno/settimana ×
        fermo/trascinato). IN ATTESA del parere di Tiziano prima di andare avanti.
      - Prossimo passo dopo l'ok: verifiche punto 4 e Prenota → orari (video), poi fase 4.
+     - 14/12 sera, dopo: PATINA bianca 0,62 sul resto dell'agenda con la bozza (commit 5195318; `GhostVeil`
+       in griglia, ore, intestazioni, striscia del Giorno; tocco = chiude; guardia 350 ms contro il doppio tocco
+       patina+griglia); OMBRA della card avviso non più tagliata (commit 93f7b7e, `hd.wrap` zIndex 2).
+     - MISURE agenda (coerenza con la card avviso 14/13): blocchi Giorno 13/600 + 12/400, ore 11/400 grigie,
+       numeri dei giorni 15, lettere 11, testo largo del ghost 13/12. NON COMMITTATO, in attesa dell'ok:
+       patch in /tmp/hiro-anteprime/ui-v2/agenda-misure/misure.patch. Il bordo del cambio automatico NON si tocca.
      - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
        il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
