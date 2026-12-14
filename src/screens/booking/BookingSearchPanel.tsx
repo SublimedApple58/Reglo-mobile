@@ -437,8 +437,9 @@ export function BookingSearchPanel() {
       ) : (
         <View key="search" style={[s.flex, { paddingTop: insets.top }]}>
           <Chrome open={open}>
-            <View style={s.top}>
-              <Text style={s.topTitle} accessibilityRole="header">Prenota una guida</Text>
+            {/* Testata vuota (Tiziano 14/12/2026): «Prenota guida» vive solo nella capsula, che si spegne aprendo
+                e risale chiudendo. Resta la X col suo bersaglio di 44. */}
+            <View style={s.top} accessibilityLabel="Prenota una guida">
               <CloseX onPress={close} style={s.x} testID="booking-search-close" />
             </View>
             {lastMinute ? (
@@ -1162,7 +1163,6 @@ const s = StyleSheet.create({
   veil: { backgroundColor: 'rgba(247,247,247,0.92)' },
   pressed: { opacity: 0.55 },
   top: { height: ab(56), alignItems: 'center', justifyContent: 'center' },
-  topTitle: { ...V2_TYPE.subhead },
   x: { position: 'absolute', right: ab(14), top: ab(6) },
   lastMinute: { ...V2_TYPE.meta, textAlign: 'center', marginTop: -ab(6), marginBottom: ab(8), paddingHorizontal: PAD },
   stack: { flex: 1, paddingHorizontal: SIDE, paddingTop: ab(4) },
