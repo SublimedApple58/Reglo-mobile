@@ -88,6 +88,9 @@ const ROW_H = ab(58);
 const GAP = ab(12);
 const SIDE = ab(12);
 const RADIUS = ab(24);
+// Numeri già calcolati: dentro i worklet (thread UI) `ab()` non si può chiamare.
+const LIFT = ab(16);
+const CASCADE = ab(10);
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -490,7 +493,7 @@ function Backdrop({ open }: { open: SharedValue<number> }) {
 function Chrome({ open, lift, children }: { open: SharedValue<number>; lift?: boolean; children: React.ReactNode }) {
   const style = useAnimatedStyle(() => ({
     opacity: interpolate(open.value, [0.45, 1], [0, 1], 'clamp'),
-    transform: [{ translateY: lift ? interpolate(open.value, [0, 1], [ab(16), 0], 'clamp') : 0 }],
+    transform: [{ translateY: lift ? interpolate(open.value, [0, 1], [LIFT, 0], 'clamp') : 0 }],
   }));
   return <Animated.View style={style}>{children}</Animated.View>;
 }
@@ -555,7 +558,7 @@ function StepCard({
       width,
       borderRadius: RADIUS,
       opacity: interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp'),
-      transform: [{ translateY: interpolate(e, [0, 1], [-ab(10) * k, 0]) }],
+      transform: [{ translateY: interpolate(e, [0, 1], [-CASCADE * k, 0]) }],
     };
   });
   const content = useAnimatedStyle(() => ({
