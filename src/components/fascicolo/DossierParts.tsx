@@ -26,7 +26,7 @@ export const DOSSIER_ART: Record<StudentDossierItemKey, ImageSourcePropType> = {
   residence: VITA_ART.edificio,
   photo_signature: VITA_ART.tessera,
   medical_certificate: VITA_ART.certificato,
-  contract: VITA_ART.cartellina,
+  contract: VITA_ART.contratto,
   guardian: VITA_ART.telefono,
 };
 

@@ -366,7 +366,9 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Concetto | Icona (l'unica) | Tolte il 14/12/2026 |
 |---|---|---|
 | Guida / volante | `vita/volante` (scuro; grigio = `volante-grigio` per lo stato non raggiunto) | `icons3d-ai/volante` (corona marrone e centro bianco): **bandito** |
-| Esame | `vita/esame` (cartellina con l'auto) — anche il pagellino | `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
+| Esame | `vita/esame` (cartellina con l'auto) — SOLO l'esame | `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
+| Pagellino | `vita/stella` (`VITA_ART.pagellino`) | prima la cartellina dell'esame |
+| Contratto (fascicolo) | `icons3d-ai/cartellino`, foglio giallo firmato (`VITA_ART.contratto`, `WARM_ART.contratto`) | `icons3d-ai/contratto` (era la cartellina dell'esame), `vita/cartellina` nella card |
 | Studio / teoria | `web/plan/icon-licenza` (libri) | `icons/study-books`, `icons/cta-practice` (tocco viola) |
 | Tempo | `vita/orologio` | `icons/stat-countdown` |
 | Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |

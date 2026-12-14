@@ -23,7 +23,6 @@ export const WARM_ART = {
   // non ritagliato: w/h = 1). Il volante chiaro (corona marrone, centro bianco) è bandito.
   volante: { source: require('../../assets/vita/volante.png'), w: 1, h: 1 },
   biglietto: { source: require('../../assets/icons3d-ai/biglietto.png'), w: 0.854, h: 0.586 },
-  cartellino: { source: require('../../assets/icons3d-ai/cartellino.png'), w: 0.745, h: 0.629 },
   torta: { source: require('../../assets/icons3d-ai/torta.png'), w: 0.661, h: 0.782 },
   leva: { source: require('../../assets/icons3d-ai/leva.png'), w: 0.609, h: 0.856 },
   timbro: { source: require('../../assets/icons3d-ai/timbro.png'), w: 0.688, h: 0.852 },
@@ -34,7 +33,8 @@ export const WARM_ART = {
   festa: { source: require('../../assets/icons3d-ai/festa.png'), w: 0.782, h: 0.788 },
   agenda: { source: require('../../assets/icons3d-ai/agenda.png'), w: 0.769, h: 0.974 },
   certificato: { source: require('../../assets/icons3d-ai/certificato.png'), w: 0.688, h: 0.755 },
-  contratto: { source: require('../../assets/icons3d-ai/contratto.png'), w: 0.969, h: 0.891 },
+  // Contratto = il foglio giallo firmato (14/12/2026): la cartellina con l'auto è solo dell'esame.
+  contratto: { source: require('../../assets/icons3d-ai/cartellino.png'), w: 0.745, h: 0.629 },
   telefono: { source: require('../../assets/icons3d-ai/telefono.png'), w: 0.767, h: 0.633 },
   busta: { source: require('../../assets/icons3d-ai/busta.png'), w: 0.719, h: 0.611 },
   chiavi: { source: require('../../assets/icons3d-ai/chiavi.png'), w: 0.568, h: 0.686 },
@@ -45,7 +45,6 @@ export type WarmArtName = keyof typeof WARM_ART;
 /** Lato del quadrato di ogni passo, come nelle anteprime approvate. */
 export const WARM_SIZE: Partial<Record<WarmArtName, number>> = {
   biglietto: 120,
-  cartellino: 132,
   torta: 132,
   leva: 136,
   agenda: 86,
@@ -55,7 +54,7 @@ export const WARM_SIZE: Partial<Record<WarmArtName, number>> = {
   penna: 112,
   certificato: 112,
   telefono: 112,
-  contratto: 112,
+  contratto: 132,
   busta: 120,
 };
 

@@ -31,8 +31,9 @@ export const VITA_ART = {
   cartinaRoad: require('../../assets/vita/cartina-road.jpg') as ImageSourcePropType,
   /**
    * Passo 3 «vita ovunque» (Gemini, approvate da Tiziano il 28/10): stella
-   * (voto del pagellino) e orologio (ore al volante, Ore di guida). Il
-   * pagellino non ha un'icona sua: riusa quella dell'esame.
+   * (voto del pagellino) e orologio (ore al volante, Ore di guida).
+   * Un concetto = un'icona (Tiziano, 14/12/2026): la cartellina con l'auto è SOLO
+   * l'esame; il pagellino è la stella, il contratto il foglio firmato (`contratto`).
    */
   stella: require('../../assets/vita/stella.png') as ImageSourcePropType,
   orologio: require('../../assets/vita/orologio.png') as ImageSourcePropType,
@@ -46,7 +47,9 @@ export const VITA_ART = {
   certificato: require('../../assets/vita/certificato.png') as ImageSourcePropType,
   /** REG-812 (Gemini, 27/11): lucchetto, passo «Scegli una password» della registrazione. */
   lucchetto: require('../../assets/vita/lucchetto.png') as ImageSourcePropType,
-  pagellino: require('../../assets/vita/esame.png') as ImageSourcePropType,
+  pagellino: require('../../assets/vita/stella.png') as ImageSourcePropType,
+  /** Contratto del fascicolo: il foglio giallo firmato del set 3D (`icons3d-ai/cartellino`). */
+  contratto: require('../../assets/icons3d-ai/cartellino.png') as ImageSourcePropType,
   /**
    * Giro «memorabile» (Gemini, 28/10): salvadanaio = guide da riscuotere
    * (hero di Pagamenti, riga del dettaglio allievo, crediti finiti in `CreditsHero`).

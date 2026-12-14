@@ -156,7 +156,7 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
   );
 }
 
-const DOCUMENTI = require('../../../../assets/icons3d-ai/contratto.png');
+const DOCUMENTI = require('../../../../assets/icons3d-ai/cartellino.png');
 const CHIAVI = require('../../../../assets/icons3d-ai/chiavi.png');
 
 const s = StyleSheet.create({

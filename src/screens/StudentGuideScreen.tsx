@@ -50,8 +50,8 @@ import {
 import { fetchRoadForAppointment, roadForAppointmentKey } from './StudentDoneLessonSheet';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 
-/** La cartellina del pagellino (la stessa `esame-3d` della web app): scelta B di Tiziano, 13/12/2026. */
-const PAGELLINO = require('../../assets/vita/esame.png');
+/** Il pagellino è la stella (14/12/2026, Tiziano: la cartellina resta solo all'esame). */
+const PAGELLINO = require('../../assets/vita/stella.png');
 
 const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
