@@ -84,6 +84,11 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   (`ClusterSettingsScreen`: cache di `useInstructorSettings` applicata prima del primo disegno, descrizioni in
   dissolvenza). `home/lesson-detail` e `done-lesson` sono dell'allievo: fuori. Restano: tab Road, guida di gruppo
   (dettaglio e gestione), gestione esame, crea esame / guida di gruppo, avvio di Road, «Guida finita».
+  Fatto anche (commit a parte): `useCachedFetch` (impostazioni e veicoli dalla cache se freschi) in «Crea esame»,
+  «Crea guida di gruppo» e nel «+» della gestione esame (prima: rete al tocco); «Con chi guidi?» (avvio di Road)
+  con i gruppi di allievi a cascata al posto dello scheletro. Già a posto e lasciati: tab Road (store in memoria,
+  scheletro e dissolvenze), guida di gruppo dettaglio/gestione (scheletro + `contentKey`), avvio 2–3, «Guida finita»
+  (nessun caricamento). TUTTO da vedere sul simulatore col via di Tiziano, insieme alle correzioni a–c.
 - **Fatto il 14/12 (fuori fase)**: build Release (005 + 006 fasi 1–3 + focus dei campi) installata sull'iPhone 12 di
   Tiziano su staging; correzione delle segnalazioni di Road verificata (si apre toccando la riga con «›», in
   `RoadMarkersSheet`, `road-percorso`, riepilogo, resoconto). Icone nuove (commit a parte): banco = `vita/esame`,

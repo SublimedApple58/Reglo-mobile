@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
-import { Bone, FormSheet, SearchField, SkeletonPulse } from '../../../src/components/v2';
+import { Bone, Cascade, CascadeItem, FormSheet, SearchField, SkeletonPulse } from '../../../src/components/v2';
 import { PersonRowV2 } from '../../../src/components/road/RoadRowsV2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
@@ -31,6 +31,8 @@ export default function AvviaGuidaSheet() {
   const data = useAvvioData();
   const { options, students, minutes, byId, blocked } = data;
   const [query, setQuery] = useState('');
+  // Piano 006 punto 4: allievi già in memoria → entrata breve; arrivati dopo → a cascata al posto dello scheletro.
+  const studentsAtMount = useRef(!!students).current;
   // La home non preseleziona più nessuno: si svuota per i vecchi percorsi.
   useState(() => roadFreePreselect.take());
 
@@ -104,13 +106,20 @@ export default function AvviaGuidaSheet() {
   }
 
   return (
+    <Cascade fast={studentsAtMount} pending={!students}>
     <FormSheet
       title="Con chi guidi?"
       testID="road-free-pick"
       list={{
         data: groups,
         keyExtractor: (g: PickGroup) => g.key,
-        renderItem: ({ item }: { item: PickGroup }) => <PickGroupView group={item} onPick={pick} />,
+        // Solo i gruppi di allievi entrano a cascata: suggeriti e intestazioni ci sono già.
+        renderItem: ({ item, index }: { item: PickGroup; index: number }) =>
+          item.letter !== undefined || item.key === 'results' ? (
+            <CascadeItem index={index}><PickGroupView group={item} onPick={pick} /></CascadeItem>
+          ) : (
+            <PickGroupView group={item} onPick={pick} />
+          ),
         initialNumToRender: 4,
         maxToRenderPerBatch: 3,
         windowSize: 7,
@@ -118,6 +127,7 @@ export default function AvviaGuidaSheet() {
     >
       <SearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo" autoCapitalize="words" testID="road-free-search" />
     </FormSheet>
+    </Cascade>
   );
 }
 

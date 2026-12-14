@@ -15,6 +15,7 @@ import { vehicleServesStudent as vehicleServesStudentShared, MOTO_LICENSE_CATEGO
 import { instructorCanUseVehicle } from '../utils/vehicles';
 import { MOTO_LESSON_TYPES, MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS, type MotoLessonType } from '../utils/motoLessonType';
 import type { AutoscuolaStudent, AutoscuolaVehicle } from '../types/regloApi';
+import { useCachedFetch } from '../hooks/queries/useCachedFetch';
 
 // Capienza libera (1–12): la decidono titolare/istruttore. Per le guide moto i
 // partecipanti possono superare le moto in flotta (si va a rotazione).
@@ -40,6 +41,7 @@ const vehicleServesStudent = (
 ) => (v ? vehicleServesStudentShared(v, st) : true);
 
 export const CreateGroupLessonScreen = () => {
+  const cachedFetch = useCachedFetch();
   const router = useRouter();
   const data = useSyncExternalStore(groupLessonSheetStore.subscribe, groupLessonSheetStore.get);
 
@@ -66,8 +68,9 @@ export const CreateGroupLessonScreen = () => {
   const load = useCallback(async () => {
     try {
       const [veh, settings] = await Promise.all([
-        regloApi.getVehicles().catch(() => [] as AutoscuolaVehicle[]),
-        regloApi.getInstructorSettings().catch(() => null),
+        // Dalla cache se fresca (piano 006): il foglio si apre già pieno.
+        cachedFetch.vehicles().catch(() => [] as AutoscuolaVehicle[]),
+        cachedFetch.instructorSettings().catch(() => null),
       ]);
       setVehicles(veh.filter((v) => v.status === 'active'));
       if (settings) {

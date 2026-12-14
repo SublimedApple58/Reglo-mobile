@@ -14,6 +14,7 @@ import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerSt
 import { regloApi } from '../services/regloApi';
 import { ab } from '../theme/v2';
 import { formatDrivingTime } from '../utils/date';
+import { useCachedFetch } from '../hooks/queries/useCachedFetch';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const toYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -59,9 +60,11 @@ export const CreateExamScreen = () => {
   const { accessoryID, accessory } = useDoneAccessory();
   const [saving, setSaving] = useState(false);
 
+  const cachedFetch = useCachedFetch();
   const loadStudents = useCallback(async () => {
     try {
-      const settings = await regloApi.getInstructorSettings().catch(() => null);
+      // Dalla cache se fresca: il foglio si apre già con gli allievi (piano 006).
+      const settings = await cachedFetch.instructorSettings().catch(() => null);
       if (settings) {
         const myInstructorId = settings.instructorId ?? null;
         const instructorNameById = new Map((settings.autonomousInstructors ?? []).map((i) => [i.id, i.name]));

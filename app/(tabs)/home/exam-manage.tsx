@@ -16,6 +16,7 @@ import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
 import { useRoadSelector } from '../../../src/road/roadStore';
 import { enterRoadExam } from '../../../src/road/roadActions';
+import { useCachedFetch } from '../../../src/hooks/queries/useCachedFetch';
 
 const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const MO = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -33,6 +34,7 @@ const studentName = (a: AutoscuolaAppointmentWithRelations) =>
   `${a.student?.firstName ?? ''} ${a.student?.lastName ?? ''}`.trim() || 'Allievo';
 
 export default function ExamManageScreen() {
+  const cachedFetch = useCachedFetch();
   const router = useRouter();
   const seed = useRef(examManageStore.get()).current;
 
@@ -271,7 +273,8 @@ export default function ExamManageScreen() {
   // ── Add students (+) → multi-select picker → createExam at the same slot ──
   const openAddStudents = async () => {
     try {
-      const settings = await regloApi.getInstructorSettings().catch(() => null);
+      // Dalla cache se fresca: il picker si apre subito, niente rete al tocco (piano 006).
+      const settings = await cachedFetch.instructorSettings().catch(() => null);
       const currentIds = new Set(appts.map((a) => a.studentId).filter(Boolean) as string[]);
       let options: ExamStudentOption[] = [];
       if (settings) {
