@@ -180,6 +180,16 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
        VUOTA in mezzo: farlo incrociato vero (le due viste sovrapposte); video `HIRO-giorno-settimana.mp4`;
        (4) resto delle verifiche: punto 4 (Disponibilità, Veicoli, Aspetto, Il mio gruppo, crea esame/gruppo,
        Con chi guidi), Prenota → orari (video), poi fase 4.
+     RIPRESO il 14/12 sera (commit a parte):
+     - (1) FATTO: cambio Giorno/Settimana a dissolvenza INCROCIATA vera (`AgendaViewSlot` in
+       `IstruttoreHomeScreen`: la vista che esce resta piena sotto, quella che entra sale sopra 0→1 in 220 ms,
+       a fine corsa la vecchia si smonta; `renderAgenda(view)`). Verificato a 2,4 s con forzatura locale: mai un
+       fotogramma vuoto.
+     - (2) FATTO: in Giorno, dopo reload completo, posizione e orario della bozza coincidono (13:15–14:15);
+       tocco sulla bozza, tocco sul vuoto e «Annulla» chiudono bozza, barra e modalità («Nuovo» torna).
+     - (3) FATTO: anteprime del ghost bianco in `/tmp/hiro-anteprime/ui-v2/ghost/` (giorno/settimana ×
+       fermo/trascinato). IN ATTESA del parere di Tiziano prima di andare avanti.
+     - Prossimo passo dopo l'ok: verifiche punto 4 e Prenota → orari (video), poi fase 4.
      - Attenzione catture: Maestro vuole percentuali INTERE; la card «1 guida fuori disponibilità» sta sotto
        il titolo: un tocco mancato apre il foglio con «Cancella/Mantieni» (mai toccarli; chiuso con la X).
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE

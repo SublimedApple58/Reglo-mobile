@@ -856,23 +856,16 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     scopeFadeSV.value = withTiming(1, { duration: 240, easing: SOFT, reduceMotion: ReduceMotion.Never });
   }, [scopeFadeSV]);
   /**
-   * Cambio Giorno ↔ Settimana (Tiziano 14/12/2026: «di scatto»): dissolvenza
-   * incrociata morbida e veloce. La vista vecchia sfuma in 110 ms, si cambia
-   * a opacità zero, la nuova entra in 180 ms; niente overshoot, solo opacità
-   * (striscia dei giorni compresa: nessun salto di layout visibile).
+   * Cambio Giorno ↔ Settimana: dissolvenza INCROCIATA vera (Tiziano 15/12/2026: mai un fotogramma vuoto).
+   * La vista vecchia resta montata e piena sotto (`leavingView`); la nuova si monta sopra a opacità 0 ed entra
+   * in 220 ms (`AgendaViewSlot`); a fine corsa la vecchia si smonta. Solo opacità, niente overshoot.
    */
+  const [leavingView, setLeavingView] = useState<'week' | 'day' | null>(null);
   const swapView = useCallback((apply: () => void) => {
-    scopeFadeSV.value = withTiming(0, { duration: 110, easing: SOFT, reduceMotion: ReduceMotion.Never }, (done) => {
-      if (done) runOnJS(apply)();
-    });
-  }, [scopeFadeSV]);
-  const viewSwapPending = useRef(false);
-  // La vista nuova è montata (effetto dopo il commit): entra in 180 ms.
-  useEffect(() => {
-    if (!viewSwapPending.current) return;
-    viewSwapPending.current = false;
-    scopeFadeSV.value = withTiming(1, { duration: 180, easing: SOFT, reduceMotion: ReduceMotion.Never });
-  }, [personalView, scopeFadeSV]);
+    setLeavingView(personalView);
+    apply();
+  }, [personalView]);
+  const viewSwapDone = useCallback(() => setLeavingView(null), []);
   const applyScope = useCallback((scope: AgendaScope) => {
     fadeGrid();
     setFocusInstructorId(scope.kind === 'instructor' ? scope.instructorId : null);
@@ -2381,7 +2374,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     if (personalView === 'day') return;
     const toToday = mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
     swapView(() => {
-      viewSwapPending.current = true;
       // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
       if (toToday) setSelectedDate(new Date());
       setPersonalView('day');
@@ -2390,7 +2382,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const openMyWeek = () => {
     if (personalView === 'week') return;
     swapView(() => {
-      viewSwapPending.current = true;
       setPersonalView('week');
     });
   };
@@ -2425,6 +2416,113 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     const n = seen.size;
     return n ? `${n} guid${n === 1 ? 'a' : 'e'} in questa settimana` : 'Nessuna guida in questa settimana';
   })();
+
+  // Il contenuto dell'agenda per una vista (Giorno o Settimana): durante il cambio se ne disegnano due.
+  const renderAgenda = (view: 'week' | 'day') => {
+    const viewShowMyDay = currentScope.kind === 'personal' && view === 'day';
+    const viewShowDay = showSchoolDay || viewShowMyDay;
+    return (
+      <>
+        {/* Striscia dei giorni DENTRO la dissolvenza: cambia insieme alla griglia. */}
+        {viewShowDay ? (
+          <SchoolDayStrip
+            date={selectedDate}
+            width={screenWidth}
+            holidays={holidays}
+            busy={dayStripBusy}
+            onSelect={selectSchoolDay}
+          />
+        ) : null}
+        {showSchoolDay ? (
+          /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
+          <SchoolDayView
+            date={selectedDate}
+            instructors={schoolInstructors}
+            appointments={appointments}
+            instructorBlocks={instructorBlocks}
+            availability={schoolAvailability}
+            holidays={holidays}
+            loading={appointmentsLoading}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            onPressAppointment={openLessonDrawer}
+            onPressExam={openExamFromAgenda}
+            onPressGroupLesson={openGroupLessonFromGrid}
+            onPressBlock={handlePressBlock}
+            onPressInstructor={openInstructorWeek}
+            onCreateAt={handleCreateAt}
+            createKinds={createKinds}
+            carColor={myVehicle?.color ?? null}
+            ghostResetKey={ghostResetKey}
+            allowedDurations={bookingDurations}
+            onGhostActiveChange={setGhostCtaActive}
+          />
+        ) : viewShowMyDay ? (
+          /* «Giorno · La mia» (v2, tavola 31): la propria colonna a tutta larghezza. */
+          <SchoolDayView
+            single
+            date={selectedDate}
+            instructors={myDayInstructors}
+            appointments={gridAppointments}
+            instructorBlocks={gridBlocks}
+            availability={myDayAvailability}
+            holidays={holidays}
+            loading={appointmentsLoading}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            onPressAppointment={openLessonDrawer}
+            onPressExam={openExamFromAgenda}
+            onPressGroupLesson={openGroupLessonFromGrid}
+            onPressBlock={handlePressBlock}
+            onPressInstructor={() => undefined}
+            onCreateAt={handleCreateAt}
+            createKinds={createKinds}
+            carColor={myVehicle?.color ?? null}
+            ghostResetKey={ghostResetKey}
+            allowedDurations={bookingDurations}
+            onGhostActiveChange={setGhostCtaActive}
+          />
+        ) : (
+          /* «La mia» o la settimana di un istruttore scelto (REG-639/794). */
+          <WeeklyAgendaView
+            key={focusId ?? 'mine'}
+            appointments={gridAppointments}
+            instructorBlocks={gridBlocks}
+            holidays={holidays}
+            anchorDate={selectedDate}
+            loading={appointmentsLoading}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            myInstructorId={focusId ?? effectiveInstructorId ?? null}
+            instructorDirectory={scopeDirectory}
+            ghostInstructorName={focusInfo?.name ?? null}
+            weekAvailabilityByDate={focusAvailability ?? weekAvailability}
+            todayTick={todayTick}
+            onDateChange={(monday) => {
+              // Aggiorna selectedDate solo se cambia settimana (evita loop col sync anchor).
+              setSelectedDate((prev) => {
+                const pm = new Date(prev);
+                const pd = pm.getDay();
+                pm.setDate(pm.getDate() + (pd === 0 ? -6 : 1 - pd));
+                pm.setHours(0, 0, 0, 0);
+                return pm.getTime() === monday.getTime() ? prev : monday;
+              });
+            }}
+            onPressAppointment={openLessonDrawer}
+            onPressExam={openExamFromAgenda}
+            onPressGroupLesson={openGroupLessonFromGrid}
+            onPressBlock={handlePressBlock}
+            onCreateAt={handleCreateAt}
+            createKinds={createKinds}
+            carColor={myVehicle?.color ?? null}
+            ghostResetKey={ghostResetKey}
+            allowedDurations={bookingDurations}
+            onGhostActiveChange={setGhostCtaActive}
+          />
+        )}
+      </>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -2503,102 +2601,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         </Cascade>
 
         <Animated.View style={[{ flex: 1 }, scopeFadeStyle]}>
-          {/* Striscia dei giorni DENTRO la dissolvenza: cambia insieme alla griglia. */}
-          {showDay ? (
-            <SchoolDayStrip
-              date={selectedDate}
-              width={screenWidth}
-              holidays={holidays}
-              busy={dayStripBusy}
-              onSelect={selectSchoolDay}
-            />
-          ) : null}
-          {showSchoolDay ? (
-            /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
-            <SchoolDayView
-              date={selectedDate}
-              instructors={schoolInstructors}
-              appointments={appointments}
-              instructorBlocks={instructorBlocks}
-              availability={schoolAvailability}
-              holidays={holidays}
-              loading={appointmentsLoading}
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              onPressAppointment={openLessonDrawer}
-              onPressExam={openExamFromAgenda}
-              onPressGroupLesson={openGroupLessonFromGrid}
-              onPressBlock={handlePressBlock}
-              onPressInstructor={openInstructorWeek}
-              onCreateAt={handleCreateAt}
-              createKinds={createKinds}
-              carColor={myVehicle?.color ?? null}
-              ghostResetKey={ghostResetKey}
-              allowedDurations={bookingDurations}
-              onGhostActiveChange={setGhostCtaActive}
-            />
-          ) : showMyDay ? (
-            /* «Giorno · La mia» (v2, tavola 31): la propria colonna a tutta larghezza. */
-            <SchoolDayView
-              single
-              date={selectedDate}
-              instructors={myDayInstructors}
-              appointments={gridAppointments}
-              instructorBlocks={gridBlocks}
-              availability={myDayAvailability}
-              holidays={holidays}
-              loading={appointmentsLoading}
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              onPressAppointment={openLessonDrawer}
-              onPressExam={openExamFromAgenda}
-              onPressGroupLesson={openGroupLessonFromGrid}
-              onPressBlock={handlePressBlock}
-              onPressInstructor={() => undefined}
-              onCreateAt={handleCreateAt}
-              createKinds={createKinds}
-              carColor={myVehicle?.color ?? null}
-              ghostResetKey={ghostResetKey}
-              allowedDurations={bookingDurations}
-              onGhostActiveChange={setGhostCtaActive}
-            />
-          ) : (
-            /* «La mia» o la settimana di un istruttore scelto (REG-639/794). */
-            <WeeklyAgendaView
-              key={focusId ?? 'mine'}
-              appointments={gridAppointments}
-              instructorBlocks={gridBlocks}
-              holidays={holidays}
-              anchorDate={selectedDate}
-              loading={appointmentsLoading}
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              myInstructorId={focusId ?? effectiveInstructorId ?? null}
-              instructorDirectory={scopeDirectory}
-              ghostInstructorName={focusInfo?.name ?? null}
-              weekAvailabilityByDate={focusAvailability ?? weekAvailability}
-              todayTick={todayTick}
-              onDateChange={(monday) => {
-                // Aggiorna selectedDate solo se cambia settimana (evita loop col sync anchor).
-                setSelectedDate((prev) => {
-                  const pm = new Date(prev);
-                  const pd = pm.getDay();
-                  pm.setDate(pm.getDate() + (pd === 0 ? -6 : 1 - pd));
-                  pm.setHours(0, 0, 0, 0);
-                  return pm.getTime() === monday.getTime() ? prev : monday;
-                });
-              }}
-              onPressAppointment={openLessonDrawer}
-              onPressExam={openExamFromAgenda}
-              onPressGroupLesson={openGroupLessonFromGrid}
-              onPressBlock={handlePressBlock}
-              onCreateAt={handleCreateAt}
-              createKinds={createKinds}
-              carColor={myVehicle?.color ?? null}
-              ghostResetKey={ghostResetKey}
-              allowedDurations={bookingDurations}
-              onGhostActiveChange={setGhostCtaActive}
-            />
+          {(['day', 'week'] as const).map((kind) =>
+            kind === personalView || kind === leavingView ? (
+              <AgendaViewSlot
+                key={kind}
+                active={kind === personalView}
+                entering={leavingView !== null && kind === personalView}
+                onEntered={viewSwapDone}
+              >
+                {renderAgenda(kind)}
+              </AgendaViewSlot>
+            ) : null,
           )}
         </Animated.View>
       </View>
@@ -2802,7 +2815,37 @@ const LARGE_TITLE_H = 64;
 // content for short lists, scrolls beyond this.
 
 
+/**
+ * Una vista dell'agenda nel cambio Giorno ↔ Settimana: quella che arriva sta sopra (fondo pieno) ed entra da
+ * opacità 0 a 1 in 220 ms; quella che se ne va resta piena sotto finché l'altra non è arrivata. Mai un
+ * fotogramma vuoto, mai due viste mezze trasparenti.
+ */
+function AgendaViewSlot({
+  active, entering, onEntered, children,
+}: { active: boolean; entering: boolean; onEntered: () => void; children: React.ReactNode }) {
+  const o = useSharedValue(entering ? 0 : 1);
+  useEffect(() => {
+    if (!active) return;
+    // Già piena (cambio rifatto a metà corsa: torna la vista che stava uscendo): niente da animare.
+    if (o.value >= 1) { if (entering) onEntered(); return; }
+    o.value = withTiming(1, { duration: 220, easing: SOFT, reduceMotion: ReduceMotion.Never }, (done) => {
+      if (done) runOnJS(onEntered)();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  return (
+    <Animated.View
+      pointerEvents={active ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, styles.agendaSlot, { zIndex: active ? 2 : 1 }, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  agendaSlot: { backgroundColor: V2.bg },
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
