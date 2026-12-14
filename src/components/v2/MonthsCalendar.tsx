@@ -187,7 +187,7 @@ const s = StyleSheet.create({
   // Righello su Airbnb (14/12/2026, altezze dei segni a 390 pt): iniziali 10, mese 12,3, numeri 10.
   weekday: { flex: 1, textAlign: 'center', fontFamily: V2_FONT.regular, fontSize: ab(15), lineHeight: 20, color: V2.ink2 },
   // Il mese di Airbnb è più pieno: semibold (tratto 1,9 contro 1,6), segno alto 12,3 come il loro.
-  month: { fontFamily: V2_FONT.semibold, fontSize: ab(17.5), lineHeight: LABEL_LINE, letterSpacing: -0.2, color: V2.ink, marginBottom: LABEL_GAP },
+  month: { fontFamily: V2_FONT.semibold, fontSize: ab(17), lineHeight: LABEL_LINE, letterSpacing: -0.2, color: V2.ink, marginBottom: LABEL_GAP },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: ROW, alignItems: 'center', justifyContent: 'center' },
   band: { position: 'absolute', top: (ROW - CIRCLE) / 2, height: CIRCLE, backgroundColor: '#F7F7F7' },
@@ -196,7 +196,8 @@ const s = StyleSheet.create({
   // Airbnb: il tondo dei «prezzi bassi» è più piccolo del giorno scelto (31 contro 42 pt) e tenue.
   circleGood: { width: ab(34), height: ab(34), borderRadius: ab(17), backgroundColor: '#EEF9D6' },
   dayGood: { color: V2.onLime },
-  day: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: 20, color: V2.ink, fontVariant: ['tabular-nums'] },
+  // Cifre proporzionali come Airbnb (con le tabellari «15» era largo 14,7 pt contro 12,7): stessa altezza (9,7) e stesso inchiostro.
+  day: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: 20, color: V2.ink },
   dayOff: { color: '#B0B0B0', textDecorationLine: 'line-through' },
   dayOn: { color: '#FFFFFF' },
   // Giorni con una tua guida già prenotata: utile (non prenoti due volte lo stesso giorno senza saperlo),

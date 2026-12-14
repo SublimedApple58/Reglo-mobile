@@ -117,7 +117,7 @@ const weeksOf = (d: Date) => {
 const LABEL_REST = 24 + ab(6); // riga del nome del mese + spazio sotto (come `MonthsCalendar`)
 const calendarViewport = (first: Date) => SEARCH_FIRST_MONTH_TOP + LABEL_REST + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
 // Testa della card prima della misura (24 + titolo 34 + 18 + iniziali 24).
-const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(18) + 24;
+const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(10.5) + 24;
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -933,7 +933,8 @@ const s = StyleSheet.create({
   cardBody: { paddingHorizontal: PAD, paddingTop: PAD, paddingBottom: PAD },
   // «Quando?» di Airbnb: maiuscola alta 21,6 pt (a 402 di larghezza) → 28.
   cardTitle: { fontFamily: V2_FONT.semibold, fontSize: ab(28), lineHeight: ab(34), letterSpacing: -0.6, color: V2.ink },
-  week: { marginTop: ab(18) },
+  // Titolo → iniziali come Airbnb titolo → segmented: 23 pt dal fondo del titolo alla cima del blocco (righello 14/12).
+  week: { marginTop: ab(10.5) },
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
   // 8 pt sotto di loro (uno spazio vero sopra la ScrollView). Iniziali → mese resta 38 fra i centri perché sopra
   // il primo mese c'è `SEARCH_FIRST_MONTH_TOP`. Un margine negativo nel contenuto spostava il doppio
