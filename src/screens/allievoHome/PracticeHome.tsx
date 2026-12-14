@@ -19,7 +19,7 @@
  * Nessun bottone nero (Esplora non ne ha). Lime dove Airbnb ha il rosa (il
  * cuore sulle foto): il segno della prossima guida nel carosello.
  */
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Platform, useWindowDimensions, ImageSourcePropType, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
@@ -40,6 +40,7 @@ import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
 import { V2, V2_CAROUSEL, V2_GAP, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
+import { setBookingOrigin } from '../../flow/bookingOrigin';
 import { isMotoLicenseCategory } from '../../utils/license';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
 import {
@@ -226,6 +227,7 @@ export function HomeFrame({
 }) {
   const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
+  const capsuleRef = useRef<View>(null);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
@@ -258,10 +260,26 @@ export function HomeFrame({
         {bar ? (
           <View style={[s.barRow, { marginTop: insets.top }]}>
             {entry ? (
-              <PressableScale onPress={entry.onPress} accessibilityRole="button" accessibilityLabel={entry.label} style={s.capsule} testID="home-entry">
-                <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
-                <Text style={s.capsuleText}>{entry.label}</Text>
-              </PressableScale>
+              // La capsula si misura al tocco: la ricerca parte da qui e si ingrandisce (zoom come Airbnb).
+              <View ref={capsuleRef} collapsable={false} style={s.flex}>
+                <PressableScale
+                  onPress={() => {
+                    const node = capsuleRef.current;
+                    if (!node) return entry.onPress();
+                    node.measureInWindow((x, y, width, height) => {
+                      setBookingOrigin({ x, y, width, height, label: entry.label });
+                      entry.onPress();
+                    });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry.label}
+                  style={[s.capsule, s.capsuleInWrap]}
+                  testID="home-entry"
+                >
+                  <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                  <Text style={s.capsuleText}>{entry.label}</Text>
+                </PressableScale>
+              </View>
             ) : (
               <View style={s.flex} />
             )}
@@ -711,6 +729,8 @@ const s = StyleSheet.create({
     gap: ab(9),
     ...V2_SHADOW.float,
   },
+  // Dentro il contenitore misurato la capsula non si allunga in verticale: solo in larghezza.
+  capsuleInWrap: { flex: 0, alignSelf: 'stretch' },
   capsuleText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },
   section: { marginTop: ab(31) },
   rail: { paddingHorizontal: V2_GUTTER },

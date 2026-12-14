@@ -1,6 +1,17 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  ReduceMotion,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,6 +35,7 @@ import { MORALE_ART } from '../../../src/theme/moraleArt';
 import { V2, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
 import { useSession } from '../../../src/context/SessionContext';
+import { takeBookingOrigin } from '../../../src/flow/bookingOrigin';
 import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
 import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
 import { fullWeekLine, fullWeekOf } from '../../../src/utils/weeklyLimit';
@@ -32,14 +44,23 @@ import type { AvailableSlot } from '../../../src/types/regloApi';
 
 /**
  * «Prenota una guida» come la ricerca di Airbnb (piano 004 fase 6, video di
- * Tiziano `prenotazione-airbnb`, misurato a 390 pt): la capsula della Home apre
- * un modale a tutto schermo in dissolvenza, la Home resta sfocata dietro.
+ * Tiziano `prenotazione-airbnb`, misurato a 390 pt).
+ *
+ * Movimento (14/12/2026, fotogrammi del video a 30 fps): la capsula della Home
+ * si INGRANDISCE nella card «Quando?» (zoom continuo, la Home si sfoca dietro) e
+ * le righe sotto arrivano in cascata con lei; niente dissolvenza a tutto schermo.
+ * Fra una domanda e l'altra le card restano montate: quella che si chiude si
+ * rimpicciolisce nella sua riga (etichetta a sinistra, valore a destra) e quella
+ * dopo si allarga al suo posto, anche all'indietro toccando una riga. Si anima
+ * l'altezza (Reanimated, thread UI); il contenuto entra ed esce in dissolvenza
+ * veloce dentro la card. Chiudere rifà lo zoom al contrario verso la capsula.
  * Card bianche impilate, una per domanda: quella attiva aperta (titolo 25/600),
  * le altre righe riassuntive (etichetta grigia a sinistra, valore a destra) che
  * si riaprono al tocco. Quando? = calendario coi giorni con orari liberi in
  * verde scuro su lime tenue (come i «prezzi bassi»), spenti e barrati quelli
  * fuori finestra / senza disponibilità / in una settimana piena, scelto nel
- * tondo nero. Cosa? = tipo di guida (anche più d'uno) e durata. Con chi? =
+ * tondo nero. Dal 14/12/2026 niente tondo verde sui giorni liberi (Tiziano: è
+ * inutile): liberi in nero normale, gli altri barrati, il giorno scelto nero pieno. Cosa? = tipo di guida (anche più d'uno) e durata. Con chi? =
  * istruttore, solo se l'autoscuola lo lascia scegliere. Piede sul fondo grigio:
  * «Ripristina» | «Avanti» nero, all'ultima domanda «Cancella tutto» | «Cerca
  * orari» lime. Gli orari arrivano nella stessa schermata come risultati (capsula
@@ -54,7 +75,23 @@ type SlotWithInstructor = AvailableSlot & { instructorName?: string | null };
 
 const N = ReduceMotion.Never;
 const FADE_IN = FadeIn.duration(220).easing(Easing.out(Easing.quad)).reduceMotion(N);
-const FADE_OUT = FadeOut.duration(160).reduceMotion(N);
+
+// Morbido, senza rimbalzo (come Airbnb): parte deciso e si posa piano.
+const EASE = Easing.bezier(0.2, 0, 0, 1);
+const OPEN_MS = 300;
+const MOVE = { duration: 280, easing: EASE, reduceMotion: N };
+// Il contenuto dentro la card: esce subito, entra quando la card ha quasi finito di allargarsi.
+const OUT = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: N };
+const IN = { duration: 170, easing: Easing.out(Easing.quad), reduceMotion: N };
+
+const ROW_H = ab(58);
+const GAP = ab(12);
+const SIDE = ab(12);
+const RADIUS = ab(24);
+const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
+
+/** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
+type Origin = { x: number; y: number; width: number; height: number; label: string | null };
 
 const LESSON_TYPES: Record<string, string> = {
   manovre: 'Manovre', urbano: 'Urbano', extraurbano: 'Extraurbano',
@@ -114,6 +151,32 @@ export default function BookingSearchScreen() {
 
   const [step, setStep] = useState<Step>('when');
 
+  // ── Movimento ──
+  // `open`: 0 = la capsula della Home, 1 = la ricerca aperta (zoom, sfocatura, cascata).
+  const open = useSharedValue(0);
+  // Altezza e dissolvenze di ogni card (Quando, Cosa, Con chi): restano montate.
+  const h0 = useSharedValue(0);
+  const h1 = useSharedValue(0);
+  const h2 = useSharedValue(0);
+  const c0 = useSharedValue(0);
+  const c1 = useSharedValue(0);
+  const c2 = useSharedValue(0);
+  const r0 = useSharedValue(1);
+  const r1 = useSharedValue(1);
+  const r2 = useSharedValue(1);
+  const hs = [h0, h1, h2];
+  const contentO = [c0, c1, c2];
+  const rowO = [r0, r1, r2];
+  const { width: winW } = useWindowDimensions();
+  const cardW = winW - SIDE * 2;
+  const [home] = useState(() => takeBookingOrigin());
+  const [frame, setFrame] = useState<{ x: number; y: number; h: number } | null>(null);
+  const [natural, setNatural] = useState<[number, number, number]>([0, 0, 0]);
+  const firstLayout = useRef(true);
+  const opened = useRef(false);
+  const closing = useRef(false);
+  const stackRef = useRef<View>(null);
+
   // Gli orari arrivano qui (niente foglio «Orari liberi»); lo store si svuota
   // quando la ricerca si smonta (X, indietro di sistema, prenotazione fatta).
   useEffect(() => {
@@ -136,7 +199,7 @@ export default function BookingSearchScreen() {
   const {
     preferredDate, durationMinutes, selectedLessonTypes, selectedInstructorId, loading,
     availableDurations, availableLessonTypes, canSelectLessonType, isLockedToInstructor,
-    assignedInstructorName, unavailableDatesSet, weeklyLimit, availabilityDates, bookingMaxDate,
+    assignedInstructorName, unavailableDatesSet, weeklyLimit, bookingMaxDate,
   } = data;
   const results = data.step === 2;
 
@@ -167,7 +230,15 @@ export default function BookingSearchScreen() {
   const isLast = order[order.length - 1] === step;
   const next = () => setStep(order[Math.min(order.indexOf(step) + 1, order.length - 1)]);
 
-  const close = () => { router.back(); data.onClose(); };
+  // Chiudere = lo zoom al contrario verso la capsula, poi via (la rotta non ha animazione sua).
+  const finishClose = () => { router.back(); data.onClose(); };
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    open.value = withTiming(0, { duration: 260, easing: EASE, reduceMotion: N }, (done) => {
+      if (done) runOnJS(finishClose)();
+    });
+  };
 
   const reset = () => {
     if (!initial) return;
@@ -199,109 +270,323 @@ export default function BookingSearchScreen() {
     setStep(to);
   };
 
+  // Le card della pila, nell'ordine; «Con chi» senza scelta resta una riga ferma.
+  const cards: { key: Step | 'whoStatic'; label: string; value: string }[] = [
+    { key: 'when', label: 'Quando', value: shortDay(preferredDate) },
+    ...(hasWhat ? [{ key: 'what' as const, label: 'Cosa', value: whatValue }] : []),
+    ...(hasWho
+      ? [{ key: 'who' as const, label: 'Con chi', value: whoValue }]
+      : showWhoRow
+        ? [{ key: 'whoStatic' as const, label: 'Con chi', value: whoValue }]
+        : []),
+  ];
+  const present = cards.map((c) => STEP_INDEX[c.key]);
+  // Spazio della card aperta: la pila meno le righe chiuse.
+  const avail = frame ? Math.max(ROW_H, frame.h - (cards.length - 1) * (ROW_H + GAP)) : 0;
+  const openH = (k: Step | 'whoStatic') =>
+    k === 'when' ? avail : k === 'whoStatic' ? ROW_H : Math.min(natural[STEP_INDEX[k]] || avail, avail);
+
   return (
     <View style={s.flex} testID="booking-search">
-      <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, s.veil]} />
+      <Backdrop open={open} />
 
       {results ? (
-        <Results
-          key="results"
-          data={data}
-          top={insets.top}
-          bottom={insets.bottom}
-          summaryTop={shortDay(preferredDate)}
-          summaryBottom={[whatValue, showWhoRow && whoValue !== 'Qualsiasi' ? whoValue : null].filter(Boolean).join(' · ')}
-          onBack={() => backToSearch()}
-          onClose={close}
-          onPick={(slot) => {
-            Haptics.selectionAsync().catch(() => undefined);
-            bookingFlowStore.set({ selectedSlot: slot });
-            router.push('/(tabs)/home/booking-review');
-          }}
-        />
+        <Fade open={open}>
+          <Results
+            key="results"
+            data={data}
+            top={insets.top}
+            bottom={insets.bottom}
+            summaryTop={shortDay(preferredDate)}
+            summaryBottom={[whatValue, showWhoRow && whoValue !== 'Qualsiasi' ? whoValue : null].filter(Boolean).join(' · ')}
+            onBack={() => backToSearch()}
+            onClose={close}
+            onPick={(slot) => {
+              Haptics.selectionAsync().catch(() => undefined);
+              bookingFlowStore.set({ selectedSlot: slot });
+              router.push('/(tabs)/home/booking-review');
+            }}
+          />
+        </Fade>
       ) : (
-        <Animated.View key="search" entering={FADE_IN} exiting={FADE_OUT} style={[s.flex, { paddingTop: insets.top }]}>
-          <View style={s.top}>
-            <Text style={s.topTitle} accessibilityRole="header">Prenota una guida</Text>
-            <CloseX onPress={close} style={s.x} testID="booking-search-close" />
-          </View>
-          {lastMinute ? (
-            <Text style={s.lastMinute}>{`Puoi prenotare tu solo le guide entro ${policy!.exceptions.lastMinuteHours} ore`}</Text>
-          ) : null}
+        <View key="search" style={[s.flex, { paddingTop: insets.top }]}>
+          <Chrome open={open}>
+            <View style={s.top}>
+              <Text style={s.topTitle} accessibilityRole="header">Prenota una guida</Text>
+              <CloseX onPress={close} style={s.x} testID="booking-search-close" />
+            </View>
+            {lastMinute ? (
+              <Text style={s.lastMinute}>{`Puoi prenotare tu solo le guide entro ${policy!.exceptions.lastMinuteHours} ore`}</Text>
+            ) : null}
+          </Chrome>
 
           <View style={s.stack}>
-            {step === 'when' ? (
-              <Animated.View key="when" entering={FADE_IN} style={[s.card, s.cardOpen]} testID="booking-search-when">
-                <WhenCard
-                  data={data}
-                  dayOff={dayOff}
-                  weekFull={weekFull}
-                  dateOk={dateOk}
-                  availabilityDates={availabilityDates}
+            <View
+              ref={stackRef}
+              style={s.flex}
+              onLayout={(e) => {
+                const hgt = e.nativeEvent.layout.height;
+                stackRef.current?.measureInWindow((x, y) => setFrame({ x, y, h: hgt }));
+              }}
+            >
+              {frame
+                ? cards.map((c, k) => {
+                    const i = STEP_INDEX[c.key];
+                    const expanded = c.key === step;
+                    return (
+                      <StepCard
+                        key={c.key}
+                        k={k}
+                        i={i}
+                        present={present}
+                        hs={hs}
+                        open={open}
+                        contentO={contentO[i]}
+                        rowO={rowO[i]}
+                        width={cardW}
+                        origin={k === 0 ? originIn(home, frame, cardW) : null}
+                        layerH={openH(c.key)}
+                        expanded={expanded}
+                        label={c.label}
+                        value={c.value}
+                        onPressRow={c.key === 'whoStatic' || expanded ? undefined : () => setStep(c.key as Step)}
+                        testID={`booking-search-${c.key}`}
+                      >
+                        {c.key === 'when' ? (
+                          <WhenCard
+                            data={data}
+                            dayOff={dayOff}
+                            weekFull={weekFull}
+                            dateOk={dateOk}
+                          />
+                        ) : c.key === 'what' ? (
+                          <WhatCard
+                            showTypes={showTypes}
+                            types={availableLessonTypes}
+                            selectedTypes={selectedLessonTypes}
+                            durations={availableDurations}
+                            duration={durationMinutes}
+                            onNatural={(hgt) => setNatural((n) => (n[1] === hgt ? n : [n[0], hgt, n[2]]))}
+                          />
+                        ) : c.key === 'who' ? (
+                          <WhoCard
+                            instructors={visible}
+                            selected={selectedInstructorId}
+                            onNatural={(hgt) => setNatural((n) => (n[2] === hgt ? n : [n[0], n[1], hgt]))}
+                          />
+                        ) : null}
+                      </StepCard>
+                    );
+                  })
+                : null}
+              {frame ? (
+                <Motion
+                  cards={cards.map((c) => ({ i: STEP_INDEX[c.key], h: c.key === step ? openH(c.key) : ROW_H, on: c.key === step }))}
+                  hs={hs}
+                  contentO={contentO}
+                  rowO={rowO}
+                  first={firstLayout}
+                  onReady={() => {
+                    if (opened.current) return;
+                    opened.current = true;
+                    open.value = withTiming(1, { duration: OPEN_MS, easing: EASE, reduceMotion: N });
+                  }}
                 />
-              </Animated.View>
-            ) : (
-              <SummaryRow label="Quando" value={shortDay(preferredDate)} onPress={() => setStep('when')} testID="booking-search-when-row" />
-            )}
-
-            {hasWhat ? (
-              step === 'what' ? (
-                <Animated.View key="what" entering={FADE_IN} style={[s.card, s.cardHug]} testID="booking-search-what">
-                  <WhatCard
-                    showTypes={showTypes}
-                    types={availableLessonTypes}
-                    selectedTypes={selectedLessonTypes}
-                    durations={availableDurations}
-                    duration={durationMinutes}
-                  />
-                </Animated.View>
-              ) : (
-                <SummaryRow label="Cosa" value={whatValue} onPress={() => setStep('what')} testID="booking-search-what-row" />
-              )
-            ) : null}
-
-            {hasWho ? (
-              step === 'who' ? (
-                <Animated.View key="who" entering={FADE_IN} style={[s.card, s.cardHug]} testID="booking-search-who">
-                  <WhoCard instructors={visible} selected={selectedInstructorId} />
-                </Animated.View>
-              ) : (
-                <SummaryRow label="Con chi" value={whoValue} onPress={() => setStep('who')} testID="booking-search-who-row" />
-              )
-            ) : showWhoRow ? (
-              <SummaryRow label="Con chi" value={whoValue} />
-            ) : null}
+              ) : null}
+            </View>
           </View>
 
-          <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
-            <Pressable onPress={reset} hitSlop={12} style={({ pressed }) => pressed && s.pressed} testID="booking-search-reset">
-              <Text style={s.reset}>{isLast ? 'Cancella tutto' : 'Ripristina'}</Text>
-            </Pressable>
-            {isLast ? (
-              <Button
-                variant="brand"
-                label="Cerca orari"
-                leading={<Ionicons name="search" size={ab(16)} color={V2.onLime} />}
-                onPress={search}
-                busy={loading}
-                disabled={!dateOk}
-                style={s.footBtn}
-                testID="booking-search-go"
-              />
-            ) : (
-              <Button
-                label="Avanti"
-                onPress={next}
-                disabled={step === 'when' && !dateOk}
-                style={s.footBtn}
-                testID="booking-search-next"
-              />
-            )}
-          </View>
-        </Animated.View>
+          <Chrome open={open} lift>
+            <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
+              <Pressable onPress={reset} hitSlop={12} style={({ pressed }) => pressed && s.pressed} testID="booking-search-reset">
+                <Text style={s.reset}>{isLast ? 'Cancella tutto' : 'Ripristina'}</Text>
+              </Pressable>
+              {isLast ? (
+                <Button
+                  variant="brand"
+                  label="Cerca orari"
+                  leading={<Ionicons name="search" size={ab(16)} color={V2.onLime} />}
+                  onPress={search}
+                  busy={loading}
+                  disabled={!dateOk}
+                  style={s.footBtn}
+                  testID="booking-search-go"
+                />
+              ) : (
+                <Button
+                  label="Avanti"
+                  onPress={next}
+                  disabled={step === 'when' && !dateOk}
+                  style={s.footBtn}
+                  testID="booking-search-next"
+                />
+              )}
+            </View>
+          </Chrome>
+        </View>
       )}
     </View>
+  );
+}
+
+/** La capsula della Home nelle coordinate della pila; senza capsula, una capsula finta in cima alla pila. */
+function originIn(home: ReturnType<typeof takeBookingOrigin>, frame: { x: number; y: number }, cardW: number): Origin {
+  if (home) return { x: home.x - frame.x, y: home.y - frame.y, width: home.width, height: home.height, label: home.label };
+  return { x: ab(16), y: -ab(8), width: cardW - ab(32), height: ab(54), label: null };
+}
+
+/**
+ * Applica le altezze e le dissolvenze quando cambia la domanda aperta: la prima
+ * volta di colpo (poi parte lo zoom d'apertura), dopo animate.
+ */
+function Motion({
+  cards, hs, contentO, rowO, first, onReady,
+}: {
+  cards: { i: number; h: number; on: boolean }[];
+  hs: SharedValue<number>[];
+  contentO: SharedValue<number>[];
+  rowO: SharedValue<number>[];
+  first: React.MutableRefObject<boolean>;
+  onReady: () => void;
+}) {
+  const sig = cards.map((c) => `${c.i}:${Math.round(c.h)}:${c.on ? 1 : 0}`).join('|');
+  useEffect(() => {
+    const now = first.current;
+    first.current = false;
+    cards.forEach(({ i, h, on }) => {
+      if (now) {
+        hs[i].value = h;
+        contentO[i].value = on ? 1 : 0;
+        rowO[i].value = on ? 0 : 1;
+        return;
+      }
+      hs[i].value = withTiming(h, MOVE);
+      if (on) {
+        rowO[i].value = withTiming(0, OUT);
+        contentO[i].value = withDelay(110, withTiming(1, IN));
+      } else {
+        contentO[i].value = withTiming(0, OUT);
+        rowO[i].value = withDelay(150, withTiming(1, IN));
+      }
+    });
+    if (now) onReady();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+  return null;
+}
+
+/** Home sfocata dietro: entra con lo zoom. */
+function Backdrop({ open }: { open: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.6], [0, 1], 'clamp') }));
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
+      <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, s.veil]} />
+    </Animated.View>
+  );
+}
+
+/** Titolo in alto e piede: arrivano quando la card ha quasi finito di allargarsi. */
+function Chrome({ open, lift, children }: { open: SharedValue<number>; lift?: boolean; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(open.value, [0.45, 1], [0, 1], 'clamp'),
+    transform: [{ translateY: lift ? interpolate(open.value, [0, 1], [ab(16), 0], 'clamp') : 0 }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** Gli orari: entrano in dissolvenza (sono un'altra pagina) e se ne vanno con la ricerca. */
+function Fade({ open, children }: { open: SharedValue<number>; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: open.value }));
+  return <Animated.View style={[s.flex, style]}>{children}</Animated.View>;
+}
+
+/**
+ * Una card della pila. Resta montata: si anima solo l'altezza (e, la prima,
+ * lo zoom dalla capsula). Dentro due strati fermi: il contenuto aperto, alto
+ * quanto serve, e la riga chiusa; si scambiano in dissolvenza veloce.
+ */
+function StepCard({
+  k, i, present, hs, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
+}: {
+  k: number;
+  i: number;
+  present: number[];
+  hs: SharedValue<number>[];
+  open: SharedValue<number>;
+  contentO: SharedValue<number>;
+  rowO: SharedValue<number>;
+  width: number;
+  origin: Origin | null;
+  layerH: number;
+  expanded: boolean;
+  label: string;
+  value: string;
+  onPressRow?: () => void;
+  testID?: string;
+  children?: React.ReactNode;
+}) {
+  const first = present[0];
+  const o0 = origin;
+  const box = useAnimatedStyle(() => {
+    const e = open.value;
+    const full0 = hs[first].value;
+    // La prima card: dalla capsula al suo posto (posizione, larghezza, altezza, raggio).
+    const fTop = o0 ? interpolate(e, [0, 1], [o0.y, 0]) : 0;
+    const fH = o0 ? interpolate(e, [0, 1], [o0.height, full0]) : full0;
+    if (k === 0) {
+      return {
+        top: fTop,
+        height: fH,
+        left: o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0,
+        width: o0 ? interpolate(e, [0, 1], [o0.width, width]) : width,
+        borderRadius: o0 ? interpolate(e, [0, 1], [o0.height / 2, RADIUS]) : RADIUS,
+        opacity: 1,
+        transform: [{ translateY: 0 }],
+      };
+    }
+    // Le altre seguono il fondo della prima: scendono con lei ed entrano in cascata.
+    let top = fTop + fH + GAP;
+    for (let j = 1; j < k; j++) top += hs[present[j]].value + GAP;
+    return {
+      top,
+      height: hs[i].value,
+      left: 0,
+      width,
+      borderRadius: RADIUS,
+      opacity: interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp'),
+      transform: [{ translateY: interpolate(e, [0, 1], [-ab(10) * k, 0]) }],
+    };
+  });
+  const content = useAnimatedStyle(() => ({
+    opacity: contentO.value * (k === 0 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
+  }));
+  const row = useAnimatedStyle(() => ({
+    opacity: rowO.value * (k === 0 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
+  }));
+  // La scritta della capsula si spegne mentre la card si allarga.
+  const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
+  const clip = useAnimatedStyle(() => ({ borderRadius: k === 0 && o0 ? interpolate(open.value, [0, 1], [o0.height / 2, RADIUS]) : RADIUS }));
+  return (
+    <Animated.View style={[s.card, s.abs, box]} testID={testID}>
+      <Animated.View style={[StyleSheet.absoluteFill, s.clip, clip]}>
+        <Animated.View
+          pointerEvents={expanded ? 'auto' : 'none'}
+          style={[s.layer, { width, height: layerH }, content]}
+        >
+          {children}
+        </Animated.View>
+        <Animated.View pointerEvents={expanded ? 'none' : 'auto'} style={[s.rowLayer, { width }, row]}>
+          <SummaryRow label={label} value={value} onPress={onPressRow} testID={testID ? `${testID}-row` : undefined} />
+        </Animated.View>
+      </Animated.View>
+      {k === 0 && o0?.label ? (
+        <Animated.View pointerEvents="none" style={[s.pill, { height: o0.height }, pill]}>
+          <Ionicons name="search" size={ab(17)} color={V2.ink} />
+          <Text style={s.pillText}>{o0.label}</Text>
+        </Animated.View>
+      ) : null}
+    </Animated.View>
   );
 }
 
@@ -311,7 +596,7 @@ function SummaryRow({ label, value, onPress, testID }: { label: string; value: s
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [s.card, s.row, pressed && s.rowPressed]}
+      style={({ pressed }) => [s.row, pressed && s.rowPressed]}
       accessibilityRole={onPress ? 'button' : undefined}
       testID={testID}
     >
@@ -322,13 +607,12 @@ function SummaryRow({ label, value, onPress, testID }: { label: string; value: s
 }
 
 function WhenCard({
-  data, dayOff, weekFull, dateOk, availabilityDates,
+  data, dayOff, weekFull, dateOk,
 }: {
   data: BookingFlowState;
   dayOff: (d: Date) => boolean;
   weekFull: string | null;
   dateOk: boolean;
-  availabilityDates: Record<string, boolean>;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const scrolled = useRef(false);
@@ -345,8 +629,8 @@ function WhenCard({
     });
     return out;
   }, [data.bookedDatesSet]);
-  const tone = useCallback((iso: string) => (availabilityDates[iso] ? 'good' as const : null), [availabilityDates]);
-  const note = weekFull ?? (!dateOk ? 'In verde i giorni con orari liberi.' : null);
+  // Niente tondo verde sui giorni liberi (14/12/2026): liberi in nero, gli altri barrati.
+  const note = weekFull ?? (!dateOk ? 'I giorni barrati non hanno orari liberi.' : null);
   return (
     <>
       <View style={s.cardHead}>
@@ -365,7 +649,6 @@ function WhenCard({
             bookingFlowStore.set({ preferredDate: isoDate(d) });
           }}
           isDisabled={(d) => dayOff(isoDate(d))}
-          tone={tone}
           marked={marked}
           onMeasureSelected={(y) => {
             if (scrolled.current) return;
@@ -380,13 +663,14 @@ function WhenCard({
 }
 
 function WhatCard({
-  showTypes, types, selectedTypes, durations, duration,
+  showTypes, types, selectedTypes, durations, duration, onNatural,
 }: {
   showTypes: boolean;
   types: string[];
   selectedTypes: string[];
   durations: number[];
   duration: number;
+  onNatural: (h: number) => void;
 }) {
   const toggleType = (t: string) => {
     Haptics.selectionAsync().catch(() => undefined);
@@ -397,7 +681,13 @@ function WhatCard({
   };
   const segmented = durations.length > 1 && durations.length <= MAX_SEGMENTS;
   return (
-    <ScrollView style={s.hug} contentContainerStyle={s.cardBody} showsVerticalScrollIndicator={false} bounces={false}>
+    <ScrollView
+      style={s.flex}
+      contentContainerStyle={s.cardBody}
+      onContentSizeChange={(_, h) => onNatural(Math.ceil(h))}
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
       <Text style={s.cardTitle} accessibilityRole="header">Cosa?</Text>
       {showTypes ? (
         <View style={s.block}>
@@ -441,13 +731,25 @@ function WhatCard({
   );
 }
 
-function WhoCard({ instructors, selected }: { instructors: BookingFlowState['instructors']; selected: string | null }) {
+function WhoCard({
+  instructors, selected, onNatural,
+}: {
+  instructors: BookingFlowState['instructors'];
+  selected: string | null;
+  onNatural: (h: number) => void;
+}) {
   const pick = (id: string | null) => {
     Haptics.selectionAsync().catch(() => undefined);
     bookingFlowStore.set({ selectedInstructorId: id });
   };
   return (
-    <ScrollView style={s.hug} contentContainerStyle={s.cardBody} showsVerticalScrollIndicator={false} bounces={false}>
+    <ScrollView
+      style={s.flex}
+      contentContainerStyle={s.cardBody}
+      onContentSizeChange={(_, h) => onNatural(Math.ceil(h))}
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
       <Text style={s.cardTitle} accessibilityRole="header">Con chi?</Text>
       <Text style={[s.blockSub, s.whoSub]}>Solo gli istruttori liberi quel giorno.</Text>
       <PickRow
@@ -499,7 +801,7 @@ const Results = memo(function Results({
   );
   const count = slots.length;
   return (
-    <Animated.View entering={FADE_IN} exiting={FADE_OUT} style={[s.flex, s.resultsBg]} testID="booking-search-results">
+    <Animated.View entering={FADE_IN} style={[s.flex, s.resultsBg]} testID="booking-search-results">
       <View style={[s.resultsTop, { paddingTop: top + ab(8) }]}>
         <Pressable onPress={onBack} hitSlop={8} style={({ pressed }) => [s.backBtn, pressed && s.pressed]} accessibilityLabel="Cambia ricerca" testID="booking-search-back">
           <Ionicons name="arrow-back" size={ab(20)} color={V2.ink} />
@@ -556,12 +858,15 @@ const s = StyleSheet.create({
   topTitle: { ...V2_TYPE.subhead },
   x: { position: 'absolute', right: ab(14), top: ab(6) },
   lastMinute: { ...V2_TYPE.meta, textAlign: 'center', marginTop: -ab(6), marginBottom: ab(8), paddingHorizontal: PAD },
-  stack: { flex: 1, paddingHorizontal: ab(12), gap: ab(12), paddingTop: ab(4) },
-  card: { backgroundColor: V2.bg, borderRadius: ab(24), ...V2_SHADOW.card },
-  cardOpen: { flex: 1, overflow: 'hidden' },
-  // Cosa? / Con chi?: la card abbraccia il contenuto (Airbnb «Chi?»), scorre solo se non ci sta.
-  cardHug: { flexShrink: 1, overflow: 'hidden' },
-  hug: { flexGrow: 0 },
+  stack: { flex: 1, paddingHorizontal: SIDE, paddingTop: ab(4) },
+  card: { backgroundColor: V2.bg, borderRadius: RADIUS, ...V2_SHADOW.card },
+  abs: { position: 'absolute' },
+  // L'ombra sta fuori, il ritaglio dentro (su iOS `overflow: hidden` taglierebbe l'ombra).
+  clip: { overflow: 'hidden' },
+  layer: { position: 'absolute', top: 0, left: 0 },
+  rowLayer: { position: 'absolute', top: 0, left: 0, height: ROW_H },
+  pill: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },
+  pillText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },
   row: { height: ab(58), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: ab(20), gap: ab(16) },
   rowPressed: { opacity: 0.7 },
   rowLabel: { fontFamily: V2_FONT.regular, fontSize: ab(15), lineHeight: ab(20), color: V2.ink2 },
