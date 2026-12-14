@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -9,10 +9,10 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -33,7 +33,7 @@ import {
   CALENDAR_ROW,
 } from '../../../src/components/v2';
 import { MORALE_ART } from '../../../src/theme/moraleArt';
-import { V2, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
 import { useSession } from '../../../src/context/SessionContext';
 import { takeBookingOrigin } from '../../../src/flow/bookingOrigin';
@@ -116,8 +116,13 @@ const weeksOf = (d: Date) => {
 /** Area visibile del calendario a riposo: il primo mese intero (il contenuto risale degli 8 del ritaglio). */
 const LABEL_REST = 24 + ab(6); // riga del nome del mese + spazio sotto (come `MonthsCalendar`)
 const calendarViewport = (first: Date) => SEARCH_FIRST_MONTH_TOP + LABEL_REST + weeksOf(first) * CALENDAR_ROW + CAL_BOTTOM;
-// Testa della card prima della misura (24 + titolo 34 + 18 + iniziali 24).
-const WHEN_HEAD_GUESS = ab(24) + ab(34) + ab(10.5) + 24;
+// Testa della card «Quando?»: 24 sopra + titolo (riga 34) + 10,5 + iniziali (24). Fissa e calcolata, non
+// misurata: una misura arrivava a zoom già partito e ridisegnava tutto lo schermo a metà corsa (fluidità 14/12).
+const WHEN_HEAD = ab(24) + ab(34) + ab(10.5) + 24;
+// L'ombra della card a riposo esce mentre la card cambia misura e rientra a fine corsa (§4.4: niente ombre
+// ridisegnate a ogni fotogramma).
+const SH_OUT = { duration: 60, easing: Easing.out(Easing.quad), reduceMotion: N };
+const SH_IN = { duration: 180, easing: Easing.out(Easing.quad), reduceMotion: N };
 const STEP_INDEX: Record<Step | 'whoStatic', number> = { when: 0, what: 1, who: 2, whoStatic: 2 };
 
 /** La card mentre si apre: dalla capsula (coordinate della pila) al suo posto. */
@@ -174,7 +179,6 @@ export default function BookingSearchScreen() {
   const { user } = useSession();
   const policy = resolveStudentBookingPolicy(useBookingOptions(user?.id ?? null).data);
   const lastMinute = !!policy && !policy.hold && policy.mode === 'exceptions' && policy.exceptions.lastMinute;
-  const lastMinuteUntil = lastMinute && policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil) : null;
 
   const [step, setStep] = useState<Step>('when');
 
@@ -194,16 +198,37 @@ export default function BookingSearchScreen() {
   const v0 = useSharedValue(1);
   const v1 = useSharedValue(1);
   const v2 = useSharedValue(1);
+  // Ombra a riposo di ogni card: altezza (cambia solo a fine corsa) e opacità.
+  const sh0 = useSharedValue(0);
+  const sh1 = useSharedValue(0);
+  const sh2 = useSharedValue(0);
+  const so0 = useSharedValue(1);
+  const so1 = useSharedValue(1);
+  const so2 = useSharedValue(1);
+  const shH = [sh0, sh1, sh2];
+  const shO = [so0, so1, so2];
   const vis = [v0, v1, v2];
   const hs = [h0, h1, h2];
   const contentO = [c0, c1, c2];
   const rowO = [r0, r1, r2];
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
   const cardW = winW - SIDE * 2;
   const [home] = useState(() => takeBookingOrigin());
-  const [frame, setFrame] = useState<{ x: number; y: number; h: number } | null>(null);
+  // La pila si conosce già al primo render (la rotta è a tutto schermo): testa 56 + 4 sopra, piede 16 + 48 +
+  // 16 + area sicura sotto. Così le card montano subito e lo zoom parte senza aspettare una misura (prima
+  // ~250 ms fra il tocco e il primo fotogramma). Con la riga «last minute» sopra si misura, come prima.
+  const [frame, setFrame] = useState<{ x: number; y: number; h: number } | null>(() =>
+    bookingFlowStore.get()
+      ? {
+          x: SIDE,
+          y: insets.top + ab(56) + ab(4),
+          h: winH - (insets.top + ab(56) + ab(4)) - (ab(16) + V2_CTA_HEIGHT + insets.bottom + ab(16)),
+        }
+      : null,
+  );
   const [natural, setNatural] = useState<[number, number, number]>([0, 0, 0]);
-  const [whenHead, setWhenHead] = useState(0);
+  // Il calendario monta subito solo i mesi fino a quello scelto; gli altri a zoom finito.
+  const [settled, setSettled] = useState(false);
   const firstLayout = useRef(true);
   const opened = useRef(false);
   const closing = useRef(false);
@@ -226,18 +251,32 @@ export default function BookingSearchScreen() {
 
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }, []);
 
+  // Callback stabili: le card in `memo` non si ridisegnano mentre la ricerca si apre.
+  const maxTime = (() => {
+    if (!data) return 0;
+    const until = lastMinute && policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil).getTime() : Infinity;
+    return Math.min(until, data.bookingMaxDate.getTime());
+  })();
+  const unavailable = data?.unavailableDatesSet;
+  const weekly = data?.weeklyLimit;
+  const dayOff = useCallback(
+    (d: Date) =>
+      !(d >= today && d.getTime() <= maxTime) || !!unavailable?.has(homeKey(d)) || !!fullWeekOf(weekly ?? null, d),
+    [today, maxTime, unavailable, weekly],
+  );
+  const onWhatNatural = useCallback((hgt: number) => setNatural((n) => (n[1] === hgt ? n : [n[0], hgt, n[2]])), []);
+  const onWhoNatural = useCallback((hgt: number) => setNatural((n) => (n[2] === hgt ? n : [n[0], n[1], hgt])), []);
+
   if (!data) return <View style={s.flex} />;
 
   const {
     preferredDate, durationMinutes, selectedLessonTypes, selectedInstructorId, loading,
     availableDurations, availableLessonTypes, canSelectLessonType, isLockedToInstructor,
-    assignedInstructorName, unavailableDatesSet, weeklyLimit, bookingMaxDate,
+    assignedInstructorName,
   } = data;
   const results = data.step === 2;
 
   // ── Quando ──
-  const maxDate = lastMinuteUntil && lastMinuteUntil < bookingMaxDate ? lastMinuteUntil : bookingMaxDate;
-  const dayOff = (d: Date) => !(d >= today && d <= maxDate) || unavailableDatesSet.has(homeKey(d)) || !!fullWeekOf(weeklyLimit ?? null, d);
   const dateOk = !dayOff(preferredDate);
 
   // ── Cosa ──
@@ -319,7 +358,7 @@ export default function BookingSearchScreen() {
   const firstMonth = data.calendarMonths?.length
     ? new Date(data.calendarMonths[0].year, data.calendarMonths[0].month, 1)
     : new Date();
-  const whenWant = (whenHead || WHEN_HEAD_GUESS) + CAL_CLIP + calendarViewport(firstMonth);
+  const whenWant = WHEN_HEAD + CAL_CLIP + calendarViewport(firstMonth);
   const want = step === 'when' ? whenWant : natural[STEP_INDEX[step]] || 0;
   let shown = cards.length;
   while (frame && shown - 1 > openK && availFor(shown) < want) shown -= 1;
@@ -367,7 +406,9 @@ export default function BookingSearchScreen() {
               style={s.flex}
               onLayout={(e) => {
                 const hgt = e.nativeEvent.layout.height;
-                stackRef.current?.measureInWindow((x, y) => setFrame({ x, y, h: hgt }));
+                stackRef.current?.measureInWindow((x, y) =>
+                  setFrame((f) => (f && Math.abs(f.x - x) < 0.5 && Math.abs(f.y - y) < 0.5 && Math.abs(f.h - hgt) < 0.5 ? f : { x, y, h: hgt })),
+                );
               }}
             >
               {frame
@@ -381,6 +422,9 @@ export default function BookingSearchScreen() {
                         i={i}
                         present={present}
                         hs={hs}
+                        shH={shH[i]}
+                        shO={shO[i]}
+                        maxH={frame.h}
                         vis={vis[i]}
                         hidden={k >= shown}
                         open={open}
@@ -399,23 +443,23 @@ export default function BookingSearchScreen() {
                           <WhenCard
                             data={data}
                             dayOff={dayOff}
-                            viewport={Math.min(whenWant, avail) - (whenHead || WHEN_HEAD_GUESS) - CAL_CLIP}
-                            onHead={(hgt) => setWhenHead((v) => (Math.abs(v - hgt) < 0.5 ? v : hgt))}
+                            viewport={Math.min(whenWant, avail) - WHEN_HEAD - CAL_CLIP}
+                            settled={settled}
                           />
-                        ) : c.key === 'what' ? (
+                        ) : !settled && !expanded ? null : c.key === 'what' ? (
                           <WhatCard
                             showTypes={showTypes}
                             types={availableLessonTypes}
                             selectedTypes={selectedLessonTypes}
                             durations={availableDurations}
                             duration={durationMinutes}
-                            onNatural={(hgt) => setNatural((n) => (n[1] === hgt ? n : [n[0], hgt, n[2]]))}
+                            onNatural={onWhatNatural}
                           />
                         ) : c.key === 'who' ? (
                           <WhoCard
                             instructors={visible}
                             selected={selectedInstructorId}
-                            onNatural={(hgt) => setNatural((n) => (n[2] === hgt ? n : [n[0], n[1], hgt]))}
+                            onNatural={onWhoNatural}
                           />
                         ) : null}
                       </StepCard>
@@ -431,6 +475,8 @@ export default function BookingSearchScreen() {
                     shown: k < shown,
                   }))}
                   hs={hs}
+                  shH={shH}
+                  shO={shO}
                   vis={vis}
                   contentO={contentO}
                   rowO={rowO}
@@ -438,7 +484,10 @@ export default function BookingSearchScreen() {
                   onReady={() => {
                     if (opened.current) return;
                     opened.current = true;
-                    open.value = withTiming(1, { duration: OPEN_MS, easing: EASE, reduceMotion: N });
+                    // Un solo passaggio al thread JS, a zoom finito (mai nei fotogrammi): arrivano gli altri mesi.
+                    open.value = withTiming(1, { duration: OPEN_MS, easing: EASE, reduceMotion: N }, (done) => {
+                      if (done) runOnJS(setSettled)(true);
+                    });
                   }}
                 />
               ) : null}
@@ -489,10 +538,12 @@ function originIn(home: ReturnType<typeof takeBookingOrigin>, frame: { x: number
  * volta di colpo (poi parte lo zoom d'apertura), dopo animate.
  */
 function Motion({
-  cards, hs, vis, contentO, rowO, first, onReady,
+  cards, hs, shH, shO, vis, contentO, rowO, first, onReady,
 }: {
   cards: { i: number; h: number; on: boolean; shown: boolean }[];
   hs: SharedValue<number>[];
+  shH: SharedValue<number>[];
+  shO: SharedValue<number>[];
   vis: SharedValue<number>[];
   contentO: SharedValue<number>[];
   rowO: SharedValue<number>[];
@@ -500,6 +551,7 @@ function Motion({
   onReady: () => void;
 }) {
   const sig = cards.map((c) => `${c.i}:${Math.round(c.h)}:${c.on ? 1 : 0}:${c.shown ? 1 : 0}`).join('|');
+  const lastH = useRef<number[]>([0, 0, 0]);
   useEffect(() => {
     const now = first.current;
     first.current = false;
@@ -507,11 +559,20 @@ function Motion({
       if (now) {
         vis[i].value = shown ? 1 : 0;
         hs[i].value = h;
+        shH[i].value = h;
+        shO[i].value = 1;
+        lastH.current[i] = h;
         contentO[i].value = on ? 1 : 0;
         rowO[i].value = on ? 0 : 1;
         return;
       }
       hs[i].value = withTiming(h, MOVE);
+      // L'ombra non segue la misura fotogramma per fotogramma: esce, prende la misura nuova a fine corsa e rientra.
+      if (Math.round(lastH.current[i]) !== Math.round(h)) {
+        shO[i].value = withSequence(withTiming(0, SH_OUT), withDelay(MOVE.duration - SH_OUT.duration, withTiming(1, SH_IN)));
+        shH[i].value = withDelay(MOVE.duration, withTiming(h, { duration: 0, reduceMotion: N }));
+      }
+      lastH.current[i] = h;
       // Nascosta: se ne va subito mentre l'altra si allarga; ricompare quando lo spazio si è liberato.
       vis[i].value = shown ? withDelay(120, withTiming(1, { ...MOVE, duration: 180 })) : withTiming(0, { ...MOVE, duration: 160 });
       if (on) {
@@ -528,15 +589,13 @@ function Motion({
   return null;
 }
 
-/** Home sfocata dietro: entra con lo zoom. */
+/**
+ * Home velata dietro: entra con lo zoom. Solo un velo che sfuma (§4.4: niente BlurView che si ricalcola a
+ * ogni fotogramma sotto un'opacità che cambia; il velo da solo è una dissolvenza e basta).
+ */
 function Backdrop({ open }: { open: SharedValue<number> }) {
   const style = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.6], [0, 1], 'clamp') }));
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
-      <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, s.veil]} />
-    </Animated.View>
-  );
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.veil, style]} />;
 }
 
 /** Titolo in alto e piede: arrivano quando la card ha quasi finito di allargarsi. */
@@ -555,17 +614,24 @@ function Fade({ open, children }: { open: SharedValue<number>; children: React.R
 }
 
 /**
- * Una card della pila. Resta montata: si anima solo l'altezza (e, la prima,
- * lo zoom dalla capsula). Dentro due strati fermi: il contenuto aperto, alto
- * quanto serve, e la riga chiusa; si scambiano in dissolvenza veloce.
+ * Una card della pila. Resta montata e si muove SOLO con transform e opacità (§4.4, fluidità 14/12/2026):
+ * - la forma bianca è una finestra fissa alta quanto la pila (`maxH`) con dentro un foglio bianco della
+ *   stessa altezza fatto salire: la cima tonda viene dalla finestra, il fondo tondo dal foglio, e l'altezza
+ *   visibile (`h`) cambia con due `translateY` opposti, senza mai ricalcolare il layout;
+ * - la prima card nello zoom si allarga dalla capsula con `scaleX` (testi e righe controscalati);
+ * - l'ombra (due strati, come le card a riposo) sta su una vista a parte che non cambia misura nei
+ *   fotogrammi: esce, prende la misura nuova a fine corsa e rientra (`Motion`).
  */
 function StepCard({
-  k, i, present, hs, vis, hidden, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
+  k, i, present, hs, shH, shO, maxH, vis, hidden, open, contentO, rowO, width, origin, layerH, expanded, label, value, onPressRow, testID, children,
 }: {
   k: number;
   i: number;
   present: number[];
   hs: SharedValue<number>[];
+  shH: SharedValue<number>;
+  shO: SharedValue<number>;
+  maxH: number;
   vis: SharedValue<number>;
   hidden: boolean;
   open: SharedValue<number>;
@@ -583,35 +649,59 @@ function StepCard({
 }) {
   const first = present[0];
   const o0 = origin;
-  const box = useAnimatedStyle(() => {
-    const e = open.value;
-    const full0 = hs[first].value;
-    // La prima card: dalla capsula al suo posto (posizione, larghezza, altezza, raggio).
+  // Le altezze si leggono DENTRO ogni stile animato (`H`, `V`): Reanimated ridisegna uno stile solo per i
+  // valori condivisi che vede nella sua chiusura, non in quella delle funzioni di appoggio.
+  const topOf = (e: number, H: number[]) => {
+    'worklet';
+    const full0 = H[first];
     const fTop = o0 ? interpolate(e, [0, 1], [o0.y, 0]) : 0;
+    if (k === 0) return fTop;
     const fH = o0 ? interpolate(e, [0, 1], [o0.height, full0]) : full0;
-    if (k === 0) {
-      return {
-        top: fTop,
-        height: fH,
-        left: o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0,
-        width: o0 ? interpolate(e, [0, 1], [o0.width, width]) : width,
-        borderRadius: o0 ? interpolate(e, [0, 1], [o0.height / 2, RADIUS]) : RADIUS,
-        opacity: 1,
-        transform: [{ translateY: 0 }],
-      };
-    }
-    // Le altre seguono il fondo della prima: scendono con lei ed entrano in cascata.
     let top = fTop + fH + GAP;
-    for (let j = 1; j < k; j++) top += hs[present[j]].value + GAP;
+    for (let j = 1; j < k; j++) top += H[present[j]] + GAP;
+    return top;
+  };
+  const heightOf = (e: number, H: number[]) => {
+    'worklet';
+    if (k === 0 && o0) return interpolate(e, [0, 1], [o0.height, H[first]]);
+    return H[i];
+  };
+  const scaleOf = (e: number) => {
+    'worklet';
+    return k === 0 && o0 ? interpolate(e, [0, 1], [o0.width, width]) / width : 1;
+  };
+  const fadeOf = (e: number, V: number) => {
+    'worklet';
+    return k === 0 ? 1 : interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * V;
+  };
+  const shiftOf = (e: number, V: number) => {
+    'worklet';
+    return k === 0 ? 0 : interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - V) * CASCADE;
+  };
+  // Finestra: cima e lati della card.
+  const win = useAnimatedStyle(() => {
+    const e = open.value;
+    const H = [hs[0].value, hs[1].value, hs[2].value];
+    const V = vis.value;
     return {
-      top,
-      height: hs[i].value,
-      left: 0,
-      width,
-      borderRadius: RADIUS,
-      opacity: interpolate(e, [0.25 + 0.1 * k, 0.8 + 0.08 * k], [0, 1], 'clamp') * vis.value,
-      transform: [{ translateY: interpolate(e, [0, 1], [-CASCADE * k, 0]) + (1 - vis.value) * CASCADE }],
+      opacity: fadeOf(e, V),
+      transform: [
+        { translateX: k === 0 && o0 ? interpolate(e, [0, 1], [o0.x, 0]) : 0 },
+        { translateY: topOf(e, H) + shiftOf(e, V) },
+        { scaleX: scaleOf(e) },
+      ],
     };
+  });
+  // Foglio bianco: il suo fondo è il fondo della card.
+  const sheet = useAnimatedStyle(() => {
+    const H = [hs[0].value, hs[1].value, hs[2].value];
+    return { transform: [{ translateY: heightOf(open.value, H) - maxH }] };
+  });
+  // Contenuto: fermo alla cima della card (controspostato) e, nello zoom, controscalato in larghezza.
+  const holder = useAnimatedStyle(() => {
+    const e = open.value;
+    const H = [hs[0].value, hs[1].value, hs[2].value];
+    return { transform: [{ translateY: maxH - heightOf(e, H) }, { scaleX: 1 / scaleOf(e) }] };
   });
   const content = useAnimatedStyle(() => ({
     opacity: contentO.value * (k === 0 ? interpolate(open.value, [0.55, 1], [0, 1], 'clamp') : 1),
@@ -621,27 +711,46 @@ function StepCard({
   }));
   // La scritta della capsula si spegne mentre la card si allarga.
   const pill = useAnimatedStyle(() => ({ opacity: interpolate(open.value, [0, 0.3], [1, 0], 'clamp') }));
-  const clip = useAnimatedStyle(() => ({ borderRadius: k === 0 && o0 ? interpolate(open.value, [0, 1], [o0.height / 2, RADIUS]) : RADIUS }));
+  // Ombra a riposo: compare solo a zoom finito e fuori dai cambi di misura.
+  const shadow = useAnimatedStyle(() => {
+    const e = open.value;
+    const H = [hs[0].value, hs[1].value, hs[2].value];
+    const V = vis.value;
+    return {
+      height: shH.value,
+      opacity: shO.value * fadeOf(e, V) * interpolate(e, [0.85, 1], [0, 1], 'clamp'),
+      transform: [{ translateY: topOf(e, H) + shiftOf(e, V) }],
+    };
+  });
   return (
-    <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} style={[s.card, s.abs, box]} testID={testID}>
-      <Animated.View style={[StyleSheet.absoluteFill, s.clip, clip]}>
-        <Animated.View
-          pointerEvents={expanded ? 'auto' : 'none'}
-          style={[s.layer, { width, height: layerH }, content]}
-        >
-          {children}
-        </Animated.View>
-        <Animated.View pointerEvents={expanded ? 'none' : 'auto'} style={[s.rowLayer, { width }, row]}>
-          <SummaryRow label={label} value={value} onPress={onPressRow} testID={testID ? `${testID}-row` : undefined} />
+    <>
+      <Animated.View pointerEvents="none" style={[s.abs, s.shadowCard, { width }, shadow]} />
+      <Animated.View
+        pointerEvents={hidden ? 'none' : 'box-none'}
+        style={[s.abs, s.win, { width, height: maxH }, win]}
+        testID={testID}
+      >
+        <Animated.View pointerEvents="box-none" style={[s.abs, s.sheet, { width, height: maxH }, sheet]}>
+          <Animated.View pointerEvents="box-none" style={[s.abs, { width, height: maxH }, holder]}>
+            <Animated.View
+              pointerEvents={expanded ? 'auto' : 'none'}
+              style={[s.layer, { width, height: layerH }, content]}
+            >
+              {children}
+            </Animated.View>
+            <Animated.View pointerEvents={expanded ? 'none' : 'auto'} style={[s.rowLayer, { width }, row]}>
+              <SummaryRow label={label} value={value} onPress={onPressRow} testID={testID ? `${testID}-row` : undefined} />
+            </Animated.View>
+            {k === 0 && o0?.label ? (
+              <Animated.View pointerEvents="none" style={[s.pill, { height: o0.height }, pill]}>
+                <Ionicons name="search" size={ab(17)} color={V2.ink} />
+                <Text style={s.pillText}>{o0.label}</Text>
+              </Animated.View>
+            ) : null}
+          </Animated.View>
         </Animated.View>
       </Animated.View>
-      {k === 0 && o0?.label ? (
-        <Animated.View pointerEvents="none" style={[s.pill, { height: o0.height }, pill]}>
-          <Ionicons name="search" size={ab(17)} color={V2.ink} />
-          <Text style={s.pillText}>{o0.label}</Text>
-        </Animated.View>
-      ) : null}
-    </Animated.View>
+    </>
   );
 }
 
@@ -661,14 +770,18 @@ function SummaryRow({ label, value, onPress, testID }: { label: string; value: s
   );
 }
 
-function WhenCard({
-  data, dayOff, onHead, viewport,
+/**
+ * In `memo` con props stabili: non si ridisegna mentre la ricerca si apre. Prima dello zoom finito monta
+ * solo i mesi fino a quello del giorno scelto (quello che si vede); gli altri arrivano dopo, fuori vista.
+ */
+const WhenCard = memo(function WhenCard({
+  data, dayOff, viewport, settled,
 }: {
   data: BookingFlowState;
   dayOff: (d: Date) => boolean;
-  onHead: (h: number) => void;
   /** Altezza visibile del calendario (sotto le iniziali). */
   viewport: number;
+  settled: boolean;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const scrolled = useRef(false);
@@ -685,12 +798,23 @@ function WhenCard({
     });
     return out;
   }, [data.bookedDatesSet]);
+  const isDisabled = useCallback((d: string) => dayOff(isoDate(d)), [dayOff]);
+  const onPress = useCallback((d: string) => {
+    Haptics.selectionAsync().catch(() => undefined);
+    bookingFlowStore.set({ preferredDate: isoDate(d) });
+  }, []);
+  const total = months?.length ?? 2;
+  const picked = data.preferredDate;
+  const pickedIdx = (picked.getFullYear() - from.getFullYear()) * 12 + picked.getMonth() - from.getMonth();
+  const selKey = dateIso(picked);
+  const selection = useMemo(() => ({ kind: 'single' as const, value: selKey }), [selKey]);
+  const count = settled ? total : Math.min(total, Math.max(1, pickedIdx + 1));
   // Niente tondo verde sui giorni liberi (14/12/2026): liberi in nero, gli altri barrati.
   // Niente sottotitoli di servizio sotto i titoli degli step (Tiziano 14/12/2026, Airbnb non li ha):
   // né la data scelta, né «settimana piena», né «i giorni barrati…». I giorni spenti parlano da soli.
   return (
     <>
-      <View style={s.cardHead} onLayout={(e) => onHead(e.nativeEvent.layout.height)}>
+      <View style={s.cardHead}>
         <Text style={s.cardTitle} accessibilityRole="header">Quando?</Text>
         <CalendarWeekHeader style={s.week} />
       </View>
@@ -698,13 +822,10 @@ function WhenCard({
       <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={s.calPad} showsVerticalScrollIndicator={false}>
         <MonthsCalendar
           from={from}
-          count={months?.length ?? 2}
-          selection={{ kind: 'single', value: dateIso(data.preferredDate) }}
-          onPress={(d) => {
-            Haptics.selectionAsync().catch(() => undefined);
-            bookingFlowStore.set({ preferredDate: isoDate(d) });
-          }}
-          isDisabled={(d) => dayOff(isoDate(d))}
+          count={count}
+          selection={selection}
+          onPress={onPress}
+          isDisabled={isDisabled}
           marked={marked}
           onMeasureSelected={(y) => {
             if (scrolled.current) return;
@@ -719,9 +840,9 @@ function WhenCard({
       </ScrollView>
     </>
   );
-}
+});
 
-function WhatCard({
+const WhatCard = memo(function WhatCard({
   showTypes, types, selectedTypes, durations, duration, onNatural,
 }: {
   showTypes: boolean;
@@ -788,9 +909,9 @@ function WhatCard({
       ) : null}
     </ScrollView>
   );
-}
+});
 
-function WhoCard({
+const WhoCard = memo(function WhoCard({
   instructors, selected, onNatural,
 }: {
   instructors: BookingFlowState['instructors'];
@@ -830,7 +951,7 @@ function WhoCard({
       ))}
     </ScrollView>
   );
-}
+});
 
 /**
  * Risultati (Airbnb: capsula «Gioia: alloggi / 25–26 dic · 2 ospiti» con la
@@ -910,17 +1031,20 @@ const Results = memo(function Results({
 const PAD = ab(24);
 const s = StyleSheet.create({
   flex: { flex: 1 },
-  veil: { backgroundColor: 'rgba(247,247,247,0.78)' },
+  // Prima sfocatura + velo 0,78: ora solo il velo, un po' più pieno perché la Home dietro non disturbi.
+  veil: { backgroundColor: 'rgba(247,247,247,0.92)' },
   pressed: { opacity: 0.55 },
   top: { height: ab(56), alignItems: 'center', justifyContent: 'center' },
   topTitle: { ...V2_TYPE.subhead },
   x: { position: 'absolute', right: ab(14), top: ab(6) },
   lastMinute: { ...V2_TYPE.meta, textAlign: 'center', marginTop: -ab(6), marginBottom: ab(8), paddingHorizontal: PAD },
   stack: { flex: 1, paddingHorizontal: SIDE, paddingTop: ab(4) },
-  card: { backgroundColor: V2.bg, borderRadius: RADIUS, ...V2_SHADOW.card },
-  abs: { position: 'absolute' },
-  // L'ombra sta fuori, il ritaglio dentro (su iOS `overflow: hidden` taglierebbe l'ombra).
-  clip: { overflow: 'hidden' },
+  abs: { position: 'absolute', top: 0, left: 0 },
+  // Ombra della card a riposo: vista a parte, bianca come la card, sotto la finestra.
+  shadowCard: { backgroundColor: V2.bg, borderRadius: RADIUS, ...V2_SHADOW.card },
+  // Finestra (cima tonda) e foglio (fondo tondo): misure fisse, si muovono solo per traslazione.
+  win: { borderRadius: RADIUS, overflow: 'hidden', transformOrigin: 'left top' },
+  sheet: { backgroundColor: V2.bg, borderRadius: RADIUS, overflow: 'hidden' },
   layer: { position: 'absolute', top: 0, left: 0 },
   rowLayer: { position: 'absolute', top: 0, left: 0, height: ROW_H },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },

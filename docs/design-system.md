@@ -1312,6 +1312,8 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
 7. **Schermate grandi in sezioni con `memo`**, con props stabili (`useCallback`, dati confrontati prima di `setState`). Niente timer che le ridisegnano e niente ricaricamento se a ogni focus arrivano dati identici.
 8. **Nessun fetch al tocco.** I dati si caricano prima (warm-up all'avvio o al focus, cache di modulo) e al tocco sono già pronti. L'aggiornamento di rete arriva dopo, senza bloccare l'animazione.
 
+10. **Forme che cambiano misura** (fluidità «Prenota una guida», Tiziano 14/12/2026): mai animare `width`/`height`/`top`/`left` né `borderRadius` di una card con ombra. Su iOS ogni cambio di misura di una vista con `boxShadow` ricrea i suoi strati d'ombra con una maschera (RN 0.83, `RCTViewComponentView`), a ogni fotogramma. Una card che si allunga è una finestra fissa (`overflow: hidden`, cima tonda) con dentro un foglio bianco fisso (fondo tondo) fatto salire: l'altezza visibile cambia con due `translateY` opposti, il contenuto è controspostato; la larghezza dello zoom è uno `scaleX` col contenuto controscalato. L'ombra sta su una vista a parte: esce in 60 ms, prende la misura nuova a fine corsa e rientra. Niente `BlurView` sotto un'opacità che cambia (un velo pieno sfuma e basta). Le misure che servono alla prima apertura si calcolano, non si misurano (una misura arriva a zoom partito e ridisegna tutto); il contenuto in `memo` con callback stabili, e i mesi del calendario oltre quello visibile montano a zoom finito (`booking-search.tsx`, `MonthsCalendar` coi mesi in `memo`).
+
 9. **Liste lunghe**: FlashList 2 (`@shopify/flash-list`) o `FlatList`, righe
    `memo`; funzionano con la testata nativa (intestazione come prima cella).
 

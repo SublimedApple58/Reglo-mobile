@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { V2, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
@@ -106,91 +106,146 @@ export function MonthsCalendar({
   const focus =
     selection.kind === 'single' ? selection.value : selection.kind === 'range' ? selection.start : null;
 
+  // Callback stabili per i mesi in `memo` (§4.4: righe in memo): toccare un giorno ridisegna solo i mesi
+  // in cui cambia qualcosa, non tutto il calendario.
+  const pressRef = useRef(onPress);
+  pressRef.current = onPress;
+  const measureRef = useRef(onMeasureSelected);
+  measureRef.current = onMeasureSelected;
+  const press = useCallback((d: string) => pressRef.current(d), []);
+  const measure = useCallback((y: number) => measureRef.current?.(y), []);
+  const hasMeasure = !!onMeasureSelected;
+
+  return (
+    <View testID={testID}>
+      {months.map((m, mi) => (
+        <Month
+          key={`${m.getFullYear()}-${m.getMonth()}`}
+          y={m.getFullYear()}
+          mo={m.getMonth()}
+          top={mi === 0 ? firstMonthTop : MONTH_TOP}
+          selection={selection}
+          focus={focus}
+          disabled={disabled}
+          marked={marked}
+          tone={tone}
+          onPress={press}
+          onMeasure={hasMeasure ? measure : undefined}
+          today={today}
+          hideBefore={hideBefore}
+        />
+      ))}
+    </View>
+  );
+}
+
+type MonthProps = {
+  y: number;
+  mo: number;
+  top: number;
+  selection: CalendarSelection;
+  focus: string | null;
+  disabled: (iso: string) => boolean;
+  marked?: Set<string>;
+  tone?: (iso: string) => 'good' | null;
+  onPress: (iso: string) => void;
+  onMeasure?: (centerY: number) => void;
+  today: string;
+  hideBefore: string;
+};
+
+/** La selezione «singola» cambia questo mese solo se il giorno di prima o quello nuovo ci stanno dentro. */
+const sameMonthProps = (a: MonthProps, b: MonthProps) => {
+  for (const k of Object.keys(b) as (keyof MonthProps)[]) {
+    if (k === 'selection' || k === 'focus') continue;
+    if (a[k] !== b[k]) return false;
+  }
+  if (a.selection === b.selection) return true;
+  if (a.selection.kind !== 'single' || b.selection.kind !== 'single') return false;
+  const key = `${b.y}-${pad(b.mo + 1)}-`;
+  const was = a.selection.value?.startsWith(key) ?? false;
+  const is = b.selection.value?.startsWith(key) ?? false;
+  return !was && !is;
+};
+
+const Month = memo(function Month({
+  y, mo, top, selection, focus, disabled, marked, tone, onPress, onMeasure, today, hideBefore,
+}: MonthProps) {
+  const days = new Date(y, mo + 1, 0).getDate();
+  const offset = (new Date(y, mo, 1).getDay() + 6) % 7;
+  const cells: (number | null)[] = [
+    ...Array.from({ length: offset }, () => null),
+    ...Array.from({ length: days }, (_, i) => i + 1),
+  ];
+  const head = top + LABEL_LINE + LABEL_GAP;
+  const hasFocus = focus != null && focus.startsWith(`${y}-${pad(mo + 1)}-`);
+  const onLayout =
+    hasFocus && onMeasure
+      ? (e: { nativeEvent: { layout: { y: number } } }) => {
+          const d = Number(focus!.slice(8, 10));
+          const row = Math.floor((offset + d - 1) / 7);
+          onMeasure(e.nativeEvent.layout.y + head + row * ROW + ROW / 2);
+        }
+      : undefined;
   const isSel = (d: string) =>
     selection.kind === 'single'
       ? selection.value === d
       : selection.kind === 'multi'
         ? selection.values.has(d)
         : d === selection.start || d === selection.end;
-
   const range = selection.kind === 'range' && selection.start && selection.end && selection.start < selection.end
     ? { a: selection.start, b: selection.end }
     : null;
-
   return (
-    <View testID={testID}>
-      {months.map((m, mi) => {
-        const y = m.getFullYear();
-        const mo = m.getMonth();
-        const days = new Date(y, mo + 1, 0).getDate();
-        const offset = (new Date(y, mo, 1).getDay() + 6) % 7;
-        const cells: (number | null)[] = [
-          ...Array.from({ length: offset }, () => null),
-          ...Array.from({ length: days }, (_, i) => i + 1),
-        ];
-        const head = (mi === 0 ? firstMonthTop : MONTH_TOP) + LABEL_LINE + LABEL_GAP;
-        const hasFocus = focus != null && focus.startsWith(`${y}-${pad(mo + 1)}-`);
-        const onLayout =
-          hasFocus && onMeasureSelected
-            ? (e: { nativeEvent: { layout: { y: number } } }) => {
-                const d = Number(focus!.slice(8, 10));
-                const row = Math.floor((offset + d - 1) / 7);
-                onMeasureSelected(e.nativeEvent.layout.y + head + row * ROW + ROW / 2);
-              }
-            : undefined;
-        return (
-          <View key={`${y}-${mo}`} style={{ paddingTop: mi === 0 ? firstMonthTop : MONTH_TOP }} onLayout={onLayout}>
-            <Text style={s.month} accessibilityRole="header">{`${MONTHS[mo]} ${y}`}</Text>
-            <View style={s.grid}>
-              {cells.map((day, i) => {
-                if (day == null) return <View key={`b${i}`} style={s.cell} />;
-                const d = isoDay(y, mo, day);
-                const col = i % 7;
-                const sel = isSel(d);
-                const off = disabled(d);
-                // Solo nel mese in corso: i mesi passati interi (es. «Gestisci guida di gruppo», un mese indietro) restano barrati.
-                if (off && d < hideBefore && d < today && !sel && d.slice(0, 7) === today.slice(0, 7)) return <View key={`h${i}`} style={s.cell} />;
-                const inside = range != null && d > range.a && d < range.b;
-                const bandL = range != null && (inside || d === range.b);
-                const bandR = range != null && (inside || d === range.a);
-                const first = col === 0 || day === 1;
-                const last = col === 6 || day === days;
-                return (
-                  <Pressable
-                    key={d}
-                    style={s.cell}
-                    disabled={off}
-                    onPress={() => onPress(d)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: sel, disabled: off }}
-                    accessibilityLabel={`${day} ${MONTHS[mo]} ${y}`}
-                    testID={`cal-${d}`}
-                  >
-                    {bandL || bandR ? (
-                      <View
-                        style={[
-                          s.band,
-                          // ±1: le celle sono larghe 1/7 e senza sbordo fra una e l'altra resta una giuntura chiara.
-                          { left: bandL ? (first ? 0 : -1) : '50%', right: bandR ? (last ? 0 : -1) : '50%' },
-                          bandL && first && { borderTopLeftRadius: BAND_RADIUS, borderBottomLeftRadius: BAND_RADIUS },
-                          bandR && last && { borderTopRightRadius: BAND_RADIUS, borderBottomRightRadius: BAND_RADIUS },
-                        ]}
-                      />
-                    ) : null}
-                    <View style={[s.circle, !sel && !off && tone?.(d) === 'good' && s.circleGood, sel && s.circleOn]}>
-                      <Text style={[s.day, !sel && !off && tone?.(d) === 'good' && s.dayGood, off && !sel && s.dayOff, sel && s.dayOn]}>{day}</Text>
-                    </View>
-                    {marked?.has(d) && !sel ? <View style={s.dot} /> : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        );
-      })}
+    <View style={{ paddingTop: top }} onLayout={onLayout}>
+      <Text style={s.month} accessibilityRole="header">{`${MONTHS[mo]} ${y}`}</Text>
+      <View style={s.grid}>
+        {cells.map((day, i) => {
+          if (day == null) return <View key={`b${i}`} style={s.cell} />;
+          const d = isoDay(y, mo, day);
+          const col = i % 7;
+          const sel = isSel(d);
+          const off = disabled(d);
+          // Solo nel mese in corso: i mesi passati interi (es. «Gestisci guida di gruppo», un mese indietro) restano barrati.
+          if (off && d < hideBefore && d < today && !sel && d.slice(0, 7) === today.slice(0, 7)) return <View key={`h${i}`} style={s.cell} />;
+          const inside = range != null && d > range.a && d < range.b;
+          const bandL = range != null && (inside || d === range.b);
+          const bandR = range != null && (inside || d === range.a);
+          const first = col === 0 || day === 1;
+          const last = col === 6 || day === days;
+          return (
+            <Pressable
+              key={d}
+              style={s.cell}
+              disabled={off}
+              onPress={() => onPress(d)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: sel, disabled: off }}
+              accessibilityLabel={`${day} ${MONTHS[mo]} ${y}`}
+              testID={`cal-${d}`}
+            >
+              {bandL || bandR ? (
+                <View
+                  style={[
+                    s.band,
+                    // ±1: le celle sono larghe 1/7 e senza sbordo fra una e l'altra resta una giuntura chiara.
+                    { left: bandL ? (first ? 0 : -1) : '50%', right: bandR ? (last ? 0 : -1) : '50%' },
+                    bandL && first && { borderTopLeftRadius: BAND_RADIUS, borderBottomLeftRadius: BAND_RADIUS },
+                    bandR && last && { borderTopRightRadius: BAND_RADIUS, borderBottomRightRadius: BAND_RADIUS },
+                  ]}
+                />
+              ) : null}
+              <View style={[s.circle, !sel && !off && tone?.(d) === 'good' && s.circleGood, sel && s.circleOn]}>
+                <Text style={[s.day, !sel && !off && tone?.(d) === 'good' && s.dayGood, off && !sel && s.dayOff, sel && s.dayOn]}>{day}</Text>
+              </View>
+              {marked?.has(d) && !sel ? <View style={s.dot} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
-}
+}, sameMonthProps);
 
 const s = StyleSheet.create({
   weekRow: { flexDirection: 'row', height: 24, alignItems: 'center' },
