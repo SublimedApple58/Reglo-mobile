@@ -70,7 +70,13 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
     Fogli di Road NON visti sul simulatore (servirebbe seminare `roadStore` in fase «riepilogo», che porta
     tutta l'app nello stack di Road): catture in fase 4.
 - **In corso**: —
-- **Prossimo passo**: PRIMA della fase 4, la richiesta in coda di Tiziano (commit a parte): icone 3D nuove dal
+- **Fatto il 14/12 (fuori fase)**: build Release (005 + 006 fasi 1–3 + focus dei campi) installata sull'iPhone 12 di
+  Tiziano su staging; correzione delle segnalazioni di Road verificata (si apre toccando la riga con «›», in
+  `RoadMarkersSheet`, `road-percorso`, riepilogo, resoconto). Icone nuove (commit a parte): banco = `vita/esame`,
+  tre persone = `icons3d-ai/persone`, scontorno con la maschera di Vision di Apple, bordo ristretto e colore
+  dell'interno sul filo (niente alone), ombra morbida rifatta, 96 pt; lavoro in `/tmp/hiro-anteprime/006/icone/`.
+  Vanno nella build successiva.
+- **Prossimo passo**: i due bug dell'Agenda qui sotto, poi fase 4. Era: icone 3D nuove dal
   Desktop («icona esami.jpg» = banco col computer, «icona allievi o guida di gruppo.jpg» = tre persone; COPIARLE,
   mai spostarle o cancellarle), PNG trasparenti senza alone con l'ombra morbida; il banco sostituisce l'icona
   dell'esame ovunque (allievo e istruttore), le tre persone diventano l'unica icona per guide di gruppo e allievi
@@ -83,6 +89,14 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   (`InstructorAvailabilityScreen`, `PublicationModeEditor`, `more/availability-mode`), Tu (`InstructorVehiclesScreen`,
   `AppearanceSettingsScreen`, `MaintenanceScreen`, `more/*`). Da verificare a vista: la barra Allievi in ricerca
   (serve il login istruttore).
+- **In coda per la fase 4, dopo le icone** (segnalazioni di Tiziano del 14/12, Agenda istruttore):
+  1. Menu Giorno/Settimana sotto il titolo del mese: la riga evidenziata «Giorno» ha gli angoli dritti e sborda
+     dagli angoli tondi del menu. L'evidenziazione va ritagliata dentro il raggio del menu (overflow hidden o
+     stesso raggio sulle righe estreme), come i menu nativi iOS. Cattura:
+     `/tmp/hiro-anteprime/006/segnalazioni/menu-vista.png`. Vale per TUTTI i menu a tendina.
+  2. Linea dell'ora corrente: il pallino a sinistra è tagliato a metà dal bordo della colonna. Deve vedersi
+     intero (niente clip: spostalo o lascia spazio). Cattura: `/tmp/hiro-anteprime/006/segnalazioni/pallino-ora.png`.
+     Vale anche per la vista Settimana.
 - **Fuori ambito istruttore** (restano clay): `today/*` e `OwnerTodayScreen` (solo titolare), `home/swap-detail` e
   `LessonReview` (allievo), fascicolo, `RescheduleAppointmentSheet`/`InstructorManageScreen`/`TimePickerDrawer` (non
   montati da nessuno).
