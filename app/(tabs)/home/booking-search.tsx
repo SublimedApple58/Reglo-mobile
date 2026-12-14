@@ -38,7 +38,7 @@ import { useSession } from '../../../src/context/SessionContext';
 import { takeBookingOrigin } from '../../../src/flow/bookingOrigin';
 import { useBookingOptions } from '../../../src/hooks/queries/useBookingOptions';
 import { resolveStudentBookingPolicy } from '../../../src/utils/studentBookingPolicy';
-import { fullWeekLine, fullWeekOf } from '../../../src/utils/weeklyLimit';
+import { fullWeekOf } from '../../../src/utils/weeklyLimit';
 import { isSameSlot, slotKey, slotLocationMode } from '../../../src/utils/slotLocation';
 import type { AvailableSlot } from '../../../src/types/regloApi';
 
@@ -59,7 +59,7 @@ import type { AvailableSlot } from '../../../src/types/regloApi';
  * si riaprono al tocco. Quando? = calendario coi giorni con orari liberi in
  * verde scuro su lime tenue (come i «prezzi bassi»), spenti e barrati quelli
  * fuori finestra / senza disponibilità / in una settimana piena, scelto nel
- * tondo nero. Dal 14/12/2026 niente tondo verde sui giorni liberi (Tiziano: è
+ * tondo nero. Niente sottotitoli sotto i titoli degli step (14/12/2026). Dal 14/12/2026 niente tondo verde sui giorni liberi (Tiziano: è
  * inutile): liberi in nero normale, gli altri barrati, il giorno scelto nero pieno. Cosa? = tipo di guida (anche più d'uno) e durata. Con chi? =
  * istruttore, solo se l'autoscuola lo lascia scegliere. Piede sul fondo grigio:
  * «Ripristina» | «Avanti» nero, all'ultima domanda «Cancella tutto» | «Cerca
@@ -110,10 +110,7 @@ const formatLessonType = (v: string | null | undefined) => LESSON_TYPES[(v ?? ''
 
 const WEEK_SHORT = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const WEEK_LONG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-const MONTH_LONG = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const shortDay = (d: Date) => `${WEEK_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
-const longDay = (d: Date) => `${WEEK_LONG[d.getDay()]} ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
 const hm = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -219,7 +216,6 @@ export default function BookingSearchScreen() {
   // ── Quando ──
   const maxDate = lastMinuteUntil && lastMinuteUntil < bookingMaxDate ? lastMinuteUntil : bookingMaxDate;
   const dayOff = (d: Date) => !(d >= today && d <= maxDate) || unavailableDatesSet.has(homeKey(d)) || !!fullWeekOf(weeklyLimit ?? null, d);
-  const weekFull = weeklyLimit ? fullWeekLine(weeklyLimit, preferredDate) : null;
   const dateOk = !dayOff(preferredDate);
 
   // ── Cosa ──
@@ -377,8 +373,6 @@ export default function BookingSearchScreen() {
                           <WhenCard
                             data={data}
                             dayOff={dayOff}
-                            weekFull={weekFull}
-                            dateOk={dateOk}
                           />
                         ) : c.key === 'what' ? (
                           <WhatCard
@@ -640,12 +634,10 @@ function SummaryRow({ label, value, onPress, testID }: { label: string; value: s
 }
 
 function WhenCard({
-  data, dayOff, weekFull, dateOk,
+  data, dayOff,
 }: {
   data: BookingFlowState;
   dayOff: (d: Date) => boolean;
-  weekFull: string | null;
-  dateOk: boolean;
 }) {
   const scrollRef = useRef<ScrollView>(null);
   const scrolled = useRef(false);
@@ -663,13 +655,12 @@ function WhenCard({
     return out;
   }, [data.bookedDatesSet]);
   // Niente tondo verde sui giorni liberi (14/12/2026): liberi in nero, gli altri barrati.
-  const note = weekFull ?? (!dateOk ? 'I giorni barrati non hanno orari liberi.' : null);
+  // Niente sottotitoli di servizio sotto i titoli degli step (Tiziano 14/12/2026, Airbnb non li ha):
+  // né la data scelta, né «settimana piena», né «i giorni barrati…». I giorni spenti parlano da soli.
   return (
     <>
       <View style={s.cardHead}>
         <Text style={s.cardTitle} accessibilityRole="header">Quando?</Text>
-        <Text style={s.cardSub}>{longDay(data.preferredDate)}</Text>
-        {note ? <Text style={s.cardNote} testID="booking-search-note">{note}</Text> : null}
         <CalendarWeekHeader style={s.week} />
       </View>
       <View style={s.calClip} />
@@ -785,7 +776,6 @@ function WhoCard({
       bounces={false}
     >
       <Text style={s.cardTitle} accessibilityRole="header">Con chi?</Text>
-      <Text style={[s.blockSub, s.whoSub]}>Solo gli istruttori liberi quel giorno.</Text>
       <PickRow
         label="Qualsiasi"
         sub="Il primo istruttore libero"
@@ -909,8 +899,6 @@ const s = StyleSheet.create({
   cardBody: { paddingHorizontal: PAD, paddingTop: PAD, paddingBottom: PAD },
   // «Quando?» di Airbnb: maiuscola alta 21,6 pt (a 402 di larghezza) → 28.
   cardTitle: { fontFamily: V2_FONT.semibold, fontSize: ab(28), lineHeight: ab(34), letterSpacing: -0.6, color: V2.ink },
-  cardSub: { ...V2_TYPE.meta, marginTop: ab(4) },
-  cardNote: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(10) },
   week: { marginTop: ab(18) },
   // Airbnb (rif. 14/12/2026, misurato a 390 pt): le iniziali restano ferme e i giorni, scorrendo, spariscono
   // 8 pt sotto di loro (uno spazio vero sopra la ScrollView: col margine sulla ScrollView il 14/12 si
@@ -921,7 +909,6 @@ const s = StyleSheet.create({
   blockTitle: { ...V2_TYPE.sectionTitle },
   blockTitleGap: { marginBottom: ab(14) },
   blockSub: { ...V2_TYPE.meta, marginTop: ab(2), marginBottom: ab(4) },
-  whoSub: { marginTop: ab(4), marginBottom: ab(8) },
   anyFace: { width: ab(44), height: ab(44), borderRadius: ab(22), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, paddingTop: ab(16) },
   reset: { ...V2_TYPE.button },
