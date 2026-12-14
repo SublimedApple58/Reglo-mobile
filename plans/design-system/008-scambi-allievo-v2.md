@@ -13,7 +13,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
 6. Prova del flusso completo sul simulatore (staging) + catture HIRO_SHOT; docs; commit.
 
 ## Stato
-- **Fatto**: fase 1 (ricognizione, 15/12).
+- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12).
   - Il codice degli scambi c'è ancora tutto: tab `swaps` (Passaguida, `StudentSwapsScreen`), «Cerca sostituto» /
     «Revoca richiesta» nel foglio `home/lesson-detail` (aperto dalle «Prossime guide» della Home e da «In programma»
     della tab Guide via `useStudentLessonActions`), notifiche di scambio → `/(tabs)/swaps` (`NotificationInboxScreen`,
@@ -24,13 +24,21 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
   - Stile: nulla degli scambi è v2. `StudentSwapsScreen` (1057 righe), `PassStage`, `PassTicket`, `home/swap-detail`
     sono clay; `SwapOffersScreen` è vecchio. `home/lesson-detail` e `home/credits-needed` sono già v2. Nella Home v2
     resta solo la riga «Sostituzione richiesta» sotto la guida in evidenza.
-- **In corso**: niente; in attesa delle decisioni di Tiziano.
-- **Prossimo passo**: con le risposte, fase 2 (anteprime in `/tmp/hiro-anteprime/scambi/`).
-- **Decisioni da chiedere**:
-  1. Accendere `swapEnabled` su staging per «Autoscuola Reglo» (dato condiviso con gli altri dev), serve per provare.
-  2. Dove sta l'ingresso: tab «Passaguida» (5 tab: Home · Guide · Passaguida · Notifiche · Profilo, com'è nel codice)
-     oppure niente tab e una sezione nella tab Guide + card in Home quando un compagno cede una guida.
-  3. Nome: «Passaguida» (scelto da Tiziano il 30/11: si CEDE, non si scambia) o tornare a «Scambi» / «Proponi uno scambio».
-  4. Per «accettare» serve un secondo allievo della stessa autoscuola su staging (es. allievo14) che prende la guida
-     ceduta da allievo6: è una prenotazione vera su staging (scala i crediti).
+  - Risposte di Tiziano (15/12): scambi accesi su staging SOLO per «Autoscuola Reglo» (`CompanyService.limits.swapEnabled`
+    = true, versione `settings` bumpata su Redis; backup dei limits di prima in
+    `~/Developer/reglo/backups/008-scambi/limits-staging-prima.json`); ingresso = tab «Passaguida» (5 tab); nome
+    «Passaguida»; allievo14 prende su staging la guida lasciata da allievo6.
+  - Fase 2 (15/12): anteprime della proposta v2 in `/tmp/hiro-anteprime/scambi/anteprima/` (`tavola.png`, `1…6.png`,
+    `index.html`; barra di stato e tab bar sono catture vere). 1 Prendi (titolo grande + capsule come Guide, protagonista
+    = guida lasciata più vicina con «Prendila» nera, altre a righe-card con la data); 2 Prendi vuoto (biglietto 3D);
+    3 Cedi (righe-card con casella, filo nero + spunta, CTA nera sopra la tab bar, guide non cedibili spente col motivo);
+    4 Cedi con guida lasciata (protagonista con clessidra 3D e «Riprendila» grigio); 5 foglio «Prendi la guida» (gemello
+    del foglio guida: Inizio/Fine, istruttore, auto, luogo, crediti; CTA nera); 6 foglio guida: «Cerca sostituto» →
+    «Cedi la guida», «Revoca richiesta» → «Riprendila».
+  - Aperture: tab = nessuna animazione; guida da prendere (card o riga) → FOGLIO «Prendi la guida» (azione rapida di
+    conferma, la sorgente è una card con ombra: niente zoom); crediti insufficienti → foglio `credits-needed` v2 già
+    esistente; Cedi = scelta sul posto, nessuna apertura; notifica `swap_offer` → tab Passaguida su «Prendi» + foglio di
+    quella guida; `swap_accepted` → tab Guide «In programma».
+- **In corso**: niente; in attesa dell'ok di Tiziano sulle anteprime.
+- **Prossimo passo**: con l'ok, fase 3 (ingressi: parole del foglio guida, notifiche → foglio, `home/swaps` → tab).
 - **File toccati**: questo piano.
