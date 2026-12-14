@@ -13,8 +13,17 @@ export const setBookingOrigin = (o: BookingOrigin) => {
   origin = { ...o, at: Date.now() };
 };
 
+// Dove sta la capsula della Home quando non è stata appena toccata (piano 005): la capsula è ferma nella fascia
+// in alto, quindi la sua misura vale finché la Home è montata. Serve quando la ricerca si riapre senza tocco
+// (es. «Scegli un altro giorno» dopo «Settimana al completo»): lo zoom parte comunque dalla capsula vera.
+let capsule: BookingOrigin | null = null;
+
+export const setCapsuleRect = (o: BookingOrigin | null) => {
+  capsule = o;
+};
+
 export const takeBookingOrigin = (): BookingOrigin | null => {
   const o = origin;
   origin = null;
-  return o && Date.now() - o.at < 1500 ? o : null;
+  return o && Date.now() - o.at < 1500 ? o : capsule;
 };

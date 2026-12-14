@@ -40,7 +40,7 @@ import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
 import { V2, V2_CAROUSEL, V2_GAP, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
-import { setBookingOrigin } from '../../flow/bookingOrigin';
+import { setBookingOrigin, setCapsuleRect } from '../../flow/bookingOrigin';
 import { capsuleHidden, searchProgress } from '../../flow/bookingSearch';
 import { isMotoLicenseCategory } from '../../utils/license';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
@@ -229,6 +229,8 @@ export function HomeFrame({
   const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
   const capsuleRef = useRef<View>(null);
+  // La misura della capsula vale solo finché la Home c'è.
+  useEffect(() => () => setCapsuleRect(null), []);
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
@@ -266,7 +268,16 @@ export function HomeFrame({
           <View style={[s.barRow, { marginTop: insets.top }]}>
             {entry ? (
               // La capsula si misura al tocco: la ricerca parte da qui e si ingrandisce (zoom come Airbnb).
-              <View ref={capsuleRef} collapsable={false} style={s.flex}>
+              <View
+                ref={capsuleRef}
+                collapsable={false}
+                style={s.flex}
+                onLayout={() =>
+                  capsuleRef.current?.measureInWindow((x, y, width, height) =>
+                    setCapsuleRect({ x, y, width, height, label: entry.label }),
+                  )
+                }
+              >
                 <PressableScale
                   onPress={() => {
                     const node = capsuleRef.current;

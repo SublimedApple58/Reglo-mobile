@@ -27,6 +27,8 @@ export const bookingSearch = {
   },
   /** Apre il pannello (un'apertura nuova = un pannello nuovo). */
   open() {
+    // Doppio tocco sulla capsula: la misura è asincrona e arrivano due `open()`; il secondo non rimonta il pannello.
+    if (state.open) return;
     state = { open: true, seq: state.seq + 1 };
     notify();
   },
