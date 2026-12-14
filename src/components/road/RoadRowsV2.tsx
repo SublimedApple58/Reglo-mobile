@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { RoadBriefing, RoadFreeVehicle } from '../../types/regloApi';
 import { car34Art, markerArt, ROAD_ASSETS } from '../../road/markerArt';
 import { Face } from '../v2';
-import { RouteThumbStatic } from './RouteThumbStatic';
+import { RouteTile, ZoneTile } from '../studentLesson/RouteThumb';
 import { trackRegion } from './RoadTabParts';
 import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
@@ -37,15 +37,16 @@ export function ThumbArt({ source, small }: { source: ImageSourcePropType; small
   );
 }
 
-/** Tracciato della guida in SVG; senza percorso l'icona di Road. */
+/**
+ * Tracciato della guida in SVG; senza percorso la tessera della zona col pin della casa. Le stesse miniature delle
+ * righe dell'allievo (`RouteTile`/`ZoneTile`, piano 007).
+ */
 export function RouteThumbV2({ thumb }: { thumb: Array<[number, number]> }) {
-  return (
+  return trackRegion(thumb) ? (
+    <RouteTile track={thumb} size={V2_THUMB.row} />
+  ) : (
     <Thumb>
-      {trackRegion(thumb) ? (
-        <RouteThumbStatic thumb={thumb} size={V2_THUMB.row} />
-      ) : (
-        <Image source={ROAD_ASSETS.road} style={s.thumbArt} contentFit="contain" />
-      )}
+      <ZoneTile size={V2_THUMB.row} />
     </Thumb>
   );
 }

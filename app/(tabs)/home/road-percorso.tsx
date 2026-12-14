@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
 import { Bone, Button, FormSheet, SkeletonPulse, StatBox } from '../../../src/components/v2';
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
 import { RoadRouteMap, roadMarkerKey } from '../../../src/components/road/RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from '../../../src/components/road/RouteMapFrame';
 import { RoadMarkerRow, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
 import { countSentiments } from '../../../src/components/road/RoadSentiment';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
@@ -16,7 +16,7 @@ import { openRoadMarkerSheet } from '../../../src/road/markerEdit';
 import { formatKm, formatMinutes } from '../../../src/road/format';
 import { ROAD_FADE_IN } from '../../../src/road/motion';
 import { formatShortDay, formatTimeRange } from '../../../src/utils/date';
-import { V2, V2_RADIUS, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
 
 /** Le prime righe; l'elenco intero con la mappa è «Mostra tutte» (REG-715). */
 const MAX_MARKERS = 3;
@@ -67,7 +67,9 @@ export default function RoadPercorsoSheet() {
           <SkeletonPulse>
             <View testID="road-percorso-skeleton">
               <Bone w={ab(180)} h={14} style={s.skLine} />
-              <Bone w="100%" h={ab(200)} r={V2_RADIUS} style={s.mapOuter} />
+              <View style={[s.mapOuter, s.skMap]}>
+                <Bone w="100%" h={ROUTE_MAP_H} r={0} />
+              </View>
               <Bone w="100%" h={ab(92)} r={ab(18)} style={s.stats} />
               {[0, 1].map((i) => (
                 <View key={i} style={s.skRow}>
@@ -132,20 +134,20 @@ export default function RoadPercorsoSheet() {
           spinta da qui finisce nello stack SOTTO il foglio (provato 12/12,
           la mappa compariva dietro). La mappa grande resta a tutto schermo.
         */}
-        <Pressable
+        {/* La stessa mappa del foglio della guida fatta dell'allievo (piano 007): `RouteMapFrame`. */}
+        <RouteMapFrame
           onPress={() => router.push(studentSheetHref(stack, 'road-map') as never)}
-          accessibilityRole="button"
-          accessibilityLabel="Apri la mappa"
+          style={s.mapOuter}
           testID="road-percorso-map"
-          style={({ pressed }) => [s.mapOuter, pressed && s.pressed]}
         >
-          <View style={s.map}>
-            <RoadRouteMap track={detail.track} markers={detail.markers} stops={detail.stops} style={StyleSheet.absoluteFill} />
-            <View style={s.expand} pointerEvents="none">
-              <Ionicons name="expand-outline" size={17} color={V2.ink} />
-            </View>
-          </View>
-        </Pressable>
+          <RoadRouteMap
+            track={detail.track}
+            markers={detail.markers}
+            stops={detail.stops}
+            ghost={false}
+            style={{ height: ROUTE_MAP_H }}
+          />
+        </RouteMapFrame>
 
         <StatBox
           style={s.stats}
@@ -188,20 +190,7 @@ const s = StyleSheet.create({
   who: { ...V2_TYPE.callout, marginTop: 2 },
   retry: { marginTop: ab(16) },
   mapOuter: { marginTop: ab(24) },
-  map: { height: ab(200), borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
-  pressed: { opacity: 0.85 },
-  // Tasto «espandi» della mappa di un annuncio Airbnb: cerchio bianco 32 in alto a destra.
-  expand: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F2F2F2',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  skMap: { marginHorizontal: -V2_GUTTER },
   stats: { marginTop: ab(16) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32) },
   moods: { ...V2_TYPE.meta, marginTop: ab(4) },

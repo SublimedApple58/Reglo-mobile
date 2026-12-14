@@ -2,7 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
-import { V2, V2_THUMB, ab } from '../../theme/v2';
+import { V2, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import type { RoadDetail } from '../../types/regloApi';
 import { backdropSeed, MINI_MAP, MiniMapBackdrop } from '../road/MiniMapBackdrop';
 
@@ -18,8 +18,11 @@ const THUMB = V2_THUMB.row;
 const THUMB_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 
 /** Proiezione piana della traccia dentro `w × h` con `pad` di margine; punti ridotti. */
+/** Punti [lat, lng] (o [lat, lng, t] di Road): si usano solo i primi due. */
+type TrackPts = Array<[number, number] | [number, number, number]>;
+
 export const routePath = (
-  track: RoadDetail['track'],
+  track: TrackPts,
   segments?: RoadDetail['segments'],
   under?: Array<[number, number]>,
   w = THUMB,
@@ -71,7 +74,7 @@ export const routePath = (
 };
 
 type RouteProps = {
-  track: RoadDetail['track'];
+  track: TrackPts;
   segments?: RoadDetail['segments'];
   /** REG-801: il giro dell'uscita di gruppo, in grigio sotto i tratti dell'allievo. */
   under?: Array<[number, number]>;
@@ -103,13 +106,28 @@ export const RouteArt = memo(function RouteArt({
   );
 });
 
-/** La miniatura 64 della lista «Fatte». */
-export const RouteThumb = memo(function RouteThumb(props: RouteProps) {
+/** La miniatura 64 della lista «Fatte» (`size` per le altre misure: margine, tratti e capi in proporzione). */
+export const RouteThumb = memo(function RouteThumb({ size = THUMB, ...props }: RouteProps & { size?: number }) {
+  const k = size / THUMB;
   return (
-    <Animated.View entering={THUMB_IN} style={{ width: THUMB, height: THUMB }}>
-      <MiniMapBackdrop size={THUMB} seed={backdropSeed(props.track[0])} />
-      <RouteArt {...props} w={THUMB} h={THUMB} pad={ab(12)} />
+    <Animated.View entering={THUMB_IN} style={{ width: size, height: size }}>
+      <MiniMapBackdrop size={size} seed={backdropSeed(props.track[0])} />
+      <RouteArt {...props} w={size} h={size} pad={ab(12) * k} k={k} />
     </Animated.View>
+  );
+});
+
+/**
+ * La stessa miniatura nella sua tessera (angoli 12, fondo carta): quella delle righe dell'allievo, usata uguale in
+ * tutta l'app (Tiziano 14/12/2026, piano 007: le miniature dell'istruttore identiche a quelle dell'allievo).
+ * Senza almeno due punti non disegna niente.
+ */
+export const RouteTile = memo(function RouteTile({ size = THUMB, ...props }: RouteProps & { size?: number }) {
+  if (props.track.length < 2) return null;
+  return (
+    <View style={[st.tile, { width: size, height: size }]} pointerEvents="none" testID="route-tile">
+      <RouteThumb {...props} size={size} />
+    </View>
   );
 });
 
@@ -145,5 +163,6 @@ const AB_HOUSE =
   'M22 13.2C22.4 13.2 22.8 13.35 23.1 13.6L30.1 19.7C30.6 20.1 30.3 21 29.6 21H28.2V28.6C28.2 29.3 27.6 29.8 27 29.8H17C16.4 29.8 15.8 29.3 15.8 28.6V21H14.4C13.7 21 13.4 20.1 13.9 19.7L20.9 13.6C21.2 13.35 21.6 13.2 22 13.2ZM20.2 29.8V24.6C20.2 24.1 20.6 23.7 21.1 23.7H22.9C23.4 23.7 23.8 24.1 23.8 24.6V29.8Z';
 
 const st = StyleSheet.create({
+  tile: { borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: ROUTE_PAPER },
   zone: { backgroundColor: '#F4F2EE', overflow: 'hidden' },
 });

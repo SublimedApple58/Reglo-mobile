@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { RoadRouteMap } from '../../src/components/road/RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from '../../src/components/road/RouteMapFrame';
 import { autoClosedLine } from '../../src/road/autoEnd';
 import { RoadMarkerList, toMarkerItem } from '../../src/components/road/RoadMarkerList';
 import { roadMarkerKey } from '../../src/components/road/RoadMiniMap';
@@ -211,17 +212,10 @@ function LessonSummary() {
       }
     >
 
-      {/* v2 (13/12/2026): mappa raggio 16 senza rilievo, come le foto delle card Airbnb. */}
-      <Pressable
-        onPress={hasMarkers ? openAll : undefined}
-        disabled={!hasMarkers}
-        accessibilityRole={hasMarkers ? 'button' : undefined}
-        accessibilityLabel={hasMarkers ? 'Apri tutte le segnalazioni sulla mappa' : undefined}
-        testID="road-summary-map"
-        style={({ pressed }) => [s.miniWrap, night && n.surface, pressed && s.mapPressed]}
-      >
-        <RoadRouteMap track={summary.track} markers={summary.markers} stops={summary.stops} style={s.mini} />
-      </Pressable>
+      {/* La stessa mappa dei fogli della guida fatta (piano 007, `RouteMapFrame`): tocco = tutte le segnalazioni. */}
+      <RouteMapFrame onPress={hasMarkers ? openAll : undefined} style={night ? n.surface : undefined} gutter={night ? 22 : undefined} testID="road-summary-map">
+        <RoadRouteMap track={summary.track} markers={summary.markers} stops={summary.stops} ghost={false} style={s.mini} />
+      </RouteMapFrame>
 
       <StatBox
         style={s.sum}
@@ -399,8 +393,7 @@ function NotesRow({ lesson, onPress }: { lesson: RoadLesson; onPress: () => void
 
 const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF' },
-  miniWrap: { borderRadius: 16, backgroundColor: V2.fill, overflow: 'hidden' },
-  mini: { height: ab(172), borderRadius: 16, overflow: 'hidden' },
+  mini: { height: ROUTE_MAP_H },
   agendaLine: { marginTop: ab(16) },
   planTx: { ...V2_TYPE.body },
   syncTx: { ...V2_TYPE.meta, marginTop: ab(12) },
@@ -416,7 +409,6 @@ const s = StyleSheet.create({
   // Stessa altezza della riga di testo: la riga non cambia misura quando arriva lo stato.
   skel: { width: 120, height: 12, borderRadius: 6, backgroundColor: V2.fill, marginTop: 6, marginBottom: 0 },
   agendaTx: { ...V2_TYPE.meta },
-  mapPressed: { transform: [{ scale: 0.98 }] },
   // «Mostra tutte e N»: bordato nero come nella home di Road (tavola 46 A).
   all: { marginTop: ab(12), borderRadius: 8, borderColor: V2.ink },
   sum: { marginTop: ab(16) },

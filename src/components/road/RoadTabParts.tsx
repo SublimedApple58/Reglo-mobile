@@ -4,7 +4,7 @@ import { regionFor } from './RoadMiniMap';
  * REG-638 Road — la regola unica di «questa guida ha un percorso». Le parti
  * clay di prima (righe del briefing, miniatura con la mappa vera, volto,
  * numeri della sessione) non le usava più nessuno: tolte nel piano 006 fase 3
- * (le righe v2 stanno in `RoadRowsV2`, le miniature in `RouteThumbStatic`).
+ * (le righe v2 stanno in `RoadRowsV2`, le miniature in `RouteTile` di `studentLesson/RouteThumb`).
  */
 
 /** Sotto ~50 m di estensione il percorso è «un punto» (es. guide di prova). */

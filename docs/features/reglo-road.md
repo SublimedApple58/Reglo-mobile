@@ -790,7 +790,7 @@ automatica).
 ## Tab Road in v2 (design system v2, 12/12/2026)
 
 Tab Road dell'istruttore e tutti i fogli che apre passati al DS v2 (`plans/design-system/001`, tavola `fase6/32-road-tab.png`).
-- Righe comuni in `src/components/road/RoadRowsV2.tsx`: `ThumbRow` (miniatura 64 raggio 12, titolo 16/600, grigio 14, numero o freccia), `ThumbArt`, `RouteThumbV2` (tracciato SVG `RouteThumbStatic`, mai mappe: le vecchie `RouteThumb` a snapshot uscivano vuote), `PersonRowV2` (volto 48), `VehicleRowV2`, `BriefingRowsV2` (segno in nero).
+- Righe comuni in `src/components/road/RoadRowsV2.tsx`: `ThumbRow` (miniatura 64 raggio 12, titolo 16/600, grigio 14, numero o freccia), `ThumbArt`, `RouteThumbV2` (dal 14/12/2026 la stessa miniatura delle righe dell'allievo, `RouteTile`, e senza percorso la tessera della zona `ZoneTile`; mai mappe), `PersonRowV2` (volto 48), `VehicleRowV2`, `BriefingRowsV2` (segno in nero).
 - Tab (`drive/index`): foglio sulla copertina raggio 24, titolo 25/600, CTA `Button` v2 senza ▶, sezioni 18/600 senza card, «Mostra tutti» bottone secondario, «Riprova» / «Avvia un'altra guida» secondari veri.
 - Avvio: `avvia`, `avvia-allievo`, `avvia-parti` con `FormSheet` v2, niente sottotitoli (il dettaglio scende nel corpo), riga auto con freccia al posto di «Cambia», `RoadPlanRow`/`RoadPlanLine` con `look="v2"` (la versione clay resta per `manage-lesson-details` e `road-invite` finché non si rifà l'Agenda).
 - `punti-critici`: capsule `ChoiceChips` per il periodo, righe 84 con miniatura, via la frase di servizio. `punto-critico`: testa come il foglio «Segnalazione», mappa 200 col tasto espandi, `StatBox`.

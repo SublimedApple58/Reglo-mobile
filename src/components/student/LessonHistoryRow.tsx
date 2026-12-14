@@ -11,7 +11,7 @@ import { asExamOutcome, canRecordExamOutcome, EXAM_OUTCOME_LABELS, EXAM_OUTCOME_
 import { isLessonUnpaid } from '../../utils/lessonPayments';
 import { formatKm } from '../../road/format';
 import { trackRegion } from '../road/RoadTabParts';
-import { RouteThumbStatic } from '../road/RouteThumbStatic';
+import { RouteTile } from '../studentLesson/RouteThumb';
 import type { AutoscuolaAppointmentWithRelations, RoadStudentItem } from '../../types/regloApi';
 
 /**
@@ -51,7 +51,7 @@ export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, no
  * nero, solo ciò che c'è da fare («Da pagare», «Presenza da segnare», «Esito da
  * registrare»). Una guida in pari non dice niente; l'assenza resta in rosso.
  * REG-826: le guide con un percorso Road hanno la miniatura a destra, prima
- * della freccia (`RouteThumbStatic`: il tracciato in SVG, mai una mappa per riga).
+ * della freccia (`RouteTile`, la miniatura 64 delle righe dell'allievo: il tracciato in SVG, mai una mappa per riga).
  *
  * Design system v2 (12/12/2026): riga di dettaglio di Airbnb (set 4): senza
  * card e senza fili, separate dallo spazio; data 16/600, istruttore 16 grigio,
@@ -157,7 +157,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
           </Animated.View>
         ) : null}
       </View>
-      {roadItem && hasTrack ? <RouteThumbStatic thumb={roadItem.thumb} /> : null}
+      {roadItem && hasTrack ? <RouteTile track={roadItem.thumb} /> : null}
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
     </Pressable>
   );

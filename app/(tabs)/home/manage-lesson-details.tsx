@@ -37,7 +37,7 @@ import { GroupWhoRow } from '../../../src/components/road/GroupParts';
 import { useEvaluationAutosave } from '../../../src/hooks/useEvaluationAutosave';
 import type { PresenceValue } from '../../../src/components/PresenceSwitch';
 import { trackRegion } from '../../../src/components/road/RoadTabParts';
-import { RouteThumbStatic } from '../../../src/components/road/RouteThumbStatic';
+import { RouteTile } from '../../../src/components/studentLesson/RouteThumb';
 import { ROAD_ASSETS } from '../../../src/road/markerArt';
 import { formatKm } from '../../../src/road/format';
 import {
@@ -105,7 +105,7 @@ function AgendaRoadRow({ router, appointmentId, startsAt, enabled }: { router: R
   const n = detail.markers?.length ?? 0;
   return (
     <RowCard
-      thumb={trackRegion(thumb) ? <RouteThumbStatic thumb={thumb} size={V2_THUMB.row} /> : undefined}
+      thumb={trackRegion(thumb) ? <RouteTile track={thumb} size={V2_THUMB.row} /> : undefined}
       icon={ROAD_ASSETS.road}
       title="Percorso Road"
       subtitle={[
@@ -898,7 +898,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
           {roadRow ? (
             <RowCard
               // Mai una MapView in un foglio: tracciato in SVG o icona Road.
-              thumb={trackRegion(roadRow.item.thumb) ? <RouteThumbStatic thumb={roadRow.item.thumb} size={V2_THUMB.row} /> : undefined}
+              thumb={trackRegion(roadRow.item.thumb) ? <RouteTile track={roadRow.item.thumb} size={V2_THUMB.row} /> : undefined}
               icon={ROAD_ASSETS.road}
               title="Percorso Road"
               subtitle={[

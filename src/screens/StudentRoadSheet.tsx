@@ -10,7 +10,7 @@ import { Bone, Button, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox }
 import { HomeHotspotDisc, HomeHotspotPin } from '../components/road/RoadMapParts';
 import { RoadVectorMap } from '../components/road/RoadVectorMap';
 import { hasMapLibre } from '../road/maplibre';
-import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
+import { RouteTile } from '../components/studentLesson/RouteThumb';
 import { trackRegion } from '../components/road/RoadTabParts';
 import { ROAD_FADE_IN } from '../road/motion';
 import { openRoadPercorso } from '../road/openRoadPercorso';
@@ -154,7 +154,7 @@ const GuideRow = React.memo(function GuideRow({ item, onOpen }: { item: RoadStud
     >
       <View style={s.thumb}>
         {trackRegion(item.thumb) ? (
-          <RouteThumbStatic thumb={item.thumb} size={V2_THUMB.row} />
+          <RouteTile track={item.thumb} size={V2_THUMB.row} />
         ) : (
           <Image source={ROAD_ASSETS.road} style={s.thumbIcon} contentFit="contain" />
         )}

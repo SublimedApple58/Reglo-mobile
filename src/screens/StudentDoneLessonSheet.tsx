@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bone, FormSheet, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from '../components/road/RouteMapFrame';
 import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
 import { YardHero } from '../components/road/GroupParts';
 import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
@@ -41,8 +42,6 @@ import {
 import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
 
 const IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
-/** Mappa nel foglio (home). */
-const MAP_H = 236;
 /** Copertina della pagina (tavola 90: 300, il foglio bianco ci sale sopra di 24). */
 const COVER_H = 300;
 const PANEL_OVERLAP = 24;
@@ -329,16 +328,9 @@ export function DoneLessonSheetView({
   return (
     <FormSheet testID="done-lesson-sheet" title={longDay(lesson.startsAt)} subtitle={subtitle}>
       {hasRoad ? (
-        <Pressable
-          onPress={openMap}
-          disabled={!road || yard}
-          style={s.sheetMap}
-          accessibilityRole="button"
-          accessibilityLabel="Apri la mappa del percorso"
-          testID="done-lesson-map"
-        >
-          {map(MAP_H)}
-        </Pressable>
+        <RouteMapFrame onPress={road && !yard ? openMap : undefined} style={s.sheetMap} testID="done-lesson-map">
+          {map(ROUTE_MAP_H)}
+        </RouteMapFrame>
       ) : null}
       {body}
     </FormSheet>
@@ -615,7 +607,7 @@ const s = StyleSheet.create({
   panelOnCover: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: ab(28) },
   title: { ...V2_TYPE.title, fontSize: ab(26), lineHeight: ab(32), letterSpacing: -0.4 },
   lead: { ...V2_TYPE.callout, marginTop: ab(4) },
-  sheetMap: { marginHorizontal: -V2_GUTTER, marginTop: ab(4), overflow: 'hidden' },
+  sheetMap: { marginTop: ab(4) },
   groupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(20) },
   groupTx: { ...V2_TYPE.sectionTitle },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 7 },

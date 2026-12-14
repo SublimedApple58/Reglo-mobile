@@ -6,6 +6,7 @@ import { Button, FormSheet, ListRow, ListSection, StatBox } from '../../src/comp
 import { V2, V2_TYPE, ab } from '../../src/theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../src/theme/night';
 import { RoadRouteMap, roadMarkerKey } from '../../src/components/road/RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from '../../src/components/road/RouteMapFrame';
 import { RoadMarkerList, toMarkerItem } from '../../src/components/road/RoadMarkerList';
 import { countSentiments, SentimentCounts } from '../../src/components/road/RoadSentiment';
 import { useRoadSelector } from '../../src/road/roadStore';
@@ -66,9 +67,9 @@ export default function ResocontoSheet() {
       cta={cta ? <Button label={cta.title} onPress={cta.onPress} testID={cta.testID} /> : undefined}
     >
       {yard ? null : (
-        <View style={[s.miniWrap, night && n.surface]}>
-          <RoadRouteMap track={summary.track} segments={share.segments} markers={markers} style={s.mini} />
-        </View>
+        <RouteMapFrame style={night ? n.surface : undefined} gutter={night ? 22 : undefined}>
+          <RoadRouteMap track={summary.track} segments={share.segments} markers={markers} ghost={false} style={s.mini} />
+        </RouteMapFrame>
       )}
 
       <StatBox
@@ -134,8 +135,7 @@ function NoteRow({ lesson, first, onPress }: { lesson: RoadLesson; first: string
 
 const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF' },
-  miniWrap: { borderRadius: 16, backgroundColor: V2.fill, overflow: 'hidden' },
-  mini: { height: ab(172), borderRadius: 16, overflow: 'hidden' },
+  mini: { height: ROUTE_MAP_H },
   sum: { marginTop: ab(16) },
   sumYard: { marginTop: ab(4) },
   turns: { ...V2_TYPE.meta, marginTop: ab(12) },

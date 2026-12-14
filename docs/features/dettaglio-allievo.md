@@ -75,7 +75,7 @@ Nella lista «Allievo» la riga **Disponibilità** col riassunto per giorno («L
 
 ## REG-826 — guide con Road riconoscibili e titolo piccolo nella barra (dicembre 2026)
 
-- **Miniatura del percorso nella riga** (`LessonHistoryRow`, scheda e «Vedi tutte»): le guide con un percorso Road hanno a destra, prima della freccia, la miniatura 44 pt col tracciato (`RouteThumbStatic` in `src/components/road/RouteThumbStatic.tsx`).
+- **Miniatura del percorso nella riga** (`LessonHistoryRow`, scheda e «Vedi tutte»): le guide con un percorso Road hanno a destra, prima della freccia, la miniatura 64 col tracciato, la stessa delle righe dell'allievo (`RouteTile` in `src/components/studentLesson/RouteThumb.tsx`, dal 14/12/2026).
 - **Tracciato in SVG, nessuna mappa** (§15): linea nera su un fondo chiaro con un reticolo di strade bianche decorativo (uguale per tutte le miniature, non è la mappa vera), sempre centrata e con lo stesso margine, in dissolvenza (180 ms). Uguale su iOS e Android, niente rete né file su disco. Lo snapshot della mappa è stato scartato: Apple Maps non nasconde i nomi dei luoghi da JS e nella miniatura restavano pezzi di etichette. Il «Percorso Road» nel foglio Guida resta la mappa di `RouteThumb`.
 - **«0,0 km»**: se Road è partito ma non c'è un percorso da disegnare (`trackRegion` in `RoadTabParts.tsx` restituisce null: meno di due punti o sotto ~50 m) la riga non mostra né km né miniatura; errori e pagellino restano.
 - **Testata con la sola X** (Tiziano 12/12/2026): scorrendo non compare nessun titolo; il `scrollTitle` di REG-826 è stato tolto dal `FormSheet`.

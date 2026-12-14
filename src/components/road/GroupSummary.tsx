@@ -9,6 +9,7 @@ import { Button, FormSheet, StatBox } from '../v2';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { RoadRouteMap } from './RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from './RouteMapFrame';
 import { GroupMoto, GroupRowV2, YardHero } from './GroupParts';
 import { useRoadSelector } from '../../road/roadStore';
 import { exitRoad, refreshRoadSummary } from '../../road/roadActions';
@@ -99,9 +100,9 @@ export function GroupSummary() {
       {yard ? (
         <YardHero height={176} style={s.hero} />
       ) : (
-        <View style={[s.miniWrap, night && n.surface]}>
-          <RoadRouteMap track={summary.track} markers={summary.markers} stops={summary.stops} style={s.mini} />
-        </View>
+        <RouteMapFrame style={night ? n.surface : undefined} gutter={night ? 22 : undefined}>
+          <RoadRouteMap track={summary.track} markers={summary.markers} stops={summary.stops} ghost={false} style={s.mini} />
+        </RouteMapFrame>
       )}
 
       <StatBox
@@ -189,8 +190,7 @@ const PersonRow = React.memo(function PersonRow({
 const s = StyleSheet.create({
   root: { backgroundColor: V2.bg },
   hero: { marginTop: -10, marginBottom: 4 },
-  miniWrap: { borderRadius: 16, backgroundColor: V2.fill, overflow: 'hidden' },
-  mini: { height: ab(172), borderRadius: 16, overflow: 'hidden' },
+  mini: { height: ROUTE_MAP_H },
   sum: { marginTop: ab(16) },
   syncTx: { ...V2_TYPE.meta, marginTop: ab(12) },
   sech: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },

@@ -8,6 +8,7 @@ import { ROAD_EXAM_ART } from '../../road/markerArt';
 import { formatKm, formatMinutes } from '../../road/format';
 import type { RoadDetail } from '../../types/regloApi';
 import { RoadRouteMap } from './RoadMiniMap';
+import { ROUTE_MAP_H, RouteMapFrame } from './RouteMapFrame';
 
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const EXAM_INK = '#8B5CF6';
@@ -52,9 +53,9 @@ export function ExamSaved({ summary, onClose }: { summary: RoadDetail; onClose: 
         </Text>
       </View>
 
-      <View style={s.mapWrap}>
-        <RoadRouteMap track={summary.track} markers={[]} stops={[]} ink={EXAM_INK} style={s.map} />
-      </View>
+      <RouteMapFrame style={s.mapWrap}>
+        <RoadRouteMap track={summary.track} markers={[]} stops={[]} ink={EXAM_INK} ghost={false} style={s.map} />
+      </RouteMapFrame>
 
       <ListSection flush detail style={s.block}>
         <ListRow icon="person" label={examiners.length > 1 ? 'Esaminatori' : 'Esaminatore'} subtitle={who || 'Non scritto'} />
@@ -73,8 +74,8 @@ const s = StyleSheet.create({
   flag: { width: ab(96), height: ab(96) },
   title: { ...V2_TYPE.title, marginTop: ab(8), textAlign: 'center' },
   sub: { ...V2_TYPE.meta, marginTop: ab(4), textAlign: 'center' },
-  mapWrap: { height: ab(170), borderRadius: 16, marginTop: ab(20), backgroundColor: V2.fill, overflow: 'hidden' },
-  map: { flex: 1, borderRadius: 16, overflow: 'hidden' },
+  mapWrap: { marginTop: ab(20) },
+  map: { height: ROUTE_MAP_H },
   block: { marginTop: ab(8) },
   note: { ...V2_TYPE.footnote, marginTop: ab(12) },
 });

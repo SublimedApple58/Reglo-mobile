@@ -54,7 +54,7 @@ import {
 } from '../utils/examOutcome';
 import { formatDay, formatLessonDuration, formatShortDay, formatTime } from '../utils/date';
 import { trackRegion } from '../components/road/RoadTabParts';
-import { RouteThumbStatic } from '../components/road/RouteThumbStatic';
+import { RouteTile } from '../components/studentLesson/RouteThumb';
 import { formatKm } from '../road/format';
 import { impactAsync, ImpactFeedbackStyle } from '../utils/haptics';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
@@ -1020,7 +1020,7 @@ export const StudentNotesDetailScreen = () => {
                     <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={0} />
                   </SkeletonPulse>
                 ) : trackRegion(roadSummary.thumb) ? (
-                  <RouteThumbStatic thumb={roadSummary.thumb} size={V2_THUMB.row} />
+                  <RouteTile track={roadSummary.thumb} size={V2_THUMB.row} />
                 ) : undefined
               }
               icon={ROAD_ASSETS.road}
