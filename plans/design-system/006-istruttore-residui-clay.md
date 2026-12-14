@@ -132,6 +132,17 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
      stessa molla nella capsula in alto («gio 24 dic · 60 min»); poi la lista entra a cascata (skeleton subito se gli
      orari non sono ancora arrivati, righe in dissolvenza 250–300 ms da 0,95 a 1, sfalsate 40–60 ms). Tornando
      indietro, il percorso inverso. Niente cambi di scatto. Cattura: `/tmp/hiro-anteprime/006/segnalazioni/prenota-orari.jpg`.
+     FATTO nel codice (commit a parte, da vedere sul simulatore): `BookingSearchPanel` con `mode`
+     search/toResults/results/toSearch e `morph` (CLOSE_SPRING all'andata, OPEN_SPRING al ritorno); `MorphCapsule`
+     va dalla pila alla capsula della testata, la ricerca resta montata sotto (`SearchLayer`); orari con `Enter`
+     (0,95→1, 280 ms, 50 ms sfalsati) e `SlotsSkeleton` finché non arrivano; indietro: righe fuori 160 ms, poi la
+     capsula si riapre. Ricerca fallita o non partita → percorso inverso da sé.
+  6. Agenda istruttore, BLOCCO PROVVISORIO (la bozza che compare toccando l'Agenda e si trascina): da RIDISEGNARE in
+     v2 Airbnb. Niente bordi neri né volume clay; tinta lime chiaro con testo verde scuro (lime mai a contatto col
+     nero); ombra corta e morbida SOLO mentre lo trascini; maniglie/segnali di trascinamento discreti; orario
+     leggibile; testo 400, semibold solo dove serve. Prima 2 varianti nel codice vero (non HTML a parte), catturate
+     sul simulatore col via di Tiziano (HIRO_SHOT: fermo e mentre lo trascini, ritagliate e pulite); si implementa
+     la scelta SOLO dopo l'ok di Tiziano.
 - **Correzioni di Tiziano ai punti 1–3 (14/12), da fare PRIMA del resto del punto 4**: menu e «+ Nuovo» ok. a–c FATTE
   nel codice (commit a parte), da vedere sul simulatore col via di Tiziano: (a) `swapView` 110 ms fuori / 180 ms dentro,
   striscia dei giorni dentro la dissolvenza; (b) pallino 12 pt lime con anello bianco; (c) `EDGE_BLEED` 12 pt nello

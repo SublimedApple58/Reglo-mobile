@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bookingFlowStore, type BookingFlowState } from '../../stores/bookingFlowStore';
 import {
+  Bone,
   Button,
   CalendarWeekHeader,
   Checkbox,
@@ -29,11 +30,13 @@ import {
   MonthsCalendar,
   PickRow,
   Segmented,
+  SkeletonPulse,
   isoDay,
   CALENDAR_ROW,
 } from '../../components/v2';
+import { CLOSE_X_HIT } from '../../components/v2/CloseX';
 import { MORALE_ART } from '../../theme/moraleArt';
-import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
+import { V2, V2_CASCADE, V2_CTA_HEIGHT, V2_MOTION, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { useSession } from '../../context/SessionContext';
 import { takeBookingOrigin } from '../../flow/bookingOrigin';
@@ -104,6 +107,11 @@ const ROW_H = ab(60);
 const GAP = ab(16);
 const SIDE = ab(12);
 const RADIUS = ab(24);
+// Testata degli orari: freccia 40, capsula alta 54, X 44, spazi 8, margini 12 (vedi `s.resultsTop`).
+const RESULTS_SIDE = ab(12);
+const RESULTS_GAP = ab(8);
+const BACK_W = ab(40);
+const CAPSULE_H = ab(54);
 // Numeri già calcolati: dentro i worklet (thread UI) `ab()` non si può chiamare.
 const LIFT = ab(16);
 const CASCADE = ab(10);
@@ -197,6 +205,16 @@ export function BookingSearchPanel() {
   const lastMinute = !!policy && !policy.hold && policy.mode === 'exceptions' && policy.exceptions.lastMinute;
 
   const [step, setStep] = useState<Step>('when');
+  // Ricerca ↔ orari (piano 006 punto 5, come Airbnb): `toResults` = la pila si richiude nella capsula in alto,
+  // `results` = orari (scheletro finché non arrivano, poi a cascata), `toSearch` = il percorso inverso.
+  const [mode, setMode] = useState<'search' | 'toResults' | 'results' | 'toSearch'>(() =>
+    bookingFlowStore.get()?.step === 2 ? 'results' : 'search',
+  );
+  // 0 = la pila della ricerca, 1 = la capsula degli orari (stessa molla della chiusura).
+  const morph = useSharedValue(bookingFlowStore.get()?.step === 2 ? 1 : 0);
+  // Le righe degli orari: escono in dissolvenza prima che la capsula si riapra.
+  const listO = useSharedValue(1);
+  const awaiting = useRef(false);
 
   // ── Movimento ──
   // `open`: 0 = la capsula della Home, 1 = la ricerca aperta (zoom, sfocatura, cascata).
@@ -302,6 +320,16 @@ export function BookingSearchPanel() {
   const onWhatNatural = useCallback((hgt: number) => setNatural((n) => (n[1] === hgt ? n : [n[0], hgt, n[2]])), []);
   const onWhoNatural = useCallback((hgt: number) => setNatural((n) => (n[2] === hgt ? n : [n[0], n[1], hgt])), []);
 
+  // Ricerca non riuscita (l'Avviso lo dice): si torna alla pila col percorso inverso.
+  const backRef = useRef<(to?: Step) => void>(() => undefined);
+  const searchLoading = !!data?.loading;
+  const gotSlots = data?.step === 2;
+  useEffect(() => {
+    if (!awaiting.current || searchLoading) return;
+    awaiting.current = false;
+    if (!gotSlots) backRef.current('when');
+  }, [searchLoading, gotSlots]);
+
   if (!data) return <View style={s.flex} />;
 
   const {
@@ -379,16 +407,47 @@ export function BookingSearchPanel() {
     }
   };
 
+  const toResultsDone = () => setMode((m) => (m === 'toResults' ? 'results' : m));
   const search = () => {
-    if (!dateOk || loading) return;
+    if (!dateOk || loading || mode !== 'search') return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    // Subito il gesto (non si aspetta la rete): la pila si richiude nella capsula, sotto arriva lo scheletro.
+    // Orari di una ricerca vecchia (tornati indietro prima che arrivassero): via, mai mostrati come nuovi.
+    if (data.step === 2) bookingFlowStore.set({ step: 1, slots: [], selectedSlot: null });
+    awaiting.current = true;
+    listO.value = 1;
+    setMode('toResults');
+    morph.value = withSpring(1, CLOSE_SPRING, (done) => {
+      if (done) runOnJS(toResultsDone)();
+    });
     data.onSearchSlots();
+    // La ricerca non è partita (manca l'allievo): niente scheletro appeso, si torna subito alla pila.
+    // (Qui `mode` è ancora quello di prima: il ritorno si fa a mano, non con `backToSearch`.)
+    if (!bookingFlowStore.get()?.loading && bookingFlowStore.get()?.step !== 2) {
+      awaiting.current = false;
+      setMode('toSearch');
+      morph.value = withSpring(0, OPEN_SPRING, (done) => {
+        if (done) runOnJS(toSearchDone)();
+      });
+    }
   };
 
-  const backToSearch = (to: Step = 'when') => {
+  const toSearchDone = () => {
     bookingFlowStore.set({ step: 1, slots: [], selectedSlot: null });
-    setStep(to);
+    setMode('search');
   };
+  // Il percorso inverso: le righe escono, la capsula si riapre nella pila. Lo store si svuota a fine corsa.
+  const backToSearch = (to: Step = 'when') => {
+    if (mode === 'toSearch' || mode === 'search') return;
+    awaiting.current = false;
+    setStep(to);
+    setMode('toSearch');
+    listO.value = withTiming(0, V2_MOTION.press);
+    morph.value = withDelay(60, withSpring(0, OPEN_SPRING, (done) => {
+      if (done) runOnJS(toSearchDone)();
+    }));
+  };
+  backRef.current = backToSearch;
 
   // Le card della pila, nell'ordine; «Con chi» senza scelta resta una riga ferma.
   const cards: { key: Step | 'whoStatic'; label: string; value: string }[] = [
@@ -412,19 +471,35 @@ export function BookingSearchPanel() {
   const openH = (k: Step | 'whoStatic') =>
     k === 'when' ? Math.min(whenWant, avail) : k === 'whoStatic' ? ROW_H : Math.min(natural[STEP_INDEX[k]] || avail, avail);
 
+  // Da dove parte e dove arriva la capsula degli orari (stessa testata di `Results`).
+  const stackH = cards.slice(0, shown).reduce((sum, c, k) => sum + (k === openK ? openH(c.key) : ROW_H), 0) + (shown - 1) * GAP;
+  const capsuleRect = {
+    x: RESULTS_SIDE + BACK_W + RESULTS_GAP,
+    y: insets.top + ab(8),
+    w: winW - RESULTS_SIDE * 2 - BACK_W - CLOSE_X_HIT - RESULTS_GAP * 2,
+    h: CAPSULE_H,
+  };
+  const summaryTop = shortDay(preferredDate);
+  const summaryBottom = [whatValue, hasWho && chosen ? chosen.name : null].filter(Boolean).join(' · ');
+  const onResults = mode !== 'search';
+
   return (
     <View style={s.flex} testID="booking-search">
       <Backdrop open={open} />
 
-      {results ? (
+      {onResults ? (
         <Fade open={open}>
           <Results
             key="results"
             data={data}
             top={insets.top}
             bottom={insets.bottom}
-            summaryTop={shortDay(preferredDate)}
-            summaryBottom={[whatValue, hasWho && chosen ? chosen.name : null].filter(Boolean).join(' · ')}
+            summaryTop={summaryTop}
+            summaryBottom={summaryBottom}
+            morph={morph}
+            listO={listO}
+            pending={!results}
+            go={mode === 'results'}
             onBack={() => backToSearch()}
             onClose={close}
             onPick={(slot) => {
@@ -434,7 +509,9 @@ export function BookingSearchPanel() {
             }}
           />
         </Fade>
-      ) : (
+      ) : null}
+      {/* La pila resta montata anche sugli orari (si rivede uguale tornando indietro), spenta e senza tocchi. */}
+      <SearchLayer morph={morph} active={mode === 'search'}>
         <View key="search" style={[s.flex, { paddingTop: insets.top }]}>
           <Chrome open={open}>
             {/* Testata vuota (Tiziano 14/12/2026): «Prenota guida» vive solo nella capsula, che si spegne aprendo
@@ -579,8 +656,17 @@ export function BookingSearchPanel() {
             </View>
           </Chrome>
         </View>
-      )}
-      {home && !results ? <OriginPill open={open} back={back} home={home} /> : null}
+      </SearchLayer>
+      {onResults && frame ? (
+        <MorphCapsule
+          morph={morph}
+          from={{ x: frame.x, y: frame.y, w: cardW, h: stackH }}
+          to={capsuleRect}
+          top={summaryTop}
+          bottom={summaryBottom}
+        />
+      ) : null}
+      {home && !onResults ? <OriginPill open={open} back={back} home={home} /> : null}
     </View>
   );
 }
@@ -1086,13 +1172,19 @@ const WhoCard = memo(function WhoCard({
  * freccia a sinistra, poi l'elenco). Tocco su un orario = riepilogo (foglio).
  */
 const Results = memo(function Results({
-  data, top, bottom, summaryTop, summaryBottom, onBack, onClose, onPick,
+  data, top, bottom, summaryTop, summaryBottom, morph, listO, pending, go, onBack, onClose, onPick,
 }: {
   data: BookingFlowState;
   top: number;
   bottom: number;
   summaryTop: string;
   summaryBottom: string;
+  morph: SharedValue<number>;
+  listO: SharedValue<number>;
+  /** Gli orari non sono ancora arrivati: scheletro. */
+  pending: boolean;
+  /** La capsula è arrivata: il contenuto può entrare. */
+  go: boolean;
   onBack: () => void;
   onClose: () => void;
   onPick: (slot: SlotWithInstructor) => void;
@@ -1107,20 +1199,34 @@ const Results = memo(function Results({
     [slots],
   );
   const count = slots.length;
+  // Il fondo bianco sale mentre la pila si richiude; freccia e X arrivano a fine corsa; la capsula vera prende
+  // il posto di quella in movimento nello stesso fotogramma in cui quella si spegne.
+  const bgStyle = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0, 0.5], [0, 1], 'clamp') }));
+  const headStyle = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0.6, 1], [0, 1], 'clamp') }));
+  const capStyle = useAnimatedStyle(() => ({ opacity: morph.value > 0.999 ? 1 : 0 }));
+  const listStyle = useAnimatedStyle(() => ({ opacity: listO.value }));
+  let n = 0;
   return (
-    <Animated.View entering={FADE_IN} style={[s.flex, s.resultsBg]} testID="booking-search-results">
-      <View style={[s.resultsTop, { paddingTop: top + ab(8) }]}>
+    <View style={s.flex} testID="booking-search-results">
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.resultsBg, bgStyle]} />
+      <Animated.View style={[s.resultsTop, { paddingTop: top + ab(8) }, headStyle]}>
         <Pressable onPress={onBack} hitSlop={8} style={({ pressed }) => [s.backBtn, pressed && s.pressed]} accessibilityLabel="Cambia ricerca" testID="booking-search-back">
           <Ionicons name="arrow-back" size={ab(20)} color={V2.ink} />
         </Pressable>
-        <Pressable onPress={onBack} style={({ pressed }) => [s.capsule, pressed && s.rowPressed]} accessibilityRole="button" testID="booking-search-summary">
-          <Text style={s.capsuleTop} numberOfLines={1}>{summaryTop}</Text>
-          <Text style={s.capsuleBottom} numberOfLines={1}>{summaryBottom}</Text>
-        </Pressable>
+        <Animated.View style={[s.flex, capStyle]}>
+          <Pressable onPress={onBack} style={({ pressed }) => [s.capsule, pressed && s.rowPressed]} accessibilityRole="button" testID="booking-search-summary">
+            <Text style={s.capsuleTop} numberOfLines={1}>{summaryTop}</Text>
+            <Text style={s.capsuleBottom} numberOfLines={1}>{summaryBottom}</Text>
+          </Pressable>
+        </Animated.View>
         <CloseX onPress={onClose} testID="booking-search-results-close" />
-      </View>
+      </Animated.View>
+      <Animated.View style={[s.flex, listStyle]}>
       <ScrollView contentContainerStyle={[s.resultsBody, { paddingBottom: bottom + ab(32) }]} showsVerticalScrollIndicator={false}>
-        {count === 0 ? (
+        {!go ? null : pending ? (
+          <SlotsSkeleton />
+        ) : count === 0 ? (
+          <Enter i={0} go={go}>
           <EmptyState
             icon={MORALE_ART.espresso}
             title="Nessun orario libero"
@@ -1128,15 +1234,21 @@ const Results = memo(function Results({
             action={<Button variant="secondary" size="medium" label="Cambia giorno" onPress={onBack} />}
             testID="booking-slots-empty"
           />
+          </Enter>
         ) : (
           <>
+            <Enter i={n++} go={go}>
             <Text style={s.resultsCount}>
               {[count === 1 ? '1 orario libero' : `${count} orari liberi`, loc.mode === 'single' ? loc.name : null].filter(Boolean).join(' · ')}
             </Text>
+            </Enter>
             {groups.map((g) => (
               <View key={g.key} style={s.group}>
+                <Enter i={n++} go={go}>
                 <Text style={s.groupTitle} accessibilityRole="header">{g.title}</Text>
+                </Enter>
                 {g.slots.map((slot) => (
+                  <Enter key={slotKey(slot)} i={n++} go={go}>
                   <PickRow
                     key={slotKey(slot)}
                     label={`${hm(slot.startsAt)} – ${hm(slot.endsAt)}`}
@@ -1146,15 +1258,96 @@ const Results = memo(function Results({
                     onPress={() => onPick(slot)}
                     testID={`booking-slot-${hm(slot.startsAt)}`}
                   />
+                  </Enter>
                 ))}
               </View>
             ))}
           </>
         )}
       </ScrollView>
-    </Animated.View>
+      </Animated.View>
+    </View>
   );
 });
+
+/**
+ * Una riga degli orari che entra (piano 006 punto 5): da 0,95 e trasparente a 1 in 280 ms, sfalsata di 50 ms;
+ * dopo `maxSteps` righe il ritardo non cresce più. Solo opacità e scala, sul thread UI.
+ */
+function Enter({ i, go, children }: { i: number; go: boolean; children: React.ReactNode }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (!go) return;
+    p.value = withDelay(Math.min(i, V2_CASCADE.maxSteps) * V2_CASCADE.stagger, withTiming(1, V2_MOTION.enter));
+    // L'indice conta solo alla partenza.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go]);
+  const a = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: V2_CASCADE.scale + (1 - V2_CASCADE.scale) * p.value }] }));
+  return <Animated.View style={a}>{children}</Animated.View>;
+}
+
+/** Gli orari in arrivo: la stessa forma della lista (conteggio, «Mattina», righe da 64). */
+function SlotsSkeleton() {
+  return (
+    <Animated.View entering={FADE_IN} testID="booking-slots-loading">
+      <SkeletonPulse>
+        <Bone w="32%" h={ab(14)} />
+        <Bone w="30%" h={ab(22)} style={s.skTitle} />
+        {[0, 1, 2, 3, 4, 5].map((k) => (
+          <View key={k} style={s.skRow}>
+            <Bone w="38%" h={ab(18)} />
+          </View>
+        ))}
+      </SkeletonPulse>
+    </Animated.View>
+  );
+}
+
+/** La ricerca sotto gli orari: si spegne nel primo terzo della molla e si riaccende nell'ultimo tornando. */
+function SearchLayer({ morph, active, children }: { morph: SharedValue<number>; active: boolean; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0, 0.3], [1, 0], 'clamp') }));
+  return (
+    <Animated.View pointerEvents={active ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * La pila che si richiude nella capsula in alto (e si riapre tornando): una sola card bianca con l'ombra della
+ * capsula, dalla misura della pila a quella della capsula; la scritta della capsula si accende a fine corsa.
+ * Esiste solo durante il passaggio: a molla ferma c'è la capsula vera di `Results` (stesso fotogramma).
+ */
+function MorphCapsule({
+  morph, from, to, top, bottom,
+}: {
+  morph: SharedValue<number>;
+  from: { x: number; y: number; w: number; h: number };
+  to: { x: number; y: number; w: number; h: number };
+  top: string;
+  bottom: string;
+}) {
+  const box = useAnimatedStyle(() => {
+    const m = morph.value;
+    return {
+      opacity: m > 0.001 && m < 0.999 ? 1 : 0,
+      left: from.x + (to.x - from.x) * m,
+      top: from.y + (to.y - from.y) * m,
+      width: from.w + (to.w - from.w) * m,
+      height: from.h + (to.h - from.h) * m,
+      borderRadius: RADIUS + (to.h / 2 - RADIUS) * m,
+    };
+  });
+  const text = useAnimatedStyle(() => ({ opacity: interpolate(morph.value, [0.6, 1], [0, 1], 'clamp') }));
+  return (
+    <Animated.View pointerEvents="none" style={[s.morph, box]}>
+      <Animated.View style={[s.morphText, text]}>
+        <Text style={s.capsuleTop} numberOfLines={1}>{top}</Text>
+        <Text style={s.capsuleBottom} numberOfLines={1}>{bottom}</Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
 
 const PAD = ab(24);
 const s = StyleSheet.create({
@@ -1201,12 +1394,16 @@ const s = StyleSheet.create({
   reset: { ...V2_TYPE.button },
   footBtn: { minWidth: ab(130) },
   resultsBg: { backgroundColor: V2.bg },
-  resultsTop: { flexDirection: 'row', alignItems: 'center', gap: ab(8), paddingHorizontal: ab(12), paddingBottom: ab(12), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: V2.line },
-  backBtn: { width: ab(40), height: ab(40), alignItems: 'center', justifyContent: 'center' },
-  capsule: { flex: 1, height: ab(54), borderRadius: ab(27), backgroundColor: V2.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(16), ...V2_SHADOW.float },
+  resultsTop: { flexDirection: 'row', alignItems: 'center', gap: RESULTS_GAP, paddingHorizontal: RESULTS_SIDE, paddingBottom: ab(12), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: V2.line },
+  backBtn: { width: BACK_W, height: ab(40), alignItems: 'center', justifyContent: 'center' },
+  capsule: { flex: 1, height: CAPSULE_H, borderRadius: CAPSULE_H / 2, backgroundColor: V2.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(16), ...V2_SHADOW.float },
   capsuleTop: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink },
   capsuleBottom: { fontFamily: V2_FONT.regular, fontSize: ab(12), lineHeight: ab(16), color: V2.ink2 },
   resultsBody: { paddingHorizontal: PAD, paddingTop: ab(20) },
+  skTitle: { marginTop: ab(26), marginBottom: ab(10) },
+  skRow: { height: ab(64), justifyContent: 'center' },
+  morph: { position: 'absolute', backgroundColor: V2.bg, overflow: 'hidden', ...V2_SHADOW.float },
+  morphText: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(16) },
   resultsCount: { ...V2_TYPE.meta },
   group: { marginTop: ab(20) },
   groupTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
