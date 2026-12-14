@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, PushPage, Segmented, SkeletonPulse, Toggle } from '../components/v2';
+import { Bone, Cascade, CascadeItem, PushPage, Segmented, SkeletonPulse, Toggle } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { useSession } from '../context/SessionContext';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
@@ -214,6 +214,8 @@ export const AppearanceSettingsScreen = () => {
 
   const canEdit = isOwner(autoscuolaRole) || isInstructor(autoscuolaRole);
   const loading = settingsQ.isLoading && !settingsQ.data;
+  // Piano 006 punto 4: dalla cache persistita entrata breve, senza skeleton.
+  const cachedAtMount = useRef(!!settingsQ.data).current;
   const markerName = marker.color
     ? (AGENDA_SWATCHES.find((sw) => sw.hex === marker.color)?.name ?? 'Personalizzato')
     : 'Nero';
@@ -235,7 +237,8 @@ export const AppearanceSettingsScreen = () => {
             ))}
           </SkeletonPulse>
         ) : (
-          <>
+          <Cascade fast={cachedAtMount}>
+            <CascadeItem index={0}>
             <Text style={s.section}>Criterio</Text>
             <Segmented
               options={AGENDA_COLOR_CRITERIA.map((c) => ({ value: c, label: CRITERIA_LABEL[c] }))}
@@ -243,7 +246,9 @@ export const AppearanceSettingsScreen = () => {
               onChange={(c) => { if (c !== criterion) apply({ criterion: c }); }}
               testID="appearance-criterion"
             />
+            </CascadeItem>
 
+            <CascadeItem index={1}>
             <Text style={s.section}>Colori</Text>
             {entries.map((e) => (
               <Pressable
@@ -258,7 +263,9 @@ export const AppearanceSettingsScreen = () => {
                 <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
               </Pressable>
             ))}
+            </CascadeItem>
 
+            <CascadeItem index={2}>
             {activeExceptions.length > 0 ? (
               <>
                 <View style={s.head}>
@@ -292,7 +299,9 @@ export const AppearanceSettingsScreen = () => {
                 })}
               </>
             ) : null}
+            </CascadeItem>
 
+            <CascadeItem index={3}>
             {/* ── Guide automatiche (REG-622): bordo, non colore ── */}
             <Text style={s.section}>Guide automatiche</Text>
             <ToggleRow
@@ -336,7 +345,8 @@ export const AppearanceSettingsScreen = () => {
                 />
               </>
             ) : null}
-          </>
+            </CascadeItem>
+          </Cascade>
         )}
       </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />

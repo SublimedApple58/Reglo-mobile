@@ -79,6 +79,11 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   `scratchpad/loadscan.py`): senza cascata `drive/index` (tab Road), `more/vehicles`, `more/appearance`,
   `notes/cluster-settings`, `home/lesson-detail`, `group-lesson-detail`, `manage-group-lesson`, `done-lesson`,
   `exam-manage`, `create-exam`, `create-group-lesson`, `drive/avvia*`, `appena-finita`; da verificare una per una.
+  Disponibilità committata (1025319). Poi, nel codice e non ancora viste: «Veicoli» (nuova query persistita
+  `useVehicles`, righe a cascata), «Aspetto agenda» (cascata a 4 blocchi, cache già persistita), «Il mio gruppo»
+  (`ClusterSettingsScreen`: cache di `useInstructorSettings` applicata prima del primo disegno, descrizioni in
+  dissolvenza). `home/lesson-detail` e `done-lesson` sono dell'allievo: fuori. Restano: tab Road, guida di gruppo
+  (dettaglio e gestione), gestione esame, crea esame / guida di gruppo, avvio di Road, «Guida finita».
 - **Fatto il 14/12 (fuori fase)**: build Release (005 + 006 fasi 1–3 + focus dei campi) installata sull'iPhone 12 di
   Tiziano su staging; correzione delle segnalazioni di Road verificata (si apre toccando la riga con «›», in
   `RoadMarkersSheet`, `road-percorso`, riepilogo, resoconto). Icone nuove (commit a parte): banco = `vita/esame`,

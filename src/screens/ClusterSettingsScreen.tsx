@@ -1,4 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../hooks/queries/queryKeys';
+import { useSession } from '../context/SessionContext';
 import {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- expo-clipboard non è nel binario
   // corrente (aggiungerlo richiede una build nativa): il Clipboard core di RN è OTA-safe.
@@ -19,7 +22,7 @@ import type { StudentBookingExceptions } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
 import { groupStudentsStore } from '../stores/groupStudentsStore';
 import { clusterSettingsStore, type ClusterCompanyDefaults, type ClusterPatch } from '../stores/clusterSettingsStore';
-import { Bone, Button, ListRow, ListSection, PushPage, SkeletonPulse, type LineIconName } from '../components/v2';
+import { Bone, Button, FadeInView, ListRow, ListSection, PushPage, SkeletonPulse, type LineIconName } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
@@ -52,7 +55,15 @@ const DEFAULTS: ClusterCompanyDefaults = {
 
 export const ClusterSettingsScreen = () => {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  // Piano 006 punto 4: le impostazioni sono in cache persistita (`useInstructorSettings`):
+  // si applicano prima del primo disegno, niente skeleton; senza cache le descrizioni
+  // arrivano in dissolvenza al posto dello scheletro.
+  const queryClient = useQueryClient();
+  const { activeCompanyId } = useSession();
+  const settingsKey = queryKeys.instructorSettings(activeCompanyId);
+  const cached = useRef(queryClient.getQueryData<Awaited<ReturnType<typeof regloApi.getInstructorSettings>>>(settingsKey)).current;
+  const cachedAtMount = !!cached;
+  const [loading, setLoading] = useState(!cached);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const [saving, setSaving] = useState(false);
   // La rotella solo quando l'utente tira giù (il primo caricamento è lo scheletro).
@@ -83,9 +94,7 @@ export const ClusterSettingsScreen = () => {
   const [autonomousMode, setAutonomousMode] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    try {
-      const res = await regloApi.getInstructorSettings();
+  const applySettings = useCallback((res: Awaited<ReturnType<typeof regloApi.getInstructorSettings>>) => {
       setCompanyDefaults(res.companyDefaults);
       setBookingSlotDurations(res.settings.bookingSlotDurations ?? res.companyDefaults.bookingSlotDurations);
       setRoundedHoursOnly(res.settings.roundedHoursOnly ?? res.companyDefaults.roundedHoursOnly);
@@ -108,12 +117,24 @@ export const ClusterSettingsScreen = () => {
       setAssignedStudentIds(res.assignedStudentIds ?? []);
       setAutonomousMode(res.autonomousMode === true);
       setInviteCode(res.inviteCode ?? null);
+  }, []);
+  useLayoutEffect(() => {
+    if (cached) applySettings(cached);
+    // Solo al montaggio: la cache del primo disegno.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const loadData = useCallback(async () => {
+    try {
+      const res = await queryClient.fetchQuery({ queryKey: settingsKey, queryFn: () => regloApi.getInstructorSettings(), staleTime: 0 });
+      applySettings(res);
     } catch {
       setToast({ text: 'Errore nel caricamento', tone: 'danger' });
     } finally {
       setLoading(false);
     }
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applySettings, queryClient, activeCompanyId]);
 
   useEffect(() => { loadData(); }, [loadData]);
   // Al ritorno dal foglio «Chi prenota» aggiorna solo il riepilogo delle eccezioni.
@@ -328,8 +349,11 @@ export const ClusterSettingsScreen = () => {
           <SkeletonPulse>
             <Bone w={150} h={12} r={6} style={styles.bone} />
           </SkeletonPulse>
-        ) : (
+        ) : cachedAtMount ? (
           hint
+        ) : (
+          // Stessa resa della descrizione-testo di ListRow (meta, una riga), in dissolvenza.
+          <FadeInView><Text style={styles.hint} numberOfLines={1}>{hint}</Text></FadeInView>
         )
       }
       onPress={onPress}
@@ -384,6 +408,8 @@ export const ClusterSettingsScreen = () => {
 
 const styles = StyleSheet.create({
   bone: { marginTop: 4 },
+  // ListRow mette 6 pt sopra un sottotitolo-nodo e 2 sopra un testo: -4 per non spostare la riga.
+  hint: { ...V2_TYPE.meta, marginTop: -4 },
   code: { marginTop: ab(32) },
   section: { ...V2_TYPE.sectionTitle },
   codeValue: { fontFamily: V2_FONT.semibold, fontSize: 32, lineHeight: 40, letterSpacing: 6, color: V2.ink, marginTop: ab(16) },

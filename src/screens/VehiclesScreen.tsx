@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, IconButton, PushPage, SkeletonPulse } from '../components/v2';
+import { Bone, Cascade, CascadeItem, IconButton, PushPage, SkeletonPulse } from '../components/v2';
 import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
-import { regloApi } from '../services/regloApi';
+import { useVehicles } from '../hooks/queries/useVehicles';
+import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { vehicleFormStore } from '../stores/vehicleFormStore';
-import { AutoscuolaVehicle, AutoscuolaSettings } from '../types/regloApi';
+import { AutoscuolaVehicle } from '../types/regloApi';
 import { isMotoLicenseCategory, transmissionLabel } from '../utils/license';
 import { car34Art } from '../road/markerArt';
 
@@ -27,28 +28,21 @@ import { useSession } from '../context/SessionContext';
 export const VehiclesScreen = () => {
   const router = useRouter();
   const { instructorId } = useSession();
-  const [vehicles, setVehicles] = useState<AutoscuolaVehicle[]>([]);
-  const [settings, setSettings] = useState<AutoscuolaSettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Piano 006 punto 4: dalla cache persistita la pagina si apre già piena; senza,
+  // impalcatura (righe scheletro) e poi le righe a cascata.
+  const vehiclesQuery = useVehicles();
+  const settingsQuery = useAutoscuolaSettings();
+  const vehicles: AutoscuolaVehicle[] = vehiclesQuery.data ?? [];
+  const settings = settingsQuery.data ?? null;
+  const loading = vehiclesQuery.data === undefined && !vehiclesQuery.isError;
+  const cachedAtMount = useRef(vehiclesQuery.data !== undefined).current;
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
 
   const loadData = useCallback(async () => {
-    try {
-      const [vehicleResponse, settingsResponse] = await Promise.all([
-        regloApi.getVehicles(),
-        regloApi.getAutoscuolaSettings(),
-      ]);
-      setVehicles(vehicleResponse);
-      setSettings(settingsResponse);
-    } catch {
-      setToast({ text: 'Errore nel caricamento', tone: 'danger' });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadData(); }, [loadData]);
+    const [v] = await Promise.all([vehiclesQuery.refetch(), settingsQuery.refetch()]);
+    if (v.isError) setToast({ text: 'Errore nel caricamento', tone: 'danger' });
+  }, [vehiclesQuery, settingsQuery]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -105,8 +99,9 @@ export const VehiclesScreen = () => {
             <Text style={styles.emptyText}>Aggiungi i mezzi dell'autoscuola con il + in alto.</Text>
           </View>
         ) : (
+          <Cascade fast={cachedAtMount}>
           <View style={styles.list}>
-            {vehicles.map((vehicle) => {
+            {vehicles.map((vehicle, index) => {
               const isMine =
                 !!instructorId &&
                 (vehicle.assignedInstructorId === instructorId ||
@@ -124,8 +119,8 @@ export const VehiclesScreen = () => {
                 .join(' · ');
               const dim = vehicle.status === 'inactive';
               return (
+                <CascadeItem key={vehicle.id} index={index}>
                 <Pressable
-                  key={vehicle.id}
                   onPress={() => openForm(vehicle)}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                   accessibilityRole="button"
@@ -145,9 +140,11 @@ export const VehiclesScreen = () => {
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
                 </Pressable>
+                </CascadeItem>
               );
             })}
           </View>
+          </Cascade>
         )}
       </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />

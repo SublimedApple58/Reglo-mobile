@@ -22,6 +22,8 @@ export const STALE_TIMES = {
   instructorBlocks: 5 * 60 * 1000,
   /** Driving locations change rarely — 15 min */
   locations: 15 * 60 * 1000,
+  /** Vehicles of the school — 5 min (persisted: the page opens with them, piano 006) */
+  vehicles: 5 * 60 * 1000,
   /** Evaluation sheet config (voci del pagellino) — 15 min */
   evaluationSheet: 15 * 60 * 1000,
   /** Instructor driving hours — 5 min */
@@ -80,6 +82,9 @@ export const queryKeys = {
 
   locations: (companyId: string | null) =>
     ['locations', companyId] as const,
+
+  vehicles: (companyId: string | null) =>
+    ['vehicles', companyId] as const,
 
   instructorHours: (companyId: string | null, params?: Record<string, unknown>) =>
     ['instructor-hours', companyId, params] as const,
