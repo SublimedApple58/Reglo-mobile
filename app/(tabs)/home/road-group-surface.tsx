@@ -1,16 +1,11 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClayList } from '../../../src/components/clay';
-import { GroupRow } from '../../../src/components/road/GroupParts';
-import { CLAY } from '../../../src/theme';
+import { Button, FormSheet, PickRow } from '../../../src/components/v2';
+import { V2, ab } from '../../../src/theme/v2';
 import * as Haptics from '../../../src/utils/haptics';
 import { YARD_SYMBOL } from '../../../src/road/markerArt';
-import { groupTitle } from '../../../src/road/group';
-import { formatRange } from '../../../src/road/format';
 import { SHEET_HANDOFF_MS, roadGroupEntryStore, roadSheetBase, roadSheetRoute } from '../../../src/road/entryFlow';
 import type { RoadSurface } from '../../../src/types/regloApi';
 
@@ -20,6 +15,8 @@ const ROAD_ART = require('../../../assets/web/nav/road-3d.png');
  * REG-801 — «Dove guidate oggi?»: gruppo moto senza tipo. Su strada = mappa e
  * percorso; in piazzale = Birilli, niente mappa. La scelta si salva sulla guida
  * all'avvio (lo fa il server). Nessuna nota sotto (Tiziano 29/11).
+ * v2 (piano 006): due righe di scelta col cerchio a destra (Airbnb), l'icona
+ * 3D a sinistra con due righe accanto. Niente sottotitolo: il contesto è nell'invito.
  */
 export default function RoadGroupSurfaceSheet() {
   const router = useRouter();
@@ -42,40 +39,34 @@ export default function RoadGroupSurfaceSheet() {
     router.back();
     setTimeout(() => router.push(roadSheetRoute(sheetBase, 'road-group-roster') as never), SHEET_HANDOFF_MS);
   };
-  const tick = <Ionicons name="checkmark" size={22} color={CLAY.ink} accessibilityLabel="Selezionato" />;
 
   return (
     <FormSheet
       title="Dove guidate oggi?"
-      subtitle={`${groupTitle(group.kind)} · ${formatRange(group.startsAt, group.endsAt)}`}
       testID="road-group-surface"
-      cta={<ClayButton title="Continua" onPress={onContinue} testID="road-group-surface-continue" />}
+      cta={<Button label="Continua" onPress={onContinue} testID="road-group-surface-continue" />}
     >
-      <ClayList>
-        <GroupRow
-          leading={<Image source={ROAD_ART} style={s.art} resizeMode="contain" fadeDuration={0} />}
-          title="Su strada"
-          subtitle="Mappa e percorso, come sempre"
-          trailing={surface === 'road' ? tick : null}
-          selected={surface === 'road'}
-          onPress={() => pick('road')}
-          testID="road-group-surface-road"
-        />
-        <GroupRow
-          leading={<Image source={YARD_SYMBOL} style={s.art} resizeMode="contain" fadeDuration={0} />}
-          title="In piazzale"
-          subtitle="Birilli: niente mappa, esercizi e pagellino"
-          trailing={surface === 'yard' ? tick : null}
-          selected={surface === 'yard'}
-          onPress={() => pick('yard')}
-          testID="road-group-surface-yard"
-        />
-      </ClayList>
+      <PickRow
+        leading={<Image source={ROAD_ART} style={s.art} resizeMode="contain" fadeDuration={0} />}
+        label="Su strada"
+        sub="Mappa e percorso, come sempre"
+        on={surface === 'road'}
+        onPress={() => pick('road')}
+        testID="road-group-surface-road"
+      />
+      <PickRow
+        leading={<Image source={YARD_SYMBOL} style={s.art} resizeMode="contain" fadeDuration={0} />}
+        label="In piazzale"
+        sub="Birilli: niente mappa, esercizi e pagellino"
+        on={surface === 'yard'}
+        onPress={() => pick('yard')}
+        testID="road-group-surface-yard"
+      />
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
-  art: { width: 40, height: 40 },
+  root: { backgroundColor: V2.bg },
+  art: { width: ab(48), height: ab(48) },
 });

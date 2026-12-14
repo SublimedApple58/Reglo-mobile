@@ -5,9 +5,12 @@ import Svg, { Path } from 'react-native-svg';
 import { V2 } from '../../theme/v2';
 
 /**
- * Casella v2 (24, raggio 6, filo 1.5 grigio): il nero entra in dissolvenza
- * mentre la spunta bianca si traccia (200 ms, niente rimbalzo), e così esce.
- * Alla prima comparsa è già nello stato giusto.
+ * Casella v2 come Airbnb (24, raggio 6): vuota = filo 1 grigio `#B0B0B0`;
+ * piena = quadrato nero pieno con la spunta bianca, SENZA filo grigio attorno
+ * (piano 006: su iOS il bordo di una vista sta sopra i figli, quindi il filo è
+ * uno strato a parte sotto il nero). Il nero entra in dissolvenza mentre la
+ * spunta si traccia (200 ms, niente rimbalzo), e così esce. Alla prima
+ * comparsa è già nello stato giusto.
  */
 export function Checkbox({ on }: { on: boolean }) {
   const p = useSharedValue(on ? 1 : 0);
@@ -15,9 +18,12 @@ export function Checkbox({ on }: { on: boolean }) {
     p.value = withTiming(on ? 1 : 0, { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
   }, [on, p]);
   const fill = useAnimatedStyle(() => ({ opacity: p.value }));
+  // Il filo sparisce sotto il nero: nessuna frangia grigia sugli angoli.
+  const ring = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   const stroke = useAnimatedProps(() => ({ strokeDashoffset: CHECK_LEN * (1 - p.value) }));
   return (
     <View style={s.box}>
+      <Animated.View style={[s.ring, ring]} />
       <Animated.View style={[s.fill, fill]}>
         <Svg width={24} height={24} viewBox="0 0 24 24">
           <AnimatedPath
@@ -41,9 +47,7 @@ const CHECK_LEN = 17.4;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const s = StyleSheet.create({
-  box: {
-    width: 24, height: 24, borderRadius: 6, overflow: 'hidden',
-    borderWidth: 1.5, borderColor: V2.ink3, alignItems: 'center', justifyContent: 'center',
-  },
-  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  ring: { ...StyleSheet.absoluteFillObject, borderRadius: 6, borderWidth: 1, borderColor: '#B0B0B0' },
+  fill: { ...StyleSheet.absoluteFillObject, borderRadius: 6, backgroundColor: V2.ink, alignItems: 'center', justifyContent: 'center' },
 });

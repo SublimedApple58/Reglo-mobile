@@ -566,7 +566,7 @@ riprovare più tardi.
 | `FieldNote` | riga d'aiuto sotto il campo, 12 grigio (`tone="error"` rossa) | testo d'aiuto clay |
 | `SelectField` | campo che si sceglie (data di nascita, valori in sola lettura): stessa cornice, freccia giù | `ClayField` |
 | `TextLink` | link di testo: grigio + azione nera sottolineata 600 («Hai già un account? Accedi»), alto 44 | `ClayButton variant="secondary"` usato come link |
-| `Radio` / `Checkbox` | scelta singola (cerchio pieno `#222`) / multipla, a destra della riga | segni fatti a mano |
+| `Radio` / `Checkbox` | scelta singola (cerchio pieno `#222`) / multipla, a destra della riga. Casella come Airbnb: 24, raggio 6, vuota col filo 1 `#B0B0B0`, piena = quadrato nero con la spunta bianca e NESSUN filo grigio attorno (il filo è uno strato sotto il nero che si spegne: su iOS il bordo di una vista sta sopra i figli, 14/12/2026) | segni fatti a mano, `GroupCheck` |
 | `LoadingDots` / `BusyLabel` | tre puntini di caricamento (§4.3 punti 5–6); `BusyLabel` per i bottoni fatti a mano | `ActivityIndicator` |
 | `PhotoLabel` | etichetta sulla foto (§2.11) | — |
 | `SectionHeader` / `Carousel` | titolo di sezione 18/600 + freccia tonda 28 (solo se porta da qualche parte); carosello con margine 24, 12 fra le card, aggancio su ogni card, l'ultima sporge | — |

@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySurface, Icon3D } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme';
+import { Button, FormSheet } from '../../../src/components/v2';
+import { Icon3D } from '../../../src/components/clay/Icon3D';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useRouter, useSegments } from 'expo-router';
 
 import * as Haptics from '../../../src/utils/haptics';
@@ -25,6 +25,9 @@ import {
 /**
  * REG-638 — «Entri in modalità Road?». Form sheet nativo aperto da
  * RoadController quando una guida dell'istruttore è nella finestra d'ingresso.
+ * v2 (piano 006): titolo centrato senza sottotitolo, niente card: icona 3D con
+ * accanto due righe (allievo, orario), sotto le righe grigie di contorno;
+ * «Entra in Road» nera, «Non ora» grigia piena.
  */
 export default function RoadInviteSheet() {
   const router = useRouter();
@@ -49,10 +52,10 @@ export default function RoadInviteSheet() {
   const { lesson, locationName } = seed;
   // REG-649: con un giro da proporre le tre righe su Road lasciano il posto alle tappe.
   const showPlan = plan === undefined || !!plan?.plan?.stops.length;
-  const meta = [formatRange(lesson.startsAt, lesson.endsAt), lesson.vehicle?.name ?? null].filter(Boolean).join(' · ');
   // REG-753: guida moto, l'istruttore la segue nell'auto al seguito.
   const moto = isMotoRoadLesson(lesson);
   const follow = moto ? (lesson.followVehicle?.name ? `Al seguito in ${lesson.followVehicle.name}` : 'Tu nell\'auto al seguito') : null;
+  const details = [lesson.vehicle?.name ?? null, follow, locationName ? `Partenza da ${locationName}` : null].filter((x): x is string => !!x);
 
   const onEnter = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
@@ -68,33 +71,31 @@ export default function RoadInviteSheet() {
   return (
     <FormSheet
       title={'Entri in modalità Road?'}
-      subtitle={'È l\'ora della guida.'}
       testID="road-invite"
       cta={
-        <>
-      <View style={s.stack}>
-        <ClayButton title="Entra in Road" onPress={onEnter} testID="road-invite-enter" />
-        <ClayButton variant="secondary" title="Non ora" onPress={onLater} testID="road-invite-later" />
-        {/* Giro Road (Tiziano 28/10): dopo «Non ora» si deve sapere come tornarci. */}
-        <Text style={s.laterHint}>La ritrovi toccando la guida in agenda</Text>
-      </View>
-        </>
+        <View style={s.stack}>
+          <Button label="Entra in Road" onPress={onEnter} testID="road-invite-enter" />
+          <Button variant="secondary" label="Non ora" onPress={onLater} testID="road-invite-later" />
+          {/* Giro Road (Tiziano 28/10): dopo «Non ora» si deve sapere come tornarci. */}
+          <Text style={s.laterHint}>La ritrovi toccando la guida in agenda</Text>
+        </View>
       }
     >
-
-      <ClaySurface padded={false} radius={24} style={s.hero}>
-        <Icon3D source={moto ? lessonArtSource(lesson.vehicle?.licenseCategory) : car34Art(lesson.carColor)} size={62} width={76} />
-        <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={s.hero}>
+        <Icon3D source={moto ? lessonArtSource(lesson.vehicle?.licenseCategory) : car34Art(lesson.carColor)} size={ab(56)} width={ab(68)} />
+        <View style={s.heroTexts}>
           <Text style={s.heroName} numberOfLines={1}>{lessonStudentName(lesson)}</Text>
-          <Text style={s.heroMeta} numberOfLines={1}>{meta}</Text>
-          {follow ? (
-            <Text style={s.heroMeta} numberOfLines={1}>{follow}</Text>
-          ) : null}
-          {locationName ? (
-            <Text style={s.heroMeta} numberOfLines={1}>Partenza da {locationName}</Text>
-          ) : null}
+          <Text style={s.heroMeta} numberOfLines={1}>{formatRange(lesson.startsAt, lesson.endsAt)}</Text>
         </View>
-      </ClaySurface>
+      </View>
+      {/* Al massimo due righe accanto all'icona: il resto sotto, grigio. */}
+      {details.length ? (
+        <View style={s.details}>
+          {details.map((d) => (
+            <Text key={d} style={s.detail} numberOfLines={1}>{d}</Text>
+          ))}
+        </View>
+      ) : null}
 
       {showPlan ? (
         // REG-669: la stessa riga del dettaglio guida (miniatura, giro salvato, tocco = foglio «Il giro»).
@@ -119,13 +120,16 @@ export default function RoadInviteSheet() {
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4, padding: 14 },
-  heroName: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  heroMeta: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, marginTop: 3 },
-  features: { marginTop: 20, marginHorizontal: 4, gap: 10, marginBottom: 4 },
-  featureTx: { flex: 1, fontSize: 15, fontWeight: '400', color: CLAY.ink2, letterSpacing: -0.15 },
-  stack: { gap: 12 },
-  plan: { marginTop: 16, marginBottom: 4 },
-  laterHint: { fontSize: 13.5, fontWeight: '400', color: CLAY.ink3, textAlign: 'center', marginTop: -2 },
+  root: { backgroundColor: V2.bg },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginTop: ab(4) },
+  heroTexts: { flex: 1, minWidth: 0 },
+  heroName: { ...V2_TYPE.rowTitle },
+  heroMeta: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
+  details: { marginTop: ab(16), gap: ab(4) },
+  detail: { ...V2_TYPE.meta },
+  features: { marginTop: ab(24), gap: ab(12) },
+  featureTx: { ...V2_TYPE.body },
+  stack: { gap: ab(12) },
+  plan: { marginTop: ab(16) },
+  laterHint: { ...V2_TYPE.meta, textAlign: 'center' },
 });

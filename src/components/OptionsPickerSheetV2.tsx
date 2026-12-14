@@ -15,14 +15,14 @@ import { V2, V2_TYPE, ab } from '../theme/v2';
  * (più d'una). Scelta singola: il tocco sceglie e chiude. Scelta multipla:
  * «Conferma» compare alla prima modifica. Niente fili, niente pillole.
  */
-export function OptionsPickerSheetV2({ data }: { data: OptionsPickerData }) {
+export function OptionsPickerSheetV2({ data, forceSearch = false }: { data: OptionsPickerData; forceSearch?: boolean }) {
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>(data.selected);
   const [closing, close] = useCloseSheet();
   // Oltre le 8 voci la ricerca in testa (come il picker clay, REG-617), ma
   // solo quando si cercano persone: per numeri e durate non serve.
   const [query, setQuery] = useState('');
-  const searchable = data.options.length > 8 && data.options.some((o) => o.leadingUserId || o.leadingInitials);
+  const searchable = forceSearch || (data.options.length > 8 && data.options.some((o) => o.leadingUserId || o.leadingInitials));
   const needle = query.trim().toLowerCase();
   const shown = needle ? data.options.filter((o) => `${o.label} ${o.subtitle ?? ''}`.toLowerCase().includes(needle)) : data.options;
   const changed = data.multi && (picked.length !== data.selected.length || picked.some((v) => !data.selected.includes(v)));

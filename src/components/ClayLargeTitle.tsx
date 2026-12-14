@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayIconButton, ClaySearchField } from './clay';
 import { CLAY } from '../theme/clay';
 import { V2_TYPE, V2 } from '../theme/v2';
+import { IconButton } from './v2/IconButton';
+import { SearchField } from './v2/SettingRows';
 
 /** Altezza della barra sotto la safe area: ci stanno i bottoni clay da 40 e la ricerca. */
 export const NAV_BAR_H = 56;
@@ -106,22 +108,39 @@ export function ClayNavBar({
       {overlay !== undefined ? <Animated.View style={[StyleSheet.absoluteFill, s.overlayFill, overlayBg]} pointerEvents="none" /> : null}
       {searching && search ? (
         <Animated.View key="search" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={s.row}>
-          <ClaySearchField
-            autoFocus
-            value={search.value}
-            onChangeText={search.onChangeText}
-            placeholder={search.placeholder}
-            style={s.field}
-            testID={search.testID}
-          />
+          {look === 'v2' ? (
+            // v2 (piano 006): il campo di ricerca grigio v2, «Annulla» 16/400 nero.
+            <View style={s.field}>
+              <SearchField
+                autoFocus
+                value={search.value}
+                onChangeText={search.onChangeText}
+                placeholder={search.placeholder}
+                testID={search.testID}
+              />
+            </View>
+          ) : (
+            <ClaySearchField
+              autoFocus
+              value={search.value}
+              onChangeText={search.onChangeText}
+              placeholder={search.placeholder}
+              style={s.field}
+              testID={search.testID}
+            />
+          )}
           <Pressable onPress={closeSearch} hitSlop={10} style={({ pressed }) => pressed && { opacity: 0.5 }} testID="nav-search-cancel">
-            <Text style={s.cancel}>Annulla</Text>
+            <Text style={[s.cancel, look === 'v2' && s.cancelV2]}>Annulla</Text>
           </Pressable>
         </Animated.View>
       ) : (
         <Animated.View key="nav" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={[s.row, look === 'v2' && s.rowV2]}>
           <View style={s.side}>
-            {onBack ? <ClayIconButton icon="back" onPress={onBack} accessibilityLabel="Indietro" testID="page-back" /> : null}
+            {onBack ? (
+              look === 'v2'
+                ? <IconButton icon="chevron-back" onPress={onBack} label="Indietro" testID="page-back" />
+                : <ClayIconButton icon="back" onPress={onBack} accessibilityLabel="Indietro" testID="page-back" />
+            ) : null}
           </View>
           <Animated.Text style={[s.inlineTitle, look === 'v2' && s.inlineTitleV2, inlineTitle]} numberOfLines={1} pointerEvents="none">
             {title}
@@ -165,6 +184,7 @@ const s = StyleSheet.create({
   hairlineV2: { backgroundColor: '#EBEBEB' },
   field: { flex: 1 },
   cancel: { fontSize: 16, fontWeight: '500', color: V2.ink, letterSpacing: -0.2 },
+  cancelV2: { ...V2_TYPE.body, fontWeight: undefined },
   hairline: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(17,17,17,0.14)' },
   large: { paddingTop: 2 },
   scrollPad: { paddingTop: 4 },

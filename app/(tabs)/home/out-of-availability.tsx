@@ -6,9 +6,8 @@ import { outOfAvailStore } from '../../../src/stores/outOfAvailStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { OutOfAvailabilityAppointment } from '../../../src/types/regloApi';
 import { groupOutOfAvailability, type OobGroup } from '../../../src/utils/outOfAvailability';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySurface } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme/clay';
+import { Button, FormSheet, PressableScale } from '../../../src/components/v2';
+import { V2, V2_PRESS_SCALE, V2_TYPE, ab } from '../../../src/theme/v2';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' });
@@ -18,9 +17,10 @@ const scopeLabel = (scope: ('instructor' | 'vehicle')[]) =>
   scope.length > 1 ? 'Entrambi' : scope.includes('instructor') ? 'Istruttore' : 'Veicolo';
 
 /**
- * Guide fuori disponibilità — REG-639 clay: il form sheet unico. Una card clay
- * per guida (o guida di gruppo), il motivo in testo semplice (niente chip),
- * «Cancella» secondaria e «Mantieni» nera.
+ * Guide fuori disponibilità — v2 (piano 006): form sheet v2, niente card. Un
+ * blocco per guida (o guida di gruppo) separato da un filo, come i blocchi
+ * lunghi di Airbnb (§2.6): nome 16/600, giorno e ora 16 nero, righe grigie 14;
+ * «Cancella» grigia piena e «Mantieni» nera, alte 40, raggio 12.
  */
 export default function OutOfAvailabilityScreen() {
   const router = useRouter();
@@ -70,47 +70,56 @@ export default function OutOfAvailabilityScreen() {
       {groups.length === 0 ? (
         <Text style={s.none}>Nessuna guida fuori disponibilità.</Text>
       ) : (
-        <View style={s.cards}>
-          {groups.map((group) => {
+        <View>
+          {groups.map((group, index) => {
             const apt = group.rep;
             const rowPending = pending?.key === group.key;
             const anyPending = pending !== null;
             const isGroup = group.isGroupLesson;
             const canOpen = isGroup && !!group.groupLessonId && !!data.onOpenGroupLesson;
             const meta = [apt.instructorName, apt.vehicleName].filter(Boolean).join(' · ');
-            return (
-              <ClaySurface
-                key={group.key}
-                onPress={canOpen ? () => { if (!anyPending && group.groupLessonId) data.onOpenGroupLesson?.(group.groupLessonId); } : undefined}
-                accessibilityLabel={canOpen ? 'Apri guida di gruppo' : undefined}
-                style={rowPending ? s.dim : undefined}
-              >
+            const body = (
+              <>
                 <Text style={s.name} numberOfLines={1}>
                   {isGroup ? `Guida di gruppo · ${group.count} alliev${group.count === 1 ? 'o' : 'i'}` : apt.studentName}
                 </Text>
                 <Text style={s.time}>{fmtDay(apt.startsAt)} {'·'} {fmtTime(apt.startsAt)} – {fmtTime(apt.endsAt)}</Text>
                 {meta ? <Text style={s.meta} numberOfLines={1}>{meta}</Text> : null}
                 <Text style={s.meta}>Fuori disponibilità: {scopeLabel(apt.outOfAvailabilityFor).toLowerCase()}</Text>
+              </>
+            );
+            return (
+              <View key={group.key} style={[s.block, index > 0 && s.blockLine]}>
+                {canOpen ? (
+                  <PressableScale
+                    scale={V2_PRESS_SCALE.card}
+                    onPress={() => { if (!anyPending && group.groupLessonId) data.onOpenGroupLesson?.(group.groupLessonId); }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Apri guida di gruppo"
+                  >
+                    {body}
+                  </PressableScale>
+                ) : body}
                 <View style={s.actions}>
-                  <ClayButton
-                    title="Cancella"
+                  <Button
+                    label="Cancella"
                     variant="secondary"
-                    compact
+                    size="medium"
                     style={s.action}
-                    loading={rowPending && pending?.action === 'cancel'}
+                    busy={rowPending && pending?.action === 'cancel'}
                     disabled={anyPending}
                     onPress={() => runAction(group, 'cancel')}
                   />
-                  <ClayButton
-                    title="Mantieni"
-                    compact
+                  <Button
+                    label="Mantieni"
+                    size="medium"
                     style={s.action}
-                    loading={rowPending && pending?.action === 'approve'}
+                    busy={rowPending && pending?.action === 'approve'}
                     disabled={anyPending}
                     onPress={() => runAction(group, 'approve')}
                   />
                 </View>
-              </ClaySurface>
+              </View>
             );
           })}
         </View>
@@ -121,12 +130,13 @@ export default function OutOfAvailabilityScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  none: { fontSize: 15, color: CLAY.ink3, textAlign: 'center', paddingVertical: 40 },
-  cards: { gap: 14 },
-  dim: { opacity: 0.6 },
-  name: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  time: { fontSize: 15, color: CLAY.ink2, marginTop: 4 },
-  meta: { fontSize: 13.5, color: CLAY.ink3, marginTop: 3 },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  action: { flex: 1, alignSelf: 'auto' },
+  none: { ...V2_TYPE.callout, textAlign: 'center', paddingVertical: ab(40) },
+  // Blocchi lunghi di Airbnb: filo 1 #EBEBEB fra un blocco e l'altro, aria sopra e sotto.
+  block: { paddingVertical: ab(20) },
+  blockLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: V2.line },
+  name: { ...V2_TYPE.rowTitle },
+  time: { ...V2_TYPE.body, marginTop: ab(4) },
+  meta: { ...V2_TYPE.meta, marginTop: ab(2) },
+  actions: { flexDirection: 'row', gap: ab(12), marginTop: ab(16) },
+  action: { flex: 1 },
 });

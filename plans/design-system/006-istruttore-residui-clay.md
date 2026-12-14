@@ -44,16 +44,37 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
     simulatore: Accedi (email e password), Nuovo luogo (nome, poi posizione precisa e indirizzo) e un foglio lungo di
     9 campi (rotte di prova locali `app/dev/luogo|luoghi|lungo.tsx`, mai in commit). Gli altri fogli con campi
     passano tutti da `FormSheet`; `LocationPickerSheet` e `SearchableSelect` non li usa nessuno.
+  - **fase 2** (agenda e fogli): «Guide fuori disponibilità» (blocchi con filo al posto delle card, Cancella grigia /
+    Mantieni nera alte 40), «Entri in modalità Road?» singola e di gruppo (niente card né sottotitolo, icona 3D con 2
+    righe accanto, il resto sotto in grigio, CTA v2), «Prima di partire» (righe di dettaglio senza card),
+    «Dove guidate oggi?» e «Chi c'è?» (`PickRow` con cerchio / casella, volti `Face`), riga del giro `RoadPlanRow` e
+    `RoadPlanLine` solo v2 (anche errore e skeleton), selettore di opzioni sempre v2 (`OptionsPickerSheet` → V2, ricerca
+    anche con `select-options-long`), casella `Checkbox` senza filo grigio attorno al nero, campanella e orologio
+    della testata solo v2, `ClayNavBar look="v2"` con ricerca e «indietro» v2 (Allievi), via `PresenceSwitch` clay
+    (non usato), via import clay inutile in `IstruttoreHomeScreen`. Provati sul simulatore con la rotta di prova
+    locale `app/dev/istr.tsx` (dati finti, nessuna azione toccata; catture in `/tmp/hiro-anteprime/006/f2/`).
+  - piano 005: testata del pannello «Prenota una guida» vuota, solo la X (commit a parte 345ad1e).
 - **In corso**: —
-- **Prossimo passo**: fase 2. Inventario completo dei fogli e componenti clay raggiungibili dall'istruttore (partire
-  da `app/(tabs)/_layout.tsx` per i ruoli e seguire ogni `router.push` delle schermate istruttore). Poi portare a v2
-  agenda e i suoi fogli: `out-of-availability.tsx`, `road-invite.tsx` (con `RoadPlanCard`), checkbox clay.
+- **Prossimo passo**: fase 3. Road (`app/(tabs)/drive/index.tsx` con `ClayNavBar` clay, `src/components/road/*`:
+  `GroupSummary`, `GroupParts` (`GroupRow` clay), `ExamSaved`, `ExamLive`, `RoadTabParts`, `RoadLessonCard`,
+  `RoadHotspotCard`, `RoadGuideOverlay` solo stile, `src/road/avvioParts.tsx`, `RoadMarkersSheet`), disponibilità
+  (`InstructorAvailabilityScreen`, `PublicationModeEditor`, `more/availability-mode`), Tu (`InstructorVehiclesScreen`,
+  `AppearanceSettingsScreen`, `MaintenanceScreen`, `more/*`). Da verificare a vista: la barra Allievi in ricerca
+  (serve il login istruttore).
+- **Fuori ambito istruttore** (restano clay): `today/*` e `OwnerTodayScreen` (solo titolare), `home/swap-detail` e
+  `LessonReview` (allievo), fascicolo, `RescheduleAppointmentSheet`/`InstructorManageScreen`/`TimePickerDrawer` (non
+  montati da nessuno).
+- **Build (fase 4)**: `set -a && . ./.env.development.local && set +a && npx expo run:ios --device
+  00008101-00091C842E0B001E --configuration Release --no-bundler` (in Release `.env.development.local` non si legge:
+  senza il `source` l'app punterebbe a prod). L'iPhone 12 di Tiziano si vede in Wi-Fi (`xcrun devicectl list
+  devices`); va sbloccato per installare. Il 14/12 il processo è restato appeso dopo «Connecting to: iPhone» pur avendo
+  installato: controllare l'app sul telefono e chiudere il processo a mano.
 - **Decisioni**:
   - una sola build Release a fine fase 4 (Tiziano, 14/12);
   - prima le correzioni concrete (fase 1), poi il giro per principio (fasi 2–3);
   - tastiera iOS: niente inset automatici, il form sheet sale da solo (14/12, dopo la cattura a tutto schermo che era
     solo la rotta di prova aperta da un link).
-- **File toccati**: `src/components/v2/TextField.tsx`, `src/components/PhoneField.tsx`,
+- **File toccati**: fase 2: `app/(tabs)/home/out-of-availability|road-invite|road-privacy|road-group-invite|road-group-surface|road-group-roster.tsx`, `src/components/road/RoadPlanCard.tsx`, `src/components/OptionsPickerSheet(V2).tsx`, `src/components/v2/Checkbox.tsx`, `src/components/InboxBellButton.tsx`, `src/components/ClayLargeTitle.tsx`, `src/components/PresenceSwitch.tsx`, `src/screens/IstruttoreHomeScreen.tsx`, `docs/design-system.md`. Fase 1: `src/components/v2/TextField.tsx`, `src/components/PhoneField.tsx`,
   `src/components/v2/TimePickerSheet.tsx`, `src/components/SheetScaffold.tsx`, `app/(tabs)/more/location-form.tsx`,
   `docs/design-system.md`.
 - **Ricognizione (14/12)**: 96 file usano ancora `Clay*`/`CLAY_*` (molti lato allievo e fascicolo, fuori

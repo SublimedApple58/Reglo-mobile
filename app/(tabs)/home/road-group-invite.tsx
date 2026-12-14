@@ -2,9 +2,9 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySurface, Icon3D } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme';
+import { Button, FormSheet } from '../../../src/components/v2';
+import { Icon3D } from '../../../src/components/clay/Icon3D';
+import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import * as Haptics from '../../../src/utils/haptics';
 import { car34Art } from '../../../src/road/markerArt';
 import { lessonArtSource } from '../../../src/utils/lessonArt';
@@ -21,6 +21,8 @@ import {
 /**
  * REG-801 — «Entri in modalità Road?» per la guida di gruppo. Solo titolo, card
  * della guida e le due CTA (Tiziano 29/11: nessuna riga esplicativa).
+ * v2 (piano 006): titolo centrato, niente card; icona 3D con due righe
+ * accanto, i nomi sotto in grigio; «Entra in Road» nera, «Non ora» grigia.
  */
 export default function RoadGroupInviteSheet() {
   const router = useRouter();
@@ -54,32 +56,32 @@ export default function RoadGroupInviteSheet() {
   return (
     <FormSheet
       title="Entri in modalità Road?"
-      subtitle={'È l\'ora della guida di gruppo.'}
       testID="road-group-invite"
       cta={
         <View style={s.stack}>
-          <ClayButton title="Entra in Road" onPress={onEnter} testID="road-group-invite-enter" />
-          <ClayButton variant="secondary" title="Non ora" onPress={onLater} testID="road-group-invite-later" />
+          <Button label="Entra in Road" onPress={onEnter} testID="road-group-invite-enter" />
+          <Button variant="secondary" label="Non ora" onPress={onLater} testID="road-group-invite-later" />
         </View>
       }
     >
-      <ClaySurface padded={false} radius={24} style={s.hero}>
-        <Icon3D source={moto ? lessonArtSource('A') : car34Art(group.carColor)} size={62} width={76} />
+      <View style={s.hero}>
+        <Icon3D source={moto ? lessonArtSource('A') : car34Art(group.carColor)} size={ab(56)} width={ab(68)} />
         <View style={s.heroTx}>
           <Text style={s.heroName} numberOfLines={1}>{groupTitle(group.kind)}</Text>
           <Text style={s.heroMeta} numberOfLines={1}>{groupMeta(group)}</Text>
-          {names ? <Text style={s.heroMeta} numberOfLines={1}>{names}</Text> : null}
         </View>
-      </ClaySurface>
+      </View>
+      {names ? <Text style={s.names} numberOfLines={2}>{names}</Text> : null}
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4, padding: 14 },
+  root: { backgroundColor: V2.bg },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginTop: ab(4) },
   heroTx: { flex: 1, minWidth: 0 },
-  heroName: { fontSize: 17, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  heroMeta: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, marginTop: 3 },
-  stack: { gap: 12 },
+  heroName: { ...V2_TYPE.rowTitle },
+  heroMeta: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
+  names: { ...V2_TYPE.meta, marginTop: ab(16) },
+  stack: { gap: ab(12) },
 });

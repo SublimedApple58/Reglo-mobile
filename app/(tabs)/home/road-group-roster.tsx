@@ -2,13 +2,10 @@ import React, { useCallback, useMemo, useState, useSyncExternalStore } from 'rea
 import { StyleSheet, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { Avatar, ClayButton, ClayList } from '../../../src/components/clay';
-import { GroupCheck, GroupRow } from '../../../src/components/road/GroupParts';
-import { CLAY } from '../../../src/theme';
+import { Button, Checkbox, Face, FormSheet, PickRow } from '../../../src/components/v2';
+import { V2, ab } from '../../../src/theme/v2';
 import * as Haptics from '../../../src/utils/haptics';
-import { groupTitle, startLabel, startableSeats } from '../../../src/road/group';
-import { formatRange } from '../../../src/road/format';
+import { startLabel, startableSeats } from '../../../src/road/group';
 import { roadGroupEntryStore, roadSheetBase, startRoadGroupEntry } from '../../../src/road/entryFlow';
 import type { RoadGroupSeat } from '../../../src/types/regloApi';
 
@@ -16,6 +13,8 @@ import type { RoadGroupSeat } from '../../../src/types/regloApi';
  * REG-801 — «Chi c'è?»: le presenze prima di partire. Tutti presenti di
  * default; un tocco toglie la spunta. Chi è già segnato assente resta assente
  * (si rimette in guida con «È qui»). Nessuna nota sotto (Tiziano 29/11).
+ * v2 (piano 006): righe di scelta come i filtri di Airbnb (volto 48, nome,
+ * casella a destra), niente lista a card.
  */
 export default function RoadGroupRosterSheet() {
   const router = useRouter();
@@ -48,20 +47,19 @@ export default function RoadGroupRosterSheet() {
   return (
     <FormSheet
       title={'Chi c\'è?'}
-      subtitle={`${groupTitle(group.kind)} · ${formatRange(group.startsAt, group.endsAt)}`}
       testID="road-group-roster"
       busy={starting}
       cta={
-        <ClayButton
-          title={startLabel(present)}
+        <Button
+          label={startLabel(present)}
           onPress={() => void onStart()}
-          loading={starting}
+          busy={starting}
           disabled={!present}
           testID="road-group-roster-start"
         />
       }
     >
-      <ClayList>
+      <View>
         {(seats ?? []).map((seat) => (
           <SeatRow
             key={seat.appointmentId}
@@ -71,7 +69,7 @@ export default function RoadGroupRosterSheet() {
             onToggle={toggle}
           />
         ))}
-      </ClayList>
+      </View>
     </FormSheet>
   );
 }
@@ -81,32 +79,27 @@ const SeatRow = React.memo(function SeatRow({
   here,
   locked,
   onToggle,
-  ...pos
 }: {
   seat: RoadGroupSeat;
   here: boolean;
   locked: boolean;
   onToggle: (appointmentId: string) => void;
-  divider?: boolean;
-  first?: boolean;
-  last?: boolean;
 }) {
   return (
-    <GroupRow
-      {...pos}
-      leading={<Avatar userId={seat.studentId} name={seat.name} size={42} />}
-      title={seat.name}
-      subtitle={here ? null : 'Assente'}
-      muted={!here}
-      trailing={<GroupCheck on={here} />}
-      onPress={locked ? undefined : () => onToggle(seat.appointmentId)}
-      selected={here}
-      accessibilityLabel={`${seat.name}, ${here ? 'presente' : 'assente'}`}
-      testID={`road-group-seat-${seat.appointmentId}`}
-    />
+    <View style={!here && s.muted} accessibilityLabel={`${seat.name}, ${here ? 'presente' : 'assente'}`}>
+      <PickRow
+        leading={<Face userId={seat.studentId} name={seat.name} size={ab(48)} />}
+        label={seat.name}
+        sub={here ? null : 'Assente'}
+        trailing={<Checkbox on={here} />}
+        onPress={() => { if (!locked) onToggle(seat.appointmentId); }}
+        testID={`road-group-seat-${seat.appointmentId}`}
+      />
+    </View>
   );
 });
 
 const s = StyleSheet.create({
-  root: { backgroundColor: CLAY.bg },
+  root: { backgroundColor: V2.bg },
+  muted: { opacity: 0.55 },
 });

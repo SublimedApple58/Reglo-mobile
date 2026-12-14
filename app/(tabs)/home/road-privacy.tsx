@@ -1,8 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { FormSheet } from '../../../src/components/SheetScaffold';
-import { ClayButton, ClaySurface } from '../../../src/components/clay';
-import { CLAY } from '../../../src/theme';
+import { Button, FormSheet } from '../../../src/components/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { useRouter } from 'expo-router';
 
 import { enterRoad, markRoadPrivacySeen } from '../../../src/road/roadActions';
@@ -28,7 +27,8 @@ const ROWS: Array<{ title: string; body: string }> = [
 /**
  * REG-638 — «Prima di partire»: informativa del primo ingresso in Road (una
  * volta per dispositivo). «Continua» chiede il permesso posizione
- * («Mentre usi l'app») ed entra in Road.
+ * («Mentre usi l'app») ed entra in Road. v2 (piano 006): niente card, righe
+ * di dettaglio senza fili (voce 16 nera, testo 16 grigio), CTA nera.
  */
 export default function RoadPrivacySheet() {
   const router = useRouter();
@@ -50,23 +50,16 @@ export default function RoadPrivacySheet() {
   return (
     <FormSheet
       title={'Prima di partire'}
-      subtitle={'Road usa la posizione del telefono solo mentre sei in guida.'}
       testID="road-privacy"
-      cta={
-        <>
-      <ClayButton title="Continua" onPress={() => void onContinue()} testID="road-privacy-continue" />
-        </>
-      }
+      cta={<Button label="Continua" onPress={() => void onContinue()} testID="road-privacy-continue" />}
     >
-
-      <ClaySurface padded={false} radius={24} style={s.card}>
-        {ROWS.map((r, i) => (
-          <View key={r.title} style={[s.row, i > 0 && s.rowSep]}>
-            <Text style={s.rowTitle}>{r.title}</Text>
-            <Text style={s.rowBody}>{r.body}</Text>
-          </View>
-        ))}
-      </ClaySurface>
+      <Text style={s.lead}>Road usa la posizione del telefono solo mentre sei in guida.</Text>
+      {ROWS.map((r) => (
+        <View key={r.title} style={s.row}>
+          <Text style={s.rowTitle}>{r.title}</Text>
+          <Text style={s.rowBody}>{r.body}</Text>
+        </View>
+      ))}
       {/* Spiegazione prima della CTA: il bottone resta l'ultima cosa del foglio. */}
       <Text style={s.fine}>
         {Platform.OS === 'ios'
@@ -78,10 +71,10 @@ export default function RoadPrivacySheet() {
 }
 
 const s = StyleSheet.create({
-  card: { paddingVertical: 4, paddingHorizontal: 16 },
-  row: { paddingVertical: 14 },
-  rowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.12)' },
-  rowTitle: { fontSize: 15.5, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.2 },
-  rowBody: { fontSize: 14, fontWeight: '400', color: CLAY.ink3, marginTop: 2, lineHeight: 19.5 },
-  fine: { fontSize: 12.5, fontWeight: '400', color: CLAY.ink4, textAlign: 'center', marginTop: 14, lineHeight: 17.5, paddingHorizontal: 10 },
+  lead: { ...V2_TYPE.body, marginBottom: ab(8) },
+  // Righe di dettaglio (§2.1): niente fili, passo 76.
+  row: { paddingVertical: ab(14) },
+  rowTitle: { ...V2_TYPE.body },
+  rowBody: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
+  fine: { ...V2_TYPE.meta, marginTop: ab(12) },
 });
