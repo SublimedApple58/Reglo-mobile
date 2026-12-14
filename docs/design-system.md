@@ -1240,6 +1240,14 @@ copertina disegnano la stessa illustrazione alla stessa misura. Riferimento:
 
 **Elementi flottanti** (Tiziano, 13/12/2026): mai uno sopra l'altro. **Barre d'azione temporanee in fondo** (bozza dell'Agenda, come «Ripristina / Avanti» di Airbnb): prendono il posto della tab bar, che scende e sfuma (220–250 ms) e torna allo stesso modo; la barra sta in fondo a tutta larghezza, bianca, filo sottile sopra, safe area rispettata, nessun buco. Si chiede con `useTabBarCover(true)` (`components/sheetPresence`). Quando compare una barra in fondo (es. la bozza dell'Agenda con «Continua»), il bottone flottante («Nuovo») sparisce in dissolvenza 200–250 ms e torna allo stesso modo alla chiusura, niente scatti. **Zoom nei passaggi di creazione**: no (la sorgente è nella griglia e l'arrivo è un form sheet; vedi tavola 41).
 
+**Avvio dell'app** (piano 007, 14/12/2026): niente logo che gira. La splash nativa (`app.json`,
+`assets/splash/reglo-splash.png`, quadrato largo 320 su bianco) è il primo fotogramma del video di caricamento:
+l'incrocio 3D del logo (rotonda esagonale con le sei strade che si biforcano) con le macchinine che girano.
+`LoadingScreen` mette lo stesso quadrato nello stesso punto (fermo sotto, video `assets/splash/reglo-loader.mp4`
+sopra, visibile dal suo primo fotogramma) e la splash nativa si toglie solo a fotogramma fermo caricato
+(`src/utils/splash.ts`): nessun lampo bianco. Video a gamma piena (`yuvj420p`): il bianco resta 255 come il fondo.
+Cambiare l'immagine della splash richiede una build nativa.
+
 ### 4.2 Caricamento — entrata a cascata (Airbnb)
 
 Video di Tiziano 12/12/2026 (`riferimenti/caricamento/`): l'**impalcatura**

@@ -15,6 +15,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import NetInfo from '@react-native-community/netinfo';
 import { SessionProvider, useSession } from '../src/context/SessionContext';
 import { LoadingScreen } from '../src/screens/LoadingScreen';
+import { hideSplash } from '../src/utils/splash';
 import { ForceUpdateScreen } from '../src/screens/ForceUpdateScreen';
 import { MaintenanceScreen } from '../src/screens/MaintenanceScreen';
 import { currentAppVersion, isBelowVersion, isLegacyBlocked } from '../src/config/forceUpdate';
@@ -266,6 +267,13 @@ const AuthGate = () => {
     return () => clearTimeout(t);
   }, [status]);
 
+  const showLoader = status === 'loading' || waitSettings || waitGate;
+  // Senza caricamento da mostrare la splash nativa si toglie al primo disegno; col caricamento la toglie
+  // `LoadingScreen` quando il suo fotogramma fermo (identico alla splash) è pronto.
+  useEffect(() => {
+    if (!showLoader) hideSplash();
+  }, [showLoader]);
+
   return (
     <>
       {status === 'ready' && maintenance ? (
@@ -284,7 +292,7 @@ const AuthGate = () => {
           <NoticeHost />
         </>
       ) : null}
-      {status === 'loading' || waitSettings || waitGate ? (
+      {showLoader ? (
         <Animated.View style={StyleSheet.absoluteFill} exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}>
           <LoadingScreen />
         </Animated.View>
