@@ -344,8 +344,6 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 
 | Mobile (chiave / punto d'uso) | File mobile | Web (`public/images/`) | Note |
 |---|---|---|---|
-| `VITA_ART.calendario` (Blocca, card fantasma, «Oggi», Il mio gruppo) · data in `booking-flow` | `web/nav/agenda-3d` 52 pt | `nav/agenda-3d.png` | sorgente 295 px `dashboard/images/icon-agenda.png` (stessa immagine), margine vuoto tolto |
-| `VITA_ART.campanella` (avviso home istruttore) | `web/menu/bell-3d` 30 pt | `menu/bell-3d.png` | margine vuoto tolto |
 | `VITA_ART.edificio` (Teoria) · `drive/sede-mancante` · `StudentSettingsSheet` | `web/settings/sede-autoscuola` 96 pt | `settings/sede-autoscuola.png` | nell'app SENZA l'auto parcheggiata (10/12/2026) |
 | `VITA_ART.termometro` (Malattia) | `web/settings/malattia-icon` 84 pt | `settings/malattia-icon.png` | idem, fondo reso trasparente |
 | `MORALE_ART.aeroplanino` (notifiche vuote) | `web/settings/notifica-inviata` 84 pt | `settings/notifica-inviata.png` | fondo bianco: solo su fondo bianco (`ClayEmpty`) |
@@ -362,14 +360,31 @@ maialino rosa vuoto a 176 px); TUTTE le auto (Road 3/4 e dall'alto;
 sono state portate anche nella web app al posto delle sue. Tutto il resto non
 ha un equivalente sul web.
 
+**Un concetto = una sola icona** (Tiziano, 14/12/2026). Mai due icone simili ma diverse per la stessa cosa:
+prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabella di riferimento:
+
+| Concetto | Icona (l'unica) | Tolte il 14/12/2026 |
+|---|---|---|
+| Guida / volante | `vita/volante` (scuro; grigio = `volante-grigio` per lo stato non raggiunto) | `icons3d-ai/volante` (corona marrone e centro bianco): **bandito** |
+| Esame | `vita/esame` (cartellina con l'auto) — anche il pagellino | `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
+| Studio / teoria | `web/plan/icon-licenza` (libri) | `icons/study-books`, `icons/cta-practice` (tocco viola) |
+| Tempo | `vita/orologio` | `icons/stat-countdown` |
+| Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |
+| Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |
+| Busta / email | `icons3d-ai/busta` | `vita/busta` |
+| Lucchetto | `vita/lucchetto` | `icons3d-ai/lucchetto` (rosso) |
+| Calendario | `icons3d-ai/agenda` | `web/nav/agenda-3d` (stessa immagine, più piccola) |
+| Campanella | `web/menu/bell-gold` | `web/menu/bell-3d` (stessa immagine) |
+| Chiave / patente | `web/3d/chiave-3d` e `icons3d-ai/chiavi` sono la stessa immagine | — |
+
 **Inventario:**
 
 | Set | File | Registro | Dove |
 |---|---|---|---|
-| «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** e **salvadanaio-pieno** (76 pt), **telefono**, **tessera**, **busta**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
+| «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** (76 pt; varianti ambra e «pieno» tolte il 14/12/2026), **tessera**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
 | Road | `assets/road/` 12 segnalazioni, auto 3/4 e dall'alto per colore (le stesse del web); emblema da `assets/web/` | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
-| Allievo / Allievi | `assets/icons3d-ai/` moto, esame, persone, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
-| Morale | `assets/morale/` espresso, piantina, trofeo, esame (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore, testata del foglio esame |
+| Allievo / Allievi | `assets/icons3d-ai/` moto, persone, telefono, busta, agenda, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
+| Morale | `assets/morale/` espresso, piantina, trofeo (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore |
 | Web (REG-672) | `assets/web/` (tabella sopra) | registri dei set qui sopra | ovunque esista un equivalente nella web app |
 | Teoria (vecchie) | `assets/icons/` `stat-*`, `cta-*`, `chapters/` | `require` diretto | percorso teoria allievo: da rifare con questo metodo quando si tocca la teoria |
 

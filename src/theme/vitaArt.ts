@@ -26,7 +26,7 @@ export const VITA_ART = {
   edificio: require('../../assets/web/settings/sede-autoscuola.png') as ImageSourcePropType,
   /** Malattia: lo sfigmomanometro del web (impostazioni istruttori). */
   termometro: require('../../assets/web/settings/malattia-icon.png') as ImageSourcePropType,
-  campanella: require('../../assets/web/menu/bell-3d.png') as ImageSourcePropType,
+  campanella: require('../../assets/web/menu/bell-gold.png') as ImageSourcePropType,
   /** Fondo della card «Guida» del foglio «Nuovo» (370×138 pt): auto 3D sopra. */
   cartinaRoad: require('../../assets/vita/cartina-road.jpg') as ImageSourcePropType,
   /**
@@ -37,10 +37,10 @@ export const VITA_ART = {
   stella: require('../../assets/vita/stella.png') as ImageSourcePropType,
   orologio: require('../../assets/vita/orologio.png') as ImageSourcePropType,
   /** REG-802 (Gemini, 27/11): telefono col fumetto ambra, passo «Il tuo numero di cellulare». */
-  telefono: require('../../assets/vita/telefono.png') as ImageSourcePropType,
+  telefono: require('../../assets/icons3d-ai/telefono.png') as ImageSourcePropType,
   /** REG-802 giro 2 (Gemini, 27/11): primo accesso normale — «Ciao Sara» (tessera), email (busta), riepilogo (cartellina). */
   tessera: require('../../assets/vita/tessera.png') as ImageSourcePropType,
-  busta: require('../../assets/vita/busta.png') as ImageSourcePropType,
+  busta: require('../../assets/icons3d-ai/busta.png') as ImageSourcePropType,
   cartellina: require('../../assets/vita/cartellina.png') as ImageSourcePropType,
   /** REG-862 (Gemini, 8/12/2026): certificato medico con lo stetoscopio, card del fascicolo. */
   certificato: require('../../assets/vita/certificato.png') as ImageSourcePropType,
@@ -49,15 +49,10 @@ export const VITA_ART = {
   pagellino: require('../../assets/vita/esame.png') as ImageSourcePropType,
   /**
    * Giro «memorabile» (Gemini, 28/10): salvadanaio = guide da riscuotere
-   * (hero di Pagamenti, riga del dettaglio allievo); pieno = tutto saldato.
+   * (hero di Pagamenti, riga del dettaglio allievo, crediti finiti in `CreditsHero`).
+   * Un concetto = un'icona (14/12/2026): niente più varianti ambra o «pieno».
    */
   salvadanaio: require('../../assets/vita/salvadanaio.png') as ImageSourcePropType,
-  salvadanaioPieno: require('../../assets/vita/salvadanaio-pieno.png') as ImageSourcePropType,
-  /**
-   * REG-784 (Gemini, 24/11): salvadanaio ambra + moneta che ci cade dentro =
-   * «crediti finiti / mancano 30 minuti» dell'allievo (`CreditsHero`).
-   */
-  salvadanaioAmbra: require('../../assets/vita/salvadanaio-ambra.png') as ImageSourcePropType,
   moneta: require('../../assets/vita/moneta.png') as ImageSourcePropType,
   /** Foto realistica di una sede (Gemini, approvata 28/10): copertina di Disponibilità senza foto vera. */
   sedeFoto: require('../../assets/vita/sede-foto.jpg') as ImageSourcePropType,

@@ -22,7 +22,6 @@ export const WARM_ART = {
   biglietto: { source: require('../../assets/icons3d-ai/biglietto.png'), w: 0.854, h: 0.586 },
   cartellino: { source: require('../../assets/icons3d-ai/cartellino.png'), w: 0.745, h: 0.629 },
   torta: { source: require('../../assets/icons3d-ai/torta.png'), w: 0.661, h: 0.782 },
-  volante: { source: require('../../assets/icons3d-ai/volante.png'), w: 0.91, h: 0.966 },
   leva: { source: require('../../assets/icons3d-ai/leva.png'), w: 0.609, h: 0.856 },
   timbro: { source: require('../../assets/icons3d-ai/timbro.png'), w: 0.688, h: 0.852 },
   fotocamera: { source: require('../../assets/icons3d-ai/fotocamera.png'), w: 0.666, h: 0.567 },
@@ -35,7 +34,6 @@ export const WARM_ART = {
   contratto: { source: require('../../assets/icons3d-ai/contratto.png'), w: 0.969, h: 0.891 },
   telefono: { source: require('../../assets/icons3d-ai/telefono.png'), w: 0.767, h: 0.633 },
   busta: { source: require('../../assets/icons3d-ai/busta.png'), w: 0.719, h: 0.611 },
-  lucchetto: { source: require('../../assets/icons3d-ai/lucchetto.png'), w: 0.478, h: 0.714 },
   chiavi: { source: require('../../assets/icons3d-ai/chiavi.png'), w: 0.568, h: 0.686 },
 } satisfies Record<string, { source: ImageSourcePropType; w: number; h: number }>;
 
@@ -46,7 +44,6 @@ export const WARM_SIZE: Partial<Record<WarmArtName, number>> = {
   biglietto: 120,
   cartellino: 132,
   torta: 132,
-  volante: 112,
   leva: 136,
   agenda: 86,
   timbro: 104,
@@ -57,7 +54,6 @@ export const WARM_SIZE: Partial<Record<WarmArtName, number>> = {
   telefono: 112,
   contratto: 112,
   busta: 120,
-  lucchetto: 120,
 };
 
 /** Acceso dal percorso quando l'autoscuola ha il modulo Gestionale. */

@@ -28,8 +28,8 @@ export const HOME_ART = {
   orologio: require('../../../assets/vita/orologio.png') as ImageSourcePropType,
   salvadanaio: require('../../../assets/vita/salvadanaio.png') as ImageSourcePropType,
   campanella: require('../../../assets/web/menu/bell-gold.png') as ImageSourcePropType,
-  telefono: require('../../../assets/web/nav/segretaria-3d.png') as ImageSourcePropType,
-  agenda: require('../../../assets/web/nav/agenda-3d.png') as ImageSourcePropType,
+  telefono: require('../../../assets/icons3d-ai/telefono.png') as ImageSourcePropType,
+  agenda: require('../../../assets/icons3d-ai/agenda.png') as ImageSourcePropType,
   persone: require('../../../assets/icons3d-ai/persone.png') as ImageSourcePropType,
   scambio: require('../../../assets/icons3d-ai/scambio.png') as ImageSourcePropType,
 };

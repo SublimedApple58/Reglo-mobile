@@ -14,11 +14,13 @@ import { HomeFrame, Hero, PromoCardView, homeStyles } from './allievoHome/Practi
 
 /* eslint-disable @typescript-eslint/no-var-requires */
 const ART = {
-  exam: require('../../assets/icons/cta-exam.png'),
-  practice: require('../../assets/icons/cta-practice.png'),
+  // Un concetto = un'icona (14/12/2026): esame = la cartellina dell'esame, studio = i libri della teoria
+  // (come nella Home in attesa), tempo = l'orologio.
+  exam: require('../../assets/vita/esame.png'),
+  practice: require('../../assets/web/plan/icon-licenza.png'),
   review: require('../../assets/icons/review-retry.png'),
-  countdown: require('../../assets/icons/stat-countdown.png'),
-  books: require('../../assets/icons/study-books.png'),
+  countdown: require('../../assets/vita/orologio.png'),
+  books: require('../../assets/web/plan/icon-licenza.png'),
 };
 /* eslint-enable @typescript-eslint/no-var-requires */
 

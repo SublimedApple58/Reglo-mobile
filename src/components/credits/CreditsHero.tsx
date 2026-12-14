@@ -14,7 +14,7 @@ import { VITA_ART } from '../../theme/vitaArt';
 /**
  * REG-784 — l'allievo senza crediti (o a cui mancano minuti) con «Servono
  * crediti per prenotare» acceso. Variante «Moneta» approvata da Tiziano:
- * salvadanaio ambra (dal 14/12/2026 senza bagliore: v2, niente aloni); all'ingresso il salvadanaio compare
+ * salvadanaio (un concetto = un'icona dal 14/12/2026; prima ambra) (dal 14/12/2026 senza bagliore: v2, niente aloni); all'ingresso il salvadanaio compare
  * (260 ms) e una moneta cade nella fessura e sparisce (380 ms, una volta, senza
  * rimbalzo). Testi cortissimi: titolo di 2-4 parole + una riga.
  * L'animazione gira sempre, anche con «Riduci movimento» (design-system §0.8).
@@ -47,7 +47,7 @@ export const PiggyHero = memo(function PiggyHero({ size = 132 }: { size?: number
   return (
     <View style={{ width: size + 40, height: size + top, alignItems: 'center', justifyContent: 'flex-end' }}>
       <Animated.Image
-        source={VITA_ART.salvadanaioAmbra}
+        source={VITA_ART.salvadanaio}
         style={[{ width: size, height: size }, pigStyle]}
         accessibilityIgnoresInvertColors
       />
@@ -114,7 +114,7 @@ export const PiggyCoin = memo(function PiggyCoin({ size, top }: { size: number; 
         ]}
       />
       <Animated.Image
-        source={VITA_ART.salvadanaioAmbra}
+        source={VITA_ART.salvadanaio}
         style={[{ width: size, height: size }, pigStyle]}
         accessibilityIgnoresInvertColors
       />

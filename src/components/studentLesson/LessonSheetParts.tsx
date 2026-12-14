@@ -23,7 +23,7 @@ import { RoadVectorMap } from '../road/RoadVectorMap';
 const PLACE_ZOOM = 15.5;
 
 export const LESSON_ART = {
-  salvadanaio: require('../../../assets/vita/salvadanaio-ambra.png') as ImageSourcePropType,
+  salvadanaio: require('../../../assets/vita/salvadanaio.png') as ImageSourcePropType,
   stella: require('../../../assets/vita/stella.png') as ImageSourcePropType,
   auto: car34Art('rosso'),
 };
