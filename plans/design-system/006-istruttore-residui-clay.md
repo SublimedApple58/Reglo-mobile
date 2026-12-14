@@ -89,7 +89,8 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   (`InstructorAvailabilityScreen`, `PublicationModeEditor`, `more/availability-mode`), Tu (`InstructorVehiclesScreen`,
   `AppearanceSettingsScreen`, `MaintenanceScreen`, `more/*`). Da verificare a vista: la barra Allievi in ricerca
   (serve il login istruttore).
-- **In coda per la fase 4, dopo le icone** (segnalazioni di Tiziano del 14/12, Agenda istruttore):
+- **In coda per la fase 4, dopo le icone** (segnalazioni di Tiziano del 14/12, Agenda istruttore). Punti 1–3 FATTI il
+  14/12 (menu ritagliato dal raggio, pallino dentro la colonna in Giorno e Settimana, token `V2_SHADOW.fab`); 4 e 5 da fare:
   1. Menu Giorno/Settimana sotto il titolo del mese: la riga evidenziata «Giorno» ha gli angoli dritti e sborda
      dagli angoli tondi del menu. L'evidenziazione va ritagliata dentro il raggio del menu (overflow hidden o
      stesso raggio sulle righe estreme), come i menu nativi iOS. Cattura:
@@ -97,6 +98,21 @@ dopo la prova dell'app istruttore sul suo iPhone (istruttore@reglo.it, staging).
   2. Linea dell'ora corrente: il pallino a sinistra è tagliato a metà dal bordo della colonna. Deve vedersi
      intero (niente clip: spostalo o lascia spazio). Cattura: `/tmp/hiro-anteprime/006/segnalazioni/pallino-ora.png`.
      Vale anche per la vista Settimana.
+  3. Pulsante flottante «+ Nuovo» dell'Agenda istruttore: sembra schiacciato sulla griglia. Gli serve una sua ombra
+     morbida da pulsante flottante, come quelli di Airbnb («Mappa» sopra la lista): corta, diffusa e leggera, senza
+     bordo né volume finto. La stessa ombra va a TUTTI i pulsanti flottanti dell'app, come token unico in
+     `src/theme/v2.ts` (§1.5 del design system). Cattura: `/tmp/hiro-anteprime/006/segnalazioni/nuovo-ombra.png`.
+  4. Disponibilità istruttore: i dati compaiono di botto, senza skeleton e senza transizione. Serve subito
+     l'impalcatura (titolo, riga delle ore, barre dei 7 giorni e righe «Ogni settimana» come skeleton sobri v2);
+     poi i dati entrano a cascata come Airbnb (dissolvenza 250–300 ms, da circa 0,95 a 1, sfalsati 40–60 ms) e le
+     barre crescono morbide. Se i dati sono già in cache, il ritorno è istantaneo, senza skeleton. Niente cambi di
+     scatto né rotelle. Lo stesso principio va a TUTTE le schermate dell'app istruttore che caricano dati, con
+     l'elenco dei punti da dare a Tiziano. Cattura: `/tmp/hiro-anteprime/006/segnalazioni/disponibilita.png`.
+  5. App ALLIEVO, «Prenota una guida» (piano 005): il passaggio dal pannello con giorno e durata alla lista
+     degli orari liberi è di botto. Va fatto come Airbnb dalla ricerca ai risultati: il pannello si richiude con la
+     stessa molla nella capsula in alto («gio 24 dic · 60 min»); poi la lista entra a cascata (skeleton subito se gli
+     orari non sono ancora arrivati, righe in dissolvenza 250–300 ms da 0,95 a 1, sfalsate 40–60 ms). Tornando
+     indietro, il percorso inverso. Niente cambi di scatto. Cattura: `/tmp/hiro-anteprime/006/segnalazioni/prenota-orari.jpg`.
 - **Fuori ambito istruttore** (restano clay): `today/*` e `OwnerTodayScreen` (solo titolare), `home/swap-detail` e
   `LessonReview` (allievo), fascicolo, `RescheduleAppointmentSheet`/`InstructorManageScreen`/`TimePickerDrawer` (non
   montati da nessuno).

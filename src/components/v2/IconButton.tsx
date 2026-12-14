@@ -45,7 +45,7 @@ export function IconButton({
       accessibilityLabel={label}
       hitSlop={10}
       testID={testID}
-      style={[s.btn, size === 'sm' && s.sm, onImage ? [s.onImage, V2_SHADOW.float] : s.onWhite, style]}
+      style={[s.btn, size === 'sm' && s.sm, onImage ? [s.onImage, V2_SHADOW.fab] : s.onWhite, style]}
     >
       {LINE[icon] ? (
         <LineIcon name={LINE[icon]!} size={size === 'sm' ? 16 : 20} color={V2.ink} />

@@ -289,6 +289,8 @@ figlio; mai animare un'ombra. Ombra tagliata: un antenato con `overflow:
 `FlatList` successiva con fondo pieno (lo spazio per l'alone sta DENTRO la
 cella con la card).
 
+**Pulsanti flottanti** (Tiziano, 14/12/2026): un token unico `V2_SHADOW.fab` (corta, diffusa, leggera, come «Mappa» di Airbnb sopra la lista; niente bordo né volume finto) per «+ Nuovo» dell'Agenda, i tondi sopra foto e mappe (`IconButton onImage`) e i comandi tondi di Road. Su un pulsante animato l'ombra va su una vista interna ferma: sulla vista animata si perdeva. **Menu a tendina**: le voci arrivano fino al bordo e il fondo della voce premuta è ritagliato dal raggio del menu (clip interno, ombra fuori), come i menu nativi iOS.
+
 ### 1.6 Icone
 
 **Icone a linea** (Ionicons `*-outline`, monocromatiche `#222`; 24 nelle

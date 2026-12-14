@@ -910,5 +910,6 @@ const s = StyleSheet.create({
   // Linea dell'ora: 2 nera col pallino da 8 a sinistra.
   // Adesso: come la settimana, filo verde scuro e pallino lime col bordo verde scuro.
   nowLine: { position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: V2.limeInk, zIndex: 10 },
-  nowDot: { position: 'absolute', left: -5, top: -4.25, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk },
+  // Pallino dentro la colonna (14/12/2026): a sinistra del bordo veniva tagliato a metà.
+  nowDot: { position: 'absolute', left: 0, top: -4.25, width: 10, height: 10, borderRadius: 5, backgroundColor: V2.lime, borderWidth: 1.5, borderColor: V2.limeInk },
 });

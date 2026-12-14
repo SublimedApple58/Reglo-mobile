@@ -53,7 +53,7 @@ import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
 import { Cascade, CascadeItem, IconButton, RowCard } from '../components/v2';
-import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
+import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
 import { VITA_ART } from '../theme/vitaArt';
@@ -2762,8 +2762,11 @@ const FabMenu = ({
       accessibilityRole="button"
       accessibilityLabel="Nuovo"
     >
-      <Ionicons name="add" size={22} color="#FFFFFF" />
-      <Text style={styles.fabTx}>Nuovo</Text>
+      {/* Ombra e fondo su una vista interna ferma: sulla vista animata l'ombra si perdeva. */}
+      <View style={[styles.fabFace, V2_SHADOW.fab]}>
+        <Ionicons name="add" size={22} color="#FFFFFF" />
+        <Text style={styles.fabTx}>Nuovo</Text>
+      </View>
     </AnimatedPressable>
     </View>
   );
@@ -4283,6 +4286,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     alignSelf: 'center',
+    zIndex: 52,
+  },
+  fabFace: {
     height: 48,
     paddingLeft: 16,
     paddingRight: 20,
@@ -4291,8 +4297,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: V2.ink,
-    boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 16, spreadDistance: 0, color: 'rgba(0,0,0,0.2)' }],
-    zIndex: 52,
   },
   fabTx: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: '#FFFFFF' },
 });

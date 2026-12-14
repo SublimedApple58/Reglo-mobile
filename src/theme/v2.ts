@@ -124,6 +124,10 @@ const sh = (y: number, blur: number, alpha: number): BoxShadowValue => ({
  *   decorative, MAI sulle card piatte che si aprono con lo zoom (§V2.6 p. 6);
  * - `float`: ciò che sta in primo piano sopra il contenuto (X sopra una foto,
  *   barra fissa, elemento trascinato);
+ * - `fab`: i PULSANTI flottanti (Tiziano 14/12/2026: «+ Nuovo» dell'Agenda,
+ *   tondi sopra foto e mappe, comandi di Road), come «Mappa» di Airbnb sopra la
+ *   lista: corta, diffusa, leggera, senza bordo né volume finto. Su un pulsante
+ *   animato va su una vista interna ferma (l'ombra sulla vista animata si perde);
  * - `thumb`: il cursore bianco del segmentato.
  * Le righe NON hanno ombra.
  */
@@ -132,6 +136,7 @@ export const V2_SHADOW = {
   // alone che scende ~12 pt sotto e ~24 pt ai lati, mai nero.
   card: { boxShadow: [{ ...sh(0, 0, 0.035), spreadDistance: 1 }, sh(6, 24, 0.11)] },
   float: { boxShadow: [sh(1, 3, 0.05), sh(8, 24, 0.12)] },
+  fab: { boxShadow: [sh(2, 4, 0.08), sh(6, 16, 0.18)] },
   thumb: { boxShadow: [sh(1, 2, 0.06), sh(2, 6, 0.06)] },
 } as const;
 

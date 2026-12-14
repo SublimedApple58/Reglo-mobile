@@ -1986,7 +1986,7 @@ function ExamTryCard({ top }: { top: number }) {
           await tryExamRoute(null);
           setBusy(false);
         }}
-        style={({ pressed }) => [s.tryOff, V2_SHADOW.float, pressed && { transform: [{ scale: 0.96 }] }]}
+        style={({ pressed }) => [s.tryOff, V2_SHADOW.fab, pressed && { transform: [{ scale: 0.96 }] }]}
         accessibilityRole="button"
         accessibilityLabel="Togli il percorso d'esame"
         testID="road-exam-try-off"
@@ -2006,7 +2006,7 @@ function ExamRoutesButton({ night, onPress }: { night: boolean; onPress: () => v
         Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
-      style={({ pressed }) => [s.round, on ? s.roundOn : night && ns.surface, on ? V2_SHADOW.float : V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
+      style={({ pressed }) => [s.round, on ? s.roundOn : night && ns.surface, V2_SHADOW.fab, pressed && { transform: [{ scale: 0.95 }] }]}
       accessibilityRole="button"
       accessibilityLabel="Prova un percorso d'esame"
       testID="road-exam-routes"
@@ -2199,7 +2199,7 @@ const LiveControls = React.memo(function LiveControls({
             Haptics.selectionAsync().catch(() => undefined);
             roadSounds.setMuted(!muted);
           }}
-          style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
+          style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.fab, pressed && { transform: [{ scale: 0.95 }] }]}
           accessibilityRole="switch"
           accessibilityState={{ checked: !muted }}
           accessibilityLabel="Suoni degli avvisi"
@@ -2211,7 +2211,7 @@ const LiveControls = React.memo(function LiveControls({
           <Animated.View entering={ROAD_TEXT_IN} exiting={ROAD_EXIT}>
             <Pressable
               onPress={onNorth}
-              style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.95 }] }]}
+              style={({ pressed }) => [s.round, night && ns.surface, V2_SHADOW.fab, pressed && { transform: [{ scale: 0.95 }] }]}
               accessibilityRole="button"
               accessibilityLabel="Bussola: rimetti il nord in alto"
               testID="road-north"
@@ -2225,7 +2225,7 @@ const LiveControls = React.memo(function LiveControls({
           <Animated.View entering={ROAD_TEXT_IN} exiting={ROAD_EXIT}>
             <Pressable
               onPress={onRecenter}
-              style={({ pressed }) => [s.recenter, night && ns.surface, V2_SHADOW.float, pressed && { transform: [{ scale: 0.97 }] }]}
+              style={({ pressed }) => [s.recenter, night && ns.surface, V2_SHADOW.fab, pressed && { transform: [{ scale: 0.97 }] }]}
               accessibilityRole="button"
               accessibilityLabel="Ricentra sull'auto"
               testID="road-recenter"
@@ -2298,7 +2298,7 @@ const HistoryButton = React.memo(function HistoryButton({ on, night, onPress }: 
       accessibilityLabel="Storico: mostra le ultime guide dell'allievo"
       testID="road-history"
     >
-      <Animated.View style={[s.round, V2_SHADOW.float, fill]}>
+      <Animated.View style={[s.round, V2_SHADOW.fab, fill]}>
         <MaterialIcons name="history" size={23} color={ink} />
       </Animated.View>
     </Pressable>

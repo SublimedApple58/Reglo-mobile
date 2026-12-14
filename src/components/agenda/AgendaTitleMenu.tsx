@@ -58,6 +58,9 @@ export function AgendaTitleMenu({ title, items, testID }: { title: string; items
               style={[s.menu, { left: anchor.x, top: anchor.y }]}
               testID={testID ? `${testID}-menu` : undefined}
             >
+              {/* Come i menu nativi iOS: le voci riempiono il menu fino al bordo e il
+                  fondo della voce premuta è ritagliato dal raggio (ombra fuori, clip dentro). */}
+              <View style={s.clip}>
               {items.map((it) => (
                 <React.Fragment key={it.key}>
                   {it.separated ? <View style={s.sep} /> : null}
@@ -76,6 +79,7 @@ export function AgendaTitleMenu({ title, items, testID }: { title: string; items
                   </Pressable>
                 </React.Fragment>
               ))}
+              </View>
             </Animated.View>
           </View>
         ) : null}
@@ -95,11 +99,11 @@ const s = StyleSheet.create({
     width: 230,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    paddingVertical: 6,
     boxShadow: [{ offsetX: 0, offsetY: 8, blurRadius: 28, spreadDistance: 0, color: 'rgba(0,0,0,0.18)' }],
     transformOrigin: 'top left',
   },
-  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 46 },
+  clip: { borderRadius: 16, overflow: 'hidden' },
+  item: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 50 },
   itemPressed: { backgroundColor: '#F7F7F7' },
   itemTx: { fontSize: 16, lineHeight: 20, fontWeight: '400', color: V2.ink },
   itemOn: { fontWeight: '600' },
