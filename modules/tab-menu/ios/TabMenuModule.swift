@@ -45,9 +45,11 @@ public class TabMenuModule: Module {
 
   private func refresh(rebuild: Bool) {
     guard let identifier = identifier else { return }
-    if let o = overlay, o.window != nil, !rebuild { return }
+    if let o = overlay, !rebuild, receivesTouches(o) { return }
     guard let host = findTabButton(identifier) else { return }
     let button = overlay ?? UIButton(type: .custom)
+    // Stesso posto (es. menu aperto sopra il «+»): niente da rifare, il menu aperto resta.
+    if button.superview === host && !rebuild { return }
     if button.superview !== host {
       button.removeFromSuperview()
       button.frame = host.bounds
@@ -79,14 +81,31 @@ public class TabMenuModule: Module {
     return UIMenu(title: "", children: sections)
   }
 
+  /// Il pulsante del menu prende davvero il tocco al centro del «+» (è in finestra,
+  /// visibile, e nessun'altra vista gli sta sopra).
+  private func receivesTouches(_ view: UIView) -> Bool {
+    guard let window = view.window, !view.isHidden, view.bounds.width > 0 else { return false }
+    let center = view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: window)
+    guard let hit = window.hitTest(center, with: nil) else { return false }
+    return hit === view || hit.isDescendant(of: view)
+  }
+
   private func findTabButton(_ identifier: String) -> UIView? {
     let windows = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap { $0.windows }
     for window in windows {
       for bar in descendants(of: window, where: { $0 is UITabBar }) {
-        if let hit = descendants(of: bar, where: { $0.accessibilityIdentifier == identifier && !($0 is UIButton && $0 === self.overlay) }).first {
-          return hit
+        // UIKit può tenere più copie del pulsante della tab (una nascosta): si prende
+        // quella che riceve il tocco al suo centro.
+        let candidates = descendants(of: bar, where: { $0.accessibilityIdentifier == identifier && $0 !== self.overlay })
+        if let visible = candidates.first(where: { c in
+          guard let w = c.window, !c.isHidden, c.alpha > 0.01, c.bounds.width > 0 else { return false }
+          let p = c.convert(CGPoint(x: c.bounds.midX, y: c.bounds.midY), to: w)
+          guard let hit = w.hitTest(p, with: nil) else { return false }
+          return hit === c || hit.isDescendant(of: c) || (self.overlay.map { hit === $0 } ?? false)
+        }) {
+          return visible
         }
       }
     }

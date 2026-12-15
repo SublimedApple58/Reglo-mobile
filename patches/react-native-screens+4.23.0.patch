@@ -40,6 +40,24 @@ index fc6257e..f4b22cb 100644
    } else
  #endif // RNS_IPHONE_OS_VERSION_AVAILABLE(18_0)
    {
+diff --git a/node_modules/react-native-screens/ios/bottom-tabs/host/RNSTabBarControllerDelegate.mm b/node_modules/react-native-screens/ios/bottom-tabs/host/RNSTabBarControllerDelegate.mm
+index 71713b3..0abaca7 100644
+--- a/node_modules/react-native-screens/ios/bottom-tabs/host/RNSTabBarControllerDelegate.mm
++++ b/node_modules/react-native-screens/ios/bottom-tabs/host/RNSTabBarControllerDelegate.mm
+@@ -23,6 +23,13 @@
+   RNSTabBarController *tabBarCtrl = static_cast<RNSTabBarController *>(tabBarController);
+   RNSTabsScreenViewController *tabScreenCtrl = static_cast<RNSTabsScreenViewController *>(viewController);
+ 
++  // Reglo (tab bar istruttore): il «+» staccato (`tab-nuovo`, role search) apre solo il
++  // menu nativo del modulo `tab-menu`, mai la sua schermata. Se il tocco arriva prima che
++  // il menu sia agganciato (avvio, pulsanti ricreati da UIKit), la tab non si seleziona.
++  if ([viewController.tabBarItem.accessibilityIdentifier isEqualToString:@"tab-nuovo"]) {
++    return NO;
++  }
++
+ #if !TARGET_OS_TV
+   // When the moreNavigationController is selected, we want to show it
+   // TODO: this solution only works for uncontrolled mode. Add support for controlled mode as well.
 diff --git a/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm b/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm
 index 3da4fc4..cbf0998 100644
 --- a/node_modules/react-native-screens/ios/bottom-tabs/screen/RNSBottomTabsScreenComponentView.mm
