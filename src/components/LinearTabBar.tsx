@@ -50,7 +50,7 @@ import { V2, ab } from '../theme/v2';
 const H = ab(55);
 /** Larghezza di una voce: stretta come chiede Tiziano (Linear ~67 su 55 di altezza, qui 58). */
 const SLOT = ab(58);
-const PLUS = ab(46);
+const PLUS = H; // alto quanto la capsula (55)
 const GAP = ab(12);
 /** Il fondo tondo della voce accesa sta 3,5 pt dentro la capsula (catture Linear: alto 48). */
 const INSET = 3.5;
