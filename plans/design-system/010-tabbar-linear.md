@@ -43,10 +43,17 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     `scripts/build-plus-menu-icons.ts` in `src/theme/plusMenuIcons.ts`; il modulo `tab-menu` li mostra a rendering
     template (`imageTemplate`, default vero: colore del testo di sistema), SF Symbol solo di riserva. Build Debug
     fatta, menu aperto senza crash, cattura `09-menu-airbnb.png`.
-- **In corso**: attesa dell'ok di Tiziano sul menu con le icone a linea (cattura 09).
-- **Prossimo passo**: fase 2. Spazio in fondo in tutte le schermate dell'istruttore con la barra più bassa (Agenda:
-  l'ultima ora finisce sotto il vetro), mini barra Road sopra la barra (provare con una guida Road ridotta), bozza
-  dell'Agenda e tastiera, «Aumenta contrasto» e VoiceOver sul simulatore.
+  - Fase 2 (15/12): verificato sul simulatore che lo spazio in fondo misurato dalla barra (76 pt: capsula 55 + 21
+    dal fondo, più la «Torna in Road» quando c'è) basta: Agenda (l'ultima ora sta sopra il vetro), Allievi, Tu, Road.
+    Nessuna schermata da correggere: la strada JS lo riserva già (`sceneStyle` + `useTabBarOverlap`). «Torna in Road»
+    sopra la capsula, larga quanto la pagina meno 16 per lato (stretta come il gruppo troncava il nome), a 12 dalla
+    capsula. Bozza dell'Agenda: la barra (con la mini barra) sfuma e scende di 60 in 230 ms, come oggi. Tastiera: ora la
+    barra sfuma e scende con `keyboardWillShow`/`WillHide` (230 ms, senza rimbalzi). Catture «oggi | nuova» in
+    `/tmp/hiro-anteprime/tabbar-linear/fase2/` (01–06).
+- **In corso**: attesa dell'ok di Tiziano sulle catture della fase 2.
+- **Prossimo passo**: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
+  tastiera a schermo (il simulatore usa la tastiera del Mac: ⌘K per mostrarla, non inviabile da qui), «Aumenta
+  contrasto» e VoiceOver.
 - **Decisioni**:
   - Si riusa la strada della barra JS di Android (`Tabs` + `tabBar`, `tabBarSpace` `js`): spazio in fondo e mini barra
     Road ci sono già, si cambia solo il componente su iOS istruttore.
@@ -65,7 +72,9 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
   delle icone non selezionate (oggi è più scuro, a Tiziano non piace).
 - **Limite noto**: chi entra come istruttore dopo essere stato in un altro ruolo nella stessa sessione tiene la barra
   già montata fino al riavvio (regola REG-800 sullo smontaggio della barra nativa).
-- **File toccati**: `src/components/LinearTabBar.tsx`, `app/(tabs)/_layout.tsx`, `modules/tab-menu/ios/TabMenuModule.swift`.
+- **File toccati**: `src/components/LinearTabBar.tsx`, `app/(tabs)/_layout.tsx`, `modules/tab-menu/ios/TabMenuModule.swift`,
+  `modules/tab-menu/src/index.ts`, `src/components/TabPlusMenu.tsx`, `src/theme/plusMenuArt.ts`, `src/theme/plusMenuIcons.ts`,
+  `scripts/build-plus-menu-icons.ts`, `src/components/road/RoadMiniBar.tsx`.
 - **Da sapere per ripartire**:
   - Build Debug per il simulatore: `xcodebuild -workspace ios/Reglo.xcworkspace -scheme Reglo -configuration Debug
     -destination id=2D305CE3-F154-4B63-89C3-45A3B9D41A1C -derivedDataPath ios/build/dd -quiet build`, poi

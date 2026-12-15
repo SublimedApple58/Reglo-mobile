@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -74,6 +74,20 @@ function useIncreaseContrast(): boolean {
     };
   }, []);
   return on;
+}
+
+/** Tastiera aperta (iOS: «will», così la barra parte insieme alla tastiera). */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
 }
 
 /** Il materiale di vetro sobrio, sotto a capsula e «+». Memo: non si ridisegna mai coi tocchi. */
@@ -248,16 +262,19 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   // Solo transform: la misura dell'indicatore è fissa (nessun layout a ogni frame).
   const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
-  // Fogli aperti e barra della bozza dell'Agenda: la barra sfuma e scende (come AppTabBar).
+  // Fogli aperti, barra della bozza dell'Agenda e tastiera: la barra sfuma e scende
+  // (230 ms, senza rimbalzi). Coi fogli sfuma soltanto: il foglio la copre già.
   const sheetOpen = useAnySheetOpen();
   const covered = useTabBarCovered();
-  const hidden = sheetOpen || covered;
+  const keyboard = useKeyboardOpen();
+  const slide = covered || keyboard;
+  const hidden = sheetOpen || slide;
   const fade = useSharedValue(1);
   const drop = useSharedValue(0);
   useEffect(() => {
-    fade.value = withTiming(hidden ? 0 : 1, covered || !hidden ? HIDE : { ...HIDE, duration: 150 });
-    drop.value = withTiming(covered ? 60 : 0, HIDE);
-  }, [hidden, covered, fade, drop]);
+    fade.value = withTiming(hidden ? 0 : 1, slide || !hidden ? HIDE : { ...HIDE, duration: 150 });
+    drop.value = withTiming(slide ? 60 : 0, HIDE);
+  }, [hidden, slide, fade, drop]);
   const hideStyle = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: drop.value }] }));
 
   // Distanza dal fondo come la capsula di sistema di iOS 26 (21 pt con l'indicatore home).
@@ -267,6 +284,10 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   const reserveBase = Math.max(insets.bottom, 8);
   const plusMenu = !!TabMenu;
   const capsuleW = items.length * SLOT + INSET * 2;
+  // «Torna in Road»: larga quanto la pagina (margine 16), mai meno del gruppo capsula + «+»:
+  // stretta come il gruppo il nome dell'allievo si troncava.
+  const { width: winW } = useWindowDimensions();
+  const miniW = Math.max(capsuleW + GAP + PLUS, winW - 32);
 
   return (
     <Animated.View
@@ -275,7 +296,9 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
       onLayout={(e) => setTabBarBodyHeight(e.nativeEvent.layout.height - reserveBase)}
     >
       {/* REG-700: guida in corso con Road ridotta → «Torna in Road» sopra la barra. */}
-      <RoadMiniBar />
+      <View style={[st.mini, { width: miniW }]} pointerEvents="box-none">
+        <RoadMiniBar inset={0} />
+      </View>
       <View style={st.row} pointerEvents="box-none">
         <View style={[st.capsule, st.shadow, { width: capsuleW }]}>
           <Glass radius={H / 2} contrast={contrast} />
@@ -327,6 +350,8 @@ const st = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   // Capsula e «+» insieme, al centro: la capsula non si allarga più fino ai bordi.
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: GAP },
+  // «Torna in Road» centrata, a GAP sopra la capsula.
+  mini: { alignSelf: 'center', marginBottom: GAP - 7 },
   capsule: { height: H, borderRadius: H / 2 },
   // UNA ombra sottile e larga: stacca il vetro dal contenuto senza disegnare un bordo.
   shadow: { boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 18, spreadDistance: 0, color: 'rgba(0,0,0,0.11)' }] },
