@@ -33,7 +33,7 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
   - Correzioni fase 1 (15/12, dopo «non male»): fluidità (gesto, indicatore, voce accesa e sollevamento tutti
     sul thread UI; niente setState al tocco; indicatore solo transform a misura fissa; gesto creato una volta;
     niente secondo avvio dell'animazione all'arrivo della navigazione; UNA ombra; vetro memo), «+» più piccolo
-    (40, segno 14 a tratto 1,6), capsula stretta attorno alle voci (voce 58 invece di ~70, capsula ~245 invece di 277, altezza 55),
+    (46, segno 14 a tratto 1,6: Tiziano voleva più piccola solo l'icona), capsula stretta attorno alle voci (voce 58 invece di ~70, capsula ~245 invece di 277, altezza 55),
     gruppo capsula + «+» al centro. Anteprime rifatte con la stessa inquadratura (vecchie in `v1/`).
 - **In corso**: attesa dell'ok di Tiziano sulle anteprime corrette.
 - **Prossimo passo**: fase 2. Spazio in fondo in tutte le schermate dell'istruttore con la barra più bassa (Agenda:
