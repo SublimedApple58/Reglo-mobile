@@ -50,7 +50,16 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     capsula. Bozza dell'Agenda: la barra (con la mini barra) sfuma e scende di 60 in 230 ms, come oggi. Tastiera: ora la
     barra sfuma e scende con `keyboardWillShow`/`WillHide` (230 ms, senza rimbalzi). Catture «oggi | nuova» in
     `/tmp/hiro-anteprime/tabbar-linear/fase2/` (01–06).
-- **In corso**: attesa dell'ok di Tiziano sulle catture della fase 2.
+  - Fase 2 approvata da Tiziano (15/12). Fase 3 SOSPESA finché Tiziano non decide se tenere la barra Linear.
+  - Fluidità del cambio tab (15/12, richiesta di Tiziano: «lagga»). Cause trovate: a ogni cambio tutte le tab
+    montate rifacevano il render (descrittori sempre nuovi, `sceneStyle` nuovo); Allievi e Tu si montavano al
+    primo tocco; la navigazione partiva nello stesso fotogramma del tocco e il commit della scena (~150–250 ms in
+    Debug) fermava il thread UI a metà corsa, così l'indicatore saltava alla fine. Correzioni: `freezeOnBlur` sulle
+    tab (non Road, che si prepara da sola in background); Allievi e Tu precaricati a riposo (`navigation.preload`);
+    l'indicatore corre (220 ms) e la schermata cambia a corsa finita con `startTransition`; tocco sulla voce già
+    attiva subito; se la navigazione non avviene l'indicatore torna sulla voce vera. Video: indicatore a 60 fps
+    senza salti, poi la scena nuova dopo ~180–250 ms (Debug).
+- **In corso**: Tiziano prova la fluidità sul simulatore. Poi decide se tenere la barra Linear (e si riprende la fase 3).
 - **Prossimo passo**: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
   tastiera a schermo (il simulatore usa la tastiera del Mac: ⌘K per mostrarla, non inviabile da qui), «Aumenta
   contrasto» e VoiceOver.
@@ -83,5 +92,15 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
   - Se il link fallisce con simboli `DebugStringConvertible` mancanti: in `ios/Pods/React-Core-prebuilt` c'è React
     Native Release; rimettere `ios/Pods/ReactNativeCore-artifacts/reactnative-core-0.83.10-debug.tar.gz`.
   - Il tocco di Maestro al centro del «+» dura abbastanza da scegliere anche la voce del menu sotto il dito: per
-    fotografare il menu aperto toccare il bordo del «+» (punto 93%,96%).
+    fotografare il menu aperto toccare il bordo del «+». Con la barra Linear: «+» al bordo 86%,93%; voci a 19%
+    (Agenda), 49% (Allievi), 64% (Tu), y 94%. Con la barra nativa: 15%, 50%, 66%, y 94%. A 93%,96% si finisce
+    fuori dal «+» (l'app va in secondo piano o si apre la bozza dell'Agenda).
+  - Le icone del menu si rigenerano con `npx tsx scripts/build-plus-menu-icons.ts` dopo ogni modifica a
+    `src/theme/plusMenuArt.ts` (solo JS, niente build). Cambiare `modules/tab-menu` richiede la build Debug.
+  - Catture «oggi»: la barra nativa si riattiva in locale con `linearBar = false && …` in `app/(tabs)/_layout.tsx`;
+    la «Torna in Road» si forza in `RoadMiniBar` con un `return <Bar …/>`. Sono FORZATURE LOCALI: toglierle
+    prima del commit. Ricarica JS: messaggio `reload` sul websocket `ws://localhost:8081/message`.
+  - Tastiera a schermo nel simulatore: serve ⌘K sul simulatore (osascript non può inviare tasti da qui).
+  - Nella scheda di un allievo c'è «Scrivi su WhatsApp»; in «Tu» ci sono «Esci», «Elimina account» e interruttori:
+    scorrere lì con swipe lenti (600 ms) e con un controllo a ogni passo.
   - Simulatore: utente istruttore già loggato (staging), Metro sulla 8081 avviato da un'altra sessione: non spegnerli.

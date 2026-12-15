@@ -330,6 +330,10 @@ export default function TabsLayout() {
           return {
             headerShown: false,
             tabBarHideOnKeyboard: true,
+            // Piano 010 (fluidità): le tab non in vista non rifanno il render a ogni cambio
+            // di tab (i descrittori cambiano sempre, il memo delle scene non basta). Road
+            // no: si prepara da sola in background mentre è nascosta.
+            freezeOnBlur: route.name !== 'drive',
             // Senza barra (allievo con una voce sola) resta solo la safe area.
             sceneStyle: { paddingBottom: barKind === 'none' ? insets.bottom : underGlass ? 0 : tabBarHeight, backgroundColor: '#FFFFFF' },
           };

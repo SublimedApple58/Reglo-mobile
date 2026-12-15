@@ -1,5 +1,5 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, InteractionManager, Keyboard, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -56,7 +56,7 @@ const GAP = ab(12);
 const INSET = 3.5;
 const ICON = ab(26);
 const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
-const SNAP = { duration: 260, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
+const SNAP = { duration: 220, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
 const LIFT = { duration: 180, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
 const FADE = { duration: 160, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
 const HIDE = { duration: 230, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
@@ -172,8 +172,8 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   const focusedIdx = Math.max(0, items.findIndex((i) => i.name === focusedName));
 
   // Ciò che serve al JS dopo il gesto sta in ref: il gesto si crea una volta sola.
-  const ref = useRef({ items, navigation, focusedName });
-  ref.current = { items, navigation, focusedName };
+  const ref = useRef({ items, navigation, focusedName, focusedIdx });
+  ref.current = { items, navigation, focusedName, focusedIdx };
 
   const x = useSharedValue(focusedIdx * SLOT);
   /** Voce accesa (icona a colori), mossa dal gesto prima ancora della navigazione. */
@@ -181,6 +181,11 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   /** Voce verso cui sta andando l'indicatore: evita di far ripartire l'animazione quando arriva la navigazione. */
   const target = useSharedValue(focusedIdx);
   const lifted = useSharedValue(-1);
+  /** Voce della schermata in vista, letta dal gesto sul thread UI. */
+  const focused = useSharedValue(focusedIdx);
+  useEffect(() => {
+    focused.value = focusedIdx;
+  }, [focusedIdx, focused]);
   const count = useSharedValue(items.length);
   useEffect(() => {
     count.value = items.length;
@@ -195,12 +200,44 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
     x.value = withTiming(focusedIdx * SLOT, SNAP);
   }, [focusedIdx, target, sel, x]);
 
+  // Chiamata a indicatore arrivato (vedi `land`): il cambio di schermata è un
+  // aggiornamento non urgente (`startTransition`).
+  // Se la navigazione non avviene (annullata, voce già attiva) l'indicatore torna
+  // sulla voce vera: mai indicatore su una tab e schermata di un'altra.
   const go = useCallback((idx: number) => {
     const { items: list, navigation: nav, focusedName: current } = ref.current;
     const item = list[idx];
     if (!item) return;
     const event = nav.emit({ type: 'tabPress', target: item.key, canPreventDefault: true });
-    if (item.name !== current && !event.defaultPrevented) nav.navigate(item.name as never);
+    if (item.name !== current && !event.defaultPrevented) {
+      startTransition(() => nav.navigate(item.name as never));
+    }
+    setTimeout(() => {
+      const real = ref.current.focusedIdx;
+      if (target.value === real) return;
+      target.value = real;
+      sel.value = real;
+      x.value = withTiming(real * SLOT, SNAP);
+    }, 600);
+  }, [target, sel, x]);
+
+  // Allievi e Tu pronti prima del primo tocco: si precaricano quando l'app è a
+  // riposo (con `freezeOnBlur` poi restano ferme finché non si aprono).
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const task = InteractionManager.runAfterInteractions(() => {
+      t = setTimeout(() => {
+        for (const it of ref.current.items) {
+          if (it.name !== ref.current.focusedName) (navigation as unknown as { preload: (name: string) => void }).preload(it.name);
+        }
+      }, 1200);
+    });
+    return () => {
+      task.cancel();
+      if (t) clearTimeout(t);
+    };
+    // Una volta sola all'avvio della barra.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const tick = useCallback(() => {
     void Haptics.selectionAsync();
@@ -212,12 +249,21 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
       'worklet';
       return Math.min(count.value - 1, Math.max(0, Math.floor((px - INSET) / SLOT)));
     };
+    // La schermata cambia quando l'indicatore è arrivato: il commit della scena nuova
+    // occupa il thread UI e, se arrivasse a metà corsa, l'indicatore salterebbe alla fine.
+    // Tocco sulla voce già attiva (torna in cima): subito.
     const land = (i: number) => {
       'worklet';
       target.value = i;
       sel.value = i;
-      x.value = withTiming(i * SLOT, SNAP);
-      runOnJS(go)(i);
+      if (i === focused.value) {
+        x.value = withTiming(i * SLOT, SNAP);
+        runOnJS(go)(i);
+        return;
+      }
+      x.value = withTiming(i * SLOT, SNAP, (done) => {
+        if (done) runOnJS(go)(i);
+      });
     };
     const tap = Gesture.Tap()
       .maxDuration(600)
@@ -257,7 +303,7 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
         lifted.value = -1;
       });
     return Gesture.Race(pan, tap);
-  }, [go, tick, x, sel, target, lifted, count, startX]);
+  }, [go, tick, x, sel, target, lifted, count, startX, focused]);
 
   // Solo transform: la misura dell'indicatore è fissa (nessun layout a ogni frame).
   const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
