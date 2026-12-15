@@ -477,12 +477,12 @@ export function EnrollmentFlow() {
 
       {scene === 'resume' && run ? (
         <Animated.View key="resume" entering={SCENE_IN} exiting={SCENE_OUT} style={s.fill}>
-          {/* Anteprima 02: un'icona sola, il fascicolo da completare (timbro grigio); si tocca per andare avanti. */}
+          {/* Anteprima 02: un'icona sola, il fascicolo da completare (timbro grigio), e la CTA «Continua» (Tiziano, 15/12). */}
           <Moment
             art={ART.timbroGrigio}
             title={name ? `Rieccoti, ${name}` : 'Rieccoti'}
             line={`${remainingLabel(run.plan.steps.length)} ${resumeFromLine(run.plan.steps)}`}
-            onPress={() => setScene('steps')}
+            cta={{ label: 'Continua', onPress: () => setScene('steps'), testID: 'enrollment-resume-cta' }}
             testID="enrollment-resume"
           />
         </Animated.View>

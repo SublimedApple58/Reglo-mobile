@@ -55,7 +55,16 @@ type MomentOptions = FlowMoment & {
   advance?: boolean;
   /** true = il momento resta a schermo anche dopo (è l'ultima cosa del percorso: «Eccoti»). */
   hold?: boolean;
+  /**
+   * true = «Rieccoti» del rientro: momento a tutta pagina col timbro grigio e la
+   * CTA «Continua»; resta finché l'allievo non la tocca (niente durata).
+   */
+  resume?: boolean;
 };
+
+/** «Rieccoti»: il timbro grigio, l'icona del percorso da completare (anteprima 009/02). */
+const RESUME_ART = require('../../assets/icons3d-ai/timbro-grigio.png');
+const RESUME_CTA = 'Continua';
 
 export type FlowContextValue<D> = {
   steps: readonly FlowStep[];
@@ -287,7 +296,12 @@ export function FlowProvider<D>({
   const has = useCallback((key: FlowStepKey) => steps.some((s) => s.key === key), [steps]);
 
   // ── Momento di pausa ──
-  const [moment, setMoment] = useState<FlowMoment | null>(intro ?? null);
+  // Il momento d'apertura (rientro, «Rieccoti») resta finché non si tocca «Continua».
+  const [moment, setMoment] = useState<FlowMoment | null>(() =>
+    intro
+      ? { art: RESUME_ART, ...intro, cta: intro.cta ?? { label: RESUME_CTA, onPress: () => setMoment(null) } }
+      : null,
+  );
   const skipRef = useRef<(() => void) | null>(null);
   const wait = (ms: number) =>
     new Promise<void>((resolve) => {
@@ -301,11 +315,19 @@ export function FlowProvider<D>({
   const clearMoment = useCallback(() => setMoment(null), []);
 
   const runMoment = useCallback(
-    async ({ work, minMs = FLOW.momentMinMs, advance = true, hold = false, ...content }: MomentOptions) => {
+    async ({ work, minMs = FLOW.momentMinMs, advance = true, hold = false, resume = false, ...content }: MomentOptions) => {
       const from = indexRef.current;
       direction.value = 1;
       // Il momento non ha campi: la tastiera scende subito, insieme al contenuto.
       Keyboard.dismiss();
+      if (resume) {
+        // «Rieccoti»: si va avanti solo dalla CTA.
+        await new Promise<void>((resolve) => {
+          setMoment({ art: RESUME_ART, ...content, cta: { label: RESUME_CTA, onPress: resolve } });
+        });
+        setMoment(null);
+        return;
+      }
       setMoment(content);
       // La linea avanza subito: il momento fa parte dello stesso percorso.
       if (advance) move(from + 1, false);
@@ -325,21 +347,6 @@ export function FlowProvider<D>({
     [direction, move],
   );
 
-  // Il momento d'apertura (rientro) se ne va da solo.
-  useEffect(() => {
-    if (!intro) return;
-    let alive = true;
-    wait(FLOW.momentIntroMs).then(() => {
-      if (!alive) return;
-      skipRef.current = null;
-      setMoment(null);
-    });
-    return () => {
-      alive = false;
-    };
-    // Solo all'apertura.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // ── Guscio ──
   const chromeRef = useRef<FlowChrome | null>(null);

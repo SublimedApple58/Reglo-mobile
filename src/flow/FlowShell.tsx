@@ -158,6 +158,8 @@ const errorIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const errorOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 /** Il momento a tutta pagina entra in dissolvenza sopra il guscio (il centro fa la sua cascata). */
 const momentPageIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
+/** «Rieccoti» se ne va in dissolvenza e sotto c'è già il passo. */
+const momentPageOut = FadeOut.duration(200).reduceMotion(ReduceMotion.Never);
 
 export function FlowShell({
   render,
@@ -353,7 +355,7 @@ export function FlowShell({
                   </KeptLayer>
                 );
               })}
-              {moment ? (
+              {moment?.cta ? null : moment ? (
                 <Animated.View key="moment" entering={entering} exiting={exiting} style={s.layer}>
                   {momentStage ? (
                     <Pressable style={{ height: momentH }} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
@@ -413,9 +415,9 @@ export function FlowShell({
           </Animated.View>
         </Animated.View>
 
-        {/* Il momento vero di fine percorso («Eccoti, Sara!»): a tutta pagina, sopra il guscio, con la sua CTA. */}
+        {/* Il momento a tutta pagina con la sua CTA: «Eccoti, Sara!» a fine percorso, «Rieccoti» al rientro. */}
         {moment?.cta ? (
-          <Animated.View entering={momentPageIn} style={s.momentPage}>
+          <Animated.View entering={momentPageIn} exiting={momentPageOut} style={s.momentPage}>
             <Moment
               art={moment.art ?? momentArt}
               title={moment.title}

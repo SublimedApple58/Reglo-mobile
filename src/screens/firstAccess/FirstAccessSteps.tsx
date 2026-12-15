@@ -70,6 +70,7 @@ export function FirstAccessPhoneStep() {
           title: name ? `Rieccoti, ${name}` : 'Rieccoti',
           subtitle: remainingLabel(remainingSteps(steps, plan.then ?? plan.index) + (plan.then !== null ? 1 : 0)),
           advance: false,
+          resume: true,
         });
         resumeTo(plan.index, plan.then);
         return;

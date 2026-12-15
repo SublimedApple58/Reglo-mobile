@@ -28,7 +28,6 @@ export const FLOW = {
   heroMs: 240,
   /** Momento di pausa: durata minima a schermo e tempi dell'entrata. */
   momentMinMs: 900,
-  momentIntroMs: 1500,
   momentArtMs: 280,
 } as const;
 
