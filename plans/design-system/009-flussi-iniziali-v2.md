@@ -66,13 +66,20 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   pin, telefono, persone, cartellino, barriera…), `assets/vita/`, `assets/morale/` (trofeo), `assets/web/3d/`.
 
 ## Stato
-- **Fatto**: fase 1 (inventario, 15/12/2026, sopra).
-- **In corso**: fase 2. Risposta di Tiziano (15/12): (a) catture di «com'è oggi» dell'iscrizione con schermate di
-  prova locali NON in commit, niente scritture su staging.
-- **Prossimo passo**: fase 2: catture di oggi dei momenti e anteprime v2 in
-  `/tmp/hiro-anteprime/009/` (HTML a 390 pt, icone 3D vere, CTA `#222`, logo accanto al nome; accanto a ogni
-  anteprima la schermata di oggi con una X su ciò che si toglie), ritagliate, HIRO_SHOT per ognuna. Prima leggere
-  `docs/design-system.md` §0, §3.4, §4 e i riferimenti Airbnb in `/tmp/hiro-anteprime/ui-v2/riferimenti/`.
+- **Fatto**: fase 1 (inventario, 15/12/2026). Fase 2 (15/12/2026): 12 anteprime in `/tmp/hiro-anteprime/009/`
+  (`01-eccoti` … `12-qr-festa`, .html/.png; generatore `gen.py` + `momenti.json`, foto con `shot.mjs`), ognuna con la
+  cattura di oggi (`oggi/`, 17 catture fatte con le rotte di prova `app/dev/m9-momento.tsx` e `m9-qr.tsx`, NON in
+  commit) e le X su ciò che si toglie. Modello unico del momento v2: fondo bianco, icona 3D 170 (misura di Airbnb, 510
+  px a 3x), titolo 25/600 centrato, riga 14/400 grigia, logo 24 accanto al nome dell'autoscuola (senza logo: iniziali
+  su tondo grigio chiaro), CTA nera 48 raggio 12 fissa in fondo, secondario grigio 40; via raggi, aloni, stelle
+  filanti, icone attorno, riquadro scuro del logo, capsule clay.
+- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime della fase 2.
+- **Prossimo passo**: fase 3 (anteprime del fascicolo), dopo l'ok. Da decidere con Tiziano sulle anteprime:
+  coriandoli (variante A senza, B una manciata per 1 s, solo su Eccoti, Ci siamo, Fatto, fascicolo fatto); icone per
+  momento (Rieccoti e A posto così = timbro grigio, Inviato = busta, Sistemato = timbro colorato, Ci siamo = chiavi,
+  Fatto = trofeo, attesa = clessidra o icona del passo); «Esci» diretto al posto del «…» nella sala d'attesa; volto
+  dell'istruttore al posto della festa nel QR. Approvato il modello, va aggiornato il design system (§1.6 e §3.4 dicono
+  icona ~132, Airbnb misura 170).
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche
@@ -83,7 +90,7 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   passare alla Home prima di `signOut`, oppure lasciarlo. Tiziano ha scelto «Home prima» (15/12): fatto e PROVATO,
   NON basta (ritirato): l'asserzione scatta anche così all'uscita (01:40) e anche al login (01:32, 01:27). Dipende
   dallo smontaggio/rimontaggio dell'host delle tab in sé, non dalla tab scelta: da JS non si risolve. Resta solo la
-  patch nativa di react-native-screens (o lasciarlo: è solo debug). Altro difetto visto: al lancio a freddo l'app
+  patch nativa di react-native-screens. Tiziano (15/12): si lascia così, è solo debug. Altro difetto visto: al lancio a freddo l'app
   a volte resta sullo splash con «Exception in HostFunction» (Worklets); un reload da Metro la sblocca.
 - **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026). Lavori del piano
   008 rimasti per dopo: testi del server (sezione «Dopo il piano» di 008).
