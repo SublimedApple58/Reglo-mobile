@@ -73,13 +73,24 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   px a 3x), titolo 25/600 centrato, riga 14/400 grigia, logo 24 accanto al nome dell'autoscuola (senza logo: iniziali
   su tondo grigio chiaro), CTA nera 48 raggio 12 fissa in fondo, secondario grigio 40; via raggi, aloni, stelle
   filanti, icone attorno, riquadro scuro del logo, capsule clay.
-- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime della fase 2.
-- **Prossimo passo**: fase 3 (anteprime del fascicolo), dopo l'ok. Da decidere con Tiziano sulle anteprime:
-  coriandoli (variante A senza, B una manciata per 1 s, solo su Eccoti, Ci siamo, Fatto, fascicolo fatto); icone per
-  momento (Rieccoti e A posto così = timbro grigio, Inviato = busta, Sistemato = timbro colorato, Ci siamo = chiavi,
-  Fatto = trofeo, attesa = clessidra o icona del passo); «Esci» diretto al posto del «…» nella sala d'attesa; volto
-  dell'istruttore al posto della festa nel QR. Approvato il modello, va aggiornato il design system (§1.6 e §3.4 dicono
-  icona ~132, Airbnb misura 170).
+- **Fase 2, ritocco (15/12)**: nelle sale d'attesa 08, 09, 10 torna il logo accanto al nome (regola: il logo c'è sempre
+  accanto al nome), riga «Autoscuola Riviera lo sta guardando / aspetta solo questo / ti chiede di rifarla».
+- **Fatto fase 3 (15/12/2026)**: 12 anteprime del fascicolo in `/tmp/hiro-anteprime/009/fascicolo/` (`01-fascicolo` …
+  `12-luogo-di-nascita`, .html/.png; generatore `gen.py` + `pagine.json`, foto con `shot.mjs`), ognuna con l'oggi e le X.
+  Catture di oggi in `fascicolo/oggi/` (17) con la rotta di prova `app/dev/m9-fasc.tsx` (`?s=<nome>`: risposte finte,
+  scritture bloccate) più `app/dev/m9-luogo.tsx`, `m9-fotosheet.tsx` e due righe in `app/dev/_layout.tsx`: NON in
+  commit. Serve la sessione (allievo6) perché contratto e genitore partono solo da una lettura fresca.
+  Proposta v2: «Il tuo fascicolo» = `PushPage`, UNA riga-card (icona 3D, 2 righe) per la prossima cosa o quella da
+  rifare (motivo fra virgolette), poi «Da fare»/«Fatti» a righe tipo Profilo con icona a linea; passi nel guscio della
+  registrazione v2 (`FlowShell`: tondo grigio, X nuda, titolo 25/600, barra di avanzamento sopra la CTA, secondario come
+  link), via l'icona 3D con alone dai passi; campi v2 (`TextField`/`FieldGroup`/`SelectField`), `Segmented` v2,
+  riquadri foto grigi piatti, contratto = riga che apre il testo + `Checkbox` v2, fogli v2.
+- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime delle fasi 2 e 3.
+- **Prossimo passo**: dopo l'ok, fase 4 (anteprime dell'iscrizione e dei residui di accesso). Da decidere con Tiziano
+  sulla fase 3: il foglio «Modifica profilo» aperto da «Foto e firma» (nome, cellulare, WhatsApp) si toglie dal
+  fascicolo (la foto ha il suo passo) o si rifà v2 come «Foto e contatti»? Restano le scelte della fase 2: coriandoli
+  (A senza, B una manciata per 1 s), icone per momento, «Esci» diretto nella sala d'attesa, volto dell'istruttore nel
+  QR. Approvato il modello, va aggiornato il design system (§1.6 e §3.4 dicono icona ~132, Airbnb misura 170).
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche
