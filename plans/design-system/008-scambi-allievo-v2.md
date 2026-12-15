@@ -87,6 +87,14 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     (`receivedAt` del server, `sentAt` dell'offerta, `acceptedAt` della guida presa); i doppioni già salvati si
     fondono (resta la più vecchia, letta se una lo era). Provato con uno script su `mergeFromApi`.
 - **Approvazione (15/12)**: Tiziano ha APPROVATO la prova completa di Passaguida su staging (catture della fase 6).
+- **Testi del server (15/12, via di Tiziano)**: SU STAGING, non in prod (serve il suo ok). Worktree
+  `reglo-worktrees/reg-passaguida-testi`, branch `fix/passaguida-testi-server`, commit ef1e14f9 (push ff su `staging`,
+  alias staging.reglo.it verificato, smoke ok). Fatto: una regola sola per chi vede la guida ceduta
+  (`lib/autoscuole/swap-visibility.ts`, usata da «Prendi» e dal recupero della casella, che prima dava a tutti TUTTE le
+  offerte: era il caso di allievo14); push `swap_offer` tolta anche a chi sta in un altro gruppo autonomo; testi in
+  `lib/autoscuole/swap-texts.ts` (cedi/prendi, date «mer 16 dic · 16:00»); `swap_accepted`/`getMyAcceptedSwaps`
+  con `appointmentDate` «mer 16 dic» e `startsAt` ISO nuovo. Resta lato MOBILE (quando si riapre): la riga
+  `swap_accepted` della casella usi `startsAt` con `formatDay · formatTime` (oggi scrive «mer 16 dic alle 16:00»).
 - **In corso**: niente. Piano finito.
 - **Prossimo passo**: il lavoro a parte sui testi del server (in fondo), quando Tiziano dà il via; più i punti
   «da guardare» qui sopra.

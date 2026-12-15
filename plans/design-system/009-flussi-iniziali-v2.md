@@ -101,7 +101,17 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   del compleanno secondo la scelta A/B; `ToastNotice` del recupero password → `FieldNote` sotto il campo;
   aggiornamento obbligatorio col modello del momento (icona dell'app 120); manutenzione con icona 170 e logo accanto
   al nome; home in attesa con la card del fascicolo come riga-card e il logo al posto dell'orologio.
-- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime delle fasi 2, 3 e 4 (STOP del piano).
+- **Risposta di Tiziano alle anteprime (15/12)**: FASE 2 approvata (modello dei momenti); coriandoli B (una manciata
+  per 1 secondo); sala d'attesa con «Esci» diretto in alto a sinistra; QR con al centro la FOTO dell'istruttore
+  (iniziali su grigio solo senza foto). FASE 3 approvata («perfetto»), con una correzione: la riga-card (anteprime 01
+  e 08) non è come le card di Airbnb, soprattutto la misura della foto/icona → misurarla sulle card di Airbnb
+  (`/tmp/hiro-anteprime/ui-v2/riferimenti`, design-system) e riprodurla 1:1, la stessa misura su TUTTE le righe-card
+  dell'app; il foglio «Modifica profilo» dentro «Foto e firma» si TOGLIE. FASE 4 approvata, ma dove l'autoscuola ha il
+  logo SEMPRE il logo (iniziali solo se manca); tre fasi nei passi dell'iscrizione sì, ma con senso: oggi l'allievo
+  entra e vede «Documenti · 2 di 3» → proporre come renderlo chiaro (parte da 1 di 3, o la fase fatta si vede
+  completata). Da rifare SOLO le anteprime cambiate (riga-card 01 e 08, passo con le fasi), poi STOP per l'ok; dopo:
+  design system e fase 5.
+- **In corso**: niente. Prossimo: proposta delle fasi dell'iscrizione + anteprime 01, 08 e passo con le fasi.
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
   d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e
