@@ -94,7 +94,10 @@ public class TabMenuModule: Module {
     let windows = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap { $0.windows }
+    // Piano 010: il «+» può essere anche una vista React Native (barra nostra, testID `tab-nuovo`).
     for window in windows {
+      let rnHits = descendants(of: window, where: { $0.accessibilityIdentifier == identifier && $0 !== self.overlay && !($0.superview is UITabBar) })
+      if let v = rnHits.first(where: { !$0.isHidden && $0.bounds.width > 0 && !self.inTabBar($0) }) { return v }
       for bar in descendants(of: window, where: { $0 is UITabBar }) {
         // UIKit può tenere più copie del pulsante della tab (una nascosta): si prende
         // quella che riceve il tocco al suo centro.
@@ -110,6 +113,12 @@ public class TabMenuModule: Module {
       }
     }
     return nil
+  }
+
+  private func inTabBar(_ view: UIView) -> Bool {
+    var v: UIView? = view.superview
+    while let s = v { if s is UITabBar { return true }; v = s.superview }
+    return false
   }
 
   private func descendants(of view: UIView, where test: (UIView) -> Bool) -> [UIView] {

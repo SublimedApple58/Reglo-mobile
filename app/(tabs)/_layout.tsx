@@ -29,6 +29,7 @@ import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
 import { useUnreadNotifications } from '../../src/hooks/useUnreadNotifications';
 import { useTabBarCovered } from '../../src/components/sheetPresence';
 import { TAB_PLUS_ID, TabPlusMenu } from '../../src/components/TabPlusMenu';
+import { LinearTabBar } from '../../src/components/LinearTabBar';
 
 /**
  * Tab bar «B · vetro» (Tiziano 28/10): la barra sta sopra le schermate. Solo le
@@ -175,7 +176,9 @@ export default function TabsLayout() {
   // niente barra; su iOS la barra di sistema (Liquid Glass), su Android la
   // nostra barra JS con le stesse icone.
   const visibleTabs = TAB_ORDER.filter((name) => !hiddenTabs.has(name));
-  const wantedKind: TabBarKind = visibleTabs.length <= 1 ? 'none' : Platform.OS === 'ios' ? 'native' : 'js';
+  // Piano 010: l'istruttore su iOS ha la barra nostra come Linear (`LinearTabBar`, strada JS come Android).
+  const linearBar = Platform.OS === 'ios' && instructorApp;
+  const wantedKind: TabBarKind = visibleTabs.length <= 1 ? 'none' : Platform.OS === 'ios' && !linearBar ? 'native' : 'js';
   // La barra nativa, una volta montata, resta fino al prossimo avvio: smontarla
   // ad app aperta (es. allievo che passa in attesa) manda react-native-screens
   // in errore («Expected exactly 1 focused tab», REG-800). Con una voce sola
@@ -306,7 +309,9 @@ export default function TabsLayout() {
         // lì esce dall'app. Il default (`firstRoute`) portava alla prima voce
         // dichiarata, cioè «Oggi» del titolare, anche l'allievo e l'istruttore.
         backBehavior="initialRoute"
-        tabBar={(props) => barKind === 'none' ? null : (
+        tabBar={(props) => barKind === 'none' ? null : linearBar ? (
+          <LinearTabBar {...props} hiddenTabs={hiddenTabs} />
+        ) : (
           <AppTabBar
             {...props}
             isOwner={isOwner}
@@ -346,6 +351,7 @@ export default function TabsLayout() {
         {/* Il «+» staccato è solo della barra nativa di iOS: su Android resta il «Nuovo» dell'Agenda. */}
         <Tabs.Screen name="nuovo" options={{ href: null }} />
       </Tabs>
+      {linearBar ? <TabPlusMenu /> : null}
       {overlay}
     </TabSceneContext.Provider>
     </QuizProvider>
