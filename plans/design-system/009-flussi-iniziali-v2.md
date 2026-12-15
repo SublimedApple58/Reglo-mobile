@@ -171,7 +171,13 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   Agenda «La mia · Tutti»: stesso componente (`ScopeCapsules` = `FilterPills`), NON provata a schermo (serve il
   login istruttore, il simulatore è di Tiziano con allievo6). In più, su richiesta: fascia grigia sotto la tab bar
   in Notifiche → fondo bianco nella tab `inbox` e nelle 5 tab con stack (prima `colors.background` #FDFDFD).
-- **In corso**: anteprime 009 (proposta tre fasi dell'iscrizione + anteprima 02), poi HIRO_SHOT e STOP.
+- **Anteprime 009 rifatte (15/12, 11:20)**, in attesa dell'ok di Tiziano: iscrizione 02 con le fasi in due varianti
+  (A proposta: tre fasi, riga grigia col solo nome «Documenti», tratto «Account» già pieno; B: solo le due fasi
+  dell'iscrizione, «Documenti · 1 di 2», com'è oggi `enrollmentPhase`); logo sempre dove c'è nella riga
+  dell'autoscuola dei momenti (iscrizione 06 «Eccoti», 10 «Manutenzione»). Fascicolo 01, 02, 07 già rifatte (riga-card
+  Airbnb, via il foglio «Modifica profilo»). Backup `gen.py.bak-fasi`, `pagine.json.bak-fasi`.
+- **Prossimo passo**: dopo l'ok di Tiziano (A o B) → design system (§1.6/§3.4, icona 170, riga-card unica), poi fase 5.
+- **In corso**: fermo, in attesa dell'ok sulle anteprime.
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
   d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e
