@@ -35,7 +35,15 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     niente secondo avvio dell'animazione all'arrivo della navigazione; UNA ombra; vetro memo), «+» più piccolo
     (cerchio 55 come la capsula, segno 14 a tratto 1,6: Tiziano voleva più piccola solo l'icona), capsula stretta attorno alle voci (voce 58 invece di ~70, capsula ~245 invece di 277, altezza 55),
     gruppo capsula + «+» al centro. Anteprime rifatte con la stessa inquadratura (vecchie in `v1/`).
-- **In corso**: attesa dell'ok di Tiziano sulle anteprime corrette.
+  - «+» 55×55 con l'icona piccola approvato da Tiziano (15/12).
+  - Icone del menu del «+» (15/12): disegni nostri nello stile della tab bar (tratto 1,8 nero + un dettaglio
+    colorato), set scelto da Tiziano sulle tavole 04–06: Guida = auto di lato con la fiancata arancio, Guida di gruppo
+    = persone con maglia verde, Esame = cartellina con bollino verde, Lezione teorica = lavagna col segnale rosso,
+    Blocca un orario = orologio con bollino rosso, Malattia = termometro. Sorgente `src/theme/plusMenuArt.ts`, PNG @3x
+    (22 pt) in base64 generati da `scripts/build-plus-menu-icons.ts` in `src/theme/plusMenuIcons.ts`; il modulo
+    `tab-menu` li mostra a rendering originale (`image`/`imageScale`, SF Symbol solo di riserva). Build Debug fatta,
+    cattura `07-menu-icone.png`.
+- **In corso**: attesa dell'ok di Tiziano sul menu con le icone nuove.
 - **Prossimo passo**: fase 2. Spazio in fondo in tutte le schermate dell'istruttore con la barra più bassa (Agenda:
   l'ultima ora finisce sotto il vetro), mini barra Road sopra la barra (provare con una guida Road ridotta), bozza
   dell'Agenda e tastiera, «Aumenta contrasto» e VoiceOver sul simulatore.
@@ -48,6 +56,8 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     modulo (binario vecchio) il tocco apre il foglio `home/add-action`. Il sollevamento al tocco del «+» lo fa iOS
     aprendo il menu (la vista RN non riceve il tocco).
   - Distanza dal fondo come la capsula di sistema (21 pt con l'indicatore home); lo spazio riservato è l'altezza vera.
+  - Icone del menu in base64 nel bundle JS (non asset nativi): si aggiornano via OTA e il nativo le ha subito,
+    senza caricare file. Un binario senza il campo `image` (modulo vecchio) mostra i simboli di sistema.
   - Proporzioni: la cattura di Linear (390 pt) misura capsula 266×55 (voce ~67), quasi come la nostra di prima
     (277×55); Tiziano la vuole molto più stretta: voce 58, capsula a misura delle voci, gruppo centrato.
 - **Note per il ritorno alla barra nativa** (tag `tabbar-nativa`): il «+» va rimpicciolito e reso dello stesso grigio

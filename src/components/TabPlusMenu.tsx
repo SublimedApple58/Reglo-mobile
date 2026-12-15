@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { TabMenu, type TabMenuItem } from '../../modules/tab-menu/src';
 import { homeAddSheetStore, type HomeAddSheetData } from '../stores/homeAddSheetStore';
+import { PLUS_MENU_ICON_PNG as PNG, PLUS_MENU_ICON_SCALE as SCALE } from '../theme/plusMenuIcons';
 
 /**
  * Tab bar istruttore su iOS (come Linear, 15/12/2026): il «+» staccato a destra
@@ -20,12 +21,16 @@ export const nativeTabPlus = Platform.OS === 'ios' && !!TabMenu;
 type Key = 'book' | 'group' | 'exam' | 'theory' | 'block' | 'sick';
 
 const menuItems = (data: HomeAddSheetData | null): (TabMenuItem & { id: Key })[] => [
-  ...(data?.canBook !== false ? [{ id: 'book' as const, title: 'Guida', symbol: 'steeringwheel', separatorAfter: true }] : []),
-  ...(data?.canGroupLesson ? [{ id: 'group' as const, title: 'Guida di gruppo', symbol: 'person.2' }] : []),
-  { id: 'exam', title: 'Esame', symbol: 'checkmark.seal' },
-  { id: 'theory', title: 'Lezione teorica', symbol: 'book' },
-  { id: 'block', title: 'Blocca un orario', symbol: 'clock.badge.xmark' },
-  { id: 'sick', title: 'Malattia', symbol: 'thermometer.medium' },
+  ...(data?.canBook !== false
+    ? [{ id: 'book' as const, title: 'Guida', symbol: 'car.side', image: PNG.guida, imageScale: SCALE, separatorAfter: true }]
+    : []),
+  ...(data?.canGroupLesson
+    ? [{ id: 'group' as const, title: 'Guida di gruppo', symbol: 'person.2', image: PNG.gruppo, imageScale: SCALE }]
+    : []),
+  { id: 'exam', title: 'Esame', symbol: 'checkmark.seal', image: PNG.esame, imageScale: SCALE },
+  { id: 'theory', title: 'Lezione teorica', symbol: 'book', image: PNG.teoria, imageScale: SCALE },
+  { id: 'block', title: 'Blocca un orario', symbol: 'clock.badge.xmark', image: PNG.blocca, imageScale: SCALE },
+  { id: 'sick', title: 'Malattia', symbol: 'thermometer.medium', image: PNG.malattia, imageScale: SCALE },
 ];
 
 const RUN: Record<Key, (d: HomeAddSheetData) => () => void> = {

@@ -70,7 +70,7 @@ public class TabMenuModule: Module {
     var groups: [[UIMenuElement]] = [[]]
     for item in items {
       guard let id = item["id"] as? String, let title = item["title"] as? String else { continue }
-      let image = (item["symbol"] as? String).flatMap { UIImage(systemName: $0) }
+      let image = menuImage(item)
       let action = UIAction(title: title, image: image) { [weak self] _ in
         self?.sendEvent("onSelect", ["id": id])
       }
@@ -79,6 +79,16 @@ public class TabMenuModule: Module {
     }
     let sections = groups.filter { !$0.isEmpty }.map { UIMenu(title: "", options: .displayInline, children: $0) }
     return UIMenu(title: "", children: sections)
+  }
+
+  /// Piano 010: icona disegnata da noi (PNG base64 `image`, scala `imageScale`) a
+  /// rendering originale, così i colori restano; altrimenti il simbolo di sistema.
+  private func menuImage(_ item: [String: Any]) -> UIImage? {
+    if let b64 = item["image"] as? String, let data = Data(base64Encoded: b64) {
+      let scale = (item["imageScale"] as? Double).map { CGFloat($0) } ?? 3
+      if let img = UIImage(data: data, scale: scale) { return img.withRenderingMode(.alwaysOriginal) }
+    }
+    return (item["symbol"] as? String).flatMap { UIImage(systemName: $0) }
   }
 
   /// Il pulsante del menu prende davvero il tocco al centro del «+» (è in finestra,

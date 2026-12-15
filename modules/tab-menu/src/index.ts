@@ -6,7 +6,16 @@ import type { EventSubscription } from 'expo-modules-core';
  * Il modulo c'è solo nei binari costruiti dopo questo lavoro: sui binari di
  * prima `TabMenu` è null e il «+» resta una tab (il layout ripiega).
  */
-export type TabMenuItem = { id: string; title: string; symbol?: string; separatorAfter?: boolean };
+export type TabMenuItem = {
+  id: string;
+  title: string;
+  /** Simbolo di sistema (SF Symbol), se non c'è `image`. */
+  symbol?: string;
+  /** PNG in base64 mostrato a colori originali (piano 010); `imageScale` di default 3. */
+  image?: string;
+  imageScale?: number;
+  separatorAfter?: boolean;
+};
 
 type NativeTabMenu = {
   isAvailable(): boolean;
