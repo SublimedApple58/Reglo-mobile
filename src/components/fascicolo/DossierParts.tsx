@@ -229,7 +229,8 @@ export function DossierRow({
 }
 
 /**
- * Elenco di righe: un filo `#EBEBEB` sotto ogni riga (anteprima 01). Le righe
+ * Elenco di righe: un filo `#EBEBEB` FRA le righe, mai sotto l'ultima (come
+ * `ListSection` e le anteprime 009: l'ultima riga di una lista non ha divisore). Le righe
  * dei passi (`StepRow`) ricevono ancora la posizione (`divider`, `first`,
  * `last`, `tone="data"` con `data`) e si disegnano da sole.
  */
@@ -241,7 +242,7 @@ export function DossierList({ children, data }: { children: React.ReactNode; dat
         React.isValidElement<RowPosition>(row)
           ? row.type === DossierRow
             ? (
-                <View key={row.key ?? i} style={s.lined}>
+                <View key={row.key ?? i} style={i > 0 ? s.lined : null}>
                   {row}
                 </View>
               )
@@ -262,7 +263,7 @@ export function DossierSectionTitle({ children }: { children: string }) {
 }
 
 const s = StyleSheet.create({
-  lined: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
+  lined: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(72), paddingVertical: ab(14) },
   pressed: { opacity: 0.6 },
   veil: { backgroundColor: 'rgba(34,34,34,0.05)', marginHorizontal: -ab(24) },

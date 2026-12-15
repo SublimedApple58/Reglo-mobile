@@ -150,7 +150,7 @@ tocchi o meno).
 | `V2.ink2` | `#6A6A6A` | testo grigio: sottotitoli, spiegazioni, **valori vuoti o segnaposto**, chevron |
 | `V2.ink3` | `#929292` | terziario, testo spento, placeholder dei campi |
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | tondi grigi, bottoni secondari, binario del segmentato, skeleton |
-| `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
+| `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori (solo FRA le righe: l'ultima riga di una lista non ha mai il filo sotto, `ListSection` e `DossierList`) e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
 | `V2.brand` | `#C8F169` | **colore tema, solo riempimento**, 2–3 tocchi per schermata (avanzamento, punto «adesso», partenza del percorso). Mai sulle CTA, con UNA eccezione (§1.1.1); mai testo lime sul bianco. **Dove Airbnb usa il suo rosa** (distintivo sull'avatar, voce attiva, notifiche, elementi evidenziati) **noi usiamo il lime, sempre** (Tiziano 12/12/2026) |
 | `V2.onBrand` | `#3D5A0B` | contenuto SOPRA il lime (icone, spunte, testo, etichetta delle CTA lime): **verde scuro**, mai nero né bianco (Tiziano 13/12/2026: il lime non tocca mai il nero, §1.1.0; prima era nero `#222`) |

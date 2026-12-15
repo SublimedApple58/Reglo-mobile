@@ -300,6 +300,17 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
     scrittura sul server (le scritture erano bloccate). Crash nativo visto UNA volta aprendo `/iscrizione/fascicolo` da
     sotto un modale `fullScreenModal` di prova nello stack della Home: percorso che nell'app non esiste; dal vero
     contesto (sala d'attesa dentro `/iscrizione`) il foglio si apre senza crash.
+- **Ritocchi fase 8 chiesti da Hiro (15/12, 13:20)**:
+  - Filo sotto l'ultima riga: TOLTO. `DossierList` mette il filo solo FRA le righe (come `ListSection`, che lo faceva
+    già); regola scritta in design-system (token `V2.line`) e in features/fascicolo. Vale anche per la pagina «Il tuo
+    fascicolo» (fase 7). Nell'anteprima 03 il filo c'era ancora sotto «Certificato medico» (ultima di «Da fare»):
+    seguita la regola unica. Tavola `fase8/cmp-03-foglio-fascicolo.png` rifatta; cmp-01 e cmp-11 non cambiano.
+  - Fascicolo approvato e chiuso = la stessa home con «Completo»: confermato.
+  - «…» a destra al posto di «Esci» nella sala d'attesa: NON fatto, perché va contro la scelta di Tiziano del 15/12
+    («sala d'attesa con «Esci» diretto in alto a sinistra», sopra), presa DOPO l'anteprima 03 col «…». Serve la sua
+    parola.
+  - Catture: nella scena `m9-attesa` il foglio ora usa `gate: 'approved'` (le righe leggono solo le voci), per non
+    finire nella vera `/iscrizione`.
 - **Prossimo passo**: fase 9 (verifica sul simulatore, docs e pulizia) dopo l'ok di Tiziano alle tavole della fase 8.
 - **RISOLTO (15/12, 12:50) il crash delle tab e la risposta del login persa**:
   - Causa del crash (dal crash report: `RNSBottomTabsHostComponentView mountingTransactionDidMount` →
