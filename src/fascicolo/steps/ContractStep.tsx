@@ -4,7 +4,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import * as Device from 'expo-device';
-import { Bone, Checkbox, ListRow, ListSection, SkeletonPulse } from '../../components/v2';
+import { Bone, Checkbox, SkeletonPulse } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
@@ -15,6 +15,7 @@ import * as Haptics from '../../utils/haptics';
 import { STUDENT_CONSENT_TEXT_SHORT } from '../contract';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
+import { DossierRow } from '../../components/fascicolo/DossierParts';
 
 /**
  * REG-858 — «Contratto e privacy» (anteprima m12, T-1.16). Decisione del 9/12:
@@ -99,7 +100,7 @@ export function ContractStep() {
       >
         <DossierStep title="Contratto e privacy" testID="contract-loading">
           {/* La forma vera della riga tipo Profilo che arriva. */}
-          <SkeletonPulse style={s.skRow}>
+          <SkeletonPulse style={[s.skRow, s.block]}>
             <Bone w={24} h={24} r={6} />
             <View style={s.skTx}>
               <Bone w="56%" h={14} />
@@ -130,11 +131,9 @@ export function ContractStep() {
     );
   }
 
-  // Anteprima 009/fascicolo 11: riga tipo Profilo che apre il testo nel suo foglio.
+  // Anteprima 009/fascicolo 11: riga tipo Profilo alta 72 (riga del fascicolo) che apre il testo nel suo foglio.
   const card = (
-    <ListSection flush first>
-      <ListRow icon="document" label="Contratto e privacy" subtitle={contract.pages} onPress={openText} testID="contract-open" />
-    </ListSection>
+    <DossierRow icon="document" title="Contratto e privacy" detail={contract.pages} onPress={openText} testID="contract-open" />
   );
 
   if (data.signed) {
@@ -149,7 +148,7 @@ export function ContractStep() {
         cta={{ title: exit.inFlow ? 'Continua' : 'Fatto', onPress: exit.done, testID: 'contract-cta' }}
       >
         <DossierStep title="Contratto firmato" subtitle={when ? `L'hai firmato il ${when}.` : null} testID="contract-signed">
-          {card}
+          <View style={s.block}>{card}</View>
         </DossierStep>
       </DossierStepShell>
     );
@@ -170,6 +169,7 @@ export function ContractStep() {
         error={error}
         testID="contract-step"
       >
+        <View style={s.block}>
         {card}
         <Pressable
           onPress={() => {
@@ -187,6 +187,7 @@ export function ContractStep() {
           <Checkbox on={accepted} />
           <Text style={s.checkTx}>{STUDENT_CONSENT_TEXT_SHORT}</Text>
         </Pressable>
+        </View>
       </DossierStep>
     </DossierStepShell>
   );
@@ -194,6 +195,8 @@ export function ContractStep() {
 
 // Anteprima 009/fascicolo 11: «Ho letto e accetto» alta 56, toccabile per intero, casella v2 e testo 16.
 const s = StyleSheet.create({
+  // 16 fra sottotitolo e riga (il passo ne mette 24), 8 fra riga e casella: come l'anteprima.
+  block: { marginTop: -8 },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72 },
   skTx: { flex: 1, gap: 6 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, marginTop: 8 },

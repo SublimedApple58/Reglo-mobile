@@ -297,6 +297,14 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
     property 'token' of null»): ora è un errore chiaro («Risposta incompleta dal server. Riprova.»).
   - Login Maestro corretto: `/tmp/hiro-anteprime/009/fase7/rientro/login.yaml` con `-e PW=…` (password letta da
     `reglo/docs/STAGING.md` riga 24 senza stamparla).
+- **Scostamenti fase 7 chiusi (15/12, 12:55, via di Tiziano)**: regione del foglio luogo → va bene senza (l'API non
+  la dà). Contratto: riga = `DossierRow` (72 come l'anteprima, prima `ListRow` 84) e spazi dell'anteprima (16 fra
+  sottotitolo e riga, 8 fra riga e casella; il passo ne metteva 24 e 16). Genitore: la posizione del campo era già
+  quella dell'anteprima (2 pt rispetto al titolo); nell'anteprima il campo sembra alto 88 con il segnaposto rientrato
+  per uno scontro di classi del generatore (`.ph` della testata applicato anche al segnaposto): la specifica approvata
+  (`.f` 56) è quella dell'app, non toccata. Rifatte le catture `fascicolo`, `fascicolo-fix`, `contratto`,
+  `contratto-firmato`, `genitore` (rotte temporanee `home/prova9` push e `home/prova9m` a tutto schermo, tolte) e
+  tutte le tavole `cmp-*` con `confronto.py`.
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche
