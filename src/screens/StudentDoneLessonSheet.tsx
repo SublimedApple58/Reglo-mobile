@@ -6,7 +6,7 @@ import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bone, FormSheet, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { BackArrow, Bone, FormSheet, ListRow, ListSection, SkeletonPulse } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../components/road/RouteMapFrame';
 import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
@@ -457,9 +457,7 @@ function DoneLessonPage({
           {title}
         </Text>
       </Animated.View>
-      <IconButton
-        icon="chevron-back"
-        label="Indietro"
+      <BackArrow
         onImage={!!cover}
         onPress={() => router.back()}
         style={[s.back, { top: insets.top + 4 }]}

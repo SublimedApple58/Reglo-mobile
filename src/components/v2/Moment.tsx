@@ -1,0 +1,196 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon3D } from '../clay/Icon3D';
+import { FadeImage } from '../FadeImage';
+import { initialsOf } from '../../road/format';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
+import { Button } from './Button';
+
+/**
+ * Il momento a tutta pagina v2 (design-system §3.4, piano 009 approvato il
+ * 15/12/2026): fondo bianco, icona 3D 170 al centro, titolo 25/600, una riga
+ * 14 grigia, la riga dell'autoscuola col logo, la CTA nera 48 fissa in fondo e
+ * il secondario grigio 40 sotto. Niente raggi, aloni, stelle filanti, capsule.
+ *
+ * `top`: un comando in alto (es. «Esci» della sala d'attesa, a sinistra).
+ * `confetti`: la manciata di coriandoli (scelta B) quando il momento entra.
+ */
+export const MOMENT_ART = ab(170);
+
+export function Moment({
+  art,
+  title,
+  line,
+  school,
+  cta,
+  secondary,
+  top,
+  confetti,
+  testID,
+}: {
+  art: ImageSourcePropType;
+  title: string;
+  /** Una riga (al massimo due) 14 grigia sotto il titolo. */
+  line?: string | null;
+  /** La riga dell'autoscuola: logo accanto al nome (`after` = il resto della frase, grigio). */
+  school?: { name: string; logoUrl?: string | null; after?: string } | null;
+  cta?: { label: string; onPress: () => void; busy?: boolean; testID?: string } | null;
+  secondary?: { label: string; onPress: () => void; testID?: string } | null;
+  top?: React.ReactNode;
+  confetti?: boolean;
+  testID?: string;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[s.root, { paddingTop: insets.top }]} testID={testID}>
+      {top ? <View style={s.top}>{top}</View> : <View style={s.topEmpty} />}
+      <Animated.View entering={ENTER} style={s.body}>
+        <Icon3D source={art} size={MOMENT_ART} />
+        <Text style={s.title} accessibilityRole="header">
+          {title}
+        </Text>
+        {line ? <Text style={s.line}>{line}</Text> : null}
+        {school ? <SchoolLine name={school.name} logoUrl={school.logoUrl} after={school.after} style={s.school} /> : null}
+      </Animated.View>
+      {cta || secondary ? (
+        <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, ab(16)) + ab(8) }]}>
+          {cta ? <Button label={cta.label} onPress={cta.onPress} busy={cta.busy} testID={cta.testID ?? 'moment-cta'} /> : null}
+          {secondary ? (
+            <Button label={secondary.label} variant="secondary" size="medium" onPress={secondary.onPress} testID={secondary.testID ?? 'moment-secondary'} />
+          ) : null}
+        </View>
+      ) : null}
+      {confetti ? <ConfettiBurst /> : null}
+    </View>
+  );
+}
+
+/**
+ * La riga dell'autoscuola (regola fissa: dove c'è il logo, SEMPRE il logo):
+ * logo 24 raggio 6 accanto al nome nero, poi il resto della frase grigio
+ * («Autoscuola Reglo ti aspetta»). Senza logo, le iniziali su tondo grigio
+ * chiaro (mai il riquadro scuro).
+ */
+export function SchoolLine({
+  name,
+  logoUrl,
+  after,
+  style,
+}: {
+  name: string;
+  logoUrl?: string | null;
+  after?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={[s.schoolRow, style]}>
+      {logoUrl && !failed ? (
+        <FadeImage source={{ uri: logoUrl }} style={s.logo} resizeMode="contain" onError={() => setFailed(true)} />
+      ) : (
+        <View style={s.initials}>
+          <Text style={s.initialsText}>{initialsOf(name)}</Text>
+        </View>
+      )}
+      <Text style={s.schoolText} numberOfLines={1}>
+        <Text style={s.schoolName}>{name}</Text>
+        {after ?? ''}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Coriandoli, scelta B di Tiziano (15/12/2026): una manciata (14) che cade
+ * dall'alto e sparisce in 1 s, poi niente. Solo transform e opacità, mai in
+ * loop, «Riduci movimento» non li spegne.
+ */
+export function ConfettiBurst({ count = 14, seed = 7 }: { count?: number; seed?: number }) {
+  const { width, height } = useWindowDimensions();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never });
+  }, [t]);
+  const pieces = useMemo(() => {
+    let x = seed;
+    const rnd = () => {
+      x = (x * 9301 + 49297) % 233280;
+      return x / 233280;
+    };
+    return Array.from({ length: count }, (_, i) => ({
+      key: i,
+      left: 16 + rnd() * (width - 32),
+      top: height * (0.12 + rnd() * 0.18),
+      fall: height * (0.12 + rnd() * 0.16),
+      spin: (rnd() - 0.5) * 540,
+      delay: rnd() * 0.25,
+      color: CONFETTI[i % CONFETTI.length],
+    }));
+  }, [count, seed, width, height]);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {pieces.map(({ key, ...p }) => (
+        <Piece key={key} t={t} {...p} />
+      ))}
+    </View>
+  );
+}
+
+function Piece({
+  t,
+  left,
+  top,
+  fall,
+  spin,
+  delay,
+  color,
+}: {
+  t: SharedValue<number>;
+  left: number;
+  top: number;
+  fall: number;
+  spin: number;
+  delay: number;
+  color: string;
+}) {
+  const style = useAnimatedStyle(() => {
+    const k = Math.min(1, Math.max(0, (t.value - delay) / (1 - delay)));
+    return {
+      opacity: k <= 0 ? 0 : k < 0.15 ? k / 0.15 : 1 - Math.max(0, (k - 0.55) / 0.45),
+      transform: [{ translateY: fall * k }, { rotate: `${spin * k}deg` }],
+    };
+  });
+  return <Animated.View style={[s.piece, { left, top, backgroundColor: color }, style]} />;
+}
+
+const CONFETTI = ['#F4B740', '#E8603C', '#F28C28', '#7BB661', '#F6D365', '#E9A3B5'];
+const ENTER = FadeIn.duration(250).reduceMotion(ReduceMotion.Never);
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: V2.bg },
+  top: { height: ab(58), paddingHorizontal: ab(16), flexDirection: 'row', alignItems: 'center' },
+  topEmpty: { height: ab(58) },
+  body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: V2_GUTTER, paddingBottom: ab(40) },
+  title: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(32) },
+  line: { ...V2_TYPE.meta, lineHeight: ab(20), textAlign: 'center', marginTop: ab(8), maxWidth: ab(320) },
+  school: { marginTop: ab(16) },
+  foot: { paddingHorizontal: V2_GUTTER, gap: ab(16) },
+  schoolRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), maxWidth: '100%' },
+  logo: { width: ab(24), height: ab(24), borderRadius: 6 },
+  initials: { width: ab(24), height: ab(24), borderRadius: ab(12), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontFamily: V2_FONT.medium, fontSize: 10, color: V2.ink },
+  schoolText: { ...V2_TYPE.meta, lineHeight: ab(20), flexShrink: 1 },
+  schoolName: { color: V2.ink },
+  piece: { position: 'absolute', width: 7, height: 11, borderRadius: 2 },
+});

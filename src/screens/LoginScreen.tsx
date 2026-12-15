@@ -9,7 +9,7 @@ import {
   FieldGroup,
   FieldNote,
   FormSheet,
-  IconButton,
+  BackArrow,
   PasswordReveal,
   TextField,
   TextLink,
@@ -148,12 +148,12 @@ export const LoginScreen = ({ mode = Platform.OS === 'ios' ? 'sheet' : 'page' }:
     );
   }
 
-  // Android: pagina spinta, tondo «indietro» e titolo a sinistra.
+  // Android: pagina spinta, freccia «indietro» nuda e titolo a sinistra.
   return (
     <View style={[s.page, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={s.bar}>
-        <IconButton icon="chevron-back" label="Indietro" onPress={() => router.back()} testID="login-back" />
+        <BackArrow onPress={() => router.back()} testID="login-back" />
       </View>
       <ScrollView
         contentContainerStyle={[s.pageContent, { paddingBottom: insets.bottom + ab(24) }]}

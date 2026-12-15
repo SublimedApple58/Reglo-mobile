@@ -52,7 +52,7 @@ import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { Cascade, CascadeItem, IconButton, RowCard } from '../components/v2';
+import { BackArrow, Cascade, CascadeItem, RowCard } from '../components/v2';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
@@ -2548,8 +2548,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           ) : null}
           {focusInfo && focusId ? (
             <View style={hd.focusBar}>
-              <IconButton
-                icon="arrow-back"
+              {/* Riga già al margine 24: niente rientro; bersaglio 44 che passa sotto lo spazio prima del volto. */}
+              <BackArrow
+                style={{ marginLeft: 0, marginRight: -16 }}
                 onPress={() => applyScope({ kind: 'all' })}
                 label="Torna a tutti gli istruttori"
                 testID="agenda-focus-back"

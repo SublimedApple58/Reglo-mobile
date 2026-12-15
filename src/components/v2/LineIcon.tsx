@@ -41,7 +41,9 @@ export type LineIconName =
   | 'personCheck'
   | 'info'
   | 'shield'
-  | 'home';
+  | 'home'
+  | 'medical'
+  | 'document';
 
 const STROKE = 1.6;
 
@@ -208,6 +210,20 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
     <>
       <Circle cx={10} cy={8} r={4} />
       {P('M3 20.25c1.1-3.4 3.8-5.25 7-5.25 1.2 0 2.3.25 3.3.75M15.5 18.25l2 2 4-4.25')}
+    </>
+  ),
+  // Certificato medico (righe del fascicolo, piano 009): riquadro tondo con la croce.
+  medical: (
+    <>
+      <Rect x={3.5} y={3.5} width={17} height={17} rx={4} />
+      {P('M12 8v8M8 12h8')}
+    </>
+  ),
+  // Contratto e privacy, permesso (righe del fascicolo): foglio con l'angolo piegato e due righe.
+  document: (
+    <>
+      {P('M14 3.25H7.5a2 2 0 0 0-2 2v13.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.75z')}
+      {P('M14 3.25v4.5h4.5M9 13h6M9 16.5h4')}
     </>
   ),
 };

@@ -9,7 +9,7 @@ import {
   FieldGroup,
   FieldNote,
   FormSheet,
-  IconButton,
+  BackArrow,
   PasswordReveal,
   TextField,
   TextLink,
@@ -295,7 +295,7 @@ export const PasswordResetScreen = ({ mode = Platform.OS === 'ios' ? 'sheet' : '
         // Dal secondo passo si torna indietro dentro il foglio; la X chiude tutto.
         leading={
           step === 'email' ? undefined : (
-            <IconButton icon="chevron-back" label="Indietro" onPress={back} testID="reset-back" />
+            <BackArrow place="sheet" onPress={back} testID="reset-back" />
           )
         }
         busy={loading}
@@ -313,7 +313,7 @@ export const PasswordResetScreen = ({ mode = Platform.OS === 'ios' ? 'sheet' : '
     <View style={[s.page, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
       <View style={s.bar}>
-        <IconButton icon="chevron-back" label="Indietro" onPress={back} testID="reset-back" />
+        <BackArrow onPress={back} testID="reset-back" />
       </View>
       <ScrollView
         contentContainerStyle={[s.pageContent, { paddingBottom: insets.bottom + ab(24) }]}

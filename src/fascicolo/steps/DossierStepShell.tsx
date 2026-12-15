@@ -19,7 +19,8 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ClayButton, ClayIconButton } from "../../components/clay";
+import { BackArrow, Button, CloseX, TextLink } from "../../components/v2";
+import { PhaseBars, phaseLabel } from "../../components/v2/PhaseBars";
 import {
   FLOW,
   flowTiming,
@@ -27,14 +28,16 @@ import {
   stageEntering,
   stageExiting,
 } from "../../flow/motion";
-import { CLAY } from "../../theme/clay";
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from "../../theme/v2";
 import { useDossierFlow } from "../dossierFlow";
-import { WarmArt, WarmPhaseBar, WarmPhaseTitle, type WarmArtName } from "../../flow/warm";
+import type { WarmArtName } from "../../flow/warm";
 
 /**
- * I passi del fascicolo (REG-853…860), riprodotti 1:1 dalle anteprime REG-844
- * (m04–m12): «indietro» e X in alto, la linea di avanzamento del fascicolo,
- * il contenuto, le CTA in basso. Come il percorso unico (REG-819) il guscio
+ * I passi del fascicolo (REG-853…860) nel guscio v2 (piano 009, anteprime
+ * approvate il 15/12/2026), lo stesso della registrazione (`FlowShell`):
+ * freccia «indietro» e X nude in alto, il contenuto (fase in riga grigia sopra
+ * il titolo 25/600), in basso la barra di avanzamento come filo (o i tratti
+ * delle fasi nell'iscrizione), la CTA nera 48 e il secondario come link. Come il percorso unico (REG-819) il guscio
  * resta fermo e si muove solo il contenuto (24 pt + dissolvenza, `flow/motion`).
  *
  * Il passo a schermo si dichiara con una `stepKey`: quando cambia, il vecchio
@@ -94,8 +97,8 @@ export function DossierStepShell({
   onBack?: () => void;
   onClose: () => void;
   cta: StepCta;
-  /** Bottone bianco sotto la CTA («Scrivi i dati a mano», «Correggi»). */
-  secondary?: StepCta | null;
+  /** Il secondario sotto la CTA, come link («Scrivi i dati a mano», «Correggi»); `lead` = la frase grigia prima. */
+  secondary?: (StepCta & { lead?: string }) | null;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -168,35 +171,23 @@ export function DossierStepShell({
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <StatusBar style="dark" />
-      {/* Testata fissa e opaca: il contenuto ci scorre sotto, mai sopra (anche con la tastiera). */}
+      {/* Testata fissa e opaca, solo i comandi (freccia e X nude): il contenuto ci scorre sotto, mai sopra. */}
       <View style={s.head}>
         <View style={s.bar}>
           <Animated.View
             style={backStyle}
             pointerEvents={onBack ? "auto" : "none"}
           >
-            <ClayIconButton
-              icon="back"
-              accessibilityLabel="Indietro"
+            <BackArrow
               onPress={() => !busy && onBack?.()}
               testID="dossier-step-back"
             />
           </Animated.View>
-          {phase ? <WarmPhaseTitle phase={phase.phase} /> : null}
-          <ClayIconButton
-            icon="close"
-            accessibilityLabel="Chiudi"
+          <CloseX
             onPress={() => !busy && onClose()}
             testID="dossier-step-close"
           />
         </View>
-        {phase ? (
-          <WarmPhaseBar phase={phase.phase} fill={phaseFill} />
-        ) : (
-          <View style={s.track}>
-            <Animated.View style={[s.fill, fillStyle]} />
-          </View>
-        )}
       </View>
 
       <Animated.View style={[s.stage, leaveStyle]}>
@@ -212,36 +203,41 @@ export function DossierStepShell({
 
       {Platform.OS === "ios" ? <Animated.View style={keyboardSpace} /> : null}
 
-      <Animated.View
-        style={[
-          s.bottom,
-          { paddingBottom: restBottom },
-          Platform.OS === "ios" && liftStyle,
-        ]}
-      >
-        <ClayButton
-          title={cta.title}
-          onPress={cta.onPress}
-          loading={cta.loading}
-          disabled={cta.disabled}
-          testID={cta.testID ?? "dossier-step-cta"}
-        />
-        {secondary ? (
-          <Animated.View
-            key={secondary.title}
-            entering={SECONDARY_IN}
-            exiting={SECONDARY_OUT}
-          >
-            <ClayButton
-              variant="secondary"
-              title={secondary.title}
-              onPress={secondary.onPress}
-              loading={secondary.loading}
-              disabled={secondary.disabled || busy}
-              testID={secondary.testID ?? "dossier-step-secondary"}
-            />
-          </Animated.View>
-        ) : null}
+      {/* Piede: la barra (o i tratti delle fasi) è il suo filo superiore, poi la CTA che resta al suo posto. */}
+      <Animated.View style={[s.foot, Platform.OS === "ios" && liftStyle]}>
+        {phase ? (
+          <PhaseBars phase={phase.phase} fill={phaseFill} />
+        ) : (
+          <View style={s.track}>
+            <Animated.View style={[s.fill, fillStyle]} />
+          </View>
+        )}
+        <View style={[s.bottom, { paddingBottom: restBottom }]}>
+          <Button
+            label={cta.title}
+            onPress={cta.onPress}
+            busy={cta.loading}
+            disabled={cta.disabled || cta.loading}
+            testID={cta.testID ?? "dossier-step-cta"}
+          />
+          {secondary ? (
+            <Animated.View
+              key={secondary.title}
+              entering={SECONDARY_IN}
+              exiting={SECONDARY_OUT}
+            >
+              <TextLink
+                text={secondary.lead}
+                action={secondary.title}
+                size="sm"
+                onPress={secondary.onPress}
+                disabled={secondary.disabled || busy || secondary.loading}
+                style={s.link}
+                testID={secondary.testID ?? "dossier-step-secondary"}
+              />
+            </Animated.View>
+          ) : null}
+        </View>
       </Animated.View>
     </View>
   );
@@ -257,7 +253,12 @@ const SECONDARY_OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 const ERROR_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const ERROR_OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 
-/** Il contenuto di un passo: icona 3D (64), titolo 30, sottotitolo 16, corpo. */
+/**
+ * Il contenuto di un passo v2: nell'iscrizione la fase in riga grigia 14
+ * («Documenti · 1 di 2»), poi titolo 25/600, sottotitolo 16 grigio, corpo.
+ * Niente icona 3D (§1.6: il 3D sta nei momenti e nelle righe-card): `art` si
+ * ignora; `hero` resta per un logo o un volto.
+ */
 export function DossierStep({
   art,
   hero,
@@ -279,11 +280,7 @@ export function DossierStep({
    * torna vuoto lo scroll torna in cima.
    */
   revealTo?: "end" | "title";
-  /**
-   * Piano 008, tavole 6–8: l'oggetto 3D grande con l'alone ambra, a sinistra,
-   * e il titolo a 32 pt. Il fascicolo esiste solo col modulo Gestionale,
-   * quindi qui il percorso «caldo» vale sempre.
-   */
+  /** Non si mostra più (v2, piano 009): resta perché i passi lo passano ancora; si toglie con la fase 7. */
   art?: WarmArtName;
   hero?: React.ReactNode;
   title: string;
@@ -296,6 +293,7 @@ export function DossierStep({
 }) {
   const ref = useRef<ScrollView>(null);
   const titleY = useRef(0);
+  const phase = useDossierFlow()?.phase;
   const toTitle = revealTo === "title";
   useEffect(() => {
     if (error)
@@ -319,30 +317,27 @@ export function DossierStep({
     <ScrollView
       ref={ref}
       style={s.flex}
-      contentContainerStyle={[s.content, art && s.contentWarm]}
+      contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       testID={testID}
     >
-      {art ? (
-        <Animated.View entering={heroEntering} style={s.heroWarm}>
-          <WarmArt name={art} />
-        </Animated.View>
-      ) : hero ? (
+      {hero ? (
         <Animated.View entering={heroEntering} style={s.hero}>
           {hero}
         </Animated.View>
       ) : null}
+      {phase ? <Text style={s.phase}>{phaseLabel(phase.phase)}</Text> : null}
       <Text
-        style={[s.title, art && s.titleWarm, titleStyle]}
+        style={[s.title, titleStyle]}
         onLayout={(e) => {
           titleY.current = e.nativeEvent.layout.y;
         }}
       >
         {title}
       </Text>
-      {subtitle ? <Text style={[s.subtitle, art && s.subtitleWarm]}>{subtitle}</Text> : null}
-      {children ? <View style={[s.body, art && s.bodyWarm]}>{children}</View> : null}
+      {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+      {children ? <View style={s.body}>{children}</View> : null}
       {error ? (
         <Animated.Text
           entering={ERROR_IN}
@@ -359,64 +354,33 @@ export function DossierStep({
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF" },
+  root: { flex: 1, backgroundColor: V2.bg },
   flex: { flex: 1 },
+  // Stesse misure del guscio della registrazione (`FlowShell`): barra 58, rientro 16.
   bar: {
-    height: 56,
-    paddingHorizontal: 20,
+    height: ab(58),
+    paddingHorizontal: V2_HEADER_INSET,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     zIndex: 2,
   },
-  track: {
-    height: 2,
-    marginHorizontal: 20,
-    borderRadius: 1,
-    backgroundColor: "rgba(17,17,17,0.08)",
-    overflow: "hidden",
-    zIndex: 2,
-  },
-  fill: {
-    height: 2,
-    width: "100%",
-    backgroundColor: CLAY.ink,
-    transformOrigin: "left",
-  },
-  head: { backgroundColor: "#FFFFFF", zIndex: 3, elevation: 3 },
+  head: { backgroundColor: V2.bg, zIndex: 3, elevation: 3 },
   // Ritaglia il contenuto: quello che scorre in su sparisce sotto la testata.
   stage: { flex: 1, overflow: "hidden" },
   layer: { ...StyleSheet.absoluteFillObject },
-  content: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 24 },
-  hero: { marginBottom: 18, alignSelf: "flex-start" },
-  // Piano 008: stessi valori del percorso caldo (`FlowShell`).
-  contentWarm: { paddingTop: 18 },
-  heroWarm: { marginBottom: 20, alignSelf: "flex-start" },
-  titleWarm: { fontSize: 32, lineHeight: 36, letterSpacing: -0.6 },
-  subtitleWarm: { fontSize: 17, lineHeight: 24 },
-  bodyWarm: { marginTop: 24 },
+  content: { paddingHorizontal: V2_GUTTER, paddingTop: ab(12), paddingBottom: ab(24) },
+  hero: { marginBottom: ab(16), alignSelf: "flex-start" },
+  phase: { ...V2_TYPE.meta, lineHeight: ab(20), marginBottom: ab(6) },
   // La frase della segreteria: nera e un filo più grande del testo di servizio, così si nota senza riquadri.
-  reason: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: CLAY.ink, letterSpacing: -0.2, marginTop: -4, marginHorizontal: 4 },
-  title: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: "600",
-    color: CLAY.ink,
-    letterSpacing: -0.8,
-  },
-  subtitle: { fontSize: 16, lineHeight: 22, color: CLAY.ink3, marginTop: 8 },
-  body: { marginTop: 28, gap: 18 },
-  error: {
-    fontSize: 14.5,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: "#C13515",
-    marginTop: 16,
-  },
-  bottom: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
-    gap: 12,
-    backgroundColor: "#FFFFFF",
-  },
+  reason: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: V2.ink, letterSpacing: -0.2, marginTop: -4, marginHorizontal: 4 },
+  title: { ...V2_TYPE.title },
+  subtitle: { ...V2_TYPE.callout, marginTop: ab(8) },
+  body: { marginTop: ab(24), gap: ab(16) },
+  error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
+  foot: { backgroundColor: V2.bg },
+  track: { height: 4, backgroundColor: V2.line, overflow: "hidden" },
+  fill: { height: 4, width: "100%", backgroundColor: V2.ink, transformOrigin: "left" },
+  bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4), backgroundColor: V2.bg },
+  link: { minHeight: 44, justifyContent: "center" },
 });

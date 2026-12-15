@@ -33,7 +33,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
-import { Button, CloseX, IconButton } from '../components/v2';
+import { BackArrow, Button, CloseX } from '../components/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
@@ -315,11 +315,8 @@ export function FlowShell({
         {bare ? null : (
           <View style={s.bar}>
             <Animated.View style={backStyle} pointerEvents={canGoBack && !inMoment ? 'auto' : 'none'}>
-              <IconButton
-                icon="chevron-back"
-                label="Indietro"
-                // Sopra la copertina («È la tua autoscuola?») il tondo è bianco con l'ombra.
-                onImage={onBleed}
+              {/* Freccia nuda anche sopra la copertina («È la tua autoscuola?»): lì la copertina sfuma in bianco in alto. */}
+              <BackArrow
                 onPress={() => {
                   if (!loading) back();
                 }}
@@ -360,7 +357,8 @@ export function FlowShell({
                   ) : (
                     <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
                       <Animated.View entering={momentArtEntering}>
-                        <Icon3D source={momentArt} size={ab(104)} />
+                        {/* Modello unico del momento v2 (§3.4): icona 170, titolo 25/600 a 32, riga 14 grigia. */}
+                        <Icon3D source={momentArt} size={ab(170)} />
                       </Animated.View>
                       <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
                         {moment.title}
@@ -586,7 +584,7 @@ const s = StyleSheet.create({
   body: { marginTop: ab(24), gap: ab(16) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
   moment: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 60 },
-  momentTitle: { ...V2_TYPE.title, marginTop: ab(24), textAlign: 'center' },
-  momentSub: { ...V2_TYPE.callout, marginTop: ab(8), textAlign: 'center' },
+  momentTitle: { ...V2_TYPE.title, marginTop: ab(32), textAlign: 'center' },
+  momentSub: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(8), textAlign: 'center', maxWidth: ab(320) },
   bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4) },
 });

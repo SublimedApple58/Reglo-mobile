@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayIconButton, ClaySearchField } from './clay';
 import { CLAY } from '../theme/clay';
 import { V2_TYPE, V2 } from '../theme/v2';
-import { IconButton } from './v2/IconButton';
+import { BackArrow } from './v2/BackArrow';
 import { SearchField } from './v2/SettingRows';
 
 /** Altezza della barra sotto la safe area: ci stanno i bottoni clay da 40 e la ricerca. */
@@ -138,7 +138,7 @@ export function ClayNavBar({
           <View style={s.side}>
             {onBack ? (
               look === 'v2'
-                ? <IconButton icon="chevron-back" onPress={onBack} label="Indietro" testID="page-back" />
+                ? <BackArrow onPress={onBack} testID="page-back" />
                 : <ClayIconButton icon="back" onPress={onBack} accessibilityLabel="Indietro" testID="page-back" />
             ) : null}
           </View>

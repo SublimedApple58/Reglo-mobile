@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Button, Face, IconButton, SkeletonPulse } from '../components/v2';
+import { BackArrow, Bone, Button, CloseX, Face, SkeletonPulse } from '../components/v2';
 import { regloApi } from '../services/regloApi';
 import { RegloApiError } from '../services/apiClient';
 import type { InstructorLinkPerson } from '../types/regloApi';
@@ -99,7 +99,11 @@ function Caret() {
 function TopBar({ icon, onPress, label }: { icon: 'close' | 'chevron-back'; onPress: () => void; label: string }) {
   return (
     <View style={s.topBar}>
-      <IconButton icon={icon} onPress={onPress} label={label} testID={icon === 'close' ? 'sheet-close' : 'page-back'} />
+      {icon === 'close' ? (
+        <CloseX onPress={onPress} label={label} testID="sheet-close" />
+      ) : (
+        <BackArrow onPress={onPress} label={label} testID="page-back" />
+      )}
     </View>
   );
 }

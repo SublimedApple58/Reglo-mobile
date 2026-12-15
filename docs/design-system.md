@@ -300,15 +300,23 @@ righe, 20 nei tondi): per i **comandi** (X, indietro, cerca, chevron, «+»,
 centra, filtro) e a sinistra delle **righe di profilo e impostazioni** (Airbnb
 «Modifica profilo»: icona 24, 16 al testo). Il chevron è grigio. Niente icone a
 linea dentro card o etichette.
+**Indietro e X sono nudi** (Tiziano 15/12/2026): niente tondo grigio dietro.
+`BackArrow` (`src/components/v2/BackArrow.tsx`) è l'UNICA freccia indietro della
+v2: chevron a linea `#222` (glifo 7 × 13, tratto 1,75, punte tonde), bersaglio
+tattile 44 pt, glifo allineato al margine del titolo (il bersaglio si allarga a
+destra). Fa coppia con `CloseX` (la X nuda dei fogli). Il tondo resta solo sopra una foto
+(`BackArrow onImage`: tondo bianco 40 con l'ombra `float`), perché lì il glifo
+nudo non si legge. `IconButton icon="chevron-back"` non si usa più.
 **Cornetta del telefono** (Tiziano 13/12/2026): una sola sagoma morbida e
 dritta (variante «c»), in due versioni di `LineIcon`: `phone` a linea nelle
 righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
 piena nei tondi grigi (`IconButton` «Chiama» del dettaglio guida).
 
 **Icone 3D**: solo in due modi — **piccole** come miniatura di una riga-card
-(64 pt, icona ~48, direttamente sul fondo della card, mai su un riquadro
-colorato) e **grandi** (~132 pt) al centro di un momento a tutta pagina (stato
-vuoto, attesa, novità). Mai da sole in una card senza contenuto, mai ai lati
+(misure di Airbnb, §2.9: riquadro grigio `#F7F7F7` 64 raggio 12 con l'icona 40
+nella card bianca, icona 48 direttamente sul fondo nella card-suggerimento
+grigia) e **grandi** (**170 pt**, misura di Airbnb: 510 px a 3x) al centro di un
+momento a tutta pagina (stato vuoto, attesa, novità, momenti dei flussi, §3.4). Mai da sole in una card senza contenuto, mai ai lati
 come decorazione, mai nelle card che si aprono (lì c'è la foto o la mappa).
 Le loro animazioni proprie (il calendario che sfoglia, la porta che si apre)
 arriveranno più avanti con dei video.
@@ -558,13 +566,16 @@ riprovare più tardi.
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
 | `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: bianco con `float`) | `ClayIconButton` |
 | `Segmented` | selettore a più voci (§2.5) | `ClaySegmented` |
+| `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo bianco solo sopra una foto) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
+| `Moment` / `SchoolLine` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170, titolo 25/600, riga 14, logo accanto al nome, CTA fissa in fondo), riga dell'autoscuola col logo, coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
+| `PhaseBars` / `phaseLabel` | fasi dell'iscrizione nei passi: «Documenti · 1 di 2» in riga grigia sopra il titolo, due tratti 4 sopra la CTA (scelta B, 15/12/2026) | `WarmPhaseTitle`, `WarmPhaseBar` |
 | `FormSheet` | il foglio (§2.6) | `FormSheet` clay |
 | `Face` | volto piatto (§2.7) | `Avatar` |
 | `ProfileHeroCard` | card protagonista del Profilo (§2.8) | `ProfileHero` + `MonthHoursCard` |
 | `Card` | `hero` (bianca, ombra `card`, raggio 24, padding 24: solo l'unica protagonista con contenuto vero) · `white` (con miniatura, raggio 20, padding 8) · `fill` (tenue piatta) · `plain` | `ClaySurface` |
 | `RowCard` | riga-card (§2.9) | card clay con icona |
 | `ZoomCard` / `ZoomDetail` | card piatta che si apre con lo zoom (§2.10, §4.1) | — |
-| `PushPage` | pagina spinta da destra: tondo «indietro» (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; quando passa sotto la barra entrano insieme titolo piccolo 16/600 e filo (principio dell'header). `footer` = barra d'azione fissa in fondo (es. «Salva» della Disponibilità allievo), che prende il posto della tab bar finché c'è; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida, I tuoi dati, Documenti, Disponibilità allievo | header nativo + `Screen`, `ClayLargeTitleScroll` |
+| `PushPage` | pagina spinta da destra: freccia «indietro» nuda `BackArrow` (`page-back`) in alto a sinistra, comando opzionale a destra (`right`, es. «+»), titolo 26/600 a sinistra nel contenuto; quando passa sotto la barra entrano insieme titolo piccolo 16/600 e filo (principio dell'header). `footer` = barra d'azione fissa in fondo (es. «Salva» della Disponibilità allievo), che prende il posto della tab bar finché c'è; Veicoli, Luoghi, Pagellino, Aspetto, Ore di guida, I tuoi dati, Documenti, Disponibilità allievo | header nativo + `Screen`, `ClayLargeTitleScroll` |
 | `TextField` | campo con etichetta piccola dentro il bordo (Airbnb «Modifica profilo»); lo `style` va all'input, i margini su un `View` attorno. Valore a una riga = `V2_INPUT_LINE` (16, alto 24, MAI lineHeight: su iOS taglia le code, 14/12/2026), anche in `PhoneField`. Cornice e filo nero sono strati a parte (`FieldChrome`), mai lo stile del riquadro: il filo nero da 2 entra ed esce in dissolvenza in 180 ms (anche passando da un campo all'altro, come Airbnb) e ogni bordo ha UN raggio solo — nel `FieldGroup` un riquadro raggio 12 ritagliato più una barra dritta sul filo fra i campi, che il nero copre (un bordo con raggi diversi per angolo su iOS lasciava un rettangolino grigio, 14/12/2026) | `ClayInput` |
 | `FieldGroup` + `position` | più campi in UNA cornice raggio 12 con un filo in mezzo (Nome/Cognome, Email/Password, Airbnb «Completa la registrazione»); il campo acceso disegna il suo riquadro nero da 2. Mai raggi diversi per angolo su un campo con bordo: su iOS lasciano sbavature grigie | `ClayInput` affiancati |
 | `PasswordReveal` | «Mostra»/«Nascondi» sottolineato dentro il campo password (`trailing`) | icona occhio |
@@ -639,7 +650,7 @@ Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
 - Comandi in alto a destra come **tondi grigi 40** (`IconButton`), 16 dal
   bordo; un comando a parole è un **bottone testuale a capsula**
   (`Button size="pill" variant="secondary"`: alto 40, `#F2F2F2`, 14/600,
-  «Modifica»), con il tondo «indietro» a sinistra.
+  «Modifica»), con la freccia «indietro» nuda a sinistra.
 - Nelle sottopagine: testata nativa che collassa (`V2_NATIVE_HEADER`, oppure
   `ClayNavBar look="v2"` finché la pagina non è migrata): titolo piccolo
   16/600 centrato, linea `#EBEBEB` quando il contenuto passa sotto. La ricerca
@@ -1002,13 +1013,18 @@ apre il dettaglio con un push.
 
 ### 2.9 Riga-card — `RowCard`
 
-Miniatura a sinistra (icona 3D direttamente sul fondo, oppure foto/mappa 64
-raggio 12 con bordino bianco e ombra leggera, come una foto appoggiata), poi
+**Una misura sola per tutte le righe-card dell'app** (Tiziano 15/12/2026,
+misurata 1:1 su Airbnb Viaggi «Check-in», 1170 px = 390 pt): card raggio 20,
+padding 8, alta ~80; miniatura 64 a 12 dal testo. Nella card **bianca** l'icona
+3D sta in un riquadro grigio `#F7F7F7` 64 raggio 12, icona 40 al centro; nella
+card **suggerimento** grigia l'icona è 48, direttamente sul fondo (niente
+riquadro: il fondo è già grigio). Foto/mappa: 64
+raggio 12 con bordino bianco e ombra leggera, come una foto appoggiata. Poi
 titolo `bodyStrong` 14/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
 padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:
 **confermata** (bianca) e **suggerimento** chiudibile (`tone="suggestion"`:
 fondo `#F2F2F2`, bordo bianco 1, X grigia). Se apre un dettaglio: push nativo
-da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona aggiunti a mano.
+da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona aggiunti a mano: il riquadro grigio lo mette `RowCard`.
 **Scelta** (tab Passaguida «Cedi», piano 008, 15/12/2026): `trailing` = casella
 tonda a destra (`Checkbox round`: 24, filo 1,5 `#B0B0B0`, piena = tondo nero con
 la spunta); `selected` = filo nero 2 attorno alla card, strato a parte che entra
@@ -1187,8 +1203,16 @@ questa settimana; poi una riga per allievo (§2.1, lista di persone).
 
 ### 3.4 Stato vuoto e momenti a tutta pagina
 
-Icona 3D grande (~132) al centro, titolo, una o due righe e, se c'è un'azione
-vera, la CTA nera. Niente card attorno. Al massimo uno per schermata.
+**Modello unico** (piano 009, approvato da Tiziano il 15/12/2026), componente
+`Moment` (`src/components/v2/Moment.tsx`): fondo bianco; icona 3D **170** al
+centro; titolo 25/600 centrato, 32 sotto l'icona; una riga 14/400 grigia
+(`#6A6A6A`), al massimo due; se c'entra un'autoscuola, `SchoolLine`: **logo 24
+accanto al nome** (raggio 6), sempre il logo quando c'è, le iniziali su tondo
+grigio chiaro solo se manca; CTA nera `#222` 48 raggio 12 **fissa in fondo**, il
+secondario grigio 40 sotto. Niente card attorno, niente raggi, aloni, stelle
+filanti, riquadri scuri del logo, capsule clay. Al massimo uno per schermata.
+**Coriandoli** (`ConfettiBurst`, scelta B): una manciata (14) che cade e sparisce
+in 1 s, solo opacità e transform; mai in loop. Vale anche per lo stato vuoto.
 
 ### 3.5 Dettaglio
 

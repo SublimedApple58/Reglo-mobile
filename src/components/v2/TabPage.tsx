@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../../theme/v2';
 import { useTabBarOverlap } from '../tabBarSpace';
 import { HeaderFade } from './HeaderFade';
-import { IconButton } from './IconButton';
+import { BackArrow } from './BackArrow';
 
 /** Testata a scroll 0: titolo grande a 66 sotto l'area sicura. */
 const TITLE_TOP = 66;
@@ -82,7 +82,7 @@ export function TabPage({
           {title}
         </Text>
       </Animated.View>
-      {onBack ? <IconButton icon="chevron-back" label="Indietro" onPress={onBack} style={[s.back, { top: insets.top + 2 }]} testID="page-back" /> : null}
+      {onBack ? <BackArrow onPress={onBack} style={[s.back, { top: insets.top + 2 }]} testID="page-back" /> : null}
     </View>
   );
 }

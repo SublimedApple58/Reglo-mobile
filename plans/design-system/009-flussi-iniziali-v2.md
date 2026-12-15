@@ -176,8 +176,40 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   dell'iscrizione, «Documenti · 1 di 2», com'è oggi `enrollmentPhase`); logo sempre dove c'è nella riga
   dell'autoscuola dei momenti (iscrizione 06 «Eccoti», 10 «Manutenzione»). Fascicolo 01, 02, 07 già rifatte (riga-card
   Airbnb, via il foglio «Modifica profilo»). Backup `gen.py.bak-fasi`, `pagine.json.bak-fasi`.
-- **Prossimo passo**: dopo l'ok di Tiziano (A o B) → design system (§1.6/§3.4, icona 170, riga-card unica), poi fase 5.
-- **In corso**: fermo, in attesa dell'ok sulle anteprime.
+- **Risposta di Tiziano (15/12, 11:40)**: fascia grigia ok (già nel commit 3271a73); fasi dell'iscrizione = **B**
+  («Documenti · 1 di 2»); la freccia «indietro» SENZA tondo, come la X nuda, in tutto `FlowShell` e in ogni freccia
+  indietro v2 (componente unico, bersaglio 44); anteprime 06, 10, fascicolo 01, 02, 07 APPROVATE → design system e fase 5.
+- **Fatto fase 5 (15/12/2026)**, pezzi condivisi v2:
+  - `BackArrow` (`src/components/v2/BackArrow.tsx`): chevron nudo 7 × 13, tratto 1,75, bersaglio 44, glifo al margine
+    del titolo (rientro 8 da dove stava il tondo); `place="sheet"` centrato nei 44 come la `CloseX`; `onImage` = tondo
+    bianco solo sopra una foto. Messo in: `FlowShell` (anche sopra la copertina «È la tua autoscuola?», niente più
+    tondo), `DossierStepShell`, `PushPage`, `TabPage`, `ClayLargeTitle` (v2), `LoginScreen`, `PasswordResetScreen`
+    (pagina e foglio), `StudentDoneLessonSheet` (tondo solo con la copertina), `IstruttoreHomeScreen` (barra «torna a
+    tutti gli istruttori»), `drive/avvia-parti` (foglio), `InstructorLinkScreen` (con la `CloseX` al posto del tondo X).
+    Non toccati (non sono «indietro»): frecce della settimana in `PublicationModeEditor`, «Segnalazione precedente» in
+    `road/ripasso`; `QuizSessionScreen` (vecchio), `dev/uiV2/DayScreen` (prova).
+  - `RowCard`: misura unica Airbnb per tutte le righe-card: card bianca = riquadro `#F7F7F7` 64 raggio 12 con icona 40;
+    suggerimento = icona 48 sul fondo.
+  - `Moment` + `SchoolLine` + `ConfettiBurst` (`src/components/v2/Moment.tsx`): modello unico del momento (icona 170,
+    titolo 25/600 a 32, riga 14 grigia, logo 24 accanto al nome o iniziali su tondo grigio, CTA fissa in fondo,
+    secondario grigio 40), coriandoli B (14, 1 s). Il momento di `FlowShell` già a 170/32/14.
+  - `PhaseBars` + `phaseLabel` (`src/components/v2/PhaseBars.tsx`): fasi B, due tratti 4 sopra la CTA, riga grigia
+    «Documenti · 1 di 2» / «Firme e certificato · 2 di 2» sopra il titolo.
+  - `DossierStepShell` (guscio dei passi del fascicolo e dell'iscrizione) in v2: freccia e X nude, niente nome della
+    fase in testata né icona 3D con l'alone (`art` ignorato, si toglie dai passi in fase 7), titolo 25/600, barra o
+    tratti delle fasi sopra la CTA nera `Button`, secondario come `TextLink` (`lead` = frase grigia prima).
+  - `LineIcon`: glifi `medical` e `document` per le righe del fascicolo (le righe sono `ListRow` v2, già col valore
+    troncato al bordo destro).
+  - design-system: §1.6 (indietro nudo, icona 3D 170, misure riga-card), §2.9 (riga-card unica), §3.4 (modello del
+    momento, coriandoli B), tabella dei componenti.
+  Verificato sul simulatore (allievo6): riga-card di Guide col riquadro grigio, freccia nuda di «I tuoi dati» allineata
+  al titolo (76 vs 80 px a 3x) e il tocco torna a Profilo. NON visti a schermo (servono uscita + rotte `dev`):
+  guscio `FlowShell`, passo dell'iscrizione con le fasi B, `Moment`; Agenda istruttore e `avvia-parti` (login istruttore).
+  Restano alle fasi 6–8: togliere `Sunburst`/`Confetti`/`ClayButton`/`WarmArt` dai flussi passando ai pezzi nuovi
+  (momenti → `Moment`; passi → `art` via; iscrizione → `Moment` e foglio v2), `WARM_PHASES`/`WarmPhaseBar` non più usati.
+- **Prossimo passo**: catture del guscio e del passo con le fasi (uscita, `dev/auth?s=login`, `dev/m9-isc?s=passo`), poi
+  fase 6 (momenti) dopo il via.
+- **In corso**: fermo dopo la fase 5 (HIRO_SHOT).
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
   d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e

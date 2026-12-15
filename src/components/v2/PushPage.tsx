@@ -6,7 +6,7 @@ import { useRoute } from '@react-navigation/native';
 import { useTabPageReserve } from '../tabBarSpace';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton } from './IconButton';
+import { BackArrow } from './BackArrow';
 import { PageGutterCtx } from './List';
 import { useTabBarCover } from '../sheetPresence';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
@@ -78,7 +78,7 @@ export function PushPage({
             {title}
           </Text>
         </Animated.View>
-        {noBack ? <View /> : <IconButton icon="chevron-back" onPress={() => router.back()} label="Indietro" testID="page-back" />}
+        {noBack ? <View /> : <BackArrow onPress={() => router.back()} testID="page-back" />}
         {right ?? null}
       </View>
       <Animated.ScrollView

@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation, useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { Button, FormSheet, IconButton, ListRow, ListSection, SearchField, Segmented } from '../../../src/components/v2';
+import { BackArrow, Button, FormSheet, ListRow, ListSection, SearchField, Segmented } from '../../../src/components/v2';
 import { Thumb, ThumbRow, VehicleRowV2 } from '../../../src/components/road/RoadRowsV2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { Image } from 'expo-image';
@@ -126,7 +126,7 @@ export default function AvviaPartiSheet() {
       ) : null;
     return (
       <FormSheet
-        leading={<IconButton icon="arrow-back" onPress={() => setStep('summary')} label="Indietro" />}
+        leading={<BackArrow place="sheet" onPress={() => setStep('summary')} />}
         title="Che auto usi?"
         contentKey="vehicle"
         onClose={closeAll}
