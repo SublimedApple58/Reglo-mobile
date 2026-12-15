@@ -76,6 +76,7 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
   sparisce ~0,5 s dopo il cambio e la capsula si allarga di scatto a tutta larghezza (icone che saltano, un
   fotogramma con la selezione sbagliata). Cattura `/tmp/hiro-anteprime/tabbar-linear/plus/salto-capsula.png`.
 - **In corso**: niente. Fase 3 non si fa.
+- **16/12/2026, decisione di Tiziano**: il «+» resta sempre visibile. Una voce scelta fuori dall'Agenda passa prima all'Agenda (cambio tab nativo) e si apre solo a `onDidAppear` della tab (o `transitionEnd` della pila), niente timeout (`daf1820`). Provato da Road, Allievi, Tu e Notifiche con Esame, Guida, Malattia, Lezione teorica, Blocca un orario, Guida di gruppo.
 - **Prossimo passo**: nessuno (piano abbandonato). Restava da: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
   tastiera a schermo (il simulatore usa la tastiera del Mac: ⌘K per mostrarla, non inviabile da qui), «Aumenta
   contrasto» e VoiceOver.
