@@ -67,10 +67,24 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
 
 ## Stato
 - **Fatto**: fase 1 (inventario, 15/12/2026, sopra).
-- **In corso**: niente.
-- **Prossimo passo**: fase 2: catture di oggi dei momenti (simulatore, staging: iscrizione su un allievo con il
-  modulo Gestionale — da scegliere senza scrivere dati — o schermate di prova locali NON in commit) e anteprime v2
-  in `/tmp/hiro-anteprime/009/` (HTML a 390 pt, icone 3D vere, CTA `#222`, logo accanto al nome), tavola con oggi
-  barrato a fianco.
-- **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026).
+- **In corso**: fase 2. Risposta di Tiziano (15/12): (a) catture di «com'è oggi» dell'iscrizione con schermate di
+  prova locali NON in commit, niente scritture su staging.
+- **Prossimo passo**: fase 2: catture di oggi dei momenti e anteprime v2 in
+  `/tmp/hiro-anteprime/009/` (HTML a 390 pt, icone 3D vere, CTA `#222`, logo accanto al nome; accanto a ogni
+  anteprima la schermata di oggi con una X su ciò che si toglie), ritagliate, HIRO_SHOT per ognuna. Prima leggere
+  `docs/design-system.md` §0, §3.4, §4 e i riferimenti Airbnb in `/tmp/hiro-anteprime/ui-v2/riferimenti/`.
+- **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
+  Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
+  niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche
+  (`home,guide,swaps,inbox,settings`), poi l'AuthGate smonta il gruppo di tab e 60 ms dopo scatta l'asserzione. La
+  causa è lo smontaggio dell'host delle tab nativo con la tab scelta (Profilo, l'ultima) tolta prima delle altre,
+  non il cambio di ruolo. Un crash uguale è capitato una volta anche subito dopo il login (01:27, non spiegato).
+  In Release l'asserzione non c'è. Strade: patch di react-native-screens (serve build nativa di sviluppo),
+  passare alla Home prima di `signOut`, oppure lasciarlo. Tiziano ha scelto «Home prima» (15/12): fatto e PROVATO,
+  NON basta (ritirato): l'asserzione scatta anche così all'uscita (01:40) e anche al login (01:32, 01:27). Dipende
+  dallo smontaggio/rimontaggio dell'host delle tab in sé, non dalla tab scelta: da JS non si risolve. Resta solo la
+  patch nativa di react-native-screens (o lasciarlo: è solo debug). Altro difetto visto: al lancio a freddo l'app
+  a volte resta sullo splash con «Exception in HostFunction» (Worklets); un reload da Metro la sblocca.
+- **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026). Lavori del piano
+  008 rimasti per dopo: testi del server (sezione «Dopo il piano» di 008).
 - **File toccati**: questo piano.
