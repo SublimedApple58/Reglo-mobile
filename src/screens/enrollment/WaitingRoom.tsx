@@ -146,6 +146,7 @@ export function WaitingDossierRows({
       value={rejected(item) ? 'Da rifare' : item.state === 'todo' ? null : item.value}
       strong={item.state === 'todo' || rejected(item)}
       done={item.state === 'done'}
+      closed={item.state !== 'todo' && !rejected(item)}
       testID={`waiting-row-${item.key}`}
     />
   );

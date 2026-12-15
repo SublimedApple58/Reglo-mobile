@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useState } from 'react';
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -37,8 +37,15 @@ export const TextField = forwardRef<
   // Sopra Road di notte (`SheetNightContext`): filo grigio scuro, testo chiaro.
   const night = useSheetNight();
   const grouped = position !== 'single';
+  // Tutto il riquadro accende il campo, anche l'etichetta in alto (Airbnb): prima il tocco
+  // sull'etichetta («Cognome») non arrivava al TextInput, che occupa solo la parte bassa.
+  const inner = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => inner.current as TextInput, []);
   return (
-    <View
+    <Pressable
+      onPress={() => inner.current?.focus()}
+      disabled={rest.editable === false}
+      accessible={false}
       style={[
         // Lo stile del riquadro non cambia MAI col focus (né bordo né padding): cornice e filo nero sono
         // strati a parte (`FieldChrome`), così il filo entra in dissolvenza e la vista nativa resta ferma.
@@ -58,7 +65,7 @@ export const TextField = forwardRef<
           {label}
         </Text>
         <TextInput
-          ref={ref}
+          ref={inner}
           {...rest}
           accessibilityLabel={label}
           placeholderTextColor={night ? SHEET_NIGHT.ink4 : V2.ink3}
@@ -77,7 +84,7 @@ export const TextField = forwardRef<
         />
       </View>
       {trailing ? <View style={s.trailing}>{trailing}</View> : null}
-    </View>
+    </Pressable>
   );
 });
 

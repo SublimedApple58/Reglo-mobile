@@ -311,7 +311,24 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
     parola.
   - Catture: nella scena `m9-attesa` il foglio ora usa `gate: 'approved'` (le righe leggono solo le voci), per non
     finire nella vera `/iscrizione`.
-- **Prossimo passo**: fase 9 (verifica sul simulatore, docs e pulizia) dopo l'ok di Tiziano alle tavole della fase 8.
+- **Fatto fase 9 (15/12/2026, chiusa in fretta su richiesta di Tiziano)**:
+  - Pulizia: tolti da `src/flow/warm.tsx` `FlowWarm`, `useFlowWarm`, `WARM_PHASES`, `WarmPhaseTitle`, `WarmPhaseBar`,
+    `WARM_BAR_H` (nessuno li usava; resta `WarmArt` per `AuthWelcomeScreen`); nessun modulo orfano nei flussi; docs
+    (impact-map, registrazione, flusso-unico) senza più `FlowWarm`/`WarmHome`.
+  - Prova vera su staging (simulatore, account di prova `prova009.1512@reglo.it`, Giulia Prova, Autoscuola Reglo):
+    registrazione completa fino a «Eccoti» → «Andiamo», tessera a mano, foglio del luogo, documento dalla libreria,
+    residenza coi fogli comune/cittadinanza, foto, firma, certificato «Più tardi», contratto col foglio del testo,
+    sala d'attesa «Manca solo il certificato», foglio «Vedi il fascicolo». Lato web (titolare): foto confermata.
+  - Bug trovati e sistemati alla radice: (1) `TextField`: il tocco sull'etichetta in alto («Cognome») non accendeva
+    il campo → tutto il riquadro dà il fuoco (`Pressable` + ref interno). (2) Con i dati veri i «Fatti» del fascicolo
+    (pagina e foglio) andavano su due righe col `detail` sotto, diversi dalle anteprime approvate → `DossierRow closed`
+    = una riga col valore breve a destra.
+  - NON provati (fermati per tempo): «Ci siamo» con approvazione vera (manca il certificato: lo scanner/fotocamera non
+    c'è nel simulatore; va caricato dal web e poi «Dai il via»), Agenda istruttore «La mia · Tutti», `avvia-parti`.
+  - Incidente sui dati di prova: un mio script ha caricato per sbaglio la ricevuta come foto profilo di Giulia dal web;
+    rimessa la foto giusta (ora risulta «caricata dalla segreteria»). Account di prova lasciato su staging, in attesa.
+  - Nota: il foglio del luogo con molti risultati e la tastiera arriva alla misura massima del foglio nativo.
+- **Prossimo passo**: piano chiuso. Eventuali prove rimaste (sopra) o rilascio solo su indicazione di Tiziano.
 - **RISOLTO (15/12, 12:50) il crash delle tab e la risposta del login persa**:
   - Causa del crash (dal crash report: `RNSBottomTabsHostComponentView mountingTransactionDidMount` →
     `assertExactlyOneFocusedTab`): quando l'host delle tab si smonta (uscita, o expo-router che lo rimonta col

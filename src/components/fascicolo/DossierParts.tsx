@@ -145,6 +145,7 @@ export function DossierRow({
   noChevron,
   highlighted,
   onLayout,
+  closed,
   testID,
 }: {
   title: string;
@@ -159,6 +160,13 @@ export function DossierRow({
   strong?: boolean;
   /** Non più mostrato (v2: i «Fatti» non hanno la spunta, lo dice la sezione). */
   done?: boolean;
+  /**
+   * Voce chiusa («Fatti»: fatta o in verifica). Anteprime 009 (fascicolo 01, iscrizione 03): UNA riga, il
+   * valore breve grigio a destra troncato coi puntini («Sara Bianchi», «In verifica»), niente riga sotto.
+   * Il server dà la riga grigia in `detail` («Giulia Prova · 15 dicembre 2006»): a destra ne va la prima
+   * parte; `value` («In verifica») vince.
+   */
+  closed?: boolean;
   /** Senza: la riga non si tocca e non ha freccia (voce senza schermata). */
   onPress?: () => void;
   /** «Fatti» (anteprima 01): si tocca ancora (si rilegge), ma senza chevron: la sezione dice già che è fatto. */
@@ -177,8 +185,9 @@ export function DossierRow({
     return () => clearTimeout(t);
   }, [highlighted]);
   // «Da rifare» (e ogni cosa da fare) sta sotto la voce, in nero; il valore grigio resta a destra.
-  const sub = strong && value ? value : detail;
-  const right = strong ? null : value;
+  const short = closed && !strong ? (value ?? detail?.split(' · ')[0] ?? null) : null;
+  const sub = closed && !strong ? null : strong && value ? value : detail;
+  const right = strong ? null : closed ? short : value;
   const body = (
     <>
       {veil ? (

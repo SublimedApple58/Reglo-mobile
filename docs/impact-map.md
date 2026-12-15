@@ -400,7 +400,7 @@ When `../reglo/` backend changes:
 - ← **Backend** `/api/mobile/me` e login (`firstName`/`lastName`), `/api/mobile/profile` (nome e cognome separati), `reglo/lib/user-name.ts`.
 
 ## Percorso caldo, momenti e home calda (piano 008, 11/12/2026)
-- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi del fascicolo, `AuthWelcomeScreen` (solo `WarmArt`).
+- `src/flow/warm.tsx` (`WarmArt` senza alone) → solo `AuthWelcomeScreen`. Piano 009, fase 9: tolti `FlowWarm`, `WarmPhaseBar`, `WarmPhaseTitle`, `WARM_PHASES` (i passi usano `DossierStepShell` e `PhaseBars`).
 - `src/components/v2/Moment.tsx` (`Moment`, `MomentBody`, `MomentPill`, `SchoolLine`, `ConfettiBurst`) → tutti i momenti a tutta pagina: `EnrollmentFlow`, `WaitingRoom` (anche nella home allievo «Da sistemare»), `fascicolo-fatto`, successo del QR istruttore, `FlowShell` (pausa con `MomentBody`, fine percorso con `Moment` via `runWelcome`), coriandoli del compleanno in `SignupBirthStep`. Cambiare misure o ordine qui cambia tutti i momenti insieme (design-system §3.4).
 - ~~`WarmHome.tsx`~~ tolto (piano 009, fase 8): `AllievoAwaitingScreen` ha una sola cornice v2 (`HomeFrame` senza capsula: testata 52 col volto `Face` 40, card dell'iscrizione col logo `SchoolMark` 16 accanto al nome, riga-card del fascicolo `DossierHomeCard` / `DossierDoneCard` «Completo»); dipende da `useMyDossier` (`enabled:false` a modulo spento = home di sempre). `HomeFrame` senza `entry` ma con `side` cambia solo per lei (la home con la patente non ha `side`).
 

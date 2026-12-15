@@ -46,7 +46,7 @@ e il motivo fra virgolette su due righe; la voce rimandata sta anche in cima a
 «Da fare» con «Da rifare» in nero sotto. «Da fare» e «Fatti» = righe tipo
 Profilo (`DossierRow`: icona a linea 24 `DOSSIER_ICON`, voce 16/400, riga
 grigia 14 sotto, valore grigio a destra fino al 55%, chevron solo nelle righe
-da fare, filo `#EBEBEB` fra le righe (mai sotto l'ultima); i «Fatti» si toccano ancora ma senza
+da fare, filo `#EBEBEB` fra le righe (mai sotto l'ultima); le voci chiuse («Fatti») stanno su UNA riga col valore breve grigio a destra (`DossierRow closed`: `value`, altrimenti la prima parte di `detail` prima del «·»), come le anteprime 009; i «Fatti» si toccano ancora ma senza
 chevron né spunta). Scheletro v2 a forma di pagina. La card della home
 (`DossierHomeCard`) è la stessa riga-card col timbro grigio.
 

@@ -129,6 +129,7 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
         strong={item.state === 'todo' || rejected(item)}
         highlighted={focus === item.key}
         noChevron={item.state !== 'todo' && !rejected(item)}
+        closed={item.state !== 'todo' && !rejected(item)}
         onPress={rejected(item) && fixes.length > 0 ? fix : dossierItemOpens(item) ? () => open(item) : undefined}
         testID={`dossier-row-${item.key}`}
       />
