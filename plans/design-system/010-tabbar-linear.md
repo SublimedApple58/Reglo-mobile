@@ -30,7 +30,12 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     `app/(tabs)/_layout.tsx` per l'istruttore su iOS (barKind `js`, `TabPlusMenu` anche nella strada JS); il modulo
     `tab-menu` trova il «+» anche fra le viste RN. Provati sul simulatore: menu nativo dal «+», tocco su «Allievi»,
     trascinamento fino all'Agenda. Anteprime in `/tmp/hiro-anteprime/tabbar-linear/`.
-- **In corso**: attesa dell'ok di Tiziano sull'anteprima.
+  - Correzioni fase 1 (15/12, dopo «non male»): fluidità (gesto, indicatore, voce accesa e sollevamento tutti
+    sul thread UI; niente setState al tocco; indicatore solo transform a misura fissa; gesto creato una volta;
+    niente secondo avvio dell'animazione all'arrivo della navigazione; UNA ombra; vetro memo), «+» più piccolo
+    (46), capsula stretta attorno alle voci (voce 58 invece di ~70, capsula ~245 invece di 277, altezza 55),
+    gruppo capsula + «+» al centro. Anteprime rifatte con la stessa inquadratura (vecchie in `v1/`).
+- **In corso**: attesa dell'ok di Tiziano sulle anteprime corrette.
 - **Prossimo passo**: fase 2. Spazio in fondo in tutte le schermate dell'istruttore con la barra più bassa (Agenda:
   l'ultima ora finisce sotto il vetro), mini barra Road sopra la barra (provare con una guida Road ridotta), bozza
   dell'Agenda e tastiera, «Aumenta contrasto» e VoiceOver sul simulatore.
@@ -43,8 +48,20 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     modulo (binario vecchio) il tocco apre il foglio `home/add-action`. Il sollevamento al tocco del «+» lo fa iOS
     aprendo il menu (la vista RN non riceve il tocco).
   - Distanza dal fondo come la capsula di sistema (21 pt con l'indicatore home); lo spazio riservato è l'altezza vera.
+  - Proporzioni: la cattura di Linear (390 pt) misura capsula 266×55 (voce ~67), quasi come la nostra di prima
+    (277×55); Tiziano la vuole molto più stretta: voce 58, capsula a misura delle voci, gruppo centrato.
 - **Note per il ritorno alla barra nativa** (tag `tabbar-nativa`): il «+» va rimpicciolito e reso dello stesso grigio
   delle icone non selezionate (oggi è più scuro, a Tiziano non piace).
 - **Limite noto**: chi entra come istruttore dopo essere stato in un altro ruolo nella stessa sessione tiene la barra
   già montata fino al riavvio (regola REG-800 sullo smontaggio della barra nativa).
 - **File toccati**: `src/components/LinearTabBar.tsx`, `app/(tabs)/_layout.tsx`, `modules/tab-menu/ios/TabMenuModule.swift`.
+- **Da sapere per ripartire**:
+  - Build Debug per il simulatore: `xcodebuild -workspace ios/Reglo.xcworkspace -scheme Reglo -configuration Debug
+    -destination id=2D305CE3-F154-4B63-89C3-45A3B9D41A1C -derivedDataPath ios/build/dd -quiet build`, poi
+    `xcrun simctl install booted ios/build/dd/Build/Products/Debug-iphonesimulator/Reglo.app`. Serve a ogni modifica di
+    `modules/tab-menu` o delle patch native; il resto va col Metro già acceso.
+  - Se il link fallisce con simboli `DebugStringConvertible` mancanti: in `ios/Pods/React-Core-prebuilt` c'è React
+    Native Release; rimettere `ios/Pods/ReactNativeCore-artifacts/reactnative-core-0.83.10-debug.tar.gz`.
+  - Il tocco di Maestro al centro del «+» dura abbastanza da scegliere anche la voce del menu sotto il dito: per
+    fotografare il menu aperto toccare il bordo del «+» (punto 93%,96%).
+  - Simulatore: utente istruttore già loggato (staging), Metro sulla 8081 avviato da un'altra sessione: non spegnerli.

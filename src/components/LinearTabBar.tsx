@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -30,28 +30,36 @@ import { V2, ab } from '../theme/v2';
 /**
  * Tab bar dell'istruttore su iOS, nostra, come Linear (piano 010; riferimento
  * https://linear.app/now/linear-liquid-glass e le catture di Tiziano, misurate a 3x):
- * capsula alta 55 con sole icone e, staccato a destra, il «+» tondo della stessa
- * altezza che apre il menu NATIVO (modulo `tab-menu`, pulsante trasparente sopra
- * la vista `tab-nuovo`).
+ * capsula alta 55 con sole icone, stretta attorno alle voci, e staccato a destra il
+ * «+» tondo più piccolo che apre il menu NATIVO (modulo `tab-menu`, pulsante
+ * trasparente sopra la vista `tab-nuovo`).
  *
  * Materiale sobrio, niente rifrazione: sfocatura di sistema (`UIVisualEffectView`
  * via expo-blur), velo bianco, sfumatura leggera dall'alto e un riflesso tenue sul
- * bordo; ombra sottile. Con «Aumenta contrasto» compare il contorno pieno.
- * La voce accesa sta su un fondo tondo che si trascina col dito e si aggancia
- * (haptic leggero a ogni voce); al tocco la voce si solleva appena. Animazioni
- * 180–260 ms senza rimbalzi, anche con «Riduci movimento».
+ * bordo; UNA ombra sottile. Con «Aumenta contrasto» compare il contorno pieno.
+ *
+ * Fluidità (tutto sul thread UI): indicatore, voce accesa, sollevamento e
+ * trascinamento sono valori condivisi mossi dai gesti (worklet), solo `transform`
+ * e `opacity`; nessun setState durante il gesto né al tocco (la voce accesa
+ * cambia in dissolvenza fra due icone già montate); misure fisse, quindi niente
+ * onLayout che rianima; il gesto si crea una volta sola. Il JS riceve solo la
+ * navigazione e l'haptic. Animazioni 180–260 ms senza rimbalzi, anche con
+ * «Riduci movimento».
  */
 
 const H = ab(55);
-const PLUS = ab(55);
-const GAP = ab(13);
-const SIDE = ab(27);
+/** Larghezza di una voce: stretta come chiede Tiziano (Linear ~67 su 55 di altezza, qui 58). */
+const SLOT = ab(58);
+const PLUS = ab(46);
+const GAP = ab(12);
 /** Il fondo tondo della voce accesa sta 3,5 pt dentro la capsula (catture Linear: alto 48). */
 const INSET = 3.5;
 const ICON = ab(26);
 const EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 const SNAP = { duration: 260, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
 const LIFT = { duration: 180, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
+const FADE = { duration: 160, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
+const HIDE = { duration: 230, easing: EASE, reduceMotion: ReduceMotion.Never } as const;
 
 /** «Aumenta contrasto» di iOS (in RN: «darker system colors»). */
 function useIncreaseContrast(): boolean {
@@ -68,39 +76,61 @@ function useIncreaseContrast(): boolean {
   return on;
 }
 
-/** Il materiale di vetro sobrio: sotto a capsula e «+». */
-function Glass({ radius, contrast }: { radius: number; contrast: boolean }) {
+/** Il materiale di vetro sobrio, sotto a capsula e «+». Memo: non si ridisegna mai coi tocchi. */
+const Glass = memo(function Glass({ radius, contrast }: { radius: number; contrast: boolean }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
       <BlurView tint="systemChromeMaterialLight" intensity={100} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, st.veil]} />
       {/* Sfumatura leggera: un po' più chiaro in alto, per dare volume. */}
-      <LinearGradient colors={['rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']} locations={[0, 0.6]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={GRADIENT} locations={GRADIENT_AT} style={StyleSheet.absoluteFill} />
       {/* Riflesso tenue sul bordo, più acceso in alto. */}
       <View style={[StyleSheet.absoluteFill, { borderRadius: radius }, contrast ? st.rimContrast : st.rim]} />
     </View>
   );
-}
+});
+const GRADIENT = ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0)'] as const;
+const GRADIENT_AT = [0, 0.6] as const;
 
 type Item = { key: string; name: string; label: string; icon: ReturnType<typeof tabIconKey>; badge: number };
 
-function TabIcon({ item, index, focused, lifted }: { item: Item; index: number; focused: boolean; lifted: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => {
+/**
+ * Icona di una voce: le due versioni (spenta a tratto, accesa a colori) sono montate
+ * entrambe e si scambiano in dissolvenza leggendo `sel` sul thread UI.
+ */
+const TabIcon = memo(function TabIcon({
+  icon,
+  badge,
+  index,
+  sel,
+  lifted,
+}: {
+  icon: Item['icon'];
+  badge: boolean;
+  index: number;
+  sel: SharedValue<number>;
+  lifted: SharedValue<number>;
+}) {
+  const liftStyle = useAnimatedStyle(() => {
     const up = lifted.value === index;
     return {
-      transform: [
-        { translateY: withTiming(up ? -1.5 : 0, LIFT) },
-        { scale: withTiming(up ? 1.08 : 1, LIFT) },
-      ],
+      transform: [{ translateY: withTiming(up ? -1.5 : 0, LIFT) }, { scale: withTiming(up ? 1.08 : 1, LIFT) }],
     };
   });
+  const onStyle = useAnimatedStyle(() => ({ opacity: withTiming(sel.value === index ? 1 : 0, FADE) }));
+  const offStyle = useAnimatedStyle(() => ({ opacity: withTiming(sel.value === index ? 0 : 1, FADE) }));
   return (
-    <Animated.View style={style}>
-      <SvgXml xml={focused ? TAB_ICON_COLOR[item.icon] : TAB_ICON_OUTLINE[item.icon]} width={ICON} height={ICON} color={TAB_ICON_OFF} />
-      {item.badge > 0 ? <View style={st.dot} /> : null}
+    <Animated.View style={[st.icon, liftStyle]}>
+      <Animated.View style={[StyleSheet.absoluteFill, offStyle]}>
+        <SvgXml xml={TAB_ICON_OUTLINE[icon]} width={ICON} height={ICON} color={TAB_ICON_OFF} />
+      </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, onStyle]}>
+        <SvgXml xml={TAB_ICON_COLOR[icon]} width={ICON} height={ICON} color={TAB_ICON_OFF} />
+      </Animated.View>
+      {badge ? <View style={st.dot} /> : null}
     </Animated.View>
   );
-}
+});
 
 export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: BottomTabBarProps & { hiddenTabs: Set<string> }) {
   const insets = useSafeAreaInsets();
@@ -108,9 +138,10 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   const unread = useUnreadNotifications();
   const contrast = useIncreaseContrast();
 
+  const routes = state.routes;
   const items: Item[] = useMemo(
     () =>
-      state.routes
+      routes
         .filter((r) => !hiddenTabs.has(r.name) && r.name !== 'nuovo')
         .map((r) => ({
           key: r.key,
@@ -119,56 +150,60 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
           icon: tabIconKey(r.name, { staffApp: true, studentTeoria: false }),
           badge: r.name === 'inbox' ? unread : 0,
         })),
-    [state.routes, hiddenTabs, descriptors, unread],
+    // `descriptors` cambia a ogni navigazione: i titoli no, quindi non è una dipendenza.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [routes, hiddenTabs, unread],
   );
-  const focusedName = state.routes[state.index]?.name;
+  const focusedName = routes[state.index]?.name;
   const focusedIdx = Math.max(0, items.findIndex((i) => i.name === focusedName));
 
-  // Voce toccata: si accende al tocco, senza aspettare la schermata nuova.
-  const [shown, setShown] = useState(focusedIdx);
-  useEffect(() => setShown(focusedIdx), [focusedIdx]);
+  // Ciò che serve al JS dopo il gesto sta in ref: il gesto si crea una volta sola.
+  const ref = useRef({ items, navigation, focusedName });
+  ref.current = { items, navigation, focusedName };
 
-  const slotW = useSharedValue(0);
-  const x = useSharedValue(0);
+  const x = useSharedValue(focusedIdx * SLOT);
+  /** Voce accesa (icona a colori), mossa dal gesto prima ancora della navigazione. */
+  const sel = useSharedValue(focusedIdx);
+  /** Voce verso cui sta andando l'indicatore: evita di far ripartire l'animazione quando arriva la navigazione. */
+  const target = useSharedValue(focusedIdx);
   const lifted = useSharedValue(-1);
   const count = useSharedValue(items.length);
   useEffect(() => {
     count.value = items.length;
   }, [items.length, count]);
 
+  // Cambio di tab arrivato da fuori (link, notifica, «indietro»): l'indicatore ci va.
+  // Se ci sta già andando (tocco o trascinamento) non si tocca: niente secondo avvio.
   useEffect(() => {
-    if (slotW.value > 0) x.value = withTiming(focusedIdx * slotW.value, SNAP);
-  }, [focusedIdx, slotW, x]);
+    if (target.value === focusedIdx) return;
+    target.value = focusedIdx;
+    sel.value = focusedIdx;
+    x.value = withTiming(focusedIdx * SLOT, SNAP);
+  }, [focusedIdx, target, sel, x]);
 
-  const onRowLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width / Math.max(1, items.length);
-    const first = slotW.value === 0;
-    slotW.value = w;
-    if (first) x.value = focusedIdx * w;
-    else x.value = withTiming(focusedIdx * w, SNAP);
-  };
-
-  const go = useCallback(
-    (idx: number) => {
-      const item = items[idx];
-      if (!item) return;
-      setShown(idx);
-      const event = navigation.emit({ type: 'tabPress', target: item.key, canPreventDefault: true });
-      if (item.name !== focusedName && !event.defaultPrevented) navigation.navigate(item.name as never);
-    },
-    [items, navigation, focusedName],
-  );
+  const go = useCallback((idx: number) => {
+    const { items: list, navigation: nav, focusedName: current } = ref.current;
+    const item = list[idx];
+    if (!item) return;
+    const event = nav.emit({ type: 'tabPress', target: item.key, canPreventDefault: true });
+    if (item.name !== current && !event.defaultPrevented) nav.navigate(item.name as never);
+  }, []);
   const tick = useCallback(() => {
     void Haptics.selectionAsync();
   }, []);
 
   const startX = useSharedValue(0);
-  const lastIdx = useSharedValue(0);
   const gesture = useMemo(() => {
     const idxAt = (px: number) => {
       'worklet';
-      if (slotW.value <= 0) return 0;
-      return Math.min(count.value - 1, Math.max(0, Math.floor(px / slotW.value)));
+      return Math.min(count.value - 1, Math.max(0, Math.floor((px - INSET) / SLOT)));
+    };
+    const land = (i: number) => {
+      'worklet';
+      target.value = i;
+      sel.value = i;
+      x.value = withTiming(i * SLOT, SNAP);
+      runOnJS(go)(i);
     };
     const tap = Gesture.Tap()
       .maxDuration(600)
@@ -176,9 +211,7 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
         lifted.value = idxAt(e.x);
       })
       .onEnd((e) => {
-        const i = idxAt(e.x);
-        x.value = withTiming(i * slotW.value, SNAP);
-        runOnJS(go)(i);
+        land(idxAt(e.x));
       })
       .onFinalize(() => {
         lifted.value = -1;
@@ -191,43 +224,41 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
       })
       .onStart(() => {
         startX.value = x.value;
-        lastIdx.value = Math.round(x.value / Math.max(1, slotW.value));
       })
       .onUpdate((e) => {
-        const max = (count.value - 1) * slotW.value;
-        const nx = Math.min(max, Math.max(0, startX.value + e.translationX));
+        const nx = Math.min((count.value - 1) * SLOT, Math.max(0, startX.value + e.translationX));
         x.value = nx;
-        const i = Math.round(nx / Math.max(1, slotW.value));
-        lifted.value = i;
-        if (i !== lastIdx.value) {
-          lastIdx.value = i;
+        const i = Math.round(nx / SLOT);
+        // Si scrive solo quando la voce cambia: le icone non ripartono a ogni frame.
+        if (i !== lifted.value) {
+          lifted.value = i;
+          sel.value = i;
           runOnJS(tick)();
         }
       })
       .onEnd(() => {
-        const i = Math.round(x.value / Math.max(1, slotW.value));
-        x.value = withTiming(i * slotW.value, SNAP);
-        runOnJS(go)(i);
+        land(Math.round(x.value / SLOT));
       })
       .onFinalize(() => {
         lifted.value = -1;
       });
     return Gesture.Race(pan, tap);
-  }, [go, tick, slotW, x, lifted, count, startX, lastIdx]);
+  }, [go, tick, x, sel, target, lifted, count, startX]);
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    width: Math.max(0, slotW.value - INSET * 2),
-    transform: [{ translateX: x.value + INSET }],
-  }));
+  // Solo transform: la misura dell'indicatore è fissa (nessun layout a ogni frame).
+  const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   // Fogli aperti e barra della bozza dell'Agenda: la barra sfuma e scende (come AppTabBar).
   const sheetOpen = useAnySheetOpen();
   const covered = useTabBarCovered();
   const hidden = sheetOpen || covered;
-  const hideStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(hidden ? 0 : 1, { duration: covered ? 230 : hidden ? 150 : 230, easing: EASE, reduceMotion: ReduceMotion.Never }),
-    transform: [{ translateY: withTiming(covered ? 60 : 0, { duration: 230, easing: EASE, reduceMotion: ReduceMotion.Never }) }],
-  }));
+  const fade = useSharedValue(1);
+  const drop = useSharedValue(0);
+  useEffect(() => {
+    fade.value = withTiming(hidden ? 0 : 1, covered || !hidden ? HIDE : { ...HIDE, duration: 150 });
+    drop.value = withTiming(covered ? 60 : 0, HIDE);
+  }, [hidden, covered, fade, drop]);
+  const hideStyle = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: drop.value }] }));
 
   // Distanza dal fondo come la capsula di sistema di iOS 26 (21 pt con l'indicatore home).
   const bottomPad = insets.bottom > 0 ? Math.max(insets.bottom - 13, 8) : 12;
@@ -235,6 +266,7 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   // sopra quella misura, così lo spazio riservato è esattamente la barra.
   const reserveBase = Math.max(insets.bottom, 8);
   const plusMenu = !!TabMenu;
+  const capsuleW = items.length * SLOT + INSET * 2;
 
   return (
     <Animated.View
@@ -245,10 +277,10 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
       {/* REG-700: guida in corso con Road ridotta → «Torna in Road» sopra la barra. */}
       <RoadMiniBar />
       <View style={st.row} pointerEvents="box-none">
-        <View style={[st.capsule, st.shadow]}>
+        <View style={[st.capsule, st.shadow, { width: capsuleW }]}>
           <Glass radius={H / 2} contrast={contrast} />
           <GestureDetector gesture={gesture}>
-            <View style={st.slots} onLayout={onRowLayout} accessibilityRole="tablist">
+            <View style={st.slots} accessibilityRole="tablist">
               <Animated.View pointerEvents="none" style={[st.indicator, indicatorStyle]} />
               {items.map((item, i) => (
                 <View
@@ -257,10 +289,10 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
                   accessible
                   accessibilityRole="tab"
                   accessibilityLabel={item.label}
-                  accessibilityState={{ selected: i === shown }}
+                  accessibilityState={{ selected: i === focusedIdx }}
                   onAccessibilityTap={() => go(i)}
                 >
-                  <TabIcon item={item} index={i} focused={i === shown} lifted={lifted} />
+                  <TabIcon icon={item.icon} badge={item.badge > 0} index={i} sel={sel} lifted={lifted} />
                 </View>
               ))}
             </View>
@@ -288,21 +320,31 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   );
 }
 
-const PLUS_STROKE = 2.2;
-const PLUS_ARM = ab(22);
+const PLUS_STROKE = 2;
+const PLUS_ARM = ab(18);
 
 const st = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: SIDE, gap: GAP },
-  capsule: { flex: 1, height: H, borderRadius: H / 2 },
-  // Ombra sottile e larga: stacca il vetro dal contenuto senza disegnare un bordo.
-  shadow: { boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 18, spreadDistance: 0, color: 'rgba(0,0,0,0.10)' }, { offsetX: 0, offsetY: 0, blurRadius: 1, spreadDistance: 0, color: 'rgba(0,0,0,0.06)' }] },
+  // Capsula e «+» insieme, al centro: la capsula non si allarga più fino ai bordi.
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: GAP },
+  capsule: { height: H, borderRadius: H / 2 },
+  // UNA ombra sottile e larga: stacca il vetro dal contenuto senza disegnare un bordo.
+  shadow: { boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 18, spreadDistance: 0, color: 'rgba(0,0,0,0.11)' }] },
   veil: { backgroundColor: 'rgba(255,255,255,0.62)' },
   rim: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' },
   rimContrast: { borderWidth: 1, borderColor: V2.ink3 },
-  slots: { flex: 1, flexDirection: 'row' },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  indicator: { position: 'absolute', left: 0, top: INSET, bottom: INSET, borderRadius: (H - INSET * 2) / 2, backgroundColor: V2.fillPressed },
+  slots: { flex: 1, flexDirection: 'row', paddingHorizontal: INSET },
+  slot: { width: SLOT, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: ICON, height: ICON },
+  indicator: {
+    position: 'absolute',
+    left: INSET,
+    top: INSET,
+    width: SLOT,
+    height: H - INSET * 2,
+    borderRadius: (H - INSET * 2) / 2,
+    backgroundColor: V2.fillPressed,
+  },
   dot: { position: 'absolute', top: -1, right: -3, width: 9, height: 9, borderRadius: 4.5, backgroundColor: V2.brand, borderWidth: 1.5, borderColor: V2.bg },
   plus: { width: PLUS, height: PLUS, borderRadius: PLUS / 2 },
   plusHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
