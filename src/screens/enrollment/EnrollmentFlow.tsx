@@ -5,8 +5,7 @@ import type { Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeOut, ReduceMotion, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Moment } from '../../components/v2';
-import { SkeletonBlock } from '../../components/Skeleton';
+import { Bone, Moment, SkeletonPulse } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { DossierFlowProvider, type DossierFlowValue, type DossierSheet } from '../../fascicolo/dossierFlow';
 import { doneMomentLine, firstWord, studentOpenCount } from '../../fascicolo/doneMoment';
@@ -449,15 +448,30 @@ export function EnrollmentFlow() {
     <View style={s.root}>
       <StatusBar style="dark" />
       {scene === 'loading' ? (
-        <View style={[s.fill, { paddingTop: insets.top }]} testID="enrollment-loading">
+        // Piano 009, anteprima iscrizione/01: lo scheletro ha la forma del passo (titolo su due righe, riga grigia,
+        // riquadro, barra vuota e CTA); pulsa come gli altri scheletri v2 e se ne va con una dissolvenza veloce.
+        <Animated.View
+          key="loading"
+          exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.Never)}
+          style={[s.fill, { paddingTop: insets.top }]}
+          testID="enrollment-loading"
+        >
           <View style={s.bar} />
-          <View style={s.track} />
-          <View style={s.skeleton}>
-            <SkeletonBlock width={64} height={64} radius={18} />
-            <SkeletonBlock width="72%" height={30} />
-            <SkeletonBlock width="56%" height={16} />
-          </View>
-        </View>
+          <SkeletonPulse style={s.fill}>
+            <View style={s.skeleton}>
+              <Bone w="82%" h={26} />
+              <Bone w="52%" h={26} style={s.skLine2} />
+              <Bone w="70%" h={16} style={s.skSub} />
+              <Bone w="100%" h={190} r={12} style={s.skBox} />
+            </View>
+            <View style={s.skFoot}>
+              <View style={s.skTrack} />
+              <View style={[s.skCta, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+                <Bone w="100%" h={48} r={12} />
+              </View>
+            </View>
+          </SkeletonPulse>
+        </Animated.View>
       ) : null}
 
       {scene === 'welcome' && run ? (
@@ -592,7 +606,12 @@ const ART = {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   fill: { flex: 1 },
-  bar: { height: 56 },
-  track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)' },
-  skeleton: { paddingHorizontal: 24, paddingTop: 28, gap: 14 },
+  bar: { height: 58 },
+  skeleton: { flex: 1, paddingHorizontal: 24, paddingTop: 12 },
+  skLine2: { marginTop: 8 },
+  skSub: { marginTop: 14 },
+  skBox: { marginTop: 28 },
+  skFoot: { backgroundColor: '#FFFFFF' },
+  skTrack: { height: 4, backgroundColor: '#EBEBEB' },
+  skCta: { paddingHorizontal: 24, paddingTop: 16 },
 });

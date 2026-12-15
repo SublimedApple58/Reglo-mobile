@@ -103,5 +103,5 @@ Restano, per tutti:
 
 Restano **solo col modulo Gestionale** (`school.gestionale`), perché fanno da ponte verso il fascicolo:
 - Momento finale «Eccoti, Sara!» (piano 009, fase 6): `runWelcome` (`src/flow/welcome.ts`) apre il momento v2 a tutta pagina sopra il guscio (`FlowShell`, `moment.cta`): festa 170, logo dell'autoscuola accanto al nome (dalla risposta di registrazione), coriandoli B, «Andiamo»; la sessione si apre al tocco. Col modulo Gestionale è solo un passaggio di 0,7 s con la festa, poi l'«Eccoti» dell'iscrizione. Stesso momento in fondo al primo accesso e all'onboarding.
-- In `EnrollmentFlow`: «Eccoti, Sara!» e «Ci siamo, Sara!» sono `Moment` v2 (vedi [flusso-unico.md](flusso-unico.md)), poi la home calda dopo l'approvazione.
+- In `EnrollmentFlow`: «Eccoti, Sara!» e «Ci siamo, Sara!» sono `Moment` v2 (vedi [flusso-unico.md](flusso-unico.md)), poi la home in attesa v2 (`AllievoAwaitingScreen`, riga-card «Il tuo fascicolo · Completo») dopo l'approvazione.
 - Il fascicolo (reg-966, `DossierStepShell`) usa ancora `src/flow/warm.tsx` (`FlowWarm`, `WarmArt`); non è stato toccato.

@@ -178,6 +178,26 @@ export function MomentPill({ label, onPress, testID }: { label: string; onPress:
 }
 
 /**
+ * Il segno dell'autoscuola: il logo (raggio 1/4) o, senza logo, le iniziali su
+ * tondo grigio chiaro. 24 nella riga dei momenti, 16 nell'etichetta delle card.
+ */
+export function SchoolMark({ name, logoUrl, size = ab(24) }: { name: string; logoUrl?: string | null; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  return logoUrl && !failed ? (
+    <FadeImage
+      source={{ uri: logoUrl }}
+      style={{ width: size, height: size, borderRadius: size / 4 }}
+      resizeMode="contain"
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <View style={[s.initials, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={[s.initialsText, { fontSize: Math.max(7, Math.round(size * 0.42)) }]}>{initialsOf(name)}</Text>
+    </View>
+  );
+}
+
+/**
  * La riga dell'autoscuola (regola fissa: dove c'è il logo, SEMPRE il logo):
  * logo 24 raggio 6 accanto al nome nero, poi il resto della frase grigio
  * («Autoscuola Reglo ti aspetta»). Senza logo, le iniziali su tondo grigio
@@ -194,16 +214,9 @@ export function SchoolLine({
   after?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const [failed, setFailed] = useState(false);
   return (
     <View style={[s.schoolRow, style]}>
-      {logoUrl && !failed ? (
-        <FadeImage source={{ uri: logoUrl }} style={s.logo} resizeMode="contain" onError={() => setFailed(true)} />
-      ) : (
-        <View style={s.initials}>
-          <Text style={s.initialsText}>{initialsOf(name)}</Text>
-        </View>
-      )}
+      <SchoolMark name={name} logoUrl={logoUrl} />
       <Text style={s.schoolText} numberOfLines={1}>
         <Text style={s.schoolName}>{name}</Text>
         {after ?? ''}
@@ -299,9 +312,8 @@ const s = StyleSheet.create({
   hint: { fontFamily: V2_FONT.regular, fontSize: 13, lineHeight: 18, color: V2.ink3, textAlign: 'center' },
   foot: { paddingHorizontal: V2_GUTTER, gap: ab(16) },
   schoolRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), maxWidth: '100%' },
-  logo: { width: ab(24), height: ab(24), borderRadius: 6 },
-  initials: { width: ab(24), height: ab(24), borderRadius: ab(12), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontFamily: V2_FONT.medium, fontSize: 10, color: V2.ink },
+  initials: { backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontFamily: V2_FONT.medium, color: V2.ink },
   schoolText: { ...V2_TYPE.meta, lineHeight: ab(20), flexShrink: 1 },
   schoolName: { color: V2.ink },
   piece: { position: 'absolute', width: 7, height: 11, borderRadius: 2 },

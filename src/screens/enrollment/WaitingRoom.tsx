@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, ImageSourcePropType, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Moment, MomentPill } from '../../components/v2';
-import { DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
+import { DOSSIER_ICON, DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import type { EnrollStep, EnrollStepKey, WaitingStage } from '../../fascicolo/enrollment';
 import { fixCta, fixSentence, redoRowTitle, type DossierFix } from '../../fascicolo/redo';
 import { useSession } from '../../context/SessionContext';
@@ -139,9 +139,11 @@ export function WaitingDossierRows({
   const row = (item: StudentDossierItem) => (
     <DossierRow
       key={item.key}
+      icon={DOSSIER_ICON[item.key]}
       title={rejected(item) ? redoRowTitle(item) : item.state === 'todo' ? todoName(item) : item.title}
       detail={rejected(item) ? null : item.detail}
-      value={rejected(item) ? 'Da rifare' : item.state === 'done' ? null : (item.value ?? (item.state === 'todo' ? 'Da fare' : null))}
+      // Anteprima 009 iscrizione/03: in «Da fare» solo la voce (la sezione lo dice già); nei «Fatti» il valore grigio.
+      value={rejected(item) ? 'Da rifare' : item.state === 'todo' ? null : item.value}
       strong={item.state === 'todo' || rejected(item)}
       done={item.state === 'done'}
       testID={`waiting-row-${item.key}`}
@@ -155,7 +157,7 @@ export function WaitingDossierRows({
           <DossierList>
             {open.map(row)}
             {extraOpen.map((d) => (
-              <DossierRow key={d.requirement} title={d.label} value="Da rifare" strong testID={`waiting-row-${d.requirement}`} />
+              <DossierRow key={d.requirement} icon="document" title={d.label} value="Da rifare" strong testID={`waiting-row-${d.requirement}`} />
             ))}
           </DossierList>
         </View>
@@ -166,7 +168,7 @@ export function WaitingDossierRows({
           <DossierList>
             {closed.map(row)}
             {extraClosed.map((d) => (
-              <DossierRow key={d.requirement} title={d.label} value="In verifica" testID={`waiting-row-${d.requirement}`} />
+              <DossierRow key={d.requirement} icon="document" title={d.label} value="In verifica" testID={`waiting-row-${d.requirement}`} />
             ))}
           </DossierList>
         </View>
@@ -234,6 +236,7 @@ export function WaitingRoom({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  rows: { gap: 24 },
-  section: { gap: 16 },
+  // Anteprima 009 iscrizione/03: «Da fare» a 8 dalla testata del foglio (il titolo di sezione porta 36 sopra), sezioni a 36.
+  rows: { marginTop: -32 },
+  section: {},
 });

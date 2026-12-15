@@ -242,7 +242,9 @@ export function HomeFrame({
   const capShadow = useAnimatedStyle(() => ({ opacity: interpolate(searchProgress.value, [0, 0.15], [1, 0], 'clamp') }));
   const capBody = useAnimatedStyle(() => ({ opacity: 1 - capsuleHidden.value }));
   const bar = !!entry || !!side;
-  const top = insets.top + (bar ? BAR_H + BAR_GAP : ab(16));
+  // Senza capsula (home in attesa: solo il volto a destra) la testata è quella di una pagina: 52, card a 8 (anteprima 009 iscrizione/11).
+  const barH = entry ? BAR_H : ab(52);
+  const top = insets.top + (bar ? barH + (entry ? BAR_GAP : ab(8)) : ab(16));
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
@@ -259,13 +261,13 @@ export function HomeFrame({
       </Animated.ScrollView>
 
       {/* Fascia in alto: grigio caldo che sfuma nel bianco; scorrendo, bianca col filo. */}
-      <View pointerEvents="box-none" style={[s.band, { height: insets.top + (bar ? BAR_H + ab(16) : 0) }]}>
+      <View pointerEvents="box-none" style={[s.band, { height: insets.top + (bar ? barH + (entry ? ab(16) : 0) : 0) }]}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={[StyleSheet.absoluteFill, s.bandFade]} />
           <Animated.View style={[StyleSheet.absoluteFill, s.bandSolid, solid]} />
         </View>
         {bar ? (
-          <View style={[s.barRow, { marginTop: insets.top }]}>
+          <View style={[s.barRow, { marginTop: insets.top }, !entry && s.barRowBare]}>
             {entry ? (
               // La capsula si misura al tocco: la ricerca parte da qui e si ingrandisce (zoom come Airbnb).
               <View
@@ -736,6 +738,7 @@ const s = StyleSheet.create({
   // Esplora: #E1E0DE sotto l'ora, bianco ~170 pt più giù (campionato sulla cattura).
   bandFade: { experimental_backgroundImage: 'linear-gradient(180deg, #E4E3E1 0%, #EEEDEB 55%, #FFFFFF 100%)' },
   bandSolid: { backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
+  barRowBare: { minHeight: ab(52), paddingHorizontal: ab(16), justifyContent: 'flex-end' },
   barRow: { paddingHorizontal: BAR_SIDE, flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: BAR_H },
   flex: { flex: 1 },
   capsule: {

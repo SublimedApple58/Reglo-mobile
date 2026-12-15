@@ -280,9 +280,27 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   (`BNCSRA06C45H501X`, prima era scritto già troncato: sembrava un difetto della riga); `m9-isc?s=momento` mostra il
   «Rieccoti» vero del guscio, `m9-momento?m=rieccoti` quello dell'iscrizione con «Continua». La rotta temporanea
   `home/prova9` è stata tolta prima del commit.
-- **Prossimo passo**: fase 8 (iscrizione e residui di accesso: `WarmHome`, `AllievoAwaitingScreen` con la riga-card del
-  fascicolo e il logo, caricamento col vecchio `SkeletonBlock`, `EnrollmentFlow` foglio fascicolo) dopo il via; prima
-  rientrare con allievo6.
+- **Fatto fase 8 (15/12/2026, via di Tiziano)**, iscrizione e residui di accesso:
+  - Home in attesa (`AllievoAwaitingScreen`, anteprima iscrizione/11): una sola cornice v2. Testata di pagina 52 col
+    volto `Face` 40 grigio senza ombra (`HomeFrame` senza capsula: barra 52, card a 8, fascia che finisce con la barra);
+    card dell'iscrizione 1:1 (padding 20, logo `SchoolMark` 16 accanto a «Iscrizione · Autoscuola», titolo 18/600,
+    icona 72 nuda), frase 14/20, riga-card «Il tuo fascicolo» a 22, percorso a righe 76 (riquadro 56, icona 44).
+    Via `WarmHome.tsx` (copertina, saluto e card clay): a fascicolo approvato e chiuso c'è la stessa home con la
+    riga-card «Il tuo fascicolo · Completo» (`DossierDoneCard`). `SchoolMark` nuovo in `v2/Moment` (anche in `SchoolLine`).
+  - Caricamento dell'iscrizione: via `SkeletonBlock`, scheletro v2 con la forma del passo, dissolvenza 160 ms.
+  - Foglio «Il tuo fascicolo» dall'attesa: `FormSheet` v2; righe con icona a linea, «Da fare» senza valore, «Fatti»
+    col valore grigio; «Da fare» a 8 dalla testata, sezioni a 36 (anteprima iscrizione/03).
+  - Tavole in `/tmp/hiro-anteprime/009/fase8/cmp-01-caricamento.png`, `cmp-03-foglio-fascicolo.png`,
+    `cmp-11-home-in-attesa.png` (1,5 px/pt). Resta diverso: il filo sotto l'ultima riga del foglio (c'è anche nella
+    pagina «Il tuo fascicolo» approvata in fase 7).
+  - Catture: rotta temporanea `home/prova9` + scena locale `app/dev/m9-attesa` (NON in commit). ATTENZIONE, imparato:
+    mettere in cache un fascicolo finto con `gate: "pending_review"` fa entrare `AuthGate` nella vera `/iscrizione`,
+    che accende il segno `reglo.enrollment.v1` in AsyncStorage (allievo6 finiva nell'iscrizione a ogni avvio).
+    Tolto a mano dal manifest dell'AsyncStorage del simulatore (backup in `~/Library/Caches/hiro-backup/`); nessuna
+    scrittura sul server (le scritture erano bloccate). Crash nativo visto UNA volta aprendo `/iscrizione/fascicolo` da
+    sotto un modale `fullScreenModal` di prova nello stack della Home: percorso che nell'app non esiste; dal vero
+    contesto (sala d'attesa dentro `/iscrizione`) il foglio si apre senza crash.
+- **Prossimo passo**: fase 9 (verifica sul simulatore, docs e pulizia) dopo l'ok di Tiziano alle tavole della fase 8.
 - **RISOLTO (15/12, 12:50) il crash delle tab e la risposta del login persa**:
   - Causa del crash (dal crash report: `RNSBottomTabsHostComponentView mountingTransactionDidMount` →
     `assertExactlyOneFocusedTab`): quando l'host delle tab si smonta (uscita, o expo-router che lo rimonta col

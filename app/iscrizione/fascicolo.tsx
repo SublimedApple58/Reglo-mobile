@@ -1,5 +1,5 @@
 import React from 'react';
-import { FormSheet } from '../../src/components/SheetScaffold';
+import { FormSheet } from '../../src/components/v2';
 import { useEnabledDossier } from '../../src/hooks/queries/useMyDossier';
 import { WaitingDossierRows } from '../../src/screens/enrollment/WaitingRoom';
 

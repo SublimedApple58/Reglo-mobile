@@ -110,6 +110,11 @@ export function DossierSchoolCard({ school, onPress }: { school: string | null; 
   );
 }
 
+/** Fascicolo completo e approvato (home in attesa): la stessa riga-card, «Completo». */
+export const DossierDoneCard = memo(function DossierDoneCard({ onPress }: { onPress: () => void }) {
+  return <RowCard icon={HOME_ART} title="Il tuo fascicolo" subtitle="Completo" onPress={onPress} trailing={<CardChevron />} testID="home-dossier-done" />;
+});
+
 // ── La prossima cosa da fare (anteprima 01): riga-card ───────────────────────
 export const DossierHeroCard = memo(function DossierHeroCard({
   art,
