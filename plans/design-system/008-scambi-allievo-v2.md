@@ -13,7 +13,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
 6. Prova del flusso completo sul simulatore (staging) + catture HIRO_SHOT; docs; commit.
 
 ## Stato
-- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12), fase 4 (tab Passaguida v2, 15/12; approvata da Tiziano 15/12, anche il vuoto di Cedi), fase 5 (fogli, 15/12).
+- **Fatto**: fase 1 (ricognizione, 15/12), fase 2 (anteprime, 15/12; APPROVATE da Tiziano 15/12: fonte 1:1), fase 3 (ingressi, 15/12), fase 4 (tab Passaguida v2, 15/12; approvata da Tiziano 15/12, anche il vuoto di Cedi), fase 5 (fogli, 15/12), fase 6 (prova vera su staging, 15/12).
   - Il codice degli scambi c'è ancora tutto: tab `swaps` (Passaguida, `StudentSwapsScreen`), «Cerca sostituto» /
     «Revoca richiesta» nel foglio `home/lesson-detail` (aperto dalle «Prossime guide» della Home e da «In programma»
     della tab Guide via `useStudentLessonActions`), notifiche di scambio → `/(tabs)/swaps` (`NotificationInboxScreen`,
@@ -66,10 +66,25 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     «Lasciata da un compagno», la nota di scadenza e il ramo `mine`/`onRevoke` di `swapDetailStore` (non lo usava più
     nessuno). `credits-needed` era già v2: controllato sul simulatore, invariato. Catture (forzature locali tolte) in
     `/tmp/hiro-anteprime/scambi/fase5/`.
-- **In corso**: fase 6 (via di Tiziano 15/12, insieme alla 5).
-- **Prossimo passo**: fase 6, prova vera su staging: allievo6 cede una guida dalla tab Cedi → push/casella su allievo14
-  → allievo14 apre il foglio dalla notifica e prende la guida → allievo6 vede «… ha preso la tua guida». Catture
-  HIRO_SHOT; poi `swaps.md` riletto da cima a fondo.
+  - Fase 6 (15/12, 00:37–01:00, staging, una scrittura per passo, backup in `~/Developer/reglo/backups/008-scambi/`):
+    1) allievo6 cede mer 16 alle 16:00 dalla tab Cedi (offerta `b1abc647…`); 2) allievo14 riceve la riga in casella ma
+    NON vede la guida (patente A1 manuale, auto B automatica: il server la nasconde e rifiuterebbe la presa) → con l'ok
+    di Tiziano si usa Davide (allievo@): `User.activeCompanyId` spostato su «Autoscuola Reglo» (l'app manda l'autoscuola
+    salvata sul telefono nell'header `x-reglo-company-id`: serve uscire e rientrare); 3) casella di Davide «Aurora Costa
+    lascia una guida» → tocco → Passaguida «Prendi» + foglio della tavola 5 → «Prendi la guida» (offerta `accepted`,
+    `AutoscuolaSwapResponse` di Davide, guida su Davide con `bookingSource` swap, nessun movimento di crediti); la guida
+    compare in «In programma» di Davide; 4) Davide rimesso su «Reglo E2E» (updatedAt compreso); 5) allievo6: casella
+    «Allievo E2E ha preso la tua guida», Cedi senza la guida né la card in attesa; 6) guida riportata su allievo6 con
+    un UPDATE dal backup. Verifica finale sul DB: guida, Davide e allievo14 (mai toccato: era già in onboarding e il
+    login non scrive) identici ai backup. Catture in `/tmp/hiro-anteprime/scambi/fase6/` (1…7). «È tua» non catturato
+    (finisce prima della cattura; rifarlo vorrebbe un'altra presa). Avviso d'ingresso «l'ha già presa un compagno» →
+    «Questa guida non è più disponibile.» (vale anche per le guide nascoste dal server).
+  - Trovato nella prova, da guardare: l'app si chiude a volte dopo «Esci» (crash nativo
+    `RNSTabBarController assertExactlyOneFocusedTab`, react-native-screens, tab nativa); nella casella di Davide la riga
+    «lascia una guida» compare DUE volte e tutte le righe di recupero hanno l'ora d'apertura (00:52) invece della vera.
+- **In corso**: niente. Piano finito.
+- **Prossimo passo**: il lavoro a parte sui testi del server (in fondo), quando Tiziano dà il via; più i punti
+  «da guardare» qui sopra.
 - **Decisioni**: testi delle push lato server: Tiziano (15/12) vuole allinearli a «Passaguida / Cedi / Prendi», ma come
   lavoro a parte su `reglo` DOPO la fase 6 (ora non si tocca `reglo`). Cosa cambiare (vedi «Dopo il piano» in fondo).
 - **File toccati**: questo piano; `app/(tabs)/home/lesson-detail.tsx`, `app/(tabs)/home/swaps.tsx`,
@@ -77,7 +92,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
   `src/screens/StudentSwapsScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/allievoHome/homeModel.ts`,
   `src/screens/SwapOffersScreen.tsx` (tolta), `docs/features/swaps.md`, `docs/INDEX.md`, `docs/impact-map.md`; fase 4:
   `src/components/v2/RowCard.tsx`, `Checkbox.tsx`, `EmptyState.tsx`, `src/utils/studentLessons.ts`,
-  `src/components/passaguida/*` (tolti), `docs/features/student-tabs.md`, `docs/design-system.md` §2.9; fase 5: `app/(tabs)/home/swap-detail.tsx`, `src/stores/swapDetailStore.ts`.
+  `src/components/passaguida/*` (tolti), `docs/features/student-tabs.md`, `docs/design-system.md` §2.9; fase 5: `app/(tabs)/home/swap-detail.tsx`, `src/stores/swapDetailStore.ts`; fase 6: `src/screens/StudentSwapsScreen.tsx` (avviso d'ingresso), `docs/features/swaps.md`.
 
 ## Dopo il piano: testi del server da allineare (lavoro a parte su `reglo`, dopo la fase 6)
 Tutto in `reglo/lib/actions/autoscuole-swap.actions.ts` salvo dove detto. Parole: si **cede** e si **prende**, mai
@@ -92,4 +107,7 @@ Tutto in `reglo/lib/actions/autoscuole-swap.actions.ts` salvo dove detto. Parole
   scambi», «accettando questo scambio»); `reglo/lib/autoscuole/swap-rules.ts` righe 26–28 (motivi delle guide non
   cedibili: «non si possono scambiare» → «non si possono cedere»), che la tab Cedi mostra sotto le guide spente.
 - Righe 1255/1270/1372 sono dello scambio fatto dall'istruttore/segreteria (non Passaguida): da lasciare o valutare.
+- La riga/push `swap_offer` arriva anche a chi non può prendere la guida (patente/auto diversa, altro gruppo, altro
+  luogo, già occupato): va mandata solo a chi la vedrebbe in «Prendi» (stessi filtri di `getSwapOffers`) (fase 6).
+- Riga `swap_accepted` della casella: sottotitolo «16/12/2026 alle 16:00» → come le altre righe «mer 16 dic · 16:00».
 - `kind` (`swap_offer`, `swap_accepted`) e `whatsapp-templates.ts` restano: sono chiavi, non testi.

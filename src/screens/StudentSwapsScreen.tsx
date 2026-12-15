@@ -365,7 +365,9 @@ export function StudentSwapsScreen() {
       if (pendingOffer.current !== id) return;
       if (offersRef.current.some((o) => o.id === id)) return;
       pendingOffer.current = null;
-      showNotice("Questa guida l'ha già presa un compagno.", 'info');
+      // Non vuol dire per forza che l'ha presa un altro: il server la nasconde anche se l'auto non serve la tua
+      // patente, se sei in un altro gruppo o se a quell'ora hai già una guida (prova della fase 6, 15/12/2026).
+      showNotice('Questa guida non è più disponibile.', 'info');
     });
   }, [entry.at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

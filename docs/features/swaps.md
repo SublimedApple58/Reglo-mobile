@@ -8,7 +8,7 @@ Il nome «Scambi» è stato sostituito da **«Passaguida»** il 30/11/2026 (feed
 ## Access / navigation
 - **Tab «Passaguida»** (`app/(tabs)/swaps/`, `StudentSwapsScreen`): solo allievo in pratica con gli scambi accesi (`useSwapEnabled`). Dettagli delle tab in [student-tabs.md](student-tabs.md).
 - **Foglio della guida in programma** (`home/lesson-detail`): «Cedi la guida» / «Riprendila» (`createSwapOffer` / `cancelSwapOffer`); guida già lasciata: sotto il titolo «In attesa di un compagno» e «Resta tua se nessuno la prende entro le …» (piano 008).
-- **Notifiche** (piano 008, `src/utils/openPassaguida.ts`): «… lascia una guida» (`swap_offer`, riga `swap`) apre la tab su «Prendi» col foglio di quella guida (`?view=prendi&offer=<id>&at=…`; se è già stata presa, avviso); «… ha preso la tua guida» (`swap_accepted`, riga `confirmation`) apre Guide «In programma». Vale per la casella Notifiche, il tocco sulla push a app aperta e l'avvio da push.
+- **Notifiche** (piano 008, `src/utils/openPassaguida.ts`): «… lascia una guida» (`swap_offer`, riga `swap`) apre la tab su «Prendi» col foglio di quella guida (`?view=prendi&offer=<id>&at=…`; se non c'è più, avviso «Questa guida non è più disponibile.»); «… ha preso la tua guida» (`swap_accepted`, riga `confirmation`) apre Guide «In programma». Vale per la casella Notifiche, il tocco sulla push a app aperta e l'avvio da push.
 - `home/swaps`: solo reindirizzo alla tab (i link vecchi); `SwapOffersScreen` è stata tolta (piano 008).
 - Le notifiche di scambio aprono la tab (`NotificationInboxScreen`, `NotificationOverlay`).
 
@@ -20,7 +20,7 @@ Rifatta nel design system v2 (piano `plans/design-system/008-scambi-allievo-v2.m
 - **Prendi vuoto** (tavola 2): `EmptyState` col biglietto 3D (`assets/icons3d-ai/biglietto`, 120) «Nessuna guida da prendere» / «Quando un compagno ne lascia una, ti avvisiamo.».
 - **Cedi** (tavola 3): riga grigia «Se nessuno la prende entro un'ora dall'inizio, resta tua.», poi le tue guide in programma a righe-card con la casella tonda (`Checkbox round`); la tua prossima guida ha il giorno nel tondo lime (come Guide). Scelta = filo nero 2 attorno alla card (strato a parte in dissolvenza, `RowCard selected`) e spunta; compare la CTA nera sopra la tab bar «Cedi mercoledì 16 alle 10:00» con una sfumatura bianca dietro → `createSwapOffer`. Le guide che non si possono cedere sono spente (`RowCard off`) col motivo («Esame · non si può cedere»): regole in `swapBlockReason` (`src/utils/studentLessons.ts`) = quelle del server.
 - **Guida già lasciata** (tavola 4): diventa la protagonista della vista Cedi (card con «In attesa di un compagno», data e orario, «Resta tua se nessuno la prende entro le …», clessidra 3D 64 a destra, «Riprendila» secondario grigio alto 40 → `cancelSwapOffer`, senza conferma); le altre scendono sotto «Altre guide da cedere». Cedi senza guide: `EmptyState` col biglietto, «Nessuna guida da cedere» (non c'era una tavola).
-- **Ingressi**: `?view` sceglie la capsula senza dissolvenza, `?offer` apre il foglio di quella guida appena c'è (se l'ha già presa un altro: avviso), `?at` fa ripartire l'ingresso (fase 3).
+- **Ingressi**: `?view` sceglie la capsula senza dissolvenza, `?offer` apre il foglio di quella guida appena c'è (se non c'è più — presa da un altro, scaduta o nascosta dal server perché l'auto non serve la tua patente, sei in un altro gruppo o a quell'ora hai già una guida — avviso «Questa guida non è più disponibile.»), `?at` fa ripartire l'ingresso (fase 3).
 - **Caricamento**: skeleton con la forma vera (protagonista + righe, oppure riga grigia + righe), poi entrata a cascata (`Cascade`). Righe che entrano/escono in dissolvenza con `HOME_MOVE`. Avvisi con `showNotice` (anche quelli dei fogli, via `swapNoticeStore`). Nessun aggiornamento ottimistico: i bottoni mostrano i tre puntini finché il server risponde.
 
 ## Il foglio «Prendi la guida» (`app/(tabs)/home/swap-detail.tsx`, v2 dal 15/12/2026)
@@ -51,3 +51,6 @@ Il foglio «Lascia una guida» (`swaps/leave-lesson`, `LeaveLessonSheet`): si ce
 - **Booking Flow**: una guida presa cambia il programma dell'allievo (`['appointments']` invalidata)
 - **Home allievo**: la guida ceduta ha l'orologio e «In attesa di un compagno» (`useStudentSwaps`, stessa cache)
 - **Settings**: `swapEnabled` dell'autoscuola
+
+## Prova vera (piano 008, fase 6, 15/12/2026, staging)
+Cessione da allievo6 → riga in casella del compagno → foglio «Prendi la guida» → presa → riga «… ha preso la tua guida» per chi l'ha ceduta: tutto verificato. Il server mostra e lascia prendere la guida solo a chi ha patente/cambio compatibili con l'auto, è nello stesso gruppo (istruttore in modalità autonoma), nel luogo giusto e libero a quell'ora (`getSwapOffers`); la riga e la push `swap_offer` invece arrivano anche agli altri (da sistemare sul server).
