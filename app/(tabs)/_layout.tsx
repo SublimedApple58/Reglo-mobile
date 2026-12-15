@@ -28,7 +28,7 @@ import { BRAND_TINTS } from '../../src/theme/brand';
 import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
 import { useUnreadNotifications } from '../../src/hooks/useUnreadNotifications';
 import { useTabBarCovered } from '../../src/components/sheetPresence';
-import { TAB_PLUS_ID, TabPlusMenu } from '../../src/components/TabPlusMenu';
+import { TAB_PLUS_ID, TabPlusMenu, onAgendaDidAppear } from '../../src/components/TabPlusMenu';
 
 /**
  * Tab bar «B · vetro» (Tiziano 28/10): la barra sta sopra le schermate. Solo le
@@ -264,7 +264,15 @@ export default function TabsLayout() {
                   <NativeTabs.Trigger
                     key={name}
                     name={name}
-                    unstable_nativeProps={instructorApp ? { tabBarItemAccessibilityLabel: titleFor(name) } : undefined}
+                    unstable_nativeProps={
+                      instructorApp
+                        ? {
+                            tabBarItemAccessibilityLabel: titleFor(name),
+                            // Voce del «+» scelta da un'altra tab: si apre a cambio tab finito.
+                            ...(name === 'home' ? { onDidAppear: onAgendaDidAppear } : {}),
+                          }
+                        : undefined
+                    }
                   >
                     {/* Immagini a colori originali, non tinte dalla barra (REG-800:
                         con SDK 54 serviva una patch di expo-router, ora è il prop). */}

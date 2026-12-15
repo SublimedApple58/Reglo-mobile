@@ -11,7 +11,9 @@ import { PLUS_MENU_ICON_PNG as PNG, PLUS_MENU_ICON_SCALE as SCALE } from '../the
  * al tocco apre un menu nativo (UIMenu in vetro, modulo locale `tab-menu`) con
  * le azioni di creazione dell'Agenda, ognuna verso il suo foglio di sempre.
  * Le azioni le tiene l'Agenda (`homeAddSheetStore`, aggiornato di continuo da
- * `FabMenu`): dal menu aperto su un'altra tab si torna prima all'Agenda.
+ * `FabMenu`): dal menu aperto su un'altra tab si torna prima all'Agenda e la
+ * voce si apre solo quando l'Agenda è a schermo (`onAgendaDidAppear`, dal
+ * `viewDidAppear` nativo della tab), mai a tempo.
  */
 export const TAB_PLUS_ID = 'tab-nuovo';
 
@@ -42,6 +44,28 @@ const RUN: Record<Key, (d: HomeAddSheetData) => () => void> = {
   sick: (d) => d.onSick,
 };
 
+const runAction = (id: string) => {
+  const d = homeAddSheetStore.get();
+  if (d && id in RUN) RUN[id as Key](d)();
+};
+
+/** Voce scelta dal «+» fuori dall'Agenda, in attesa che l'Agenda compaia. */
+let pending: { id: string; at: number } | null = null;
+/** Oltre questo tempo il cambio tab non è avvenuto: la voce si lascia cadere, mai aperta in ritardo. */
+const PENDING_MAX_MS = 2000;
+
+/**
+ * Chiamata quando l'Agenda è davvero a schermo: `onDidAppear` nativo della tab
+ * (cambio tab finito) o `transitionEnd` della sua pila (tornati alla radice).
+ * Solo allora si apre la voce in attesa, una volta sola.
+ */
+export function onAgendaDidAppear() {
+  const p = pending;
+  pending = null;
+  if (!p || Date.now() - p.at > PENDING_MAX_MS) return;
+  runAction(p.id);
+}
+
 export function TabPlusMenu() {
   const router = useRouter();
   const pathname = usePathname();
@@ -64,15 +88,15 @@ export function TabPlusMenu() {
   useEffect(() => {
     if (!TabMenu) return;
     const sub = TabMenu.addListener('onSelect', ({ id }) => {
-      const run = () => {
-        const d = homeAddSheetStore.get();
-        if (d && id in RUN) RUN[id as Key](d)();
-      };
-      // Le azioni aprono fogli e cassetti dell'Agenda: da un'altra tab si torna lì prima.
-      if (pathname !== '/home') {
-        router.navigate('/(tabs)/home');
-        setTimeout(run, 450);
-      } else run();
+      if (pathname === '/home') {
+        runAction(id);
+        return;
+      }
+      // Da Road, Allievi o Tu (o da una schermata sopra l'Agenda): prima si torna
+      // all'Agenda, la voce parte solo da `onAgendaDidAppear` (tab a schermo, o
+      // fine della transizione della pila dell'Agenda).
+      pending = { id, at: Date.now() };
+      router.navigate('/(tabs)/home');
     });
     return () => sub.remove();
   }, [pathname, router]);
