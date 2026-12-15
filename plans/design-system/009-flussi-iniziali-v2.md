@@ -207,8 +207,14 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   guscio `FlowShell`, passo dell'iscrizione con le fasi B, `Moment`; Agenda istruttore e `avvia-parti` (login istruttore).
   Restano alle fasi 6–8: togliere `Sunburst`/`Confetti`/`ClayButton`/`WarmArt` dai flussi passando ai pezzi nuovi
   (momenti → `Moment`; passi → `art` via; iscrizione → `Moment` e foglio v2), `WARM_PHASES`/`WarmPhaseBar` non più usati.
-- **Prossimo passo**: catture del guscio e del passo con le fasi (uscita, `dev/auth?s=login`, `dev/m9-isc?s=passo`), poi
-  fase 6 (momenti) dopo il via.
+- **Catture fase 5 (15/12, 11:35, ok di Tiziano a uscire da allievo6)**: in `/tmp/hiro-anteprime/009/fase5/`: passo del
+  fascicolo (barra unica) e dell'iscrizione con le fasi B affiancati (`passo-fasi-B.png`), frecce nude su «I tuoi dati»,
+  sulla copertina «È la tua autoscuola?» e su «Password dimenticata» (`frecce-nude.png`), `Moment` con i coriandoli in
+  volo e fermo + momento del guscio a 170 (`momenti.png`, scena locale `dev/m9-isc?s=moment-v2`, NON in commit),
+  riga-card di Guide (`rigacard-guide.png`). Rientro: reload via websocket → Home di allievo6. Da sistemare nei passi
+  (fase 7): riquadro tratteggiato → grigio piatto, `lead` «Non ce l'hai a portata di mano?» sul link.
+- **Prossimo passo**: fase 6 (momenti: `EccotiMoment`, `CiSiamoMoment`, `ResumeMoment`, `DoneMoment`, `CalmMoment`,
+  sala d'attesa, `fascicolo-fatto`, festa del QR → `Moment`, via `Sunburst`/`Confetti`/`ClayButton`) dopo il via.
 - **In corso**: fermo dopo la fase 5 (HIRO_SHOT).
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
