@@ -249,6 +249,13 @@ export const createApiClient = (baseUrl = DEFAULT_BASE_URL) => {
       throw toError(response.status, json as ApiError | null, response.statusText);
     }
 
+    // Risposta 200 senza un corpo leggibile (rete interrotta a metà, proxy, corpo vuoto): prima tornava `null`
+    // e la schermata cadeva più avanti («Cannot read property 'token' of null»). Le risposte 204 restano vuote.
+    if (json === null && response.status !== 204) {
+      console.error('[Reglo API] Corpo non leggibile', response.status, response.headers.get('content-type'), path);
+      throw new RegloApiError('Risposta incompleta dal server. Riprova.', response.status, null);
+    }
+
     if (json && 'success' in json) {
       if (!json.success) {
         console.error('[Reglo API] Application error', json);

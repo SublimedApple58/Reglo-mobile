@@ -276,9 +276,27 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   - **Incidente**: durante le catture (rotta `prova9` con l'API sostituita, scritture bloccate) e i rilanci dopo
     l'asserzione «exactly 1 focused tab» l'app è tornata al benvenuto: allievo6 NON è più collegata sul
     simulatore di Tiziano. Serve il suo ok/login per rientrare.
+- **Rotte di prova (NON in commit) dopo la fase 7**: `app/dev/m9-fasc.tsx` ha il codice fiscale intero
+  (`BNCSRA06C45H501X`, prima era scritto già troncato: sembrava un difetto della riga); `m9-isc?s=momento` mostra il
+  «Rieccoti» vero del guscio, `m9-momento?m=rieccoti` quello dell'iscrizione con «Continua». La rotta temporanea
+  `home/prova9` è stata tolta prima del commit.
 - **Prossimo passo**: fase 8 (iscrizione e residui di accesso: `WarmHome`, `AllievoAwaitingScreen` con la riga-card del
   fascicolo e il logo, caricamento col vecchio `SkeletonBlock`, `EnrollmentFlow` foglio fascicolo) dopo il via; prima
   rientrare con allievo6.
+- **RISOLTO (15/12, 12:50) il crash delle tab e la risposta del login persa**:
+  - Causa del crash (dal crash report: `RNSBottomTabsHostComponentView mountingTransactionDidMount` →
+    `assertExactlyOneFocusedTab`): quando l'host delle tab si smonta (uscita, o expo-router che lo rimonta col
+    `key` quando cambia l'elenco delle tab dopo il login), Reanimated lo tiene in vita finché finiscono le
+    animazioni d'uscita dei figli (es. `exiting` nelle righe di Guide) e intanto toglie subito le tab senza
+    animazione, anche quella a fuoco: l'host resta con 0 tab a fuoco. Fix: patch di expo-router
+    (`NativeBottomTabsNavigator.js`): `NativeTabsView` dentro `LayoutAnimationConfig skipExiting` con la stessa
+    `key` → l'host si smonta tutto insieme. Solo JS (va anche in OTA). Provati sul simulatore: avvio a freddo con
+    sessione, «Esci», login: nessun crash.
+  - Login «perso»: il server rispondeva bene; il vecchio Maestro `esci/login6.yaml` scriveva `${PW}` letterale
+    (401), poi un timeout di rete. `apiClient` però tornava `null` su un 200 col corpo illeggibile («Cannot read
+    property 'token' of null»): ora è un errore chiaro («Risposta incompleta dal server. Riprova.»).
+  - Login Maestro corretto: `/tmp/hiro-anteprime/009/fase7/rientro/login.yaml` con `-e PW=…` (password letta da
+    `reglo/docs/STAGING.md` riga 24 senza stamparla).
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche

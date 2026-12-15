@@ -1,3 +1,29 @@
+diff --git a/node_modules/expo-router/build/native-tabs/NativeBottomTabsNavigator.js b/node_modules/expo-router/build/native-tabs/NativeBottomTabsNavigator.js
+index 3eab9ad..2d92dd7 100644
+--- a/node_modules/expo-router/build/native-tabs/NativeBottomTabsNavigator.js
++++ b/node_modules/expo-router/build/native-tabs/NativeBottomTabsNavigator.js
+@@ -39,6 +39,7 @@ exports.NativeTabsNavigator = NativeTabsNavigator;
+ exports.NativeTabsNavigatorWrapper = NativeTabsNavigatorWrapper;
+ const native_1 = require("@react-navigation/native");
+ const react_1 = __importStar(require("react"));
++const react_native_reanimated_1 = require("react-native-reanimated");
+ const NativeBottomTabsRouter_1 = require("./NativeBottomTabsRouter");
+ const NativeTabTrigger_1 = require("./NativeTabTrigger");
+ const NativeTabsView_1 = require("./NativeTabsView");
+@@ -120,7 +121,12 @@ function NativeTabsNavigator({ children, backBehavior = defaultBackBehavior, lab
+     }, [descriptors, navigation, state.key]);
+     return (<NavigationContent>
+       <exports.NativeTabsContext value>
+-        <NativeTabsView_1.NativeTabsView {...rest} key={visibleTabsKeys} focusedIndex={focusedIndex} tabs={visibleTabs} onTabChange={onTabChange}/>
++        {/* Reglo: l'host delle tab si smonta tutto insieme, senza animazioni d'uscita dei figli. Reanimated
++            altrimenti lo tiene in vita finché finiscono e intanto toglie le tab senza animazione (anche quella
++            a fuoco): react-native-screens si ritrova 0 tab a fuoco («Expected exactly 1 focused tab»). */}
++        <react_native_reanimated_1.LayoutAnimationConfig key={visibleTabsKeys} skipExiting>
++          <NativeTabsView_1.NativeTabsView {...rest} focusedIndex={focusedIndex} tabs={visibleTabs} onTabChange={onTabChange}/>
++        </react_native_reanimated_1.LayoutAnimationConfig>
+       </exports.NativeTabsContext>
+     </NavigationContent>);
+ }
 diff --git a/node_modules/expo-router/build/native-tabs/NativeTabsView.js b/node_modules/expo-router/build/native-tabs/NativeTabsView.js
 index 14822ae..83ffc09 100644
 --- a/node_modules/expo-router/build/native-tabs/NativeTabsView.js
