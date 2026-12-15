@@ -38,15 +38,26 @@ public class TabMenuModule: Module {
   /// tab cambiate): si ricontrolla che il pulsante sia ancora al suo posto.
   private func startWatching() {
     if timer != nil { return }
-    timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+    timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
       self?.refresh(rebuild: false)
     }
   }
 
   private func refresh(rebuild: Bool) {
     guard let identifier = identifier else { return }
-    if let o = overlay, !rebuild, receivesTouches(o) { return }
-    guard let host = findTabButton(identifier) else { return }
+    // UIKit riusa i pulsanti della barra quando le tab cambiano (anche il «+» che compare
+    // e sparisce): il pulsante del menu va bene solo se sta ancora sul «+», altrimenti
+    // si apriva il menu da un'altra voce e il «+» non rispondeva più.
+    let onPlus = overlay?.superview.map { hasIdentifier($0, identifier) } ?? false
+    if let o = overlay, !rebuild, onPlus, receivesTouches(o) { return }
+    guard let host = findTabButton(identifier) else {
+      // Il «+» non c'è (tab nascosta fuori dall'Agenda): via il pulsante, mai su un'altra voce.
+      if !onPlus {
+        overlay?.removeFromSuperview()
+        overlay = nil
+      }
+      return
+    }
     let button = overlay ?? UIButton(type: .custom)
     // Stesso posto (es. menu aperto sopra il «+»): niente da rifare, il menu aperto resta.
     if button.superview === host && !rebuild { return }
@@ -124,6 +135,12 @@ public class TabMenuModule: Module {
       }
     }
     return nil
+  }
+
+  /// La vista (o una sua figlia diretta) porta ancora l'identificativo del «+».
+  private func hasIdentifier(_ view: UIView, _ identifier: String) -> Bool {
+    if view.accessibilityIdentifier == identifier { return true }
+    return view.subviews.contains { $0 !== self.overlay && $0.accessibilityIdentifier == identifier }
   }
 
   private func descendants(of view: UIView, where test: (UIView) -> Bool) -> [UIView] {

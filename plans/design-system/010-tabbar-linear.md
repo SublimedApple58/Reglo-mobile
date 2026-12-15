@@ -68,6 +68,13 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
   modulo). Verificato sul simulatore: barra nativa, menu del «+» con le icone a linea, bozza dell'Agenda che nasconde
   la barra, «Torna in Road» sopra la barra nativa. Build nativa non rifatta: il binario installato ha già le icone
   e la ricerca tolta con la barra nativa non trovava niente.
+- Dopo il revert (15/12): il «+» nativo a volte non rispondeva. Causa: UIKit riusa i pulsanti della barra quando
+  le tab cambiano e il pulsante del menu restava su un'altra voce (il controllo periodico vedeva solo che «riceveva
+  i tocchi»). `TabMenuModule.swift`: si riaggancia se la vista che lo ospita non è più il «+», si toglie se il «+»
+  non c'è, controllo ogni 0,2 s. Build Debug rifatta e installata; verificato dopo vari cambi di tab.
+- Provato e NON tenuto (in attesa di Tiziano): «+» solo nell'Agenda con `hidden` sulla tab `nuovo`. Su iOS 26 il «+»
+  sparisce ~0,5 s dopo il cambio e la capsula si allarga di scatto a tutta larghezza (icone che saltano, un
+  fotogramma con la selezione sbagliata). Cattura `/tmp/hiro-anteprime/tabbar-linear/plus/salto-capsula.png`.
 - **In corso**: niente. Fase 3 non si fa.
 - **Prossimo passo**: nessuno (piano abbandonato). Restava da: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
   tastiera a schermo (il simulatore usa la tastiera del Mac: ⌘K per mostrarla, non inviabile da qui), «Aumenta
