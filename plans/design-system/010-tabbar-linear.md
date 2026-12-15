@@ -1,4 +1,4 @@
-# 010 — Tab bar istruttore iOS nostra, come Linear
+# 010 — Tab bar istruttore iOS nostra, come Linear — ABBANDONATO (15/12/2026)
 
 Obiettivo: sull'iPhone dell'istruttore (anche titolare-istruttore) la barra di sistema lascia il posto a una barra
 nostra come quella di Linear (https://linear.app/now/linear-liquid-glass): capsula ~55 pt con sole icone, «+» tondo
@@ -59,8 +59,17 @@ Indicatore trascinabile col dito che si aggancia, haptic leggero. Animazioni 200
     l'indicatore corre (220 ms) e la schermata cambia a corsa finita con `startTransition`; tocco sulla voce già
     attiva subito; se la navigazione non avviene l'indicatore torna sulla voce vera. Video: indicatore a 60 fps
     senza salti, poi la scena nuova dopo ~180–250 ms (Debug).
-- **In corso**: Tiziano prova la fluidità sul simulatore. Poi decide se tenere la barra Linear (e si riprende la fase 3).
-- **Prossimo passo**: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
+- **ABBANDONATO (15/12/2026, decisione di Tiziano)**: si lascia perdere la barra Linear e si torna alla tab bar
+  NATIVA del tag `tabbar-nativa`, con un commit di revert locale (niente reset del ramo). Tornati come al tag:
+  `LinearTabBar.tsx` (eliminato), in `app/(tabs)/_layout.tsx` la scelta `linearBar`, il suo `TabPlusMenu` e i
+  `freezeOnBlur` (la barra nativa passa da `NativeTabs`, non li usa), `RoadMiniBar` senza `inset`, nel modulo
+  `tab-menu` la ricerca del «+» fra le viste RN. Tenute: le icone a linea del menu nativo del «+»
+  (`plusMenuArt.ts`, `plusMenuIcons.ts`, `scripts/build-plus-menu-icons.ts`, campo `image`/`imageTemplate` del
+  modulo). Verificato sul simulatore: barra nativa, menu del «+» con le icone a linea, bozza dell'Agenda che nasconde
+  la barra, «Torna in Road» sopra la barra nativa. Build nativa non rifatta: il binario installato ha già le icone
+  e la ricerca tolta con la barra nativa non trovava niente.
+- **In corso**: niente. Fase 3 non si fa.
+- **Prossimo passo**: nessuno (piano abbandonato). Restava da: fase 3 (giro completo, docs tab-bar e design system, pulizia). Da provare ancora a mano:
   tastiera a schermo (il simulatore usa la tastiera del Mac: ⌘K per mostrarla, non inviabile da qui), «Aumenta
   contrasto» e VoiceOver.
 - **Decisioni**:

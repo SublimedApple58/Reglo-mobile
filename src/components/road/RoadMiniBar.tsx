@@ -33,16 +33,15 @@ function useNow(everyMs: number) {
  * grigio tenue raggio 8 con l'icona di Road, nome 15/600 e minuti grigi 13,
  * «Torna in Road» bottone nero piccolo v2.
  */
-export const RoadMiniBar = React.memo(function RoadMiniBar({ inset = 10 }: { inset?: number }) {
+export const RoadMiniBar = React.memo(function RoadMiniBar() {
   const minimized = useRoadMinimized();
   const phase = useRoadSelector((s) => s.phase);
   const session = useRoadSelector((s) => s.session);
   if (!minimized || phase !== 'active' || !session) return null;
-  return <Bar startedAt={session.startedAt} name={lessonStudentName(session.lesson)} inset={inset} />;
+  return <Bar startedAt={session.startedAt} name={lessonStudentName(session.lesson)} />;
 });
 
-/** `inset`: margine ai lati (10 sulle barre a tutta larghezza; 0 sulla barra Linear, che le dà già la larghezza). */
-function Bar({ startedAt, name, inset }: { startedAt: string; name: string; inset: number }) {
+function Bar({ startedAt, name }: { startedAt: string; name: string }) {
   const now = useNow(TICK_MS);
   const elapsedSec = Math.max(0, (now - new Date(startedAt).getTime()) / 1000);
   const first = name.trim().split(/\s+/)[0] || name;
@@ -51,7 +50,7 @@ function Bar({ startedAt, name, inset }: { startedAt: string; name: string; inse
     returnToRoad();
   };
   return (
-    <Animated.View entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} style={[st.wrap, { paddingHorizontal: inset }]}>
+    <Animated.View entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} style={st.wrap}>
       <Pressable
         onPress={back}
         style={({ pressed }) => [st.card, V2_SHADOW.float, pressed && st.pressed]}
@@ -77,7 +76,7 @@ function Bar({ startedAt, name, inset }: { startedAt: string; name: string; inse
 }
 
 const st = StyleSheet.create({
-  wrap: { paddingBottom: 7 },
+  wrap: { paddingHorizontal: 10, paddingBottom: 7 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
