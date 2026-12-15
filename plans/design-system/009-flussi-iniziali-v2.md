@@ -79,18 +79,35 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   `12-luogo-di-nascita`, .html/.png; generatore `gen.py` + `pagine.json`, foto con `shot.mjs`), ognuna con l'oggi e le X.
   Catture di oggi in `fascicolo/oggi/` (17) con la rotta di prova `app/dev/m9-fasc.tsx` (`?s=<nome>`: risposte finte,
   scritture bloccate) più `app/dev/m9-luogo.tsx`, `m9-fotosheet.tsx` e due righe in `app/dev/_layout.tsx`: NON in
-  commit. Serve la sessione (allievo6) perché contratto e genitore partono solo da una lettura fresca.
+  commit. Serve la sessione (allievo6) perché contratto e genitore partono solo da una lettura fresca. La rotta sostituisce i metodi di `regloApi` per tutta l'app (blocca anche il login) finché non ricarichi: prima il login, poi la rotta, a fine catture reload via websocket di Metro.
   Proposta v2: «Il tuo fascicolo» = `PushPage`, UNA riga-card (icona 3D, 2 righe) per la prossima cosa o quella da
   rifare (motivo fra virgolette), poi «Da fare»/«Fatti» a righe tipo Profilo con icona a linea; passi nel guscio della
   registrazione v2 (`FlowShell`: tondo grigio, X nuda, titolo 25/600, barra di avanzamento sopra la CTA, secondario come
   link), via l'icona 3D con alone dai passi; campi v2 (`TextField`/`FieldGroup`/`SelectField`), `Segmented` v2,
   riquadri foto grigi piatti, contratto = riga che apre il testo + `Checkbox` v2, fogli v2.
-- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime delle fasi 2 e 3.
-- **Prossimo passo**: dopo l'ok, fase 4 (anteprime dell'iscrizione e dei residui di accesso). Da decidere con Tiziano
-  sulla fase 3: il foglio «Modifica profilo» aperto da «Foto e firma» (nome, cellulare, WhatsApp) si toglie dal
-  fascicolo (la foto ha il suo passo) o si rifà v2 come «Foto e contatti»? Restano le scelte della fase 2: coriandoli
-  (A senza, B una manciata per 1 s), icone per momento, «Esci» diretto nella sala d'attesa, volto dell'istruttore nel
-  QR. Approvato il modello, va aggiornato il design system (§1.6 e §3.4 dicono icona ~132, Airbnb misura 170).
+- **Fase 3, ritocco (15/12)**: nelle righe «Fatti» (pagine 01, 02, 10) il valore arriva al bordo destro delle altre
+  righe, troncato coi puntini se lungo (senza chevron non resta lo spazio vuoto). Rigenerate solo quelle tre PNG.
+- **Fatto fase 4 (15/12/2026)**: 11 anteprime in `/tmp/hiro-anteprime/009/iscrizione/` (`01-caricamento` …
+  `11-home-in-attesa`, .html/.png; generatore `gen.py` che riusa stile e pezzi del fascicolo + `pagine.json`, foto con
+  `shot.mjs`), ognuna con l'oggi e le X. Catture in `iscrizione/oggi/` (14) con la rotta di prova `app/dev/m9-isc.tsx`
+  (`?s=loading|passo|foglio|scuola|scuola-istr|momento|compleanno|aggiorna|manutenzione|toast`), `app/dev/m9-iscfasc.tsx`
+  (il foglio, registrato FORM_SHEET in `app/dev/_layout.tsx`) e `dev/home?stato=ATTESA`, `dev/auth?s=company`: NON in
+  commit. Metodo: aprire una rotta `dev` dalle tab fa cadere l'app di debug (il layout radice è uno `Slot`, le tab si
+  smontano → asserzione di react-native-screens), quindi uscita da «Esci», login da `dev/auth?s=login` (si resta in
+  `dev`, l'AuthGate non porta alle tab), catture, reload via websocket (si torna nelle tab, allievo6).
+  Proposte: scheletro v2 a forma di passo; nei passi dell'iscrizione fase in riga grigia sopra il titolo e tre tratti
+  sopra la CTA; foglio «Vedi il fascicolo» FormSheet v2 a righe tipo Profilo; senza logo iniziali su tondo grigio
+  («È la tua autoscuola?», «Quale autoscuola?»); «Eccoti» del guscio = modello della fase 2 (festa 170); coriandoli
+  del compleanno secondo la scelta A/B; `ToastNotice` del recupero password → `FieldNote` sotto il campo;
+  aggiornamento obbligatorio col modello del momento (icona dell'app 120); manutenzione con icona 170 e logo accanto
+  al nome; home in attesa con la card del fascicolo come riga-card e il logo al posto dell'orologio.
+- **In corso**: niente. In attesa dell'ok di Tiziano alle anteprime delle fasi 2, 3 e 4 (STOP del piano).
+- **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
+  fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
+  d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e
+  contatti»); fase 4 (tre fasi nel guscio o barra unica; titolo «In manutenzione»; icona dell'aggiornamento: quella
+  dell'app o una 3D nuova). Non coperti: fotocamera a tutto schermo di `PhotoStep` (il simulatore non ha la
+  fotocamera) e `BookingSuccessOverlay` (si vede solo dopo una prenotazione vera: va fatto con una rotta di prova).
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche
@@ -105,4 +122,4 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   a volte resta sullo splash con «Exception in HostFunction» (Worklets); un reload da Metro la sblocca.
 - **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026). Lavori del piano
   008 rimasti per dopo: testi del server (sezione «Dopo il piano» di 008).
-- **File toccati**: questo piano.
+- **File toccati**: questo piano (le rotte di prova `app/dev/m9-*` restano fuori dal commit).
