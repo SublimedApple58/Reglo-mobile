@@ -50,7 +50,7 @@ import { V2, ab } from '../theme/v2';
 const H = ab(55);
 /** Larghezza di una voce: stretta come chiede Tiziano (Linear ~67 su 55 di altezza, qui 58). */
 const SLOT = ab(58);
-const PLUS = ab(46);
+const PLUS = ab(40);
 const GAP = ab(12);
 /** Il fondo tondo della voce accesa sta 3,5 pt dentro la capsula (catture Linear: alto 48). */
 const INSET = 3.5;
@@ -320,8 +320,8 @@ export function LinearTabBar({ state, navigation, descriptors, hiddenTabs }: Bot
   );
 }
 
-const PLUS_STROKE = 2;
-const PLUS_ARM = ab(18);
+const PLUS_STROKE = 1.6;
+const PLUS_ARM = ab(14);
 
 const st = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
