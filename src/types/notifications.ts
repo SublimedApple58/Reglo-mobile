@@ -13,6 +13,8 @@ export type ConfirmationData = {
   instructorName: string;
   vehicleName: string;
   appointmentType: string;
+  /** Quando il compagno l'ha presa (ora della riga in casella). */
+  acceptedAt?: string;
 };
 
 export type AvailableSlotsData = {

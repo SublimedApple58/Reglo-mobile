@@ -81,7 +81,11 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     «Questa guida non è più disponibile.» (vale anche per le guide nascoste dal server).
   - Trovato nella prova, da guardare: l'app si chiude a volte dopo «Esci» (crash nativo
     `RNSTabBarController assertExactlyOneFocusedTab`, react-native-screens, tab nativa); nella casella di Davide la riga
-    «lascia una guida» compare DUE volte e tutte le righe di recupero hanno l'ora d'apertura (00:52) invece della vera.
+    «lascia una guida» compariva DUE volte e tutte le righe di recupero avevano l'ora d'apertura (00:52) invece della
+    vera. CORRETTO nell'app (15/12, dopo la fase 6): `mergeFromApi` (`src/services/notificationStore.ts`) unisce le
+    offerte per offerta (`swap_<id>` / `waitlist_<id>` del recupero = id dell'offerta viva) e dà alla riga l'ora vera
+    (`receivedAt` del server, `sentAt` dell'offerta, `acceptedAt` della guida presa); i doppioni già salvati si
+    fondono (resta la più vecchia, letta se una lo era). Provato con uno script su `mergeFromApi`.
 - **In corso**: niente. Piano finito.
 - **Prossimo passo**: il lavoro a parte sui testi del server (in fondo), quando Tiziano dà il via; più i punti
   «da guardare» qui sopra.
@@ -110,4 +114,6 @@ Tutto in `reglo/lib/actions/autoscuole-swap.actions.ts` salvo dove detto. Parole
 - La riga/push `swap_offer` arriva anche a chi non può prendere la guida (patente/auto diversa, altro gruppo, altro
   luogo, già occupato): va mandata solo a chi la vedrebbe in «Prendi» (stessi filtri di `getSwapOffers`) (fase 6).
 - Riga `swap_accepted` della casella: sottotitolo «16/12/2026 alle 16:00» → come le altre righe «mer 16 dic · 16:00».
+  È lato server: `getMyAcceptedSwaps` manda solo `appointmentDate`/`appointmentTime` già formattati; deve mandare anche
+  `startsAt` ISO (poi l'app usa `formatDay · formatTime` come per `swap`).
 - `kind` (`swap_offer`, `swap_accepted`) e `whatsapp-templates.ts` restano: sono chiavi, non testi.

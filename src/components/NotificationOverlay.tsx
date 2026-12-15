@@ -264,6 +264,7 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
         instructorName: a.instructorName,
         vehicleName: a.vehicleName,
         appointmentType: a.appointmentType,
+        acceptedAt: a.acceptedAt,
       }));
       setConfirmations(list);
     } catch {

@@ -43,29 +43,75 @@ export const saveInbox = async (items: PersistedNotification[]): Promise<void> =
   }
 };
 
+/**
+ * Chiave di una riga: le offerte (scambio, lista d'attesa) arrivano da due
+ * strade, le offerte vive dell'app (id = id dell'offerta) e il recupero del
+ * server (`swap_<id>`, `waitlist_<id>`). Stessa offerta = stessa riga
+ * (piano 008: «… lascia una guida» compariva due volte).
+ */
+const rowKey = (item: { kind: string; id: string; data?: unknown }) => {
+  if (item.kind === 'swap' || item.kind === 'waitlist') {
+    const offerId = (item.data as { id?: string } | undefined)?.id ?? item.id.replace(/^(swap|waitlist)_/, '');
+    return `${item.kind}_${offerId}`;
+  }
+  return item.id;
+};
+
+/**
+ * Ora della riga: quella vera se c'è (recupero dal server = `createdAt`,
+ * offerta = `sentAt`, guida presa = `acceptedAt`), altrimenti adesso. Prima ogni riga nuova prendeva
+ * l'ora d'apertura della casella.
+ */
+const arrivedAt = (api: NotificationItem | PersistedNotification, now: string) => {
+  const given = (api as PersistedNotification).receivedAt;
+  if (given) return given;
+  const d = api.data as { sentAt?: string; acceptedAt?: string } | undefined;
+  const at = d?.acceptedAt ?? d?.sentAt;
+  return typeof at === 'string' && at ? at : now;
+};
+
 export const mergeFromApi = (
   existing: PersistedNotification[],
-  apiItems: NotificationItem[],
+  apiItems: (NotificationItem | PersistedNotification)[],
 ): PersistedNotification[] => {
   const map = new Map<string, PersistedNotification>();
   for (const item of existing) {
-    map.set(item.id, item);
+    const key = rowKey(item);
+    const prev = map.get(key);
+    // Doppioni già salvati: resta la riga più vecchia, letta se una delle due lo era.
+    if (prev) {
+      map.set(key, {
+        ...(prev.receivedAt <= item.receivedAt ? prev : item),
+        read: prev.read || item.read,
+        dismissed: prev.dismissed || item.dismissed,
+      });
+    } else {
+      map.set(key, item);
+    }
   }
   const now = new Date().toISOString();
   for (const api of apiItems) {
-    const prev = map.get(api.id);
+    const key = rowKey(api);
+    const prev = map.get(key);
     if (prev) {
-      // Update data but keep read/dismissed/receivedAt
-      map.set(api.id, { ...prev, data: api.data, kind: api.kind });
+      // Aggiorna i dati (le due strade ne portano di diversi: si uniscono) ma tiene letta/tolta/ora.
+      // Ora vera dal server più vecchia di quella salvata (righe salvate prima della correzione): vince la vera.
+      const given = (api as PersistedNotification).receivedAt;
+      map.set(key, {
+        ...prev,
+        receivedAt: given && given < prev.receivedAt ? given : prev.receivedAt,
+        data: { ...(prev.data as object), ...(api.data as object) } as PersistedNotification['data'],
+        kind: api.kind,
+      } as PersistedNotification);
     } else {
-      map.set(api.id, {
+      map.set(key, {
         kind: api.kind,
         id: api.id,
         data: api.data,
-        receivedAt: now,
+        receivedAt: arrivedAt(api, now),
         read: false,
         dismissed: false,
-      });
+      } as PersistedNotification);
     }
   }
   return [...map.values()].filter((i) => !isExpired(i));
