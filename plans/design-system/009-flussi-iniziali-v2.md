@@ -1,0 +1,76 @@
+# 009 — Flussi iniziali, iscrizione, fascicolo e momenti in v2
+
+## Obiettivo
+Portare in v2 (docs/design-system.md, copia 1:1 di Airbnb) tutto ciò che è ancora nel vecchio stile clay/3D nero:
+accesso e registrazione, onboarding, iscrizione, creazione del fascicolo, i momenti a tutta pagina («Eccoti» col fondo
+arancio a raggi, CTA a capsula clay, logo nel riquadro scuro), coriandoli e animazioni poco fluide.
+Regole: momento = icona 3D al centro, titolo, una riga, CTA `#222`; logo dell'autoscuola accanto al nome; lime solo
+via token; niente pillole; animazioni 200–300 ms senza rimbalzo; skeleton v2; header nativo. Nessuna funzione sparisce.
+Riferimento di Tiziano: `~/Developer/hiro/data/uploads/2026-12-14/mxnwgoyh-434cdcb3-foto-1797290560-1.jpg`
+(«Eccoti, Tiziano!» di oggi: raggi arancio, coriandoli, logo nel riquadro scuro, CTA capsula clay).
+Il codice NON si tocca finché Tiziano non approva le anteprime.
+
+## Fasi
+1. Inventario ricorsivo di schermate, fogli e momenti (sotto).
+2. Anteprime dei momenti a tutta pagina (Eccoti, Ci siamo, Rieccoti, Fatto, Inviato/Sistemato, sala d'attesa,
+   `fascicolo-fatto`, festa del QR istruttore), con accanto le schermate di oggi e una X su ciò che si toglie.
+3. Anteprime del fascicolo: schermata «Il tuo fascicolo», guscio dei passi, ogni passo (tessera, luogo, documento,
+   permesso, residenza, foto e firma, foto, certificato, genitore, contratto) e i loro fogli.
+4. Anteprime dell'iscrizione (`EnrollmentFlow`: scene e foglio fascicolo) e dei residui di accesso/onboarding
+   (passo «È la tua autoscuola?», scelta autoscuola, caricamento, aggiornamento obbligatorio, manutenzione).
+   → STOP: approvazione di Tiziano.
+5. Codice: pezzi condivisi v2 (momento a tutta pagina, guscio dei passi, righe del fascicolo, skeleton v2), via
+   `Sunburst`/`Confetti`/`ClayButton` dai flussi.
+6. Codice: momenti. 7. Codice: fascicolo. 8. Codice: iscrizione e residui di accesso.
+9. Verifica sul simulatore (catture affiancate alle anteprime), docs e pulizia.
+
+## Inventario (fase 1, 15/12/2026)
+Conteggio: accesso e registrazione 23 · onboarding 10 · iscrizione 24 · fascicolo 18 · momenti 18 (≈93 voci,
+con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella home).
+
+### Già v2 (si controllano soltanto, non si rifanno)
+- `(auth)`: benvenuto `AuthWelcomeScreen`, `login-sheet`, recupero password (foglio e pagina), `signup`
+  (`SignupFlow` + passi codice, nome, email, telefono, password, nascita, patente, cambio, disponibilità,
+  conferma), `first-access`, `country-picker`, `student-day`, `role-blocked`.
+- `onboarding`: `SessionFlow` e passi, `student-day`, `country-picker`, `OnboardingExit`.
+- `fascicolo-contratto-testo`, `fascicolo-firma` / `settings/signature`, `AllievoLicensedScreen`,
+  `InstructorLinkScreen`.
+- Residui clay dentro schermate v2: `FlowShell` (momento con `Icon3D`, `ClayScrollHint`), `SignupSchoolStep`
+  («È la tua autoscuola?»: tessera `Icon3D`), `CompanySelectScreen` (`Icon3D`), `ToastNotice` nel recupero
+  password, coriandoli del compleanno in `SignupBirthStep`.
+
+### Da rifare (clay / vecchio)
+- **Iscrizione** `app/iscrizione/index.tsx` → `EnrollmentFlow` (scene: caricamento, benvenuto `EccotiMoment` +
+  `ClayButton` «Andiamo», ripresa «Rieccoti», passi in linea, «Inviato», «Sistemato», sala d'attesa `WaitingRoom`
+  con tre stati e «…» → «Esci», «Ci siamo» + «Entra», «Fatto» + coriandoli); fogli `iscrizione/fascicolo`
+  (`SheetScaffold` clay), `iscrizione/luogo`, `iscrizione/contratto-testo`, `iscrizione/firma`; passi
+  `PhotoStep` (fotocamera a tutto schermo) e `SignatureStep`.
+- **Fascicolo** (home allievo): `fascicolo/index` e `[voce]` (`FascicoloScreen`, `ClayNavBar`), passi a tutto
+  schermo `fascicolo-tessera`, `-documento`, `-permesso`, `-residenza`, `-foto-firma`, `-certificato`, `-genitore`,
+  `-contratto`; fogli `fascicolo-luogo` (`ClayList`, `ClaySearchField`), `fascicolo-foto` (`ClayButton`,
+  `ClayField`); momento `fascicolo-fatto` (trofeo + coriandoli, si chiude da solo dopo 3,8 s). Pezzi comuni
+  `DossierStepShell`, `StepParts`, `DossierParts`, `DossierHomeEntry` (card in Home).
+- **Momenti**: `EccotiMoment`, `CiSiamoMoment` (`WarmMoments.tsx`: raggi `Sunburst`, `OrangeGlow`, stelle filanti,
+  50 coriandoli), `ResumeMoment`, `DoneMoment`, `CalmMoment`, `WelcomeMoment` (non usato: da togliere)
+  (`Celebration.tsx`), `BookingSuccessOverlay` (card su velo con video STOP→OK, dopo prenotazione e presa),
+  `MaintenanceScreen` (parte clay), `ForceUpdateScreen` e `LoadingScreen` (vecchi), `AllievoAwaitingScreen`
+  (home in attesa, parti `WarmHome` clay).
+- **Logo nel «riquadro navy»**: è `SchoolLogo` (`src/components/SchoolMark.tsx`) senza logo caricato: iniziali su
+  `CLAY.ink` `#111` con raggio 0,26 (in `WarmMoments` con un anello). Va ridisegnato col logo vero accanto al nome.
+- **Pezzi da togliere dai flussi**: `ClayButton`, `ClayIconButton`, `ClayField`, `ClayList`, `ClaySearchField`,
+  `ClaySegmented` (nel fascicolo; il segmentato v2 resta `ClaySegmented` solo se è la regola fissa «selettori a più
+  opzioni»: da verificare), `ClayNavBar`, `SheetScaffold` look clay, `Skeleton` vecchio (RN `Animated`) → v2,
+  `Sunburst`/`OrangeGlow`/`Streamer`/`Confetti`/`Pop`/`Rise`, `LinearGradient` decorativi.
+- Animazioni: solo Reanimated + `react-native-svg`; nessuna Lottie; coriandoli fatti a mano in `Celebration.tsx`.
+- Asset 3D: `assets/icons3d-ai/` (festa, chiavi, clessidra, busta, timbro, certificato, fotocamera, penna, polaroid,
+  pin, telefono, persone, cartellino, barriera…), `assets/vita/`, `assets/morale/` (trofeo), `assets/web/3d/`.
+
+## Stato
+- **Fatto**: fase 1 (inventario, 15/12/2026, sopra).
+- **In corso**: niente.
+- **Prossimo passo**: fase 2: catture di oggi dei momenti (simulatore, staging: iscrizione su un allievo con il
+  modulo Gestionale — da scegliere senza scrivere dati — o schermate di prova locali NON in commit) e anteprime v2
+  in `/tmp/hiro-anteprime/009/` (HTML a 390 pt, icone 3D vere, CTA `#222`, logo accanto al nome), tavola con oggi
+  barrato a fianco.
+- **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026).
+- **File toccati**: questo piano.
