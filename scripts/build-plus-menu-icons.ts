@@ -5,7 +5,7 @@
  *
  * Scrive `src/theme/plusMenuIcons.ts`: un PNG @3x (22 pt = 66 px) in base64 per
  * voce. Le immagini viaggiano nel bundle JS (aggiornabili via OTA) e il modulo
- * `tab-menu` le mostra a rendering originale, così i colori restano.
+ * `tab-menu` le mostra a rendering template: prendono il colore del testo di sistema.
  * Il rasterizzatore è `sharp` del repo web, come `build-tab-icons.ts`.
  */
 import { createRequire } from 'node:module';

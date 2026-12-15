@@ -81,12 +81,16 @@ public class TabMenuModule: Module {
     return UIMenu(title: "", children: sections)
   }
 
-  /// Piano 010: icona disegnata da noi (PNG base64 `image`, scala `imageScale`) a
-  /// rendering originale, così i colori restano; altrimenti il simbolo di sistema.
+  /// Piano 010: icona disegnata da noi (PNG base64 `image`, scala `imageScale`).
+  /// `imageTemplate` (default) la colora come il testo di sistema; `false` tiene i
+  /// colori del PNG. Senza `image`, il simbolo di sistema.
   private func menuImage(_ item: [String: Any]) -> UIImage? {
     if let b64 = item["image"] as? String, let data = Data(base64Encoded: b64) {
       let scale = (item["imageScale"] as? Double).map { CGFloat($0) } ?? 3
-      if let img = UIImage(data: data, scale: scale) { return img.withRenderingMode(.alwaysOriginal) }
+      let template = (item["imageTemplate"] as? Bool) ?? true
+      if let img = UIImage(data: data, scale: scale) {
+        return img.withRenderingMode(template ? .alwaysTemplate : .alwaysOriginal)
+      }
     }
     return (item["symbol"] as? String).flatMap { UIImage(systemName: $0) }
   }

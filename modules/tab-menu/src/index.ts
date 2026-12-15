@@ -11,9 +11,11 @@ export type TabMenuItem = {
   title: string;
   /** Simbolo di sistema (SF Symbol), se non c'è `image`. */
   symbol?: string;
-  /** PNG in base64 mostrato a colori originali (piano 010); `imageScale` di default 3. */
+  /** PNG in base64 (piano 010); `imageScale` di default 3. */
   image?: string;
   imageScale?: number;
+  /** true (default): colorato come il testo di sistema; false: colori del PNG. */
+  imageTemplate?: boolean;
   separatorAfter?: boolean;
 };
 
