@@ -35,7 +35,8 @@ export default function HomeLayout() {
         {/* REG-862/877: «Il tuo fascicolo» e i link diretti alle voci (schermate push). */}
         <Stack.Screen name="fascicolo/index" />
         <Stack.Screen name="fascicolo/[voce]" />
-        <Stack.Screen name="fascicolo-foto" options={FORM_SHEET} />
+        {/* Piano 009: «La tua foto» di «Foto e firma» = il passo della foto a tutto schermo. */}
+        <Stack.Screen name="fascicolo-foto" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         {/* REG-966: il profilo dell'allievo in attesa (dal volto della home) e il suo «Modifica profilo». */}
         <Stack.Screen name="profilo" />
         <Stack.Screen name="about" options={FORM_SHEET} />
@@ -45,7 +46,7 @@ export default function HomeLayout() {
         <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
         <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
-        <Stack.Screen name="fascicolo-luogo" options={SCROLL_SHEET} />
+        <Stack.Screen name="fascicolo-luogo" options={FORM_SHEET} />
         <Stack.Screen name="fascicolo-documento" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen name="fascicolo-permesso" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen name="fascicolo-residenza" options={{ presentation: 'fullScreenModal', headerShown: false }} />

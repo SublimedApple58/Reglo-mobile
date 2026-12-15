@@ -58,6 +58,8 @@ export default function SignatureScreen() {
     PanResponder.create({
       onStartShouldSetPanResponder: () => !savingRef.current,
       onMoveShouldSetPanResponder: () => !savingRef.current,
+      // Il tratto non si cede a nessun altro gesto: mentre si firma niente si muove (Tiziano 15/12/2026).
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (evt) => {
         const { locationX, locationY } = evt.nativeEvent;
         currentStrokeRef.current = [{ x: locationX, y: locationY }];

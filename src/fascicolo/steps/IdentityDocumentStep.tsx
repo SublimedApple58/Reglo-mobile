@@ -5,15 +5,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { ClaySegmented } from '../../components/clay';
-import { DossierList } from '../../components/fascicolo/DossierParts';
+import { FieldGroup, Segmented, TextField } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
 import { useDocumentReading } from '../../dossier/useDocumentReading';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
-import { CLAY } from '../../theme/clay';
+import { ab } from '../../theme/v2';
 import type { DocumentReading, IdentityDocumentType } from '../../types/regloApi';
 import {
   identityChanged,
@@ -36,7 +35,7 @@ import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
 import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
-import { DocSlot, RowValue, StepRow, TablePhoto } from './StepParts';
+import { DocSlot, StepSelect, TablePhoto } from './StepParts';
 
 /**
  * REG-854 — documento d'identità (anteprima m07): tipo sul segmentato, davanti
@@ -261,17 +260,15 @@ export function IdentityDocumentStep() {
       secondary={side && !busy ? { title: 'Scegli dalla libreria', onPress: () => void pick(side), testID: 'identity-library' } : null}
     >
       <DossierStep title="Il tuo documento" subtitle={photos ? null : 'Davanti e dietro, senza riflessi.'} error={error} testID="identity-step">
-        <ClaySegmented
-          options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
-          value={draft.type === 'paper_identity_card' ? 'identity_card' : draft.type}
-          onChange={(v) => setType(v as IdentityDocumentType)}
-          height={photos ? 40 : 46}
-          fontSize={photos ? 15 : 14}
-          // Tavola 6: 20 sotto il titolo e 4 di margine ai lati (il corpo ne dà 28 e 0).
-          style={photos ? s.typeTight : undefined}
-          disabled={busy}
-          testID="identity-type"
-        />
+        {/* Anteprima 05: il tipo sul segmentato v2 (fermo mentre si salva). */}
+        <View pointerEvents={busy ? 'none' : 'auto'}>
+          <Segmented
+            options={IDENTITY_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+            value={draft.type === 'paper_identity_card' ? 'identity_card' : draft.type}
+            onChange={(v) => setType(v as IdentityDocumentType)}
+            testID="identity-type"
+          />
+        </View>
         {photos ? (
           <Animated.View entering={ROWS_IN} style={s.photos}>
             {sidesFor(draft.type).map((sd) => (
@@ -309,54 +306,52 @@ export function IdentityDocumentStep() {
         <RedoReason />
         {showRows ? (
           <Animated.View entering={ROWS_IN}>
-            <DossierList data={photos}>
-              <StepRow label="Numero" onPress={() => numberRef.current?.focus()} testID="identity-row-number">
-                <TextInput
-                  ref={numberRef}
-                  style={[s.input, (numberFocused || photos) && s.inputFocused, photos && s.inputData]}
-                  value={numberFocused ? draft.number : shownNumber(draft.number)}
-                  onChangeText={(v) => change({ number: v.toUpperCase() })}
-                  onFocus={() => {
-                    setDateOpen(false);
-                    setNumberFocused(true);
-                  }}
-                  onBlur={() => setNumberFocused(false)}
-                  placeholder="Scrivi"
-                  placeholderTextColor={CLAY.ink4}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={20}
-                  returnKeyType="done"
-                  testID="identity-number"
-                />
-              </StepRow>
-              <StepRow
+            <FieldGroup>
+              <TextField
+                ref={numberRef}
+                label="Numero"
+                position="top"
+                value={numberFocused ? draft.number : shownNumber(draft.number)}
+                onChangeText={(v) => change({ number: v.toUpperCase() })}
+                onFocus={() => {
+                  setDateOpen(false);
+                  setNumberFocused(true);
+                }}
+                onBlur={() => setNumberFocused(false)}
+                placeholder="Scrivi"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={20}
+                returnKeyType="done"
+                testID="identity-number"
+              />
+              <StepSelect
                 label="Scade il"
+                position="bottom"
+                value={draft.expiresAt ? formatItalianDate(draft.expiresAt) : null}
+                placeholder="Scegli"
+                active={dateOpen}
                 onPress={() => {
                   Keyboard.dismiss();
                   setDateOpen((o) => !o);
                 }}
                 testID="identity-row-expires"
-                below={
-                  dateOpen && Platform.OS === 'ios' ? (
-                    <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
-                      <DateTimePicker
-                        value={expiresValue}
-                        mode="date"
-                        display="spinner"
-                        locale="it-IT"
-                        minimumDate={new Date()}
-                        maximumDate={yearsFromNow(20)}
-                        onChange={onDate}
-                        themeVariant="light"
-                      />
-                    </Animated.View>
-                  ) : null
-                }
-              >
-                <RowValue placeholder="Scegli">{draft.expiresAt ? formatItalianDate(draft.expiresAt) : null}</RowValue>
-              </StepRow>
-            </DossierList>
+              />
+            </FieldGroup>
+            {dateOpen && Platform.OS === 'ios' ? (
+              <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
+                <DateTimePicker
+                  value={expiresValue}
+                  mode="date"
+                  display="spinner"
+                  locale="it-IT"
+                  minimumDate={new Date()}
+                  maximumDate={yearsFromNow(20)}
+                  onChange={onDate}
+                  themeVariant="light"
+                />
+              </Animated.View>
+            ) : null}
           </Animated.View>
         ) : null}
         {dateOpen && Platform.OS === 'android' ? (
@@ -368,13 +363,10 @@ export function IdentityDocumentStep() {
 }
 
 const s = StyleSheet.create({
+  // Anteprima 05: due riquadri affiancati, 12 fra l'uno e l'altro.
   slots: { flexDirection: 'row', gap: 12 },
   slotSpacer: { flex: 1 },
-  input: { flex: 1, fontSize: 16, color: CLAY.ink3, textAlign: 'right', paddingVertical: 0 },
-  inputFocused: { color: CLAY.ink },
-  inputData: { fontSize: 17 },
-  typeTight: { marginTop: -8, marginHorizontal: -4 },
-  // Tavola 6: 22 sotto il selettore (il corpo dà 18), fronte e retro in basso allineati.
+  // Tavola 6: fronte e retro in basso allineati.
   photos: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 4, marginBottom: 6 },
-  wheel: { alignItems: 'center', paddingBottom: 8 },
+  wheel: { alignItems: 'center', paddingTop: ab(8) },
 });

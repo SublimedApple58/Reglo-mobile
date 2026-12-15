@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { regloApi } from '../../services/regloApi';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+import { V2_FONT } from '../../theme/fonts';
+import { V2 } from '../../theme/v2';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
 
@@ -21,8 +22,8 @@ const toPath = (stroke: Stroke) => {
 };
 
 /**
- * Piano 008, tavola 7 — «La tua firma»: si firma col dito dentro la card
- * (riga, «×», «Cancella» in alto a destra), poi «Usa questa firma» la salva
+ * Piano 008, tavola 7 e anteprima 009/fascicolo 08 — «La tua firma»: si firma
+ * col dito nel riquadro col filo (linea di base, «Cancella» in basso a destra), poi «Usa questa firma» la salva
  * (stesso invio di Profilo › Firma) e va avanti. Con una firma già salvata la
  * card la mostra: «Cancella» la toglie per rifarla, «Continua» va avanti.
  * In «Da sistemare» si va avanti solo con una firma nuova.
@@ -115,9 +116,10 @@ export function SignatureStep() {
           : { title: 'Usa questa firma', onPress: save, loading: saving, disabled: !strokes.length, testID: 'signature-cta' }
       }
     >
-      <DossierStep art="penna" title="La tua firma" subtitle="Finirà sulla tua patente." testID="signature-step">
+      {/* Mentre si firma la pagina resta ferma (Tiziano 15/12/2026): il passo non scorre mai. */}
+      <DossierStep title="La tua firma" subtitle="Finirà sulla tua patente." scroll={false} testID="signature-step">
         <View
-          style={[s.pad, CLAY_SHADOW.raise]}
+          style={s.pad}
           onLayout={(e) => (size.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
           accessibilityLabel="Firma qui"
           testID="signature-pad"
@@ -127,23 +129,21 @@ export function SignatureStep() {
           {!keep && !ink ? <Text style={s.hint}>Firma qui</Text> : null}
           <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
             {all.map((stroke, i) => (
-              <Path key={i} d={toPath(stroke)} stroke="#111111" strokeWidth={STROKE_WIDTH} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path key={i} d={toPath(stroke)} stroke={V2.ink} strokeWidth={STROKE_WIDTH} strokeLinecap="round" strokeLinejoin="round" fill="none" />
             ))}
           </Svg>
           <View style={s.base} pointerEvents="none" />
-          <Text style={s.cross} pointerEvents="none">×</Text>
-          {keep || ink ? (
-            <Pressable
-              onPress={clear}
-              disabled={saving}
-              hitSlop={6}
-              style={({ pressed }) => [s.clear, CLAY_SHADOW.raiseSm, pressed && s.pressed]}
-              accessibilityRole="button"
-              testID="signature-clear"
-            >
-              <Text style={s.clearText}>Cancella</Text>
-            </Pressable>
-          ) : null}
+          {/* «Cancella» sottolineato in basso a destra (anteprima 009/fascicolo 08), al posto della × piccola. */}
+          <Pressable
+            onPress={clear}
+            disabled={saving || !(keep || ink)}
+            hitSlop={12}
+            style={({ pressed }) => [s.clear, pressed && s.pressed]}
+            accessibilityRole="button"
+            testID="signature-clear"
+          >
+            <Text style={s.clearText}>Cancella</Text>
+          </Pressable>
         </View>
         <RedoReason />
       </DossierStep>
@@ -151,15 +151,14 @@ export function SignatureStep() {
   );
 }
 
-// Valori della tavola 7: card 300 alta a 16 dal bordo, riga a 226 (1,5 pt, 25%),
-// «×» 500/22 al 35%, «Cancella» 36 alto, 600/15, a 16 dall'angolo.
+// Anteprima 009/fascicolo 08: riquadro bianco alto 220 col filo #DDDDDD, raggio 12;
+// linea di base a 20 dai lati e 56 dal fondo, «Firma qui» 14 grigio sopra, «Cancella» 600/14 sottolineato.
 const s = StyleSheet.create({
-  pad: { height: 300, marginHorizontal: -8, borderRadius: 26, backgroundColor: '#FFFFFF', overflow: 'hidden' },
-  sig: { position: 'absolute', left: 28, right: 28, top: 60, height: 150 },
-  hint: { position: 'absolute', left: 52, top: 192, fontSize: 17, color: CLAY.ink4 },
-  base: { position: 'absolute', left: 28, right: 28, top: 226, height: 1.5, backgroundColor: 'rgba(17,17,17,0.25)' },
-  cross: { position: 'absolute', left: 28, top: 200, fontSize: 22, fontWeight: '500', color: 'rgba(17,17,17,0.35)' },
-  clear: { position: 'absolute', top: 16, right: 16, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: '#FFFFFF', justifyContent: 'center' },
-  clearText: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
-  pressed: { opacity: 0.7 },
+  pad: { height: 220, marginTop: 8, borderRadius: 12, borderWidth: 1, borderColor: V2.lineStrong, backgroundColor: V2.bg, overflow: 'hidden' },
+  sig: { position: 'absolute', left: 20, right: 20, top: 16, bottom: 60 },
+  hint: { position: 'absolute', left: 20, bottom: 64, fontFamily: V2_FONT.regular, fontSize: 14, lineHeight: 20, color: V2.ink3 },
+  base: { position: 'absolute', left: 20, right: 20, bottom: 56, height: 1, backgroundColor: V2.lineStrong },
+  clear: { position: 'absolute', right: 16, bottom: 16 },
+  clearText: { fontFamily: V2_FONT.semibold, fontSize: 14, lineHeight: 20, color: V2.ink, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.55 },
 });

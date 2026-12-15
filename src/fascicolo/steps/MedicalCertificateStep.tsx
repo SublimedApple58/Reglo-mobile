@@ -5,15 +5,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { ClaySegmented } from '../../components/clay';
-import { DossierList } from '../../components/fascicolo/DossierParts';
+import { Segmented } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { isDocumentScannerAvailable, scanDocumentPages } from '../../../modules/document-scanner/src';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+import { ab } from '../../theme/v2';
 import type { MedicalDoctorType } from '../../types/regloApi';
 import {
   medicalChanged,
@@ -29,7 +28,7 @@ import {
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
-import { DashedFrame, RowValue, StepField, StepRow } from './StepParts';
+import { DashedFrame, RowValue, StepField, StepList, StepRow, StepSelect } from './StepParts';
 
 /**
  * REG-857 — certificato medico (anteprima m10), si può rimandare. Niente AI:
@@ -200,16 +199,15 @@ export function MedicalCertificateStep() {
         onBack={exit.leave}
         onClose={exit.close}
         cta={{ title: 'Fotografa il certificato', onPress: photograph, testID: 'medical-cta' }}
-        secondary={{ title: 'Più tardi', onPress: exit.later, testID: 'medical-later' }}
+        secondary={{ title: 'Più tardi', lead: "Non ce l'hai ancora?", onPress: exit.later, testID: 'medical-later' }}
       >
         <DossierStep
-          art="certificato"
           title="Il certificato medico"
-          subtitle="Te lo dà il medico dopo la visita."
+          subtitle="Te lo dà il medico dopo la visita: fotografa la ricevuta."
           error={error}
           testID="medical-step"
         >
-          <DashedFrame variant="sheet" />
+          <DashedFrame variant="sheet" label="La ricevuta, qui dentro" />
         </DossierStep>
       </DossierStepShell>
     );
@@ -241,7 +239,7 @@ export function MedicalCertificateStep() {
         <View style={s.protocolRow}>
           <Pressable
             onPress={saving ? undefined : photograph}
-            style={({ pressed }) => [s.thumb, CLAY_SHADOW.raise, pressed && s.pressed]}
+            style={({ pressed }) => [s.thumb, pressed && s.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Ricevuta. Rifai la foto"
             testID="medical-receipt"
@@ -263,48 +261,46 @@ export function MedicalCertificateStep() {
           />
         </View>
         <RedoReason />
-        <ClaySegmented
-          options={DOCTOR_TYPES.map((t) => ({ value: t.value, label: t.label }))}
-          value={draft.doctorType}
-          onChange={(v) => change({ doctorType: v as MedicalDoctorType })}
-          height={46}
-          fontSize={14}
-          disabled={saving}
-          testID="medical-doctor"
+        <View pointerEvents={saving ? 'none' : 'auto'}>
+          <Segmented
+            options={DOCTOR_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+            value={draft.doctorType}
+            onChange={(v) => change({ doctorType: v as MedicalDoctorType })}
+            testID="medical-doctor"
+          />
+        </View>
+        <StepSelect
+          label="Visita del"
+          value={draft.visitAt ? formatItalianDate(draft.visitAt) : null}
+          placeholder="Scegli"
+          active={dateOpen}
+          onPress={() => {
+            Keyboard.dismiss();
+            setDateOpen((o) => !o);
+          }}
+          testID="medical-row-visit"
         />
-        <DossierList>
-          <StepRow
-            label="Visita del"
-            onPress={() => {
-              Keyboard.dismiss();
-              setDateOpen((o) => !o);
-            }}
-            testID="medical-row-visit"
-            below={
-              dateOpen && Platform.OS === 'ios' ? (
-                <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
-                  <DateTimePicker
-                    value={visitValue}
-                    mode="date"
-                    display="spinner"
-                    locale="it-IT"
-                    minimumDate={monthsAgo(12)}
-                    maximumDate={new Date()}
-                    onChange={onDate}
-                    themeVariant="light"
-                  />
-                </Animated.View>
-              ) : null
-            }
-          >
-            <RowValue placeholder="Scegli">{draft.visitAt ? formatItalianDate(draft.visitAt) : null}</RowValue>
-          </StepRow>
-          {medicalHistoryMissing(history.data?.cases, caseId) ? (
+        {dateOpen && Platform.OS === 'ios' ? (
+          <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
+            <DateTimePicker
+              value={visitValue}
+              mode="date"
+              display="spinner"
+              locale="it-IT"
+              minimumDate={monthsAgo(12)}
+              maximumDate={new Date()}
+              onChange={onDate}
+              themeVariant="light"
+            />
+          </Animated.View>
+        ) : null}
+        {medicalHistoryMissing(history.data?.cases, caseId) ? (
+          <StepList>
             <StepRow label="Certificato anamnestico" testID="medical-row-history">
               <RowValue>Manca</RowValue>
             </StepRow>
-          ) : null}
-        </DossierList>
+          </StepList>
+        ) : null}
         {dateOpen && Platform.OS === 'android' ? (
           <DateTimePicker value={visitValue} mode="date" minimumDate={monthsAgo(12)} maximumDate={new Date()} onChange={onDate} />
         ) : null}
@@ -315,10 +311,11 @@ export function MedicalCertificateStep() {
 
 const THUMB_W = 96;
 const s = StyleSheet.create({
-  protocolRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
-  thumb: { width: THUMB_W, height: THUMB_W / 0.86, borderRadius: 16, backgroundColor: '#EEEBE5' },
-  thumbImage: { ...StyleSheet.absoluteFillObject, borderRadius: 16 },
-  pressed: { transform: [{ scale: 0.98 }] },
+  protocolRow: { flexDirection: 'row', alignItems: 'flex-end', gap: ab(12) },
+  // La ricevuta fotografata: piatta, grigio di fondo mentre arriva, raggio 12.
+  thumb: { width: THUMB_W, height: THUMB_W / 0.86, borderRadius: 12, backgroundColor: '#F7F7F7', overflow: 'hidden' },
+  thumbImage: { ...StyleSheet.absoluteFillObject, borderRadius: 12 },
+  pressed: { opacity: 0.7 },
   protocolField: { flex: 1 },
-  wheel: { alignItems: 'center', paddingBottom: 8 },
+  wheel: { alignItems: 'center' },
 });

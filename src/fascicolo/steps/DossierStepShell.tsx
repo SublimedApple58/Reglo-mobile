@@ -98,7 +98,7 @@ export function DossierStepShell({
   onClose: () => void;
   cta: StepCta;
   /** Il secondario sotto la CTA, come link («Scrivi i dati a mano», «Correggi»); `lead` = la frase grigia prima. */
-  secondary?: (StepCta & { lead?: string }) | null;
+  secondary?: (StepCta & { lead?: string; button?: boolean }) | null;
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
@@ -226,6 +226,19 @@ export function DossierStepShell({
               entering={SECONDARY_IN}
               exiting={SECONDARY_OUT}
             >
+              {secondary.button ? (
+                // Secondario vero (un'azione, non un'uscita: «Condividi di nuovo»): grigio 40, raggio 12.
+                <Button
+                  label={secondary.title}
+                  variant="secondary"
+                  size="medium"
+                  onPress={secondary.onPress}
+                  busy={secondary.loading}
+                  disabled={secondary.disabled || busy || secondary.loading}
+                  style={s.secondaryButton}
+                  testID={secondary.testID ?? "dossier-step-secondary"}
+                />
+              ) : (
               <TextLink
                 text={secondary.lead}
                 action={secondary.title}
@@ -235,6 +248,7 @@ export function DossierStepShell({
                 style={s.link}
                 testID={secondary.testID ?? "dossier-step-secondary"}
               />
+              )}
             </Animated.View>
           ) : null}
         </View>
@@ -269,8 +283,15 @@ export function DossierStep({
   error,
   revealKey,
   revealTo = "end",
+  scroll = true,
   testID,
 }: {
+  /**
+   * false = la pagina non scorre mai (passo della firma). Regola di Tiziano
+   * (15/12/2026): mentre si firma la schermata resta ferma, il dito dentro
+   * l'area muove solo il tratto.
+   */
+  scroll?: boolean;
   /** Quando cambia (es. compaiono i suggerimenti dell'ultimo campo) lo scroll porta il fondo in vista. */
   revealKey?: unknown;
   /**
@@ -320,6 +341,8 @@ export function DossierStep({
       contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      scrollEnabled={scroll}
+      bounces={scroll}
       testID={testID}
     >
       {hero ? (
@@ -383,4 +406,5 @@ const s = StyleSheet.create({
   fill: { height: 4, width: "100%", backgroundColor: V2.ink, transformOrigin: "left" },
   bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4), backgroundColor: V2.bg },
   link: { minHeight: 44, justifyContent: "center" },
+  secondaryButton: { marginTop: 12 },
 });

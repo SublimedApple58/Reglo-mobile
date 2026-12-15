@@ -1,20 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Share, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Icon3D } from '../../components/clay';
-import { DossierList } from '../../components/fascicolo/DossierParts';
+import { ListRow, ListSection, TextField } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
-import { VITA_ART } from '../../theme/vitaArt';
+import { V2_FONT } from '../../theme/fonts';
+import { V2 } from '../../theme/v2';
 import type { GuardianShareResult, GuardianView } from '../../types/regloApi';
 import { firstName, guardianNameValid } from '../guardian';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection } from './DossierStepShell';
-import { RowChevron, RowValue, StepRow } from './StepParts';
 
 /**
  * REG-860 — genitore dei minorenni (anteprima m11, decisione 7.6). L'allievo
@@ -184,6 +182,7 @@ export function GuardianStep() {
             ? null
             : {
                 title: 'Condividi di nuovo',
+                button: true,
                 onPress: shareAgain,
                 loading: busy === 'share',
                 testID: 'guardian-share',
@@ -191,18 +190,21 @@ export function GuardianStep() {
         }
       >
         <DossierStep
-          hero={<Icon3D source={VITA_ART.busta} size={64} />}
           title={done ? `Firmato da ${who}` : `Link pronto per ${who}`}
           subtitle={subtitle}
           error={error}
           testID="guardian-sent"
         >
-          <DossierList>
-            <StepRow label="Genitore" onPress={done ? undefined : edit} testID="guardian-row-name">
-              <RowValue>{guardian.name}</RowValue>
-              {done ? null : <RowChevron />}
-            </StepRow>
-          </DossierList>
+          {/* Riga tipo Profilo (anteprima 009/fascicolo 10): il tocco cambia il nome. */}
+          <ListSection flush first>
+            <ListRow
+              icon="person"
+              label="Genitore"
+              value={guardian.name}
+              onPress={done ? undefined : edit}
+              testID="guardian-row-name"
+            />
+          </ListSection>
         </DossierStep>
       </DossierStepShell>
     );
@@ -225,63 +227,52 @@ export function GuardianStep() {
       }}
     >
       <DossierStep
-        art="telefono"
-        title={'Serve anche la firma\ndi un genitore'}
+        title="Serve anche la firma di un genitore"
+        subtitle="Scrivi il suo nome: gli mandi un link e firma dal suo telefono."
         error={error}
         revealKey={focus ? 'name' : null}
         revealTo="title"
         testID="guardian-step"
       >
         <View>
-          {/* Tavola 8: il nome in una riga della card dati, sotto il messaggio che arriva al genitore. */}
-          <View style={[g.card, CLAY_SHADOW.raise]}>
-            <View style={g.row}>
-              <Text style={g.label}>Nome</Text>
-              <TextInput
-                value={name}
-                onChangeText={change}
-                placeholder="Nome e cognome"
-                placeholderTextColor={CLAY.ink4}
-                autoCorrect={false}
-                autoCapitalize="words"
-                textContentType="name"
-                autoComplete="name"
-                returnKeyType="done"
-                onSubmitEditing={send}
-                maxLength={120}
-                editable={busy === null}
-                onFocus={() => setFocus(true)}
-                onBlur={() => setFocus(false)}
-                style={g.input}
-                testID="guardian-name"
-              />
-            </View>
-            </View>
-            <Text style={g.caption}>
-              {guardianNameValid(name) ? `A ${firstName(name)} arriva questo` : 'Al genitore arriva questo'}
+          {/* Anteprima 009/fascicolo 10: campo v2 con l'etichetta dentro, poi il messaggio che arriva al genitore. */}
+          <TextField
+            label="Nome e cognome del genitore"
+            value={name}
+            onChangeText={change}
+            placeholder="Nome e cognome"
+            autoCorrect={false}
+            autoCapitalize="words"
+            textContentType="name"
+            autoComplete="name"
+            returnKeyType="done"
+            onSubmitEditing={send}
+            maxLength={120}
+            editable={busy === null}
+            onFocus={() => setFocus(true)}
+            onBlur={() => setFocus(false)}
+            testID="guardian-name"
+          />
+          <Text style={g.caption}>
+            {guardianNameValid(name) ? `A ${firstName(name)} arriva questo` : 'Al genitore arriva questo'}
+          </Text>
+          <View style={g.bubble}>
+            {/* Lo stesso testo del server (`guardianShareText`); il codice del link nasce quando lo mandi. */}
+            <Text style={g.bubbleText}>
+              {`Per la mia iscrizione a ${school ?? "l'autoscuola"} serve la tua firma: `}
+              <Text style={g.link}>app.reglo.it/genitore/…</Text>
             </Text>
-            <View style={g.bubble}>
-              {/* Lo stesso testo del server (`guardianShareText`); il codice del link nasce quando lo mandi. */}
-              <Text style={g.bubbleText}>
-                {`Per la mia iscrizione a ${school ?? "l'autoscuola"} serve la tua firma: `}
-                <Text style={g.link}>app.reglo.it/genitore/…</Text>
-              </Text>
-            </View>
           </View>
+        </View>
       </DossierStep>
     </DossierStepShell>
   );
 }
 
-// Valori della tavola 8 (anteprima «Genitore»): card dati larga (margine 16), righe 56,
-// etichetta 100 grigia 16; fumetto #EFEFF1 20/20/20/6, testo 16,5.
+// Anteprima 009/fascicolo 10: riga grigia 14/20 a 20 dal campo, fumetto #F2F2F2 raggio 18, 12/14, testo 15/21.
 const g = StyleSheet.create({
-  card: { marginHorizontal: -8, marginTop: -2, borderRadius: 26, backgroundColor: '#FFFFFF' },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20 },
-  label: { width: 100, fontSize: 16, color: CLAY.ink3 },
-  input: { flex: 1, fontSize: 17, color: CLAY.ink, paddingVertical: 14 },
-  caption: { marginTop: 24, fontSize: 15, color: CLAY.ink3 },
-  bubble: { marginTop: 10, maxWidth: 316, alignSelf: 'flex-start', backgroundColor: '#EFEFF1', borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomRightRadius: 20, borderBottomLeftRadius: 6, paddingVertical: 14, paddingHorizontal: 16 },
-  bubbleText: { fontSize: 16.5, lineHeight: 23, color: CLAY.ink },
+  caption: { marginTop: 20, fontFamily: V2_FONT.regular, fontSize: 14, lineHeight: 20, color: V2.ink2 },
+  bubble: { marginTop: 10, maxWidth: 300, alignSelf: 'flex-start', backgroundColor: V2.fill, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 },
+  bubbleText: { fontFamily: V2_FONT.regular, fontSize: 15, lineHeight: 21, color: V2.ink },
   link: { textDecorationLine: 'underline' },
 });

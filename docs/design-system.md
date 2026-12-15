@@ -1030,6 +1030,17 @@ tonda a destra (`Checkbox round`: 24, filo 1,5 `#B0B0B0`, piena = tondo nero con
 la spunta); `selected` = filo nero 2 attorno alla card, strato a parte che entra
 in dissolvenza (180 ms, l'ombra non si ricrea); `off` = card spenta che non si
 tocca (opacità 0,45, niente ombra, filo `#EBEBEB`) col motivo come sottotitolo.
+**Chevron** a destra (`trailing`) quando la card apre un passo (fascicolo, card
+della home). La riga grigia è UNA; solo il motivo della segreteria fra
+virgolette («Da sistemare», piano 009) ne prende due (`subtitleLines={2}`).
+
+**Firma col dito** (Tiziano 15/12/2026, vale per ogni area di firma o disegno
+col dito): mentre si firma la schermata NON scorre e il foglio non si chiude
+trascinando: il dito dentro l'area muove solo il tratto. La pagina della firma
+non scorre (`DossierStep scroll={false}`), il `PanResponder` non cede il gesto
+(`onPanResponderTerminationRequest: () => false`); un pad dentro un foglio o in
+una pagina che scorre blocca lo scroll e il pan del foglio per tutto il gesto.
+Si prova con un tratto verticale lungo dentro l'area.
 
 ### 2.10 Card piatta che si apre — `ZoomCard`
 
@@ -1219,7 +1230,8 @@ riga grigia (8 sotto). Entrata: cascata v2 (scala 0,95 → 1 e opacità, 280 ms)
 Barra in alto 52 (comando a 16 dal bordo). Varianti, tutte su `Moment` (fase 6,
 15/12/2026): **CTA** in fondo (Eccoti «Andiamo», Ci siamo «Entra», Fatto / A
 posto così «Vai alla home»); **tocco sulla pagina** senza bottoni (`onPress`:
-Rieccoti, Inviato, Sistemato); **riga grigia 13** in fondo quando si chiude da
+Inviato, Sistemato); **Rieccoti** (iscrizione e rientro nel guscio) ha il
+timbro grigio e la CTA «Continua» e resta finché non si tocca (Tiziano 15/12/2026); **riga grigia 13** in fondo quando si chiude da
 solo (`hint`, `fascicolo-fatto`) con la linea nera piena del fascicolo sotto la
 barra (`track`); **«Esci» diretto** in alto a sinistra (`MomentPill`, sala
 d'attesa) col secondario «Vedi il fascicolo» e tirare giù per aggiornare
@@ -1231,9 +1243,10 @@ d'attesa = clessidra o l'icona del passo che manca / da rifare. Il momento
 **di fine percorso** (registrazione, primo accesso, onboarding: «Eccoti,
 Sara!») è un momento vero: `runWelcome` (`src/flow/welcome.ts`) lo apre a
 tutta pagina sopra il guscio, con logo, coriandoli e «Andiamo»; la sessione si
-apre al tocco. Restano senza CTA solo le pause di passaggio del guscio
-(«Rieccoti» del rientro, `MomentBody` dentro `FlowShell`), che vanno avanti da
-sole.
+apre al tocco. Anche il «Rieccoti» del rientro nel guscio è un momento vero a
+tutta pagina (`FlowProvider intro`, `runMoment({ resume: true })`). Restano
+senza CTA solo le pause di passaggio del guscio (`MomentBody` dentro
+`FlowShell`, la stella), che vanno avanti da sole.
 
 ### 3.5 Dettaglio
 

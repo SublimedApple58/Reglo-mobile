@@ -1,96 +1,66 @@
-import React, { forwardRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React, { forwardRef } from 'react';
+import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type TextInput, type TextInputProps, type ViewStyle } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path } from 'react-native-svg';
-import { SkeletonBlock } from '../../components/Skeleton';
-import { DossierList } from '../../components/fascicolo/DossierParts';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+import { Bone, SkeletonPulse, TextField } from '../../components/v2';
+import { FieldChrome, type FieldPosition } from '../../components/v2/TextField';
+import { V2, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 
 /**
- * Pezzi dei passi del fascicolo (anteprime REG-844 m04–m06): la cornice da
- * inquadrare, la miniatura della tessera mentre si legge, le righe
- * «etichetta · valore» delle liste clay.
+ * Pezzi dei passi del fascicolo in v2 (piano 009, anteprime fascicolo 03–09):
+ * l'illustrazione piatta di cosa inquadrare, le facce del documento, la foto
+ * vera appoggiata sul tavolo, le righe «etichetta · valore» e i campi.
+ * Niente ombre clay, niente tratteggio: grigio `#F7F7F7`, raggio 12.
  */
 
-/** m04: cornice 1,586:1 incassata con i quattro angoli neri (m10: la ricevuta, 0,86 e 62%). */
-export function CaptureFrame({ style }: { style?: object } = {}) {
-  return (
-    <View style={[s.frame, CLAY_SHADOW.sink, style]} accessibilityElementsHidden>
-      <View style={[s.corner, s.c1]} />
-      <View style={[s.corner, s.c2]} />
-      <View style={[s.corner, s.c3]} />
-      <View style={[s.corner, s.c4]} />
-    </View>
-  );
-}
+/** Grigio piatto delle illustrazioni e dei riquadri da riempire (anteprime 03, 05, 09). */
+const SOFT = '#F7F7F7';
+/** Le righe disegnate dentro l'illustrazione. */
+const DRAWN = '#E6E6E6';
 
 /**
- * Piano 008, tavole 6 e 8 — il riquadro tratteggiato dove va il documento:
- * `card` = la tessera (214 pt, righe e chip disegnati, la frase al centro),
- * `sheet` = il certificato (300 pt, un foglio a righe col timbro).
+ * Anteprime 03 e 09 — l'illustrazione piatta di cosa inquadrare: riquadro
+ * grigio alto 190, raggio 12, quattro righe e un riquadretto disegnati, la
+ * frase al centro (14 grigia). `card` = la tessera, `sheet` = la ricevuta del
+ * certificato (stesso disegno, «La ricevuta, qui dentro»).
  */
 export function DashedFrame({ variant, label }: { variant: 'card' | 'sheet'; label?: string }) {
-  if (variant === 'card') {
-    return (
-      <View style={[s.dashed, s.dashedCard]} accessibilityElementsHidden>
-        <View style={[s.bar, { left: 22, top: 22, width: 120, opacity: 1 }]} />
-        <View style={[s.bar, s.barSoft, { left: 22, top: 44, width: 80 }]} />
-        <View style={[s.bar, { left: 22, top: 146, width: 200 }]} />
-        <View style={[s.bar, s.barSoft, { left: 22, top: 168, width: 150 }]} />
-        <View style={s.chip} />
-        {label ? (
-          <View style={s.dashedLabelWrap}>
-            <Text style={s.dashedLabel}>{label}</Text>
-          </View>
-        ) : null}
-      </View>
-    );
-  }
-  const widths = [260, 220, 250, 170, 230, 130];
+  const text = label ?? (variant === 'sheet' ? 'La ricevuta, qui dentro' : undefined);
   return (
-    <View style={[s.dashed, s.dashedSheet]} accessibilityElementsHidden>
-      <View style={[s.bar, s.barStrong, { left: 24, top: 26, width: 110 }]} />
-      {widths.map((w, i) => (
-        <View key={i} style={[s.line, { top: 70 + i * 24, width: w }]} />
-      ))}
-      <View style={s.stamp} />
+    <View style={s.illu} accessibilityElementsHidden>
+      <View style={[s.drawn, { left: 24, top: 28, width: 110 }]} />
+      <View style={[s.drawn, { left: 24, top: 48, width: 70 }]} />
+      <View style={[s.drawn, { left: 24, top: 132, width: 190 }]} />
+      <View style={[s.drawn, { left: 24, top: 152, width: 120 }]} />
+      <View style={s.chip} />
+      {text ? <Text style={s.illuLabel}>{text}</Text> : null}
     </View>
   );
 }
 
-/** Il documento disegnato (foto e tre righe): miniatura di m05 e faccia fotografata di m07. */
-function DocDrawing({ radius }: { radius: number }) {
-  return (
-    <>
-      <LinearGradient colors={['#F3F1EC', '#E9E6DF']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={[s.docFill, { borderRadius: radius }]} />
-      <LinearGradient colors={['#D9D4CB', '#C9C3B8']} style={s.docPhoto} />
-      <View style={[s.docLine, { top: '24%', width: '44%' }]} />
-      <View style={[s.docLine, { top: '40%', width: '36%' }]} />
-      <View style={[s.docLine, { top: '56%', width: '48%' }]} />
-    </>
-  );
-}
-
-/** m05: la tessera disegnata, 190 × 120. */
+/** La tessera mentre si legge: la stessa illustrazione in piccolo (190 × 120). */
 export function CardThumb() {
   return (
-    <View style={[s.doc, CLAY_SHADOW.raise]} accessibilityElementsHidden>
-      <DocDrawing radius={22} />
+    <View style={s.thumb} accessibilityElementsHidden>
+      <View style={[s.drawn, { left: 16, top: 18, width: 70 }]} />
+      <View style={[s.drawn, { left: 16, top: 32, width: 44 }]} />
+      <View style={[s.drawn, { left: 16, top: 84, width: 120 }]} />
+      <View style={[s.drawn, { left: 16, top: 98, width: 76 }]} />
+      <View style={[s.chip, s.chipSmall]} />
     </View>
   );
 }
 
 /**
  * Piano 008, tavola 6 — la foto vera del documento, appena inclinata come un
- * oggetto appoggiato sul tavolo (anteprima: raggio 16, ombra 0 18 30 -16
- * rgba(0,0,0,.45) + filo 6%, -2°). `onRedo` = la pastiglia «Rifai» in basso a
- * destra (bianca 92%, 32 di altezza, 600/14) che rifà lo scatto.
+ * oggetto appoggiato sul tavolo (è una foto: tiene la sua ombra). `onRedo` =
+ * «Rifai» in basso a destra (bianco, raggio 12) che rifà lo scatto.
  */
 export function TablePhoto({
   uri,
   aspect,
   width,
-  radius = 16,
+  radius = 12,
   rotate = -2,
   onRedo,
   onPress,
@@ -106,7 +76,7 @@ export function TablePhoto({
   onRedo?: () => void;
   /** Tocco sulla foto (es. rifarla). */
   onPress?: () => void;
-  /** Ombra più corta (la miniatura del retro, tavola 6: 0 8 16 -10 .4). */
+  /** Ombra più corta (la miniatura del retro). */
   small?: boolean;
   testID?: string;
 }) {
@@ -124,12 +94,12 @@ export function TablePhoto({
         <Pressable
           onPress={onRedo}
           hitSlop={8}
-          style={({ pressed }) => [s.redoChip, CLAY_SHADOW.raiseSm, pressed && s.pressed]}
+          style={({ pressed }) => [s.redoButton, pressed && s.pressed]}
           accessibilityRole="button"
           accessibilityLabel="Rifai la foto"
           testID={testID ? `${testID}-redo` : undefined}
         >
-          <Text style={s.redoChipText}>Rifai</Text>
+          <Text style={s.redoButtonText}>Rifai</Text>
         </Pressable>
       ) : null}
     </Box>
@@ -142,8 +112,8 @@ export function RedoGlyph({ size = 18 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         d="M4 12a8 8 0 108-8 8.6 8.6 0 00-5.7 2.3L4 8.5M4 4v4.5h4.5"
-        stroke={CLAY.ink}
-        strokeWidth={2.2}
+        stroke={V2.ink}
+        strokeWidth={1.75}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -152,13 +122,21 @@ export function RedoGlyph({ size = 18 }: { size?: number }) {
   );
 }
 
+function Plus() {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 22 22">
+      <Path d="M11 3v16M3 11h16" stroke={V2.ink} strokeWidth={1.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 /**
- * m07: una faccia del documento. Vuota = card bianca in rilievo col «+»;
- * fotografata = la miniatura vera della foto, con la spunta nera; mentre si
- * legge (o la foto sta arrivando), skeleton. Mai un'icona o un disegno come
- * segnaposto (Tiziano, 10/12).
- * `redo` = la foto è quella rimandata dalla segreteria: niente spunta (non è
- * a posto), al suo posto il tondo bianco con la freccia «rifai».
+ * Anteprima 05 — una faccia del documento. Vuota = riquadro grigio piatto
+ * raggio 12 col «+» nero; fotografata = la foto vera ritagliata, con la spunta
+ * nera; mentre si legge (o la foto sta arrivando), skeleton. Mai un disegno
+ * come segnaposto (Tiziano, 10/12). Etichetta 13 grigia sotto, niente ombre.
+ * `redo` = la foto rimandata dalla segreteria: al posto della spunta il tondo
+ * bianco con la freccia «rifai».
  */
 export function DocSlot({
   label,
@@ -187,20 +165,16 @@ export function DocSlot({
         style={({ pressed }) => [pressed && s.slotPressed]}
         testID={testID}
       >
-        {reading ? (
-          <View style={s.slotBox}>
-            <SkeletonBlock radius={18} style={s.skFill} />
-          </View>
+        {reading || (done && !image) ? (
+          <SkeletonPulse style={s.slotBox}>
+            <Bone w="100%" h={1} r={12} style={s.boneFill} />
+          </SkeletonPulse>
         ) : done ? (
-          <View style={[s.slotBox, s.slotDoc, CLAY_SHADOW.raise]}>
-            {/* Sempre la foto vera, ritagliata nel formato del documento. Se l'indirizzo non è ancora arrivato si aspetta: mai un disegno al suo posto. */}
-            {image ? (
-              <Image source={{ uri: image }} style={[StyleSheet.absoluteFill, s.slotImage]} resizeMode="cover" />
-            ) : (
-              <SkeletonBlock radius={18} style={s.skFill} />
-            )}
+          <View style={[s.slotBox, s.slotDoc]}>
+            {/* Sempre la foto vera, ritagliata nel formato del documento. */}
+            <Image source={{ uri: image! }} style={[StyleSheet.absoluteFill, s.slotImage]} resizeMode="cover" />
             {redo ? (
-              <View style={[s.mark, s.redo, CLAY_SHADOW.raiseSm]}>
+              <View style={[s.mark, s.redo]}>
                 <RedoGlyph size={15} />
               </View>
             ) : (
@@ -212,10 +186,8 @@ export function DocSlot({
             )}
           </View>
         ) : (
-          <View style={[s.slotBox, s.slotEmpty, CLAY_SHADOW.raise]}>
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Path d="M12 5v14M5 12h14" stroke={CLAY.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" />
-            </Svg>
+          <View style={[s.slotBox, s.slotEmpty]}>
+            <Plus />
           </View>
         )}
       </Pressable>
@@ -224,23 +196,38 @@ export function DocSlot({
   );
 }
 
+/** Chevron delle righe che si aprono (righe tipo Profilo). */
 export function RowChevron() {
-  return (
-    <Svg width={8} height={14} viewBox="0 0 8 14">
-      <Path d="M1.5 1.5L6.5 7l-5 5.5" stroke={CLAY.chevron} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
+  return <Ionicons name="chevron-forward" size={20} color={V2.ink2} />;
 }
 
 type Position = { divider?: boolean; first?: boolean; last?: boolean; tone?: 'data' };
 
-/** `DossierList data`: i valori diventano neri 17 (tavole 6 e 8). */
+/** Righe «dati letti da confermare»: etichetta grigia, valore nero. */
 const DataTone = React.createContext(false);
 
 /**
- * Riga «etichetta · contenuto» (m06): 58 di altezza, 12/18 (16 in cima e in
- * fondo alla lista), divisore da 18 fino al bordo. `below` = qualcosa che si
- * apre sotto la riga dentro la stessa lista (il calendario della data).
+ * Elenco di righe dei passi (v2, come le righe di dettaglio del Profilo): a
+ * filo del margine, filo `#EBEBEB` fra una riga e l'altra. `data` = dati letti
+ * da confermare (etichetta grigia, valore nero).
+ */
+export function StepList({ children, data, style }: { children: React.ReactNode; data?: boolean; style?: StyleProp<ViewStyle> }) {
+  const rows = React.Children.toArray(children).filter(Boolean);
+  return (
+    <View style={style}>
+      {rows.map((row, i) =>
+        React.isValidElement<Position>(row)
+          ? React.cloneElement(row, { divider: i > 0, first: i === 0, last: i === rows.length - 1, ...(data ? { tone: 'data' } : null) } as Position)
+          : row,
+      )}
+    </View>
+  );
+}
+
+/**
+ * Riga «etichetta · contenuto» v2: alta 56, etichetta 16/400, valore 16 a
+ * destra, filo `#EBEBEB` sopra (dalla seconda). `below` = qualcosa che si
+ * apre sotto la riga.
  */
 export function StepRow({
   label,
@@ -248,8 +235,6 @@ export function StepRow({
   onPress,
   below,
   divider,
-  first,
-  last,
   tone,
   testID,
   accessibilityLabel,
@@ -262,10 +247,9 @@ export function StepRow({
   accessibilityLabel?: string;
 } & Position) {
   const data = tone === 'data';
-  const pad = data ? s.dataRow : { paddingTop: first ? 16 : 12, paddingBottom: last && !below ? 16 : 12 };
   const line = (
     <>
-      {divider ? <View style={[s.divider, data && s.dataDivider]} /> : null}
+      {divider ? <View style={s.divider} /> : null}
       <Text style={[s.label, data && s.dataLabel]} numberOfLines={1}>
         {label}
       </Text>
@@ -279,7 +263,7 @@ export function StepRow({
       {onPress ? (
         <Pressable
           onPress={onPress}
-          style={({ pressed }) => [s.row, pad, pressed && s.pressed]}
+          style={({ pressed }) => [s.row, pressed && s.pressed]}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
           testID={testID}
@@ -287,7 +271,7 @@ export function StepRow({
           {line}
         </Pressable>
       ) : (
-        <View style={[s.row, pad]} testID={testID}>
+        <View style={s.row} testID={testID}>
           {line}
         </View>
       )}
@@ -296,7 +280,7 @@ export function StepRow({
   );
 }
 
-/** Valore grigio a destra (m06). */
+/** Valore a destra: grigio (nero nei dati da confermare), segnaposto grigio chiaro. */
 export function RowValue({ children, placeholder }: { children?: string | null; placeholder?: string }) {
   const data = React.useContext(DataTone);
   return (
@@ -306,7 +290,7 @@ export function RowValue({ children, placeholder }: { children?: string | null; 
   );
 }
 
-/** m05: quattro righe di skeleton (etichetta a sinistra, valore a destra). */
+/** Mentre si legge: quattro righe di skeleton v2 (etichetta a sinistra, valore a destra). */
 export function SkeletonRows() {
   const widths: Array<[number, number]> = [
     [90, 120],
@@ -315,180 +299,147 @@ export function SkeletonRows() {
     [96, 84],
   ];
   return (
-    <DossierList>
+    <SkeletonPulse>
       {widths.map(([a, b], i) => (
-        <SkeletonRow key={i} a={a} b={b} />
+        <View key={i} style={s.row}>
+          {i > 0 ? <View style={s.divider} /> : null}
+          <View style={s.skLeft}>
+            <Bone w={a} h={14} r={7} />
+          </View>
+          <Bone w={b} h={14} r={7} />
+        </View>
       ))}
-    </DossierList>
-  );
-}
-
-function SkeletonRow({ a, b, divider, first, last }: { a: number; b: number } & Position) {
-  return (
-    <View style={[s.row, { paddingTop: first ? 16 : 12, paddingBottom: last ? 16 : 12 }]}>
-      {divider ? <View style={s.divider} /> : null}
-      <View style={s.skLeft}>
-        <SkeletonBlock width={a} height={14} radius={8} />
-      </View>
-      <SkeletonBlock width={b} height={14} radius={8} />
-    </View>
+    </SkeletonPulse>
   );
 }
 
 /**
- * Campo dei passi (m08): etichetta 15/500, campo incavato alto 50, raggio 16,
- * testo 17; col fuoco il bordo nero da 1,5.
+ * Campo dei passi = `TextField` v2 (etichetta 12 grigia dentro il bordo,
+ * valore 16, filo nero col fuoco). `position` per stare in un `FieldGroup`.
+ * `prefix` = testo grigio fisso prima del valore.
  */
 export const StepField = forwardRef<
   TextInput,
-  TextInputProps & { label: string; below?: React.ReactNode; style?: object; prefix?: string | null }
->(
-  function StepField({ label, below, style, prefix, onFocus, onBlur, ...input }, ref) {
-    const [focused, setFocused] = useState(false);
-    return (
-      <View style={[s.field, style]}>
-        <Text style={s.fieldLabel}>{label}</Text>
-        <View style={[s.fieldBox, prefix ? s.fieldBoxRow : null, focused ? s.fieldFocus : CLAY_SHADOW.sink]}>
-          {prefix ? <Text style={s.fieldPrefix}>{prefix}</Text> : null}
-          <TextInput
-            ref={ref}
-            placeholderTextColor={CLAY.ink4}
-            autoCorrect={false}
-            {...input}
-            onFocus={(e) => {
-              setFocused(true);
-              onFocus?.(e);
-            }}
-            onBlur={(e) => {
-              setFocused(false);
-              onBlur?.(e);
-            }}
-            style={[s.fieldInput, prefix ? s.fieldInputFlex : null]}
-          />
-        </View>
-        {below}
-      </View>
-    );
-  },
-);
+  TextInputProps & { label: string; below?: React.ReactNode; style?: StyleProp<ViewStyle>; prefix?: string | null; position?: FieldPosition }
+>(function StepField({ label, below, style, prefix, position, ...input }, ref) {
+  return (
+    <View style={style}>
+      <TextField
+        ref={ref}
+        label={prefix ? `${label} · ${prefix}` : label}
+        autoCorrect={false}
+        position={position}
+        {...input}
+      />
+      {below}
+    </View>
+  );
+});
 
-/** Suggerimento sotto un campo (m08): nome con le lettere cercate in grassetto, sigla a destra. */
-export function SuggestionRow({
-  name,
-  bold,
-  trailing,
+/**
+ * Campo che si sceglie (data, luogo, comune, cittadinanza) dentro un
+ * `FieldGroup` o da solo: stessa cornice di `TextField`, valore nero o
+ * segnaposto grigio, freccia giù. `active` = la scelta è aperta.
+ */
+export function StepSelect({
+  label,
+  value,
+  placeholder,
   onPress,
-  divider,
-  first,
-  last,
+  active,
+  position = 'single',
+  style,
   testID,
 }: {
-  name: string;
-  bold: number;
-  trailing?: string | null;
+  label: string;
+  value?: string | null;
+  placeholder: string;
   onPress: () => void;
+  active?: boolean;
+  position?: FieldPosition;
+  style?: StyleProp<ViewStyle>;
   testID?: string;
-} & Position) {
+}) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.row, s.suggRow, { paddingTop: first ? 16 : 12, paddingBottom: last ? 16 : 12 }, pressed && s.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={trailing ? `${name}, ${trailing}` : name}
+      accessibilityLabel={`${label}: ${value ?? placeholder}`}
+      style={[s.select, position !== 'single' && s.selectGrouped, style]}
       testID={testID}
     >
-      {divider ? <View style={s.divider} /> : null}
-      <Text style={[s.label, s.suggName]} numberOfLines={1}>
-        <Text style={s.suggBold}>{name.slice(0, bold)}</Text>
-        {name.slice(bold)}
-      </Text>
-      {trailing ? <Text style={s.value}>{trailing}</Text> : null}
+      <FieldChrome position={position} focus={!!active} error={false} />
+      <View style={s.selectTexts}>
+        <Text style={s.selectLabel} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={[s.selectValue, !value && s.placeholder]} numberOfLines={1}>
+          {value ?? placeholder}
+        </Text>
+      </View>
+      <Ionicons name="chevron-down" size={16} color={V2.ink} style={s.selectChevron} />
     </Pressable>
   );
 }
 
-const CORNER = 34;
 const s = StyleSheet.create({
-  dashed: { borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(17,17,17,0.22)', backgroundColor: '#FAFAFA', marginTop: 2 },
-  dashedCard: { height: 214 },
-  dashedSheet: { height: 300 },
-  bar: { position: 'absolute', height: 12, borderRadius: 6, backgroundColor: 'rgba(17,17,17,0.08)' },
-  barSoft: { backgroundColor: 'rgba(17,17,17,0.06)' },
-  barStrong: { backgroundColor: 'rgba(17,17,17,0.10)' },
-  line: { position: 'absolute', left: 24, height: 9, borderRadius: 5, backgroundColor: 'rgba(17,17,17,0.06)', maxWidth: '86%' },
-  chip: { position: 'absolute', right: 22, top: 22, width: 44, height: 34, borderRadius: 7, backgroundColor: 'rgba(17,17,17,0.08)' },
-  stamp: { position: 'absolute', right: 24, bottom: 24, width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: 'rgba(17,17,17,0.10)' },
-  dashedLabelWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  dashedLabel: { fontSize: 17, fontWeight: '500', color: CLAY.ink3 },
-  field: { gap: 8 },
-  fieldLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginLeft: 4 },
-  fieldBox: { height: 50, borderRadius: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 16, justifyContent: 'center' },
-  fieldFocus: { boxShadow: 'inset 0px 0px 0px 1.5px #111111, inset 0px 2px 5px rgba(0,0,0,0.06)' },
-  fieldInput: { fontSize: 17, color: CLAY.ink, paddingVertical: 0 },
-  fieldBoxRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
-  fieldPrefix: { fontSize: 17, color: CLAY.ink3, marginRight: 6 },
-  fieldInputFlex: { flex: 1, height: '100%' },
-  suggRow: { minHeight: 52 },
-  suggName: { flex: 1, minWidth: 0 },
-  suggBold: { fontWeight: '600' },
-  frame: { aspectRatio: 1.586, borderRadius: 22, backgroundColor: '#FAFAFA' },
-  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: CLAY.ink },
-  c1: { top: 14, left: 14, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 12 },
-  c2: { top: 14, right: 14, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 12 },
-  c3: { bottom: 14, left: 14, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 12 },
-  c4: { bottom: 14, right: 14, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 12 },
-  // Niente overflow hidden: taglierebbe l'ombra clay; il riempimento ha il suo raggio.
-  doc: { width: 190, height: 120, borderRadius: 22, backgroundColor: '#EEEBE5' },
-  docFill: { ...StyleSheet.absoluteFillObject },
-  slotCol: { flex: 1, minWidth: 0 },
-  skFill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  slotBox: { aspectRatio: 1.586, borderRadius: 18 },
-  slotDoc: { backgroundColor: '#EEEBE5' },
-  slotImage: { borderRadius: 18 },
-  table: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000000',
-    // CSS 0 18 30 -16 .45: lo «spread» negativo in RN non c'è, quindi più tenue e più corta.
-    shadowOpacity: 0.26,
-    shadowRadius: 11,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
-  },
-  tableSmall: { shadowOpacity: 0.22, shadowRadius: 6, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  // Anteprime 03/09: 28 dal sottotitolo (il corpo ne dà 24), 190 di altezza.
+  illu: { marginTop: 4, height: 190, borderRadius: 12, backgroundColor: SOFT, overflow: 'hidden' },
+  drawn: { position: 'absolute', height: 8, borderRadius: 4, backgroundColor: DRAWN },
+  chip: { position: 'absolute', right: 24, top: 24, width: 44, height: 34, borderRadius: 8, backgroundColor: DRAWN },
+  chipSmall: { right: 16, top: 16, width: 30, height: 24, borderRadius: 6 },
+  illuLabel: { ...V2_TYPE.meta, lineHeight: 20, position: 'absolute', left: 0, right: 0, top: 84, textAlign: 'center' },
+  thumb: { width: 190, height: 120, borderRadius: 12, backgroundColor: SOFT, overflow: 'hidden' },
+  table: { backgroundColor: V2.bg, ...V2_SHADOW.float },
+  tableSmall: { ...V2_SHADOW.thumb },
   tableEdge: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' },
-  redoChip: {
+  redoButton: {
     position: 'absolute',
     right: 10,
     bottom: 10,
     height: 32,
     paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 12,
+    backgroundColor: V2.bg,
     justifyContent: 'center',
   },
-  redoChipText: { fontSize: 14, fontWeight: '600', color: CLAY.ink },
-  slotEmpty: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  slotPressed: { transform: [{ scale: 0.98 }] },
-  slotCap: { fontSize: 14, fontWeight: '500', color: CLAY.ink3, marginTop: 8, marginLeft: 4 },
+  redoButtonText: { ...V2_TYPE.buttonSmall },
+  slotCol: { flex: 1, minWidth: 0 },
+  // Anteprima 05: 165 × 104 a 390 pt (1,586:1, il formato della tessera).
+  slotBox: { aspectRatio: 1.586, borderRadius: 12, overflow: 'hidden' },
+  slotDoc: { backgroundColor: SOFT },
+  slotImage: { borderRadius: 12 },
+  slotEmpty: { backgroundColor: SOFT, alignItems: 'center', justifyContent: 'center' },
+  slotPressed: { opacity: 0.7 },
+  boneFill: { ...StyleSheet.absoluteFillObject, height: undefined },
+  slotCap: { ...V2_TYPE.footnote, lineHeight: 18, letterSpacing: 0, marginTop: 8 },
   mark: { position: 'absolute', right: 10, bottom: 10, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  redo: { backgroundColor: '#FFFFFF' },
-  ok: {
-    backgroundColor: '#1E1E1E',
-    boxShadow: '0px 10px 20px -8px rgba(0,0,0,0.45), inset 0px 2px 3px rgba(255,255,255,0.25), inset 0px -4px 8px rgba(0,0,0,0.6)',
-  },
-  docPhoto: { position: 'absolute', left: '9%', top: '22%', width: '24%', height: '52%', borderRadius: 8 },
-  docLine: { position: 'absolute', left: '40%', height: '7%', borderRadius: 4, backgroundColor: 'rgba(17,17,17,0.13)' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 18 },
-  pressed: { backgroundColor: 'rgba(17,17,17,0.045)' },
-  divider: { position: 'absolute', top: 0, left: 18, right: 0, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  label: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink },
-  right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
-  value: { fontSize: 16, color: CLAY.ink3, textAlign: 'right', flexShrink: 1 },
-  placeholder: { color: CLAY.ink4 },
-  // Tavole 6 e 8: righe 52, 12/20, filo da 20 a 20, etichetta grigia 16, valore nero 17.
-  dataRow: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 20 },
-  dataDivider: { left: 20, right: 20, height: 1, backgroundColor: 'rgba(17,17,17,0.08)' },
-  dataLabel: { fontSize: 16, fontWeight: '400', color: CLAY.ink3 },
-  dataValue: { fontSize: 17, color: CLAY.ink },
+  redo: { backgroundColor: V2.bg },
+  ok: { backgroundColor: V2.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: 56, paddingVertical: ab(14) },
+  pressed: { opacity: 0.55 },
+  divider: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
+  label: { ...V2_TYPE.body, lineHeight: ab(20) },
+  right: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: ab(8) },
+  value: { ...V2_TYPE.rowDetail, textAlign: 'right', flexShrink: 1 },
+  placeholder: { color: V2.ink3 },
+  dataLabel: { color: V2.ink2 },
+  dataValue: { color: V2.ink },
   skLeft: { flex: 1 },
+  // Come `TextField`: 58, 12 + 1 ai lati, 8 + 1 sopra, 6 + 1 sotto.
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    paddingHorizontal: ab(12) + 1,
+    paddingTop: ab(8) + 1,
+    paddingBottom: ab(6) + 1,
+    minHeight: ab(58),
+    backgroundColor: V2.bg,
+  },
+  selectGrouped: { backgroundColor: 'transparent', zIndex: 2 },
+  selectTexts: { flex: 1, minWidth: 0 },
+  selectLabel: { ...V2_TYPE.meta, fontSize: 12, lineHeight: 16 },
+  selectValue: { ...V2_TYPE.body, lineHeight: ab(24) },
+  selectChevron: { marginLeft: ab(12) },
 });

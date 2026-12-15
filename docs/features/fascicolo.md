@@ -36,13 +36,19 @@ dalla firma) → `regloApi.getMyDossier` → `StudentDossierPayload`
 - «Continua» → `/(tabs)/home/fascicolo`.
 
 ## Schermata (`src/screens/FascicoloScreen.tsx`)
-Barra a titolo grande che collassa (`ClayNavBar` + `useLargeTitleScroll`), titolo
-32/38 e «5 di 8 · all'autoscuola arriva da solo». Una sola card protagonista:
-la prima voce da fare **che ha già la sua schermata** (`dossierHero`), con
-icona 3D, titolo, riga e «Inizia». Poi «Da fare» e «Fatti» a righe
-(`DossierRow`: titolo 17, dettaglio 14.5, parola a destra in nero 600 se tocca
-all'allievo, spunta nei fatti, freccia solo se la voce si apre). Skeleton e
-dissolvenze 220 ms, senza rimbalzo, mai spente da «Riduci movimento».
+v2 (piano 009, fase 7, anteprime `fascicolo/01` e `02`): pagina spinta `PushPage`
+(freccia nuda, titolo 26/600, riga grigia «4 di 7 · arriva da solo
+all'autoscuola»). La prossima cosa da fare (`dossierHero`) è UNA riga-card
+`RowCard` (riquadro grigio 64 con l'icona 3D 40, titolo 14/600, riga 13 grigia,
+chevron). Con qualcosa rimandato dalla segreteria al suo posto c'è «Da
+sistemare» (`DossierFixCard`): riga-card con l'icona del passo, «Rifai la foto»
+e il motivo fra virgolette su due righe; la voce rimandata sta anche in cima a
+«Da fare» con «Da rifare» in nero sotto. «Da fare» e «Fatti» = righe tipo
+Profilo (`DossierRow`: icona a linea 24 `DOSSIER_ICON`, voce 16/400, riga
+grigia 14 sotto, valore grigio a destra fino al 55%, chevron solo nelle righe
+da fare, filo `#EBEBEB` sotto ogni riga; i «Fatti» si toccano ancora ma senza
+chevron né spunta). Scheletro v2 a forma di pagina. La card della home
+(`DossierHomeCard`) è la stessa riga-card col timbro grigio.
 
 Voci che si aprono oggi: solo **foto e firma** (le schermate di sempre, aperte
 dalla home: `home/fascicolo-foto` = `more/profile-edit` in form sheet,
@@ -88,6 +94,8 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 - Rotta `home/fascicolo-foto-firma` (`PhotoSignatureStep`): la voce «Foto e firma» e i link `?campo=photo|signature` aprono questo passo (prima andavano dritti alle schermate di sempre).
 - Il cerchio del viso (132) mostra la foto del profilo (`user.photoUrl`), altrimenti il viso disegnato; la card della firma (alta 170) mostra la firma salvata (`user.signatureUrl`) sulla linea, altrimenti «Firma qui». Il bottone tondo («rifai», «+» se manca) e il tocco aprono le schermate di sempre: `home/fascicolo-foto` (foto del profilo) e `home/fascicolo-firma` (pad), che salvano da sole e rileggono `/me`.
 - La CTA porta a ciò che manca («Fai la foto», «Firma»), poi «Continua» aggiorna il fascicolo e torna indietro.
+- v2 (piano 009, fase 7, anteprima `fascicolo/07`): due righe tipo Profilo «La tua foto» e «La tua firma» (icona a linea, o la miniatura quando c'è); `home/fascicolo-foto` è il passo della foto a tutto schermo (`PhotoStep`): il foglio «Modifica profilo» (nome, cellulare, WhatsApp) non si apre più dal fascicolo (Tiziano 15/12/2026), quei dati stanno nel Profilo.
+- Firma (`SignatureStep`): la pagina non scorre mai mentre si firma (`DossierStep scroll={false}`, regola di Tiziano 15/12/2026); riquadro bianco col filo `#DDDDDD`, «Firma qui», «Cancella» sottolineato in basso a destra, «Usa questa firma» spenta finché non firmi.
 - Testata dei passi: fissa e opaca, il contenuto le scorre sotto (anche con la tastiera aperta).
 
 ### REG-857 — certificato medico (m10, si può rimandare)

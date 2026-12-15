@@ -1,34 +1,53 @@
 import React, { memo, useEffect, useState } from 'react';
 import { ImageSourcePropType, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
-import { ClayButton, ClaySurface, Icon3D, markClayRow } from '../clay';
-import type { ClayRowPosition } from '../clay';
-import { CLAY } from '../../theme/clay';
+import { Ionicons } from '@expo/vector-icons';
+import { LineIcon, RowCard, type LineIconName } from '../v2';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItemKey } from '../../types/regloApi';
 
 /**
- * Pezzi del fascicolo (REG-862), riprodotti 1:1 dalle anteprime approvate
- * REG-844 (`plans/gestionale/anteprime-approvate/reg-844/app.html`):
- * card della home (m01), card protagonista e righe della schermata (m02–m03).
+ * Pezzi del fascicolo in v2 (piano 009, fase 7; anteprime
+ * `/tmp/hiro-anteprime/009/fascicolo/01` e `02`, `iscrizione/11`):
+ * - la prossima cosa da fare (e la card della home) = UNA riga-card `RowCard`
+ *   (riquadro grigio 64 con l'icona 3D 40, titolo 14/600, riga 13 grigia, chevron);
+ * - «Da fare» / «Fatti» = righe tipo Profilo: icona a linea 24, voce 16/400,
+ *   riga grigia 14 sotto («Si può fare dopo»; «Da rifare» in nero), valore
+ *   grigio a destra troncato al bordo, chevron solo dove la riga apre
+ *   qualcosa, filo `#EBEBEB` sotto ogni riga. Niente card, ombre né spunte.
  */
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 export const DOSSIER_FADE = FadeIn.duration(220).easing(EASE).reduceMotion(ReduceMotion.Never);
 const VEIL_OUT = FadeOut.duration(300).easing(EASE).reduceMotion(ReduceMotion.Never);
 
-/** Icona della card protagonista. */
+/** Icona 3D della riga-card «la prossima cosa da fare». */
 export const DOSSIER_ART: Record<StudentDossierItemKey, ImageSourcePropType> = {
   personal_data: VITA_ART.tessera,
   tax_code: VITA_ART.tessera,
   identity_document: VITA_ART.tessera,
   residence: VITA_ART.edificio,
-  photo_signature: VITA_ART.tessera,
+  photo_signature: require('../../../assets/icons3d-ai/polaroid.png'),
   medical_certificate: VITA_ART.certificato,
   contract: VITA_ART.contratto,
   guardian: VITA_ART.telefono,
 };
+
+/** Icona a linea della riga di ogni voce (anteprima 01). */
+export const DOSSIER_ICON: Record<StudentDossierItemKey, LineIconName> = {
+  personal_data: 'person',
+  tax_code: 'card',
+  identity_document: 'license',
+  residence: 'home',
+  photo_signature: 'camera',
+  medical_certificate: 'medical',
+  contract: 'document',
+  guardian: 'people',
+};
+
+/** Il fascicolo in home: il timbro grigio (si colora solo a fascicolo fatto, «Sistemato»). */
+const HOME_ART = require('../../../assets/icons3d-ai/timbro-grigio.png');
 
 /** «5 di 8 · mancano 3 cose» (m01). */
 export const missingLine = (done: number, total: number) => {
@@ -37,25 +56,18 @@ export const missingLine = (done: number, total: number) => {
   return `${done} di ${total} · ${left === 1 ? 'manca 1 cosa' : `mancano ${left} cose`}`;
 };
 
-// ── Tacche (m01: 8 colonne, gap 5, alte 6) ───────────────────────────────────
-const Ticks = memo(function Ticks({ done, total }: { done: number; total: number }) {
-  return (
-    <View style={s.ticks} accessibilityElementsHidden>
-      {Array.from({ length: total }, (_, i) => (
-        <View key={i} style={[s.tick, i < done ? s.tickOn : s.tickOff]} />
-      ))}
-    </View>
-  );
-});
+/** Il chevron delle righe-card (anteprima 01: 8 × 14, tratto 1,6, grigio). */
+export function CardChevron() {
+  return <Ionicons name="chevron-forward" size={20} color={V2.ink2} />;
+}
 
-// ── Card della home (m01) ────────────────────────────────────────────────────
+// ── Card della home (anteprima iscrizione/11): riga-card ─────────────────────
 export const DossierHomeCard = memo(function DossierHomeCard({
   done,
   total,
   onContinue,
   waiting = null,
   line,
-  art = true,
 }: {
   done: number;
   total: number;
@@ -68,21 +80,18 @@ export const DossierHomeCard = memo(function DossierHomeCard({
   waiting?: string | null;
   /** «In attesa di conferma»: la riga dice cosa resta da fare, per nome («Da fare: Certificato medico»). */
   line?: string;
-  /** `false` dove la cartellina è già l'illustrazione della schermata («In attesa di conferma»): non si ripete. */
+  /** Non più usato (v2: la riga-card ha sempre la sua icona). */
   art?: boolean;
 }) {
   return (
-    <ClaySurface testID="home-dossier-card">
-      <View style={s.head}>
-        {art ? <Icon3D source={VITA_ART.iscrizione} size={64} /> : null}
-        <View style={s.headText}>
-          <Text style={s.cardTitle}>Il tuo fascicolo</Text>
-          <Text style={s.cardLine}>{line ?? (waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total))}</Text>
-        </View>
-      </View>
-      <Ticks done={done} total={total} />
-      <ClayButton title={waiting ? 'Vedi' : 'Continua'} compact onPress={onContinue} testID="home-dossier-continue" />
-    </ClaySurface>
+    <RowCard
+      icon={HOME_ART}
+      title="Il tuo fascicolo"
+      subtitle={line ?? (waiting ? `${done} di ${total} · ${waiting}` : missingLine(done, total))}
+      onPress={onContinue}
+      trailing={<CardChevron />}
+      testID="home-dossier-card"
+    />
   );
 });
 
@@ -101,7 +110,7 @@ export function DossierSchoolCard({ school, onPress }: { school: string | null; 
   );
 }
 
-// ── Card protagonista della schermata (m02) ──────────────────────────────────
+// ── La prossima cosa da fare (anteprima 01): riga-card ───────────────────────
 export const DossierHeroCard = memo(function DossierHeroCard({
   art,
   title,
@@ -114,59 +123,46 @@ export const DossierHeroCard = memo(function DossierHeroCard({
   onStart: () => void;
 }) {
   return (
-    <ClaySurface testID="dossier-hero">
-      <Icon3D source={art} size={64} style={s.heroArt} />
-      <Text style={s.cardTitle}>{title}</Text>
-      <Text style={[s.cardLine, s.heroLine]}>{line}</Text>
-      <ClayButton title="Inizia" compact onPress={onStart} testID="dossier-hero-start" />
-    </ClaySurface>
+    <RowCard icon={art} title={title} subtitle={line} onPress={onStart} trailing={<CardChevron />} testID="dossier-hero" />
   );
 });
 
-// ── Righe (m02: liste clay «Da fare» / «Fatti») ──────────────────────────────
-function Chevron() {
-  return (
-    <Svg width={8} height={14} viewBox="0 0 8 14">
-      <Path d="M1.5 1.5L6.5 7l-5 5.5" stroke={CLAY.chevron} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
+// ── Righe tipo Profilo (anteprima 01) ────────────────────────────────────────
+type RowPosition = { divider?: boolean; first?: boolean; last?: boolean; tone?: 'data' };
 
-function Tick() {
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
-      <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={CLAY.ink} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
-function DossierRowBase({
+export function DossierRow({
   title,
+  icon,
   detail,
   value,
   strong,
-  done,
   onPress,
+  noChevron,
   highlighted,
   onLayout,
-  divider,
-  first,
-  last,
   testID,
 }: {
   title: string;
+  /** Icona a linea 24 a sinistra (anteprima 01); senza, la riga parte dal margine. */
+  icon?: LineIconName;
   detail?: string | null;
+  /**
+   * Valore grigio a destra («Sara Bianchi», «In verifica»). «Da rifare» con
+   * `strong` va sotto la voce, in nero: in nero solo ciò che c'è da fare.
+   */
   value?: string | null;
-  /** Parola a destra in nero 600 («Da firmare», «Da rifare»). */
   strong?: boolean;
+  /** Non più mostrato (v2: i «Fatti» non hanno la spunta, lo dice la sezione). */
   done?: boolean;
   /** Senza: la riga non si tocca e non ha freccia (voce senza schermata). */
   onPress?: () => void;
+  /** «Fatti» (anteprima 01): si tocca ancora (si rilegge), ma senza chevron: la sezione dice già che è fatto. */
+  noChevron?: boolean;
   /** Aperta da un link diretto (REG-877): un velo che si dissolve. */
   highlighted?: boolean;
   onLayout?: (e: LayoutChangeEvent) => void;
-} & ClayRowPosition & { testID?: string }) {
-  const pad = { paddingTop: first ? 16 : 12, paddingBottom: last ? 16 : 12 };
+  testID?: string;
+} & RowPosition) {
   // Il velo del link diretto resta il tempo di trovarlo, poi si dissolve.
   const [veil, setVeil] = useState(!!highlighted);
   useEffect(() => {
@@ -175,31 +171,40 @@ function DossierRowBase({
     const t = setTimeout(() => setVeil(false), 1800);
     return () => clearTimeout(t);
   }, [highlighted]);
+  // «Da rifare» (e ogni cosa da fare) sta sotto la voce, in nero; il valore grigio resta a destra.
+  const sub = strong && value ? value : detail;
+  const right = strong ? null : value;
   const body = (
     <>
-      {divider ? <View style={s.divider} /> : null}
       {veil ? (
-        <Animated.View entering={DOSSIER_FADE} exiting={VEIL_OUT} style={[StyleSheet.absoluteFill, s.highlight]} pointerEvents="none" />
+        <Animated.View entering={DOSSIER_FADE} exiting={VEIL_OUT} style={[StyleSheet.absoluteFill, s.veil]} pointerEvents="none" />
       ) : null}
-      <View style={s.rowText}>
-        <Text style={s.rowTitle} numberOfLines={1}>
+      {icon ? (
+        <View style={s.icon}>
+          <LineIcon name={icon} color={V2.ink} />
+        </View>
+      ) : null}
+      <View style={s.texts}>
+        <Text style={s.label} numberOfLines={1}>
           {title}
         </Text>
-        {detail ? (
-          <Text style={s.rowDetail} numberOfLines={1}>
-            {detail}
+        {sub ? (
+          <Text style={[s.sub, strong && value ? s.subTodo : null]} numberOfLines={1}>
+            {sub}
           </Text>
         ) : null}
       </View>
-      {value ? (
-        <Text style={[s.rowValue, strong && s.rowValueStrong]}>{value}</Text>
+      {right ? (
+        <Text style={s.value} numberOfLines={1}>
+          {right}
+        </Text>
       ) : null}
-      {done ? <Tick /> : onPress ? <Chevron /> : null}
+      {onPress && !noChevron ? <Ionicons name="chevron-forward" size={20} color={V2.ink2} /> : null}
     </>
   );
   if (!onPress) {
     return (
-      <View style={[s.row, pad]} testID={testID} onLayout={onLayout}>
+      <View style={s.row} testID={testID} onLayout={onLayout}>
         {body}
       </View>
     );
@@ -208,63 +213,60 @@ function DossierRowBase({
     <Pressable
       onPress={onPress}
       onLayout={onLayout}
-      style={({ pressed }) => [s.row, pad, pressed && s.rowPressed]}
+      style={({ pressed }) => [s.row, pressed && s.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={[title, detail, value].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, sub, right].filter(Boolean).join(', ')}
       testID={testID}
     >
       {body}
     </Pressable>
   );
 }
-export const DossierRow = markClayRow(DossierRowBase);
 
-/** Lista clay con le righe a filo (stesso ritaglio di `ClayList`, divisori a destra fino al bordo). */
 /**
- * `data` (piano 008, tavole 6 e 8): dati letti da confermare — card larga
- * 8 pt in più per lato (margine 16 invece di 24), etichette grigie 16 e
- * valori neri 17, righe da 52.
+ * Elenco di righe: un filo `#EBEBEB` sotto ogni riga (anteprima 01). Le righe
+ * dei passi (`StepRow`) ricevono ancora la posizione (`divider`, `first`,
+ * `last`, `tone="data"` con `data`) e si disegnano da sole.
  */
 export function DossierList({ children, data }: { children: React.ReactNode; data?: boolean }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <ClaySurface padded={false} style={data ? s.wide : undefined}>
-      <View style={s.clip}>
-        {rows.map((row, i) =>
-          React.isValidElement<ClayRowPosition>(row)
-            ? React.cloneElement(row, { divider: i > 0, first: i === 0, last: i === rows.length - 1, ...(data ? { tone: 'data' } : null) } as ClayRowPosition)
-            : row,
-        )}
-      </View>
-    </ClaySurface>
+    <View>
+      {rows.map((row, i) =>
+        React.isValidElement<RowPosition>(row)
+          ? row.type === DossierRow
+            ? (
+                <View key={row.key ?? i} style={s.lined}>
+                  {row}
+                </View>
+              )
+            : React.cloneElement(row, { divider: i > 0, first: i === 0, last: i === rows.length - 1, ...(data ? { tone: 'data' } : null) } as RowPosition)
+          : row,
+      )}
+    </View>
   );
 }
 
+/** Titolo di sezione (anteprima 01: 18/600, 36 sopra). */
 export function DossierSectionTitle({ children }: { children: string }) {
-  return <Text style={s.sec}>{children}</Text>;
+  return (
+    <Text style={s.sec} accessibilityRole="header">
+      {children}
+    </Text>
+  );
 }
 
 const s = StyleSheet.create({
-  wide: { marginHorizontal: -8 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  headText: { flex: 1, minWidth: 0 },
-  cardTitle: { fontSize: 22, fontWeight: '600', letterSpacing: -0.4, color: CLAY.ink },
-  cardLine: { fontSize: 15, lineHeight: 20, color: CLAY.ink3, marginTop: 3 },
-  heroArt: { marginBottom: 16 },
-  heroLine: { marginBottom: 18 },
-  ticks: { flexDirection: 'row', gap: 5, marginVertical: 18 },
-  tick: { flex: 1, height: 6, borderRadius: 3 },
-  tickOn: { backgroundColor: CLAY.ink },
-  tickOff: { backgroundColor: '#EDEDED', boxShadow: 'inset 0px 1px 2px rgba(0,0,0,0.06)' },
-  clip: { borderRadius: 28, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 18 },
-  rowPressed: { backgroundColor: 'rgba(17,17,17,0.045)' },
-  highlight: { backgroundColor: 'rgba(17,17,17,0.045)' },
-  divider: { position: 'absolute', top: 0, left: 18, right: 0, height: 0.5, backgroundColor: 'rgba(17,17,17,0.12)' },
-  rowText: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 17, lineHeight: 22, fontWeight: '500', color: CLAY.ink },
-  rowDetail: { fontSize: 14.5, lineHeight: 19, color: CLAY.ink3, marginTop: 2 },
-  rowValue: { fontSize: 16, color: CLAY.ink3, textAlign: 'right' },
-  rowValueStrong: { color: CLAY.ink, fontWeight: '600' },
-  sec: { fontSize: 17, fontWeight: '600', color: CLAY.ink, marginTop: 6, marginHorizontal: 2, marginBottom: -6 },
+  lined: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(72), paddingVertical: ab(14) },
+  pressed: { opacity: 0.6 },
+  veil: { backgroundColor: 'rgba(34,34,34,0.05)', marginHorizontal: -ab(24) },
+  icon: { width: 24 },
+  texts: { flex: 1, minWidth: 0 },
+  label: { ...V2_TYPE.body },
+  sub: { ...V2_TYPE.meta, lineHeight: 20, marginTop: 2 },
+  subTodo: { color: V2.ink },
+  // Il valore si misura intero fino al 55% (anteprima 01); oltre, i puntini. La voce prende il resto.
+  value: { ...V2_TYPE.body, color: V2.ink2, flexShrink: 0, maxWidth: '55%', textAlign: 'right' },
+  sec: { ...V2_TYPE.sectionTitle, marginTop: ab(36), marginBottom: 2 },
 });

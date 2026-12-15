@@ -19,7 +19,7 @@ export default function EnrollmentLayout() {
     >
       <Stack.Screen name="index" options={{ gestureEnabled: false }} />
       {/* «Luogo di nascita» del passo della tessera. */}
-      <Stack.Screen name="luogo" options={SCROLL_SHEET} />
+      <Stack.Screen name="luogo" options={FORM_SHEET} />
       {/* Il testo di contratto e informativa. */}
       <Stack.Screen name="contratto-testo" options={FORM_SHEET} />
       {/* «Vedi il fascicolo» dall'attesa (piano 008, tavola 9). */}

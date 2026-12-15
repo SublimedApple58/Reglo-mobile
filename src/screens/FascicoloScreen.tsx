@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutChangeEvent, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { LayoutChangeEvent, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeOut } from 'react-native-reanimated';
-import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Bone, PushPage, SkeletonPulse } from '../components/v2';
 import {
   DOSSIER_ART,
+  DOSSIER_ICON,
   DOSSIER_FADE,
   DossierHeroCard,
   DossierList,
@@ -25,26 +24,26 @@ import {
   dossierScreenFor,
   firstOpenField,
 } from '../fascicolo/links';
-import { CLAY } from '../theme/clay';
+import { V2, ab } from '../theme/v2';
 import type { StudentDossierItem, StudentDossierItemKey } from '../types/regloApi';
 
 const TITLE = 'Il tuo fascicolo';
 
 /**
- * «Il tuo fascicolo» (REG-862, anteprime m02–m03): titolo grande che collassa
- * nella barra, una sola card protagonista (la prima voce da fare che ha già
- * la sua schermata), poi «Da fare» e «Fatti» a righe. Le voci senza
- * schermata non hanno freccia e non si toccano.
+ * «Il tuo fascicolo» (REG-862; v2 = piano 009, anteprime fascicolo/01 e 02):
+ * pagina spinta `PushPage`, riga grigia col conto, UNA riga-card per la
+ * prossima cosa da fare (o «Da sistemare» con il motivo fra virgolette), poi
+ * «Da fare» e «Fatti» a righe tipo Profilo. Le voci senza schermata non hanno
+ * freccia e non si toccano.
  *
  * `focus` (REG-877): aperta da un link diretto a una voce che non si apre
  * ancora, la schermata scorre fino a quella riga e la segna con un velo.
  */
 export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | null }) {
   const router = useRouter();
-  const { scrollY, onScroll } = useLargeTitleScroll();
   const query = useMyDossier();
   const [refreshing, setRefreshing] = useState(false);
-  const scrollRef = useRef<Animated.ScrollView>(null);
+  const scrollRef = useRef<ScrollView>(null);
   const rowY = useRef<Partial<Record<StudentDossierItemKey, number>>>({});
   const scrolled = useRef(false);
 
@@ -81,14 +80,16 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   const rejected = (item: StudentDossierItem) => (item.redo?.length ?? 0) > 0;
   const hero = dossier && fixes.length === 0 ? dossierHero(dossier.items) : null;
   const heroIsPermit = hero?.key === 'identity_document' && firstOpenField(hero) === 'residencePermit';
+  // Anteprima 02: la voce rimandata sta anche in «Da fare», in cima, con «Da rifare» in nero sotto.
   const todo = dossier
-    ? dossier.items
-        // Le voci rimandate stanno già nella card «Da sistemare»: niente riga doppia.
-        .filter((i) => i.state === 'todo' && i.key !== hero?.key && !rejected(i))
+    ? [
+        ...dossier.items.filter(rejected),
+        ...dossier.items.filter((i) => i.state === 'todo' && i.key !== hero?.key && !rejected(i)),
+      ]
     : [];
   // «Fatti» = la parte dell'allievo è fatta, anche se la segreteria la sta guardando
   // («In verifica») o aspetta il genitore: come in «In attesa di conferma» e nel conto in cima.
-  const done = dossier ? dossier.items.filter((i) => i.state !== 'todo') : [];
+  const done = dossier ? dossier.items.filter((i) => i.state !== 'todo' && !rejected(i)) : [];
   const extraOpen = extraDocuments.filter((d) => d.state === 'todo' && !d.redo);
   const extraClosed = extraDocuments.filter((d) => d.state !== 'todo');
   const progress = dossier ? studentProgress(dossier.items) : null;
@@ -119,128 +120,121 @@ export function FascicoloScreen({ focus }: { focus?: StudentDossierItemKey | nul
   const row = (item: StudentDossierItem) => (
       <DossierRow
         key={item.key}
+        icon={DOSSIER_ICON[item.key]}
         onLayout={onRowLayout(item.key)}
         title={redoRowTitle(item)}
         // Il motivo sta nella card «Da sistemare» in cima: nella riga non si ripete.
         detail={rejected(item) ? null : item.detail}
         value={rejected(item) ? 'Da rifare' : item.value}
         strong={item.state === 'todo' || rejected(item)}
-        done={item.state === 'done'}
         highlighted={focus === item.key}
+        noChevron={item.state !== 'todo' && !rejected(item)}
         onPress={rejected(item) && fixes.length > 0 ? fix : dossierItemOpens(item) ? () => open(item) : undefined}
         testID={`dossier-row-${item.key}`}
       />
   );
 
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
-      <ClayNavBar title={TITLE} scrollY={scrollY} onBack={() => router.back()} />
-      <Animated.ScrollView
-        ref={scrollRef}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.content}
-        onLayout={(e) => {
+    <PushPage
+      title={TITLE}
+      lead={dossier ? `${progress!.done} di ${progress!.total} · arriva da solo all'autoscuola` : null}
+      leadPending={!dossier}
+      scrollRef={scrollRef}
+      scrollProps={{
+        onLayout: (e) => {
           pos.current.viewH = e.nativeEvent.layout.height;
           tryScroll();
-        }}
-        onContentSizeChange={(_w, h) => {
+        },
+        onContentSizeChange: (_w, h) => {
           pos.current.contentH = h;
           tryScroll();
-        }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}
-        testID="dossier-screen"
-      >
-        <View style={s.big}>
-          <Text style={s.title} accessibilityRole="header">
-            {TITLE}
-          </Text>
-          {dossier ? (
-            <Animated.Text entering={DOSSIER_FADE} style={s.subtitle}>
-              {`${progress!.done} di ${progress!.total} · all'autoscuola arriva da solo`}
-            </Animated.Text>
-          ) : (
-            <SkeletonBlock width="62%" height={15} radius={7} style={s.subtitleSk} />
-          )}
-        </View>
+        },
+        refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink2} />,
+      }}
+      testID="dossier-screen"
+    >
+      {!dossier ? (
+        // Lo scheletro ha la forma della pagina: la riga-card, una sezione, due righe.
+        <Animated.View exiting={FadeOut.duration(150)} style={s.body}>
+          <SkeletonPulse>
+            <Bone w="100%" h={ab(80)} r={20} />
+            <Bone w={ab(80)} h={18} style={s.skSection} />
+            <View style={s.skRow}>
+              <Bone w={24} h={24} r={6} />
+              <Bone w="46%" h={16} />
+            </View>
+            <View style={s.skRow}>
+              <Bone w={24} h={24} r={6} />
+              <Bone w="58%" h={16} />
+            </View>
+          </SkeletonPulse>
+        </Animated.View>
+      ) : (
+        <Animated.View
+          entering={DOSSIER_FADE}
+          style={s.body}
+          onLayout={(e) => {
+            pos.current.body = e.nativeEvent.layout.y;
+            tryScroll();
+          }}
+        >
+          {fixes.length > 0 ? <DossierFixCard fixes={fixes} onFix={fix} /> : null}
+          {hero ? (
+            <DossierHeroCard
+              art={DOSSIER_ART[hero.key]}
+              // Documento fatto, manca il permesso di soggiorno: la card lo dice.
+              title={heroIsPermit ? 'Il permesso di soggiorno' : DOSSIER_HERO_COPY[hero.key].title}
+              line={heroIsPermit ? 'Fotografa il davanti e il dietro' : DOSSIER_HERO_COPY[hero.key].line}
+              onStart={() => open(hero)}
+            />
+          ) : null}
 
-        {!dossier ? (
-          <Animated.View exiting={FadeOut.duration(150)} style={s.body}>
-            <SkeletonBlock width="100%" height={236} radius={28} />
-            <SkeletonBlock width="30%" height={17} radius={8} />
-            <SkeletonBlock width="100%" height={136} radius={28} />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            entering={DOSSIER_FADE}
-            style={s.body}
-            onLayout={(e) => {
-              pos.current.body = e.nativeEvent.layout.y;
-              tryScroll();
-            }}
-          >
-            {fixes.length > 0 ? <DossierFixCard fixes={fixes} onFix={fix} /> : null}
-            {hero ? (
-              <DossierHeroCard
-                art={DOSSIER_ART[hero.key]}
-                // Documento fatto, manca il permesso di soggiorno: la card lo dice.
-                title={heroIsPermit ? 'Il permesso di soggiorno' : DOSSIER_HERO_COPY[hero.key].title}
-                line={heroIsPermit ? 'Fotografa il davanti e il dietro' : DOSSIER_HERO_COPY[hero.key].line}
-                onStart={() => open(hero)}
-              />
-            ) : null}
+          {todo.length || extraOpen.length ? (
+            <>
+              <DossierSectionTitle>Da fare</DossierSectionTitle>
+              <View onLayout={onSectionLayout(todo.map((i) => i.key))}>
+                <DossierList>
+                  {todo.map(row)}
+                  {/* REG-965: i documenti in più rimandati. */}
+                  {extraOpen.map((d) => (
+                    <DossierRow
+                      key={d.requirement}
+                      icon="document"
+                      title={d.label}
+                      value="Da rifare"
+                      strong
+                      onPress={fix}
+                      testID={`dossier-row-${d.requirement}`}
+                    />
+                  ))}
+                </DossierList>
+              </View>
+            </>
+          ) : null}
 
-            {todo.length || extraOpen.length ? (
-              <>
-                <DossierSectionTitle>Da fare</DossierSectionTitle>
-                <View onLayout={onSectionLayout(todo.map((i) => i.key))}>
-                  <DossierList>
-                    {todo.map(row)}
-                    {/* REG-965: i documenti in più rimandati. */}
-                    {extraOpen.map((d) => (
-                      <DossierRow
-                        key={d.requirement}
-                        title={d.label}
-                        value="Da rifare"
-                        strong
-                        onPress={fix}
-                        testID={`dossier-row-${d.requirement}`}
-                      />
-                    ))}
-                  </DossierList>
-                </View>
-              </>
-            ) : null}
-
-            {done.length || extraClosed.length ? (
-              <>
-                <DossierSectionTitle>Fatti</DossierSectionTitle>
-                <View onLayout={onSectionLayout(done.map((i) => i.key))}>
-                  <DossierList>
-                    {done.map(row)}
-                    {/* Ricaricati: li guarda la segreteria. */}
-                    {extraClosed.map((d) => (
-                      <DossierRow key={d.requirement} title={d.label} value="In verifica" testID={`dossier-row-${d.requirement}`} />
-                    ))}
-                  </DossierList>
-                </View>
-              </>
-            ) : null}
-          </Animated.View>
-        )}
-      </Animated.ScrollView>
-    </View>
+          {done.length || extraClosed.length ? (
+            <>
+              <DossierSectionTitle>Fatti</DossierSectionTitle>
+              <View onLayout={onSectionLayout(done.map((i) => i.key))}>
+                <DossierList>
+                  {done.map(row)}
+                  {/* Ricaricati: li guarda la segreteria. */}
+                  {extraClosed.map((d) => (
+                    <DossierRow key={d.requirement} icon="document" title={d.label} value="In verifica" testID={`dossier-row-${d.requirement}`} />
+                  ))}
+                </DossierList>
+              </View>
+            </>
+          ) : null}
+        </Animated.View>
+      )}
+    </PushPage>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: CLAY.bg },
-  content: { paddingBottom: 120 },
-  big: { paddingTop: 4, paddingHorizontal: 24 },
-  title: { fontSize: 32, lineHeight: 38, fontWeight: '600', letterSpacing: -0.8, color: CLAY.ink },
-  subtitle: { fontSize: 15, color: CLAY.ink3, marginTop: 4 },
-  subtitleSk: { marginTop: 8 },
-  body: { paddingTop: 22, paddingHorizontal: 20, gap: 20 },
+  // La riga-card sta 22 sotto la riga grigia (anteprima 01).
+  body: { paddingTop: ab(22) },
+  skSection: { marginTop: ab(40), marginBottom: ab(12) },
+  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), height: ab(72) },
 });

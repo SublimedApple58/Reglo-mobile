@@ -4,8 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
-import { ClaySegmented } from '../../components/clay';
-import { DossierList } from '../../components/fascicolo/DossierParts';
+import { FieldGroup, Segmented, TextField } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
 import { readingNextStep } from '../../dossier/documentReading';
@@ -14,11 +13,10 @@ import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { birthPlacePickerStore } from '../../stores/birthPlacePickerStore';
-import { CLAY } from '../../theme/clay';
+import { ab } from '../../theme/v2';
 import type { DocumentReading } from '../../types/regloApi';
 import {
   EMPTY_TAX_CARD,
-  birthDateLabel,
   birthPlaceLabel,
   draftComplete,
   draftFromPersonalData,
@@ -29,7 +27,7 @@ import {
 } from '../taxCard';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason, type StepCta } from './DossierStepShell';
-import { CardThumb, DashedFrame, RowChevron, RowValue, SkeletonRows, StepRow, TablePhoto } from './StepParts';
+import { CardThumb, DashedFrame, RowValue, SkeletonRows, StepList, StepRow, StepSelect, TablePhoto } from './StepParts';
 import type { ScannedPage } from '../../../modules/document-scanner/src';
 
 /**
@@ -194,18 +192,19 @@ export function TaxCardStep() {
           : () => go('intro');
 
   let cta: StepCta;
-  let secondary: StepCta | null = null;
+  let secondary: (StepCta & { lead?: string }) | null = null;
   let content: React.ReactNode;
 
   if (phase === 'intro') {
     cta = { title: 'Fotografa la tessera', onPress: photograph, testID: 'tax-card-photograph' };
-    secondary = { title: 'Scrivi i dati a mano', onPress: () => openEdit('intro', base), testID: 'tax-card-manual' };
+    secondary = {
+      title: 'Scrivi i dati a mano',
+      lead: "Non ce l'hai a portata di mano?",
+      onPress: () => openEdit('intro', base),
+      testID: 'tax-card-manual',
+    };
     content = (
-      <DossierStep
-        art="fotocamera"
-        title="Ora la tessera sanitaria"
-        testID="tax-card-intro"
-      >
+      <DossierStep title="Ora la tessera sanitaria" subtitle="Il codice fiscale e i tuoi dati li leggiamo da lì." testID="tax-card-intro">
         <DashedFrame variant="card" label="Il fronte, qui dentro" />
         <RedoReason />
       </DossierStep>
@@ -237,13 +236,13 @@ export function TaxCardStep() {
             />
           </View>
         ) : null}
-        <DossierList data>
+        <StepList data>
           {rows.map((r) => (
             <StepRow key={r.key} label={r.label} onPress={() => openEdit('confirm', draft)} accessibilityLabel={`Correggi ${r.label}`} testID={`tax-card-row-${r.key}`}>
               <RowValue>{r.value}</RowValue>
             </StepRow>
           ))}
-        </DossierList>
+        </StepList>
       </DossierStep>
     );
   } else {
@@ -312,102 +311,107 @@ function TaxCardForm({
     onChange({ birthDate: toIso(date) });
   };
 
-  const input = (ref: React.RefObject<TextInput | null>, props: React.ComponentProps<typeof TextInput>) => (
-    <TextInput
-      ref={ref}
-      style={s.input}
-      placeholder="Scrivi"
-      placeholderTextColor={CLAY.ink4}
-      autoCorrect={false}
-      returnKeyType="next"
-      onFocus={() => setDateOpen(false)}
-      {...props}
-    />
-  );
-
   return (
     <DossierStep title="I tuoi dati" subtitle="Come sono scritti sulla tessera sanitaria." error={error} testID="tax-card-form">
-      <DossierList>
-        <StepRow label="Nome" onPress={() => first.current?.focus()} testID="tax-card-edit-firstName">
-          {input(first, {
-            value: draft.firstName,
-            onChangeText: (v) => onChange({ firstName: v }),
-            autoCapitalize: 'words',
-            textContentType: 'givenName',
-            onSubmitEditing: () => last.current?.focus(),
-            testID: 'tax-card-input-firstName',
-          })}
-        </StepRow>
-        <StepRow label="Cognome" onPress={() => last.current?.focus()} testID="tax-card-edit-lastName">
-          {input(last, {
-            value: draft.lastName,
-            onChangeText: (v) => onChange({ lastName: v }),
-            autoCapitalize: 'words',
-            textContentType: 'familyName',
-            onSubmitEditing: () => tax.current?.focus(),
-            testID: 'tax-card-input-lastName',
-          })}
-        </StepRow>
-        <StepRow label="Codice fiscale" onPress={() => tax.current?.focus()} testID="tax-card-edit-taxCode">
-          {input(tax, {
-            value: draft.taxCode,
-            onChangeText: (v) => onChange({ taxCode: v.toUpperCase() }),
-            autoCapitalize: 'characters',
-            maxLength: 16,
-            returnKeyType: 'done',
-            onSubmitEditing: () => Keyboard.dismiss(),
-            testID: 'tax-card-input-taxCode',
-          })}
-        </StepRow>
-        <StepRow
-          label={birthDateLabel(draft.sex)}
-          onPress={() => {
-            Keyboard.dismiss();
-            setDateOpen((o) => !o);
-          }}
-          testID="tax-card-edit-birthDate"
-          below={
-            dateOpen && Platform.OS === 'ios' ? (
-              <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
-                <DateTimePicker
-                  value={dateValue}
-                  mode="date"
-                  display="spinner"
-                  locale="it-IT"
-                  maximumDate={yearsAgo(14)}
-                  minimumDate={yearsAgo(100)}
-                  onChange={onDate}
-                  themeVariant="light"
-                  testID="tax-card-birth-wheel"
-                />
-              </Animated.View>
-            ) : null
-          }
-        >
-          <RowValue placeholder="Scegli">{draft.birthDate ? formatItalianDate(draft.birthDate) : null}</RowValue>
-        </StepRow>
-        <StepRow label="A" onPress={onOpenPlace} testID="tax-card-edit-birthPlace" accessibilityLabel="Luogo di nascita">
-          <RowValue placeholder="Comune o stato">{draft.birthPlace ? birthPlaceLabel(draft.birthPlace) : null}</RowValue>
-          <RowChevron />
-        </StepRow>
-        <StepRow label="Sesso" testID="tax-card-edit-sex">
-          <ClaySegmented
-            options={[
-              { value: 'F', label: 'Femmina' },
-              { value: 'M', label: 'Maschio' },
-            ]}
-            value={draft.sex}
-            onChange={(v) => {
+      {/* Anteprima 04: campi v2 con l'etichetta dentro il bordo, Nome e Cognome nella stessa cornice. */}
+      <FieldGroup>
+        <TextField
+          ref={first}
+          label="Nome"
+          position="top"
+          value={draft.firstName}
+          onChangeText={(v) => onChange({ firstName: v })}
+          autoCapitalize="words"
+          autoCorrect={false}
+          textContentType="givenName"
+          returnKeyType="next"
+          onFocus={() => setDateOpen(false)}
+          onSubmitEditing={() => last.current?.focus()}
+          testID="tax-card-input-firstName"
+        />
+        <TextField
+          ref={last}
+          label="Cognome"
+          position="bottom"
+          value={draft.lastName}
+          onChangeText={(v) => onChange({ lastName: v })}
+          autoCapitalize="words"
+          autoCorrect={false}
+          textContentType="familyName"
+          returnKeyType="next"
+          onFocus={() => setDateOpen(false)}
+          onSubmitEditing={() => tax.current?.focus()}
+          testID="tax-card-input-lastName"
+        />
+      </FieldGroup>
+      <TextField
+        ref={tax}
+        label="Codice fiscale"
+        value={draft.taxCode}
+        onChangeText={(v) => onChange({ taxCode: v.toUpperCase() })}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={16}
+        returnKeyType="done"
+        onFocus={() => setDateOpen(false)}
+        onSubmitEditing={() => Keyboard.dismiss()}
+        testID="tax-card-input-taxCode"
+      />
+      <View>
+        <FieldGroup>
+          <StepSelect
+            label="Data di nascita"
+            position="top"
+            value={draft.birthDate ? formatItalianDate(draft.birthDate) : null}
+            placeholder="Scegli"
+            active={dateOpen}
+            onPress={() => {
               Keyboard.dismiss();
-              onChange({ sex: v as 'M' | 'F' });
+              setDateOpen((o) => !o);
             }}
-            itemWidth={92}
-            height={40}
-            fontSize={14}
-            testID="tax-card-sex"
+            testID="tax-card-edit-birthDate"
           />
-        </StepRow>
-      </DossierList>
+          <StepSelect
+            label="Luogo di nascita"
+            position="bottom"
+            value={draft.birthPlace ? birthPlaceLabel(draft.birthPlace) : null}
+            placeholder="Comune o stato"
+            onPress={() => {
+              setDateOpen(false);
+              onOpenPlace();
+            }}
+            testID="tax-card-edit-birthPlace"
+          />
+        </FieldGroup>
+        {dateOpen && Platform.OS === 'ios' ? (
+          <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
+            <DateTimePicker
+              value={dateValue}
+              mode="date"
+              display="spinner"
+              locale="it-IT"
+              maximumDate={yearsAgo(14)}
+              minimumDate={yearsAgo(100)}
+              onChange={onDate}
+              themeVariant="light"
+              testID="tax-card-birth-wheel"
+            />
+          </Animated.View>
+        ) : null}
+      </View>
+      <Segmented
+        options={[
+          { value: 'F', label: 'Femmina' },
+          { value: 'M', label: 'Maschio' },
+        ]}
+        value={draft.sex}
+        onChange={(v) => {
+          Keyboard.dismiss();
+          setDateOpen(false);
+          onChange({ sex: v as 'M' | 'F' });
+        }}
+        testID="tax-card-sex"
+      />
       {dateOpen && Platform.OS === 'android' ? (
         <DateTimePicker value={dateValue} mode="date" maximumDate={yearsAgo(14)} minimumDate={yearsAgo(100)} onChange={onDate} />
       ) : null}
@@ -419,6 +423,5 @@ const s = StyleSheet.create({
   readingTitle: { marginTop: 4 },
   // Tavola 6: 24 sopra e sotto la foto (il corpo dà 28 e 18 di gap).
   photo: { marginTop: -4, marginBottom: 6 },
-  input: { flex: 1, fontSize: 16, color: CLAY.ink, textAlign: 'right', paddingVertical: 0 },
-  wheel: { alignItems: 'center', paddingBottom: 8 },
+  wheel: { alignItems: 'center', paddingTop: ab(8) },
 });

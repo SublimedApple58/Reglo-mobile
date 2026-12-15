@@ -2,18 +2,18 @@ import React, { useRef, useState } from 'react';
 import { Alert, Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { ClayIconButton } from '../../components/clay';
+import { CloseX } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { regloApi } from '../../services/regloApi';
 import { invalidateUserPhoto } from '../../services/userPhotos';
-import { CLAY, CLAY_SHADOW } from '../../theme/clay';
+import { V2_FONT } from '../../theme/fonts';
+import { V2 } from '../../theme/v2';
 import * as Haptics from '../../utils/haptics';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
@@ -45,8 +45,7 @@ const EXAMPLES = [
   { key: 'shadow', label: 'Senza ombre', good: false },
   { key: 'tilt', label: 'Dritta', good: false },
 ] as const;
-const EX_W = 104;
-const EX_H = 130;
+const EX_H = 120;
 
 const FADE = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
 
@@ -57,7 +56,6 @@ function ExampleFace({ kind }: { kind: (typeof EXAMPLES)[number]['key'] }) {
   return (
     <View style={s.exClip}>
       <View style={[StyleSheet.absoluteFill, kind === 'tilt' && s.exTilt]}>
-        <LinearGradient colors={['#F4EFE8', '#ECE4D9']} style={StyleSheet.absoluteFill} />
         <View style={s.exBody} />
         <View style={s.exHead} />
       </View>
@@ -148,13 +146,12 @@ export function PhotoStep() {
       >
         {phase === 'intro' ? (
           <DossierStep
-            art="polaroid"
             title="La tua foto"
             subtitle="Come sulla patente: viso dritto, sfondo chiaro."
             testID="photo-step"
           >
             {current ? (
-              <View style={[s.frame, CLAY_SHADOW.raise]}>
+              <View style={s.frame}>
                 <View style={s.clip}>
                   <Image source={{ uri: current }} style={StyleSheet.absoluteFill} resizeMode="cover" />
                 </View>
@@ -165,14 +162,14 @@ export function PhotoStep() {
               {EXAMPLES.map((e) => (
                 <View key={e.key} style={s.example}>
                   <ExampleFace kind={e.key} />
-                  <Text style={[s.exLabel, !e.good && s.exLabelOff]}>{`${e.good ? '✓' : '✕'} ${e.label}`}</Text>
+                  <Text style={[s.exLabel, e.good && s.exLabelOk]}>{e.label}</Text>
                 </View>
               ))}
             </View>
           </DossierStep>
         ) : (
           <DossierStep title="Va bene così?" subtitle="La guarda anche l'autoscuola, prima della patente." error={error} testID="photo-review">
-            <View style={[s.frame, s.frameBig, CLAY_SHADOW.raise]}>
+            <View style={[s.frame, s.frameBig]}>
               <View style={s.clip}>
                 {picked ? (
                   <Animated.Image entering={FADE} source={{ uri: picked.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -245,7 +242,7 @@ function FaceCamera({ onClose, onShot, onFallback }: { onClose: () => void; onSh
       <CameraView ref={ref} style={StyleSheet.absoluteFill} facing="front" mirror />
       {veil}
       <View style={[s.cameraTop, { top: insets.top + 8 }]}>
-        <ClayIconButton icon="close" accessibilityLabel="Chiudi" onPress={onClose} testID="photo-camera-close" />
+        <CloseX onPress={onClose} color="#FFFFFF" testID="photo-camera-close" />
       </View>
       <View style={[s.cameraBottom, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <Text style={s.cameraHint}>Metti il viso nell'ovale</Text>
@@ -265,30 +262,25 @@ function FaceCamera({ onClose, onShot, onFallback }: { onClose: () => void; onSh
 }
 
 const s = StyleSheet.create({
-  frame: { width: FRAME_W, height: FRAME_H, borderRadius: 26, backgroundColor: '#ECE4D9', alignSelf: 'center', marginTop: 2 },
-  frameBig: { width: 220, height: Math.round(220 / RATIO), borderRadius: 30 },
-  clip: { ...StyleSheet.absoluteFillObject, borderRadius: 26, overflow: 'hidden' },
+  // Anteprima 009/fascicolo 08: tutto piatto, raggio 12, niente ombre.
+  frame: { width: FRAME_W, height: FRAME_H, borderRadius: 12, backgroundColor: '#EFE9E1', alignSelf: 'center', marginTop: 2 },
+  frameBig: { width: 220, height: Math.round(220 / RATIO) },
+  clip: { ...StyleSheet.absoluteFillObject, borderRadius: 12, overflow: 'hidden' },
   reason: { textAlign: 'center', marginTop: 0 },
-  examples: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  example: { width: EX_W, alignItems: 'center' },
-  exClip: {
-    width: EX_W,
-    height: EX_H,
-    borderRadius: 18,
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0,0,0,0.06)',
-  },
+  // Tre esempi a colonne pari (gap 12), alti 120, didascalia 13/18 sotto: «Così» nero, gli errori grigi.
+  examples: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  example: { flex: 1, minWidth: 0 },
+  exClip: { height: EX_H, borderRadius: 12, overflow: 'hidden', backgroundColor: '#EFE9E1' },
   exTilt: { transform: [{ rotate: '-14deg' }, { scale: 1.15 }] },
-  exHead: { position: 'absolute', width: 46, height: 46, borderRadius: 23, left: (EX_W - 46) / 2, top: 30, backgroundColor: '#E8DCCD' },
-  exBody: { position: 'absolute', width: 96, height: 96, borderRadius: 48, left: (EX_W - 96) / 2, top: 82, backgroundColor: '#CBB9A3' },
+  exHead: { position: 'absolute', width: 40, height: 40, borderRadius: 20, left: '50%', marginLeft: -20, top: 24, backgroundColor: '#E2D4C2' },
+  exBody: { position: 'absolute', width: 84, height: 84, borderRadius: 42, left: '50%', marginLeft: -42, top: 72, backgroundColor: '#D6C4AE' },
   exShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(17,17,17,0.45)' },
-  exLabel: { fontSize: 15, fontWeight: '500', color: CLAY.ink, marginTop: 10, textAlign: 'center' },
-  exLabelOff: { color: CLAY.ink3 },
+  exLabel: { fontFamily: V2_FONT.regular, fontSize: 13, lineHeight: 18, color: V2.ink2, marginTop: 8, textAlign: 'center' },
+  exLabelOk: { color: V2.ink },
   camera: { flex: 1, backgroundColor: '#000000' },
   cameraTop: { position: 'absolute', right: 20 },
   cameraBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 22 },
-  cameraHint: { fontSize: 17, fontWeight: '500', color: '#FFFFFF', letterSpacing: -0.3 },
+  cameraHint: { fontFamily: V2_FONT.medium, fontSize: 17, color: '#FFFFFF', letterSpacing: -0.3 },
   shutter: {
     width: 76,
     height: 76,

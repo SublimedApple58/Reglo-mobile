@@ -241,15 +241,44 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
     Home (tolta prima del commit) + `fascicolo-fatto` vero + QR vero (`__dev_successo`). Confronti affiancati alla stessa
     scala (1,5 px/pt) in `/tmp/hiro-anteprime/009/fase6/cmp-*.png` (13). NON provati dal vivo: il flusso reale di
     registrazione fino a «Andiamo» (crea un account: mai su staging senza ok) e lo stato «Ci siamo» da approvazione vera.
-- **In corso**: fermo dopo la fase 6 (HIRO_SHOT).
-- **Prossimo passo**: fase 7 (fascicolo: `art` via dai passi, riquadro foto grigio piatto, `lead` sui link, via
-  `ClayButton`/`ClayField`/`ClaySurface` da `DossierParts`, `DossierHomeEntry`, `fascicolo-foto`) dopo il via.
-- **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
-  fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
-  d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e
-  contatti»); fase 4 (tre fasi nel guscio o barra unica; titolo «In manutenzione»; icona dell'aggiornamento: quella
-  dell'app o una 3D nuova). Non coperti: fotocamera a tutto schermo di `PhotoStep` (il simulatore non ha la
-  fotocamera) e `BookingSuccessOverlay` (si vede solo dopo una prenotazione vera: va fatto con una rotta di prova).
+- **Via di Tiziano alla fase 7 (15/12)**: fascicolo 1:1 con le anteprime approvate (01, 02, 07 con la riga-card
+  misurata su Airbnb, senza foglio «Modifica profilo»); prima il «Rieccoti» del rientro = momento approvato con timbro
+  e CTA. Freccia e X nude, niente pillole, riquadri foto grigi piatti, CTA nera #222 raggio 12, fogli ad altezza adattiva.
+- **Fatto (fase 7, in corso)**: «Rieccoti» del guscio (`FlowContext` `intro` e `runMoment({ resume: true })`) = `Moment`
+  a tutta pagina col timbro grigio e «Continua», resta finché non si tocca (via la stella che se ne andava da sola,
+  via `FLOW.momentIntroMs`); stessa CTA nel «Rieccoti» dell'iscrizione. Commit 43b2423.
+  «Il tuo fascicolo» su `PushPage` (riga grigia «4 di 7 · arriva da solo all'autoscuola», scheletro v2 a forma di
+  pagina); `DossierParts` v2: prossima cosa = `RowCard` col chevron, righe tipo Profilo con icona a linea
+  (`DOSSIER_ICON`), «Da rifare» nero sotto la voce, valori grigi senza spunta, filo sotto ogni riga; card della home =
+  riga-card col timbro grigio; «Da sistemare» = riga-card con l'icona del passo e il motivo fra virgolette
+  (`RowCard subtitleLines={2}`, solo lì).
+- **Fatto fase 7 (15/12/2026)**, oltre a quanto sopra:
+  - Passi (`StepParts` v2: riquadri da inquadrare grigi piatti #F7F7F7 raggio 12 senza tratteggio, facce del documento
+    grigie col «+», `StepList`/`StepSelect`, `StepField` = `TextField`): tessera (link «Non ce l'hai a portata di
+    mano? Scrivi i dati a mano», dati con Nome+Cognome e Data+Luogo nella stessa cornice, sesso `Segmented`),
+    documento e permesso (`Segmented`, «Scegli dalla libreria» link), residenza (Comune e Cittadinanza = campi che
+    aprono il foglio, Indirizzo/Civico/CAP in una cornice), certificato («Più tardi» link), documenti in più.
+    Foglio luogo/comune/cittadinanza: `FormSheet` v2, ricerca raggio 12, righe nome + provincia grigia, ora
+    `FORM_SHEET` (altezza adattiva) in home, iscrizione e dev.
+  - Foto e firma: due righe tipo Profilo con miniatura quando fatte; `home/fascicolo-foto` = `PhotoStep` a tutto
+    schermo, via il foglio «Modifica profilo» dal fascicolo; foto con tre esempi piatti; firma col riquadro bianco,
+    «Cancella» sottolineato; genitore (campo v2, fumetto #F2F2F2, dopo l'invio riga «Genitore» + «Condividi di nuovo»
+    grigio 40: nuova prop `secondary.button` in `DossierStepShell`); contratto (riga «Contratto e privacy · 4
+    pagine», `Checkbox` v2 riga 56).
+  - **Regola della firma** (Tiziano 15/12, a metà fase): la pagina della firma non scorre mai (`DossierStep
+    scroll={false}`), il `PanResponder` non cede il gesto (anche in `settings/signature`, a tutto schermo senza
+    scroll); provato con un tratto verticale lungo e video (`fase7/firma-tratto.mp4`): titolo fermo in tutti i
+    fotogrammi. Scritta in CLAUDE.md (fuori commit) e design-system §2.9.
+  - Catture e confronti: `/tmp/hiro-anteprime/009/fase7/cmp-00…12-*.png` (1,5 px/pt, `confronto.py`).
+  - Scostamenti rimasti: foglio luogo senza la regione («RM», l'API non la dà); riga del contratto 72 invece di 56
+    sopra la casella; il campo del genitore un filo più basso dell'anteprima. Freccia indietro nuda (fase 5) anche
+    dove le anteprime hanno ancora il tondo.
+  - **Incidente**: durante le catture (rotta `prova9` con l'API sostituita, scritture bloccate) e i rilanci dopo
+    l'asserzione «exactly 1 focused tab» l'app è tornata al benvenuto: allievo6 NON è più collegata sul
+    simulatore di Tiziano. Serve il suo ok/login per rientrare.
+- **Prossimo passo**: fase 8 (iscrizione e residui di accesso: `WarmHome`, `AllievoAwaitingScreen` con la riga-card del
+  fascicolo e il logo, caricamento col vecchio `SkeletonBlock`, `EnrollmentFlow` foglio fascicolo) dopo il via; prima
+  rientrare con allievo6.
 - **Fuori piano: crash dopo «Esci»** (solo debug, `RNSTabBarController assertExactlyOneFocusedTab`). Ok di
   Tiziano al fix «lista di tab tenuta finché status non è ready» (15/12): fatto e PROVATO, NON basta (ritirato,
   niente in commit). Con un log temporaneo: dopo `signOut` le tab restano identiche

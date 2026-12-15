@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { ClayButton, ClaySurface, Icon3D } from '../clay';
+import { RowCard } from '../v2';
 import { useSession } from '../../context/SessionContext';
 import { studentProgress } from '../../fascicolo/doneMoment';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
@@ -10,11 +10,11 @@ import { useContinueDossier } from '../../fascicolo/useContinueDossier';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { notificationEvents } from '../../services/notificationEvents';
 import { subscribePushIntent } from '../../services/pushNotifications';
-import { CLAY } from '../../theme/clay';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
-import { DossierHomeCard } from './DossierParts';
+import { CardChevron, DossierHomeCard } from './DossierParts';
+import type { EnrollStepKey } from '../../fascicolo/enrollment';
 
 /** «Da sistemare»: l'avvertenza, non la campanella (la campanella vuol dire notifica). */
 export const FIX_ART = VITA_ART.avvertenza;
@@ -35,17 +35,30 @@ export function useFixDossier() {
   }, [user?.id]);
 }
 
+/** L'icona 3D del passo da rifare (anteprima 009 fascicolo/02: la foto = polaroid). */
+const FIX_STEP_ART: Record<EnrollStepKey, ImageSourcePropType> = {
+  tax: VITA_ART.tessera,
+  document: VITA_ART.tessera,
+  permit: VITA_ART.tessera,
+  residence: VITA_ART.edificio,
+  photo: require('../../../assets/icons3d-ai/polaroid.png'),
+  signature: require('../../../assets/icons3d-ai/penna.png'),
+  medical: VITA_ART.certificato,
+  guardian: VITA_ART.telefono,
+  contract: VITA_ART.contratto,
+};
+const fixArt = (fix: DossierFix) => (fix.step.startsWith('other:') ? VITA_ART.tessera : FIX_STEP_ART[fix.step as EnrollStepKey]);
+
 /**
- * La card «Da sistemare»: per ogni cosa rimandata il nome e la frase della
- * segreteria, in tipografia, poi la CTA. Niente fili colorati, barrette o
- * titoli doppi (Tiziano, 10/12). `bare` = sta in una schermata che dice già
- * «Una cosa da sistemare» (l'attesa): niente testata, il nome della cosa è il
- * titolo della card.
+ * «Da sistemare» (anteprima 009 fascicolo/02): UNA riga-card al posto della
+ * prossima cosa da fare. Icona 3D del passo (niente triangolo d'avviso),
+ * titolo = cosa si fa («Rifai la foto»), sotto il motivo della segreteria fra
+ * virgolette (fino a 2 righe); più cose = i loro nomi. Il tocco apre i passi da
+ * rifare, in fila. `bare` resta per la schermata d'attesa (non cambia niente).
  */
 export const DossierFixCard = memo(function DossierFixCard({
   fixes,
   onFix,
-  bare = false,
 }: {
   fixes: DossierFix[];
   onFix: () => void;
@@ -53,33 +66,15 @@ export const DossierFixCard = memo(function DossierFixCard({
 }) {
   const one = fixes.length === 1 ? fixes[0] : null;
   return (
-    <ClaySurface testID="home-dossier-fix">
-      {bare ? null : (
-        <View style={s.head}>
-          <Icon3D source={FIX_ART} size={56} />
-          <View style={s.headText}>
-            <Text style={s.title}>Da sistemare</Text>
-            <Text style={s.line}>{one ? one.what : `${fixes.length} cose da rifare`}</Text>
-          </View>
-        </View>
-      )}
-      <View style={[s.list, bare && s.listBare]}>
-        {one ? (
-          <View style={s.item} testID={`home-dossier-fix-${one.step}`}>
-            {bare ? <Text style={s.title}>{one.what}</Text> : null}
-            <Text style={s.why}>{fixSentence(one)}</Text>
-          </View>
-        ) : (
-          fixes.map((fix, i) => (
-            <View key={fix.step} style={[s.item, i > 0 && s.itemNext]} testID={`home-dossier-fix-${fix.step}`}>
-              <Text style={s.what}>{fix.what}</Text>
-              <Text style={s.why}>{fixSentence(fix)}</Text>
-            </View>
-          ))
-        )}
-      </View>
-      <ClayButton title={fixCta(fixes)} onPress={onFix} testID="home-dossier-fix-cta" />
-    </ClaySurface>
+    <RowCard
+      icon={fixArt(fixes[0])}
+      title={fixCta(fixes)}
+      subtitle={one ? `«${fixSentence(one)}»` : fixes.map((f) => f.what).join(' · ')}
+      subtitleLines={2}
+      onPress={onFix}
+      trailing={<CardChevron />}
+      testID="home-dossier-fix"
+    />
   );
 });
 
@@ -147,17 +142,3 @@ export function DossierRedoPush() {
   }, [activeCompanyId, queryClient, student, userId]);
   return null;
 }
-
-const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  headText: { flex: 1, minWidth: 0 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.4, color: CLAY.ink },
-  line: { fontSize: 15, lineHeight: 20, color: CLAY.ink3, marginTop: 3 },
-  list: { marginTop: 18, marginBottom: 20 },
-  listBare: { marginTop: 0 },
-  item: { gap: 4 },
-  // Più cose: un filo sottile fra l'una e l'altra.
-  itemNext: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(17,17,17,0.14)' },
-  what: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.3 },
-  why: { fontSize: 16, lineHeight: 22, color: CLAY.ink2 },
-});

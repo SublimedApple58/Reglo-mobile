@@ -37,6 +37,7 @@ export function RowCard({
   title,
   lead,
   subtitle,
+  subtitleLines = 1,
   tone = 'plain',
   onPress,
   onDismiss,
@@ -54,6 +55,11 @@ export function RowCard({
   /** Riga nera sotto il titolo (ciò che conta: «Da rifinire: …»). Se c'è, il `subtitle` non si mostra: la card ha al massimo 2 righe. */
   lead?: string;
   subtitle?: string;
+  /**
+   * Righe della riga grigia (1). Solo il motivo della segreteria fra virgolette
+   * («Da sistemare», anteprima 009 fascicolo/02) ne prende 2: è una frase da leggere.
+   */
+  subtitleLines?: number;
   tone?: 'plain' | 'suggestion';
   onPress?: () => void;
   onDismiss?: () => void;
@@ -93,7 +99,7 @@ export function RowCard({
         </Text>
         {/* Al massimo 2 righe: titolo + UNA riga (Tiziano 13/12/2026). `lead` (nera) vince su `subtitle`. */}
         {lead || subtitle ? (
-          <Text style={[s.subtitle, lead ? s.lead : null]} numberOfLines={1}>
+          <Text style={[s.subtitle, lead ? s.lead : null]} numberOfLines={lead ? 1 : subtitleLines}>
             {lead || subtitle}
           </Text>
         ) : null}

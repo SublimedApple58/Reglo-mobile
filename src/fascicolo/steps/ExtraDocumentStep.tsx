@@ -5,14 +5,13 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import * as ImagePicker from 'expo-image-picker';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { isDocumentScannerAvailable, scanDocumentPages } from '../../../modules/document-scanner/src';
-import { DossierList } from '../../components/fascicolo/DossierParts';
-import { SkeletonBlock } from '../../components/Skeleton';
+import { Bone, FieldGroup, SkeletonPulse, TextField } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
-import { CLAY } from '../../theme/clay';
+import { ab } from '../../theme/v2';
 import { useDossierExit, useDossierFlow } from '../dossierFlow';
 import {
   EMPTY_EXTRA,
@@ -31,7 +30,7 @@ import {
 import { shownNumber } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
-import { DocSlot, RowValue, StepRow } from './StepParts';
+import { DocSlot, StepSelect } from './StepParts';
 
 /**
  * Flusso unico (10/12/2026) — il passo di caricamento per i documenti che non
@@ -234,10 +233,10 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
         testID="extra-document-step"
       >
         {!documents.data ? (
-          <View style={s.slots}>
-            <SkeletonBlock width="48%" height={112} radius={22} />
-            <SkeletonBlock width="48%" height={112} radius={22} />
-          </View>
+          <SkeletonPulse style={s.slots}>
+            <Bone w="100%" h={1} r={12} style={s.slotBone} />
+            <Bone w="100%" h={1} r={12} style={s.slotBone} />
+          </SkeletonPulse>
         ) : (
           <View style={s.slots}>
             {extraSides(twoSided).map((sd) => (
@@ -258,54 +257,52 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
         <RedoReason />
         {showRows ? (
           <Animated.View entering={ROWS_IN}>
-            <DossierList>
-              <StepRow label="Numero" onPress={() => numberRef.current?.focus()} testID="extra-document-row-number">
-                <TextInput
-                  ref={numberRef}
-                  style={[s.input, numberFocused && s.inputFocused]}
-                  value={numberFocused ? draft.number : shownNumber(draft.number)}
-                  onChangeText={(v) => change({ number: v.toUpperCase() })}
-                  onFocus={() => {
-                    setDateOpen(false);
-                    setNumberFocused(true);
-                  }}
-                  onBlur={() => setNumberFocused(false)}
-                  placeholder="Scrivi"
-                  placeholderTextColor={CLAY.ink4}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={20}
-                  returnKeyType="done"
-                  testID="extra-document-number"
-                />
-              </StepRow>
-              <StepRow
+            <FieldGroup>
+              <TextField
+                ref={numberRef}
+                label="Numero"
+                position="top"
+                value={numberFocused ? draft.number : shownNumber(draft.number)}
+                onChangeText={(v) => change({ number: v.toUpperCase() })}
+                onFocus={() => {
+                  setDateOpen(false);
+                  setNumberFocused(true);
+                }}
+                onBlur={() => setNumberFocused(false)}
+                placeholder="Scrivi"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={20}
+                returnKeyType="done"
+                testID="extra-document-number"
+              />
+              <StepSelect
                 label="Scade il"
+                position="bottom"
+                value={draft.expiresAt ? formatItalianDate(draft.expiresAt) : null}
+                placeholder="Scegli"
+                active={dateOpen}
                 onPress={() => {
                   Keyboard.dismiss();
                   setDateOpen((o) => !o);
                 }}
                 testID="extra-document-row-expires"
-                below={
-                  dateOpen && Platform.OS === 'ios' ? (
-                    <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
-                      <DateTimePicker
-                        value={expiresValue}
-                        mode="date"
-                        display="spinner"
-                        locale="it-IT"
-                        minimumDate={new Date()}
-                        maximumDate={yearsFromNow(20)}
-                        onChange={onDate}
-                        themeVariant="light"
-                      />
-                    </Animated.View>
-                  ) : null
-                }
-              >
-                <RowValue placeholder="Scegli">{draft.expiresAt ? formatItalianDate(draft.expiresAt) : null}</RowValue>
-              </StepRow>
-            </DossierList>
+              />
+            </FieldGroup>
+            {dateOpen && Platform.OS === 'ios' ? (
+              <Animated.View entering={WHEEL_IN} exiting={WHEEL_OUT} style={s.wheel}>
+                <DateTimePicker
+                  value={expiresValue}
+                  mode="date"
+                  display="spinner"
+                  locale="it-IT"
+                  minimumDate={new Date()}
+                  maximumDate={yearsFromNow(20)}
+                  onChange={onDate}
+                  themeVariant="light"
+                />
+              </Animated.View>
+            ) : null}
           </Animated.View>
         ) : null}
         {dateOpen && Platform.OS === 'android' ? (
@@ -317,9 +314,9 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
 }
 
 const s = StyleSheet.create({
+  // Anteprima 05: due riquadri affiancati, 12 fra l'uno e l'altro.
   slots: { flexDirection: 'row', gap: 12 },
   slotSpacer: { flex: 1 },
-  input: { flex: 1, fontSize: 16, color: CLAY.ink3, textAlign: 'right', paddingVertical: 0 },
-  inputFocused: { color: CLAY.ink },
-  wheel: { alignItems: 'center', paddingBottom: 8 },
+  slotBone: { flex: 1, height: undefined, aspectRatio: 1.586 },
+  wheel: { alignItems: 'center', paddingTop: ab(8) },
 });

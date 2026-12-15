@@ -6,7 +6,16 @@ import type { BirthPlace } from '../fascicolo/taxCard';
  * (sceglie i comuni validi quel giorno) e la callback; il tocco su una riga
  * richiama `onPick` e chiude. Stesso schema di `countryPickerStore`.
  */
+/**
+ * Cosa si cerca (piano 009, anteprima 12: stesso foglio per tre campi):
+ * `birth` = comuni validi alla data di nascita e stati (default),
+ * `residence` = comuni di oggi (residenza), `citizenship` = «Italiana» e gli
+ * stati (il codice è l'ISO a tre lettere).
+ */
+export type PlacePickerKind = 'birth' | 'residence' | 'citizenship';
+
 export type BirthPlacePickerData = {
+  kind?: PlacePickerKind;
   birthDate: string | null;
   selectedCode: string | null;
   onPick: (place: BirthPlace) => void;
