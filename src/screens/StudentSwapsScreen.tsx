@@ -1,33 +1,20 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  interpolate,
-  ReduceMotion,
-  runOnJS,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bone,
   Button,
-  Capsules,
   Card,
   Cascade,
   CascadeItem,
   Checkbox,
   EmptyState,
   Face,
-  HeaderFade,
+  FilterPager,
   RowCard,
   SkeletonPulse,
 } from '../components/v2';
@@ -54,8 +41,6 @@ const ART = {
 const N = ReduceMotion.Never;
 const IN = FadeIn.duration(200).reduceMotion(N);
 const OUT = FadeOut.duration(150).reduceMotion(N);
-const CONTENT_OUT = { duration: 70, easing: Easing.out(Easing.cubic), reduceMotion: N } as const;
-const CONTENT_IN = { duration: 130, easing: Easing.out(Easing.cubic), reduceMotion: N } as const;
 const THUMB = V2_THUMB.row;
 
 type PassView = 'prendi' | 'cedi';
@@ -224,9 +209,10 @@ const CediSkeleton = () => (
  * Tab «Passaguida» dell'allievo, design system v2 (piano 008, tavole 1–4
  * approvate da Tiziano il 15/12/2026: fonte 1:1).
  *
- * - Titolo grande «Passaguida» e sotto le capsule «Prendi · Cedi» (`Capsules`,
- *   trascinabili, senza puntino lime): scorrono col titolo e poi restano ferme
- *   in cima, come la tab Guide. Cambio capsula = dissolvenza del contenuto.
+ * - Titolo grande «Passaguida» e sotto le pill di filtro «Prendi · Cedi»
+ *   (`FilterPager`, solo tocco, senza puntino lime): scorrono col titolo e poi
+ *   restano ferme in cima. Ogni pill ha il suo elenco, sempre montato, e il
+ *   cambio è una dissolvenza incrociata (15/12/2026).
  * - Prendi: la guida lasciata più vicina è la protagonista (card con «Prendila»
  *   nera e chi la lascia), le altre a righe-card con la data sotto «Altre guide
  *   lasciate». Il tocco apre il foglio `swap-detail` (azione rapida: foglio,
@@ -245,35 +231,11 @@ const CediSkeleton = () => (
 export function StudentSwapsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
   const { studentId, offers, myOffers, loading, refetch } = useStudentSwaps({ enabled: true, poll: true });
 
-  /** La capsula scelta. */
+  /** La pill scelta (il cambio di contenuto lo fa `FilterPager`). */
   const [tab, setTab] = useState<PassView>('prendi');
-  /** Il contenuto che si vede: segue `tab` a metà dissolvenza, così il cambio avviene a contenuto invisibile. */
-  const [shown, setShown] = useState<PassView>('prendi');
-  const contentFade = useSharedValue(1);
-  const showView = useCallback(
-    (v: PassView) => {
-      setShown(v);
-      requestAnimationFrame(() => {
-        contentFade.value = withTiming(1, CONTENT_IN);
-      });
-    },
-    [contentFade],
-  );
-  const selectTab = useCallback(
-    (v: PassView) => {
-      if (v === tab) return;
-      setTab(v);
-      contentFade.value = withTiming(0, CONTENT_OUT, (finished) => {
-        if (finished) runOnJS(showView)(v);
-      });
-    },
-    [contentFade, showView, tab],
-  );
-  const contentStyle = useAnimatedStyle(() => ({ opacity: contentFade.value }));
 
   const [selected, setSelected] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -353,11 +315,7 @@ export function StudentSwapsScreen() {
   useEffect(() => {
     if (!entry.at) return;
     // Arrivando da fuori la capsula è già quella giusta: niente dissolvenza.
-    if (entry.view === 'prendi' || entry.view === 'cedi') {
-      setTab(entry.view);
-      setShown(entry.view);
-      contentFade.value = 1;
-    }
+    if (entry.view === 'prendi' || entry.view === 'cedi') setTab(entry.view);
     const id = entry.offer || null;
     pendingOffer.current = id;
     if (!id) return;
@@ -424,26 +382,9 @@ export function StudentSwapsScreen() {
     [],
   );
 
-  // ── Capsule che scorrono col titolo e poi si fermano (come la tab Guide) ──
-  const listTop = insets.top + ab(8);
-  const capsRowH = ab(8) + 40 + ab(8);
-  const capsRest = useSharedValue(ab(10) + 36 + ab(6));
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  const capsStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, listTop - insets.top + capsRest.value - scrollY.value) }],
-  }));
-  const capsFade = useAnimatedStyle(() => {
-    const stick = listTop - insets.top + capsRest.value;
-    return { opacity: interpolate(scrollY.value, [stick - 8, stick], [0, 1], 'clamp') };
-  });
-
   const prendiReady = !loading;
   const cediReady = !loading && !lessonsLoading;
-  const showCedi = shown === 'cedi';
-  const ctaOn = tab === 'cedi' && showCedi && !!chosen;
+  const ctaOn = tab === 'cedi' && !!chosen;
   const ctaLabel = chosen ? `Cedi ${weekdayWord(chosen.startsAt).toLowerCase()} ${new Date(chosen.startsAt).getDate()} alle ${hm(chosen.startsAt)}` : '';
 
   const prendi = !prendiReady ? (
@@ -532,56 +473,37 @@ export function StudentSwapsScreen() {
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
-      <Animated.ScrollView
-        style={StyleSheet.absoluteFill}
-        contentContainerStyle={{ paddingTop: listTop, paddingBottom: barOverlap + ab(32) + (ctaOn ? 48 + 24 : 0) }}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        testID="pass-screen"
-      >
-        <View style={s.head}>
-          <Text style={s.title} accessibilityRole="header">
-            Passaguida
-          </Text>
-          {/* Il posto delle capsule (che stanno sopra, nella fascia che scorre e poi si ferma). */}
-          <View
-            style={{ height: capsRowH }}
-            onLayout={(e) => {
-              capsRest.value = e.nativeEvent.layout.y;
+      <FilterPager<PassView>
+        options={[
+          // Niente puntino lime sulla pill scelta (Tiziano 15/12/2026: il lime non tocca il nero).
+          { value: 'prendi', label: 'Prendi' },
+          { value: 'cedi', label: 'Cedi' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        testID="pass-view"
+        renderPage={(key, page) => (
+          <Animated.ScrollView
+            style={StyleSheet.absoluteFill}
+            contentContainerStyle={{
+              paddingTop: page.contentTop,
+              paddingBottom: barOverlap + ab(32) + (key === 'cedi' && chosen ? 48 + 24 : 0),
             }}
-          />
-          <Animated.View style={contentStyle}>
-            {/* I due contenuti restano montati: cambia solo quale si vede. */}
-            <View style={showCedi ? s.hidden : null} testID="pass-list-prendi">
-              {prendi}
+            onScroll={page.onScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+            testID={key === 'prendi' ? 'pass-screen' : 'pass-screen-cedi'}
+          >
+            <View style={s.head}>
+              <Text style={s.title} accessibilityRole="header">
+                Passaguida
+              </Text>
+              {page.slot}
+              <View testID={`pass-list-${key}`}>{key === 'prendi' ? prendi : cedi}</View>
             </View>
-            <View style={showCedi ? null : s.hidden} testID="pass-list-cedi">
-              {cedi}
-            </View>
-          </Animated.View>
-        </View>
-      </Animated.ScrollView>
-
-      {/* Barra di stato bianca ferma; sotto, le capsule che scorrono col titolo e poi si fermano in cima. */}
-      <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
-      <HeaderFade top={insets.top} />
-      <Animated.View style={[s.caps, { top: insets.top, height: capsRowH }, capsStyle]}>
-        <Animated.View pointerEvents="none" style={[s.capsFade, capsFade]}>
-          <HeaderFade top={0} />
-        </Animated.View>
-        <Capsules<PassView>
-          options={[
-            // Niente puntino lime sulla capsula scelta (Tiziano 15/12/2026: il lime non tocca il nero).
-            { value: 'prendi', label: 'Prendi' },
-            { value: 'cedi', label: 'Cedi' },
-          ]}
-          value={tab}
-          onChange={selectTab}
-          testID="pass-view"
-          align="left"
-        />
-      </Animated.View>
+          </Animated.ScrollView>
+        )}
+      />
 
       {/* La CTA compare solo con una guida scelta, sopra la tab bar; le righe sfumano nel bianco prima. */}
       {ctaOn && chosen ? (
@@ -596,12 +518,8 @@ export function StudentSwapsScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg },
-  caps: { position: 'absolute', left: 0, right: 0, paddingTop: ab(8), backgroundColor: V2.bg },
-  capsFade: { position: 'absolute', left: 0, right: 0, top: '100%', height: 20 },
   head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
   title: { ...V2_TYPE.largeTitle },
-  hidden: { display: 'none' },
 
   // Tavola 1: la protagonista 22 sotto le capsule, raggio 24, padding 20.
   top: { marginTop: ab(14) },

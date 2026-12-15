@@ -46,5 +46,6 @@ export type { CalendarSelection } from './MonthsCalendar';
 export { ChoiceChips } from './ChoiceChips';
 export { PickRow, PickRowsSkeleton } from './PickRow';
 export { EmptyState } from './EmptyState';
-export { Capsules, NewDot } from './Capsules';
+export { Capsules, FilterPills, NewDot } from './Capsules';
+export { FilterPager, FILTER_PILLS_ROW } from './FilterPager';
 export { HeaderFade, HEADER_FADE } from './HeaderFade';

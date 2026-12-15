@@ -1,14 +1,13 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolate, ReduceMotion, runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Button, Capsules, HeaderFade, RowCard, SkeletonPulse } from '../components/v2';
+import { Bone, Button, FilterPager, RowCard, SkeletonPulse } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
@@ -70,8 +69,6 @@ type DoneItem =
   | { kind: 'lesson'; key: string; lesson: AutoscuolaAppointmentWithRelations; index: number };
 
 /** Il contenuto sotto le capsule: esce in 70 ms, cambia elenco da invisibile, rientra in 130 ms (200 in tutto). */
-const CONTENT_OUT = { duration: 70, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
-const CONTENT_IN = { duration: 130, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
 /** Guida fatta col pagellino o la nota dell'istruttore: quella che può avere il puntino «nuovo». */
 const hasFeedback = (l: AutoscuolaAppointmentWithRelations) =>
@@ -321,45 +318,16 @@ const GuideSkeleton = memo(function GuideSkeleton({ withCard }: { withCard: bool
 export function StudentGuideScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const insets = useSafeAreaInsets();
   const barOverlap = useTabBarOverlap();
   const { user, activeCompanyId } = useSession();
   const studentId = user?.id ?? null;
   const [showAllDone, setShowAllDone] = useState(false);
-  /** La capsula scelta. */
+  /** La pill scelta (il cambio di contenuto lo fa `FilterPager`). */
   const [tab, setTab] = useState<View2>('done');
-  /** L'elenco che si vede: segue `tab` a metà dissolvenza, così il cambio avviene a contenuto invisibile. */
-  const [shownTab, setShownTab] = useState<View2>('done');
-  const contentFade = useSharedValue(1);
-  const showView = useCallback(
-    (v: View2) => {
-      setShownTab(v);
-      requestAnimationFrame(() => {
-        contentFade.value = withTiming(1, CONTENT_IN);
-      });
-    },
-    [contentFade],
-  );
-  const selectTab = useCallback(
-    (v: View2) => {
-      if (v === tab) return;
-      setTab(v);
-      contentFade.value = withTiming(0, CONTENT_OUT, (finished) => {
-        if (finished) runOnJS(showView)(v);
-      });
-    },
-    [contentFade, showView, tab],
-  );
-  const contentStyle = useAnimatedStyle(() => ({ opacity: contentFade.value }));
   const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
   useEffect(() => {
-    // Arrivando dalla Home l'elenco è già quello giusto: niente dissolvenza.
-    if (view === 'upcoming' || view === 'done') {
-      setTab(view);
-      setShownTab(view);
-    }
+    if (view === 'upcoming' || view === 'done') setTab(view);
   }, [view, at]);
-  const showUpcoming = shownTab === 'upcoming';
 
   const settings = useAutoscuolaSettings().data ?? null;
   const manualMode = isCompanyManualMode(settings);
@@ -486,20 +454,21 @@ export function StudentGuideScreen() {
     if (!showAllDone && past.length > DONE_PREVIEW) items.push({ kind: 'more', key: 'more', count: past.length });
     return items;
   }, [past, showAllDone]);
-  const listData = useMemo(() => (!ready || showUpcoming ? [] : doneItems), [ready, showUpcoming, doneItems]);
+  // Le righe di «Fatte» restano montate anche con «In programma» davanti: mai smontate e rimontate.
+  const listData = useMemo(() => (!ready ? [] : doneItems), [ready, doneItems]);
 
   const renderItem = useCallback(
     ({ item }: { item: DoneItem }) =>
       item.kind === 'more' ? (
-        <Animated.View style={[s.more, contentStyle]}>
+        <View style={s.more}>
           <Button label={`Mostra tutte le ${item.count} guide`} variant="secondary" onPress={() => setShowAllDone(true)} testID="guide-done-all" />
-        </Animated.View>
+        </View>
       ) : item.kind === 'month' ? (
-        <Animated.Text style={[s.month, contentStyle]} accessibilityRole="header">
+        <Text style={s.month} accessibilityRole="header">
           {item.title}
-        </Animated.Text>
+        </Text>
       ) : (
-        <Animated.View style={[s.rowWrap, contentStyle]}>
+        <View style={s.rowWrap}>
           <DoneRow
             lesson={item.lesson}
             fresh={freshIds.has(item.lesson.id)}
@@ -510,127 +479,116 @@ export function StudentGuideScreen() {
             myInitials={myInitials}
             onOpen={openDone}
           />
-        </Animated.View>
+        </View>
       ),
-    [manualMode, openDone, roadVisible, activeCompanyId, myInitials, contentStyle, freshIds],
+    [manualMode, openDone, roadVisible, activeCompanyId, myInitials, freshIds],
   );
 
-  // Titolo grande sopra, capsule sotto (Tiziano 14/12/2026, piano 007). Le capsule scorrono col titolo finché
-  // arrivano in cima, poi restano ferme su una fascia bianca e l'elenco ci passa sotto in dissolvenza.
-  const listTop = insets.top + ab(8);
-  const capsRowH = ab(8) + 40 + ab(8);
-  const capsRest = useSharedValue(ab(10) + 36 + ab(6)); // dove stanno le capsule a scroll 0, sotto la barra di stato
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  const capsStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, listTop - insets.top + capsRest.value - scrollY.value) }],
-  }));
-  const capsFade = useAnimatedStyle(() => {
-    const stick = listTop - insets.top + capsRest.value;
-    return { opacity: interpolate(scrollY.value, [stick - 8, stick], [0, 1], 'clamp') };
-  });
-
-  const header = (
-    <View style={s.head}>
-      <Text style={s.title} accessibilityRole="header">
-        Guide
-      </Text>
-      {/* Il posto delle capsule (che stanno sopra, nella fascia che scorre e poi si ferma). */}
-      <View
-        style={{ height: capsRowH }}
-        onLayout={(e) => {
-          capsRest.value = e.nativeEvent.layout.y;
-        }}
-      />
-      {!ready ? (
-        <Animated.View exiting={OUT}>
-          <GuideSkeleton withCard={notesShared} />
-        </Animated.View>
-      ) : (
-        <Animated.View entering={IN}>
-          <Animated.View style={contentStyle}>
-            {/* I due elenchi restano montati: cambia solo quale si vede, in dissolvenza. */}
-            <View style={showUpcoming ? null : s.hidden}>
-              {shownUpcoming.length ? (
-                shownUpcoming.map((l, i) => (
-                  // Una guida annullata si dissolve e le altre risalgono (REG-792).
-                  <Animated.View key={l.id} exiting={rowExit} layout={HOME_MOVE}>
-                    <UpcomingCard lesson={l} next={i === 0} swapAsked={mySwapByAppointment.has(l.id)} onPress={openNext} />
-                  </Animated.View>
-                ))
-              ) : (
-                <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
-              )}
-            </View>
-            <View style={showUpcoming ? s.hidden : null}>
-              {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
-              {past.length ? (
-                <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
-                  {recap.count} {recap.count === 1 ? 'guida' : 'guide'}
-                  {recap.minutes ? ` · ${formatDrivingTime(recap.minutes)} al volante` : ''}
-                  {recap.since ? ` · ${recap.since}` : ''}
-                </Text>
-              ) : (
-                <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text>
-              )}
-            </View>
-          </Animated.View>
-        </Animated.View>
-      )}
-    </View>
+  // Titolo grande sopra, pill di filtro sotto (piano 007; dal 15/12/2026 `FilterPager`): le pill scorrono col
+  // titolo finché arrivano in cima, poi restano ferme. «Fatte» e «In programma» sono due elenchi a sé, sempre
+  // montati, ognuno col suo scorrimento: il cambio è una dissolvenza incrociata, senza righe rimontate né salti.
+  const title = (
+    <Text style={s.title} accessibilityRole="header">
+      Guide
+    </Text>
+  );
+  const skeleton = (
+    <Animated.View exiting={OUT}>
+      <GuideSkeleton withCard={notesShared} />
+    </Animated.View>
   );
 
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
-      <Animated.FlatList
-        style={StyleSheet.absoluteFill}
-        contentContainerStyle={{ paddingTop: listTop, paddingBottom: barOverlap + ab(32) }}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        data={listData}
-        keyExtractor={(item) => item.key}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={12}
-        windowSize={7}
-        testID="guide-screen"
+      <FilterPager<View2>
+        options={[
+          // Niente puntino sulla pill «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
+          { value: 'done', label: 'Fatte' },
+          { value: 'upcoming', label: 'In programma' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        testID="guide-view"
+        renderPage={(key, page) =>
+          key === 'done' ? (
+            <Animated.FlatList
+              style={StyleSheet.absoluteFill}
+              contentContainerStyle={{ paddingTop: page.contentTop, paddingBottom: barOverlap + ab(32) }}
+              onScroll={page.onScroll}
+              scrollEventThrottle={16}
+              data={listData}
+              keyExtractor={(item) => item.key}
+              renderItem={renderItem}
+              ListHeaderComponent={
+                <View style={s.head}>
+                  {title}
+                  {page.slot}
+                  {!ready ? (
+                    skeleton
+                  ) : (
+                    <Animated.View entering={IN}>
+                      {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
+                      {past.length ? (
+                        <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
+                          {recap.count} {recap.count === 1 ? 'guida' : 'guide'}
+                          {recap.minutes ? ` · ${formatDrivingTime(recap.minutes)} al volante` : ''}
+                          {recap.since ? ` · ${recap.since}` : ''}
+                        </Text>
+                      ) : (
+                        <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text>
+                      )}
+                    </Animated.View>
+                  )}
+                </View>
+              }
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={12}
+              windowSize={7}
+              testID="guide-screen"
+            />
+          ) : (
+            <Animated.ScrollView
+              style={StyleSheet.absoluteFill}
+              contentContainerStyle={{ paddingTop: page.contentTop, paddingBottom: barOverlap + ab(32) }}
+              onScroll={page.onScroll}
+              scrollEventThrottle={16}
+              showsVerticalScrollIndicator={false}
+              testID="guide-screen-upcoming"
+            >
+              <View style={s.head}>
+                {title}
+                {page.slot}
+                {!ready ? (
+                  skeleton
+                ) : (
+                  <Animated.View entering={IN}>
+                    {shownUpcoming.length ? (
+                      shownUpcoming.map((l, i) => (
+                        // Una guida annullata si dissolve e le altre risalgono (REG-792).
+                        <Animated.View key={l.id} exiting={rowExit} layout={HOME_MOVE}>
+                          <UpcomingCard lesson={l} next={i === 0} swapAsked={mySwapByAppointment.has(l.id)} onPress={openNext} />
+                        </Animated.View>
+                      ))
+                    ) : (
+                      <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
+                    )}
+                  </Animated.View>
+                )}
+              </View>
+            </Animated.ScrollView>
+          )
+        }
       />
-      {/* Barra di stato bianca ferma; sotto, le capsule che scorrono col titolo e poi si fermano in cima. */}
-      <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
-      <HeaderFade top={insets.top} />
-      <Animated.View style={[s.caps, { top: insets.top, height: capsRowH }, capsStyle]}>
-        <Animated.View pointerEvents="none" style={[s.capsFade, capsFade]}>
-          <HeaderFade top={0} />
-        </Animated.View>
-        <Capsules<View2>
-          options={[
-            // Niente puntino sulla capsula «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
-            { value: 'done', label: 'Fatte' },
-            { value: 'upcoming', label: 'In programma' },
-          ]}
-          value={tab}
-          onChange={selectTab}
-          testID="guide-view"
-          align="left"
-        />
-      </Animated.View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  band: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg },
-  caps: { position: 'absolute', left: 0, right: 0, paddingTop: ab(8), backgroundColor: V2.bg },
-  capsFade: { position: 'absolute', left: 0, right: 0, top: '100%', height: 20 },
   head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
   title: { ...V2_TYPE.largeTitle },
   lead: { ...V2_TYPE.callout, marginTop: ab(16) },
-  hidden: { display: 'none' },
   pressed: { opacity: 0.6 },
 
   progress: { marginTop: ab(16) },

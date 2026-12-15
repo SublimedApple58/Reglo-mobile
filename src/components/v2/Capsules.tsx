@@ -1,193 +1,129 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  interpolateColor,
+  makeMutable,
+  ReduceMotion,
+  useAnimatedStyle,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import * as Haptics from '../../utils/haptics';
 import { V2, V2_GUTTER } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 
 /**
- * Capsule in cima a una pagina (v2, tavola 31 dell'Agenda e tavola 82 della tab
- * Guide): le «Today · Upcoming» della schermata Oggi di Airbnb Host, misurate:
- * alte 40, centrate, distanza 12, quella scelta #383838 con l'ombra (mai lime),
- * l'altra grigio chiaro. Il colore passa in 160 ms.
+ * Pill di FILTRO in cima a una pagina (v2): «Prendi · Cedi» (Passaguida),
+ * «Fatte · In programma» (Guide), «La mia · Tutti» (Agenda). Le misure sono
+ * quelle delle «Today · Upcoming» della schermata Oggi di Airbnb Host: alte 40,
+ * distanza 12, quella scelta #383838 con l'ombra (mai lime), le altre grigio
+ * chiaro.
  *
- * Trascinabili come il segmentato nativo (13/12/2026, cursore che scivola dal
- * 14/12): il dito scorre sulle capsule, il cursore scuro scivola su quella
- * sotto il dito con un haptic leggero a ogni cambio, la scelta vale al
- * rilascio. Il tocco diretto resta.
+ * Sono filtri, NON tab (Tiziano 15/12/2026): niente cursore che scorre e niente
+ * trascinamento, solo il tocco. La pill scelta cambia colore con una
+ * dissolvenza semplice (180 ms): lo strato scuro con l'ombra di ogni pill entra
+ * o esce in opacità, la misura non cambia mai (niente ombre ricreate). La
+ * dissolvenza parte dal tocco, sul thread della UI, PRIMA che React rifaccia la
+ * schermata: `onChange` arriva come aggiornamento non urgente
+ * (`startTransition`).
  *
- * `dot`: il puntino lime «c'è qualcosa di nuovo» (il puntino su «Messaggi» di
- * Airbnb), solo sulla capsula NON scelta.
+ * Il contenuto sotto lo cambia `FilterPager` (il nuovo entra sopra il vecchio, elenchi
+ * sempre montati); chi ha un contenuto suo (l'Agenda) usa solo le pill.
+ *
+ * `dot`: il puntino lime «c'è qualcosa di nuovo», solo sulla pill NON scelta.
  */
-export function Capsules<T extends string>({
+export const FILTER_FADE = { duration: 180, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+
+export type FilterOption<T extends string> = { value: T; label: string; dot?: boolean };
+
+export function FilterPills<T extends string>({
   options,
   value,
   onChange,
+  onPick,
   testID,
   align = 'center',
 }: {
-  options: Array<{ value: T; label: string; dot?: boolean }>;
+  options: Array<FilterOption<T>>;
   value: T;
   onChange: (v: T) => void;
+  /** Chiamata subito al tocco, prima di `onChange` (es. `FilterPager` avvia la dissolvenza del contenuto). */
+  onPick?: (v: T) => void;
   testID?: string;
-  /** `left`: sotto un titolo grande allineato a sinistra (tab Guide), col margine della pagina. */
+  /** `left`: sotto un titolo grande allineato a sinistra, col margine della pagina. */
   align?: 'center' | 'left';
 }) {
-  const [hover, setHover] = useState<number | null>(null);
-  // Bordi delle capsule nella riga (x di inizio e di fine), per sapere quale sta sotto il dito.
-  const edges = useSharedValue<number[]>([]);
-  const boxes = useRef<Array<[number, number]>>([]);
-  const [measured, setMeasured] = useState<Array<[number, number]> | null>(null);
-  const last = useSharedValue(-1);
-  const current = options.findIndex((o) => o.value === value);
-  const lit = hover ?? current;
-
-  // Il cursore scuro (piano 007, come il segmentato nativo iOS): uno strato solo che scivola da una capsula
-  // all'altra seguendo il dito, 220 ms senza overshoot. L'ombra sta su uno strato a parte, fermo sulla capsula
-  // scelta, che sparisce durante la corsa e torna a fine corsa (mai un'ombra su una vista che cambia misura).
-  const thumbX = useSharedValue(0);
-  const thumbW = useSharedValue(0);
-  const shadowOn = useSharedValue(1);
-  const placed = useRef(false);
-  useEffect(() => {
-    const box = measured?.[lit];
-    if (!box) return;
-    const [a, b] = box;
-    if (!placed.current) {
-      placed.current = true;
-      thumbX.value = a;
-      thumbW.value = b - a;
-      return;
-    }
-    thumbX.value = withTiming(a, SLIDE);
-    thumbW.value = withTiming(b - a, SLIDE);
-    shadowOn.value = 0;
-    shadowOn.value = withDelay(SLIDE.duration, withTiming(1, { duration: 120, reduceMotion: ReduceMotion.Never }));
-  }, [lit, measured, thumbX, thumbW, shadowOn]);
-  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: thumbX.value }], width: thumbW.value }));
-  const shadowStyle = useAnimatedStyle(() => ({ opacity: shadowOn.value }));
-
-  const onBox = useCallback(
-    (i: number, e: LayoutChangeEvent) => {
-      const { x, width } = e.nativeEvent.layout;
-      boxes.current[i] = [x, x + width];
-      if (boxes.current.filter(Boolean).length === options.length) {
-        edges.value = boxes.current.flat();
-        setMeasured(boxes.current.map((b) => [b[0], b[1]] as [number, number]));
-      }
-    },
-    [edges, options.length],
+  // Un valore per pill (0 spenta, 1 scelta): le pill di una riga non cambiano numero.
+  const lit = useMemo(
+    () => options.map((o) => makeMutable(o.value === value ? 1 : 0)),
+    [options.length],
   );
 
-  const tick = () => Haptics.selectionAsync().catch(() => undefined);
-  const commit = (i: number) => {
-    setHover(null);
-    if (i >= 0 && options[i] && options[i].value !== value) onChange(options[i].value);
-  };
-
-  // Come il nativo: il dito appoggiato e trascinato sposta il cursore subito (niente attesa di 8 pt in orizzontale
-  // se parti dalla capsula scelta); la scelta vale al rilascio. Uno scorrimento verticale lascia passare la lista.
-  const pan = Gesture.Pan()
-    .activeOffsetX([-4, 4])
-    .failOffsetY([-12, 12])
-    .onBegin(() => {
-      last.value = current;
-    })
-    .onUpdate((e) => {
-      const ed = edges.value;
-      const n = ed.length / 2;
-      if (!n) return;
-      // La capsula più vicina al dito (fuori dalla riga vale la prima o l'ultima).
-      let best = 0;
-      let dist = Number.MAX_VALUE;
-      for (let i = 0; i < n; i++) {
-        const a = ed[i * 2];
-        const b = ed[i * 2 + 1];
-        const d = e.x < a ? a - e.x : e.x > b ? e.x - b : 0;
-        if (d < dist) {
-          dist = d;
-          best = i;
-        }
-      }
-      if (best !== last.value) {
-        last.value = best;
-        runOnJS(setHover)(best);
-        runOnJS(tick)();
-      }
-    })
-    .onEnd(() => {
-      runOnJS(commit)(last.value);
-    })
-    .onFinalize((_e, ok) => {
-      if (!ok) runOnJS(setHover)(null);
+  // Dove sta andando ogni pill: il cambio partito dal tocco non si riavvia quando arriva `value`.
+  const target = useRef<T>(value);
+  // Cambio arrivato da fuori (link con `?view=`, ritorno da un'altra schermata): stessa dissolvenza.
+  useEffect(() => {
+    if (target.current === value) return;
+    target.current = value;
+    options.forEach((o, i) => {
+      if (lit[i]) lit[i].value = withTiming(o.value === value ? 1 : 0, FILTER_FADE);
     });
+  }, [value, options, lit]);
 
-  const shadowBox = measured?.[lit];
+  const pick = useCallback(
+    (v: T) => {
+      if (v === target.current) return;
+      target.current = v;
+      Haptics.selectionAsync().catch(() => undefined);
+      options.forEach((o, i) => {
+        lit[i].value = withTiming(o.value === v ? 1 : 0, FILTER_FADE);
+      });
+      onPick?.(v);
+      startTransition(() => onChange(v));
+    },
+    [lit, onChange, onPick, options, value],
+  );
+
   return (
-    <GestureDetector gesture={pan}>
-      <View style={[s.row, align === 'left' && s.rowLeft]} accessibilityRole="tablist" testID={testID}>
-        {measured ? (
-          <>
-            {measured.map(([a, b], i) => (
-              <View key={i} pointerEvents="none" style={[s.under, { left: a, width: b - a }]} />
-            ))}
-            {shadowBox ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[s.under, s.shadow, { left: shadowBox[0], width: shadowBox[1] - shadowBox[0] }, shadowStyle]}
-              />
-            ) : null}
-            <Animated.View pointerEvents="none" style={[s.under, s.thumb, thumbStyle]} />
-          </>
-        ) : null}
-        {options.map((o, i) => (
-          <View key={o.value} onLayout={(e) => onBox(i, e)}>
-            <Capsule
-              label={o.label}
-              on={i === lit}
-              filled={!measured}
-              dot={!!o.dot && i !== current}
-              onPress={() => {
-                if (o.value === value) return;
-                tick();
-                onChange(o.value);
-              }}
-              testID={testID ? `${testID}-${o.value}` : undefined}
-            />
-          </View>
-        ))}
-      </View>
-    </GestureDetector>
+    <View style={[s.row, align === 'left' && s.rowLeft]} accessibilityRole="tablist" testID={testID}>
+      {options.map((o, i) => (
+        <Pill
+          key={o.value}
+          label={o.label}
+          on={o.value === value}
+          lit={lit[i]}
+          dot={!!o.dot && o.value !== value}
+          onPress={() => pick(o.value)}
+          testID={testID ? `${testID}-${o.value}` : undefined}
+        />
+      ))}
+    </View>
   );
 }
 
-/** Il nome di prima: l'Agenda le chiama così. */
-export const ScopeCapsules = Capsules;
+/** I nomi di prima: Passaguida, Guide e Agenda le chiamavano così. */
+export const Capsules = FilterPills;
+export const ScopeCapsules = FilterPills;
 
-const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
-
-function Capsule({
+function Pill({
   label,
   on,
-  filled,
+  lit,
   dot,
   onPress,
   testID,
 }: {
   label: string;
   on: boolean;
-  /** Prima della misura non c'è ancora il cursore: la capsula si disegna da sola, come prima. */
-  filled: boolean;
+  lit: SharedValue<number>;
   dot: boolean;
   onPress: () => void;
   testID?: string;
 }) {
-  const tx = useAnimatedStyle(
-    () => ({ color: withTiming(on ? '#FFFFFF' : V2.ink, { duration: 180, reduceMotion: ReduceMotion.Never }) }),
-    [on],
-  );
+  const dark = useAnimatedStyle(() => ({ opacity: lit.value }));
+  const tx = useAnimatedStyle(() => ({ color: interpolateColor(lit.value, [0, 1], [V2.ink, '#FFFFFF']) }));
   return (
     <Pressable
       onPress={onPress}
@@ -198,7 +134,8 @@ function Capsule({
       hitSlop={4}
     >
       {({ pressed }) => (
-        <View style={[s.cap, filled && (on ? s.capOn : s.capOff), pressed && s.pressed]}>
+        <View style={[s.cap, pressed && s.pressed]}>
+          <Animated.View pointerEvents="none" style={[s.dark, dark]} />
           <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
           {dot ? <NewDot style={s.dot} /> : null}
         </View>
@@ -225,12 +162,16 @@ const SHADOW = [{ offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, colo
 const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   rowLeft: { justifyContent: 'flex-start', paddingHorizontal: V2_GUTTER },
-  cap: { height: 40, paddingHorizontal: 20, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  capOff: { backgroundColor: V2.fill },
-  capOn: { backgroundColor: '#383838', boxShadow: SHADOW },
-  under: { position: 'absolute', top: 0, left: 0, height: 40, borderRadius: 20, backgroundColor: V2.fill },
-  thumb: { backgroundColor: '#383838' },
-  shadow: { backgroundColor: '#383838', boxShadow: SHADOW },
+  cap: {
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: V2.fill,
+  },
+  // Lo strato della pill scelta: stessa misura della pill, entra ed esce solo in opacità (ombra compresa).
+  dark: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#383838', boxShadow: SHADOW },
   pressed: { opacity: 0.8 },
   tx: { fontFamily: V2_FONT.medium, fontSize: 15, lineHeight: 20, color: V2.ink },
   dot: { position: 'absolute', top: 4, right: 6 },

@@ -687,6 +687,44 @@ componente, mai a mano. Il segmentato nativo «glass» (`@expo/ui`) è tolto
 (REG-828). Mai chip a griglia per scegliere: righe con spunta, stepper o
 segmentato.
 
+### 2.5bis Pill di filtro — `FilterPills` / `FilterPager`
+
+Le pill in cima a una pagina che scelgono QUALE elenco vedere: «Prendi · Cedi»
+(Passaguida), «Fatte · In programma» (Guide), «La mia · Tutti» (Agenda). Sono
+**filtri, non tab e non un segmentato** (Tiziano 15/12/2026): alte 40, raggio
+20, distanza 12, testo 15 `medium`; quella scelta `#383838` col testo bianco e
+l'ombra, le altre `#F2F2F2` (mai lime; puntino lime `NewDot` solo sulla NON
+scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
+`Capsules`/`ScopeCapsules`) e `src/components/v2/FilterPager.tsx`.
+
+- **Solo tocco**: niente cursore che scorre, niente trascinamento (il
+  trascinamento resta del `Segmented` col binario grigio, §2.5, che non
+  cambia). Haptic leggero al tocco.
+- **La pill cambia colore in dissolvenza** (180 ms, `Easing.out(cubic)`): ogni
+  pill ha uno strato scuro con l'ombra, della sua stessa misura, che entra o
+  esce solo in opacità (mai un'ombra su una vista che cambia misura). La
+  dissolvenza parte dal tocco sul thread della UI; `onChange` arriva dopo come
+  aggiornamento non urgente (`startTransition`).
+- **Il contenuto: `FilterPager`**. Un elenco per pill, ognuno col suo
+  scorrimento, **sempre montati**; al tocco il nuovo entra in dissolvenza (180 ms)
+  **sopra** il vecchio, che resta pieno sotto (fondo bianco) e sparisce a fine
+  corsa: mai un fotogramma vuoto e ciò che è uguale nei due (titolo) non si
+  schiarisce. Vietate le due opacità incrociate (a metà tutto è al 50%) e gli
+  `zIndex` delle pagine nello stesso genitore delle pill (contenitore loro con
+  `collapsable={false}`, se no Fabric lo appiattisce e copre le pill). Vietato:
+  contenuto in due tempi (fuori → render → dentro), `display: 'none'` (al
+  ritorno ripartono le layout animation delle card con l'ombra), `data=[]`
+  sulla FlatList nascosta (righe smontate e rimontate), un solo scroll per due
+  elenchi (salti di altezza). Le pill scorrono col titolo grande e si fermano
+  sotto la barra di stato (`HeaderFade` sotto); la loro posizione segue
+  l'elenco visibile e durante la dissolvenza passa dall'uno all'altro.
+  Uso: `<FilterPager options value onChange renderPage={(key, page) => …} />`,
+  dove ogni pagina è un `Animated.ScrollView`/`Animated.FlatList` con
+  `onScroll={page.onScroll}`, `paddingTop: page.contentTop` e `{page.slot}`
+  sotto il titolo.
+- Dove il contenuto è uno solo che cambia dati (la griglia dell'Agenda) si usano
+  solo le `FilterPills` e la griglia ha la sua dissolvenza.
+
 ### 2.6 Foglio — `FormSheet` + `FORM_SHEET`
 
 **Niente blocchi che si espandono dentro una pagina o un foglio** (Tiziano 12/12/2026): al loro posto UNA riga come il Profilo (icona, titolo, valore a destra, chevron, una riga grigia) che apre un foglio sopra. Esempio: «Pagellino» del dettaglio allievo → foglio «Pagellino» (voto grande, distribuzione a barre nere sottili su grigio, voci senza icona perché le scrive l'autoscuola).
@@ -715,7 +753,7 @@ segmentato.
   quando il contenuto passa sotto la testata e sparisce tornando in cima. Vale
   per tutti i fogli e le testate (è nel `FormSheet`);
 - **fascia ferma senza filo = dissolvenza** (Tiziano 13/12/2026): dove il
-  contenuto scorre sotto una fascia bianca ferma (capsule della tab Guide,
+  contenuto scorre sotto una fascia bianca ferma (pill di filtro di Guide e Passaguida,
   che stanno sotto il titolo e si fermano in cima scorrendo; fascia sotto l'ora di `TabPage`) non si taglia mai di netto: sotto la fascia
   c'è `HeaderFade` (`src/components/v2/HeaderFade.tsx`), 20 pt dal bianco pieno
   al trasparente, e le righe svaniscono morbide. Le testate col filo che
@@ -1092,9 +1130,8 @@ sola in rosso. Le modifiche si fanno in un foglio (un campo per foglio).
 Feature doc: [features/agenda-istruttore.md](features/agenda-istruttore.md).
 La griglia settimanale resta (la vista Giorno a lista è stata bocciata il
 29/10/2026). Testata v2 (13/12/2026, tavola fase6/31 sul calendario di
-Airbnb Host): capsule «La mia · Tutti» centrate in cima (solo titolare-
-istruttore; `Capsules`: un cursore scuro che scivola sotto il dito come il segmentato nativo, 220 ms, ombra
-su uno strato a parte che torna a fine corsa), titolo «dicembre ⌄» 26/600 che apre il menu delle viste, orologio
+Airbnb Host): pill di filtro «La mia · Tutti» centrate in cima (solo titolare-
+istruttore; `FilterPills`, §2.5bis: solo tocco, la pill scelta cambia colore in dissolvenza 180 ms), titolo «dicembre ⌄» 26/600 che apre il menu delle viste, orologio
 e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
 «Nuovo» è la capsula nera al centro sopra la tab bar.
 

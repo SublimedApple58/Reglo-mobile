@@ -111,7 +111,67 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   entra e vede «Documenti · 2 di 3» → proporre come renderlo chiaro (parte da 1 di 3, o la fase fatta si vede
   completata). Da rifare SOLO le anteprime cambiate (riga-card 01 e 08, passo con le fasi), poi STOP per l'ok; dopo:
   design system e fase 5.
-- **In corso**: niente. Prossimo: proposta delle fasi dell'iscrizione + anteprime 01, 08 e passo con le fasi.
+- **PAUSA (15/12, Tiziano mette in pausa il Mac): dove sono arrivato**
+  - *Testi del server di Passaguida*: FINITI e SU STAGING (non in prod, serve l'ok di Tiziano). Commit ef1e14f9 su
+    `fix/passaguida-testi-server` (worktree `reglo-worktrees/reg-passaguida-testi`), push ff su `staging`, alias
+    staging.reglo.it verificato su quel deploy, smoke CI ok. Dettagli nello Stato del piano 008 (commit 3ee4000).
+  - *Pill di filtro (correzione urgente su Passaguida, prima delle anteprime 009)*: A METÀ, NIENTE COMMIT. Specifica
+    finale di Tiziano: sono filtri, non tab; niente cursore che scorre né trascinamento; al tocco la pill scelta
+    cambia colore in dissolvenza; contenuto in dissolvenza incrociata 150–200 ms senza scatti né salti; un componente
+    unico per tutte; i segmented col binario grigio non si toccano. Diagnosi dal codice: contenuto in due tempi
+    (fuori 70 ms → render → dentro 130 ms = lampo), elenco nascosto con `display: none` (al ritorno ripartono le
+    layout animation `HOME_MOVE` delle card con ombra), in Guide la FlatList di «Fatte» va a `data=[]` (righe e
+    miniature Road smontate e rimontate a ogni cambio), uno scroll solo (altezza che salta), selezione avviata in un
+    `useEffect` dopo il render.
+    Fatto (NON committato, typecheck pulito all'ultimo controllo):
+    `src/components/v2/Capsules.tsx` riscritto = `FilterPills` (solo tocco, strato scuro con ombra in opacità
+    180 ms avviato dal tocco, `onChange` in `startTransition`; alias `Capsules`/`ScopeCapsules`);
+    NUOVO `src/components/v2/FilterPager.tsx` (pagine sempre montate, ognuna col suo scroll, dissolvenza incrociata
+    180 ms, pill che scorrono col titolo seguendo l'elenco visibile); `src/components/v2/index.ts` (export);
+    `src/screens/StudentSwapsScreen.tsx` passato a `FilterPager` (import ripuliti); `src/screens/StudentGuideScreen.tsx`
+    passato a `FilterPager` («Fatte» = sua FlatList con i dati sempre presenti, «In programma» = suo ScrollView).
+    Manca: in `StudentGuideScreen.tsx` togliere import e costanti rimasti inutili (`Easing`, `interpolate`,
+    `runOnJS`, `useAnimatedScrollHandler`, `useAnimatedStyle`, `useSharedValue`, `withTiming`, `CONTENT_OUT/IN`,
+    `insets`/`useSafeAreaInsets`; l'ultima modifica è stata fermata, quindi non applicata); ricontrollare `tsc`;
+    Agenda «La mia · Tutti» (`IstruttoreHomeScreen`, `ScopeCapsules`): prende già le pill nuove, il contenuto resta
+    la sua dissolvenza della griglia (`fadeGrid`), da valutare se farla incrociata; aggiornare design-system (§ pill
+    di filtro) e CLAUDE.md (le capsule NON sono trascinabili); prova sul simulatore avanti e indietro su Passaguida e
+    Guide, registrazione per schermata (HIRO_SHOT), commit locale, elenco dei punti a Hiro (Passaguida, Guide,
+    Agenda; `LedgerFilterBar` non è usato da nessuno).
+  - *Anteprime 009* (dopo le pill): rifatte la riga-card (fascicolo 01 e 02: riquadro grigio #F7F7F7 64 raggio 12 con
+    icona 40, misurato su Airbnb Viaggi «Check-in»; confronto in `/tmp/hiro-anteprime/009/fascicolo/confronto-rigacard.png`)
+    e la 07 senza il foglio «Modifica profilo»; backup `gen.py.bak-rc`, `pagine.json.bak-rc`. Mancano: proposta
+    delle fasi dell'iscrizione (idea: tre tratti con «Account» già pieno e la riga grigia col solo nome della fase,
+    senza «2 di 3») e l'anteprima 02 dell'iscrizione; logo sempre dove c'è; poi HIRO_SHOT e STOP.
+- **SECONDA PAUSA (15/12, 07:15 circa, Tiziano in aereo)**: pill di filtro ancora NON committate.
+  Fatto dalla prima pausa: import ripuliti in `StudentGuideScreen.tsx` (anche `FlatList`), typecheck pulito;
+  design-system §2.5bis «Pill di filtro» nuovo + §3.2 Agenda e fascia ferma aggiornati (`docs/design-system.md`);
+  CLAUDE.md aggiornato (riga «Pill di filtro»; CLAUDE.md resta FUORI dai commit per regola). Agenda: usa già
+  `FilterPills` (alias `ScopeCapsules`), la griglia tiene la sua dissolvenza `fadeGrid` (un contenuto solo che cambia
+  dati, non due elenchi). Prova sul simulatore (Maestro `/tmp/hiro-anteprime/pill/passaguida.yaml` e `guide.yaml`,
+  video `/tmp/hiro-anteprime/pill/passaguida.mp4`): i cambi Prendi↔Cedi funzionano, ma a metà dissolvenza titolo e
+  pill si schiarivano (due opacità incrociate). CORRETTO in `FilterPager.tsx` (ultima modifica, typecheck pulito ma
+  NON ancora provata sul simulatore): la pagina nuova entra in 180 ms SOPRA la vecchia, che resta piena sotto
+  (fondo bianco, zIndex animato) e sparisce a fine corsa; le pill seguono lo scorrimento dall'una all'altra.
+  Nota prove: il crash all'avvio «Expected exactly 1 focused tab» capita anche col codice originale (provato A/B:
+  NON dipende dalle pill), si rilancia; a fine video l'app è andata sullo sfondo da sola (non un crash).
+  File NON committati del lavoro: `src/components/v2/Capsules.tsx`, `src/components/v2/FilterPager.tsx` (nuovo),
+  `src/components/v2/index.ts`, `src/screens/StudentSwapsScreen.tsx`, `src/screens/StudentGuideScreen.tsx`,
+  `docs/design-system.md`, `CLAUDE.md` (fuori commit), questo piano. Copia di sicurezza dei file di prima delle
+  prove in `…/scratchpad/pill-ab/` (scratchpad della sessione, può sparire).
+  Prossimi passi: ricaricare via websocket, rifare `passaguida.yaml` e `guide.yaml` registrando (controllare i
+  fotogrammi: niente schiarimento, niente vuoti, niente salti), provare «La mia · Tutti» in Agenda, commit locale
+  (senza CLAUDE.md, app/dev, onboarding.ts, 003-dati, 005), elenco dei punti a Hiro (Passaguida, Guide, Agenda;
+  `LedgerFilterBar` non usato) con un video per schermata (HIRO_SHOT). Poi anteprime 009 (fasi dell'iscrizione +
+  anteprima 02) e STOP.
+- **Pill di filtro FATTE (15/12, 11:30)**: provate sul simulatore con Maestro (6 cambi avanti e indietro, video
+  `/tmp/hiro-anteprime/pill/passaguida.mp4` e `guide.mp4`, fotogrammi controllati): titolo sempre pieno, niente
+  fotogrammi vuoti, niente salti, liste montate. Correzione trovata in prova: le pagine con `zIndex` stavano nello
+  stesso genitore delle pill e le coprivano (i tocchi non arrivavano) → contenitore loro con `collapsable={false}`.
+  Agenda «La mia · Tutti»: stesso componente (`ScopeCapsules` = `FilterPills`), NON provata a schermo (serve il
+  login istruttore, il simulatore è di Tiziano con allievo6). In più, su richiesta: fascia grigia sotto la tab bar
+  in Notifiche → fondo bianco nella tab `inbox` e nelle 5 tab con stack (prima `colors.background` #FDFDFD).
+- **In corso**: anteprime 009 (proposta tre fasi dell'iscrizione + anteprima 02), poi HIRO_SHOT e STOP.
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
   d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e

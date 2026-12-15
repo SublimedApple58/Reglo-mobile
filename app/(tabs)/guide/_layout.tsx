@@ -3,7 +3,6 @@ import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { useTabStackOptions } from '../../../src/components/tabBarSpace';
 import { TabSceneInsets } from '../../../src/components/TabSceneInsets';
-import { colors } from '../../../src/theme/colors';
 import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
@@ -15,7 +14,8 @@ import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
  * grande è a tutto schermo (si muove col dito).
  */
 // REG-800: su iOS (barra nativa) le pagine a schermo pieno si tengono lo spazio della barra.
-const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: colors.background } };
+// Fondo della tab bianco come le pagine v2: lo spazio della barra (paddingBottom) non fa una fascia.
+const STACK_OPTIONS = { headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } };
 
 export default function GuideLayout() {
   const stackOptions = useTabStackOptions('guide', STACK_OPTIONS);

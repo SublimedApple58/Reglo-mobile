@@ -8,7 +8,8 @@ export default function InboxTab() {
   const pad = useTabRootPadding('inbox');
   return (
     <TabSceneInsets>
-      <View style={{ flex: 1, paddingBottom: pad }}>
+      {/* Bianco anche nello spazio della barra: senza, lì si vedeva il grigio della tab nativa (fascia dietro il vetro). */}
+      <View style={{ flex: 1, paddingBottom: pad, backgroundColor: '#FFFFFF' }}>
         <NotificationInboxScreen asTab />
       </View>
     </TabSceneInsets>
