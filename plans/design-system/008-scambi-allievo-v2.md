@@ -86,6 +86,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     offerte per offerta (`swap_<id>` / `waitlist_<id>` del recupero = id dell'offerta viva) e dà alla riga l'ora vera
     (`receivedAt` del server, `sentAt` dell'offerta, `acceptedAt` della guida presa); i doppioni già salvati si
     fondono (resta la più vecchia, letta se una lo era). Provato con uno script su `mergeFromApi`.
+- **Approvazione (15/12)**: Tiziano ha APPROVATO la prova completa di Passaguida su staging (catture della fase 6).
 - **In corso**: niente. Piano finito.
 - **Prossimo passo**: il lavoro a parte sui testi del server (in fondo), quando Tiziano dà il via; più i punti
   «da guardare» qui sopra.
