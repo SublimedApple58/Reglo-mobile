@@ -384,7 +384,7 @@ When `../reglo/` backend changes:
 
 ## Flusso unico (10/12/2026) — `docs/features/flusso-unico.md`
 
-- **Percorso caldo (piano 008)**: dal 14/12/2026 (piano 004 fase 7) i passi di `SignupSteps` non lo usano più; `warm.tsx` resta per il fascicolo; `WaitingRoom` usa `WarmArt` e `SchoolLogo`. Toccare `warm.tsx` cambia registrazione, fascicolo e attesa insieme.
+- **Percorso caldo (piano 008)**: dal 14/12/2026 (piano 004 fase 7) i passi di `SignupSteps` non lo usano più; `warm.tsx` resta per il fascicolo; `WaitingRoom` usa `Moment` (piano 009). Toccare `warm.tsx` cambia registrazione, fascicolo e attesa insieme.
 - **AuthGate** (`app/_layout.tsx`): nuovo ramo «iscrizione» dopo l'onboarding; legge `useMyDossier` (cancello) e `enrollmentStore`. Toccare l'ordine dei rami = riprovare registrazione, onboarding e home allievo.
 - **Registrazione / Primo accesso / Onboarding** (`SignupSteps`, `FirstAccessSteps`, `SessionFlow`): a fine percorso accendono `enrollmentStore` se il modulo è acceso. `FlowProvider.tailSteps` allunga la linea; `FlowShell.onClose` è la X.
 - **Passi del fascicolo** (`src/fascicolo/steps/*`): usati sia da soli (`home/fascicolo-*`) sia in fila (`EnrollmentFlow`). Le uscite passano da `useDossierExit`: mai `router.back()` diretto.
@@ -400,8 +400,8 @@ When `../reglo/` backend changes:
 - ← **Backend** `/api/mobile/me` e login (`firstName`/`lastName`), `/api/mobile/profile` (nome e cognome separati), `reglo/lib/user-name.ts`.
 
 ## Percorso caldo, momenti e home calda (piano 008, 11/12/2026)
-- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi del fascicolo, `AuthWelcomeScreen` (solo `WarmArt`), `WarmMoments`.
-- `src/components/fascicolo/WarmMoments.tsx` (`EccotiMoment`, `CiSiamoMoment`) → `EnrollmentFlow` (solo modulo Gestionale); usa `Confetti`/`Pop`/`Rise` di `Celebration.tsx`.
+- `src/flow/warm.tsx` (`WarmArt`, `WarmGlow`, `FlowWarm`) → passi del fascicolo, `AuthWelcomeScreen` (solo `WarmArt`).
+- `src/components/v2/Moment.tsx` (`Moment`, `MomentBody`, `MomentPill`, `SchoolLine`, `ConfettiBurst`) → tutti i momenti a tutta pagina: `EnrollmentFlow`, `WaitingRoom` (anche nella home allievo «Da sistemare»), `fascicolo-fatto`, successo del QR istruttore, `FlowShell` (pausa con `MomentBody`, fine percorso con `Moment` via `runWelcome`), coriandoli del compleanno in `SignupBirthStep`. Cambiare misure o ordine qui cambia tutti i momenti insieme (design-system §3.4).
 - `src/screens/allievoHome/WarmHome.tsx` → `AllievoAwaitingScreen` (fascicolo approvato, nessuna voce da rifare); dipende da `useMyDossier` (`enabled:false` a modulo spento = home di sempre).
 
 - **`Capsules` (`src/components/v2/Capsules.tsx`, 13/12/2026)** → Agenda (`IstruttoreHomeScreen`, «La mia · Tutti») e tab Guide dell'allievo (`StudentGuideScreen`, «Fatte · In programma», col `NewDot` lime di `guideSeenStore`). Cambiare misure o trascinamento cambia entrambe.

@@ -13,7 +13,7 @@ export { SkeletonPulse, Bone } from './Skeleton';
 export { Card } from './Card';
 export { RowCard } from './RowCard';
 export { BackArrow, BACK_ARROW_HIT } from './BackArrow';
-export { ConfettiBurst, Moment, MOMENT_ART, SchoolLine } from './Moment';
+export { ConfettiBurst, Moment, MomentBody, MomentPill, MOMENT_ART, MOMENT_FACE, SchoolLine } from './Moment';
 export { ENROLL_PHASES, PhaseBars, phaseLabel } from './PhaseBars';
 export { FormSheet } from './FormSheet';
 export { ChoiceRow } from './ChoiceRow';

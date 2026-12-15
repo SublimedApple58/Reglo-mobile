@@ -567,7 +567,7 @@ riprovare più tardi.
 | `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: bianco con `float`) | `ClayIconButton` |
 | `Segmented` | selettore a più voci (§2.5) | `ClaySegmented` |
 | `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo bianco solo sopra una foto) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
-| `Moment` / `SchoolLine` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170, titolo 25/600, riga 14, logo accanto al nome, CTA fissa in fondo), riga dell'autoscuola col logo, coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
+| `Moment` / `MomentBody` / `MomentPill` / `SchoolLine` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170 o volto 132, titolo 25/600, logo accanto al nome, riga 14, CTA fissa in fondo; tocco sulla pagina, «Esci», riga in fondo, linea del fascicolo), il centro da solo per il guscio dei percorsi, riga dell'autoscuola col logo, coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
 | `PhaseBars` / `phaseLabel` | fasi dell'iscrizione nei passi: «Documenti · 1 di 2» in riga grigia sopra il titolo, due tratti 4 sopra la CTA (scelta B, 15/12/2026) | `WarmPhaseTitle`, `WarmPhaseBar` |
 | `FormSheet` | il foglio (§2.6) | `FormSheet` clay |
 | `Face` | volto piatto (§2.7) | `Avatar` |
@@ -1213,6 +1213,27 @@ secondario grigio 40 sotto. Niente card attorno, niente raggi, aloni, stelle
 filanti, riquadri scuri del logo, capsule clay. Al massimo uno per schermata.
 **Coriandoli** (`ConfettiBurst`, scelta B): una manciata (14) che cade e sparisce
 in 1 s, solo opacità e transform; mai in loop. Vale anche per lo stato vuoto.
+
+Ordine al centro (anteprime 009): icona, titolo, riga dell'autoscuola (16 sotto),
+riga grigia (8 sotto). Entrata: cascata v2 (scala 0,95 → 1 e opacità, 280 ms).
+Barra in alto 52 (comando a 16 dal bordo). Varianti, tutte su `Moment` (fase 6,
+15/12/2026): **CTA** in fondo (Eccoti «Andiamo», Ci siamo «Entra», Fatto / A
+posto così «Vai alla home»); **tocco sulla pagina** senza bottoni (`onPress`:
+Rieccoti, Inviato, Sistemato); **riga grigia 13** in fondo quando si chiude da
+solo (`hint`, `fascicolo-fatto`) con la linea nera piena del fascicolo sotto la
+barra (`track`); **«Esci» diretto** in alto a sinistra (`MomentPill`, sala
+d'attesa) col secondario «Vedi il fascicolo» e tirare giù per aggiornare
+(`refreshControl`); **volto** 132 al posto dell'icona (`hero` + `MOMENT_FACE`,
+QR dell'istruttore: foto, iniziali su grigio solo senza foto) con la X nuda.
+Icone: Eccoti = festa, Rieccoti / A posto così = timbro grigio, Inviato =
+busta, Sistemato = timbro colorato, Ci siamo = chiavi, Fatto = trofeo, sala
+d'attesa = clessidra o l'icona del passo che manca / da rifare. Il momento
+**di fine percorso** (registrazione, primo accesso, onboarding: «Eccoti,
+Sara!») è un momento vero: `runWelcome` (`src/flow/welcome.ts`) lo apre a
+tutta pagina sopra il guscio, con logo, coriandoli e «Andiamo»; la sessione si
+apre al tocco. Restano senza CTA solo le pause di passaggio del guscio
+(«Rieccoti» del rientro, `MomentBody` dentro `FlowShell`), che vanno avanti da
+sole.
 
 ### 3.5 Dettaglio
 

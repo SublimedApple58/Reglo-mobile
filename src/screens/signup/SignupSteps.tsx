@@ -3,13 +3,12 @@ import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Animated from 'react-native-reanimated';
-import { FieldGroup, FieldNote, PasswordReveal, SelectField, TextField } from '../../components/v2';
+import { ConfettiBurst, FieldGroup, FieldNote, PasswordReveal, SelectField, TextField } from '../../components/v2';
 import { CodeBoxes } from '../../components/CodeBoxes';
 import { PhoneField, phoneIsComplete, phoneSubmitValue } from '../../components/PhoneField';
 import { StudentAvailabilityPicker } from '../../components/studentAvailability/StudentAvailabilityPicker';
 import { useSession } from '../../context/SessionContext';
 import { FlowStep, clearFlowDraft, useFlow, useFlowFocus } from '../../flow';
-import { Confetti } from '../../components/fascicolo/Celebration';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { regloApi } from '../../services/regloApi';
 import type { LicenseCategory, PreLoginAvailability, StudentRegisterInput, Transmission } from '../../types/regloApi';
@@ -29,6 +28,7 @@ import {
   useSignupSchool,
 } from './SignupContext';
 import { BelowLink, ChoiceSection, RadioRow, SummaryList, SummaryRow, WeekSummaryRow } from './StepParts';
+import { payloadSchool, runWelcome } from '../../flow/welcome';
 
 export { BelowLink } from './StepParts';
 
@@ -430,7 +430,8 @@ export function SignupBirthStep({ testPrefix = 'signup' }: Shared) {
       </View>
       {birthday ? (
         <View style={s.confetti} pointerEvents="none">
-          <Confetti count={14} delayMs={60} />
+          {/* Coriandoli B (piano 009): una manciata per 1 s. */}
+          <ConfettiBurst />
         </View>
       ) : null}
       {Platform.OS === 'ios' ? (
@@ -684,12 +685,11 @@ export function SignupConfirmStep() {
     // resta sul telefono: chi chiude l'app riparte da lì.
     const continues = school?.gestionale === true;
     if (continues) await enrollmentStore.start({ userId: payload.user.id, offset: steps.length, fresh: true });
-    await runMoment({
-      title: `Eccoti, ${draft.firstName.trim()}`,
-      subtitle: continues ? undefined : school?.company.name ? `${school.company.name} ti aspetta.` : 'Si parte.',
-      advance: false,
-      hold: true,
-      minMs: continues ? 700 : 1400,
+    // Piano 009: il momento vero «Eccoti, Sara!» (festa, logo accanto al nome, «Andiamo»).
+    await runWelcome(runMoment, {
+      name: draft.firstName.trim(),
+      school: payloadSchool(payload, school?.company.name),
+      continues,
     });
     try {
       await applyAuthPayload(payload);

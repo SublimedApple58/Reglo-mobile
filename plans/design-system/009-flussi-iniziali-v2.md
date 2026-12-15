@@ -213,9 +213,37 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   volo e fermo + momento del guscio a 170 (`momenti.png`, scena locale `dev/m9-isc?s=moment-v2`, NON in commit),
   riga-card di Guide (`rigacard-guide.png`). Rientro: reload via websocket → Home di allievo6. Da sistemare nei passi
   (fase 7): riquadro tratteggiato → grigio piatto, `lead` «Non ce l'hai a portata di mano?» sul link.
-- **Prossimo passo**: fase 6 (momenti: `EccotiMoment`, `CiSiamoMoment`, `ResumeMoment`, `DoneMoment`, `CalmMoment`,
-  sala d'attesa, `fascicolo-fatto`, festa del QR → `Moment`, via `Sunburst`/`Confetti`/`ClayButton`) dopo il via.
-- **In corso**: fermo dopo la fase 5 (HIRO_SHOT).
+- **Fatto fase 6 (15/12/2026, via di Tiziano)**, i momenti sul modello unico `Moment`:
+  - `Moment` completo (anteprime 009): icona 170 o volto 132 (`hero`, `MOMENT_FACE`), ordine icona → titolo → riga
+    dell'autoscuola (16) → riga grigia (8), barra 52, entrata a cascata 0,95 → 1 in 280 ms; `onPress` (tocco sulla
+    pagina), `hint` (riga 13 in fondo), `track` (linea nera del fascicolo), `MomentPill` («Esci»), `refreshControl`;
+    `MomentBody` (solo il centro) per il guscio dei percorsi.
+  - `EnrollmentFlow`: Eccoti (festa, logo, coriandoli B, «Andiamo»), Rieccoti (timbro grigio, tocco), Inviato (busta),
+    Sistemato (timbro), Ci siamo (chiavi, logo + nome, coriandoli, «Entra»), Fatto (trofeo, coriandoli) / A posto così
+    (timbro grigio), tutti «Vai alla home» nera. Via `ClayButton`.
+  - `WaitingRoom`: tre stati su `Moment`, «Esci» diretto a sinistra (avviso di sistema), logo accanto al nome con la
+    frase («lo sta guardando», «aspetta solo questo», «ti chiede di rifarla/o»), riga grigia, «Vedi il fascicolo»
+    grigio, tirare giù per aggiornare; niente coriandoli, niente clessidra che fluttua, via il menu «…».
+  - `fascicolo-fatto`: trofeo, linea nera, coriandoli B, «Tocca per tornare al fascicolo»; si chiude da solo (3,8 s).
+  - QR istruttore, successo: volto 132 dell'istruttore (foto vera, iniziali su grigio senza foto), X nuda, via la riga
+    persona e la festa.
+  - Il pannello «stella, Autoscuola Riviera ti aspetta, senza logo e senza CTA» (cattura momenti.png di fase 5) era il
+    momento di FINE percorso del guscio: ora è un momento vero (`runWelcome`, `src/flow/welcome.ts`): a tutta pagina
+    sopra il guscio, festa, logo accanto al nome (dalla risposta di login), coriandoli, «Andiamo»; la sessione si apre
+    al tocco. Vale per registrazione, primo accesso e onboarding. Col modulo Gestionale resta un passaggio di 0,7 s
+    con la festa (subito dopo c'è l'«Eccoti» dell'iscrizione con la CTA). Resta senza CTA solo la pausa «Rieccoti» del
+    rientro nel guscio (stella, `MomentBody`, va avanti da sola): non è un traguardo.
+  - Tolti `Celebration.tsx`, `WarmMoments.tsx` (Sunburst, OrangeGlow, stelle filanti, Confetti, Pop, Rise),
+    `momentArtEntering`/`momentLineEntering`; `ResumeMoment` dalla registrazione; coriandoli del compleanno →
+    `ConfettiBurst`. Docs: design-system §3.4 e tabella componenti, flusso-unico, registrazione, fascicolo,
+    instructor-qr-link, INDEX, impact-map.
+  - Verifica sul simulatore (allievo6 resta collegata, nessuna uscita): rotta di prova temporanea nello stack della
+    Home (tolta prima del commit) + `fascicolo-fatto` vero + QR vero (`__dev_successo`). Confronti affiancati alla stessa
+    scala (1,5 px/pt) in `/tmp/hiro-anteprime/009/fase6/cmp-*.png` (13). NON provati dal vivo: il flusso reale di
+    registrazione fino a «Andiamo» (crea un account: mai su staging senza ok) e lo stato «Ci siamo» da approvazione vera.
+- **In corso**: fermo dopo la fase 6 (HIRO_SHOT).
+- **Prossimo passo**: fase 7 (fascicolo: `art` via dai passi, riquadro foto grigio piatto, `lead` sui link, via
+  `ClayButton`/`ClayField`/`ClaySurface` da `DossierParts`, `DossierHomeEntry`, `fascicolo-foto`) dopo il via.
 - **Prossimo passo**: dopo l'ok, aggiornare il design system (§1.6 e §3.4: icona dei momenti 170) e partire con la
   fase 5 (pezzi condivisi v2). Scelte aperte: fase 2 (coriandoli A o B, icone per momento, «Esci» diretto nella sala
   d'attesa, volto dell'istruttore nel QR); fase 3 (foglio «Modifica profilo» da «Foto e firma»: via o «Foto e
@@ -236,4 +264,4 @@ con sovrapposizioni: i passi del fascicolo stanno sia nell'iscrizione sia nella 
   a volte resta sullo splash con «Exception in HostFunction» (Worklets); un reload da Metro la sblocca.
 - **Decisioni**: codice fermo fino all'ok di Tiziano alle anteprime (sua istruzione, 15/12/2026). Lavori del piano
   008 rimasti per dopo: testi del server (sezione «Dopo il piano» di 008).
-- **File toccati**: questo piano (le rotte di prova `app/dev/m9-*` restano fuori dal commit).
+- **File toccati**: questo piano (le rotte di prova `app/dev/m9-*` restano fuori dal commit). Fase 6: `src/components/v2/Moment.tsx`, `index.ts`, `src/flow/{FlowContext,FlowShell,motion,welcome}.ts(x)`, `src/screens/enrollment/{EnrollmentFlow,WaitingRoom}.tsx`, `app/(tabs)/home/fascicolo-fatto.tsx`, `InstructorLinkScreen.tsx`, `signup/{SignupFlow,SignupSteps}.tsx`, `firstAccess/FirstAccessSteps.tsx`, `onboarding/SessionFlow.tsx`, docs.

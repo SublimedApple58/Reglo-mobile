@@ -1,8 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
+import {
+  ImageSourcePropType,
+  Pressable,
+  RefreshControlProps,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, {
   Easing,
-  FadeIn,
+  Keyframe,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -19,61 +30,151 @@ import { Button } from './Button';
 
 /**
  * Il momento a tutta pagina v2 (design-system §3.4, piano 009 approvato il
- * 15/12/2026): fondo bianco, icona 3D 170 al centro, titolo 25/600, una riga
- * 14 grigia, la riga dell'autoscuola col logo, la CTA nera 48 fissa in fondo e
- * il secondario grigio 40 sotto. Niente raggi, aloni, stelle filanti, capsule.
+ * 15/12/2026, anteprime `/tmp/hiro-anteprime/009/01…12`): fondo bianco, icona
+ * 3D 170 al centro (o un volto 132), titolo 25/600, la riga dell'autoscuola
+ * col logo accanto al nome, una riga 14 grigia, la CTA nera 48 fissa in fondo e
+ * il secondario grigio 40 sotto (16 fra i due). Niente raggi, aloni, stelle
+ * filanti, capsule, icone attorno.
  *
- * `top`: un comando in alto (es. «Esci» della sala d'attesa, a sinistra).
- * `confetti`: la manciata di coriandoli (scelta B) quando il momento entra.
+ * - `top`: un comando in alto (es. «Esci» della sala d'attesa, `MomentPill`, o la X).
+ * - `onPress`: si tocca la pagina per andare avanti (Rieccoti, Inviato, Sistemato).
+ * - `hint`: senza bottoni, la riga grigia piccola in fondo («Tocca per tornare al fascicolo»).
+ * - `track`: la linea nera piena del fascicolo sotto la barra (momento `fascicolo-fatto`).
+ * - `confetti`: la manciata di coriandoli (scelta B) quando il momento entra.
+ * - `refreshControl`: tirare giù per aggiornare (sala d'attesa).
  */
 export const MOMENT_ART = ab(170);
+/** Il volto protagonista (QR dell'istruttore), come la foto dell'alloggio nei momenti di Airbnb. */
+export const MOMENT_FACE = ab(132);
+
+type MomentSchool = { name: string; logoUrl?: string | null; after?: string } | null | undefined;
 
 export function Moment({
   art,
+  hero,
   title,
   line,
   school,
   cta,
   secondary,
   top,
+  onPress,
+  pressLabel,
+  hint,
+  track,
   confetti,
+  refreshControl,
   testID,
 }: {
-  art: ImageSourcePropType;
+  art?: ImageSourcePropType;
+  /** Al posto dell'icona 3D: un volto (`Face` a `MOMENT_FACE`). */
+  hero?: React.ReactNode;
   title: string;
-  /** Una riga (al massimo due) 14 grigia sotto il titolo. */
-  line?: string | null;
+  /** Una riga (al massimo due) 14 grigia sotto il titolo e sotto la riga dell'autoscuola. */
+  line?: React.ReactNode;
   /** La riga dell'autoscuola: logo accanto al nome (`after` = il resto della frase, grigio). */
-  school?: { name: string; logoUrl?: string | null; after?: string } | null;
+  school?: MomentSchool;
   cta?: { label: string; onPress: () => void; busy?: boolean; testID?: string } | null;
-  secondary?: { label: string; onPress: () => void; testID?: string } | null;
+  secondary?: { label: string; onPress: () => void; disabled?: boolean; testID?: string } | null;
   top?: React.ReactNode;
+  onPress?: () => void;
+  pressLabel?: string;
+  hint?: string | null;
+  track?: boolean;
   confetti?: boolean;
+  refreshControl?: React.ReactElement<RefreshControlProps>;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
-  return (
-    <View style={[s.root, { paddingTop: insets.top }]} testID={testID}>
+  const bottom = Math.max(insets.bottom, ab(16)) + ab(8);
+  const body = <MomentBody art={art} hero={hero} title={title} line={line} school={school} />;
+  const content = (
+    <>
       {top ? <View style={s.top}>{top}</View> : <View style={s.topEmpty} />}
-      <Animated.View entering={ENTER} style={s.body}>
-        <Icon3D source={art} size={MOMENT_ART} />
-        <Text style={s.title} accessibilityRole="header">
-          {title}
-        </Text>
-        {line ? <Text style={s.line}>{line}</Text> : null}
-        {school ? <SchoolLine name={school.name} logoUrl={school.logoUrl} after={school.after} style={s.school} /> : null}
-      </Animated.View>
+      {track ? <View style={s.track} /> : null}
+      {refreshControl ? (
+        <ScrollView style={s.fill} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+          {body}
+        </ScrollView>
+      ) : (
+        <View style={s.fill}>{body}</View>
+      )}
       {cta || secondary ? (
-        <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, ab(16)) + ab(8) }]}>
+        <View style={[s.foot, { paddingBottom: bottom }]}>
           {cta ? <Button label={cta.label} onPress={cta.onPress} busy={cta.busy} testID={cta.testID ?? 'moment-cta'} /> : null}
           {secondary ? (
-            <Button label={secondary.label} variant="secondary" size="medium" onPress={secondary.onPress} testID={secondary.testID ?? 'moment-secondary'} />
+            <Button
+              label={secondary.label}
+              variant="secondary"
+              size="medium"
+              disabled={secondary.disabled}
+              onPress={secondary.onPress}
+              testID={secondary.testID ?? 'moment-secondary'}
+            />
           ) : null}
         </View>
+      ) : hint ? (
+        <Text style={[s.hint, { paddingBottom: bottom }]}>{hint}</Text>
       ) : null}
       {confetti ? <ConfettiBurst /> : null}
+    </>
+  );
+  if (onPress) {
+    return (
+      <Pressable
+        style={[s.root, { paddingTop: insets.top }]}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={pressLabel ?? title}
+        testID={testID}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+  return (
+    <View style={[s.root, { paddingTop: insets.top }]} testID={testID}>
+      {content}
     </View>
   );
+}
+
+/**
+ * Il centro del momento (icona o volto, titolo, riga dell'autoscuola, riga
+ * grigia), senza barra né bottoni: lo usa anche il momento di pausa dentro il
+ * guscio dei percorsi (`FlowShell`). Entra con la cascata v2: scala 0,95 → 1 e
+ * opacità, 280 ms, senza rimbalzo.
+ */
+export function MomentBody({
+  art,
+  hero,
+  title,
+  line,
+  school,
+  style,
+}: {
+  art?: ImageSourcePropType;
+  hero?: React.ReactNode;
+  title: string;
+  line?: React.ReactNode;
+  school?: MomentSchool;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Animated.View entering={ENTER} style={[s.body, style]}>
+      {hero ?? (art ? <Icon3D source={art} size={MOMENT_ART} /> : null)}
+      <Text style={s.title} accessibilityRole="header">
+        {title}
+      </Text>
+      {school ? <SchoolLine name={school.name} logoUrl={school.logoUrl} after={school.after} style={s.school} /> : null}
+      {line ? <Text style={[s.line, school ? s.lineAfterSchool : null]}>{line}</Text> : null}
+    </Animated.View>
+  );
+}
+
+/** Il comando testuale in alto («Esci» della sala d'attesa, come la pagina d'invito di Airbnb): capsula grigia 40. */
+export function MomentPill({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+  return <Button label={label} variant="secondary" size="pill" onPress={onPress} testID={testID} />;
 }
 
 /**
@@ -175,16 +276,27 @@ function Piece({
 }
 
 const CONFETTI = ['#F4B740', '#E8603C', '#F28C28', '#7BB661', '#F6D365', '#E9A3B5'];
-const ENTER = FadeIn.duration(250).reduceMotion(ReduceMotion.Never);
+const ENTER = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.95 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.bezier(0.22, 1, 0.36, 1) },
+})
+  .duration(280)
+  .reduceMotion(ReduceMotion.Never);
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  top: { height: ab(58), paddingHorizontal: ab(16), flexDirection: 'row', alignItems: 'center' },
-  topEmpty: { height: ab(58) },
+  fill: { flex: 1 },
+  scroll: { flexGrow: 1 },
+  // Anteprime 009: barra 52 sotto l'ora, comando a 16 dal bordo.
+  top: { height: ab(52), paddingHorizontal: ab(16), flexDirection: 'row', alignItems: 'center' },
+  topEmpty: { height: ab(52) },
+  track: { height: 2, marginHorizontal: V2_GUTTER, borderRadius: 1, backgroundColor: V2.ink },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: V2_GUTTER, paddingBottom: ab(40) },
   title: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(32) },
   line: { ...V2_TYPE.meta, lineHeight: ab(20), textAlign: 'center', marginTop: ab(8), maxWidth: ab(320) },
+  lineAfterSchool: { marginTop: ab(8) },
   school: { marginTop: ab(16) },
+  hint: { fontFamily: V2_FONT.regular, fontSize: 13, lineHeight: 18, color: V2.ink3, textAlign: 'center' },
   foot: { paddingHorizontal: V2_GUTTER, gap: ab(16) },
   schoolRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), maxWidth: '100%' },
   logo: { width: ab(24), height: ab(24), borderRadius: 6 },

@@ -32,8 +32,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayScrollHint, Icon3D, useScrollMore } from '../components/clay';
-import { BackArrow, Button, CloseX } from '../components/v2';
+import { ClayScrollHint, useScrollMore } from '../components/clay';
+import { BackArrow, Button, CloseX, Moment, MomentBody } from '../components/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
@@ -41,8 +41,6 @@ import {
   FLOW,
   flowTiming,
   heroEntering,
-  momentArtEntering,
-  momentLineEntering,
   stageEntering,
   stageExiting,
 } from './motion';
@@ -158,6 +156,8 @@ function KeptLayer({
 
 const errorIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const errorOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
+/** Il momento a tutta pagina entra in dissolvenza sopra il guscio (il centro fa la sua cascata). */
+const momentPageIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 
 export function FlowShell({
   render,
@@ -187,6 +187,11 @@ export function FlowShell({
   const flow = useFlow();
   const { steps, step, index, progress, direction, moment, canGoBack, back, chrome, getChrome, skipMoment, keyboardHolder } = flow;
   const inMoment = moment !== null;
+  // CTA del momento a tutta pagina: dopo il tocco gira finché la sessione si apre (o il momento se ne va).
+  const [momentPressed, setMomentPressed] = useState(false);
+  useEffect(() => {
+    if (!moment?.cta) setMomentPressed(false);
+  }, [moment]);
 
   const line = progress;
   // Linea di avanzamento: una sola per tutto il percorso, non si azzera mai.
@@ -355,19 +360,15 @@ export function FlowShell({
                       {momentStage(moment)}
                     </Pressable>
                   ) : (
-                    <Pressable style={[s.moment, { height: momentH }]} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
-                      <Animated.View entering={momentArtEntering}>
-                        {/* Modello unico del momento v2 (§3.4): icona 170, titolo 25/600 a 32, riga 14 grigia. */}
-                        <Icon3D source={momentArt} size={ab(170)} />
-                      </Animated.View>
-                      <Animated.Text entering={momentLineEntering(220)} style={s.momentTitle}>
-                        {moment.title}
-                      </Animated.Text>
-                      {moment.subtitle ? (
-                        <Animated.Text entering={momentLineEntering(300)} style={s.momentSub}>
-                          {moment.subtitle}
-                        </Animated.Text>
-                      ) : null}
+                    <Pressable style={{ height: momentH }} onPress={skipMoment} accessibilityRole="button" testID="flow-moment">
+                      {/* Modello unico del momento v2 (§3.4, `MomentBody`): icona 170, titolo 25/600, logo accanto al nome, riga 14 grigia. */}
+                      <MomentBody
+                        art={moment.art ?? momentArt}
+                        title={moment.title}
+                        school={moment.school}
+                        line={moment.subtitle}
+                        style={s.moment}
+                      />
                     </Pressable>
                   )}
                 </Animated.View>
@@ -411,6 +412,30 @@ export function FlowShell({
             {chrome?.below}
           </Animated.View>
         </Animated.View>
+
+        {/* Il momento vero di fine percorso («Eccoti, Sara!»): a tutta pagina, sopra il guscio, con la sua CTA. */}
+        {moment?.cta ? (
+          <Animated.View entering={momentPageIn} style={s.momentPage}>
+            <Moment
+              art={moment.art ?? momentArt}
+              title={moment.title}
+              school={moment.school}
+              line={moment.subtitle}
+              cta={{
+                label: moment.cta.label,
+                busy: momentPressed,
+                onPress: () => {
+                  if (momentPressed) return;
+                  setMomentPressed(true);
+                  moment.cta?.onPress();
+                },
+                testID: 'flow-moment-cta',
+              }}
+              confetti={moment.confetti}
+              testID="flow-moment-page"
+            />
+          </Animated.View>
+        ) : null}
       </View>
     </GestureDetector>
   );
@@ -583,8 +608,7 @@ const s = StyleSheet.create({
   subtitle: { ...V2_TYPE.callout, marginTop: ab(8) },
   body: { marginTop: ab(24), gap: ab(16) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
-  moment: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 60 },
-  momentTitle: { ...V2_TYPE.title, marginTop: ab(32), textAlign: 'center' },
-  momentSub: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(8), textAlign: 'center', maxWidth: ab(320) },
+  moment: { paddingBottom: ab(60) },
+  momentPage: { ...StyleSheet.absoluteFillObject, zIndex: 20, backgroundColor: V2.bg },
   bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4) },
 });

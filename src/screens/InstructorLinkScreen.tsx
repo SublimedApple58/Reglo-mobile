@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { BackArrow, Bone, Button, CloseX, Face, SkeletonPulse } from '../components/v2';
+import { BackArrow, Bone, Button, CloseX, Face, MOMENT_FACE, Moment, SkeletonPulse } from '../components/v2';
 import { regloApi } from '../services/regloApi';
 import { RegloApiError } from '../services/apiClient';
 import type { InstructorLinkPerson } from '../types/regloApi';
@@ -58,24 +58,10 @@ const fade = FadeIn.duration(240).reduceMotion(ReduceMotion.Never);
 
 const ART = {
   scambio: require('../../assets/icons3d-ai/scambio.png'),
-  festa: require('../../assets/icons3d-ai/festa.png'),
   barriera: require('../../assets/icons3d-ai/barriera.png'),
 };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-
-/** Riga di una persona (volto, nome, autoscuola): niente card né pillole. */
-function PersonRow({ person, companyName }: { person: InstructorLinkPerson; companyName: string }) {
-  return (
-    <View style={s.personRow}>
-      <Face userId={null} name={person.name} size={ab(48)} />
-      <View style={s.personTexts}>
-        <Text style={s.personName} numberOfLines={1}>{person.name}</Text>
-        <Text style={s.personSchool} numberOfLines={1}>{companyName}</Text>
-      </View>
-    </View>
-  );
-}
 
 /** Il protagonista del momento: volto grande o icona 3D. */
 function Hero({ children }: { children: React.ReactNode }) {
@@ -375,22 +361,20 @@ export function InstructorLinkScreen() {
   }
 
   if (step.kind === 'successo') {
+    // Piano 009, anteprima 12: il protagonista è il volto dell'istruttore (foto, iniziali su grigio solo
+    // senza foto), come la foto dell'alloggio nei momenti di Airbnb; via la riga persona sotto il testo.
     return (
-      <View style={shell}>
+      <>
         <StatusBar style="dark" />
-        <TopBar icon="close" onPress={close} label="Chiudi" />
-        <View style={s.center}>
-          <Hero>
-            <Image source={ART.festa} style={s.art} contentFit="contain" />
-          </Hero>
-          <Animated.View entering={fade} style={s.texts}>
-            <Text style={s.title} accessibilityRole="header">{`Sei associato a\n${step.instructor.name}`}</Text>
-            <Text style={s.body}>Da ora le tue guide sono seguite da questo istruttore. Lo trovi nel tuo profilo.</Text>
-            <PersonRow person={step.instructor} companyName={step.companyName} />
-          </Animated.View>
-        </View>
-        <Button label="Vai alle guide" onPress={goHome} testID="instructor-link-done" />
-      </View>
+        <Moment
+          hero={<Face userId={step.instructor.id} name={step.instructor.name} size={MOMENT_FACE} />}
+          title={`Sei associato a\n${step.instructor.name}`}
+          line="Da ora le tue guide sono seguite da questo istruttore. Lo trovi nel tuo profilo."
+          top={<CloseX onPress={close} label="Chiudi" testID="sheet-close" />}
+          cta={{ label: 'Vai alle guide', onPress: goHome, testID: 'instructor-link-done' }}
+          testID="instructor-link-success"
+        />
+      </>
     );
   }
 
@@ -469,10 +453,6 @@ const s = StyleSheet.create({
   bodyLeft: { ...V2_TYPE.callout, marginTop: ab(8) },
   buttons: { gap: ab(10) },
   boneGap: { marginTop: ab(14) },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), marginTop: ab(28), alignSelf: 'stretch', paddingVertical: ab(12), borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderColor: V2.line },
-  personTexts: { flex: 1, minWidth: 0 },
-  personName: { ...V2_TYPE.body },
-  personSchool: { ...V2_TYPE.meta },
   swapRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', gap: ab(20), marginTop: ab(28) },
   swapPerson: { alignItems: 'center', gap: ab(8), width: ab(96) },
   swapArrow: { marginTop: ab(14) },

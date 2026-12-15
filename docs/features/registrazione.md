@@ -102,6 +102,6 @@ Restano, per tutti:
 - **Auguri il giorno del compleanno** nel passo della data di nascita (`SignupBirthStep`).
 
 Restano **solo col modulo Gestionale** (`school.gestionale`), perché fanno da ponte verso il fascicolo:
-- `ResumeMoment` (`src/components/fascicolo/Celebration.tsx`) come momento finale della registrazione (`SignupFlow`, `momentStage`).
-- In `EnrollmentFlow`: «Eccoti, Sara!» (`EccotiMoment`) e «Ci siamo, Sara!» (`CiSiamoMoment`) in `src/components/fascicolo/WarmMoments.tsx`, e la home calda dopo l'approvazione (vedi [flusso-unico.md](flusso-unico.md)).
+- Momento finale «Eccoti, Sara!» (piano 009, fase 6): `runWelcome` (`src/flow/welcome.ts`) apre il momento v2 a tutta pagina sopra il guscio (`FlowShell`, `moment.cta`): festa 170, logo dell'autoscuola accanto al nome (dalla risposta di registrazione), coriandoli B, «Andiamo»; la sessione si apre al tocco. Col modulo Gestionale è solo un passaggio di 0,7 s con la festa, poi l'«Eccoti» dell'iscrizione. Stesso momento in fondo al primo accesso e all'onboarding.
+- In `EnrollmentFlow`: «Eccoti, Sara!» e «Ci siamo, Sara!» sono `Moment` v2 (vedi [flusso-unico.md](flusso-unico.md)), poi la home calda dopo l'approvazione.
 - Il fascicolo (reg-966, `DossierStepShell`) usa ancora `src/flow/warm.tsx` (`FlowWarm`, `WarmArt`); non è stato toccato.

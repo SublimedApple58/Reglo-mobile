@@ -99,7 +99,7 @@ Ogni voce si compila in un passo a tutto schermo (`fullScreenModal` nella pila d
 
 ### m13 — il momento finale (REG-862)
 
-- `app/(tabs)/home/fascicolo-fatto.tsx` (transparentModal in dissolvenza, 250 ms): barra senza bottoni, linea del fascicolo piena, `DossierDoneMoment` (auto, «Fatto, Sara», riga). Nessun bottone come nell'anteprima: si chiude da solo dopo 3,2 s o con un tocco e torna dov'era.
+- `app/(tabs)/home/fascicolo-fatto.tsx` (transparentModal in dissolvenza, 250 ms): `Moment` v2 (piano 009, anteprima 11): linea del fascicolo piena e nera (`track`), trofeo 170, «Fatto, Sara», riga, coriandoli B, in fondo la riga grigia «Tocca per tornare al fascicolo» (`hint`). Nessun bottone: si chiude da solo dopo 3,8 s o con un tocco e torna dov'era.
 - Lo apre `useDoneMoment` (`src/fascicolo/useDoneMoment.ts`), montato in «Il tuo fascicolo» e nelle due home dell'allievo: solo la schermata in primo piano, solo nel passaggio da «qualcosa da fare» a «niente» (`shouldShowDoneMoment`), una volta sola (conteggio fuori dai componenti). Chi riapre un fascicolo già finito non lo rivede.
 - Riga (`doneMomentLine`, `src/fascicolo/doneMoment.ts`, test in `tests/dossier/done-moment.test.ts`): manca la firma del genitore (testo dell'anteprima), manca il contratto in preparazione, mancano entrambi, in verifica dalla segreteria, completo.
 - Una voce rimandata (certificato medico «Più tardi») resta da fare: il momento arriva quando la si chiude.

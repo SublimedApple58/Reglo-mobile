@@ -19,6 +19,7 @@ import {
 import type { StoredFlow } from '../../flow/draft';
 import { enrollmentPlan } from '../../fascicolo/enrollment';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
+import { runWelcome } from '../../flow/welcome';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { regloApi } from '../../services/regloApi';
 import type { CompleteOnboardingInput, StudentAvailabilityBand, StudentRangeRules } from '../../types/regloApi';
@@ -104,6 +105,7 @@ function SessionBody({
   close: React.MutableRefObject<(() => Promise<void>) | null>;
 }) {
   const { getDraft, runMoment } = useFlow<SessionDraft>();
+  const { companies, activeCompanyId } = useSession();
   const [done, setDone] = useState(false);
 
   const submit = useCallback(
@@ -113,18 +115,20 @@ function SessionBody({
       setDone(true);
       await clearFlowDraft(storageKey);
       if (welcome) {
-        // Il momento caldo, poi la sessione si aggiorna e l'AuthGate porta alla home.
-        await runMoment({
-          title: `Eccoti, ${draft.firstName.trim()}`,
-          subtitle: school ? `${school} ti aspetta.` : 'Si parte.',
-          advance: false,
-          hold: true,
-          minMs: 1400,
+        // Piano 009: il momento vero «Eccoti, Sara!» (festa, logo accanto al nome, «Andiamo»),
+        // poi la sessione si aggiorna e l'AuthGate porta alla home.
+        const company = companies.find((c) => c.id === activeCompanyId);
+        const name = company?.name ?? school;
+        await runWelcome(runMoment, {
+          name: draft.firstName.trim(),
+          school: name ? { name, logoUrl: company?.logoUrl ?? null } : null,
+          // Si continua coi documenti (il segno dell'iscrizione è acceso): lì c'è l'«Eccoti» con la CTA.
+          continues: Boolean(enrollmentStore.get().marker),
         });
       }
       await finish();
     },
-    [getDraft, runMoment, save, school, storageKey],
+    [activeCompanyId, companies, getDraft, runMoment, save, school, storageKey],
   );
   // «Continua» sull'ultimo passo dei percorsi senza riepilogo.
   close.current = submit;

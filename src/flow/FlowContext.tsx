@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, type TextInput } from 'react-native';
+import { Keyboard, type ImageSourcePropType, type TextInput } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { FLOW } from './motion';
 import { pairedWithNext, progressOf, type FlowStep, type FlowStepKey } from './steps';
@@ -10,8 +10,22 @@ import { pairedWithNext, progressOf, type FlowStep, type FlowStepKey } from './s
  * e parlano con il percorso solo da qui.
  */
 
-/** Momento di pausa («Ci siamo quasi, Sara» · «Ultimi due passi.»). */
-export type FlowMoment = { title: string; subtitle?: string };
+/**
+ * Momento di pausa («Rieccoti, Sara» · «Ti mancano tre passi.»), o il momento
+ * vero di fine percorso («Eccoti, Sara!»): con `cta` diventa il momento v2 a
+ * tutta pagina (`Moment`, piano 009) e resta finché l'allievo non tocca la CTA.
+ */
+export type FlowMoment = {
+  title: string;
+  subtitle?: string;
+  /** L'icona 3D (assente = quella del guscio). */
+  art?: ImageSourcePropType;
+  /** La riga dell'autoscuola col logo accanto al nome. */
+  school?: { name: string; logoUrl?: string | null; after?: string } | null;
+  cta?: { label: string; onPress: () => void };
+  /** La manciata di coriandoli (scelta B). */
+  confetti?: boolean;
+};
 
 /** Quello che un passo chiede al guscio: la CTA, la X, cosa c'è sotto. */
 export type FlowChrome = {

@@ -1,19 +1,12 @@
-import React, { useEffect } from 'react';
-import { ActionSheetIOS, Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React from 'react';
+import { Alert, ImageSourcePropType, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { ClayIconButton } from '../../components/clay';
-import { Button } from '../../components/v2/Button';
-import { SchoolLogo } from '../../components/SchoolMark';
-import { Confetti } from '../../components/fascicolo/Celebration';
+import { Moment, MomentPill } from '../../components/v2';
 import { DossierList, DossierRow, DossierSectionTitle } from '../../components/fascicolo/DossierParts';
 import type { EnrollStep, EnrollStepKey, WaitingStage } from '../../fascicolo/enrollment';
 import { fixCta, fixSentence, redoRowTitle, type DossierFix } from '../../fascicolo/redo';
-import { WarmArt, type WarmArtName } from '../../flow/warm';
 import { useSession } from '../../context/SessionContext';
-import { CLAY } from '../../theme/clay';
+import { V2 } from '../../theme/v2';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 
 /**
@@ -21,43 +14,38 @@ import type { StudentDossierExtraDocument, StudentDossierItem } from '../../type
  * la registrazione l'allievo NON entra nella home finché la segreteria non
  * approva il fascicolo. Aspetta qui.
  *
- * Piano 008, tavola 9 (approvata da Tiziano l'11/12/2026): i tre stati sono un
- * MOMENTO a pagina piena, senza card né righe. L'oggetto 3D grande al centro
- * (quello che manca, la clessidra dell'attesa, la cosa da rifare), il titolo,
- * una riga col LOGO dell'autoscuola, la CTA. Le righe del fascicolo stanno nel
- * foglio «Vedi il fascicolo» (bottone secondario vero, e «…» in alto con
- * «Esci»). Su «Da sistemare» niente allarmi: le parole della segreteria e
- * «Niente di grave». All'approvazione arriva la festa (`EnrollmentFlow`).
+ * Piano 009, anteprime 08–10 (approvate da Tiziano il 15/12/2026): i tre stati
+ * sono il momento v2 (`Moment`): l'icona 3D 170 al centro (la clessidra
+ * dell'attesa, quello che manca, la cosa da rifare), il titolo, la riga col
+ * LOGO accanto al nome dell'autoscuola, una riga grigia, la CTA nera e «Vedi il
+ * fascicolo» grigio. «Esci» diretto in alto a sinistra (come la pagina d'invito
+ * di Airbnb), poi lo stesso avviso. Su «Da sistemare» niente allarmi: le parole
+ * della segreteria fra virgolette e «Niente di grave». Niente coriandoli: è
+ * un'attesa. All'approvazione arriva la festa (`EnrollmentFlow`).
  */
 
-const NEVER = ReduceMotion.Never;
-const BREATH = Easing.inOut(Easing.sin);
+const icon = {
+  fotocamera: require('../../../assets/icons3d-ai/fotocamera.png'),
+  busta: require('../../../assets/icons3d-ai/busta.png'),
+  polaroid: require('../../../assets/icons3d-ai/polaroid.png'),
+  penna: require('../../../assets/icons3d-ai/penna.png'),
+  certificato: require('../../../assets/icons3d-ai/certificato.png'),
+  telefono: require('../../../assets/icons3d-ai/telefono.png'),
+  contratto: require('../../../assets/icons3d-ai/cartellino.png'),
+  clessidra: require('../../../assets/icons3d-ai/clessidra.png'),
+} satisfies Record<string, ImageSourcePropType>;
 
-/** L'oggetto al centro: galleggia appena, in loop. Niente rimbalzi. */
-function Hero({ art, size }: { art: WarmArtName; size: number }) {
-  const p = useSharedValue(0);
-  useEffect(() => {
-    p.value = withRepeat(withTiming(1, { duration: 3200, easing: BREATH, reduceMotion: NEVER }), -1, true);
-  }, [p]);
-  const anim = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * p.value }] }));
-  return (
-    <Animated.View style={anim} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <WarmArt name={art} size={size} />
-    </Animated.View>
-  );
-}
-
-/** L'oggetto e il nome di ogni passo, come nei passi caldi. */
-const STEP_ART: Record<EnrollStepKey, WarmArtName> = {
-  tax: 'fotocamera',
-  document: 'fotocamera',
-  permit: 'fotocamera',
-  residence: 'busta',
-  photo: 'polaroid',
-  signature: 'penna',
-  medical: 'certificato',
-  guardian: 'telefono',
-  contract: 'contratto',
+/** L'icona di ogni passo, come nei passi. */
+const STEP_ART: Record<EnrollStepKey, ImageSourcePropType> = {
+  tax: icon.fotocamera,
+  document: icon.fotocamera,
+  permit: icon.fotocamera,
+  residence: icon.busta,
+  photo: icon.polaroid,
+  signature: icon.penna,
+  medical: icon.certificato,
+  guardian: icon.telefono,
+  contract: icon.contratto,
 };
 const STEP_WHAT: Record<EnrollStepKey, string> = {
   tax: 'la tessera sanitaria',
@@ -80,55 +68,50 @@ const STEP_CTA: Partial<Record<EnrollStepKey, string>> = {
 const fixed = (step: EnrollStep | undefined): EnrollStepKey | null =>
   step && !step.startsWith('other:') ? (step as EnrollStepKey) : null;
 
-type Moment = { art: WarmArtName; size: number; title: string; line: React.ReactNode; cta: string | null; confetti: boolean };
+/** «ti chiede di rifarla / rifarlo»: il pronome dall'articolo di quello che si rifà («La foto», «Il documento»). */
+function redoAfter(fixes: readonly DossierFix[]): string {
+  if (fixes.length !== 1) return ' ti chiede qualche ritocco';
+  const what = fixes[0].what.trim().toLowerCase();
+  const pronoun = /^la /.test(what) ? 'la' : /^le /.test(what) ? 'le' : /^(i |gli )/.test(what) ? 'li' : 'lo';
+  return ` ti chiede di rifar${pronoun}`;
+}
+
+type WaitingMoment = { art: ImageSourcePropType; title: string; after: string; line: string; cta: string | null };
 
 function momentFor(
   stage: WaitingStage,
   steps: readonly EnrollStep[],
   fixes: readonly DossierFix[],
   name: string | null,
-  school: React.ReactNode,
   guardianWaiting: boolean,
-): Moment {
+): WaitingMoment {
   if (stage === 'fix') {
     const one = fixes.length === 1 ? fixes[0] : null;
     const key = fixed(fixes[0]?.step);
     return {
-      art: key ? STEP_ART[key] : 'fotocamera',
-      size: 200,
+      art: key ? STEP_ART[key] : icon.fotocamera,
       title: one ? fixCta(fixes) : 'Alcune cose da sistemare',
-      line: (
-        <>
-          {one ? `«${fixSentence(one)}»` : `${fixes.map((f) => f.what).join(', ')}.`}
-          {'\nNiente di grave, ci vuole un attimo.'}
-        </>
-      ),
+      after: redoAfter(fixes),
+      line: `${one ? `«${fixSentence(one)}»` : `${fixes.map((f) => f.what).join(', ')}.`}\nNiente di grave, ci vuole un attimo.`,
       cta: fixCta(fixes),
-      confetti: false,
     };
   }
   if (stage === 'complete') {
     const key = steps.length === 1 ? fixed(steps[0]) : null;
     return {
-      art: key ? STEP_ART[key] : 'busta',
-      size: 200,
+      art: key ? STEP_ART[key] : icon.busta,
       title: key ? `Manca solo\n${STEP_WHAT[key]}` : name ? `Ti manca poco, ${name}` : 'Ti manca poco',
-      line: <>{'Poi il fascicolo parte da solo\nverso '}{school}.</>,
+      after: key ? ' aspetta solo questo' : ' aspetta solo questi',
+      line: 'Poi il fascicolo parte da solo.',
       cta: (key && STEP_CTA[key]) || 'Continua',
-      confetti: false,
     };
   }
   return {
-    art: 'clessidra',
-    size: 210,
-    title: 'Fascicolo inviato!',
-    line: guardianWaiting ? (
-      <>{'Manca la firma del tuo genitore,\npoi lo guarda '}{school}.</>
-    ) : (
-      <>{school}{' lo sta guardando.\nTi avvisiamo noi.'}</>
-    ),
+    art: icon.clessidra,
+    title: 'Fascicolo inviato',
+    after: guardianWaiting ? ' aspetta la firma del tuo genitore' : ' lo sta guardando',
+    line: guardianWaiting ? 'Poi lo guarda. Ti avvisiamo noi.' : 'Ti avvisiamo noi appena ha finito.',
     cta: null,
-    confetti: true,
   };
 }
 
@@ -218,93 +201,39 @@ export function WaitingRoom({
   refreshing: boolean;
   onRefresh: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { signOut } = useSession();
   const who = school?.trim() || "L'autoscuola";
   const guardianWaiting = items.some((i) => i.key === 'guardian' && i.state === 'waiting');
-  const schoolName = <Text style={s.lineStrong}>{who}</Text>;
-  const m = momentFor(stage, steps, fixes, name, schoolName, guardianWaiting);
+  const m = momentFor(stage, steps, fixes, name, guardianWaiting);
 
   const openDossier = () => router.push('/iscrizione/fascicolo');
+  // «Esci» diretto (anteprima 08): un tocco, poi l'avviso di sistema.
   const exit = () =>
     Alert.alert("Esci dall'account", 'Vuoi davvero uscire?', [
       { text: 'Annulla', style: 'cancel' },
       { text: 'Esci', style: 'destructive', onPress: () => signOut().catch(() => undefined) },
     ]);
-  // Menu di sistema (foglio azioni nativo su iOS, Alert su Android): nessun componente a mano.
-  const more = () => {
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options: ['Vedi il fascicolo', 'Esci', 'Annulla'], destructiveButtonIndex: 1, cancelButtonIndex: 2 },
-        (i) => (i === 0 ? openDossier() : i === 1 ? exit() : undefined),
-      );
-      return;
-    }
-    Alert.alert('', undefined, [
-      { text: 'Vedi il fascicolo', onPress: openDossier },
-      { text: 'Esci', style: 'destructive', onPress: exit },
-      { text: 'Annulla', style: 'cancel' },
-    ]);
-  };
 
   return (
     <View style={s.root} testID="waiting-room">
-      {m.confetti ? <Confetti count={24} /> : null}
-      <View style={[s.nav, { paddingTop: insets.top + 6 }]}>
-        <ClayIconButton
-          icon={<Ionicons name="ellipsis-horizontal" size={20} color={CLAY.ink} />}
-          onPress={more}
-          accessibilityLabel="Altro"
-          testID="waiting-more"
-        />
-      </View>
-      <ScrollView
-        style={s.root}
-        contentContainerStyle={s.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}
-      >
-        <View style={s.center} testID={`waiting-${stage}`}>
-          <Hero art={m.art} size={m.size} />
-          <Text style={s.title} accessibilityRole="header">
-            {m.title}
-          </Text>
-          <View style={s.logoLine}>
-            <SchoolLogo logoUrl={schoolLogoUrl} name={who} size={36} />
-            <Text style={s.line}>{m.line}</Text>
-          </View>
-        </View>
-      </ScrollView>
-      <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 16) + 18 }]}>
-        {m.cta ? (
-          <Button label={m.cta} onPress={stage === 'fix' ? onFix : onContinue} testID="waiting-cta" />
-        ) : null}
-        {/* Secondario v2: grigio pieno, mai bianco bordato. */}
-        <Button label="Vedi il fascicolo" variant="secondary" onPress={openDossier} testID="waiting-dossier" />
-      </View>
+      <Moment
+        art={m.art}
+        title={m.title}
+        school={{ name: who, logoUrl: schoolLogoUrl, after: m.after }}
+        line={m.line}
+        top={<MomentPill label="Esci" onPress={exit} testID="waiting-exit" />}
+        cta={m.cta ? { label: m.cta, onPress: stage === 'fix' ? onFix : onContinue, testID: 'waiting-cta' } : null}
+        secondary={{ label: 'Vedi il fascicolo', onPress: openDossier, testID: 'waiting-dossier' }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} />}
+        testID={`waiting-${stage}`}
+      />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
-  nav: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20, zIndex: 3 },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 8 },
-  center: { alignItems: 'center' },
-  title: {
-    fontSize: 36,
-    lineHeight: 40,
-    fontWeight: '600',
-    letterSpacing: -0.6,
-    color: CLAY.ink,
-    textAlign: 'center',
-    marginTop: 34,
-  },
-  logoLine: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, maxWidth: '100%' },
-  line: { flexShrink: 1, fontSize: 17, lineHeight: 23, color: CLAY.ink3 },
-  lineStrong: { color: CLAY.ink, fontWeight: '500' },
-  foot: { paddingHorizontal: 20, gap: 10 },
+  root: { flex: 1, backgroundColor: V2.bg },
   rows: { gap: 24 },
   section: { gap: 16 },
 });

@@ -1,13 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Href } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeOut, ReduceMotion, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayButton } from '../../components/clay';
-import { CalmMoment, Confetti, DoneMoment, ResumeMoment } from '../../components/fascicolo/Celebration';
-import { CiSiamoMoment, EccotiMoment } from '../../components/fascicolo/WarmMoments';
+import { Moment } from '../../components/v2';
 import { SkeletonBlock } from '../../components/Skeleton';
 import { useSession } from '../../context/SessionContext';
 import { DossierFlowProvider, type DossierFlowValue, type DossierSheet } from '../../fascicolo/dossierFlow';
@@ -40,6 +38,7 @@ import { FLOW, flowTiming } from '../../flow/motion';
 import { remainingLabel } from '../../flow/steps';
 import { useMyDossier } from '../../hooks/queries/useMyDossier';
 import { regloApi } from '../../services/regloApi';
+import { MORALE_ART } from '../../theme/moraleArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItem, StudentDossierRedo } from '../../types/regloApi';
 import * as Haptics from '../../utils/haptics';
@@ -445,7 +444,6 @@ export function EnrollmentFlow() {
     setRefreshing(false);
   }, [dossier]);
 
-  const bottom = Math.max(insets.bottom, 16) + 8;
 
   return (
     <View style={s.root}>
@@ -463,30 +461,30 @@ export function EnrollmentFlow() {
       ) : null}
 
       {scene === 'welcome' && run ? (
-        <Animated.View key="welcome" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          {/* Piano 008, tavola 5: «Eccoti» a pagina piena, col fondo caldo. */}
-          <EccotiMoment
-            name={name}
-            school={school}
-            schoolLogoUrl={schoolLogoUrl}
+        <Animated.View key="welcome" entering={SCENE_IN} exiting={SCENE_OUT} style={s.fill}>
+          {/* Piano 009, anteprima 01: festa 170, logo accanto al nome, coriandoli B, «Andiamo» nera. */}
+          <Moment
+            art={ART.festa}
+            title={name ? `Eccoti, ${name}!` : 'Eccoti!'}
+            school={school ? { name: school, logoUrl: schoolLogoUrl, after: ' ti dà il benvenuto' } : null}
             line={welcomeLine(run.plan.steps.length)}
-            topInset={insets.top}
+            cta={{ label: 'Andiamo', onPress: () => setScene('steps'), testID: 'enrollment-welcome-cta' }}
+            confetti
+            testID="enrollment-welcome"
           />
-          <View style={s.fill} pointerEvents="none" />
-          <View style={s.cta}>
-            <ClayButton title="Andiamo" onPress={() => setScene('steps')} testID="enrollment-welcome-cta" />
-          </View>
         </Animated.View>
       ) : null}
 
       {scene === 'resume' && run ? (
-        <Animated.View key="resume" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <Pressable style={s.fill} onPress={() => setScene('steps')} accessibilityRole="button" testID="enrollment-resume">
-            <ResumeMoment
-              title={name ? `Rieccoti, ${name}` : 'Rieccoti'}
-              line={`${remainingLabel(run.plan.steps.length)} ${resumeFromLine(run.plan.steps)}`}
-            />
-          </Pressable>
+        <Animated.View key="resume" entering={SCENE_IN} exiting={SCENE_OUT} style={s.fill}>
+          {/* Anteprima 02: un'icona sola, il fascicolo da completare (timbro grigio); si tocca per andare avanti. */}
+          <Moment
+            art={ART.timbroGrigio}
+            title={name ? `Rieccoti, ${name}` : 'Rieccoti'}
+            line={`${remainingLabel(run.plan.steps.length)} ${resumeFromLine(run.plan.steps)}`}
+            onPress={() => setScene('steps')}
+            testID="enrollment-resume"
+          />
         </Animated.View>
       ) : null}
 
@@ -504,22 +502,28 @@ export function EnrollmentFlow() {
       ) : null}
 
       {scene === 'sent' ? (
-        <Animated.View key="sent" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-sent">
-            <CalmMoment
-              art={VITA_ART.iscrizione}
-              title={name ? `Inviato, ${name}` : 'Inviato'}
-              line={school ? `Ora lo guarda ${school}.` : "Ora lo guarda l'autoscuola."}
-            />
-          </Pressable>
+        <Animated.View key="sent" entering={SCENE_IN} exiting={SCENE_OUT} style={s.fill}>
+          {/* Anteprima 03: la busta, il fascicolo è partito. */}
+          <Moment
+            art={ART.busta}
+            title={name ? `Inviato, ${name}` : 'Inviato'}
+            line={school ? `Ora lo guarda ${school}.` : "Ora lo guarda l'autoscuola."}
+            onPress={afterSmall}
+            testID="enrollment-sent"
+          />
         </Animated.View>
       ) : null}
 
       {scene === 'fixed' ? (
-        <Animated.View key="fixed" entering={SCENE_IN} exiting={SCENE_OUT} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          <Pressable style={s.fill} onPress={afterSmall} accessibilityRole="button" testID="enrollment-fixed">
-            <CalmMoment art={VITA_ART.iscrizione} title={name ? `Sistemato, ${name}` : 'Sistemato'} line={fixedLine(fixedCount)} />
-          </Pressable>
+        <Animated.View key="fixed" entering={SCENE_IN} exiting={SCENE_OUT} style={s.fill}>
+          {/* Anteprima 04: il timbro colorato con la spunta. */}
+          <Moment
+            art={VITA_ART.iscrizione}
+            title={name ? `Sistemato, ${name}` : 'Sistemato'}
+            line={fixedLine(fixedCount)}
+            onPress={afterSmall}
+            testID="enrollment-fixed"
+          />
         </Animated.View>
       ) : null}
 
@@ -546,28 +550,44 @@ export function EnrollmentFlow() {
       ) : null}
 
       {scene === 'approved' ? (
-        <Animated.View key="approved" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          {/* Piano 008, tavola 10: le chiavi grandi, la riga col logo dell'autoscuola. */}
-          <CiSiamoMoment name={name} school={school} schoolLogoUrl={schoolLogoUrl} topInset={insets.top} />
-          <View style={s.fill} pointerEvents="none" />
-          <View style={s.cta}>
-            <ClayButton title="Entra" onPress={() => leaveFlow(0)} testID="enrollment-approved-cta" />
-          </View>
+        <Animated.View key="approved" entering={SCENE_IN} style={s.fill}>
+          {/* Anteprima 05: le chiavi, logo e nome dell'autoscuola, poi la frase grigia; coriandoli B. */}
+          <Moment
+            art={ART.chiavi}
+            title={name ? `Ci siamo, ${name}!` : 'Ci siamo!'}
+            school={school ? { name: school, logoUrl: schoolLogoUrl } : null}
+            line={school ? 'Ti ha accolto. Si parte.' : 'Il tuo fascicolo è approvato. Si parte.'}
+            cta={{ label: 'Entra', onPress: () => leaveFlow(0), testID: 'enrollment-approved-cta' }}
+            confetti
+            testID="enrollment-approved"
+          />
         </Animated.View>
       ) : null}
 
       {scene === 'done' && end ? (
-        <Animated.View key="done" entering={SCENE_IN} style={[s.fill, { paddingTop: insets.top, paddingBottom: bottom }]}>
-          {end.party ? <DoneMoment title={end.title} line={end.line} /> : <CalmMoment title={end.title} line={end.line} />}
-          {end.party ? <Confetti /> : null}
-          <View style={s.cta}>
-            <ClayButton title="Vai alla home" onPress={() => leaveFlow()} testID="enrollment-done-cta" />
-          </View>
+        <Animated.View key="done" entering={SCENE_IN} style={s.fill}>
+          {/* Anteprime 06 («Fatto»: trofeo e coriandoli B) e 07 («A posto così»: timbro grigio, niente festa). */}
+          <Moment
+            art={end.party ? MORALE_ART.trofeo : ART.timbroGrigio}
+            title={end.title}
+            line={end.line}
+            cta={{ label: 'Vai alla home', onPress: () => leaveFlow(), testID: 'enrollment-done-cta' }}
+            confetti={end.party}
+            testID={end.party ? 'dossier-done' : 'enrollment-calm'}
+          />
         </Animated.View>
       ) : null}
     </View>
   );
 }
+
+/** Le icone 3D dei momenti (piano 009, anteprime approvate il 15/12/2026). */
+const ART = {
+  festa: require('../../../assets/icons3d-ai/festa.png'),
+  timbroGrigio: require('../../../assets/icons3d-ai/timbro-grigio.png'),
+  busta: require('../../../assets/icons3d-ai/busta.png'),
+  chiavi: require('../../../assets/icons3d-ai/chiavi.png'),
+};
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
@@ -575,5 +595,4 @@ const s = StyleSheet.create({
   bar: { height: 56 },
   track: { height: 2, marginHorizontal: 20, borderRadius: 1, backgroundColor: 'rgba(17,17,17,0.08)' },
   skeleton: { paddingHorizontal: 24, paddingTop: 28, gap: 14 },
-  cta: { paddingHorizontal: 24, paddingTop: 10 },
 });

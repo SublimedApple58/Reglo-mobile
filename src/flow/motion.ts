@@ -75,29 +75,3 @@ export const heroEntering = () => {
     animations: { transform: [{ scale: withDelay(FLOW.inDelayMs, withTiming(1, t)) }] },
   };
 };
-
-/** Momento di pausa: l'icona cresce da 0,92 in dissolvenza. */
-export const momentArtEntering = () => {
-  'worklet';
-  const t = { duration: FLOW.momentArtMs, easing: FLOW_EASE, reduceMotion: never };
-  return {
-    initialValues: { opacity: 0, transform: [{ scale: 0.92 }] },
-    animations: {
-      opacity: withDelay(120, withTiming(1, t)),
-      transform: [{ scale: withDelay(120, withTiming(1, t)) }],
-    },
-  };
-};
-
-/** Momento di pausa: le due righe salgono di 8 pt, una dopo l'altra. */
-export const momentLineEntering = (delay: number) => () => {
-  'worklet';
-  const t = { duration: FLOW.inMs, easing: FLOW_EASE, reduceMotion: never };
-  return {
-    initialValues: { opacity: 0, transform: [{ translateY: 8 }] },
-    animations: {
-      opacity: withDelay(delay, withTiming(1, t)),
-      transform: [{ translateY: withDelay(delay, withTiming(0, t)) }],
-    },
-  };
-};

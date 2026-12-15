@@ -18,6 +18,7 @@ import { regloApi } from '../../services/regloApi';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange } from '../../utils/studentAvailability';
 import { errorText } from '../signup/SignupContext';
 import { SummaryList, SummaryRow, WeekSummaryRow } from '../signup/StepParts';
+import { payloadSchool, runWelcome } from '../../flow/welcome';
 import {
   FIRST_ACCESS_DRAFT_KEY,
   formatBirthDate,
@@ -168,12 +169,11 @@ export function FirstAccessConfirmStep() {
         offset: steps.length,
         fresh: true,
       });
-    await runMoment({
-      title: `Eccoti, ${draft.firstName.trim()}`,
-      subtitle: continues ? undefined : start.companyName ? `${start.companyName} ti aspetta.` : 'Si parte.',
-      advance: false,
-      hold: true,
-      minMs: continues ? 700 : 1400,
+    // Piano 009: il momento vero «Eccoti, Sara!» (festa, logo accanto al nome, «Andiamo»).
+    await runWelcome(runMoment, {
+      name: draft.firstName.trim(),
+      school: payloadSchool(payload, start.companyName),
+      continues,
     });
     try {
       await applyAuthPayload(payload);
