@@ -35,6 +35,7 @@ import { instructorCanUseVehicle } from '../utils/vehicles';
 import { asMotoLessonType, MOTO_LESSON_TYPE_HINTS, MOTO_LESSON_TYPE_LABELS } from '../utils/motoLessonType';
 import { rescheduleStore } from '../stores/rescheduleStore';
 import { homeAddSheetStore } from '../stores/homeAddSheetStore';
+import { nativeTabPlus } from '../components/TabPlusMenu';
 import { bookingSheetStore } from '../stores/bookingSheetStore';
 import { blockSheetStore } from '../stores/blockSheetStore';
 import { sickLeaveSheetStore } from '../stores/sickLeaveSheetStore';
@@ -2773,7 +2774,7 @@ const FabMenu = ({
   }));
 
   // Seed the handlers, then open the native content-hugging formSheet route.
-  const openMenu = useCallback(() => {
+  const seed = useCallback(() => {
     homeAddSheetStore.set({
       canBook,
       canGroupLesson,
@@ -2785,8 +2786,19 @@ const FabMenu = ({
       onSick: onSickLeave,
       myVehicle,
     });
+  }, [myVehicle, canBook, canGroupLesson, onBookLesson, onBlockSlot, onTheoryLesson, onCreateExam, onCreateGroupLesson, onSickLeave]);
+  // iOS: il «+» staccato della tab bar (`TabPlusMenu`) lancia queste stesse azioni,
+  // anche da un'altra tab: le azioni restano sempre a disposizione, aggiornate.
+  useEffect(() => {
+    seed();
+  }, [seed]);
+  const openMenu = useCallback(() => {
+    seed();
     router.push('/(tabs)/home/add-action');
-  }, [myVehicle, canBook, canGroupLesson, onBookLesson, onBlockSlot, onTheoryLesson, onCreateExam, onCreateGroupLesson, onSickLeave, router]);
+  }, [seed, router]);
+
+  // Con il «+» nella tab bar (iOS) l'Agenda non ha il suo bottone «Nuovo».
+  if (nativeTabPlus) return null;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>

@@ -28,6 +28,7 @@ import { BRAND_TINTS } from '../../src/theme/brand';
 import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
 import { useUnreadNotifications } from '../../src/hooks/useUnreadNotifications';
 import { useTabBarCovered } from '../../src/components/sheetPresence';
+import { TAB_PLUS_ID, TabPlusMenu } from '../../src/components/TabPlusMenu';
 
 /**
  * Tab bar «B · vetro» (Tiziano 28/10): la barra sta sopra le schermate. Solo le
@@ -259,19 +260,35 @@ export default function TabsLayout() {
               {visibleTabs.map((name) => {
                 const icon = TAB_ICON_PNG[tabIconKey(name, iconCtx)];
                 return (
-                  <NativeTabs.Trigger key={name} name={name}>
+                  // Istruttore (anche titolare-istruttore), come Linear: sole icone, il nome resta a VoiceOver.
+                  <NativeTabs.Trigger
+                    key={name}
+                    name={name}
+                    unstable_nativeProps={instructorApp ? { tabBarItemAccessibilityLabel: titleFor(name) } : undefined}
+                  >
                     {/* Immagini a colori originali, non tinte dalla barra (REG-800:
                         con SDK 54 serviva una patch di expo-router, ora è il prop). */}
                     <NativeTabs.Trigger.Icon src={{ default: icon.off, selected: icon.on }} renderingMode="original" />
-                    <NativeTabs.Trigger.Label>{titleFor(name)}</NativeTabs.Trigger.Label>
+                    <NativeTabs.Trigger.Label hidden={instructorApp}>{titleFor(name)}</NativeTabs.Trigger.Label>
                     {name === 'inbox' && unreadCount > 0 ? (
                       <NativeTabs.Trigger.Badge>{unreadCount > 9 ? '9+' : String(unreadCount)}</NativeTabs.Trigger.Badge>
                     ) : null}
                   </NativeTabs.Trigger>
                 );
               })}
+              {/* Il «+» staccato a destra (tab di ricerca di iOS 26): apre il menu nativo, mai una schermata. */}
+              <NativeTabs.Trigger
+                name="nuovo"
+                hidden={!instructorApp}
+                role="search"
+                unstable_nativeProps={{ tabBarItemTestID: TAB_PLUS_ID, tabBarItemAccessibilityLabel: 'Nuovo' }}
+              >
+                <NativeTabs.Trigger.Icon sf="plus" />
+                <NativeTabs.Trigger.Label hidden>Nuovo</NativeTabs.Trigger.Label>
+              </NativeTabs.Trigger>
             </NativeTabs>
             {instructorApp ? <NativeRoadMiniBar /> : null}
+            {instructorApp ? <TabPlusMenu /> : null}
           </View>
           {overlay}
         </TabSceneContext.Provider>
@@ -326,6 +343,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="settings" options={{ title: isStudent ? 'Profilo' : 'Impostazioni' }} />
         <Tabs.Screen name="quiz" options={{ href: showQuizTab ? '/(tabs)/quiz' : null, title: 'Quiz' }} />
         <Tabs.Screen name="inbox" options={{ href: showInboxTab ? '/(tabs)/inbox' : null, title: 'Notifiche' }} />
+        {/* Il «+» staccato è solo della barra nativa di iOS: su Android resta il «Nuovo» dell'Agenda. */}
+        <Tabs.Screen name="nuovo" options={{ href: null }} />
       </Tabs>
       {overlay}
     </TabSceneContext.Provider>

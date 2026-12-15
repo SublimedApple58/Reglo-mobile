@@ -1,0 +1,10 @@
+{
+  "name": "tab-menu",
+  "version": "0.1.0",
+  "description": "Tab bar istruttore iOS: il «+» staccato (tab role search) apre un UIMenu nativo invece di diventare una schermata.",
+  "main": "src/index.ts",
+  "license": "UNLICENSED",
+  "author": "Reglo",
+  "homepage": "https://reglo.it",
+  "private": true
+}

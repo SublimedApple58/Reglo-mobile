@@ -35,7 +35,17 @@ Regole visive e tabella delle icone: `docs/design-system.md` §6.19. Qui i file 
 
 ## File
 
-`app/(tabs)/_layout.tsx`, `app/(tabs)/*/_layout.tsx`, `app/(tabs)/inbox.tsx`, `src/components/AppTabBar.tsx`, `src/components/tabBarSpace.ts`, `src/components/tabIcons.ts`, `src/theme/tabIconArt.ts`, `assets/tab-icons/*`, `scripts/build-tab-icons.ts`, `patches/expo-router+6.0.23.patch`, `src/components/agenda/ghost.tsx`, `src/components/NotificationOverlay.tsx`.
+`app/(tabs)/_layout.tsx`, `app/(tabs)/*/_layout.tsx`, `app/(tabs)/inbox.tsx`, `src/components/AppTabBar.tsx`, `src/components/tabBarSpace.ts`, `src/components/tabIcons.ts`, `src/theme/tabIconArt.ts`, `assets/tab-icons/*`, `scripts/build-tab-icons.ts`, `patches/expo-router+6.0.23.patch`, `src/components/agenda/ghost.tsx`, `src/components/NotificationOverlay.tsx`, `src/components/TabPlusMenu.tsx`, `app/(tabs)/nuovo.tsx`, `modules/tab-menu/*`.
+
+## Istruttore su iOS: sole icone e «+» staccato (come Linear, 15/12/2026)
+
+- Istruttore e titolare-istruttore (`instructorApp`): `Label hidden` su ogni voce, il nome resta a VoiceOver con `unstable_nativeProps.tabBarItemAccessibilityLabel`. Titolare puro e allievo hanno ancora le etichette.
+- A destra, staccato, il «+»: tab `nuovo` con `role="search"` (iOS 26 la mette da sola fuori dalla capsula, stessa altezza), icona SF `plus`, `tabBarItemTestID="tab-nuovo"`. Per gli altri ruoli è `hidden`; su Android `href: null` (resta il «Nuovo» dell'Agenda).
+- Il tocco non apre la schermata: il modulo nativo locale `modules/tab-menu` (Swift, `TabMenuModule`) trova nella `UITabBar` la vista con `accessibilityIdentifier == "tab-nuovo"` e le posa sopra un `UIButton` trasparente con `showsMenuAsPrimaryAction`: il `UIMenu` di sistema (vetro, nasce dal pulsante). Ogni mezzo secondo controlla che il pulsante sia ancora lì (UIKit può ricreare le voci). Le voci arrivano da JS, la scelta torna come evento `onSelect`.
+- `src/components/TabPlusMenu.tsx`: voci (Guida · separatore · Guida di gruppo se attive · Esame · Lezione teorica · Blocca un orario · Malattia; Guida solo se l'istruttore può prenotare), SF Symbols a linea. Le azioni sono quelle dell'Agenda: `FabMenu` di `IstruttoreHomeScreen` tiene sempre aggiornato `homeAddSheetStore`; scelta da un'altra tab = si torna all'Agenda e l'azione parte dopo 450 ms. Con il menu nativo l'Agenda non mostra il suo bottone «Nuovo» (`nativeTabPlus`).
+- Rete di sicurezza: su un binario senza il modulo la tab `nuovo` prende il fuoco e `app/(tabs)/nuovo.tsx` torna all'Agenda e apre il foglio `home/add-action` di sempre. **Il modulo è nativo: serve la build, l'OTA da solo non basta.**
+- Badge: l'istruttore non ha tab con badge (le notifiche sono nella campanella dell'Agenda). `NativeRoadMiniBar` invariata.
+- Build Debug locale: se il link fallisce con simboli `DebugStringConvertible` mancanti, in `ios/Pods/React-Core-prebuilt` è rimasta la variante Release di React Native: va rimessa quella debug (`ios/Pods/ReactNativeCore-artifacts/reactnative-core-<ver>-debug.tar.gz`).
 
 ## Guardia di ruolo delle tab (REG-821, 1/12/2026)
 
