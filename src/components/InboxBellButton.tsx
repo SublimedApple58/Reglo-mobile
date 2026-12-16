@@ -7,6 +7,7 @@ import { useUnreadNotifications } from '../hooks/useUnreadNotifications';
 import { useStackBase } from '../hooks/useStackBase';
 import { LineIcon } from './v2/LineIcon';
 import { V2_FONT } from '../theme/fonts';
+import { V2 } from '../theme/v2';
 
 /**
  * Design system v2 (fase 6): tondo grigio piatto da 40 come la campanella del
@@ -98,11 +99,13 @@ const s = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#C13515',
+    // Dove Airbnb mette il rosa noi il brand, sempre (design-system §1.1): come il badge della tab bar.
+    // Il numero è la tinta scura del brand, mai nero né bianco; anello bianco (il brand non tocca il nero).
+    backgroundColor: V2.brand,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
   },
-  badgeTx: { fontSize: 10, fontFamily: V2_FONT.semibold, color: '#FFFFFF' },
+  badgeTx: { fontSize: 10, fontFamily: V2_FONT.semibold, color: V2.onBrand },
 });

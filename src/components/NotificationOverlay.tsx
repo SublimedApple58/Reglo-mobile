@@ -27,6 +27,8 @@ import { NotificationItem, ConfirmationData, AvailableSlotsData, PersistedNotifi
 import { colors } from '../theme';
 import { readAcceptedOfferIds } from '../screens/bookingExceptionParts';
 import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
+import { V2 } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 
 const lessonTypeLabelMap: Record<string, string> = {
   manovre: 'Manovre',
@@ -1089,15 +1091,18 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#C13515',
+    // Il conteggio come il badge della campanella e della tab bar: brand dal token, numero nella tinta scura.
+    backgroundColor: V2.brand,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontFamily: V2_FONT.semibold,
+    color: V2.onBrand,
   },
   bubble: {
     marginRight: 8,
