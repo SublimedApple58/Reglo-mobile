@@ -1,27 +1,38 @@
-import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
-import { hideSplash } from '../utils/splash';
+import { onSplashHidden } from '../utils/splash';
 
 /**
- * Caricamento iniziale come Airbnb (piano 007, approvato da Tiziano il 14/12/2026).
+ * Velo d'avvio sotto la splash nativa (16/12/2026).
  *
- * Copia 1:1 dell'avvio di Airbnb misurato sull'iPhone di Tiziano (logo 69 × 74 pt su 390, grigio #DDDDDD, centrato,
- * fermo, bianco puro): qui il logo Reglo 2D piatto, stessa forma, in grigio `#DDDDDD`, largo `LOGO_SIZE` = 70 pt.
- * È lo STESSO file e la STESSA misura della splash nativa (`app.json`: `image` `assets/splash/reglo-splash-airbnb.png`,
- * `imageWidth` 70): la splash si toglie quando questa immagine è disegnata (`hideSplash` sull'`onLoad`), quindi il
- * passaggio non si vede. Quando l'app è pronta `AuthGate` (`app/_layout.tsx`) fa uscire questa schermata con una
- * dissolvenza veloce (200 ms) e sotto c'è già l'app. Niente animazioni, niente colore.
+ * Di norma non si vede mai: la splash nativa resta sopra finché l'app è pronta e disegnata, poi sfuma direttamente
+ * sull'app (`AuthGate` in `app/_layout.tsx` chiama `hideSplash`). Il velo serve solo a coprire l'app mentre si
+ * prepara. Se l'avvio va per le lunghe e la splash se ne va per la rete di sicurezza (3 s, `src/utils/splash.ts`),
+ * qui compare il logo Reglo grigio, la stessa immagine e misura della splash (70 pt), in dissolvenza. Niente
+ * rotelle, niente animazioni in loop.
  */
 export const LOGO_SIZE = 70;
 const LOGO = require('../../assets/splash/reglo-splash-airbnb.png');
 
-export const LoadingScreen = () => (
-  <View style={s.root} accessibilityLabel="Caricamento" accessible>
-    <StatusBar style="dark" />
-    <Image source={LOGO} style={s.logo} resizeMode="contain" onLoad={hideSplash} onError={hideSplash} />
-  </View>
-);
+export const LoadingScreen = () => {
+  const [late, setLate] = useState(false);
+  useEffect(() => onSplashHidden(() => setLate(true)), []);
+  return (
+    <View style={s.root} accessibilityLabel="Caricamento" accessible>
+      <StatusBar style="dark" />
+      {late ? (
+        <Animated.Image
+          source={LOGO}
+          style={s.logo}
+          resizeMode="contain"
+          entering={FadeIn.duration(250).reduceMotion(ReduceMotion.Never)}
+        />
+      ) : null}
+    </View>
+  );
+};
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },

@@ -15,6 +15,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import NetInfo from '@react-native-community/netinfo';
 import { SessionProvider, useSession } from '../src/context/SessionContext';
 import { LoadingScreen } from '../src/screens/LoadingScreen';
+import { hideSplash } from '../src/utils/splash';
 import { ForceUpdateScreen } from '../src/screens/ForceUpdateScreen';
 import { MaintenanceScreen } from '../src/screens/MaintenanceScreen';
 import { currentAppVersion, isBelowVersion, isLegacyBlocked } from '../src/config/forceUpdate';
@@ -267,17 +268,24 @@ const AuthGate = () => {
   }, [status]);
 
   const showLoader = status === 'loading' || waitSettings || waitGate;
-  // Avvio come Airbnb (piano 007): la splash nativa la toglie `LoadingScreen` quando il suo logo (stessa immagine e
-  // misura della splash) è disegnato. A dati pronti il caricamento NON esce subito: aspetta che l'app sotto abbia
-  // finito di disegnarsi (`requestIdleCallback`, al massimo 600 ms), altrimenti fra il logo e la Home passava un
-  // attimo di bianco; poi esce con la dissolvenza veloce.
+  // Avvio (16/12/2026): la splash nativa resta sopra finché l'app è pronta; a dati pronti si aspetta che l'app sotto
+  // abbia finito di disegnarsi (`requestIdleCallback`, al massimo 600 ms), poi velo e splash vanno via insieme e la
+  // splash sfuma sull'app. Il velo (`LoadingScreen`) mostra il logo solo se la splash se n'è già andata.
   const [loaderOn, setLoaderOn] = useState(true);
   useEffect(() => {
     if (showLoader) {
       setLoaderOn(true);
       return;
     }
-    const id = requestIdleCallback(() => setLoaderOn(false), { timeout: 600 });
+    // L'app sotto è montata: al primo momento libero (disegnata) via il velo e la splash nativa, che sfuma
+    // direttamente sull'app. Niente logo da solo in mezzo (la «rotella» prima dell'Agenda, 16/12/2026).
+    const id = requestIdleCallback(
+      () => {
+        setLoaderOn(false);
+        hideSplash();
+      },
+      { timeout: 600 },
+    );
     return () => cancelIdleCallback(id);
   }, [showLoader]);
 

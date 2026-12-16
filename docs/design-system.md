@@ -1491,10 +1491,11 @@ copertina disegnano la stessa illustrazione alla stessa misura. Riferimento:
 logo Reglo 2D piatto (stessa forma del logo) in grigio tenue `#DDDDDD`, largo 70 pt, centrato e FERMO: niente logo che
 gira, niente animazioni, niente colore (misure prese sull'avvio di Airbnb dell'iPhone di Tiziano: logo 69 × 74 pt su
 390, `#DDDDDD`). La splash nativa (`app.json`: `assets/splash/reglo-splash-airbnb.png`, `imageWidth` 70) e
-`LoadingScreen` sono la stessa immagine nello stesso punto e alla stessa misura; la splash si toglie solo a logo
-disegnato (`src/utils/splash.ts`), quindi il passaggio non si vede. Quando l'app è pronta il caricamento aspetta che l'app
-sotto abbia finito di disegnarsi (`requestIdleCallback`, al massimo 600 ms: senza, fra logo e Home passava un attimo di
-bianco) ed esce con una dissolvenza veloce (200 ms, `AuthGate`); con la sessione in cache si vede poco o niente. La barra
+`LoadingScreen` sono la stessa immagine nello stesso punto e alla stessa misura. **Dal 16/12/2026 niente tappa in
+mezzo** (la «rotella» prima dell'Agenda): la splash nativa resta sopra finché l'app è pronta e ha finito di disegnarsi
+(`requestIdleCallback`, al massimo 600 ms), poi `AuthGate` chiama `hideSplash` e la splash sfuma (250 ms) direttamente
+sull'Agenda o sulla Home già con i dati in cache. `LoadingScreen` è solo un velo bianco sotto la splash: mostra il logo,
+in dissolvenza, solo se la splash se n'è andata per la rete di sicurezza (3 s, `src/utils/splash.ts`). La barra
 di stato resta scura. Cambiare l'immagine della splash richiede una build nativa (sul simulatore si prova senza build
 ricompilando solo `Assets.car` con `actool` e svuotando `Library/SplashBoard` dell'app).
 
