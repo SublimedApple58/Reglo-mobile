@@ -35,6 +35,7 @@ import {
   CALENDAR_ROW,
 } from '../../components/v2';
 import { CLOSE_X_HIT } from '../../components/v2/CloseX';
+import { PlusGlyph } from '../../components/v2/PlusGlyph';
 import { MORALE_ART } from '../../theme/moraleArt';
 import { V2, V2_CASCADE, V2_CTA_HEIGHT, V2_MOTION, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
@@ -698,7 +699,7 @@ function OriginPill({
       pointerEvents="none"
       style={[s.abs, s.pill, { left: home.x, top: home.y, width: home.width, height: home.height }, style]}
     >
-      <Ionicons name="search" size={ab(17)} color={V2.ink} />
+      <PlusGlyph size={ab(17)} color={V2.ink} />
       <Text style={s.pillText}>{home.label}</Text>
     </Animated.View>
   );

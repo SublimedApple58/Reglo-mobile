@@ -34,7 +34,7 @@ import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
-import { Cascade, CascadeItem, LoadingDots, PhotoLabel, PressableScale, SectionHeader, SkHomePrimary, SkRail } from '../../components/v2';
+import { Cascade, CascadeItem, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkHomePrimary, SkRail } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -101,7 +101,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
   let step = 0;
   return (
     <HomeFrame
-      entry={{ label: entry.label, icon: entry.action.kind === 'book' ? 'search' : 'calendar-clear-outline', onPress: () => onAction(entry.action) }}
+      entry={{ label: entry.label, icon: entry.action.kind === 'book' ? 'plus' : 'calendar-clear-outline', onPress: () => onAction(entry.action) }}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -208,7 +208,8 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
   );
 }
 
-export type HomeEntry = { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; onPress: () => void };
+/** `plus` = il «+» della capsula «Prenota una guida» (`PlusGlyph`, Tiziano 16/12/2026: niente lente). */
+export type HomeEntry = { label: string; icon: React.ComponentProps<typeof Ionicons>['name'] | 'plus'; onPress: () => void };
 
 /**
  * La cornice di ogni Home dell'allievo (pratica, teoria, attesa, patentato):
@@ -303,7 +304,11 @@ export function HomeFrame({
                   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleShadow, capShadow]} />
                   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleBody, capBody]} />
                   <Animated.View pointerEvents="none" style={[s.capsuleRow, capBody]}>
-                    <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                    {entry.icon === 'plus' ? (
+                      <PlusGlyph size={ab(17)} color={V2.ink} />
+                    ) : (
+                      <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                    )}
                     <Text style={s.capsuleText}>{entry.label}</Text>
                   </Animated.View>
                 </PressableScale>
