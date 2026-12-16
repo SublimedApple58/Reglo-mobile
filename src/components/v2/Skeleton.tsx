@@ -705,7 +705,7 @@ export function SkHomePrimary() {
  * Sezione con la testata (`SectionHeader`: titolo 18/24 alto quanto il bottone freccia, 14 sotto) e una fila di
  * tessere `w`×`h` raggio 20 con didascalia 13/19 a 11 e riga 13/19 (Home allievo: «Prossime guide»).
  */
-export function SkRail({ n = 3, w, h, arrow = V2_ARROW_BUTTON }: { n?: number; w: number; h: number; arrow?: number }) {
+export function SkRail({ n = 3, w, h, r = V2_RADIUS, arrow = V2_ARROW_BUTTON }: { n?: number; w: number; h: number; r?: number; arrow?: number }) {
   return (
     <View>
       <View style={{ paddingHorizontal: V2_GUTTER, minHeight: arrow, justifyContent: 'center', marginBottom: 14 }}>
@@ -714,7 +714,7 @@ export function SkRail({ n = 3, w, h, arrow = V2_ARROW_BUTTON }: { n?: number; w
       <View style={{ flexDirection: 'row', gap: ab(12), paddingHorizontal: V2_GUTTER, overflow: 'hidden' }}>
         {Array.from({ length: n }, (_, i) => (
           <View key={i} style={{ width: w }}>
-            <Bone w={w} h={h} r={V2_RADIUS} />
+            <Bone w={w} h={h} r={r} />
             <SkText w="62%" line={19} h={11} style={{ marginTop: ab(11), marginLeft: ab(4) }} />
             <SkText w="48%" line={19} h={10} style={{ marginLeft: ab(4) }} />
           </View>

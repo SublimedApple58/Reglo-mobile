@@ -66,8 +66,16 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   - la campanella era la copia della `bell-3d` della web app (REG-672): ora è diversa dal web. Tenerla (e semmai
     portarla sul web) o tornare a quella del web?
   - la campanella è alta e stretta: nel quadrato da 43 pt appare piccola come prima.
-- **In corso**: niente, in attesa del via per la fase 3.
-- **Prossimo passo**: fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
+- **Feedback di Tiziano sulla fase 2 (17/12/2026)**: approvate 9 icone su 13. Campanella e piantina tornate a quelle di
+  prima (ripristinate da git); la stella va rifatta (niente piedistallo né base, stella semplice dorata calda, pochi
+  dettagli); il lucchetto va rifatto più semplice (1–2 materiali, niente chiave rossa). Per la fase 3: dettaglio
+  realistico ma non sovraccarico, pochi colori, forme leggibili a 64 pt.
+- **Fatto (17/12/2026, notte)**: card di «Continua a studiare» 1:1 all'anteprima C3: quadrate 118 con l'esame
+  fissato e 200 senza, raggio 16, titolo 14/500 a 8, riga 13/17 su due righe (`QuizZoomCard rail`, `SkRail r`).
+  Confronto `/tmp/hiro-anteprime/fase2/c3fix/confronto.png`. L'icona dentro la card resta al 60% (nell'anteprima
+  78%), perché la copertina è la stessa della pagina che si apre con lo zoom.
+- **In corso**: niente. Quando Gemini si sblocca: stella e lucchetto, poi la fase 3.
+- **Prossimo passo**: rifare stella (e `stella-hero`) e lucchetto su Gemini con i Subject semplificati; poi la fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
   cartellino, chiavi, clessidra, festa, fotocamera, leva, moto, penna, persone, polaroid, scambio, telefono, timbro +
   `timbro-grigio`, torta), stesso metodo; prima controllare i `w`/`h` di `WARM_ART` in `src/flow/warm.tsx` e
   `lessonArt.ts`; ogni Subject chiuso da «No text, no letters anywhere.». Max ~15 generazioni al giorno.
@@ -78,8 +86,7 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   - un'icona per chat, con usa_il_mac a controllo completo e senza `app`;
   - il calendario si scrive in codice sopra la pagina vuota;
   - i PNG restano pieni, perché la quantizzazione sporca l'ombra: circa 0,3 MB per icona a 170 pt;
-  - il carosello resta della misura Airbnb (165) in entrambi gli stati: l'anteprima aveva card da 118 con
-    l'esame fissato;
+  - SUPERATA (Tiziano 17/12/2026): il carosello è 1:1 all'anteprima, 118 con l'esame fissato e 200 senza;
   - la simulazione dalla Home apre le schede d'esame in push (niente zoom da una card con l'ombra).
 - **File toccati**:
   - `src/screens/AllievoTheoryHomeScreen.tsx`, `src/screens/quiz/quizUi.tsx`, `src/components/v2/TabPage.tsx`;

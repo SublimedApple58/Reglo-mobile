@@ -35,7 +35,6 @@ import {
 } from "../components/v2";
 import {
   V2,
-  V2_CAROUSEL,
   V2_CTA_HEIGHT,
   V2_GUTTER,
   V2_SHADOW,
@@ -203,6 +202,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     .filter((r) => r.completedAt)
     .slice(0, 5);
 
+  // Card quadrate come l'anteprima C3 approvata: 118 con l'esame fissato (ne stanno quasi 3), 200 senza.
+  const railSize = examFixed ? RAIL_FIXED : RAIL_FREE;
   const studyBlock = (
     <>
       <SectionHeader
@@ -216,6 +217,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
         renderItem={({ item }) => (
           <ChapterCard
             chapter={item}
+            size={railSize}
             onPressIn={() => prefetch({ kind: "chapter", id: item.id })}
           />
         )}
@@ -223,7 +225,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     </>
   );
   const railBones = (
-    <SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />
+    <SkRail w={railSize} h={railSize} r={ab(16)} />
   );
 
   let step = 0;
@@ -400,14 +402,20 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 };
 
 /** Card di un capitolo nel carosello: icona del capitolo sul fondo caldo, zoom sulla pagina del capitolo. */
+const RAIL_FIXED = ab(118);
+const RAIL_FREE = ab(200);
+
 const ChapterCard = memo(function ChapterCard({
   chapter,
+  size,
   onPressIn,
 }: {
   chapter: QuizChapterSchedeProgress;
+  size: number;
   onPressIn: () => void;
 }) {
-  const { w, h } = V2_CAROUSEL.large;
+  const w = size;
+  const h = size;
   const done = chapter.completedSchede;
   const line =
     done === 0
@@ -423,6 +431,7 @@ const ChapterCard = memo(function ChapterCard({
       h={h}
       title={chapter.description}
       lines={[`Cap. ${chapter.chapterNumber} · ${line}`]}
+      rail
       onPressIn={onPressIn}
       accessibilityLabel={`${chapter.description}, capitolo ${chapter.chapterNumber}, ${line}`}
       testID={`theory-chapter-${chapter.chapterNumber}`}

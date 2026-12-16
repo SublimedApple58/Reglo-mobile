@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Link, useRouter, type Href } from 'expo-router';
 import { PhotoLabel, PressableScale, ZoomHero } from '../../components/v2';
 import { V2, V2_RADIUS, V2_TYPE, ab } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import { QUIZ_ZOOM } from './quizUi';
 
 /**
@@ -19,6 +20,7 @@ export const QuizZoomCard = memo(function QuizZoomCard({
   lines,
   label,
   big,
+  rail,
   onPressIn,
   accessibilityLabel,
   testID,
@@ -34,13 +36,15 @@ export const QuizZoomCard = memo(function QuizZoomCard({
   label?: string | null;
   /** Card protagonista: titolo 18/600 e righe 14 (Esperienze di Airbnb); nei caroselli 13. */
   big?: boolean;
+  /** Carosello della Home Quiz (anteprima C3, piano 015): raggio 16, titolo 14/500 a 8, riga 13/17. */
+  rail?: boolean;
   onPressIn?: () => void;
   accessibilityLabel: string;
   testID?: string;
 }) {
   const router = useRouter();
   const photo = (
-    <View collapsable={false} style={StyleSheet.flatten([s.photo, { width: w, height: h }])}>
+    <View collapsable={false} style={StyleSheet.flatten([s.photo, rail && s.photoRail, { width: w, height: h }])}>
       <ZoomHero w={w} h={h}>
         {cover}
       </ZoomHero>
@@ -58,11 +62,11 @@ export const QuizZoomCard = memo(function QuizZoomCard({
       testID={testID}
     >
       {QUIZ_ZOOM ? <Link.AppleZoom>{photo}</Link.AppleZoom> : photo}
-      <Text style={[big ? s.titleBig : s.title]} numberOfLines={1}>
+      <Text style={[big ? s.titleBig : rail ? s.titleRail : s.title]} numberOfLines={1}>
         {title}
       </Text>
       {shown.map((l, i) => (
-        <Text key={i} style={big ? s.lineBig : s.line} numberOfLines={1}>
+        <Text key={i} style={big ? s.lineBig : rail ? s.lineRail : s.line} numberOfLines={rail ? 2 : 1}>
           {l}
         </Text>
       ))}
@@ -82,4 +86,7 @@ const s = StyleSheet.create({
   line: { ...V2_TYPE.footnote },
   titleBig: { ...V2_TYPE.headline, fontSize: ab(16), lineHeight: ab(20), marginTop: ab(12) },
   lineBig: { ...V2_TYPE.meta, lineHeight: ab(20) },
+  photoRail: { borderRadius: ab(16) },
+  titleRail: { ...V2_TYPE.caption, fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: ab(18), marginTop: ab(8) },
+  lineRail: { ...V2_TYPE.footnote, lineHeight: ab(17), letterSpacing: 0 },
 });
