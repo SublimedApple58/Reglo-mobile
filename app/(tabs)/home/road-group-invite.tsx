@@ -2,8 +2,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 
-import { Button, FormSheet } from '../../../src/components/v2';
-import { Icon3D } from '../../../src/components/clay/Icon3D';
+import { Button, FormSheet, SheetHero } from '../../../src/components/v2';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import * as Haptics from '../../../src/utils/haptics';
 import { car34Art } from '../../../src/road/markerArt';
@@ -55,7 +54,6 @@ export default function RoadGroupInviteSheet() {
 
   return (
     <FormSheet
-      title="Entri in modalità Road?"
       testID="road-group-invite"
       cta={
         <View style={s.stack}>
@@ -64,13 +62,13 @@ export default function RoadGroupInviteSheet() {
         </View>
       }
     >
-      <View style={s.hero}>
-        <Icon3D source={moto ? lessonArtSource('A') : car34Art(group.carColor)} size={ab(56)} width={ab(68)} />
-        <View style={s.heroTx}>
-          <Text style={s.heroName} numberOfLines={1}>{groupTitle(group.kind)}</Text>
-          <Text style={s.heroMeta} numberOfLines={1}>{groupMeta(group)}</Text>
-        </View>
-      </View>
+      {/* Piano 011: stesso foglio protagonista di «Entri in modalità Road?» della guida singola. */}
+      <SheetHero
+        art={moto ? lessonArtSource('A') : car34Art(group.carColor)}
+        artSize={{ width: ab(112), height: ab(91) }}
+        title="Entri in modalità Road?"
+        subtitle={`${groupTitle(group.kind)} · ${groupMeta(group)}`}
+      />
       {names ? <Text style={s.names} numberOfLines={2}>{names}</Text> : null}
     </FormSheet>
   );
@@ -78,10 +76,6 @@ export default function RoadGroupInviteSheet() {
 
 const s = StyleSheet.create({
   root: { backgroundColor: V2.bg },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginTop: ab(4) },
-  heroTx: { flex: 1, minWidth: 0 },
-  heroName: { ...V2_TYPE.rowTitle },
-  heroMeta: { ...V2_TYPE.rowDetail, marginTop: ab(3.5) },
-  names: { ...V2_TYPE.meta, marginTop: ab(16) },
+  names: { ...V2_TYPE.meta, textAlign: 'center', marginTop: ab(6), paddingHorizontal: ab(12) },
   stack: { gap: ab(12) },
 });

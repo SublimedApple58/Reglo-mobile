@@ -1,5 +1,5 @@
 import React, { memo, useEffect } from 'react';
-import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { V2, V2_EASE, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
@@ -37,15 +37,21 @@ export const weakestFirst = <T extends { score: number; scaleMax: number }>(item
   [...items].sort((a, b) => a.score / a.scaleMax - b.score / b.scaleMax);
 
 /**
- * Testa protagonista. `sheet`: in un foglio (stella 140, titolo 40/46);
- * `card`: dentro la card a filo della pagina della guida (stella 96, titolo 28/32).
+ * Testa protagonista di un foglio (piano 011): il foglio di Airbnb con la casetta 3D. Icona 3D centrata
+ * (`artSize`, di norma 140 nel foglio), titolo grande centrato 40/46 600 (Airbnb: maiuscole 30 pt, interlinea
+ * 46; mai 700), riga grigia 18/24. `card`: dentro una card a filo (icona 96, titolo 28/32, riga 15/20).
  */
-export function EvaluationHero({
+export function SheetHero({
+  art,
+  artSize,
   title,
   subtitle,
   size = 'sheet',
   style,
 }: {
+  art: ImageSourcePropType;
+  /** Larghezza e altezza dell'icona (default 140 nel foglio, 96 nella card). */
+  artSize?: { width: number; height: number };
   title: string;
   subtitle?: string | null;
   size?: 'sheet' | 'card';
@@ -55,8 +61,8 @@ export function EvaluationHero({
   return (
     <View style={[s.hero, card && s.heroCard, style]}>
       <Image
-        source={VITA_ART.pagellinoHero}
-        style={card ? s.artCard : s.art}
+        source={art}
+        style={artSize ?? (card ? s.artCard : s.art)}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
         fadeDuration={0}
@@ -67,6 +73,16 @@ export function EvaluationHero({
       {subtitle ? <Text style={card ? s.subCard : s.sub}>{subtitle}</Text> : null}
     </View>
   );
+}
+
+/** La testa della valutazione: `SheetHero` con la stella 3D. */
+export function EvaluationHero(props: {
+  title: string;
+  subtitle?: string | null;
+  size?: 'sheet' | 'card';
+  style?: StyleProp<ViewStyle>;
+}) {
+  return <SheetHero art={VITA_ART.pagellinoHero} {...props} />;
 }
 
 /** Barra del voto: si riempie entrando (solo transform, 420 ms `V2_EASE`, senza rimbalzo). */

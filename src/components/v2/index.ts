@@ -52,4 +52,4 @@ export { EmptyState } from './EmptyState';
 export { Capsules, FilterPills, NewDot } from './Capsules';
 export { FilterPager, FILTER_PILLS_ROW } from './FilterPager';
 export { HeaderFade, HEADER_FADE } from './HeaderFade';
-export { EvaluationHero, EvaluationRow, evaluationHeadline, weakestFirst } from './Evaluation';
+export { EvaluationHero, EvaluationRow, SheetHero, evaluationHeadline, weakestFirst } from './Evaluation';

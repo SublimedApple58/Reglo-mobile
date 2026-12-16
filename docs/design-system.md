@@ -1062,6 +1062,14 @@ Dentro un foglio o in una pagina bianca, quando un blocco va raccolto (il
 **mai ombra** (l'ombra è solo per le superfici che stanno sopra il fondo). Nei
 fogli le card sono sempre a filo.
 
+### 2.9ter-bis Foglio protagonista — `SheetHero` (piano 011, 16/12/2026)
+
+Fogli di una DECISIONE o di un risultato con un'icona 3D (il foglio di Airbnb con la casetta): niente titolo in
+testata, `SheetHero` in cima (icona ~100–140 centrata, titolo 40/46 600 centrato, riga grigia 18/24), poi le
+righe di contorno grigie centrate, un filo, il resto; nel piede primaria nera, secondario bianco col filo a 12,
+nota 13 grigia centrata. Usato da: valutazione e pagellino (`EvaluationHero`), «Entri in modalità Road?»
+(guida singola e di gruppo, auto 3D 112×91).
+
 ### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 011, 16/12/2026)
 
 Un solo modo di mostrare un pagellino: pagina della guida fatta e «Come stai
