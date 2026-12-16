@@ -495,16 +495,40 @@ export function SkPhotoGrid({ rows = 1, aspect = 1.586, r = 12, top = 0 }: { row
 
 /**
  * Editor delle disponibilità dell'allievo (`StudentAvailabilityPicker`): riga «Sono libero sempre» col toggle,
- * a 16 la settimana a riquadri (riempie l'altezza del blocco vero: va usato SOPRA il contenuto), la riga del
+ * a 16 la settimana a riquadri con le misure di `StudentWeekGrid` (testata dei giorni, tre righe di celle 52), la riga del
  * conteggio e la sezione degli orari precisi a 32.
  */
 export function SkStudentAvailability() {
+  const days = [0, 1, 2, 3, 4, 5, 6];
   return (
-    <View style={{ flex: 1 }}>
+    <View>
       <SkListSection rows={[2]} title={false} icon={false} first flush />
-      <View style={{ flex: 1, marginTop: ab(16), borderRadius: 14, backgroundColor: V2.fill }} />
-      <SkText w="40%" line={18} h={10} style={{ alignSelf: 'center', marginTop: ab(14) }} />
-      <SkListSection rows={[2]} title={false} icon={false} flush top={ab(32)} />
+      {/* Griglia come `StudentWeekGrid`: righe a 6, colonna etichette 78, testata dei giorni 4+16+3, celle 52 raggio 14. */}
+      <View style={{ marginTop: ab(16), gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ width: 78 }} />
+          {days.map((d) => (
+            <View key={d} style={{ flex: 1, alignItems: 'center', paddingTop: 4, paddingBottom: 3 }}>
+              <SkText w={20} line={16} h={9} />
+            </View>
+          ))}
+        </View>
+        {[0, 1, 2].map((r) => (
+          <View key={r} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 78, paddingLeft: 2 }}>
+              <SkText w={56} line={17} h={10} />
+              <SkText w={34} line={14} h={8} style={{ marginTop: 1 }} />
+            </View>
+            {days.map((d) => (
+              <View key={d} style={{ flex: 1 }}>
+                <Bone w="100%" h={52} r={14} />
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+      <SkText w={150} line={18} h={10} style={{ alignItems: 'center', marginTop: ab(14) }} />
+      <SkListSection rows={[2]} icon={false} flush top={ab(32)} />
     </View>
   );
 }

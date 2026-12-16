@@ -117,8 +117,6 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
             ) : null}
           </CascadeItem>
 
-          {!model ? <CascadeItem index={step++} style={s.section} bones={<SkRail w={TILE.w} h={TILE.h} />} /> : null}
-
           {model ? (
             <>
               {model.later.lessons.length ? (

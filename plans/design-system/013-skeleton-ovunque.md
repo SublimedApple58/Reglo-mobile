@@ -125,11 +125,22 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
     (come Tu istruttore, via gli ossi dentro le righe), I tuoi dati, Documenti, Disponibilità (picker dalla cache
     al primo fotogramma, ossi sopra), Le tue guide. Tolti tutti gli skeleton a mano (`HomeSkeleton`,
     `GuideSkeleton`, `PrendiSkeleton`, `CediSkeleton`, ossi in `SettingsScreen`).
+  - Fase 4, parte 2 (verifica col video da allievo `allievo@reglo.it` su staging, 16/12): Home pratica, Guide
+    (Fatte e In programma), Tu, Disponibilità, Le tue guide, I tuoi dati. Corretti: Home (tolta la fila «Prossime
+    guide» d'ufficio senza dati: compariva e spariva per chi non ha altre guide), Le tue guide (lista e vuoto
+    entravano con `entering` a fine salita del foglio, 650 ms: ora `CascadeItem` unico con gli ossi, `entering`
+    solo ai cambi di filtro), Guide (gli ossi erano un blocco a parte che si smontava di colpo e il contenuto
+    entrava con `entering`: ora una `Cascade` attorno alla lista, intestazione con i suoi ossi, righe a cascata).
+    Misure: Tu ossi/righe 295/331/369/405 contro 295/332/370/407; Home ossi e card 106→231 contro 106→232;
+    Disponibilità picker dalla cache al primo fotogramma; pill di Guide incrociate in 120 ms.
+    Non provati (spenti per questo allievo): Passaguida (scambi spenti), Home teoria (allievo di pratica),
+    Documenti. I tuoi dati: con il fascicolo spento il server non manda dati e la nota sale a fine dissolvenza
+    (caso irraggiungibile dall'app: la riga c'è solo col fascicolo acceso). Tavole in `tav4/`.
 - **Stallo preesistente**: le pagine spinte (`PushPage`) restano ferme 155–190 ms prima della spinta (montaggio
   della pagina, c'era già prima di questo piano): da guardare a parte.
 - **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
-- **In corso**: fase 4, verifica sul simulatore.
-- **Prossimo passo**: chiedere a Tiziano come provare le schermate allievo (login allievo da `dev/auth?s=login` dopo «Esci», oppure rotta di prova nello stack della Home con l'API finta); poi misure col video (Home, Guide, Passaguida, Tu, sottosezioni, Le tue guide), tavola skeleton | dati, commit, HIRO_FASE_FATTA 4/5.
+- **In corso**: fase 4 chiusa; poi proposte Home vuota allievo (richiesta Tiziano 16/12, prima della fase 5).
+- **Prossimo passo**: 2-3 proposte per la Home allievo senza guide in programma (momento a tutta pagina come «Verifica dei dettagli di pagamento in corso» di Airbnb), HIRO_SHOT affiancate ad Airbnb, aspettare la scelta di Tiziano; poi fase 5.
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
   `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:

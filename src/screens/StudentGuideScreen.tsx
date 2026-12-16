@@ -1,7 +1,7 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -52,7 +52,6 @@ import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 /** Il pagellino è la stella (14/12/2026, Tiziano: la cartellina resta solo all'esame). */
 const PAGELLINO = require('../../assets/vita/stella.png');
 
-const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 /** Guide fatte mostrate prima di «Mostra tutte». */
 const DONE_PREVIEW = 8;
 /** Percorsi Road pronti in cache prima del tocco (le ultime guide fatte). */
@@ -436,7 +435,13 @@ export function StudentGuideScreen() {
   const listData = useMemo(() => (!ready ? [] : doneItems), [ready, doneItems]);
 
   const renderItem = useCallback(
-    ({ item }: { item: DoneItem }) =>
+    ({ item, index }: { item: DoneItem; index: number }) => (
+      <CascadeItem index={1 + index}>{renderDone(item)}</CascadeItem>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [manualMode, openDone, roadVisible, activeCompanyId, myInitials, freshIds],
+  );
+  const renderDone = (item: DoneItem) =>
       item.kind === 'more' ? (
         <View style={s.more}>
           <Button label={`Mostra tutte le ${item.count} guide`} variant="secondary" onPress={() => setShowAllDone(true)} testID="guide-done-all" />
@@ -458,9 +463,7 @@ export function StudentGuideScreen() {
             onOpen={openDone}
           />
         </View>
-      ),
-    [manualMode, openDone, roadVisible, activeCompanyId, myInitials, freshIds],
-  );
+      );
 
   // Titolo grande sopra, pill di filtro sotto (piano 007; dal 15/12/2026 `FilterPager`): le pill scorrono col
   // titolo finché arrivano in cima, poi restano ferme. «Fatte» e «In programma» sono due elenchi a sé, sempre
@@ -487,6 +490,7 @@ export function StudentGuideScreen() {
         testID="guide-view"
         renderPage={(key, page) =>
           key === 'done' ? (
+            <Cascade fast={ready} pending={!ready}>
             <Animated.FlatList
               style={StyleSheet.absoluteFill}
               contentContainerStyle={{ paddingTop: page.contentTop, paddingBottom: barOverlap + ab(32) }}
@@ -499,11 +503,9 @@ export function StudentGuideScreen() {
                 <View style={s.head}>
                   {title}
                   {page.slot}
-                  <Cascade fast={ready} pending={!ready}>
-                  {!ready ? (
-                    <CascadeItem index={0} bones={<SkGuideDone card={notesShared} />} />
-                  ) : (
-                    <Animated.View entering={IN}>
+                  <CascadeItem index={0} bones={<SkGuideDone card={notesShared} />}>
+                  {!ready ? null : (
+                    <View>
                       {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
                       {past.length ? (
                         <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
@@ -514,9 +516,9 @@ export function StudentGuideScreen() {
                       ) : (
                         <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text>
                       )}
-                    </Animated.View>
+                    </View>
                   )}
-                  </Cascade>
+                  </CascadeItem>
                 </View>
               }
               showsVerticalScrollIndicator={false}
@@ -524,6 +526,7 @@ export function StudentGuideScreen() {
               windowSize={7}
               testID="guide-screen"
             />
+            </Cascade>
           ) : (
             <Animated.ScrollView
               style={StyleSheet.absoluteFill}
@@ -537,10 +540,9 @@ export function StudentGuideScreen() {
                 {title}
                 {page.slot}
                 <Cascade fast={ready} pending={!ready}>
-                {!ready ? (
-                  <CascadeItem index={0} bones={<SkGuideUpcoming />} />
-                ) : (
-                  <Animated.View entering={IN}>
+                <CascadeItem index={0} bones={<SkGuideUpcoming />}>
+                {!ready ? null : (
+                  <View>
                     {shownUpcoming.length ? (
                       shownUpcoming.map((l, i) => (
                         // Una guida annullata si dissolve e le altre risalgono (REG-792).
@@ -551,8 +553,9 @@ export function StudentGuideScreen() {
                     ) : (
                       <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
                     )}
-                  </Animated.View>
+                  </View>
                 )}
+                </CascadeItem>
                 </Cascade>
               </View>
             </Animated.ScrollView>

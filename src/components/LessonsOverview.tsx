@@ -234,6 +234,10 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
   })();
 
   const loading = historyQuery.isLoading && !historyQuery.data;
+  // Il primo disegno entra con la `Cascade` (subito, anche nel foglio che sale); la dissolvenza `entering`
+  // resta solo per i cambi di filtro o percorso: nel foglio partiva a fine salita (650 ms, misurato 16/12).
+  const listKey = `${tab}:${activePathId ?? 'all'}`;
+  const [firstKey] = useState(listKey);
 
   return (
     <FormSheet title="Le tue guide" testID="lessons-overview">
@@ -269,24 +273,24 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
       {/* Skeleton (piano 013): il mese e le righe con la loro forma finché lo storico non c'è (stesso sistema
           di tutte le schermate: `Cascade` regista, ossi nel flusso al posto delle righe). */}
       <Cascade fast={!loading} pending={loading}>
-        {loading ? (
-          <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2]} icon={false} flush top={ab(28)} />} />
-        ) : sections.length === 0 ? (
-          <Animated.View key={`empty-${tab}`} entering={LIST_IN}>
-            <LessonsEmpty tab={tab} hiddenByPath={hiddenByPath} />
-          </Animated.View>
-        ) : (
-          // La chiave è il filtro (e il percorso): cambiandolo la lista entra in dissolvenza.
-          <Animated.View key={`${tab}:${activePathId ?? 'all'}`} entering={LIST_IN}>
-            {sections.map((section) => (
-              <ListSection key={section.month} flush title={section.month} style={s.month}>
-                {section.items.map((lesson) => (
-                  <LessonRow key={lesson.id} lesson={lesson} showState={tab === 'all'} onOpenDetail={onOpenDetail} />
-                ))}
-              </ListSection>
-            ))}
-          </Animated.View>
-        )}
+        <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2]} icon={false} flush top={ab(28)} />}>
+          {loading ? null : sections.length === 0 ? (
+            <Animated.View key={`empty-${tab}`} entering={listKey === firstKey ? undefined : LIST_IN}>
+              <LessonsEmpty tab={tab} hiddenByPath={hiddenByPath} />
+            </Animated.View>
+          ) : (
+            // La chiave è il filtro (e il percorso): cambiandolo la lista entra in dissolvenza.
+            <Animated.View key={listKey} entering={listKey === firstKey ? undefined : LIST_IN}>
+              {sections.map((section) => (
+                <ListSection key={section.month} flush title={section.month} style={s.month}>
+                  {section.items.map((lesson) => (
+                    <LessonRow key={lesson.id} lesson={lesson} showState={tab === 'all'} onOpenDetail={onOpenDetail} />
+                  ))}
+                </ListSection>
+              ))}
+            </Animated.View>
+          )}
+        </CascadeItem>
       </Cascade>
     </FormSheet>
   );
