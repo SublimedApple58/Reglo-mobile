@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { V2, V2_CTA_HEIGHT, V2_GUTTER, V2_RADIUS_HERO, ab } from '../../theme/v2';
+import { V2, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import { HERO_FACE, HERO_WHO_W } from './ProfileHeroCard';
 
 /**
@@ -174,11 +174,11 @@ export function SkThumbRow({ i = 0, small, lines = 2 }: { i?: number; small?: bo
   );
 }
 
-/** Titolo di sezione + `n` righe `SkThumbRow` (sezioni della tab Road, `marginTop` della sezione vera); `button`: il bottone 48 sotto. */
-export function SkThumbSection({ n, small, top = ab(24), button }: { n: number; small?: boolean; top?: number; button?: boolean }) {
+/** Titolo di sezione + `n` righe `SkThumbRow` (sezioni della tab Road, `marginTop` della sezione vera, `titleGap` sotto il titolo); `button`: il bottone 48 sotto. */
+export function SkThumbSection({ n, small, top = ab(24), titleGap = ab(4), button }: { n: number; small?: boolean; top?: number; titleGap?: number; button?: boolean }) {
   return (
     <View style={{ marginTop: top, flexGrow: 1 }}>
-      <SkText w={150} line={24} h={16} style={{ marginBottom: ab(4) }} />
+      <SkText w={150} line={24} h={16} style={{ marginBottom: titleGap }} />
       {Array.from({ length: n }, (_, i) => (
         <SkThumbRow key={i} i={i} small={small} />
       ))}
@@ -244,6 +244,102 @@ export function SkListCard({ n, avatar = 44, r = 24, titleLine = 26 }: { n: numb
           </View>
         ))}
       </View>
+    </View>
+  );
+}
+
+/*
+ * Forme della fase 3 (piano 013): dettaglio allievo, i suoi fogli, le sottosezioni di Tu.
+ */
+
+const DETAIL_WIDTHS = ['38%', '30%', '46%', '34%', '42%', '26%'] as const;
+
+/**
+ * `ListSection detail` (righe di dettaglio, niente fili) e le righe guida (`LessonHistoryRow`): 16 sopra e sotto,
+ * voce 16/20 e grigia 16/20 a 3,5 sotto; `icon` = l'icona 24 in alto a sinistra a 16 dal testo. `title`: il
+ * titolo di sezione 18/24 (4 sotto); `top` = il margine della sezione vera. `lines` 1 = solo la voce.
+ */
+export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2 }: { n: number; icon?: boolean; title?: boolean; top?: number; lines?: 1 | 2 }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      {title ? <SkText w={150} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: ab(16), paddingVertical: ab(16) }}>
+          {icon ? <Bone w={24} h={24} r={7} /> : null}
+          <View style={{ flex: 1 }}>
+            <SkText w={DETAIL_WIDTHS[i % DETAIL_WIDTHS.length]} line={20} h={14} />
+            {lines === 2 ? <SkText w="58%" line={20} h={12} style={{ marginTop: ab(3.5) }} /> : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** `RowCard` bianca: cornice raggio 20, padding 8, riquadro 64 raggio 12, titolo 14/19 e grigio 13/19. `top` = margine sopra. */
+export function SkRowCard({ top = 0 }: { top?: number }) {
+  return (
+    <View style={{ paddingTop: top, flexGrow: 1 }}>
+      <View style={[{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: ab(12), padding: V2_CARD_PAD, minHeight: V2_THUMB.row + V2_CARD_PAD * 2 }, frame(V2_RADIUS)]}>
+        <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
+        <View style={{ flex: 1 }}>
+          <SkText w="46%" line={19} h={13} />
+          <SkText w="70%" line={19} h={10} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** `SummaryPill`: capsula alta 40 a sinistra. `top` = margine sopra. */
+export function SkPill({ w = ab(132), top = 0 }: { w?: number; top?: number }) {
+  return (
+    <View style={{ paddingTop: top }}>
+      <Bone w={w} h={ab(40)} r={ab(20)} />
+    </View>
+  );
+}
+
+/** `StatBox`: riquadro raggio 18, padding 20, `cols` colonne col numero 20/24 e l'etichetta 14/18 a 4 sotto. */
+export function SkStatBox({ cols = 3, top = 0 }: { cols?: number; top?: number }) {
+  return (
+    <View style={{ paddingTop: top, flexGrow: 1 }}>
+      <View style={[{ flexGrow: 1, flexDirection: 'row', paddingVertical: ab(20), paddingHorizontal: ab(16) }, frame(ab(18))]}>
+        {Array.from({ length: cols }, (_, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center' }}>
+            <SkText w={48} line={24} h={18} />
+            <SkText w={64} line={18} h={10} style={{ marginTop: ab(4) }} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Piede di un foglio con il tondo 48 a sinistra e la CTA 48 (dettaglio allievo: «Chiama» + «Scrivi su WhatsApp»). */
+export function SkCtaRow({ square = true }: { square?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(12) }}>
+      {square ? <Bone w={V2_CTA_HEIGHT} h={V2_CTA_HEIGHT} r={V2_CTA_RADIUS} /> : null}
+      <View style={{ flex: 1, height: V2_CTA_HEIGHT, borderRadius: V2_CTA_RADIUS, backgroundColor: V2.fill }} />
+    </View>
+  );
+}
+
+/** `PickRow` (scelta in un foglio): alta 64, 12 sopra e sotto, volto 48 (`leading`), voce 16/24 e grigio 14/18, cerchio 24. */
+export function SkPickRows({ n = 3, leading }: { n?: number; leading?: boolean }) {
+  return (
+    <View style={{ flexGrow: 1 }}>
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) }}>
+          {leading ? <Bone w={ab(48)} h={ab(48)} r={ab(24)} /> : null}
+          <View style={{ flex: 1 }}>
+            <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={24} h={14} />
+            <SkText w="35%" line={18} h={10} style={{ marginTop: 2 }} />
+          </View>
+          <Bone w={24} h={24} r={12} />
+        </View>
+      ))}
     </View>
   );
 }

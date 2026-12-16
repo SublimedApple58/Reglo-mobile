@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
 import { studentSheetStack } from '../utils/studentSheetRoute';
-import { Bone, Button, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, SkCard, SkDetailRows, SkStatBox, SkText, SkThumbSection, StatBox } from '../components/v2';
 import { HomeHotspotDisc, HomeHotspotPin } from '../components/road/RoadMapParts';
 import { RoadVectorMap } from '../components/road/RoadVectorMap';
 import { hasMapLibre } from '../road/maplibre';
@@ -79,6 +79,10 @@ export function StudentRoadSheet() {
   const shown = all ? items : items.slice(0, FIRST_GUIDES);
   const open = useCallback((id: string) => openRoadPercorso(router, stack, id), [router, stack]);
 
+  // Piano 013: ossi con la stessa impalcatura (numeri, punti critici, guide) finché i dati non ci sono, poi
+  // UNA dissolvenza di 200 ms della `Cascade`; se i dati sono già in memoria, gli ossi stanno sopra al contenuto.
+  const loading = data === undefined && !(failed && sid);
+  const hotspots = data?.hotspots ?? [];
   const body =
     data === undefined && failed && sid ? (
       // REG-694: errore ≠ «Ancora nessuna guida».
@@ -86,59 +90,81 @@ export function StudentRoadSheet() {
         <Text style={s.lead}>Non riesco a caricare le guide in Road. Controlla la connessione e riprova.</Text>
         <Button label="Riprova" variant="secondary" size="medium" onPress={() => retryRoadStudent(sid)} style={s.retry} testID="student-road-retry" />
       </Animated.View>
-    ) : data === undefined ? (
-      <SkeletonPulse style={s.block}>
-        <View testID="student-road-skeleton">
-          <Bone w="100%" h={ab(92)} r={ab(18)} />
-          <Bone w="100%" h={ab(180)} r={V2_RADIUS} style={{ marginTop: ab(24) }} />
-        </View>
-      </SkeletonPulse>
-    ) : !items.length ? (
+    ) : !loading && !items.length ? (
       <Text style={[s.lead, s.block]} testID="student-road-empty">
         {`Ancora nessuna guida in Road con ${first}. Le guide registrate con Road compaiono qui, con il percorso e le segnalazioni.`}
       </Text>
     ) : (
-      <Animated.View entering={ROAD_FADE_IN}>
-        <StatBox
-          style={s.stats}
-          items={[
-            { value: formatKm(totals.meters), unit: 'km', label: 'Distanza' },
-            { value: hoursOf(totals.sec), unit: totals.sec < 3600 ? 'min' : 'h', label: 'Di guida' },
-            { value: String(totals.markers), label: 'Segnalazioni' },
-          ]}
-        />
-        {data?.hotspots?.length ? (
-          <>
-            <Text style={s.section}>Punti critici</Text>
-            <HotspotsMap hotspots={data.hotspots} />
-            <HotspotsList hotspots={data.hotspots} />
-          </>
+      <>
+        <CascadeItem index={0} bones={<SkStatBox top={ab(24)} />}>
+          {!loading ? (
+            <StatBox
+              style={s.stats}
+              items={[
+                { value: formatKm(totals.meters), unit: 'km', label: 'Distanza' },
+                { value: hoursOf(totals.sec), unit: totals.sec < 3600 ? 'min' : 'h', label: 'Di guida' },
+                { value: String(totals.markers), label: 'Segnalazioni' },
+              ]}
+            />
+          ) : null}
+        </CascadeItem>
+        {loading || hotspots.length ? (
+          <CascadeItem
+            index={1}
+            bones={
+              <View>
+                <SkText w={130} line={24} h={16} style={s.boneSection} />
+                <SkCard h={ab(180)} r={V2_RADIUS} />
+                <SkDetailRows n={2} icon={false} top={ab(8)} />
+              </View>
+            }
+          >
+            {!loading ? (
+              <>
+                <Text style={s.section}>Punti critici</Text>
+                <HotspotsMap hotspots={hotspots} />
+                <HotspotsList hotspots={hotspots} />
+              </>
+            ) : null}
+          </CascadeItem>
         ) : null}
-        {data?.briefing?.lines.length ? <Briefing briefing={data.briefing} /> : null}
-        <Text style={s.section}>{`Le guide · ${items.length}`}</Text>
-        <View>
-          {shown.map((it) => (
-            <GuideRow key={it.id} item={it} onOpen={open} />
-          ))}
-        </View>
-        {!all && items.length > FIRST_GUIDES ? (
-          <Button
-            label={`Mostra tutte (${items.length})`}
-            variant="secondary"
-            size="medium"
-            onPress={() => setAll(true)}
-            style={s.more}
-            testID="student-road-more"
-          />
+        {data?.briefing?.lines.length ? (
+          <CascadeItem index={2}>
+            <Briefing briefing={data.briefing} />
+          </CascadeItem>
         ) : null}
-      </Animated.View>
+        <CascadeItem index={3} bones={<SkThumbSection n={3} top={ab(32)} titleGap={ab(12)} />}>
+          {!loading ? (
+            <>
+              <Text style={s.section}>{`Le guide · ${items.length}`}</Text>
+              <View>
+                {shown.map((it) => (
+                  <GuideRow key={it.id} item={it} onOpen={open} />
+                ))}
+              </View>
+              {!all && items.length > FIRST_GUIDES ? (
+                <Button
+                  label={`Mostra tutte (${items.length})`}
+                  variant="secondary"
+                  size="medium"
+                  onPress={() => setAll(true)}
+                  style={s.more}
+                  testID="student-road-more"
+                />
+              ) : null}
+            </>
+          ) : null}
+        </CascadeItem>
+      </>
     );
 
   return (
-    <FormSheet testID="student-road-sheet">
-      <Text style={s.title} accessibilityRole="header">Road</Text>
-      {body}
-    </FormSheet>
+    <Cascade fast={data !== undefined} pending={loading}>
+      <FormSheet testID="student-road-sheet">
+        <Text style={s.title} accessibilityRole="header">Road</Text>
+        <View testID={loading ? 'student-road-skeleton' : undefined}>{body}</View>
+      </FormSheet>
+    </Cascade>
   );
 }
 
@@ -323,6 +349,7 @@ const s = StyleSheet.create({
   retry: { marginTop: ab(16) },
   stats: { marginTop: ab(24) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(12) },
+  boneSection: { marginTop: ab(32), marginBottom: ab(12) },
   map: { height: ab(180), borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
   listTop: { marginTop: ab(8) },
   briefTitle: { ...V2_TYPE.callout, marginTop: -ab(4) },

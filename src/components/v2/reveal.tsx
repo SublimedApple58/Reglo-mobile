@@ -152,6 +152,8 @@ export function CascadeItem({
   /**
    * La forma del blocco (ossi da `Skeleton.tsx`, stesse misure del contenuto vero). Senza contenuto sta
    * nel flusso al suo posto; col contenuto (cache) gli sta sopra. Sparisce a fine dissolvenza.
+   * `null` = blocco con gli ossi che adesso non ne mostra (riga nascosta da un filtro): stessa struttura,
+   * così passando da ossi a niente il contenuto non si rimonta.
    */
   bones?: React.ReactNode;
 }) {
@@ -171,20 +173,25 @@ export function CascadeItem({
   }, [ready]);
   const a = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] }));
   const showBones = bones != null && skeleton && bonesStyle != null && !late;
-  if (!showBones) {
+  if (bones === undefined) {
     return (
       <Animated.View style={[style, a]} onLayout={onLayout}>
         {children}
       </Animated.View>
     );
   }
+  // Un blocco con gli ossi tiene SEMPRE la stessa struttura (contenuto in una vista sua, ossi accanto finché
+  // servono): se a fine dissolvenza cambiasse, il contenuto si rimonterebbe da capo (miniature che
+  // lampeggiano, un fotogramma lungo; misurato 16/12 sul dettaglio allievo).
   const has = children != null && children !== false;
   return (
     <Animated.View style={style} onLayout={onLayout}>
       {has ? <Animated.View style={a}>{children}</Animated.View> : null}
-      <Animated.View pointerEvents="none" style={[has ? StyleSheet.absoluteFill : null, bonesStyle]}>
-        {bones}
-      </Animated.View>
+      {showBones ? (
+        <Animated.View pointerEvents="none" style={[has ? StyleSheet.absoluteFill : null, bonesStyle]}>
+          {bones}
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 }

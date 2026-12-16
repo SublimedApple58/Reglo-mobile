@@ -1,7 +1,7 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { Bone, Cascade, CascadeItem, FormSheet, SkeletonPulse } from '../components/v2';
+import { Cascade, CascadeItem, FormSheet, SkDetailRows } from '../components/v2';
 import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
 import { lessonHistoryStore } from '../stores/lessonHistoryStore';
 import { V2_TYPE, ab } from '../theme/v2';
@@ -58,16 +58,8 @@ export function LessonHistorySheet() {
         <CascadeItem index={0} style={s.head}>
           <Text style={s.title} accessibilityRole="header">{title}</Text>
         </CascadeItem>
-        {!data ? (
-          <SkeletonPulse>
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={s.skel}>
-                <Bone w={170} h={14} />
-                <Bone w={130} h={12} style={{ marginTop: 10 }} />
-              </View>
-            ))}
-          </SkeletonPulse>
-        ) : null}
+        {/* Store vuoto (dopo un riavvio): le righe guida che non ci sono ancora, in ossi (piano 013). */}
+        {!data ? <CascadeItem index={1} bones={<SkDetailRows n={4} icon={false} />} /> : null}
       </FormSheet>
     </Cascade>
   );
@@ -76,5 +68,4 @@ export function LessonHistorySheet() {
 const s = StyleSheet.create({
   head: { paddingBottom: ab(8) },
   title: { ...V2_TYPE.title },
-  skel: { paddingVertical: ab(16) },
 });

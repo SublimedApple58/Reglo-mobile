@@ -391,7 +391,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
       const i = order.get(item.id);
       const hidden = i === undefined;
       return (
-        <CascadeItem index={2 + (i ?? 0)} bones={hidden ? undefined : <SkRow i={i} />}>
+        <CascadeItem index={2 + (i ?? 0)} bones={hidden ? null : <SkRow i={i} />}>
         <StudentRow
           st={item}
           hidden={hidden}

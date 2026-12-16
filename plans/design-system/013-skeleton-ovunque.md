@@ -80,6 +80,9 @@ tutto schermo), fogli «store» e form.
 4. App allievo: Home, Guide, Passaguida, Tu e sottosezioni, Le tue guide.
 5. Il resto (fogli con liste, Road secondari, teoria, quiz) + tavola finale HIRO_SHOT (skeleton | dati) ed elenco coperto.
 
+Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app prima dell'Agenda
+(splash/`AuthGate`). Si guarda solo dopo la fase 5.
+
 ## Stato
 
 - **Fatto**: inventario (sopra).
@@ -95,7 +98,7 @@ tutto schermo), fogli «store» e form.
     i suoi ossi e i dati da `useQuery` in cache persistita (prima `useState` + fetch: arrivava dopo e spingeva giù
     la griglia, misurato). Misure: Tu, Road, Notifiche 0 fotogrammi oltre 40 ms, ossi alle stesse quote del
     contenuto (righe di Tu 323/368/413/458 contro 324/369/413/458). Tavole in `/tmp/hiro-anteprime/skeleton-013/tavole/`.
-- **In corso**: niente (fase 2 chiusa, si aspetta il via per la fase 3).
+- **In corso**: fase 3 (via di Tiziano 16/12): inventario forme mancanti, poi dettaglio allievo e fogli, poi sottosezioni di Tu.
 - **Prossimo passo**: fase 3 — Dettaglio allievo (`StudentNotesDetailScreen`, senza cache: skeleton a ogni
   apertura) e i suoi fogli (`LessonHistorySheet`, `StudentRoadSheet`; verifica dei fogli «store»), sottosezioni
   di Tu (Disponibilità, Ore, Veicoli, Luoghi, Pagellino, Aspetto agenda, Impostazioni cluster). Prima

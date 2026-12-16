@@ -21,9 +21,8 @@ import { useSession } from '../context/SessionContext';
 import { resolveInitialLessonTypes } from '../utils/lessonTypes';
 import { studentEvaluationHistory, studentEvaluationLevels } from '../utils/evaluationSheet';
 import { studentPagellinoStore } from '../stores/studentPagellinoStore';
-import { SkeletonBlock } from '../components/Skeleton';
 import { regloApi } from '../services/regloApi';
-import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, LineIcon, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkeletonPulse, SummaryPill, type HeroStat, type SummaryPillItem } from '../components/v2';
+import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, LineIcon, ListRow, ListSection, PressableScale, ProfileHeroCard, RowCard, Segmented, SkCtaRow, SkDetailRows, SkHero, SkPill, SkRowCard, SkeletonPulse, SummaryPill, type HeroStat, type SummaryPillItem } from '../components/v2';
 import { HERO_FACE } from '../components/v2/ProfileHeroCard';
 import { V2, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GAP, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
@@ -286,6 +285,18 @@ export const StudentNotesDetailScreen = () => {
   }, [studentId, name, showError]);
 
   useEffect(() => { loadData(); }, [loadData]);
+  /*
+   * Piano 013: all'arrivo dei dati si monta prima ciò che si vede (card, impostazioni, informazioni, Road), le
+   * sezioni più giù (prossime guide, pagellino, da pagare, storico), fuori schermo, a entrata finita (~500 ms:
+   * dissolvenza 200 + cascata di quattro blocchi): tutto insieme era un fotogramma da 88 ms proprio sulla
+   * dissolvenza (misurato 16/12).
+   */
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    if (loading) return;
+    const t = setTimeout(() => setBelow(true), 500);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   // Esito esame (REG-513) dallo storico: stesso menu del foglio esame, stesso
   // effetto lato server. Qui l'istruttore arriva a mente fredda — l'esame di
@@ -878,11 +889,15 @@ export const StudentNotesDetailScreen = () => {
     ));
 
   return (
+    // Piano 013: la cascata avvolge il foglio intero, così anche il piede («Chiama» + WhatsApp) ha i suoi ossi.
+    <Cascade fast={!loading} pending={loading}>
     <FormSheet
       testID="student-detail-sheet"
       headerStyle={s.sheetHead}
       cta={
-        phone && !loading ? (
+        loading || phone ? (
+          <CascadeItem index={0} bones={<SkCtaRow />}>
+          {phone && !loading ? (
           <View style={s.ctaRow}>
             <PressableScale
               onPress={() => Linking.openURL(`tel:${phone}`)}
@@ -900,64 +915,39 @@ export const StudentNotesDetailScreen = () => {
               style={s.waBtn}
             />
           </View>
+          ) : null}
+          </CascadeItem>
         ) : undefined
       }
     >
-      {/* Mentre carica: lo skeleton FUORI dalla cascata (le voci della cascata
-          restano invisibili finché i dati non arrivano, e con loro lo skeleton:
-          il foglio restava bianco ~0,7 s). Card protagonista coi numeri in
-          grigio che pulsa e le righe; poi il contenuto entra a cascata. */}
-      {loading ? (
-        <View>
-          <View style={s.heroWrap}>
+        {/* Card protagonista: volto, nome, patente e i tre numeri. Il nome c'è già (dalla lista): la card sta
+            sotto i suoi ossi e sfuma insieme al resto. */}
+        {(
+          <CascadeItem index={0} style={s.heroWrap} bones={<SkHero stats={3} />}>
             <ProfileHeroCard
               face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
               name={fullName}
-              subtitle={subtitleLine || null}
-              stats={heroStats}
-            />
-          </View>
-          <SkeletonPulse style={[s.infoWrap, s.skelList]}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={s.skelRow}>
-                <Bone w={24} h={24} r={12} />
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Bone w={120} h={14} />
-                  <Bone w={180} h={12} />
-                </View>
-              </View>
-            ))}
-          </SkeletonPulse>
-        </View>
-      ) : null}
-      <Cascade fast={!loading} pending={loading}>
-        {/* Card protagonista: volto, nome, patente e i tre numeri */}
-        {!loading ? (
-          <CascadeItem
-            index={0}
-            style={s.heroWrap}
-          >
-            <ProfileHeroCard
-              face={<Face userId={studentId ?? null} name={fullName} size={HERO_FACE} />}
-              name={fullName}
-              subtitle={subtitleLine || null}
+              // Mentre carica la riga sotto il nome tiene il suo posto: arrivando non spinge giù il resto.
+              subtitle={loading ? ' ' : subtitleLine || null}
               stats={heroStats}
               testID="student-hero"
             />
           </CascadeItem>
-        ) : null}
+        )}
 
         {/* Impostazioni come la capsula degli ospiti di Airbnb (Tiziano 12/12):
             patente, cambio, gruppo, esame e luogo in piccolo, più la matita;
             il tocco apre il foglio «Impostazioni». */}
-        {!loading && showSettings ? (
-          <CascadeItem index={1} style={s.pillWrap}>
+        {loading || showSettings ? (
+          <CascadeItem index={1} style={s.pillWrap} bones={<SkPill />}>
+            {!loading ? (
             <SummaryPill
               items={settingsPill}
               onPress={openStudentSettings}
               accessibilityLabel={`Impostazioni di ${firstName}: ${settingsSummary}`}
               testID="student-settings-row"
             />
+            ) : null}
           </CascadeItem>
         ) : null}
 
@@ -975,7 +965,7 @@ export const StudentNotesDetailScreen = () => {
         ) : null}
 
         {/* Informazioni: subito sotto il nome (Tiziano 29/10) */}
-        <CascadeItem index={2} style={s.infoWrap}>
+        <CascadeItem index={2} style={s.infoWrap} bones={<SkDetailRows n={3} />}>
           {!loading && (email || phone || obtained.length > 0 || defaultLocationName || studentAvailability) ? (
             <ListSection flush first detail>
               {phone ? <ListRow key="tel" icon="phone" label="Telefono" value={phone} onPress={() => Linking.openURL(`tel:${phone}`)} noChevron /> : null}
@@ -1007,8 +997,9 @@ export const StudentNotesDetailScreen = () => {
         </CascadeItem>
 
         {/* REG-825: Road come riga-card con la miniatura del percorso; apre «Road di …» */}
-        {!loading && roadEnabled ? (
-          <CascadeItem index={3}>
+        {roadEnabled ? (
+          <CascadeItem index={3} bones={<SkRowCard top={V2_GAP} />}>
+            {!loading ? (
             <RowCard
               // Miniatura come nelle righe guida: il tracciato in SVG (mai una
               // mappa, che senza tessere resta un quadrato azzurro). Mentre
@@ -1032,6 +1023,7 @@ export const StudentNotesDetailScreen = () => {
               style={s.gapTop}
               testID="student-road-row"
             />
+            ) : null}
           </CascadeItem>
         ) : null}
 
@@ -1051,7 +1043,7 @@ export const StudentNotesDetailScreen = () => {
         ) : null}
 
         {/* Prossime guide: le cose da fare, prima dello storico */}
-        {!loading && upcoming.length > 0 ? (
+        {below && upcoming.length > 0 ? (
           <CascadeItem index={4}>
             <ListSection flush title="Prossime guide">
               <View>{lessonList(upcoming)}</View>
@@ -1064,7 +1056,7 @@ export const StudentNotesDetailScreen = () => {
 
         {/* Pagellino: UNA riga come il Profilo (Tiziano 12/12); il tocco apre il
             foglio «Pagellino», niente espansione qui. */}
-        {!loading && pagellino ? (
+        {below && pagellino ? (
           <CascadeItem index={5} style={s.pagWrap}>
             <Pressable
               onPress={openPagellino}
@@ -1091,7 +1083,7 @@ export const StudentNotesDetailScreen = () => {
         ) : null}
 
         {/* REG-828: da pagare, le 5 più recenti; si segna pagata dentro la guida. */}
-        {!loading && unpaidLessons.length > 0 ? (
+        {below && unpaidLessons.length > 0 ? (
           <CascadeItem index={6}>
             <View testID="student-unpaid-section">
               <ListSection flush title={`Da pagare · ${unpaidLessons.length === 1 ? '1 guida' : `${unpaidLessons.length} guide`}`}>
@@ -1105,18 +1097,10 @@ export const StudentNotesDetailScreen = () => {
         ) : null}
 
         {/* Storico: solo le ultime 5 già svolte, il resto in «Mostra tutte» */}
-        <CascadeItem index={7}>
+        <CascadeItem index={7} bones={<SkDetailRows n={3} icon={false} title top={ab(40)} />}>
+          {below ? (
           <ListSection flush title="Storico guide">
-            {loading ? (
-              <SkeletonPulse>
-                {[0, 1, 2].map((i) => (
-                  <View key={i} style={s.skelHist}>
-                    <Bone w={170} h={14} />
-                    <Bone w={120} h={12} style={{ marginTop: 8 }} />
-                  </View>
-                ))}
-              </SkeletonPulse>
-            ) : past.length === 0 ? (
+            {past.length === 0 ? (
               <Text style={s.emptyText}>
                 {hiddenByPath === 1
                   ? "Nessuna guida in questo percorso. L'altra è sotto «Tutti i percorsi»."
@@ -1130,12 +1114,13 @@ export const StudentNotesDetailScreen = () => {
               <View>{lessonList(historyPast)}</View>
             )}
           </ListSection>
-          {!loading && past.length > Math.min(historyPast.length, HISTORY_PREVIEW) ? (
+          ) : null}
+          {below && past.length > Math.min(historyPast.length, HISTORY_PREVIEW) ? (
             <Button label={`Mostra tutte (${past.length})`} variant="secondary" size="medium" onPress={() => openHistory('past')} style={s.seeAll} testID="history-see-all" />
           ) : null}
         </CascadeItem>
-      </Cascade>
     </FormSheet>
+    </Cascade>
   );
 };
 
@@ -1151,9 +1136,6 @@ const s = StyleSheet.create({
   seeAll: { marginTop: ab(8) },
   // Dalla card al primo titolo 44 (set 4): 23,5 + 16 della riga + 4,5 al bordo delle maiuscole.
   infoWrap: { marginTop: ab(23.5) },
-  skelList: { paddingVertical: ab(20), gap: ab(40) },
-  skelRow: { flexDirection: 'row', alignItems: 'center', gap: ab(13) },
-  skelHist: { paddingVertical: ab(16) },
   emptyText: { ...V2_TYPE.callout, paddingTop: ab(8) },
   pagHead: { flexDirection: 'row', alignItems: 'flex-start', gap: ab(16), paddingVertical: ab(16) },
   pagTitle: { ...V2_TYPE.rowTitle },
