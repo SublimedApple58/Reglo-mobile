@@ -44,6 +44,7 @@ import {
   heroEntering,
   stageEntering,
   stageExiting,
+  STEP_EASE,
   STEP_SLIDE_MS,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
@@ -134,7 +135,7 @@ function KeptLayer({
   const { width } = useWindowDimensions();
   useEffect(() => {
     const dir = direction.value;
-    const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: ReduceMotion.Never };
+    const t = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: ReduceMotion.Never };
     // Come gli altri passi (`stageEntering`): la pagina intera scorre, senza dissolvenza.
     if (active) {
       shown.value = 1;

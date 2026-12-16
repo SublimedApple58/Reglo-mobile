@@ -42,16 +42,20 @@ export const flowTiming = (duration: number) => {
 /**
  * Cambio passo come Airbnb (video della recensione, 16/12/2026): la pagina
  * intera scorre, la vecchia esce dall'altra parte mentre la nuova entra,
- * testata e piede fermi, senza dissolvenza. Curva lunga che decelera senza
- * rimbalzo (easeOutQuint): 90% della corsa in ~230 ms, assestata a 600 ms,
- * come il push nativo che imita.
+ * testata e piede fermi, senza dissolvenza. Curva misurata sui fotogrammi del
+ * video (60 fps, piano 011, terzo giro): 14% della corsa a 17 ms, 50% a 117 ms,
+ * 85% a 250 ms, 98% a 450 ms, ferma a ~600 ms; decelerazione esponenziale
+ * senza rimbalzo. La curva che la segue meglio è 700 ms `STEP_EASE`
+ * (scarto quadratico 0,009; la precedente 600 ms `FLOW_EASE` andava avanti del
+ * 15% a metà corsa).
  */
-export const STEP_SLIDE_MS = 600;
+export const STEP_SLIDE_MS = 700;
+export const STEP_EASE = Easing.bezier(0.25, 1, 0.5, 1);
 
 /** Entrata del contenuto: da tutta la larghezza nel verso del movimento. */
 export const stageEntering = (dir: SharedValue<number>) => (values: { targetWidth: number }) => {
   'worklet';
-  const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: never };
+  const t = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: never };
   return {
     initialValues: { opacity: 1, transform: [{ translateX: values.targetWidth * dir.value }] },
     animations: { transform: [{ translateX: withTiming(0, t) }] },
@@ -61,7 +65,7 @@ export const stageEntering = (dir: SharedValue<number>) => (values: { targetWidt
 /** Uscita del contenuto: tutta la larghezza dall'altra parte, insieme all'entrata. */
 export const stageExiting = (dir: SharedValue<number>) => (values: { currentWidth: number }) => {
   'worklet';
-  const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: never };
+  const t = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: never };
   return {
     initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
     animations: { transform: [{ translateX: withTiming(-values.currentWidth * dir.value, t) }] },
