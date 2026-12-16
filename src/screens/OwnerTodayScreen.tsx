@@ -4,14 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useQuery } from '@tanstack/react-query';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
 import { Avatar, ClayList, ClayListRow, ClaySurface } from '../components/clay';
 import { InboxBellButton } from '../components/InboxBellButton';
 import { RowCard } from '../components/v2/RowCard';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
-import { SkeletonBlock } from '../components/Skeleton';
+import { Cascade, CascadeItem, SkCard, SkListCard } from '../components/v2';
 import { useSession } from '../context/SessionContext';
 import { isOwner } from '../utils/roles';
 import { useAgendaBootstrap } from '../hooks/queries/useAgendaBootstrap';
@@ -31,7 +30,6 @@ import { VITA_ART, greetingFor } from '../theme/vitaArt';
 import { MORALE_ART } from '../theme/moraleArt';
 import { withDrivingTime } from '../utils/date';
 
-const SOFT_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 /** Chiusura di un form sheet nativo. */
 const SHEET_CLOSE_MS = 320;
 
@@ -192,17 +190,18 @@ export const OwnerTodayScreen = () => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}
         testID="owner-today"
       >
-        {loading ? (
-          <View style={s.skeleton}>
-            <SkeletonBlock height={230} radius={24} />
-            <SkeletonBlock height={64} radius={18} />
-            <SkeletonBlock height={300} radius={24} />
-          </View>
-        ) : (
-          <Animated.View entering={SOFT_IN}>
-            <SchoolNowCard school={school} />
+        {/* Skeleton (piano 013): ogni blocco porta la sua forma, sopra i dati in cache finché la tab non è a fuoco,
+            al suo posto finché non arrivano; poi 200 ms di dissolvenza. I margini stanno sul blocco, così gli ossi
+            coprono esattamente la card. */}
+        <Cascade fast={!loading} pending={loading}>
+            <CascadeItem index={0} style={s.hero} bones={<SkCard h={loading ? 230 : '100%'} r={24} />}>
+              {loading ? null : <SchoolNowCard school={school} />}
+            </CascadeItem>
 
-            {isInstructorOwner ? (
+            {loading ? <CascadeItem index={1} style={s.section} bones={<SkListCard n={4} />} /> : null}
+
+            {!loading && isInstructorOwner ? (
+              <CascadeItem index={1} bones={<SkCard h="100%" r={24} top={16} />}>
               <AgendaTodayCard
                 appointments={appointments}
                 instructorBlocks={blocks}
@@ -211,23 +210,25 @@ export const OwnerTodayScreen = () => {
                 mine
                 onPress={() => goAgenda({ kind: 'mine' })}
               />
+              </CascadeItem>
             ) : null}
 
-            {oobCount > 0 ? (
+            {!loading && oobCount > 0 ? (
+              <CascadeItem index={2} style={s.oob} bones={<SkCard h="100%" r={20} />}>
               // Come l'Agenda istruttore: riga-card con la campanella trasparente (niente chip clay, 16/12/2026).
               <RowCard
                 icon={VITA_ART.campanella}
                 title={`${oobCount} guid${oobCount === 1 ? 'a' : 'e'} fuori disponibilità`}
                 subtitle="Spostale o tienile"
-                style={s.oob}
                 onPress={openOutOfAvail}
                 testID="today-out-of-availability"
               />
+              </CascadeItem>
             ) : null}
 
-            {days.length ? (
-              <>
-                <Text style={s.section} accessibilityRole="header">Istruttori</Text>
+            {!loading && days.length ? (
+              <CascadeItem index={3} style={s.section} bones={<SkListCard n={days.length} />}>
+                <Text style={s.sectionTitle} accessibilityRole="header">Istruttori</Text>
                 <ClayList>
                   {days.map((d) => (
                     <ClayListRow
@@ -241,10 +242,9 @@ export const OwnerTodayScreen = () => {
                     />
                   ))}
                 </ClayList>
-              </>
+              </CascadeItem>
             ) : null}
-          </Animated.View>
-        )}
+        </Cascade>
       </ClayLargeTitleScroll>
     </View>
   );
@@ -263,7 +263,7 @@ const SchoolNowCard = React.memo(function SchoolNowCard({ school }: { school: Re
   if (!idle) parts.push(`${withDrivingTime(`Oggi ${school.totalLessons} guid${school.totalLessons === 1 ? 'a' : 'e'}`, school.totalMinutes)}${school.doneLessons ? `, ${school.doneLessons} già fatt${school.doneLessons === 1 ? 'a' : 'e'}` : ''}`);
   if (school.examNow.length) parts.push(`${school.examNow.join(' e ')} ${school.examNow.length === 1 ? 'è' : 'sono'} all'esame`);
   return (
-    <ClaySurface radius={24} padded={false} style={s.hero} testID="today-school-now">
+    <ClaySurface radius={24} padded={false} style={s.heroCard} testID="today-school-now">
       <View style={s.heroTop}>
         <Image source={school.allDone ? MORALE_ART.espresso : VITA_ART.volante} style={s.heroArt} />
         <View style={s.heroTitles}>
@@ -295,8 +295,8 @@ const SchoolNowCard = React.memo(function SchoolNowCard({ school }: { school: Re
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CLAY.bg },
   content: { paddingHorizontal: 20, paddingBottom: 140 },
-  skeleton: { gap: 14, marginTop: 18 },
-  hero: { marginTop: 18, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
+  hero: { marginTop: 18 },
+  heroCard: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   heroArt: { width: 64, height: 64 },
   heroTitles: { flex: 1, minWidth: 0 },
@@ -309,6 +309,7 @@ const s = StyleSheet.create({
   soonTx: { flex: 1, fontSize: 16, color: CLAY.ink, letterSpacing: -0.2 },
   soonTime: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   oob: { marginTop: 12 },
-  section: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 28, marginBottom: 10 },
+  section: { marginTop: 28 },
+  sectionTitle: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginBottom: 10 },
   count: { fontSize: 17, color: CLAY.ink3, fontVariant: ['tabular-nums'] },
 });

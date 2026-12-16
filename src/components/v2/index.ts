@@ -9,7 +9,7 @@ export { Button } from './Button';
 export { IconButton } from './IconButton';
 export { CloseX } from './CloseX';
 export { Segmented } from './Segmented';
-export { SkeletonPulse, Bone, SkText, SkSectionTitle, SkFaces, SkRow, SkRows, SkCard } from './Skeleton';
+export { SkeletonPulse, Bone, SkText, SkSectionTitle, SkFaces, SkRow, SkRows, SkCard, SkHero, SkListSection, SkThumbRow, SkThumbSection, SkActionCard, SkNoticeRow, SkListCard } from './Skeleton';
 export { Card } from './Card';
 export { RowCard } from './RowCard';
 export { BackArrow, BACK_ARROW_HIT } from './BackArrow';

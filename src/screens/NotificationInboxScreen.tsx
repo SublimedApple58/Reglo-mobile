@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolate, interpolateColor, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeOut, interpolate, interpolateColor, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -18,7 +18,7 @@ import {
 import { NotificationItem, PersistedNotification } from '../types/notifications';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
-import { Face, IconButton, PushPage } from '../components/v2';
+import { Cascade, CascadeItem, Face, IconButton, PushPage, SkNoticeRow, SkSectionTitle } from '../components/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { formatDay, formatTime } from '../utils/date';
 import { EXAM_TIME_TBD_SHORT } from '../utils/examTime';
@@ -234,6 +234,8 @@ const groupByDay = (list: PersistedNotification[]) => {
 
 type CardProps = {
   item: PersistedNotification;
+  /** Posto nell'entrata a cascata (piano 013): la riga porta i suoi ossi. */
+  index: number;
   /** Stabili (useCallback): la riga è memo e non si ridisegna a ogni cambio. */
   onTap: (item: PersistedNotification) => void;
   onDismiss: (id: string) => void;
@@ -281,7 +283,7 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
  * grigio, ora a destra in grigio. Da leggere = titolo 600 #222; letta =
  * titolo 400 grigio. Niente card, niente puntini. Scorri a sinistra = elimina.
  */
-const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
+const NotificationCard = React.memo(({ item, index, onTap, onDismiss }: CardProps) => {
   const swipeableRef = useRef<any>(null);
   // Da leggere → letta (Tiziano 14/12/2026): niente scatti. 0 = da leggere, 1 = letta; titolo nero 600 e titolo
   // grigio 400 sovrapposti si incrociano, il volto sfuma al 60 %. 240 ms, uscita morbida, niente overshoot.
@@ -323,6 +325,8 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
         }}
         overshootRight={false}
       >
+        {/* Dentro la riga che esce e si sposta (layout/exiting restano sul suo contenitore). */}
+        <CascadeItem index={index} bones={<SkNoticeRow i={index} face={!!person} lines={subtitle ? 1 : 0} />}>
         <Pressable
           onPress={() => onTap(item)}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -352,6 +356,7 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
           </View>
           <Text style={styles.rowTime}>{formatTime(item.receivedAt)}</Text>
         </Pressable>
+        </CascadeItem>
       </ReanimatedSwipeable>
     </Animated.View>
   );
@@ -369,19 +374,24 @@ type DayGroup = { key: string; title: string; items: PersistedNotification[] };
 const DaySection = React.memo(function DaySection({
   group,
   first,
+  start,
   onTap,
   onDismiss,
 }: {
   group: DayGroup;
   first: boolean;
+  /** Indice in cascata della prima riga del giorno (il titolo sta subito prima). */
+  start: number;
   onTap: (item: PersistedNotification) => void;
   onDismiss: (id: string) => void;
 }) {
   return (
     <View style={first ? styles.firstSection : styles.section}>
-      <Text style={styles.sectionTitle} accessibilityRole="header">{group.title}</Text>
-      {group.items.map((item) => (
-        <NotificationCard key={item.id} item={item} onTap={onTap} onDismiss={onDismiss} />
+      <CascadeItem index={start} bones={<SkSectionTitle w={110} />}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{group.title}</Text>
+      </CascadeItem>
+      {group.items.map((item, i) => (
+        <NotificationCard key={item.id} item={item} index={start + 1 + i} onTap={onTap} onDismiss={onDismiss} />
       ))}
     </View>
   );
@@ -393,6 +403,8 @@ const DaySection = React.memo(function DaySection({
 export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } = {}) => {
   const router = useRouter();
   const [items, setItems] = useState<PersistedNotification[]>([]);
+  // Finché l'archivio (SecureStore) non è letto si vede lo skeleton, mai «Nessuna notifica» per un attimo.
+  const [loaded, setLoaded] = useState(false);
   const itemsRef = useRef<PersistedNotification[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -405,6 +417,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   const reload = useCallback(async () => {
     const inbox = await loadInbox();
     updateItems(inbox);
+    setLoaded(true);
   }, [updateItems]);
 
   useEffect(() => {
@@ -501,6 +514,15 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   const hasUnread = visibleItems.some((i) => !i.read);
 
   const groups = useMemo(() => groupByDay(items.filter((i) => !i.dismissed)), [items]);
+  // Indice in cascata del titolo di ogni giorno: titolo, poi le sue righe, poi il giorno dopo.
+  const starts = useMemo(() => {
+    let n = 0;
+    return groups.map((g) => {
+      const at = n;
+      n += 1 + g.items.length;
+      return at;
+    });
+  }, [groups]);
 
   // Il comando resta montato e svanisce in opacità (220 ms) insieme alle righe che diventano lette: niente uscita
   // che cambia il layout della barra (piano 011, 16/12/2026).
@@ -525,16 +547,32 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
           refreshControl: <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink} />,
         }}
       >
-        {groups.length === 0 ? (
-          <Animated.View entering={FadeIn.duration(250)} style={styles.empty}>
-            <Image source={MORALE_ART.aeroplanino} style={styles.emptyArt} contentFit="contain" />
-            <Text style={styles.emptyTitle}>Nessuna notifica</Text>
-          </Animated.View>
-        ) : (
-          groups.map((g, i) => (
-            <DaySection key={g.key} group={g} first={i === 0} onTap={handleTap} onDismiss={handleDismiss} />
-          ))
-        )}
+        {/* Skeleton (piano 013): ogni titolo e ogni riga portano i loro ossi; prima della lettura, un giorno di
+            righe al posto della lista. Una dissolvenza di 200 ms a tab a fuoco. */}
+        <Cascade fast={items.length > 0} pending={!loaded}>
+          {!loaded ? (
+            <CascadeItem
+              index={0}
+              bones={
+                <View style={styles.firstSection}>
+                  <SkSectionTitle w={110} style={styles.boneTitle} />
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <SkNoticeRow key={i} i={i} face={i % 2 === 0} />
+                  ))}
+                </View>
+              }
+            />
+          ) : groups.length === 0 ? (
+            <CascadeItem index={0} style={styles.empty}>
+              <Image source={MORALE_ART.aeroplanino} style={styles.emptyArt} contentFit="contain" />
+              <Text style={styles.emptyTitle}>Nessuna notifica</Text>
+            </CascadeItem>
+          ) : (
+            groups.map((g, i) => (
+              <DaySection key={g.key} group={g} first={i === 0} start={starts[i]} onTap={handleTap} onDismiss={handleDismiss} />
+            ))
+          )}
+        </Cascade>
       </PushPage>
     </GestureHandlerRootView>
   );
@@ -547,6 +585,7 @@ const styles = StyleSheet.create({
   firstSection: { marginTop: ab(24) },
   section: { marginTop: ab(32) },
   sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
+  boneTitle: { marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), backgroundColor: V2.bg },
   pressed: { opacity: 0.55 },
   rowMain: { flex: 1, minWidth: 0 },

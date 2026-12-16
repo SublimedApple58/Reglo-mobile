@@ -13,7 +13,7 @@ import type { RoadFreeOptions, RoadHotspot, RoadLesson, RoadRecentSession } from
 import { prefetchLessonPlan, prefetchPlan, setPlanOrigin } from '../../../src/road/planStore';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from '../../../src/components/road/RoadVectorMap';
 import { hasMapLibre } from '../../../src/road/maplibre';
-import { Bone, Button, Face, IconButton, LineIcon, SkeletonPulse } from '../../../src/components/v2';
+import { Button, Cascade, CascadeItem, Face, IconButton, LineIcon, SkActionCard, SkThumbSection } from '../../../src/components/v2';
 import { RouteThumbV2, ThumbArt, ThumbRow } from '../../../src/components/road/RoadRowsV2';
 import { pagellinoPrompt } from '../../../src/road/pagellinoPrompt';
 import { headquartersPrompt } from '../../../src/road/headquartersPrompt';
@@ -251,6 +251,7 @@ export default function RoadTab() {
   useHotspotsVersion();
   const hotspotData = hotspotsStore.list(DEFAULT_HOTSPOT_PERIOD);
   const hotspots = hotspotData?.hotspots ?? null;
+  const hotspotsShown = Math.min(hotspots?.length ?? 0, HOME_HOTSPOTS);
 
   // v2 (13/12, Tiziano «la mappa è una striscia»): come i Viaggi di Airbnb il foglio parte a metà schermo e la mappa respira.
   const coverBase = Math.round(height * 0.56);
@@ -284,13 +285,14 @@ export default function RoadTab() {
             Oggi
           </Text>
 
-          {panelKey === 'load' ? (
-            <Animated.View key="load" exiting={ROAD_FADE_OUT} testID="road-tab-skeleton">
-              <SkeletonPulse>
-                <Bone w="100%" h={ab(148)} r={16} style={s.cardGap} />
-              </SkeletonPulse>
-            </Animated.View>
-          ) : panelKey === 'err' ? (
+          {/* Skeleton (piano 013): la card e le sezioni portano i loro ossi, sopra i dati già pronti (store scaldato
+              all'avvio) finché la tab non è a fuoco, al loro posto finché non arrivano; poi 200 ms di dissolvenza. */}
+          <Cascade fast={!!options} pending={panelKey === 'load'}>
+          <CascadeItem
+            index={0}
+            bones={<SkActionCard cta2={panelKey === 'agenda' || panelKey === 'err'} />}
+          >
+          {panelKey === 'load' ? null : panelKey === 'err' ? (
             // Si parte lo stesso: il foglio «Avvia guida» carica da sé allievi e auto.
             <Animated.View key="err" entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT} testID="road-tab-error">
               <TodayCard
@@ -324,14 +326,20 @@ export default function RoadTab() {
               />
             </Animated.View>
           )}
+          </CascadeItem>
 
-          {!inRoad && options ? <HotspotsSection hotspots={hotspots} loaded={!!hotspotData} /> : null}
+          {!inRoad && (options || panelKey === 'load') ? (
+            <CascadeItem index={1} bones={<SkThumbSection n={Math.max(1, hotspotsShown)} small button={hotspotsShown > 0} />}>
+              {options ? <HotspotsSection hotspots={hotspots} loaded={!!hotspotData} /> : null}
+            </CascadeItem>
+          ) : null}
 
           {recent?.length && !inRoad ? (
-            <Animated.View entering={ROAD_FADE_IN} exiting={ROAD_FADE_OUT}>
+            <CascadeItem index={2} bones={<SkThumbSection n={recent.length} />}>
               <RecentSection recent={recent} toCloseId={toCloseId} />
-            </Animated.View>
+            </CascadeItem>
           ) : null}
+          </Cascade>
         </View>
       </Animated.ScrollView>
 

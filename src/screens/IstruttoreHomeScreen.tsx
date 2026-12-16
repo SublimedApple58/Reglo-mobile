@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Image,
@@ -53,7 +53,7 @@ import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { BackArrow, Cascade, CascadeItem, RowCard } from '../components/v2';
+import { BackArrow, Cascade, CascadeItem, RowCard, SkCard } from '../components/v2';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
@@ -348,6 +348,8 @@ const addDays = (date: Date, amount: number) => {
 /** Cambio istruttore su guida conclusa: finestra del titolare (= backend). */
 const CONCLUDED_INSTRUCTOR_CHANGE_DAYS = 30;
 
+const NO_OOB: OutOfAvailabilityAppointment[] = [];
+
 export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolean } = {}) => {
   const router = useRouter();
   // REG-638 «T1 piatta»: Disponibilità e Notifiche non sono più tab per l'istruttore,
@@ -440,7 +442,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Keyed by YYYY-MM-DD. Loaded for a 3-week window (prev/current/next) so the
   // weekly pager can swipe to adjacent weeks with availability already present.
   const [weekAvailability, setWeekAvailability] = useState<Record<string, Array<{ startMinutes: number; endMinutes: number }>>>({});
-  const [outOfAvailAppointments, setOutOfAvailAppointments] = useState<OutOfAvailabilityAppointment[]>([]);
   const [holidays, setHolidays] = useState<Set<string>>(new Set());
   const [instructorAutonomousMode, setInstructorAutonomousMode] = useState(false);
   const [clusterDurations, setClusterDurations] = useState<number[] | null>(null);
@@ -675,16 +676,26 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     }
   }, [loadRange, instructorId, ownerMode, effectiveInstructorId, queryClient, activeCompanyId]);
 
-  const loadOutOfAvailability = useCallback(async () => {
-    if (!instructorId && !ownerMode) return;
-    try {
-      // Owner → no instructorId, so the API returns all instructors' OOB guide.
+  // Guide fuori disponibilità in cache persistita (piano 013): la card c'è dal primo fotogramma, coi suoi ossi
+  // sopra, invece di arrivare dopo lo skeleton e spingere giù la griglia. Owner → nessun instructorId: l'API dà
+  // quelle di tutti, stessa chiave di «Oggi» del titolare.
+  const oobEnabled = !!activeCompanyId && (!!instructorId || ownerMode);
+  const oobQuery = useQuery({
+    queryKey: instructorId ? ['out-of-availability', activeCompanyId, instructorId] : ['out-of-availability', activeCompanyId],
+    queryFn: async () => {
       const data = await regloApi.getOutOfAvailabilityAppointments(instructorId ?? undefined);
-      setOutOfAvailAppointments(Array.isArray(data) ? data : []);
-    } catch {
-      // silent
-    }
-  }, [instructorId, ownerMode]);
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: oobEnabled,
+    staleTime: 60 * 1000,
+  });
+  const outOfAvailAppointments: OutOfAvailabilityAppointment[] = oobQuery.data ?? NO_OOB;
+  const oobPending = oobEnabled && oobQuery.isPending;
+  const refetchOob = oobQuery.refetch;
+  const loadOutOfAvailability = useCallback(() => {
+    if (!oobEnabled) return;
+    void refetchOob();
+  }, [oobEnabled, refetchOob]);
 
   const loadHolidays = useCallback(async () => {
     try {
@@ -711,9 +722,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     // Initial load: reuse the fresh TanStack cache when present (no double
     // fetch on cold start) and fire out-of-availability in parallel rather
     // than chaining it behind loadData.
+    // Le guide fuori disponibilità le carica la loro query (cache persistita).
     loadData({ force: false });
-    loadOutOfAvailability();
-  }, [loadData, loadOutOfAvailability]);
+  }, [loadData]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -2536,7 +2547,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       {/* Agenda REG-639: solo la settimana (griglia) con testata clay. */}
       <View style={{ flex: 1, paddingTop: safeInsets.top }}>
         {/* Entrata a cascata v2: card della guida in corso/prossima e avvisi; testata e griglia sono l'impalcatura. */}
-        <Cascade fast={appointments.length > 0} pending={initialLoading}>
+        <Cascade fast={appointments.length > 0} pending={initialLoading || oobPending}>
         <View style={hd.wrap}>
           {/* «La mia · Tutti»: capsule in cima, centrate (tavola 31). */}
           {canSwitchScope && !focusInfo ? (
@@ -2584,12 +2595,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           </View>
           {!initialLoading && error ? <Text style={styles.error}>{error}</Text> : null}
           {outOfAvailAppointments.length > 0 && !focusInfo && (
-            <CascadeItem index={0}>
+            // Skeleton (piano 013): la card porta i suoi ossi; il margine sta sul blocco, così l'osso la copre esatta.
+            <CascadeItem index={0} style={hd.oob} bones={<SkCard h="100%" />}>
             <RowCard
               icon={VITA_ART.campanella}
               title={`${outOfAvailCount} guid${outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità`}
               subtitle="Spostale o tienile"
-              style={hd.oob}
               onPress={() => {
                 outOfAvailStore.set({
                   appointments: outOfAvailAppointments,

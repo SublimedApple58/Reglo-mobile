@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { Bone, Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useStaffSettings } from '../profile/useStaffSettings';
@@ -56,6 +56,7 @@ export const MoreScreen = () => {
     router.push({ pathname: '/(tabs)/more/profile-edit', params: { campo } } as never);
 
   const month = useMonthStats(instructor ? instructorId : null);
+  const heroStats = instructor && instructorId ? month.stats : null;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -68,13 +69,6 @@ export const MoreScreen = () => {
       setRefreshing(false);
     }
   }, [refreshMe, settings, month]);
-
-  // Mai rotelle: finché il dato non c'è, un osso della sua misura.
-  const loadingHint = (width: number) => (
-    <SkeletonPulse>
-      <Bone w={width} h={12} r={6} />
-    </SkeletonPulse>
-  );
 
   // Nella card il nome breve, come Airbnb («Tiziano»); quello intero sta in «Nome».
   const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Il tuo profilo';
@@ -94,13 +88,16 @@ export const MoreScreen = () => {
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
       <TabPage title="Tu" refreshing={refreshing} onRefresh={onRefresh} testID="more-screen">
-        <Cascade fast={!!month.stats?.[0]?.value}>
-          <CascadeItem index={0} style={s.hero}>
+        {/* Skeleton (piano 013): ogni blocco porta la sua forma, sopra il contenuto finché la tab non è a fuoco e
+            i dati non ci sono (numeri del mese, impostazioni dello staff); poi una dissolvenza di 200 ms. Le righe
+            delle sezioni sono le stesse del contenuto vero (1 = solo la voce, 2 = voce + riga grigia). */}
+        <Cascade fast={!!month.stats?.[0]?.value} pending={settings.loading || month.pending}>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={heroStats ? 2 : 0} style={s.heroBones} />}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
               subtitle={school}
-              stats={instructor && instructorId ? month.stats : null}
+              stats={heroStats}
               onStatsPress={instructor && instructorId ? () => go('instructor-hours') : undefined}
               statsHref={instructor && instructorId ? '/(tabs)/more/instructor-hours' : undefined}
               statsLabel={`Ore di guida di ${month.label}`}
@@ -110,7 +107,7 @@ export const MoreScreen = () => {
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
-          <CascadeItem index={1}>
+          <CascadeItem index={1} bones={<SkListSection rows={user?.email ? [1, 1, 1, 1] : [1, 1, 1]} />}>
           <ListSection title="Contatti">
             <ListRow key="nome" icon="person" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
             <ListRow
@@ -133,14 +130,14 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={2}>
+          <CascadeItem index={2} bones={<SkListSection rows={[...(owner ? [2 as const] : []), ...workRows.filter(Boolean).map(() => 1 as const)]} />}>
           <ListSection title={owner ? 'Autoscuola' : 'Lavoro'}>
             {owner ? (
               <ListRow
                 key="agenda"
                 icon="calendar"
                 label="Agenda"
-                subtitle={settings.loading ? loadingHint(120) : `${settings.availabilityWeeks} settimane prenotabili`}
+                subtitle={`${settings.availabilityWeeks} settimane prenotabili`}
                 onPress={() => go('agenda-settings')}
                 testID="more-agenda"
               />
@@ -149,20 +146,14 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={3}>
+          <CascadeItem index={3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
           <ListSection title="Preferenze">
             {instructor ? (
               <ListRow
                 key="availability"
                 icon="clock"
                 label="Disponibilità"
-                subtitle={
-                  settings.loading
-                    ? loadingHint(90)
-                    : settings.availabilityMode === 'publication'
-                      ? 'Pubblicazione'
-                      : 'Predefinita'
-                }
+                subtitle={settings.availabilityMode === 'publication' ? 'Pubblicazione' : 'Predefinita'}
                 onPress={() => go('availability-mode')}
                 testID="more-availability-mode"
               />
@@ -178,7 +169,7 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={4}>
+          <CascadeItem index={4} bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
           <ListSection title="Account">
             {owner ? (
               // REG-773: solo il titolare. Apre il foglio di conferma.
@@ -234,10 +225,13 @@ function useMonthStats(instructorId: string | null | undefined) {
           { value: null, label: 'guide' },
         ]
       : null;
-  return { stats, label, refetch: q.refetch };
+  // Senza niente in cache i numeri aspettano sotto lo skeleton della card (mai un osso a parte dentro la card).
+  return { stats, label, refetch: q.refetch, pending: !!instructorId && q.isLoading };
 }
 
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
+  // Gli ossi coprono il blocco intero (margini compresi): la card ossea rientra degli stessi margini.
+  heroBones: { marginHorizontal: V2_GUTTER, marginBottom: 8 },
   error: { fontSize: 14, lineHeight: 20, color: '#C13515', marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

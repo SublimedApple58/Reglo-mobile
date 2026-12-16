@@ -82,27 +82,45 @@ tutto schermo), fogli «store» e form.
 
 ## Stato
 
-- **Fatto**: inventario (sopra). Fase 1: `Cascade` regista dello skeleton (respiro + dissolvenza 200 ms unici,
-  `useCascade`), `CascadeItem bones` (nel flusso senza contenuto, sopra col contenuto), forme `SkText`,
-  `SkSectionTitle`, `SkFaces`, `SkRow`, `SkRows`, `SkCard` in `Skeleton.tsx`; Allievi rifatto sopra (niente più
-  `useReveal` né logica del fuoco nella schermata): stesso risultato, sovrapposizione 200↔600 ms allineata, 0
-  fotogrammi oltre 40 ms. Principio in `docs/design-system.md` §4.3 punto 3.
-- **In corso**: fase 2 (via di Tiziano 16/12).
-- **Prossimo passo**: fase 2 — Agenda (verifica che le griglie con `useReveal` facciano già così), Oggi titolare,
-  Road (`drive/index.tsx`), Tu (`MoreScreen` + `ProfileHeroCard`: serve la forma `SkHero`/`SkListSection`),
-  Notifiche (`NotificationInboxScreen`, dati da SecureStore). Metodo di misura: `pill2/measure.py <video> <png>`
-  dopo reload Metro (`rl.js`) e tocco sulla tab.
+- **Fatto**: inventario (sopra).
+  - Fase 1 (e28a146): `Cascade` regista dello skeleton (respiro + dissolvenza 200 ms unici, `useCascade`),
+    `CascadeItem bones` (nel flusso senza contenuto, sopra col contenuto), forme `SkText`, `SkSectionTitle`,
+    `SkFaces`, `SkRow`, `SkRows`, `SkCard`; Allievi rifatto sopra. Principio in `docs/design-system.md` §4.3 punto 3.
+  - Fase 2: forme nuove `SkHero`, `SkListSection`, `SkThumbRow`, `SkThumbSection`, `SkActionCard`, `SkNoticeRow`,
+    `SkListCard`, `SkCard top`. Tu (hero + quattro sezioni, via gli ossi a mano dentro le righe), Road (card +
+    punti critici + ultime guide, via lo skeleton a mano e il cambio di key «load»), Notifiche (titoli e righe con
+    gli ossi; prima della lettura da SecureStore uno skeleton di un giorno al posto di «Nessuna notifica» che
+    lampeggiava), Oggi titolare (via `SkeletonBlock` e `entering`; margini spostati sul blocco), Agenda: verifica
+    fatta, la griglia (`useReveal`) è già pronta dalla cache al primo disegno; la card «fuori disponibilità» ora ha
+    i suoi ossi e i dati da `useQuery` in cache persistita (prima `useState` + fetch: arrivava dopo e spingeva giù
+    la griglia, misurato). Misure: Tu, Road, Notifiche 0 fotogrammi oltre 40 ms, ossi alle stesse quote del
+    contenuto (righe di Tu 323/368/413/458 contro 324/369/413/458). Tavole in `/tmp/hiro-anteprime/skeleton-013/tavole/`.
+- **In corso**: niente (fase 2 chiusa, si aspetta il via per la fase 3).
+- **Prossimo passo**: fase 3 — Dettaglio allievo (`StudentNotesDetailScreen`, senza cache: skeleton a ogni
+  apertura) e i suoi fogli (`LessonHistorySheet`, `StudentRoadSheet`; verifica dei fogli «store»), sottosezioni
+  di Tu (Disponibilità, Ore, Veicoli, Luoghi, Pagellino, Aspetto agenda, Impostazioni cluster). Prima
+  l'inventario delle forme che mancano (righe di dettaglio `ListSection detail`, `StatBox`, `PickRow`).
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
   `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:
-  `bones={<SkCard h="100%"/>}`; blocco che può mancare: decidere dalla cache. Forme mancanti (hero di Tu,
-  sezioni impostazioni, StatBox, PickRow) si aggiungono in `Skeleton.tsx` con le misure del componente vero, mai
-  nella schermata. Gli skeleton a mano vecchi si tolgono quando la schermata passa al sistema.
+  `bones={<SkCard h="100%"/>}` col margine della card sul `CascadeItem` (o `SkCard top`); blocco che può mancare:
+  decidere dalla cache, e i suoi dati in una query persistita. Forme mancanti si aggiungono in `Skeleton.tsx` con
+  le misure del componente vero, mai nella schermata. Gli skeleton a mano vecchi si tolgono.
+- **Misura**: `/tmp/hiro-anteprime/skeleton-013/entra.sh <tab> <nome> [reload]` (video, tocco Maestro, tre
+  fotogrammi 200/350/600 ms e salti oltre 40 ms; `CROP=crop=…` per un'altra zona). Il vecchio `pill2/measure.py`
+  cercava il fotogramma prima di aprire il video (salto al fotogramma chiave: immagini sbagliate); la copia in
+  `skeleton-013/` cerca dopo. Ossi fermi per le catture: forzatura locale `pending = true` in `Cascade` (mai in commit).
+- **Non provato sul simulatore**: Oggi titolare (l'account del simulatore è istruttore: niente tab Oggi), solo typecheck.
+  Avvio dell'app: prima dell'Agenda c'è ancora una rotella (splash/AuthGate), fuori da questo piano: da segnalare.
 - **Note**: `StudentNotesDetailScreen`, `useStaffSettings` (Tu istruttore), teoria/quiz, inviti, offerta posto
-  non hanno cache (useState + fetch): lo skeleton c'è a ogni apertura. Notifiche leggono da SecureStore. Schermate
-  allievo: rotte `app/dev/*` (fuori dai commit; `dev/guide` ha `slow=1`), login allievo = uscire dalla sessione di
-  Tiziano → chiedere prima. Tavola finale (fase 5): per ogni schermata principale fotogramma skeleton | dati.
+  non hanno cache (useState + fetch): lo skeleton c'è a ogni apertura. Schermate allievo: rotte `app/dev/*` (fuori
+  dai commit; `dev/guide` ha `slow=1`), login allievo = uscire dalla sessione di Tiziano → chiedere prima.
 - **Decisioni**: il sistema sta in `Cascade` perché quasi tutte le schermate v2 la usano già e conosce già
-  dati e fuoco; gli ossi dentro il blocco = stesse quote per costruzione.
+  dati e fuoco; gli ossi dentro il blocco = stesse quote per costruzione. Fase 2: le card bianche hanno negli ossi
+  una cornice tenue al posto dell'ombra (l'impalcatura si legge, niente ombra che compare e sparisce); le schermate
+  clay (Oggi titolare) prendono solo il sistema di skeleton, non il ridisegno v2 (quello vuole anteprime).
 - **File toccati**: `src/components/v2/reveal.tsx`, `src/components/v2/Skeleton.tsx`, `src/components/v2/index.ts`,
-  `src/screens/InstructorNotesScreen.tsx`, `docs/design-system.md`.
+  `src/components/v2/ProfileHeroCard.tsx` (`HERO_WHO_W`), `src/screens/InstructorNotesScreen.tsx`,
+  `src/screens/MoreScreen.tsx`, `src/screens/NotificationInboxScreen.tsx`, `src/screens/OwnerTodayScreen.tsx`,
+  `src/screens/IstruttoreHomeScreen.tsx`, `app/(tabs)/drive/index.tsx`, `docs/design-system.md`,
+  `docs/features/oggi-titolare.md`.

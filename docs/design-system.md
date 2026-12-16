@@ -1472,7 +1472,12 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    oltre 40 ms all'entrata. Sistema UNICO, mai skeleton fatti a mano schermata
    per schermata: ogni blocco è un `<CascadeItem bones={…}>` con la forma presa
    da `Skeleton.tsx` (`SkSectionTitle`, `SkFaces`, `SkRow`/`SkRows` volto 48 o
-   riquadro 64, `SkCard`, `SkText`). Senza contenuto gli ossi stanno al suo
+   riquadro 64, `SkCard` (anche `top` per il margine interno), `SkText`; fase 2: `SkHero` per `ProfileHeroCard`,
+   `SkListSection` per `ListSection`/`ListRow`, `SkThumbRow`/`SkThumbSection` per le righe di Road, `SkActionCard`
+   per la card protagonista di Road, `SkNoticeRow` per le Notifiche, `SkListCard` per le liste clay). Le forme
+   di riga crescono (`flexGrow`) sopra una riga vera più alta e restano centrate come lei. Un blocco che deve
+   esserci al primo disegno legge i suoi dati da una query in cache persistita, mai da `useState` + fetch (se no
+   arriva dopo lo skeleton e sposta tutto: era la card «fuori disponibilità» dell'Agenda). Senza contenuto gli ossi stanno al suo
    posto nel flusso; col contenuto (cache) gli stanno sopra, alle stesse quote.
    Respiro e dissolvenza li dà la `Cascade` (uno per schermata). Se un blocco
    può mancare, la sua presenza (e quante voci) si prende dalla cache.

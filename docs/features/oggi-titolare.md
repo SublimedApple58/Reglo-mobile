@@ -68,7 +68,8 @@ Anteprime approvate da Tiziano il 26/11: O1, O1b e O2 in
 - **Bootstrap di oggi** di tutta la scuola: `useAgendaBootstrap` senza `instructorId`, da mezzanotte a mezzanotte. Contiene anche istruttori, telefono e blocchi.
 - **Impostazioni**: `useAutoscuolaSettings`, per l'ordine delle colonne e le settimane di disponibilità.
 - **Disponibilità**: `useSchoolAvailability`.
-- **Guide fuori disponibilità**: query `['out-of-availability', company]`.
+- **Guide fuori disponibilità**: query `['out-of-availability', company]`. La stessa chiave la usa l'Agenda del titolare senza istruttore; l'Agenda di chi guida usa `['out-of-availability', company, instructorId]` (cache persistita, piano 013: la card c'è dal primo fotogramma).
+- **Skeleton** (piano 013): `Cascade` + `CascadeItem bones` (`SkCard` per la card e le card in evidenza, `SkListCard` per «Istruttori»); i margini stanno sul blocco, così gli ossi coprono la card esatta.
 - **Aggiornamento**: tornando su Oggi si rinfresca in background se i dati hanno più di un minuto; c'è anche il trascina-per-aggiornare. L'ora corre ogni 30 secondi.
 - **Al tocco**: nessuna chiamata.
 

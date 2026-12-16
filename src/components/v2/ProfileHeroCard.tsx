@@ -22,7 +22,7 @@ export const HERO_FACE = floorHalf(CARD_W * (308 / 1025));
 /** Distintivo sul volto (cambia foto): 95 / 308 del volto. */
 export const HERO_BADGE = floorHalf(HERO_FACE * (95 / 308));
 /** Colonna del volto: 646 / 1025 della larghezza della card. */
-const WHO_W = floorHalf(CARD_W * (646 / 1025));
+export const HERO_WHO_W = floorHalf(CARD_W * (646 / 1025));
 export type HeroStat = { value: string | null; label: string };
 
 /**
@@ -122,7 +122,7 @@ const s = StyleSheet.create({
     backgroundColor: V2.bg,
     borderRadius: V2_RADIUS_HERO,
   },
-  who: { width: WHO_W, alignItems: 'center', paddingTop: ab(34), paddingBottom: ab(34) },
+  who: { width: HERO_WHO_W, alignItems: 'center', paddingTop: ab(34), paddingBottom: ab(34) },
   whoAlone: { width: undefined, flex: 1 },
   name: { ...V2_TYPE.heroName, textAlign: 'center', marginTop: ab(10), paddingHorizontal: ab(12) },
   sub: { ...V2_TYPE.footnote, fontSize: ab(12), lineHeight: ab(16), letterSpacing: -0.1, textAlign: 'center', marginTop: ab(1), paddingHorizontal: ab(12) },

@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { V2 } from '../../theme/v2';
+import { V2, V2_CTA_HEIGHT, V2_GUTTER, V2_RADIUS_HERO, ab } from '../../theme/v2';
+import { HERO_FACE, HERO_WHO_W } from './ProfileHeroCard';
 
 /**
  * Skeleton v2 con la FORMA VERA del contenuto: blocchi `Bone` grigi tenui dentro
@@ -85,7 +86,164 @@ export function SkRows({ n = 6, avatar, thumb, lines }: { n?: number; avatar?: n
   );
 }
 
-/** Una card intera (in evidenza, mappa, copertina): un osso solo alto `h`. */
-export function SkCard({ h, r = 20, style }: { h: number | `${number}%`; r?: number; style?: StyleProp<ViewStyle> }) {
+/**
+ * Una card intera (in evidenza, mappa, copertina): un osso solo alto `h`. `top`: il margine che la card vera ha
+ * sopra di sé dentro il blocco (sopra il contenuto l'osso occupa il resto dell'altezza).
+ */
+export function SkCard({ h, r = 20, top, style }: { h: number | `${number}%`; r?: number; top?: number; style?: StyleProp<ViewStyle> }) {
+  if (top) {
+    return (
+      <View style={[{ paddingTop: top }, typeof h === 'number' ? null : { flexGrow: 1 }, style]}>
+        <View style={[{ borderRadius: r, backgroundColor: V2.fill }, typeof h === 'number' ? { height: h } : { flexGrow: 1 }]} />
+      </View>
+    );
+  }
   return <Bone w="100%" h={h} r={r} style={style} />;
+}
+
+/*
+ * Forme della fase 2 (piano 013): ognuna ricalca un componente vero con le sue misure (padding, altezze di riga,
+ * miniature), così sopra il contenuto in cache gli ossi cadono alle stesse quote. Le righe crescono
+ * (`flexGrow`) quando stanno sopra una riga vera più alta: restano centrate come il contenuto.
+ */
+
+/** Cornice di una card bianca (hero, card di Road): il bordo tenue al posto dell'ombra, stesso raggio. */
+const frame = (r: number) => ({ borderRadius: r, borderWidth: 1, borderColor: V2.line }) as const;
+
+/** `ProfileHeroCard`: volto, nome e autoscuola nella colonna di sinistra, `stats` numeri a destra. */
+export function SkHero({ stats = 2, style }: { stats?: number; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', flexGrow: 1 }, frame(V2_RADIUS_HERO), style]}>
+      <View style={[{ alignItems: 'center', paddingVertical: ab(34) }, stats ? { width: HERO_WHO_W } : { flex: 1 }]}>
+        <Bone w={HERO_FACE} h={HERO_FACE} r={HERO_FACE / 2} />
+        <SkText w={96} line={30} h={20} style={{ marginTop: ab(10) }} />
+        <SkText w={120} line={ab(16)} h={10} style={{ marginTop: ab(1) }} />
+      </View>
+      {stats ? (
+        <View style={{ flex: 1, paddingRight: ab(24) }}>
+          {Array.from({ length: stats }, (_, i) => (
+            <View key={i} style={[{ paddingTop: ab(10), paddingBottom: ab(11) }, i > 0 && { borderTopWidth: 1, borderTopColor: V2.line }]}>
+              <SkText w={56} line={24} h={18} />
+              <SkText w={i ? 40 : 84} line={16} h={10} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const LIST_WIDTHS = ['34%', '46%', '28%', '40%', '52%', '30%'] as const;
+
+/**
+ * `ListSection` + `ListRow` (righe del Profilo): titolo 18/24, righe alte 72 (20 sopra e sotto) con l'icona 24 a
+ * sinistra e il filo fra l'una e l'altra. `rows`: per ogni riga 1 = solo la voce, 2 = voce + riga grigia sotto.
+ * `first` e `flush` come la sezione vera.
+ */
+export function SkListSection({ rows, title = true, first, flush }: { rows: Array<1 | 2>; title?: boolean; first?: boolean; flush?: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: flush ? 0 : V2_GUTTER, marginTop: first ? 0 : ab(40), flexGrow: 1 }}>
+      {title ? <SkText w={120} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
+      {rows.map((n, i) => (
+        <View key={i}>
+          {i > 0 ? <View style={{ height: 1, backgroundColor: V2.line }} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: ab(72), paddingVertical: ab(20), gap: ab(13) }}>
+            <Bone w={24} h={24} r={7} />
+            <View style={{ flex: 1 }}>
+              <SkText w={LIST_WIDTHS[i % LIST_WIDTHS.length]} line={24} h={14} />
+              {n === 2 ? <SkText w="30%" line={18} h={10} style={{ marginTop: 2 }} /> : null}
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** `ThumbRow` di Road: miniatura 64 raggio 12 (o 48 raggio 10, `small`), titolo 16/20 e grigio 14/18 sotto. */
+export function SkThumbRow({ i = 0, small, lines = 2 }: { i?: number; small?: boolean; lines?: 1 | 2 }) {
+  const t = small ? ab(48) : ab(64);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10), minHeight: 44, flexGrow: 1 }}>
+      <Bone w={t} h={t} r={small ? 10 : 12} />
+      <View style={{ flex: 1 }}>
+        <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={20} h={14} />
+        {lines === 2 ? <SkText w="68%" line={18} h={10} style={{ marginTop: 3 }} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Titolo di sezione + `n` righe `SkThumbRow` (sezioni della tab Road, `marginTop` della sezione vera); `button`: il bottone 48 sotto. */
+export function SkThumbSection({ n, small, top = ab(24), button }: { n: number; small?: boolean; top?: number; button?: boolean }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      <SkText w={150} line={24} h={16} style={{ marginBottom: ab(4) }} />
+      {Array.from({ length: n }, (_, i) => (
+        <SkThumbRow key={i} i={i} small={small} />
+      ))}
+      {button ? <Bone w="100%" h={V2_CTA_HEIGHT} r={8} style={{ marginTop: ab(12) }} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Card protagonista della tab Road (`TodayCard`): cornice raggio 16, padding 12, miniatura 64 raggio 10, titolo
+ * 18/22 e grigio 14/18, la CTA 48 dentro. `cta2`: il bottone 48 sotto la card («Avvia un'altra guida», «Riprova»).
+ */
+export function SkActionCard({ top = ab(16), cta2 }: { top?: number; cta2?: boolean }) {
+  return (
+    <View style={{ marginTop: top }}>
+      <View style={[{ padding: ab(12) }, frame(16)]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(14) }}>
+          <Bone w={ab(64)} h={ab(64)} r={10} />
+          <View style={{ flex: 1 }}>
+            <SkText w="58%" line={ab(22)} h={16} />
+            <SkText w="74%" line={ab(18)} h={10} style={{ marginTop: 2 }} />
+          </View>
+        </View>
+        <Bone w="100%" h={V2_CTA_HEIGHT} r={8} style={{ marginTop: ab(12) }} />
+      </View>
+      {cta2 ? <Bone w="100%" h={V2_CTA_HEIGHT} r={8} style={{ marginTop: ab(12) }} /> : null}
+    </View>
+  );
+}
+
+/** Riga delle Notifiche: volto 48 (se c'è una persona), titolo 16/20, dettaglio 14/18, ora a destra. */
+export function SkNoticeRow({ i = 0, face, lines = 1 }: { i?: number; face?: boolean; lines?: 0 | 1 | 2 }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), flexGrow: 1 }}>
+      {face ? <Bone w={ab(48)} h={ab(48)} r={ab(24)} /> : null}
+      <View style={{ flex: 1 }}>
+        <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={20} h={14} />
+        {lines ? <SkText w="80%" line={ab(18)} h={10} style={{ marginTop: 3 }} /> : null}
+        {lines === 2 ? <SkText w="55%" line={ab(18)} h={10} /> : null}
+      </View>
+      <SkText w={34} line={18} h={10} style={{ alignSelf: 'flex-start', marginTop: 2 }} />
+    </View>
+  );
+}
+
+/**
+ * Titolo di sezione + lista in una card (`ClayList` delle schermate non ancora migrate, es. Oggi del titolare):
+ * `n` righe col volto `avatar`. Sopra la lista vera le righe si dividono l'altezza (`flex`), così stanno alle
+ * quote delle righe vere; al loro posto ognuna è alta `avatar + 24`.
+ */
+export function SkListCard({ n, avatar = 44, r = 24, titleLine = 26 }: { n: number; avatar?: number; r?: number; titleLine?: number }) {
+  return (
+    <View style={{ flexGrow: 1 }}>
+      <SkText w={110} line={titleLine} h={16} style={{ marginBottom: 10 }} />
+      <View style={[{ flexGrow: 1, paddingVertical: 4 }, frame(r)]}>
+        {Array.from({ length: n }, (_, i) => (
+          <View key={i} style={{ flex: 1, minHeight: avatar + 24, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18 }}>
+            <Bone w={avatar} h={avatar} r={avatar / 2} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Bone w={ROW_WIDTHS[i % ROW_WIDTHS.length]} h={14} r={6} />
+              <Bone w="62%" h={10} r={5} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 }
