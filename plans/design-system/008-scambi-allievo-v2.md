@@ -87,7 +87,7 @@ prova completa sul simulatore con allievo6@reglo.it (proporre, vedere le offerte
     (`receivedAt` del server, `sentAt` dell'offerta, `acceptedAt` della guida presa); i doppioni già salvati si
     fondono (resta la più vecchia, letta se una lo era). Provato con uno script su `mergeFromApi`.
 - **Approvazione (15/12)**: Tiziano ha APPROVATO la prova completa di Passaguida su staging (catture della fase 6).
-- **Testi del server (15/12, via di Tiziano)**: SU STAGING, non in prod (serve il suo ok). Worktree
+- **Testi del server (15/12, via di Tiziano)**: IN PRODUZIONE dal 16/12 01:17 (ok di Tiziano; main in fast-forward a staging, worktree e branch rimossi). Prima: su staging. Worktree
   `reglo-worktrees/reg-passaguida-testi`, branch `fix/passaguida-testi-server`, commit ef1e14f9 (push ff su `staging`,
   alias staging.reglo.it verificato, smoke ok). Fatto: una regola sola per chi vede la guida ceduta
   (`lib/autoscuole/swap-visibility.ts`, usata da «Prendi» e dal recupero della casella, che prima dava a tutti TUTTE le
