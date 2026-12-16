@@ -147,16 +147,20 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   primi fotogrammi (misurato: metà dissolvenza in 22 ms); `.delay()` sul Keyframe faceva comparire il testo di
   colpo (il ritardo sta nel keyframe). Sequenza `skeleton-013/tavole/12-swaptext-incrocio.png`.
   Tavola `skeleton-013/tavole/11-le-tue-guide-future-swap.png`.
-  Proposte stati vuoti pronte, NON implementate: `/tmp/hiro-anteprime/home-vuota/home.png` e `guide.png`
-  (sorgente `gen.py`, HTML accanto): Airbnb «Verifica dei dettagli di pagamento» + oggi con la X + A/B/C.
-  Home: A momento puro (niente capsula, CTA fissa in fondo), B momento + «Le tue ultime guide», C capsula come CTA
-  + «Il tuo percorso». Guide: A pill + momento, B niente pill a zero guide (CTA fissa), C editoriale a sinistra.
-  Icone: Home volante scuro (`vita/volante`; `volante-grigio` = stato non raggiunto), Guide leva del cambio
-  (`icons3d-ai/leva`, non usata altrove: l'auto con la «L» è bandita fuori dai veicoli, Tiziano 10/12). PNG piccole
-  (volante 192 px, leva 248×349): a 150–170 pt servono ri-esportate a ≥510 px (stessa immagine, niente doppioni).
-- **Prossimo passo**: aspettare la scelta di Tiziano (una variante per la Home, una per Guide), poi implementarla
-  (`PracticeHome` Primary `book`/`empty`, `StudentGuideScreen` riga 554) col caso «non può prenotare» (CTA
-  «Chiama …» o nessuna). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
+  Capsula «Prenota una guida»: «+» al posto della lente (78cc0e3, `PlusGlyph`: stesso tratto 32/512 e stesso
+  ingombro della lente Ionicons) in Home e nella capsula che diventa il pannello (questa vista solo nel codice:
+  la rotta di prova apre un avviso, non il pannello).
+  Stati vuoti, NON implementati (`/tmp/hiro-anteprime/home-vuota/`, sorgente `gen.py`):
+  - Home: Tiziano ha scelto la base B (momento + «Le tue ultime guide») ma NON il momento con la CTA nera: rifatte
+    tre proposte con la capsula protagonista (`home.png`): A capsula grande 64 sotto volante/titolo/riga; B la
+    capsula diventa una card con «Quando» e «Con chi» (aprono il pannello a quel passo); C volante grande che poggia
+    sulla capsula 72, titolo in alto a sinistra. Icona `vita/volante` (scura; `volante-grigio` = non raggiunto).
+  - Guide (`guide.png`): rifatta con la leva del cambio `icons3d-ai/leva` (l'auto con la «L» è bandita fuori dai
+    veicoli, Tiziano 10/12), A pill + momento, B niente pill a zero guide, C editoriale a sinistra.
+  - PNG piccole (volante 192 px, leva 248×349): a 120–150 pt vanno ri-esportate a ≥510 px (stessa immagine).
+- **Prossimo passo**: aspettare la scelta di Tiziano (Home A/B/C con la capsula, Guide A/B/C), poi implementarla
+  (`PracticeHome` Primary `book`/`empty` + capsula; `StudentGuideScreen` riga 554) col caso «non può prenotare»
+  (niente capsula, CTA «Chiama …» o nessuna). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
   lunga sul campo + «Paste» a coordinate (14%,37%), appunti svuotati subito; MAI `maestro -e PASS=…` (finisce in chiaro
