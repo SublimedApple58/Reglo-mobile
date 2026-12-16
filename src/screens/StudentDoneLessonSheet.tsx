@@ -24,7 +24,7 @@ import { roadRouteMapStore } from '../road/routeMapStore';
 import { useMapAfterTransition } from '../road/useMapAfterTransition';
 import { formatKm, formatMinutes } from '../road/format';
 import { DoneLessonData, doneLessonStore } from '../stores/doneLessonStore';
-import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import { ROUTE_PAPER } from '../components/studentLesson/RouteThumb';
 import {
   durationWords,
@@ -574,10 +574,10 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: V2.bg,
+    // Tondo in sovrimpressione: grigio pieno, piatto, senza ombra (Tiziano 16/12/2026).
+    backgroundColor: V2.fill,
     alignItems: 'center',
     justifyContent: 'center',
-    ...V2_SHADOW.float,
   },
   barTitle: { ...V2_TYPE.subhead, position: 'absolute', left: ab(72), right: ab(72), height: 40, lineHeight: 40, textAlign: 'center' },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: V2.bg, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },

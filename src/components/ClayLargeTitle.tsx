@@ -11,7 +11,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClayIconButton, ClaySearchField } from './clay';
+import { ClaySearchField } from './clay';
 import { CLAY } from '../theme/clay';
 import { V2_TYPE, V2 } from '../theme/v2';
 import { BackArrow } from './v2/BackArrow';
@@ -137,9 +137,8 @@ export function ClayNavBar({
         <Animated.View key="nav" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={[s.row, look === 'v2' && s.rowV2]}>
           <View style={s.side}>
             {onBack ? (
-              look === 'v2'
-                ? <BackArrow onPress={onBack} testID="page-back" />
-                : <ClayIconButton icon="back" onPress={onBack} accessibilityLabel="Indietro" testID="page-back" />
+              // Freccia nuda anche nelle pagine clay (Tiziano 16/12/2026: mai il tondo bianco con l'ombra).
+              <BackArrow onPress={onBack} testID="page-back" />
             ) : null}
           </View>
           <Animated.Text style={[s.inlineTitle, look === 'v2' && s.inlineTitleV2, inlineTitle]} numberOfLines={1} pointerEvents="none">

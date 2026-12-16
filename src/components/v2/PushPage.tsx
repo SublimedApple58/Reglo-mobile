@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View, type ScrollViewProps } from 'react-
 import Animated, { FadeIn, FadeOut, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useRoute } from '@react-navigation/native';
-import { useTabPageReserve } from '../tabBarSpace';
+import { useTabBarKind, useTabBarOverlap, useTabPageReserve } from '../tabBarSpace';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackArrow } from './BackArrow';
@@ -62,6 +62,9 @@ export function PushPage({
   useTabBarCover(!!footer);
   // Lo spazio che lo stack tiene per la tab bar: coperta la barra, il piede ci scende dentro.
   const reserve = useTabPageReserve(useRoute().name);
+  // Barra di vetro di iOS: la pagina ci scorre sotto fino in fondo, l'aria per l'ultimo elemento sta nello scroll.
+  const barOverlap = useTabBarOverlap();
+  const underBar = useTabBarKind() === 'native' && reserve === 0 ? barOverlap : 0;
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
@@ -87,7 +90,7 @@ export function PushPage({
         {...scrollProps}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[s.content, { paddingBottom: (footer ? ab(96) : insets.bottom) + ab(48) }]}
+        contentContainerStyle={[s.content, { paddingBottom: (footer ? ab(96) : Math.max(insets.bottom, underBar)) + ab(48) }]}
       >
         <Text style={s.title} accessibilityRole="header">{title}</Text>
         {leadPending ? (

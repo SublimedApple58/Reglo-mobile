@@ -53,7 +53,7 @@ Rifatti da zero in design system v2, come Airbnb. Le schermate vivono nello stac
 - Home teoria (`AllievoTheoryHomeScreen`): protagonista la card piatta «Simulazione d'esame» (ZOOM → schede d'esame);
   carosello «Continua/Comincia a studiare» (ZOOM → capitolo); «Allenati» (Esercitazione, Ripassa gli errori → push
   della domanda); «I tuoi numeri»; «Da migliorare» e «Le ultime prove» (push).
-- «Tutti gli argomenti» (`TopicListScreen`, capsula in cima): griglia a due colonne di card piatte (ZOOM → capitolo).
+- «Tutti gli argomenti» (`TopicListScreen`, dalla freccia di «Continua a studiare»; la capsula in cima è stata tolta il 16/12/2026: non è una ricerca, in cima c'è il titolo grande «Quiz» di `TabPage` che collassa): griglia a due colonne di card piatte (ZOOM → capitolo).
 - Capitolo (`SchedaGridScreen`) e Simulazione (`ExamSchedeListScreen`): una pagina sola `quiz/SchedePage`
   (copertina che riceve lo zoom, numeri, griglia «Schede» a parole, barra fissa in fondo come la prenotazione di
   Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime). Tessera superata → push dei risultati.

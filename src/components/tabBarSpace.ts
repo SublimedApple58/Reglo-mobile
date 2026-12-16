@@ -128,16 +128,19 @@ export function useTabBarOverlap(): number {
  * fogli o modali a tutto schermo, che coprono la barra da sé.
  */
 export const TAB_FULL_PAGES = new Set([
-  'availability', 'notifications', 'swaps', 'group-lesson-invites',
-  'cluster-settings',
   // REG-827: `punti-critici` NON sta qui. È un fullScreenModal: su iOS copre la
   // barra nativa da sé, e con lo spazio riservato restava una fascia grigia
   // vuota di 83 pt sotto il foglio (e il foglio alto saliva sotto l'orologio).
-  'settings', 'appearance', 'instructor-hours', 'locations', 'vehicles', 'evaluation-sheet',
+  // Le pagine `PushPage` (Disponibilità, Notifiche, Inviti, Aspetto, Orari, Luoghi, Scheda di valutazione,
+  // Impostazioni cluster, Tutti gli argomenti…) NON stanno qui (Tiziano 16/12/2026): scorrono sotto il vetro
+  // e si tengono l'aria in fondo da sé. Lo spazio riservato dallo stack era una fascia bianca che tagliava
+  // il contenuto all'altezza della barra. Restano le pagine vecchie non ancora migrate e quelle col piede
+  // fisso che copre la barra (`useTabPageReserve`).
+  'swaps', 'settings', 'vehicles',
   // Push senza opzioni negli stack (REG-800: elencate perché su iOS non c'è più
   // lo spazio a livello di scena).
   'upcoming', 'notes', '[studentId]',
-  'quiz-chapters', 'quiz-results', 'quiz-session', 'exam-schede', 'scheda-grid', 'topic-list',
+  'quiz-chapters', 'quiz-results', 'quiz-session', 'exam-schede', 'scheda-grid',
   'chapters', 'results', 'session',
 ]);
 

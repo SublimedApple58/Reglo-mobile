@@ -186,11 +186,13 @@ export default function TabsLayout() {
   // iOS: radici che scorrono sotto il vetro (si tengono lo spazio da sé con
   // `useTabBarOverlap`).
   const sceneInfo = React.useMemo(() => {
-    const underGlass = new Set(['today', 'drive', 'notes', 'more', 'guide', 'swaps']);
-    // La Home dell'allievo in teoria (Quiz), in attesa o patentato non ci scorre sotto.
-    if (!isStudentInTeoria && !isStudentAwaiting && !isStudentLicensed) underGlass.add('home');
+    // Principio (Tiziano 16/12/2026): con la barra di vetro OGNI radice ci scorre sotto fino in fondo allo
+    // schermo, come Airbnb; lo spazio in fondo è solo aria dentro lo scroll (`useTabBarOverlap`), mai una
+    // fascia bianca che taglia il contenuto (lo era lo spazio riservato dallo stack: Home teoria/attesa/
+    // patentato, Profilo, Notifiche, Disponibilità). Resta fuori solo il vecchio «quiz», che non si mostra.
+    const underGlass = new Set(['today', 'home', 'drive', 'notes', 'more', 'guide', 'swaps', 'settings', 'inbox', 'role']);
     return { kind: barKind, underGlass };
-  }, [barKind, isStudentInTeoria, isStudentAwaiting, isStudentLicensed]);
+  }, [barKind]);
   const staffApp = instructorApp || ownerApp;
   const titleFor = (name: (typeof TAB_ORDER)[number]): string => {
     switch (name) {

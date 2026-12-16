@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { V2, V2_ARROW_BUTTON, V2_ICON_BUTTON, V2_PRESS_SCALE, V2_SHADOW } from '../../theme/v2';
+import { V2, V2_ARROW_BUTTON, V2_ICON_BUTTON, V2_PRESS_SCALE } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 import { LineIcon, type LineIconName } from './LineIcon';
 import { CLOSE_X_HIT } from './CloseX';
@@ -18,8 +18,9 @@ const LINE: Partial<Record<string, LineIconName>> = { 'call-outline': 'phoneFill
  * - `size="md"` (default) 40 pt: X, indietro, campanella in testata;
  * - `size="sm"` 28 pt: la freccia accanto al titolo di sezione.
  * - sul bianco: cerchio grigio tenue `V2.fill`, piatto;
- * - `onImage` (sopra una foto o una copertina): cerchio bianco con l'ombra
- *   `float`, perché sta in primo piano.
+ * - `onImage` (in sovrimpressione su foto, copertine, mappe): lo STESSO cerchio
+ *   grigio pieno, piatto, senza ombra (Tiziano 16/12/2026: mai bianco con
+ *   l'ombra; uguale a `BackArrow onImage`).
  * - `bare`: NUDO come la X (`CloseX`) e la freccia indietro (`BackArrow`): niente
  *   cerchio, glifo 20 `#222`, bersaglio 44 (`CLOSE_X_HIT`), al tocco opacità 0,5
  *   (Tiziano 16/12/2026: la doppia spunta delle Notifiche).
@@ -27,7 +28,7 @@ const LINE: Partial<Record<string, LineIconName>> = { 'call-outline': 'phoneFill
 export function IconButton({
   icon,
   onPress,
-  onImage,
+
   bare = false,
   size = 'md',
   label,
@@ -69,7 +70,7 @@ export function IconButton({
       accessibilityLabel={label}
       hitSlop={10}
       testID={testID}
-      style={[s.btn, size === 'sm' && s.sm, onImage ? [s.onImage, V2_SHADOW.fab] : s.onWhite, style]}
+      style={[s.btn, size === 'sm' && s.sm, s.onWhite, style]}
     >
       {glyph}
     </PressableScale>
@@ -85,7 +86,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   sm: { width: V2_ARROW_BUTTON, height: V2_ARROW_BUTTON, borderRadius: V2_ARROW_BUTTON / 2 },
-  onImage: { backgroundColor: '#FFFFFF' },
   onWhite: { backgroundColor: V2.fill },
   bare: { width: CLOSE_X_HIT, height: CLOSE_X_HIT, alignItems: 'center', justifyContent: 'center' },
   barePressed: { opacity: 0.5 },

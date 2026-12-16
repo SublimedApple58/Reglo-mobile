@@ -25,11 +25,12 @@ import {
   SkStatSection,
   SkText,
   StatBox,
+  TabPage,
   useZoomGeometry,
 } from "../components/v2";
 import { V2_CAROUSEL, V2_GUTTER, ab } from "../theme/v2";
 import type { QuizChapterSchedeProgress } from "../types/regloApi";
-import { HomeFrame, homeStyles } from "./allievoHome/PracticeHome";
+import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import {
   QUIZ_ART,
@@ -48,8 +49,9 @@ import {
 
 /**
  * Home dell'allievo in TEORIA = tab «Quiz» (piano 014, rifatta da zero sul design system v2, come Airbnb
- * Esperienze). In cima la capsula «Tutti gli argomenti» (la ricerca di Esplora) e, se c'è, il fascicolo da
- * completare. Poi UNA protagonista: la card «Simulazione d'esame», che con lo ZOOM diventa la pagina delle
+ * Esperienze). In cima il titolo grande «Quiz» che collassa scorrendo (`TabPage`, come Viaggi e Preferiti di
+ * Airbnb: niente capsula di ricerca, qui non si cerca niente; Tiziano 16/12/2026) e, se c'è, il fascicolo da
+ * completare. «Tutti gli argomenti» si apre dalla freccia di «Continua a studiare». Poi UNA protagonista: la card «Simulazione d'esame», che con lo ZOOM diventa la pagina delle
  * schede d'esame. Sotto: il carosello «Continua a studiare» (card zoom dei capitoli, l'ultimo aperto per
  * primo), «Allenati» (esercitazione, ripasso degli errori), i numeri, «Da migliorare» e le ultime prove.
  * I dati vengono dalla cache persistita; le pagine che si aprono di qui si precaricano al caricamento.
@@ -203,12 +205,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   let step = 0;
   return (
-    <HomeFrame
-      entry={{
-        label: "Tutti gli argomenti",
-        icon: "search",
-        onPress: () => router.push(QUIZ_TOPICS_HREF),
-      }}
+    <TabPage
+      title="Quiz"
       refreshing={refreshing}
       onRefresh={onRefresh}
       testID="theory-home"
@@ -379,7 +377,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
         ) : null}
         <View style={t.end} />
       </Cascade>
-    </HomeFrame>
+    </TabPage>
   );
 };
 

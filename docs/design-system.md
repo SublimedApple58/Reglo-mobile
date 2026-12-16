@@ -310,8 +310,11 @@ linea dentro card o etichette.
 v2: chevron a linea `#222` (glifo 7 × 13, tratto 1,75, punte tonde), bersaglio
 tattile 44 pt, glifo allineato al margine del titolo (il bersaglio si allarga a
 destra). Fa coppia con `CloseX` (la X nuda dei fogli). Il tondo resta solo sopra una foto
-(`BackArrow onImage`: tondo bianco 40 con l'ombra `float`), perché lì il glifo
-nudo non si legge. `IconButton icon="chevron-back"` non si usa più.
+(`BackArrow onImage`), perché lì il glifo nudo non si legge: tondo GRIGIO pieno
+40 `#F2F2F2` di Airbnb, piatto, SENZA ombra (Tiziano 16/12/2026: **mai bianco con
+l'ombra**). Lo stesso tondo per X e altri comandi in sovrimpressione
+(`IconButton onImage`, il «ingrandisci» sulla mappa della guida fatta): un solo
+aspetto in tutta l'app. `IconButton icon="chevron-back"` non si usa più.
 **Cornetta del telefono** (Tiziano 13/12/2026): una sola sagoma morbida e
 dritta (variante «c»), in due versioni di `LineIcon`: `phone` a linea nelle
 righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
@@ -571,9 +574,9 @@ riprovare più tardi.
 | `ListSection` / `ListRow` | righe di profilo e impostazioni (§2.1) | `ProfileSection`/`ProfileRow`, `ClayList`, `SettingsRows` |
 | `Toggle` | interruttore (§2.4) | `ClayToggle`, `Switch` |
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
-| `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: bianco con `float`; `bare`: NUDO come `CloseX`/`BackArrow`, niente tondo, bersaglio 44, opacità 0,5 al tocco: la doppia spunta «Segna tutte come lette» delle Notifiche, Tiziano 16/12/2026) | `ClayIconButton` |
+| `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: in sovrimpressione, stesso tondo grigio, piatto, senza ombra; `bare`: NUDO come `CloseX`/`BackArrow`, niente tondo, bersaglio 44, opacità 0,5 al tocco: la doppia spunta «Segna tutte come lette» delle Notifiche, Tiziano 16/12/2026) | `ClayIconButton` |
 | `Segmented` | selettore a più voci (§2.5) | `ClaySegmented` |
-| `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo bianco solo sopra una foto) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
+| `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo grigio pieno piatto, senza ombra, solo dove serve un fondo per leggerla) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
 | `Moment` / `MomentBody` / `MomentPill` / `SchoolLine` / `SchoolMark` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170 o volto 132, titolo 25/600, logo accanto al nome, riga 14, CTA fissa in fondo; tocco sulla pagina, «Esci», riga in fondo, linea del fascicolo), il centro da solo per il guscio dei percorsi, riga dell'autoscuola col logo, il solo segno dell'autoscuola (logo raggio 1/4 o iniziali su tondo grigio: 24 nei momenti, 16 nell'etichetta delle card, es. home in attesa), coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
 | `PhaseBars` / `phaseLabel` | fasi dell'iscrizione nei passi: «Documenti · 1 di 2» in riga grigia sopra il titolo, due tratti 4 sopra la CTA (scelta B, 15/12/2026) | `WarmPhaseTitle`, `WarmPhaseBar` |
 | `FormSheet` | il foglio (§2.6) | `FormSheet` clay |
@@ -873,7 +876,7 @@ Cosa fa da solo, sempre uguale:
   dal bordo destro** (`SheetCloseButton` = `CloseX`, anche nei fogli clay e di
   notte, dove è chiara; `GlassCloseButton` dei fogli fatti a mano usa la stessa),
   a sinistra uno spazio largo quanto la X (o `leading`). Le X sopra foto e mappe
-  (visore, mappe di Road) restano nel tondo bianco con l'ombra, per staccarsi dal fondo; sotto la testata una
+  (visore, mappe di Road) stanno nel tondo grigio pieno, piatto e senza ombra (`IconButton onImage`, 16/12/2026); sotto la testata una
   linea `#EBEBEB` sempre visibile. Niente eyebrow sopra il titolo;
 - **chiusura col gesto** (`useSheetDismissGuard`, anche esportato per i fogli
   fuori da `FormSheet`): trascinare giù / toccare fuori chiude; con `busy` il
@@ -1203,7 +1206,7 @@ Il disegno unico delle disponibilità dell'allievo: una griglia 7 giorni × 3 mo
 > - **iOS, PNG:** le tab native vogliono immagini. `npx tsx scripts/build-tab-icons.ts` genera `assets/tab-icons/<chiave>.png` (spenta) e `<chiave>-on.png` (accesa) @1x/@2x/@3x da `tabIconArt` (rasterizza con `sharp` del repo web). Se cambi un disegno, rigenera. Mostrate a **colori originali** (non tinte dalla barra) grazie a `patches/expo-router+6.0.23.patch` (`imageSource` al posto di `templateSource`): icona spenta e accesa devono essere dello stesso tipo, per questo anche la spenta è un PNG già grigio.
 > - **Etichette:** su iOS 26 il vetro disegna le etichette spente in nero di sistema (il colore grigio passato a `labelStyle` viene ignorato); accesa nero semibold. Android: grigio `#8E8E93` spenta, nero accesa.
 > - **Voci per ruolo:** titolare Oggi · Agenda · [Road] · Allievi · Tu; istruttore Agenda · [Road] · Allievi · Tu; allievo in pratica Home · Guide · [Passaguida] · Profilo; allievo in teoria Quiz · Profilo · Notifiche (badge rosso solo con non lette). **Allievo in attesa o patentato (una voce sola): nessuna barra.** Se un allievo scende a una voce sola ad app aperta, su iOS resta la sola Home fino al riavvio (smontare la barra nativa a caldo manda in errore react-native-screens).
-> - **Spazio in fondo (iOS):** il sistema non sposta il contenuto. Radici sotto il vetro (Oggi, Agenda, Road, Allievi, Tu; Home, Guide, Passaguida dell'allievo in pratica) → `useTabBarOverlap()`; pagine push degli stack → `useTabStackOptions(tab, opzioni)` nei `_layout` delle tab (lista `TAB_FULL_PAGES` in `tabBarSpace.ts`: una pagina push nuova va aggiunta lì); tab senza stack → `useTabRootPadding`. Fogli e modali coprono la barra da sé.
+> - **Spazio in fondo (iOS), principio** (Tiziano 16/12/2026): il contenuto scorre SOTTO il vetro fino in fondo allo schermo, come Airbnb; niente fasce, sfondi o contenitori che lo tagliano all'altezza della barra. Lo spazio per l'ultimo elemento è solo aria in fondo allo scroll. TUTTE le radici stanno sotto il vetro (Oggi, Agenda, Road, Allievi, Tu; Home in pratica, teoria, attesa e patentato, Guide, Passaguida, Profilo, Notifiche, Disponibilità) → `useTabBarOverlap()` (lo fanno già `TabPage`, `HomeFrame`, `PushPage`). Le pagine `PushPage` si tengono l'aria da sé e NON vanno in `TAB_FULL_PAGES`: lì (spazio riservato dallo stack = fascia bianca) restano solo le pagine vecchie non migrate e quelle col piede fisso che copre la barra (`useTabPageReserve`). Fogli e modali coprono la barra da sé.
 > - **Road e Agenda (iOS):** la «Torna in Road» galleggia sopra la barra nativa (SDK 54 non ha `bottomAccessory`); la barra del blocco fantasma dell'Agenda («Guida ⌄ · Continua») le sta sopra invece di prenderne il posto.
 > - **Rimpicciolimento allo scroll:** `minimizeBehavior="onScrollDown"` è impostato ma con react-native-screens 4.16 non scatta (lo scroll delle nostre schermate non è quello che UIKit segue). Da riprovare con SDK 55.
 > - Tocco sulla voce già attiva: torna in cima alla pila (comportamento nativo).
