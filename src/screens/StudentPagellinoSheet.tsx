@@ -23,7 +23,8 @@ export function StudentPagellinoSheet() {
   const data = useSyncExternalStore(studentPagellinoStore.subscribe, studentPagellinoStore.get);
   const levels = data?.levels;
   const items = levels ? weakestFirst(levels.items) : [];
-  const max = levels?.scaleMax ?? null;
+  // La scala del server; se non arriva, quella delle voci (come «Come stai andando»), così la riga grigia dice sempre «Media da 1 a 5».
+  const max = levels?.scaleMax ?? evaluationAverage(items)?.max ?? null;
   // La data una volta sola, sotto il titolo (mai «Ultimo voto il …» su ogni voce).
   const latest = items.reduce<string | null>((m, i) => (i.lastAt && (!m || i.lastAt > m) ? i.lastAt : m), null);
   // Il numero grande: la media del server se c'è, altrimenti quella delle voci (sempre «3,6», come Airbnb).
