@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { InteractionManager, StyleSheet, View } from "react-native";
 import Animated, {
   interpolate,
   makeMutable,
@@ -78,6 +78,14 @@ export function FilterPager<T extends string>({
     options.findIndex((o) => o.value === value),
   );
   const motion = useFilterMotion(start);
+  // Entrata veloce (Tiziano 16/12/2026): al primo disegno si monta solo la pagina scelta; le altre a
+  // interazioni finite, o subito se le tocchi prima.
+  const [allMounted, setAllMounted] = useState(false);
+  useEffect(() => {
+    const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
+    return () => h.cancel();
+  }, []);
+  const mountAll = useCallback(() => setAllMounted(true), []);
   // Dove stanno le pill a scroll 0 (sotto il titolo): lo misura il posto nella pagina.
   const rest = useMemo(() => makeMutable(ab(10) + 36 + ab(6)), []);
 
@@ -121,7 +129,7 @@ export function FilterPager<T extends string>({
     <View style={StyleSheet.absoluteFill} testID={testID}>
       {/* Le pagine in un contenitore loro, in ordine fisso (l'ultima sopra); le pill restano sopra a tutte. */}
       <View style={StyleSheet.absoluteFill} collapsable={false}>
-        {options.map((o, i) => (
+        {options.map((o, i) => (allMounted || o.value === value) && (
           <Page
             key={o.value}
             index={i}
@@ -152,6 +160,7 @@ export function FilterPager<T extends string>({
           options={options}
           value={value}
           onChange={onChange}
+          onPick={mountAll}
           motion={motion}
           commit="end"
           testID={testID ? `${testID}-pills` : undefined}

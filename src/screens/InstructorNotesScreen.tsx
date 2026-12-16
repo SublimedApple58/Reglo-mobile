@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, InteractionManager, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -67,7 +68,34 @@ export const InstructorNotesScreen = () => {
   // salta giù quando arrivano i dati.
   const instrSettings = useInstructorSettings();
   const autonomousMode = data?.autonomousMode ?? (instructorId ? instrSettings.data?.autonomousMode : false) ?? false;
-  const reveal = useReveal(loading);
+  /*
+   * Entrata nella sezione (Tiziano 16/12/2026, «la lista ci mette un attimo»): misurato ~300 ms di Agenda
+   * ferma dopo il tocco (React montava le due liste, ~14 righe l'una) e poi un vuoto sotto le pill. Ora il
+   * primo disegno è leggero: titolo, pill e lo skeleton con la forma delle righe; le righe vere arrivano al
+   * fotogramma dopo e lo skeleton sfuma (200 ms, `useReveal`). La lista «Tutti» si monta solo a interazioni
+   * finite (o al primo tocco su «Tutti»). I dati sono quelli in cache (`useStudentsTab`, cache persistita).
+   */
+  const [rowsReady, setRowsReady] = useState(false);
+  const [allMounted, setAllMounted] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setRowsReady(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  useEffect(() => {
+    if (!rowsReady) return;
+    const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
+    return () => h.cancel();
+  }, [rowsReady]);
+  // Le righe (anche da cache) entrano solo quando la sezione è a fuoco (`Cascade`): fino ad allora c'era un
+  // vuoto di ~200 ms sotto le pill. Lo skeleton copre proprio quell'attesa e sfuma mentre le righe entrano.
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (focused) setSeen(true);
+  }, [focused]);
+  const rowsPending = loading || !rowsReady;
+  const showSkeleton = rowsPending || !seen;
+  const reveal = useReveal(showSkeleton);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const [segment, setSegment] = useState<Segment>('mine');
@@ -127,6 +155,8 @@ export const InstructorNotesScreen = () => {
   // Le pill sono UNE sole, sopra le due liste: scorrono col titolo della lista che si vede (durante il cambio
   // da quella vecchia a quella nuova), così non c'è mai una pill doppia a metà dissolvenza. Nelle liste c'è
   // solo il loro posto (`pillsSlot`), che ne misura la quota.
+  // Tocco su «Tutti» prima che la lista sia montata (entrata appena fatta): la si monta subito.
+  const mountAll = useCallback(() => setAllMounted(true), []);
   const pillsRest = useSharedValue(0);
   const showPills = useClusters && !searching;
   const pillsSlot = useMemo(
@@ -150,7 +180,7 @@ export const InstructorNotesScreen = () => {
   const common = {
     students,
     instructorId,
-    loading,
+    loading: rowsPending,
     searching,
     query: searchQuery.trim().toLowerCase(),
     rawQuery: searchQuery,
@@ -167,7 +197,7 @@ export const InstructorNotesScreen = () => {
   };
 
   return (
-    <Cascade fast={!loading} pending={loading}>
+    <Cascade fast={!loading} pending={showSkeleton}>
     <View style={s.root}>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
@@ -199,7 +229,7 @@ export const InstructorNotesScreen = () => {
       />
       <View style={s.stage} collapsable={false}>
         {useClusters ? (
-          (['mine', 'all'] as const).map((seg) => (
+          (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
             <StudentsList
               key={seg}
               {...common}
@@ -223,6 +253,7 @@ export const InstructorNotesScreen = () => {
               ]}
               value={segment}
               onChange={setSegment}
+              onPick={mountAll}
               onPickUI={onPickUI}
               motion={motion}
               commit="end"
@@ -317,7 +348,8 @@ const StudentsListBody = React.memo(function StudentsListBody({
   }, [visibleStudents, exams]);
 
   const facesStrip =
-    weekFaces.length > 0 && !query && !searching && !loading ? (
+    // Nel primo disegno anche lei (con i dati in cache): così lo skeleton parte già al posto delle righe.
+    weekFaces.length > 0 && !query && !searching ? (
       <CascadeItem index={0} style={s.faces}>
         <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
         <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
@@ -412,7 +444,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
       {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
           all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
       {reveal.skeleton ? (
-        <Animated.View pointerEvents="none" style={[s.backdrop, reveal.bones]}>
+        // Senza righe ancora (primo disegno) sta nel flusso, al loro posto: assoluto e con la lista vuota finiva
+        // fuori dal contenuto e non si vedeva. Quando le righe arrivano passa sopra di loro, stessa quota, e sfuma.
+        <Animated.View pointerEvents="none" style={[loading ? null : s.backdrop, reveal.bones]}>
           <View style={s.skList}>
             <SkeletonPulse>
               {SKELETON_ROWS.map((w, i) => (

@@ -754,6 +754,8 @@ scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
 - Dove il contenuto è uno solo che cambia dati (la griglia dell'Agenda) si usano
   solo le `FilterPills` e la griglia ha la sua dissolvenza.
 
+**Entrata nella sezione** (16/12/2026): al primo disegno si monta solo il contenuto della pill scelta; gli altri a interazioni finite (`InteractionManager`) o al tocco (`onPick`). Le righe, anche da cache, entrano solo a sezione a fuoco (`Cascade`): fino ad allora c'è lo skeleton nel posto delle righe, che poi sfuma in 200 ms (`useReveal`). Mai un vuoto sotto le pill.
+
 ### 2.6 Foglio — `FormSheet` + `FORM_SHEET`
 
 **Niente blocchi che si espandono dentro una pagina o un foglio** (Tiziano 12/12/2026): al loro posto UNA riga come il Profilo (icona, titolo, valore a destra, chevron, una riga grigia) che apre un foglio sopra. Esempio: «Pagellino» del dettaglio allievo → foglio «Pagellino» (voto grande, distribuzione a barre nere sottili su grigio, voci senza icona perché le scrive l'autoscuola).
