@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { V2, V2_ARROW_BUTTON, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
@@ -529,6 +529,51 @@ export function SkStudentAvailability() {
       </View>
       <SkText w={150} line={18} h={10} style={{ alignItems: 'center', marginTop: ab(14) }} />
       <SkListSection rows={[2]} icon={false} flush top={ab(32)} />
+    </View>
+  );
+}
+
+/**
+ * La forma dello skeleton si sceglie con ciò che si sapeva PRIMA di questo disegno: quando i dati arrivano mentre
+ * le ossa sono a schermo, restano quelle di prima e si dissolvono (niente ossa che cambiano forma di colpo nel
+ * fotogramma in cui entra il contenuto). Con la cache già pronta al montaggio vale subito il valore vero.
+ */
+export function useBonesShape<T>(value: T): T {
+  const prev = useRef(value);
+  useEffect(() => {
+    prev.current = value;
+  });
+  return prev.current;
+}
+
+/**
+ * Il momento di uno stato vuoto dentro una tab (`EmptyMoment`): l'icona `artW`×`artH` raggio 20 al centro, il
+ * titolo (25/30 a 32, o 22/27 a 14 con `compact`) e la riga 14/20 a 8 (`lines` righe). Si usa quando i dati già
+ * dicono «vuoto» (cache): lo skeleton ha la forma del momento, non quella della lista.
+ */
+export function SkEmptyMoment({
+  artW,
+  artH,
+  compact,
+  lines = 1,
+  artR = V2_RADIUS,
+  style,
+}: {
+  artW: number;
+  artH: number;
+  /** Raggio dell'osso dell'icona (il volante è tondo: metà lato). */
+  artR?: number;
+  compact?: boolean;
+  lines?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ alignItems: 'center' }, style]}>
+      <Bone w={artW} h={artH} r={artR} />
+      <SkText w="62%" line={compact ? ab(27) : ab(30)} h={compact ? 16 : 18} style={{ alignItems: 'center', marginTop: compact ? ab(14) : ab(32), width: '100%' }} />
+      {Array.from({ length: lines }, (_, i) => (
+        <SkText key={i} w={i ? '44%' : '70%'} line={ab(20)} h={10} style={{ alignItems: 'center', marginTop: i ? 0 : ab(8), width: '100%' }} />
+      ))}
     </View>
   );
 }

@@ -34,7 +34,7 @@ import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
-import { Cascade, CascadeItem, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkHomePrimary, SkRail } from '../../components/v2';
+import { Cascade, CascadeItem, EmptyMoment, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkEmptyMoment, SkHomePrimary, SkRail, useBonesShape } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -84,6 +84,8 @@ const PROMO_W = ab(314);
 const PROMO_H = ab(115);
 const TILE = V2_CAROUSEL.small;
 const SOLID_AT = ab(24);
+/** Home vuota: il volante sotto la capsula (tavola `home2.png`, 132 pt). */
+const EMPTY_WHEEL = ab(132);
 
 export type PracticeHomeProps = {
   /** null = dati in arrivo: lo skeleton con la stessa forma. */
@@ -98,7 +100,33 @@ export type PracticeHomeProps = {
 export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: PracticeHomeProps) {
   const entry = model?.entry ?? { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction };
 
+  // Nessuna guida in programma e si può prenotare (Tiziano 16/12/2026, tavola `home2.png` colonna 1): niente
+  // card; la capsula col «+» resta in cima (non si sposta, design-system §3.4bis), il volante le si appoggia sotto
+  // con titolo e riga, poi «Le tue ultime guide» in righe.
+  const empty = model?.primary.kind === 'book' ? model.primary : null;
+  const emptyBones = useBonesShape(empty);
   let step = 0;
+  // Livello 2, i suggerimenti: chiamata nel punto in cui compaiono, così la cascata resta in ordine.
+  const renderPromos = () =>
+    model ? (
+      model.promos.length ? (
+        <CascadeItem index={step++} style={s.promos}>
+          <FlatList
+            horizontal
+            data={model.promos}
+            keyExtractor={(p) => p.key}
+            renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.promoRail}
+            ItemSeparatorComponent={Gap}
+            snapToInterval={PROMO_W + V2_GAP}
+            decelerationRate="fast"
+            removeClippedSubviews={false}
+          />
+          {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
+        </CascadeItem>
+      ) : null
+    ) : null;
   return (
     <HomeFrame
       entry={{ label: entry.label, icon: entry.action.kind === 'book' ? 'plus' : 'calendar-clear-outline', onPress: () => onAction(entry.action) }}
@@ -108,8 +136,28 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
         {/* Skeleton (piano 013): la card protagonista e la fila «Prossime guide» con la loro forma, nel flusso
             finché il modello non c'è e SOPRA il contenuto in cache finché la tab non è a fuoco; poi dissolvenza. */}
         <Cascade fast={!!model} pending={!model}>
-          <CascadeItem index={step++} bones={<SkHomePrimary />}>
-            {model ? (
+          <CascadeItem
+            index={step++}
+            bones={
+              emptyBones ? (
+                <SkEmptyMoment artW={EMPTY_WHEEL} artH={EMPTY_WHEEL} artR={EMPTY_WHEEL / 2} compact lines={emptyBones.credits ? 2 : 1} style={s.emptyMoment} />
+              ) : (
+                <SkHomePrimary />
+              )
+            }
+          >
+            {empty ? (
+              <EmptyMoment
+                art={ART.volante}
+                artW={EMPTY_WHEEL}
+                artH={EMPTY_WHEEL}
+                size="compact"
+                title="Nessuna guida in programma"
+                line={['Tocca «Prenota una guida» qui sopra.', empty.credits].filter(Boolean).join('\n')}
+                style={s.emptyMoment}
+                testID="home-book-empty"
+              />
+            ) : model ? (
               <>
                 <Primary card={model.primary} onAction={onAction} />
                 {model.primaryNote ? <Text style={s.note}>{model.primaryNote}</Text> : null}
@@ -144,26 +192,30 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
                 </CascadeItem>
               ) : null}
 
-              {model.promos.length ? (
-                <CascadeItem index={step++} style={s.promos}>
-                  <FlatList
-                    horizontal
-                    data={model.promos}
-                    keyExtractor={(p) => p.key}
-                    renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={s.promoRail}
-                    ItemSeparatorComponent={Gap}
-                    snapToInterval={PROMO_W + V2_GAP}
-                    decelerationRate="fast"
-                    removeClippedSubviews={false}
-                  />
-                  {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
+              {empty ? null : renderPromos()}
+
+              {empty && model.recent.lessons.length ? (
+                <CascadeItem index={step++} style={s.recentRows}>
+                  <PressableScale
+                    onPress={() => onAction({ kind: 'allDone' })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Le tue ultime guide, tutte le guide fatte, ${model.recent.total}`}
+                    style={c.recentHead}
+                  >
+                    <Text style={c.recentTitle}>Le tue ultime guide</Text>
+                    <Ionicons name="chevron-forward" size={ab(18)} color={V2.ink} />
+                  </PressableScale>
+                  {model.recent.lessons.slice(0, 2).map((l, i) => (
+                    <DoneRow key={l.id} lesson={l} first={i === 0} road={road} onAction={onAction} />
+                  ))}
                 </CascadeItem>
               ) : null}
 
+              {/* Home vuota: i suggerimenti (posti liberi, gruppi) dopo le ultime guide, come nella tavola. */}
+              {empty ? renderPromos() : null}
+
               {/* Solo con Road: senza percorsi le tessere sarebbero tutte uguali (il pin). */}
-              {road.visible && model.recent.lessons.length ? (
+              {!empty && road.visible && model.recent.lessons.length ? (
                 <CascadeItem index={step++} style={s.section}>
                   <SectionHeader
                     title="Le tue ultime guide"
@@ -627,6 +679,83 @@ const DoneTile = memo(function DoneTile({
   );
 });
 
+/**
+ * Guida fatta in riga (Home vuota, tavola `home2.png`): miniatura 64 col percorso (o foto/zona), «Gio 11 dic ·
+ * 10:00 · 1 h», sotto l'istruttore. Come `DoneTile`: zoom sulla miniatura piatta del percorso (§4.1).
+ */
+const DoneRow = memo(function DoneRow({
+  lesson,
+  first,
+  road,
+  onAction,
+}: {
+  lesson: HomeLesson;
+  first: boolean;
+  road: PracticeHomeProps['road'];
+  onAction: (a: HomeAction) => void;
+}) {
+  const completed = lessonStatus(lesson) === 'completed';
+  const fetchable = road.visible && completed && !lesson.groupLessonId && lesson.type !== 'esame';
+  const detail = useQuery({
+    queryKey: roadForAppointmentKey(road.companyId, lesson.id),
+    queryFn: () => fetchRoadForAppointment(lesson.id),
+    enabled: fetchable,
+    staleTime: 5 * 60_000,
+  }).data;
+  const track = detail && detail.track.length > 1 ? detail.track : null;
+  const d = new Date(lesson.startsAt);
+  const clock = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const title = `${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)} · ${clock} · ${durationWords(lessonMinutes(lesson))}`;
+  const status = completed ? null : LESSON_STATUS_LINE[lessonStatus(lesson)]?.label ?? null;
+  const who = lesson.groupLessonId ? 'Guida di gruppo' : lesson.instructor?.name?.trim() || null;
+  const sub = [status, who].filter(Boolean).join(' · ');
+  const art = track ? (
+    <>
+      <MiniMapBackdrop size={V2_THUMB.row} seed={backdropSeed(track[0])} />
+      <RouteArt track={track} w={V2_THUMB.row} h={V2_THUMB.row} pad={ab(10)} k={1.1} />
+    </>
+  ) : fetchable && detail === undefined ? null : (
+    <LessonMedia lesson={lesson} size={V2_THUMB.row} />
+  );
+  const zoom = ZOOM && !!track;
+  const row = (
+    <PressableScale
+      onPress={zoom ? undefined : () => onAction({ kind: 'done', lesson })}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}${sub ? `, ${sub}` : ''}`}
+      style={[c.doneRow, !first && c.doneRowLine]}
+      testID={`home-done-${lesson.id}`}
+    >
+      {zoom ? (
+        <Link.AppleZoom>
+          <View collapsable={false} style={c.rowThumb}>
+            {art}
+          </View>
+        </Link.AppleZoom>
+      ) : (
+        <View style={c.rowThumb}>{art}</View>
+      )}
+      <View style={c.rowText}>
+        <Text style={c.rowTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        {sub ? (
+          <Text style={c.rowSub} numberOfLines={1}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-forward" size={ab(16)} color={V2.ink2} />
+    </PressableScale>
+  );
+  if (!zoom) return row;
+  return (
+    <Link href="/(tabs)/home/done-lesson" onPress={() => onAction({ kind: 'done', lesson, navigate: false })} asChild>
+      {row}
+    </Link>
+  );
+});
+
 /** Una guida sola in programma: una riga a tutta larghezza, non una tessera isolata. */
 const LessonRow = memo(function LessonRow({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
   const who = lesson.groupLessonId ? 'Guida di gruppo' : lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
@@ -755,6 +884,9 @@ const s = StyleSheet.create({
   capsuleInWrap: { flex: 0, alignSelf: 'stretch' },
   capsuleText: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.1 },
   section: { marginTop: ab(31) },
+  // Tavola `home2.png`: il volante a 12 sotto la capsula (il contenuto parte a 24), le ultime guide a 23 dalla riga.
+  emptyMoment: { marginTop: -ab(12) },
+  recentRows: { marginTop: ab(23), marginHorizontal: V2_GUTTER },
   rail: { paddingHorizontal: V2_GUTTER },
   promos: { marginTop: ab(27) },
   // Spazio per l'ombra delle card dentro la lista (la cella taglierebbe l'alone).
@@ -807,6 +939,10 @@ const c = StyleSheet.create({
   // Il punto di partenza: lime con l'anello bianco (il lime tocca solo il bianco).
   pin: { width: ab(14), height: ab(14), borderRadius: ab(7), backgroundColor: V2.brand, borderWidth: ab(3), borderColor: '#FFFFFF', ...V2_SHADOW.thumb },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), marginHorizontal: V2_GUTTER },
+  recentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: ab(8) },
+  recentTitle: { ...V2_TYPE.sectionTitle, lineHeight: ab(22) },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12) },
+  doneRowLine: { borderTopWidth: 0.5, borderTopColor: V2.line },
   rowThumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: ab(12), overflow: 'hidden', backgroundColor: MINI_MAP.bg, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0 },
   rowTitle: { ...V2_TYPE.body, lineHeight: 20 },

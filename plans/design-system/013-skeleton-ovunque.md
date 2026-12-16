@@ -151,19 +151,19 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   ingombro della lente Ionicons) in Home e nella capsula che diventa il pannello (questa vista solo nel codice:
   la rotta di prova apre un avviso, non il pannello).
   SwapText approvato da Tiziano (16/12).
-  Stati vuoti, NON implementati (`/tmp/hiro-anteprime/home-vuota/`, sorgenti `gen.py` e `gen2.py`):
-  - Guide: scelta A SENZA CTA (Tiziano 16/12): pill che restano + leva 3D `icons3d-ai/leva`, titolo, una riga
-    (`guide2.png`: «In programma» e «Fatte»).
-  - Home: Tiziano verso la C (volante sulla capsula) ma «troppo lontani da Airbnb». Fatta la ricognizione dei
-    pattern Airbnb (`pattern.png`, 6 pattern dai riferimenti locali e dai video; online nessuna cattura
-    verificabile). Regola che ne esce: Airbnb non sposta né ingrandisce mai la capsula; il momento grande con CTA
-    sta solo nelle tab senza capsula. Due proposte (`home2.png`): 1 = C rivista (capsula in cima com'è, volante
-    grande subito sotto, titolo e riga, poi «Le tue ultime guide»); 2 = «Prenota di nuovo» come le «Ricerche
-    recenti» del pannello «Dove?» (aprono il pannello con istruttore e durata dell'ultima guida), poi le ultime guide.
-  - PNG piccole (volante 192 px, leva 248×349): a 120–150 pt vanno ri-esportate a ≥510 px (stessa immagine).
-- **Prossimo passo**: aspettare la scelta di Tiziano sulla Home (1 o 2), poi implementare Home vuota
-  (`PracticeHome` Primary `book`/`empty`) e Guide vuota A senza CTA (`StudentGuideScreen` riga 554), col caso «non
-  può prenotare» (Home senza capsula: resta il momento). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
+  Stati vuoti IMPLEMENTATI (16/12, scelta di Tiziano: Home = proposta 1 di `home2.png`, Guide = A senza bottone
+  di `guide2.png`): `EmptyMoment` + `SkEmptyMoment` + `useBonesShape` in `src/components/v2`; Home `book` = capsula
+  in cima, volante 132 sotto, titolo, riga, «Le tue ultime guide» in righe (`DoneRow`), poi i suggerimenti; Guide =
+  leva 150 in «Fatte» e «In programma». Regole scritte in design-system §0 (auto con la «L» mai negli stati vuoti)
+  e §3.4bis (capsula ferma; momento grande con azione solo nelle tab senza capsula). Leva ri-esportata a 365 × 525
+  @3x dall'originale Gemini 2048 (`~/Downloads/Gemini_Generated_Image_tap4nm…`, `warm.tsx` w/h aggiornati).
+  Il volante scuro `vita/volante` NON ha un originale grande sul Mac (max 192 px @3x): resta 192, da decidere
+  (rigenerare su Gemini o ingrandire con l'AI). Confronto tavola/app: `/tmp/hiro-anteprime/home-vuota/confronto.png`.
+  Codice morto con l'auto: `HomeSections` `EmptyLessonCard`/`BookPrimaryCard` non usati da nessuno.
+- **Prossimo passo**: richiesta in coda di Tiziano: ricognizione IN SOLA LETTURA di tutti i casi in cui l'allievo
+  NON può prenotare (impostazioni autoscuola, crediti, blocchi, limiti, permessi; backend in `reglo/` se serve:
+  condizione esatta e da dove la legge l'app), poi 2 proposte di Home per quei casi (tavole, HIRO_SHOT), stop.
+  Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
   lunga sul campo + «Paste» a coordinate (14%,37%), appunti svuotati subito; MAI `maestro -e PASS=…` (finisce in chiaro

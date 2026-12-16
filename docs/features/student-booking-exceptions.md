@@ -130,6 +130,12 @@ Regola di Tiziano: «priorità n.1 card grande; le cose un po' meno importanti c
 - Stessa distanza (18 pt) tra intestazione e card grande in tutti gli stati, esame compreso.
 - Skeleton con la stessa forma: blocco della card grande + righe.
 
+## Home vuota: si può prenotare ma non c'è niente in programma (Tiziano 16/12/2026, design-system §3.4bis)
+- `homeModel` dà `primary.kind === 'book'` (con `credits` = «Hai 3 guide di credito.» o null). `PracticeHome` NON disegna la card: la capsula «+ Prenota una guida» resta in cima (non si sposta) e sotto c'è `EmptyMoment` compatto: volante `vita/volante` 132 a 12 sotto la capsula, «Nessuna guida in programma», «Tocca «Prenota una guida» qui sopra.» + i crediti. Niente CTA nera.
+- Poi «Le tue ultime guide» in RIGHE (`DoneRow`: miniatura 64 col percorso Road o foto/zona, «Gio 11 dic · 10:00 · 1 h», istruttore; zoom sulla miniatura col percorso), le ultime due, testata con chevron → tutte le guide fatte; poi i suggerimenti (posti liberi, gruppi).
+- Skeleton: `SkEmptyMoment` (osso tondo del volante) quando il modello in cache dice già «vuoto», altrimenti `SkHomePrimary`; forma scelta con `useBonesShape`.
+- Quando l'allievo NON può prenotare (`primary.kind === 'empty'`) resta la card di prima: è la richiesta successiva di Tiziano (ricognizione dei casi).
+
 ## Home con l'esame (approvata da Tiziano il 10/11/2026, anteprime 1i/1j)
 - Con un esame prenotato la card protagonista è SEMPRE l'esame (`ExamHeroCard` in `src/screens/allievoHome/ExamHomeCards.tsx`): numero grande, una riga «4 dic · 9:30 · sede» (puntini se lunga), linea Oggi→Esame con un pallino per ogni guida fissata prima dell'esame.
 - La prossima guida scende nella card piccola (vedi «tre livelli» sopra). Frase sotto il nome: «Manca poco all'esame.».

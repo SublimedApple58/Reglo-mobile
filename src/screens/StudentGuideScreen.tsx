@@ -7,7 +7,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Cascade, CascadeItem, FilterPager, RowCard, SkGuideDone, SkGuideUpcoming } from '../components/v2';
+import { Button, Cascade, CascadeItem, EmptyMoment, FilterPager, RowCard, SkEmptyMoment, SkGuideDone, SkGuideUpcoming, useBonesShape } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
@@ -107,6 +107,10 @@ const ProgressCard = memo(function ProgressCard({ items, onPress }: { items: Stu
 // ── Le guide fatte: righe con la miniatura (B) ───────────────────────────────
 
 const THUMB = V2_THUMB.row;
+/** Guide vuota: la leva del cambio 3D (`icons3d-ai/leva`, PNG ritagliato 365 × 525 @3x), alta 150. */
+const LEVA = require('../../assets/icons3d-ai/leva.png');
+const LEVA_H = ab(150);
+const LEVA_W = Math.round((LEVA_H * 365) / 525);
 /** Zoom nativo (iOS 18+ via `Link.AppleZoom`; su iOS più vecchi expo-router fa un push normale). */
 const ZOOM = Platform.OS === 'ios';
 
@@ -377,6 +381,9 @@ export function StudentGuideScreen() {
   // Una guida annullata dal foglio sparisce quando la tab torna a schermo, non dietro il foglio.
   const focused = useIsFocused();
   const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
+  // Stato vuoto già noto (cache): lo skeleton ha la forma del momento (piano 013).
+  const doneEmptyBones = useBonesShape(ready && !past.length);
+  const upcomingEmptyBones = useBonesShape(ready && !shownUpcoming.length);
   const myInitials = initialsOf(user?.name);
 
   // REG-842: guide «Presente» per la richiesta di recensione alla chiusura del foglio.
@@ -503,20 +510,29 @@ export function StudentGuideScreen() {
                 <View style={s.head}>
                   {title}
                   {page.slot}
-                  <CascadeItem index={0} bones={<SkGuideDone card={notesShared} />}>
+                  <CascadeItem index={0} bones={doneEmptyBones ? <SkEmptyMoment artW={LEVA_W} artH={LEVA_H} style={s.emptyMoment} /> : <SkGuideDone card={notesShared} />}>
                   {!ready ? null : (
+                    past.length ? (
                     <View>
                       {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
-                      {past.length ? (
-                        <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
-                          {recap.count} {recap.count === 1 ? 'guida' : 'guide'}
-                          {recap.minutes ? ` · ${formatDrivingTime(recap.minutes)} al volante` : ''}
-                          {recap.since ? ` · ${recap.since}` : ''}
-                        </Text>
-                      ) : (
-                        <Text style={s.lead}>Qui trovi le guide che fai, con il percorso quando c'è.</Text>
-                      )}
+                      <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
+                        {recap.count} {recap.count === 1 ? 'guida' : 'guide'}
+                        {recap.minutes ? ` · ${formatDrivingTime(recap.minutes)} al volante` : ''}
+                        {recap.since ? ` · ${recap.since}` : ''}
+                      </Text>
                     </View>
+                    ) : (
+                      // Tavola `guide2.png` (Tiziano 16/12/2026): solo il momento, niente bottone.
+                      <EmptyMoment
+                        art={LEVA}
+                        artW={LEVA_W}
+                        artH={LEVA_H}
+                        title="Nessuna guida fatta"
+                        line="Dopo la prima guida qui trovi percorso e pagellino."
+                        style={s.emptyMoment}
+                        testID="guide-done-empty"
+                      />
+                    )
                   )}
                   </CascadeItem>
                 </View>
@@ -540,7 +556,7 @@ export function StudentGuideScreen() {
                 {title}
                 {page.slot}
                 <Cascade fast={ready} pending={!ready}>
-                <CascadeItem index={0} bones={<SkGuideUpcoming />}>
+                <CascadeItem index={0} bones={upcomingEmptyBones ? <SkEmptyMoment artW={LEVA_W} artH={LEVA_H} lines={2} style={s.emptyMoment} /> : <SkGuideUpcoming />}>
                 {!ready ? null : (
                   <View>
                     {shownUpcoming.length ? (
@@ -551,7 +567,17 @@ export function StudentGuideScreen() {
                         </Animated.View>
                       ))
                     ) : (
-                      <Text style={s.lead}>Non hai guide in programma. Le prenoti dalla Home.</Text>
+                      // Tavola `guide2.png` (Tiziano 16/12/2026): solo il momento, niente bottone (si prenota
+                      // dalla capsula della Home: il momento grande sta nelle tab senza capsula, §3.4bis).
+                      <EmptyMoment
+                        art={LEVA}
+                        artW={LEVA_W}
+                        artH={LEVA_H}
+                        title="Nessuna guida in programma"
+                        line="Quando ne prenoti una la trovi qui, con istruttore e luogo."
+                        style={s.emptyMoment}
+                        testID="guide-upcoming-empty"
+                      />
                     )}
                   </View>
                 )}
@@ -570,7 +596,8 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
   title: { ...V2_TYPE.largeTitle },
-  lead: { ...V2_TYPE.callout, marginTop: ab(16) },
+  // Tavola `guide2.png`: la leva a 250 dal bordo dello schermo, ~80 sotto le pill.
+  emptyMoment: { marginTop: ab(80), marginHorizontal: -V2_GUTTER },
   pressed: { opacity: 0.6 },
 
   progress: { marginTop: ab(16) },

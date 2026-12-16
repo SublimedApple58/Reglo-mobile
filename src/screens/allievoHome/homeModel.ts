@@ -100,7 +100,8 @@ export type PrimaryCard =
   | { kind: 'paused'; big: string | null; label: string; text: string }
   | { kind: 'credits'; title: string; line: string }
   | { kind: 'offer'; offer: HomeOffer }
-  | { kind: 'book'; line: string }
+  /** `credits`: la riga «Hai 3 guide di credito.» del momento della Home vuota (null senza crediti contati). */
+  | { kind: 'book'; line: string; credits: string | null }
   | { kind: 'empty'; title: string; text: string; call: string | null };
 
 /** Suggerimento di livello 2: card bianca nel carosello (le promo di Esplora), bottone GRIGIO. */
@@ -242,6 +243,7 @@ export function homeModel(i: HomeInput): HomeModel {
     primary = {
       kind: 'book',
       line: i.creditsLeft ? `Hai ${i.creditsLeft}.` : 'Scegli giorno e ora: ci pensi tu.',
+      credits: i.creditsLeft ? `Hai ${i.creditsLeft}.` : null,
     };
   } else {
     const closed = i.policyMode === 'closed' || !!i.hold;

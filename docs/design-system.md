@@ -128,9 +128,11 @@ tocchi o meno).
   meno nelle secondarie; nessuna pagina asettica (almeno un numero
   protagonista, una frase umana o un'icona 3D nello stato vuoto). Micro-copy
   caldo («Buongiorno», «Tutte fatte, buon resto di giornata»).
-- **L'auto 3D rossa con la «L» (`car34Art`) solo dove si parla di veicoli**
-  (guide, Road, veicoli, copertina della home), mai come decorazione
-  (Tiziano 10/12/2026); altrove un'altra icona 3D adatta o niente.
+- **L'auto 3D con la «L» (`car34Art`) solo dove rappresenta un veicolo vero**
+  (il veicolo della guida nella card «Prossima guida», Road, sezione veicoli),
+  mai come decorazione e **mai negli stati vuoti**, nemmeno quelli delle guide
+  (Tiziano 10/12/2026, ribadito il 16/12/2026). Al suo posto un'altra icona 3D
+  adatta (Home vuota = `vita/volante`, Guide vuota = `icons3d-ai/leva`) o niente.
 - **Nativo iOS prima di tutto**: form sheet nativi (§2.6), tab bar di sistema,
   gesti di sistema, haptic.
 - **Misure di tocco**: voce toccabile alta almeno 44 e toccabile per intero;
@@ -382,6 +384,7 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Concetto | Icona (l'unica) | Tolte il 14/12/2026 |
 |---|---|---|
 | Guida / volante | `vita/volante` (scuro; grigio = `volante-grigio` per lo stato non raggiunto) | `icons3d-ai/volante` (corona marrone e centro bianco): **bandito** |
+| Le tue guide vuote (tab Guide) | `icons3d-ai/leva`, la leva del cambio (PNG 365 × 525 @3x dall'originale Gemini 2048, 16/12/2026) | l'auto con la «L» (§0), mai negli stati vuoti |
 | Esame | `vita/esame` (banco col computer e la sedia, da Tiziano il 14/12/2026; 96 pt) — SOLO l'esame, allievo e istruttore | la cartellina con l'auto (stesso file, sostituita il 14/12), `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
 | Persone: allievi e guide di gruppo | `icons3d-ai/persone` (tre persone in piedi, da Tiziano il 14/12/2026; 96 pt) — l'unica | la vecchia `persone` (stesso file, sostituita il 14/12) |
 | Pagellino | `vita/stella` (`VITA_ART.pagellino`) | prima la cartellina dell'esame |
@@ -1339,6 +1342,34 @@ apre al tocco. Anche il «Rieccoti» del rientro nel guscio è un momento vero a
 tutta pagina (`FlowProvider intro`, `runMoment({ resume: true })`). Restano
 senza CTA solo le pause di passaggio del guscio (`MomentBody` dentro
 `FlowShell`, la stella), che vanno avanti da sole.
+
+### 3.4bis Stato vuoto dentro una tab (capsula ferma)
+
+Ricognizione dei pattern di Airbnb del 16/12/2026 (tavola `pattern.png`: Esplora,
+pannello «Dove?», Viaggi, Preferiti), scelta di Tiziano lo stesso giorno:
+
+- **La capsula non si sposta mai.** Quando la pagina è vuota la capsula «Prenota
+  una guida» (col «+») resta in cima, della sua misura, come «Inizia la ricerca»
+  di Esplora: niente capsula al centro, più grande o duplicata da una CTA nera.
+  Sotto va contenuto utile: il momento piccolo e il recente.
+- **Il momento grande con un'azione sta solo nelle tab senza capsula.** In una tab
+  con la capsula il momento non ha bottoni (l'azione è la capsula); nelle tab
+  senza capsula il momento vuoto è icona, titolo e una riga, e la CTA c'è solo se
+  l'azione non esiste già altrove in vista.
+- **Componente** `EmptyMoment` (`src/components/v2/EmptyMoment.tsx`): icona 3D,
+  titolo, una riga 14/400 grigia (al massimo due), centrati, nessuna entrata
+  propria (entra con la sua `CascadeItem`). `page` = titolo 25/600 a 32
+  dall'icona (Guide: leva alta 150, a ~80 sotto le pill); `compact` = titolo
+  22/600 passo 27 a 14 (Home: volante 132 appoggiato a 12 sotto la capsula).
+  Skeleton = `SkEmptyMoment` con la stessa forma quando la cache dice già «vuoto»
+  (la forma si sceglie con `useBonesShape`: mai ossa che cambiano forma nel
+  fotogramma in cui entra il contenuto).
+- **Home allievo senza guide in programma** (si può prenotare): capsula in cima;
+  volante, «Nessuna guida in programma», «Tocca «Prenota una guida» qui sopra.» +
+  i crediti; poi «Le tue ultime guide» in righe (miniatura 64, «Gio 11 dic ·
+  10:00 · 1 h», istruttore), poi gli eventuali suggerimenti (posti liberi,
+  gruppi). **Guide** senza guide: le pill restano, il momento della leva in
+  «Fatte» e in «In programma», senza bottone.
 
 ### 3.5 Dettaglio
 

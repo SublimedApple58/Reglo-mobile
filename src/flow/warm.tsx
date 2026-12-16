@@ -23,7 +23,7 @@ export const WARM_ART = {
   volante: { source: require('../../assets/vita/volante.png'), w: 1, h: 1 },
   biglietto: { source: require('../../assets/icons3d-ai/biglietto.png'), w: 0.854, h: 0.586 },
   torta: { source: require('../../assets/icons3d-ai/torta.png'), w: 0.661, h: 0.782 },
-  leva: { source: require('../../assets/icons3d-ai/leva.png'), w: 0.609, h: 0.856 },
+  leva: { source: require('../../assets/icons3d-ai/leva.png'), w: 0.566, h: 0.814 },
   timbro: { source: require('../../assets/icons3d-ai/timbro.png'), w: 0.688, h: 0.852 },
   fotocamera: { source: require('../../assets/icons3d-ai/fotocamera.png'), w: 0.666, h: 0.567 },
   polaroid: { source: require('../../assets/icons3d-ai/polaroid.png'), w: 0.756, h: 0.792 },
