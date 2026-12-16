@@ -70,9 +70,21 @@ export function Button({
   const fg = night && !plainish ? nightFg : dayFg;
   const box = size === 'large' ? s.cta : size === 'medium' ? s.medium : size === 'pill' ? s.pill : s.small;
   const border = line ? { borderWidth: 1, borderColor: off ? V2.line : variant === 'danger' ? V2.danger : V2.lineStrong } : null;
+  // CTA grande: al tocco si scurisce e non scala (video Airbnb, piano 011). Scura sul nero, appena grigia sul bianco.
+  const dim =
+    size !== 'large' || variant === 'plain'
+      ? undefined
+      : !night && variant === 'primary'
+        ? 'rgba(0,0,0,0.33)'
+        : variant === 'brand'
+          ? 'rgba(0,0,0,0.08)'
+          : night
+            ? 'rgba(0,0,0,0.12)'
+            : 'rgba(0,0,0,0.04)';
   return (
     <PressableScale
       scale={V2_PRESS_SCALE.cta}
+      dim={dim}
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"

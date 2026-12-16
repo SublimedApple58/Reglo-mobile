@@ -152,6 +152,9 @@ export const V2_CASCADE = { stagger: 50, staggerFast: 30, scale: 0.95, scaleFast
 export const V2_MOTION = {
   /** Tocco, cursore del segmentato, interruttori. */
   press: { duration: 160, easing: V2_EASE, reduceMotion: N },
+  /** Tocco delle CTA grandi (`PressableScale dim`): lo strato scuro entra ed esce quasi subito (video Airbnb, piano 011). */
+  pressDimIn: { duration: 60, easing: V2_EASE, reduceMotion: N },
+  pressDimOut: { duration: 120, easing: V2_EASE, reduceMotion: N },
   segment: { duration: 220, easing: V2_EASE, reduceMotion: N },
   /** Contenuto che arriva (skeleton → dati), dissolvenze. */
   fade: { duration: 200, easing: Easing.out(Easing.quad), reduceMotion: N },
