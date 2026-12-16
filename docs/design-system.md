@@ -718,7 +718,16 @@ scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
   pill ha uno strato scuro con l'ombra, della sua stessa misura, che entra o
   esce solo in opacità (mai un'ombra su una vista che cambia misura). La
   dissolvenza parte dal tocco sul thread della UI; `onChange` arriva dopo come
-  aggiornamento non urgente (`startTransition`).
+  aggiornamento non urgente (`startTransition`). Niente stato «premuto» di React
+  sulle pill: il suo ridisegno al rilascio cade sul primo fotogramma.
+- **Niente commit di React durante la dissolvenza** (16/12/2026, misurato):
+  su iOS Reanimated 4 manda gli stili animati attraverso l'albero delle viste,
+  quindi un ridisegno di React a metà (anche solo `active`/`pointerEvents`)
+  ferma i fotogrammi. Chi ha due elenchi propri (Allievi) muove al tocco solo
+  valori condivisi e porta lo stato React a dissolvenza finita (`withTiming`
+  → `runOnJS`), con i corpi delle liste in memo separati dallo strato che
+  cambia `pointerEvents`. Si verifica registrando il simulatore: 11-12
+  fotogrammi in ~180 ms, nessuno spazio oltre i ~35 ms.
 - **Il contenuto: `FilterPager`**. Un elenco per pill, ognuno col suo
   scorrimento, **sempre montati**; al tocco il nuovo entra in dissolvenza (180 ms)
   **sopra** il vecchio, che resta pieno sotto (fondo bianco) e sparisce a fine
@@ -1264,7 +1273,7 @@ e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
 
 ### 3.3 Allievi — pattern Messaggi
 
-Titolo grande, ricerca e «Il mio gruppo» come tondi grigi; «I miei · Tutti»
+Titolo grande senza riga sotto (Tiziano 16/12/2026: via «6 allievi · 1 guida con te…»), ricerca e «Il mio gruppo» come tondi grigi; «I miei · Tutti»
 come pill di filtro `FilterPills` (Tiziano 16/12/2026: è un filtro, non un segmentato; due liste sempre montate in dissolvenza incrociata 180 ms, pill uniche sopra che scorrono col titolo); esame vicino come `RowCard`; i volti di chi guida con te
 questa settimana; poi una riga per allievo (§2.1, lista di persone).
 

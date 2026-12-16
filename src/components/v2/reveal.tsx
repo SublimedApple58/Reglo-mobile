@@ -39,7 +39,8 @@ export function useReveal(pending: boolean): {
   }, [pending, progress]);
   const content = useAnimatedStyle(() => ({ opacity: progress.value }));
   const bones = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  return { content, bones, skeleton, progress };
+  // Sempre lo stesso oggetto finché non cambia niente: chi lo passa a un figlio in memo non lo ridisegna.
+  return useMemo(() => ({ content, bones, skeleton, progress }), [content, bones, skeleton, progress]);
 }
 
 /**

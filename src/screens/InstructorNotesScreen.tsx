@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
   SharedValue,
   makeMutable,
+  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -109,37 +110,53 @@ export const InstructorNotesScreen = () => {
    * «I miei · Tutti» = pill di FILTRO (Tiziano 16/12/2026, come Prendi · Cedi e
    * Fatte · In programma): `FilterPills`, niente cursore né trascinamento. Le due
    * liste sono SEMPRE montate, una sopra l'altra, ognuna col suo scroll e le sue
-   * righe (il cambio non filtra né smonta niente). Al tocco, sul thread della UI,
-   * la lista nuova entra in dissolvenza (180 ms, `FILTER_FADE`) SOPRA quella
-   * vecchia, che resta piena sotto: niente fotogrammi vuoti, niente salti
-   * d'altezza, il titolo uguale nelle due non si schiarisce.
+   * righe (il cambio non filtra né smonta niente). Al tocco si muovono SOLO valori
+   * condivisi, sul thread della UI: la pill cambia colore e la lista nuova entra in
+   * dissolvenza (180 ms, `FILTER_FADE`) SOPRA quella vecchia, che resta piena sotto.
+   * React non fa niente durante la dissolvenza: lo stato (`segment`, che decide solo
+   * chi prende i tocchi) arriva a dissolvenza finita, come aggiornamento non urgente.
+   * Un commit di React a metà (anche piccolo) blocca i fotogrammi di Reanimated su
+   * iOS (gli stili animati passano dall'albero delle viste): 130 ms di scatto misurati
+   * il 16/12/2026 prima di questo ordine.
    */
   const toAll = useSharedValue(segment === 'all' ? 1 : 0);
   const p = useSharedValue(1);
   const ys = useMemo(() => ({ mine: makeMutable(0), all: makeMutable(0) }), []);
+  const picked = useRef<Segment>(segment);
+  const commitSegment = useCallback(() => {
+    startTransition(() => setSegment(picked.current));
+  }, []);
   const onPick = useCallback(
     (v: Segment) => {
+      picked.current = v;
       toAll.value = v === 'all' ? 1 : 0;
       // La barra in alto segue lo scroll della lista che arriva.
       scrollY.value = ys[v].value;
       p.value = 0;
-      p.value = withTiming(1, FILTER_FADE);
+      p.value = withTiming(1, FILTER_FADE, (done) => {
+        // Interrotta da un altro tocco: lo stato lo porta la dissolvenza che finisce.
+        if (done) runOnJS(commitSegment)();
+      });
     },
-    [p, scrollY, toAll, ys],
+    [commitSegment, p, scrollY, toAll, ys],
   );
   // Le pill sono UNE sole, sopra le due liste: scorrono col titolo della lista che si vede (durante il cambio
   // da quella vecchia a quella nuova), così non c'è mai una pill doppia a metà dissolvenza. Nelle liste c'è
   // solo il loro posto (`pillsSlot`), che ne misura la quota.
   const pillsRest = useSharedValue(0);
   const showPills = useClusters && !searching;
-  const pillsSlot = showPills ? (
-    <View
-      style={s.pillsSlot}
-      onLayout={(e) => {
-        pillsRest.value = e.nativeEvent.layout.y;
-      }}
-    />
-  ) : null;
+  const pillsSlot = useMemo(
+    () =>
+      showPills ? (
+        <View
+          style={s.pillsSlot}
+          onLayout={(e) => {
+            pillsRest.value = e.nativeEvent.layout.y;
+          }}
+        />
+      ) : null,
+    [showPills, pillsRest],
+  );
   const pillsStyle = useAnimatedStyle(() => {
     const to = toAll.value === 1 ? ys.all.value : ys.mine.value;
     const from = toAll.value === 1 ? ys.mine.value : ys.all.value;
@@ -223,7 +240,7 @@ export const InstructorNotesScreen = () => {
                 { value: 'all', label: 'Tutti' },
               ]}
               value={segment}
-              onChange={setSegment}
+              onChange={noopSegment}
               onPick={onPick}
               align="left"
               testID="students"
@@ -237,6 +254,8 @@ export const InstructorNotesScreen = () => {
 };
 
 type Segment = 'mine' | 'all';
+/** Lo stato lo porta `onPick` a dissolvenza finita: `onChange` delle pill non fa niente. */
+const noopSegment = (_v: Segment) => undefined;
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
 
@@ -246,10 +265,9 @@ const LIST_TOP = 4;
  * settimana e l'esame in evidenza. La sua opacità la governa il cambio di pill
  * (`toAll`, `p`): quella che arriva sta sopra e sale da 0 a 1.
  */
-const StudentsList = React.memo(function StudentsList({
+const StudentsListBody = React.memo(function StudentsListBody({
   seg,
   index,
-  active,
   toAll,
   p,
   y,
@@ -273,7 +291,6 @@ const StudentsList = React.memo(function StudentsList({
 }: {
   seg: Segment | null;
   index: number;
-  active: boolean;
   toAll: SharedValue<number>;
   p: SharedValue<number>;
   y: SharedValue<number>;
@@ -309,9 +326,6 @@ const StudentsList = React.memo(function StudentsList({
   /** Chi guida con me questa settimana (fra gli allievi in lista): i volti in cima. */
   const weekFaces = useMemo(() => visibleStudents.filter((st) => weekIds.has(st.id)), [visibleStudents, weekIds]);
   const weekVisible = useMemo(() => new Set(weekFaces.map((st) => st.id)), [weekFaces]);
-  // «3 guidano con te questa settimana»: solo fra gli allievi in lista.
-  const drivingThisWeek = weekFaces.length;
-
   // Il prossimo esame fra gli allievi visibili: la card in evidenza.
   const nextExam = useMemo(() => {
     let best: { student: StudentEntry; iso: string } | null = null;
@@ -321,15 +335,6 @@ const StudentsList = React.memo(function StudentsList({
     }
     return best;
   }, [visibleStudents, exams]);
-
-  const lead = loading
-    ? ' '
-    : [
-        `${visibleStudents.length} ${visibleStudents.length === 1 ? 'allievo' : 'allievi'}`,
-        drivingThisWeek > 0
-          ? `${drivingThisWeek} ${drivingThisWeek === 1 ? 'guida' : 'guidano'} con te questa settimana`
-          : null,
-      ].filter(Boolean).join(' · ');
 
   const facesStrip =
     weekFaces.length > 0 && !query && !searching && !loading ? (
@@ -350,7 +355,7 @@ const StudentsList = React.memo(function StudentsList({
           subtitle={missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
           onPress={() => onOpen(nextExam.student)}
           style={s.examCard}
-          testID={active ? 'students-next-exam' : undefined}
+          testID={seg === 'all' ? undefined : 'students-next-exam'}
         />
       </CascadeItem>
     );
@@ -399,15 +404,6 @@ const StudentsList = React.memo(function StudentsList({
       if (mine) scrollY.value = e.contentOffset.y;
     },
   });
-  // Quella che arriva sta sopra e sale da 0 a 1; quella che se ne va resta piena sotto finché l'altra non è piena.
-  const layerStyle = useAnimatedStyle(() => {
-    const target = index === 1 ? toAll.value === 1 : toAll.value === 0;
-    return {
-      zIndex: target ? 2 : 1,
-      opacity: target ? p.value : p.value >= 1 ? 0 : 1,
-    };
-  });
-
   const header = (
     <View>
       {searching ? null : (
@@ -415,7 +411,6 @@ const StudentsList = React.memo(function StudentsList({
           <Text style={s.largeTitle} accessibilityRole="header">
             Allievi
           </Text>
-          {lead ? <Text style={s.lead}>{lead}</Text> : null}
         </View>
       )}
       {pills}
@@ -458,27 +453,48 @@ const StudentsList = React.memo(function StudentsList({
   );
 
   return (
+    <Animated.FlatList
+      data={loading ? EMPTY : rows}
+      keyExtractor={keyOf}
+      renderItem={renderItem}
+      ListHeaderComponent={header}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={s.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      initialNumToRender={14}
+      windowSize={9}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
+    />
+  );
+});
+
+/**
+ * Lo strato di una lista: opacità e ordine dal cambio di pill (`toAll`, `p`, thread
+ * della UI); `active` (stato React, arriva a dissolvenza finita) decide solo chi
+ * prende i tocchi. Il corpo è in memo a parte: cambiare `active` non ridisegna la lista.
+ */
+type StudentsListProps = React.ComponentProps<typeof StudentsListBody> & { active: boolean };
+const StudentsList = React.memo(function StudentsList({ active, ...body }: StudentsListProps) {
+  const { index, toAll, p } = body;
+  // Quella che arriva sta sopra e sale da 0 a 1; quella che se ne va resta piena sotto finché l'altra non è piena.
+  const layerStyle = useAnimatedStyle(() => {
+    const target = index === 1 ? toAll.value === 1 : toAll.value === 0;
+    return {
+      zIndex: target ? 2 : 1,
+      opacity: target ? p.value : p.value >= 1 ? 0 : 1,
+    };
+  });
+  return (
     <Animated.View
       style={[StyleSheet.absoluteFill, layerStyle]}
       pointerEvents={active ? 'auto' : 'none'}
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
-      <Animated.FlatList
-        data={loading ? EMPTY : rows}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        initialNumToRender={14}
-        windowSize={9}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
-      />
+      <StudentsListBody {...body} />
     </Animated.View>
   );
 });
@@ -662,7 +678,6 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: V2_GUTTER, paddingTop: LIST_TOP, paddingBottom: 130 },
   large: { paddingTop: 2 },
   largeTitle: { ...V2_TYPE.largeTitle },
-  lead: { ...V2_TYPE.callout, marginTop: 2 },
   stage: { flex: 1 },
   // Pill di filtro sotto il titolo grande, come Passaguida e Guide (alte 40): il posto nella lista e le pill vere sopra.
   pillsSlot: { marginTop: 16, height: 40 },

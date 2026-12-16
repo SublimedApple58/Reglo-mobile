@@ -133,13 +133,13 @@ function Pill({
       testID={testID}
       hitSlop={4}
     >
-      {({ pressed }) => (
-        <View style={[s.cap, pressed && s.pressed]}>
-          <Animated.View pointerEvents="none" style={[s.dark, dark]} />
-          <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
-          {dot ? <NewDot style={s.dot} /> : null}
-        </View>
-      )}
+      {/* Niente stato «premuto» di React: un ridisegno al rilascio cadrebbe proprio sul primo fotogramma
+          della dissolvenza (scatto misurato il 16/12/2026). La risposta al tocco è il cambio di colore. */}
+      <View style={s.cap}>
+        <Animated.View pointerEvents="none" style={[s.dark, dark]} />
+        <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
+        {dot ? <NewDot style={s.dot} /> : null}
+      </View>
     </Pressable>
   );
 }
@@ -172,7 +172,6 @@ const s = StyleSheet.create({
   },
   // Lo strato della pill scelta: stessa misura della pill, entra ed esce solo in opacità (ombra compresa).
   dark: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#383838', boxShadow: SHADOW },
-  pressed: { opacity: 0.8 },
   tx: { fontFamily: V2_FONT.medium, fontSize: 15, lineHeight: 20, color: V2.ink },
   dot: { position: 'absolute', top: 4, right: 6 },
 });
