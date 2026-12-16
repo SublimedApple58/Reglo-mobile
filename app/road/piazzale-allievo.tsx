@@ -158,15 +158,14 @@ const s = StyleSheet.create({
   root: { backgroundColor: '#FFFFFF' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: ab(20), rowGap: ab(16), marginHorizontal: -4 },
   tile: { width: '33.333%', alignItems: 'center', gap: ab(8), paddingHorizontal: 4 },
-  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
-  sq: { width: ab(72), height: ab(72), alignItems: 'center', justifyContent: 'center' },
+  sq: { width: ab(72), height: ab(72), borderRadius: V2_RADIUS_SMALL, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   sqPressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
-  sqImg: { width: ab(60), height: ab(60) },
+  sqImg: { width: ab(52), height: ab(52) },
   tileTx: { ...V2_TYPE.footnote, color: V2.ink, textAlign: 'center' },
   rows: { marginTop: ab(16) },
 });
 
 const n = StyleSheet.create({
-  sq: {},
+  sq: { backgroundColor: SHEET_NIGHT.surface },
   ink2: { color: SHEET_NIGHT.ink2 },
 });

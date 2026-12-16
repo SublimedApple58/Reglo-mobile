@@ -16,11 +16,12 @@ import { PressableScale } from './PressableScale';
  * - `tone="suggestion"`: consiglio che si può chiudere (`onDismiss` → X in
  *   alto a destra), fondo grigio `V2.fill` con bordo bianco.
  *
- * Miniatura: `icon` = PNG 3D trasparente (§0.9) in un posto da 64 pt, così
- * titoli e testi restano allineati tra le righe: icona 48 direttamente sul
- * fondo della card, bianca o grigia, MAI su un riquadro (Tiziano 16/12/2026:
- * niente box nel box; prima, dal 15/12, nella card bianca c'era il riquadro
- * `#F7F7F7`). Se la card si tocca, chevron a destra. Oppure `thumb` =
+ * Miniatura: `icon` = PNG 3D col fondo TRASPARENTE (§0.9) in un posto da 64
+ * pt, così titoli e testi restano allineati tra le righe (Airbnb «Check-in»):
+ * card bianca = riquadro grigio `#F7F7F7` 64 raggio 12 con l'icona 40; card
+ * suggerimento (grigia) = icona 48 direttamente sul fondo. Il riquadro grigio
+ * sì, il fondo bianco del PNG mai (Tiziano 16/12/2026, dopo una prova senza
+ * riquadro). Se la card si tocca, chevron a destra. Oppure `thumb` =
  * una foto/mappa vera con raggio 12 (come la porta di «Check-in»).
  * Mai una riga-card senza contenuto: titolo e sottotitolo sono il contenuto.
  * Al massimo DUE righe: titolo + una riga sotto, entrambe su una riga sola
@@ -89,9 +90,9 @@ export function RowCard({
           <View style={s.photoClip}>{thumb}</View>
         </View>
       ) : icon ? (
-        // Icona 3D trasparente direttamente sul fondo della card, mai su un riquadro (Tiziano 16/12/2026: niente box nel box).
-        <View style={s.iconSlot}>
-          <Image source={icon} style={s.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
+        // Riquadro grigio nella card bianca, icona sul fondo nella card-suggerimento; il PNG sempre trasparente.
+        <View style={[s.iconSlot, !suggestion && s.iconTile]}>
+          <Image source={icon} style={suggestion ? s.iconBig : s.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
       ) : null}
       <View style={s.text}>
@@ -159,6 +160,7 @@ export function RowCard({
 }
 
 const THUMB = V2_THUMB.row;
+const ICON_TILE = '#F7F7F7';
 const RING_MOVE = { duration: 180, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
 
 const s = StyleSheet.create({
@@ -171,9 +173,11 @@ const s = StyleSheet.create({
   suggestion: { backgroundColor: V2.fill, borderWidth: 1, borderColor: V2.bg },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(12), padding: V2_CARD_PAD, paddingRight: ab(36), minHeight: THUMB + V2_CARD_PAD * 2 },
   iconSlot: { width: THUMB, height: THUMB, alignItems: 'center', justifyContent: 'center' },
-  // Misure di Airbnb Viaggi «Check-in» (posto 64, 12 dal testo) ma senza il riquadro #F7F7F7 (Tiziano 16/12/2026:
-  // box nel box): l'icona 48 sta sul fondo della card, bianca o grigia, come nella card-suggerimento di Airbnb.
-  icon: { width: ab(48), height: ab(48) },
+  // Misure di Airbnb Viaggi «Check-in» (piano 009, 15/12/2026): nella card bianca riquadro #F7F7F7 64 raggio 12
+  // con l'icona 40; nella card-suggerimento grigia l'icona 48 sta direttamente sul fondo.
+  iconTile: { borderRadius: V2_RADIUS_SMALL, backgroundColor: ICON_TILE },
+  icon: { width: ab(40), height: ab(40) },
+  iconBig: { width: ab(48), height: ab(48) },
   chevron: { position: 'absolute', right: ab(14) },
   photo: { width: THUMB, height: THUMB, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: V2.fill },
   photoClip: { flex: 1 },

@@ -316,9 +316,10 @@ righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
 piena nei tondi grigi (`IconButton` «Chiama» del dettaglio guida).
 
 **Icone 3D**: solo in due modi — **piccole** come miniatura di una riga-card
-(§2.9: icona 48 trasparente direttamente sul fondo della card, bianca o grigia,
-**mai su un riquadro né con un fondo bianco/grigio suo**: niente box nel box,
-Tiziano 16/12/2026; il PNG deve avere il fondo trasparente) e **grandi** (**170 pt**, misura di Airbnb: 510 px a 3x) al centro di un
+(§2.9: nella card bianca riquadro grigio `#F7F7F7` 64 raggio 12 con l'icona 40,
+nella card-suggerimento grigia icona 48 sul fondo; **il PNG sempre col fondo
+trasparente, mai un fondo bianco suo**: Tiziano 16/12/2026, «riquadro grigio sì,
+fondo bianco del PNG no») e **grandi** (**170 pt**, misura di Airbnb: 510 px a 3x) al centro di un
 momento a tutta pagina (stato vuoto, attesa, novità, momenti dei flussi, §3.4). Mai da sole in una card senza contenuto, mai ai lati
 come decorazione, mai nelle card che si aprono (lì c'è la foto o la mappa).
 Le loro animazioni proprie (il calendario che sfoglia, la porta che si apre)
@@ -1033,10 +1034,13 @@ apre il dettaglio con un push.
 **Una misura sola per tutte le righe-card dell'app** (Tiziano 15/12/2026,
 misurata 1:1 su Airbnb Viaggi «Check-in», 1170 px = 390 pt): card raggio 20,
 padding 8, alta ~80; posto della miniatura 64 a 12 dal testo. L'icona 3D è
-**48, trasparente, direttamente sul fondo della card** (bianca o suggerimento
-grigia): **mai un riquadro dietro** (Tiziano 16/12/2026, card «fuori
-disponibilità»: il riquadro `#F7F7F7` del 15/12 più il fondo bianco del PNG
-facevano un box nel box). Se la card si tocca: **chevron** 18 `#222` a destra. Foto/mappa: 64
+**trasparente** e, secondo la card (bianca o suggerimento
+grigia) va così: card bianca = **riquadro grigio `#F7F7F7` 64 raggio 12 con
+l'icona 40**; card-suggerimento grigia = icona 48 sul fondo. Il box nel box della
+card «fuori disponibilità» era il fondo BIANCO del PNG dentro il riquadro: il
+riquadro grigio resta, il PNG è sempre trasparente (Tiziano 16/12/2026, dopo una
+prova senza riquadro che non gli è piaciuta; vale anche per le miniature di
+Road, `ChoiceRow`, Veicoli, griglie «Segnala»/piazzale e passi dell'attesa). Se la card si tocca: **chevron** 18 `#222` a destra. Foto/mappa: 64
 raggio 12 con bordino bianco e ombra leggera, come una foto appoggiata. Poi
 titolo `bodyStrong` 14/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
 padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:

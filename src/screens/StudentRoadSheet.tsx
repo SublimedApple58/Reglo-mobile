@@ -152,7 +152,7 @@ const GuideRow = React.memo(function GuideRow({ item, onOpen }: { item: RoadStud
       accessibilityLabel={item.startedAt ? longDay(item.startedAt) : 'Guida'}
       testID="student-road-guide"
     >
-      <View style={[s.thumb, trackRegion(item.thumb) ? s.thumbFill : null]}>
+      <View style={s.thumb}>
         {trackRegion(item.thumb) ? (
           <RouteTile track={item.thumb} size={V2_THUMB.row} />
         ) : (
@@ -329,10 +329,8 @@ const s = StyleSheet.create({
   // Righe delle guide come i viaggi passati di Airbnb: quadrato 64 raggio 12, 16 di spazio.
   guide: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
   pressed: { opacity: 0.55 },
-  thumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  // Fondo grigio solo sotto il tracciato; l'icona di Road (senza percorso) sta sul bianco (niente box nel box, 16/12/2026).
-  thumbFill: { backgroundColor: V2.fill },
-  thumbIcon: { width: ab(48), height: ab(48) },
+  thumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: V2_RADIUS_SMALL, overflow: 'hidden', backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
+  thumbIcon: { width: ab(36), height: ab(36) },
   guideTexts: { flex: 1, minWidth: 0 },
   guideTitle: { ...V2_TYPE.rowTitle },
   guideSub: { ...V2_TYPE.rowDetail, fontSize: 14, marginTop: 3 },

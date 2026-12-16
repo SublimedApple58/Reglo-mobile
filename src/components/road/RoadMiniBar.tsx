@@ -88,9 +88,8 @@ const st = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   pressed: { transform: [{ scale: 0.98 }] },
-  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
-  thumb: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  thumbImg: { width: 36, height: 36 },
+  thumb: { width: 40, height: 40, borderRadius: 8, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  thumbImg: { width: 30, height: 30 },
   text: { flex: 1, minWidth: 0 },
   title: { ...V2_TYPE.rowTitle, fontSize: 15, lineHeight: 19 },
   meta: { ...V2_TYPE.meta, fontSize: 13, lineHeight: 17, marginTop: 1, color: V2.ink2, fontVariant: ['tabular-nums'] },

@@ -181,9 +181,9 @@ const s = StyleSheet.create({
   headTexts: { flex: 1, minWidth: 0 },
   title: { ...V2_TYPE.title },
   lead: { ...V2_TYPE.callout, marginTop: ab(4) },
-  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
-  thumb: { width: ab(64), height: ab(64), alignItems: 'center', justifyContent: 'center' },
-  thumbImg: { width: ab(56), height: ab(56) },
+  // La miniatura dell'alloggio di Airbnb: quadrato grigio tenue raggio 12, l'icona 3D dentro.
+  thumb: { width: ab(64), height: ab(64), borderRadius: 12, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  thumbImg: { width: ab(44), height: ab(44) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(12) },
   rows: { marginTop: ab(16) },
   empty: { ...V2_TYPE.rowDetail, color: V2.ink3 },

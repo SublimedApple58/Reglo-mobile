@@ -59,9 +59,8 @@ export function ChoiceRow({
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), height: ab(72) },
   pressed: { opacity: 0.55 },
-  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
-  thumb: { width: ab(56), height: ab(56), alignItems: 'center', justifyContent: 'center' },
-  art: { width: ab(44), height: ab(44) },
+  thumb: { width: ab(56), height: ab(56), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  art: { width: ab(40), height: ab(40) },
   texts: { flex: 1, minWidth: 0 },
   title: { fontSize: ab(16), lineHeight: ab(20), fontWeight: '400', color: V2.ink, letterSpacing: -0.2 },
   sub: { fontSize: ab(16), lineHeight: ab(20), fontWeight: '400', color: V2.ink2, letterSpacing: -0.2 },

@@ -120,7 +120,7 @@ export default function SegnalaSheet() {
         >
           {({ pressed }) => (
             <>
-              {/* Icona sul fondo, come le categorie di Airbnb (niente quadrato grigio, 16/12/2026); premuta si stringe appena. */}
+              {/* Quadrato grigio tenue (categorie di Airbnb); premuto si stringe appena. */}
               <View style={[s.sq, night && n.sq, pressed && s.sqPressed]}>
                 <Image source={markerArt(item.kind)} style={s.sqImg} resizeMode="contain" />
               </View>
@@ -194,10 +194,16 @@ export default function SegnalaSheet() {
 const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: ab(20), rowGap: ab(16), marginHorizontal: -4 },
   tile: { width: '25%', alignItems: 'center', gap: ab(8), paddingHorizontal: 4 },
-  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
-  sq: { width: ab(72), height: ab(72), alignItems: 'center', justifyContent: 'center' },
+  sq: {
+    width: ab(72),
+    height: ab(72),
+    borderRadius: V2_RADIUS_SMALL,
+    backgroundColor: '#F7F7F7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sqPressed: { transform: [{ scale: 0.96 }], opacity: 0.85 },
-  sqImg: { width: ab(60), height: ab(60) },
+  sqImg: { width: ab(48), height: ab(48) },
   tileTx: { ...V2_TYPE.footnote, color: V2.ink, textAlign: 'center' },
   sec: { ...V2_TYPE.sectionTitle, marginTop: ab(24) },
   where: { ...V2_TYPE.meta, marginTop: ab(20) },
@@ -209,7 +215,7 @@ const s = StyleSheet.create({
 });
 
 const n = StyleSheet.create({
-  sq: {},
+  sq: { backgroundColor: SHEET_NIGHT.surface },
   ink: { color: SHEET_NIGHT.ink },
   ink2: { color: SHEET_NIGHT.ink2 },
   ink3: { color: SHEET_NIGHT.ink3 },
