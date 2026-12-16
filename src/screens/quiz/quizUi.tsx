@@ -83,7 +83,7 @@ export const modeLabel = (mode: QuizSessionMode, n?: number | null): string => {
     case 'SCHEDA_ESAME':
       return n ? `Scheda d'esame ${n}` : "Scheda d'esame";
     case 'SCHEDA':
-      return n ? `Scheda ${n}` : 'Scheda';
+      return n ? `Scheda ${n}` : 'Scheda di capitolo';
     case 'EXAM':
       return 'Simulazione';
     case 'PRACTICE':

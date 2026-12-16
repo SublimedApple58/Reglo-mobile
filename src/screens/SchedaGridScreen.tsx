@@ -33,7 +33,7 @@ export function SchedaGridScreen() {
       line={chapter ? `Capitolo ${chapter.chapterNumber}${n ? ` · ${n} schede` : ''}` : null}
       schede={q.data?.schede ?? null}
       summary={q.data?.summary ?? null}
-      questionsLine="30 domande · al massimo 3 errori"
+      questionsLine="30 domande"
       startFor={(s) => ({ kind: 'scheda', schedaId: s.id, n: s.schedaNumber, chapterId: chapterId ?? '', chapter: chapter?.description ?? '' })}
       extra={
         chapter ? (

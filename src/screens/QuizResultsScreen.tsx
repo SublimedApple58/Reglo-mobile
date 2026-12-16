@@ -1,403 +1,261 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withDelay,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import RenderHtml from 'react-native-render-html';
-import { useWindowDimensions } from 'react-native';
-import { Screen } from '../components/Screen';
-import { GradientCTABackground, primaryCtaShadow } from '../components/GradientCTA';
+  BackArrow,
+  Button,
+  Cascade,
+  CascadeItem,
+  ConfettiBurst,
+  ListRow,
+  PressableScale,
+  RowCard,
+  SkRows,
+  SkStatBox,
+  SkText,
+  StatBox,
+  Bone,
+} from '../components/v2';
+import { useTabBarCover } from '../components/sheetPresence';
+import { useTabPageReserve } from '../components/tabBarSpace';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
+import * as Haptics from '../utils/haptics';
 import { useQuiz } from '../context/QuizContext';
-import { colors, spacing } from '../theme';
-import { regloApi } from '../services/regloApi';
-import type { QuizSessionResult } from '../types/regloApi';
+import { useQuizResult } from '../hooks/queries/useQuiz';
+import { quizHintStore } from '../stores/quizHintStore';
+import type { QuizQuestionWithAnswer, QuizSessionResult } from '../types/regloApi';
+import { QUIZ_ART, durationWords, modeLabel } from './quiz/quizUi';
+import { quizSessionHref } from './quiz/quizNav';
+
+/**
+ * Com'è andata (piano 014): la pagina finale dei passi di Airbnb. Al centro l'icona 3D (trofeo se superata,
+ * piantina se no, i libri per gli allenamenti), il titolo e la prova; i numeri nel riquadro grigio; poi i
+ * capitoli e «Da rivedere» (ogni domanda sbagliata apre il foglio con immagine, risposta giusta e spiegazione);
+ * «Allenati ancora» (ripasso degli errori, nuova esercitazione). In fondo «Fatto», nero.
+ *
+ * Si arriva sostituendo la domanda (fine prova) o col push da una scheda superata / «Le ultime prove».
+ */
+
+const titleFor = (r: QuizSessionResult): string => {
+  if (r.mode === 'SCHEDA' || r.mode === 'SCHEDA_ESAME' || r.mode === 'EXAM') {
+    if (r.passed === true) return r.mode === 'SCHEDA' ? 'Scheda superata' : 'Superata, come all\'esame';
+    if (r.passed === false) return 'Non superata';
+  }
+  if (r.mode === 'PRACTICE') return 'Esercitazione finita';
+  if (r.mode === 'REVIEW') return 'Ripasso finito';
+  if (r.mode === 'CHAPTER') return 'Allenamento finito';
+  return 'Prova finita';
+};
+
+const lineFor = (r: QuizSessionResult): string => {
+  const what = modeLabel(r.mode, r.schedaNumber);
+  const where = r.mode === 'SCHEDA' && r.chapterDescription ? ` · ${r.chapterDescription}` : '';
+  const errors = r.wrongCount;
+  const verdict =
+    r.passed === false
+      ? errors > 3
+        ? `${errors} errori: se ne possono fare al massimo 3.`
+        : 'Non hai risposto a tutte in tempo.'
+      : r.passed === true
+        ? errors === 0
+          ? 'Nessun errore.'
+          : errors === 1
+            ? 'Un solo errore.'
+            : `${errors} errori, entro i 3 concessi.`
+        : null;
+  return [`${what}${where}`, verdict].filter(Boolean).join('\n');
+};
 
 export const QuizResultsScreen = () => {
   const router = useRouter();
-  const pathname = usePathname();
-  const isHomeStack = pathname.includes('/home/');
-  const sessionRoute = isHomeStack ? '/(tabs)/home/quiz-session' : '/(tabs)/quiz/session';
-  const homeRoute = isHomeStack ? '/(tabs)/home' : '/(tabs)/quiz';
-  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  const { clearSession, startSession } = useQuiz();
-  const [result, setResult] = useState<QuizSessionResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [starting, setStarting] = useState(false);
-
-  const heroScale = useSharedValue(0.85);
-  const heroOpacity = useSharedValue(0);
+  const { clearSession } = useQuiz();
+  useTabBarCover(true);
+  const reserve = useTabPageReserve(useRoute().name);
+  const q = useQuizResult(sessionId);
+  const r = q.data;
+  const loading = !r;
+  const cheered = useRef(false);
 
   useEffect(() => {
-    if (!sessionId) return;
-    (async () => {
-      try {
-        const d = await regloApi.getQuizSessionResult(sessionId);
-        setResult(d);
-        heroScale.value = withDelay(80, withSpring(1, { damping: 14 }));
-        heroOpacity.value = withDelay(80, withTiming(1, { duration: 350 }));
-      } catch {} finally { setLoading(false); }
-    })();
     clearSession();
-  }, [sessionId]);
+  }, [clearSession]);
 
-  const heroStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: heroScale.value }], opacity: heroOpacity.value,
-  }));
+  useEffect(() => {
+    if (r && !cheered.current) {
+      cheered.current = true;
+      if (r.passed === true) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+  }, [r]);
 
-  const handleStart = async (mode: 'EXAM' | 'PRACTICE' | 'REVIEW') => {
-    if (starting) return;
-    setStarting(true);
-    try {
-      const d = await regloApi.startQuizSession({ mode });
-      startSession({ sessionId: d.sessionId, questions: d.questions, mode, timeLimitSec: d.timeLimitSec });
-      router.replace(sessionRoute as never);
-    } catch {} finally { setStarting(false); }
+  const art = !r ? null : r.passed === true ? QUIZ_ART.passed : r.passed === false ? QUIZ_ART.failed : QUIZ_ART.study;
+  const skipped = r ? r.skippedCount ?? Math.max(0, r.totalQuestions - r.correctCount - r.wrongCount) : 0;
+  const duration = r
+    ? durationWords(r.durationSec ?? (r.completedAt ? Math.round((new Date(r.completedAt).getTime() - new Date(r.startedAt).getTime()) / 1000) : null))
+    : null;
+  const repeated = r ? r.wrongAnswers.filter((w) => (w.wrongCount ?? 0) > 1).length : 0;
+
+  const openWrong = (w: QuizQuestionWithAnswer) => {
+    quizHintStore.set({
+      title: w.hint?.title ?? '',
+      descriptionHtml: w.hint?.descriptionHtml ?? '',
+      question: w.questionText,
+      imageUrl: w.imageUrl,
+      correctAnswer: w.correctAnswer,
+    });
+    router.push('/(tabs)/home/quiz-hint');
   };
-
-  const toggle = (id: string) => {
-    setExpanded((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  };
-
-  if (loading) return <Screen><View style={st.center}><ActivityIndicator size="large" color={colors.primary} /></View></Screen>;
-
-  if (!result) return (
-    <Screen><View style={st.center}>
-      <Ionicons name="alert-circle-outline" size={44} color={colors.textMuted} />
-      <Text style={st.emptyText}>Risultato non trovato</Text>
-      <Pressable style={st.emptyBtn} onPress={() => router.replace(homeRoute as never)}>
-        <Text style={st.emptyBtnText}>Torna ai quiz</Text>
-      </Pressable>
-    </View></Screen>
-  );
-
-  const passed = result.passed;
-  const isScheda = result.mode === 'SCHEDA';
-  const isSchedaEsame = result.mode === 'SCHEDA_ESAME';
-  const scorePct = result.totalQuestions > 0
-    ? Math.round((result.correctCount / result.totalQuestions) * 100) : 0;
-  const timeSec = result.durationSec ?? (
-    result.startedAt && result.completedAt
-      ? Math.round((new Date(result.completedAt).getTime() - new Date(result.startedAt).getTime()) / 1000) : null
-  );
-  const skippedCount = result.skippedCount ?? (result.totalQuestions - result.correctCount - result.wrongCount);
-  const repeatedErrorCount = result.wrongAnswers.filter((q) => q.wrongCount != null && q.wrongCount > 1).length;
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={st.scroll} bounces={false} showsVerticalScrollIndicator={false}>
-
-        {/* ── Hero ── */}
-        <Animated.View style={heroStyle}>
-          <View style={st.heroCard}>
-            {/* Big circle icon */}
-            <View style={[st.heroCircle, result.mode === 'PRACTICE' ? st.heroCirclePractice : passed === true ? st.heroCirclePass : passed === false ? st.heroCircleFail : st.heroCircleNeutral]}>
-              <Ionicons
-                name={result.mode === 'PRACTICE' ? 'school' : passed === true ? 'checkmark' : passed === false ? 'close' : 'remove'}
-                size={40} color="#FFFFFF"
-              />
+    <View style={s.root} testID="quiz-results">
+      <StatusBar style="dark" />
+      <View style={[s.bar, { paddingTop: insets.top }]}>
+        <BackArrow onPress={() => router.back()} testID="quiz-results-back" />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: ab(130) }} showsVerticalScrollIndicator={false}>
+        <Cascade fast={!loading} pending={loading}>
+          <CascadeItem index={0} bones={<HeadBones />}>
+            <View style={s.head}>
+              {art ? <Image source={art} style={s.art} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
+              <Text style={s.title} accessibilityRole="header">
+                {r ? titleFor(r) : ' '}
+              </Text>
+              <Text style={s.line}>{r ? lineFor(r) : ' '}</Text>
             </View>
+          </CascadeItem>
+          <CascadeItem index={1} style={s.pad} bones={<SkStatBox top={ab(28)} />}>
+            <StatBox
+              style={s.stats}
+              items={[
+                { value: `${r?.correctCount ?? 0}/${r?.totalQuestions ?? 0}`, label: 'giuste' },
+                { value: `${r?.wrongCount ?? 0}`, label: r?.wrongCount === 1 ? 'errore' : 'errori' },
+                skipped > 0 ? { value: `${skipped}`, label: 'senza risposta' } : { value: duration ?? '—', label: 'tempo' },
+              ]}
+              testID="quiz-results-stats"
+            />
+          </CascadeItem>
 
-            {isScheda && result.schedaNumber != null && (
-              <Text style={st.schedaLabel}>Scheda {result.schedaNumber}{result.chapterDescription ? ` \u2014 ${result.chapterDescription}` : ''}</Text>
-            )}
+          {r && r.chaptersBreakdown.length > 1 ? (
+            <CascadeItem index={2} style={s.pad}>
+              <Text style={s.section}>Per capitolo</Text>
+              {r.chaptersBreakdown.map((c) => (
+                <ListRow key={c.chapterNumber} label={c.description} subtitle={`Capitolo ${c.chapterNumber}`} value={`${c.correct}/${c.total}`} noChevron />
+              ))}
+            </CascadeItem>
+          ) : null}
 
-            {isSchedaEsame && result.schedaNumber != null && (
-              <Text style={st.schedaLabel}>Scheda d'Esame {result.schedaNumber}</Text>
-            )}
+          {r && r.wrongAnswers.length ? (
+            <CascadeItem index={3} style={s.pad}>
+              <Text style={s.section}>Da rivedere</Text>
+              {repeated > 0 ? (
+                <Text style={s.sectionLine}>{repeated === 1 ? 'Una l\'hai sbagliata più volte.' : `${repeated} le hai sbagliate più volte.`}</Text>
+              ) : null}
+              {r.wrongAnswers.map((w, i) => (
+                <WrongRow key={w.id} w={w} first={i === 0} onPress={openWrong} />
+              ))}
+            </CascadeItem>
+          ) : loading ? (
+            <CascadeItem index={3} style={s.pad} bones={<SkRows n={3} thumb={ab(64)} lines={2} />}>
+              <View />
+            </CascadeItem>
+          ) : null}
 
-            <Text style={st.heroTitle}>
-              {isScheda || isSchedaEsame
-                ? (passed === true ? 'IDONEO' : 'NON IDONEO')
-                : result.mode === 'PRACTICE' ? 'Esercitazione completata' : passed === true ? 'Promosso!' : passed === false ? 'Non superato' : 'Completato'}
-            </Text>
-
-            {/* Score */}
-            <View style={st.scoreRow}>
-              <Text style={st.scoreBig}>{result.correctCount}</Text>
-              <Text style={st.scoreSep}>/</Text>
-              <Text style={st.scoreTotal}>{result.totalQuestions}</Text>
-            </View>
-
-            {/* Meta pills */}
-            <View style={st.metaRow}>
-              <View style={st.metaPill}>
-                <Ionicons name="close-circle" size={13} color={colors.destructive} />
-                <Text style={st.metaPillText}>{result.wrongCount} sbagliate</Text>
+          {r ? (
+            <CascadeItem index={4} style={s.pad}>
+              <Text style={s.section}>Allenati ancora</Text>
+              <View style={s.cards}>
+                {r.wrongCount > 0 ? (
+                  <RowCard
+                    icon={QUIZ_ART.review}
+                    title="Ripassa gli errori"
+                    subtitle="Le domande che hai sbagliato"
+                    onPress={() => router.replace(quizSessionHref({ kind: 'review' }))}
+                    testID="quiz-results-review"
+                  />
+                ) : null}
+                <RowCard
+                  icon={QUIZ_ART.study}
+                  title="Nuova esercitazione"
+                  subtitle="30 domande a caso, la risposta subito"
+                  onPress={() => router.replace(quizSessionHref({ kind: 'practice' }))}
+                  testID="quiz-results-practice"
+                />
               </View>
-              <View style={st.metaPill}>
-                <Ionicons name="checkmark-circle" size={13} color="#16A34A" />
-                <Text style={st.metaPillText}>{result.correctCount} giuste</Text>
-              </View>
-              {skippedCount > 0 && (
-                <View style={st.metaPill}>
-                  <Ionicons name="remove-circle" size={13} color={colors.textMuted} />
-                  <Text style={st.metaPillText}>{skippedCount} saltate</Text>
-                </View>
-              )}
-              {timeSec !== null && (
-                <View style={st.metaPill}>
-                  <Ionicons name="time-outline" size={13} color={colors.textMuted} />
-                  <Text style={st.metaPillText}>
-                    {String(Math.floor(timeSec / 60)).padStart(2, '0')}'{String(timeSec % 60).padStart(2, '0')}''
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* ── Chapter Breakdown ── */}
-        {result.chaptersBreakdown.length > 0 && (
-          <Animated.View entering={FadeInDown.delay(200).duration(350)} style={st.section}>
-            <Text style={st.secTitle}>Risultati per capitolo</Text>
-            {result.chaptersBreakdown.map((ch, i) => {
-              const pct = ch.total > 0 ? Math.round((ch.correct / ch.total) * 100) : 0;
-              return (
-                <Animated.View key={ch.chapterNumber} entering={FadeInDown.delay(230 + i * 25).duration(220)} style={st.bRow}>
-                  <View style={st.bBadge}>
-                    <Text style={st.bBadgeText}>{ch.chapterNumber}</Text>
-                  </View>
-                  <View style={st.bBarWrap}>
-                    <View style={st.bTrack}>
-                      <View style={[st.bFill, { width: `${pct}%` }, pct >= 70 ? st.fG : pct >= 40 ? st.fY : st.fR]} />
-                    </View>
-                  </View>
-                  <Text style={[st.bPct, pct >= 70 ? st.pG : pct >= 40 ? st.pY : st.pR]}>{pct}%</Text>
-                </Animated.View>
-              );
-            })}
-          </Animated.View>
-        )}
-
-        {/* ── Wrong Answers ── */}
-        {result.wrongAnswers.length > 0 && (
-          <Animated.View entering={FadeIn.delay(400).duration(300)} style={st.section}>
-            <Text style={st.secTitle}>
-              {result.wrongAnswers.length} rispost{result.wrongAnswers.length === 1 ? 'a errata' : 'e errate'}
-            </Text>
-            {repeatedErrorCount > 0 && (
-              <View style={st.repeatedBanner}>
-                <Ionicons name="alert-circle" size={16} color="#F59E0B" />
-                <Text style={st.repeatedBannerText}>
-                  {repeatedErrorCount} error{repeatedErrorCount === 1 ? 'e' : 'i'} ancora da correggere
-                </Text>
-              </View>
-            )}
-            {result.wrongAnswers.map((q) => {
-              const open = expanded.has(q.id);
-              return (
-                <Pressable key={q.id} onPress={() => toggle(q.id)} style={({ pressed }) => [st.wrongCard, pressed && { opacity: 0.85 }]}>
-                  <View style={st.wrongTop}>
-                    <Text style={st.wrongQ} numberOfLines={open ? undefined : 2}>{q.questionText}</Text>
-                    <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.textMuted} />
-                  </View>
-                  <View style={st.wrongCorrectRow}>
-                    <Ionicons name="checkmark-circle" size={14} color="#16A34A" />
-                    <Text style={st.wrongCorrectText}>{q.correctAnswer ? 'VERO' : 'FALSO'}</Text>
-                    {q.wrongCount != null && q.wrongCount > 1 && (
-                      <View style={st.wrongCountBadge}>
-                        <Text style={st.wrongCountText}>Sbagliato {q.wrongCount}x</Text>
-                      </View>
-                    )}
-                  </View>
-                  {open && (
-                    <>
-                      {q.imageUrl && (
-                        <View style={st.wrongImageWrap}>
-                          <Image source={{ uri: q.imageUrl }} style={st.wrongImg} resizeMode="contain" />
-                        </View>
-                      )}
-                      {q.hint && (
-                        <View style={st.wrongHint}>
-                          <View style={st.wrongHintHeader}>
-                            <Ionicons name="bulb-outline" size={14} color={colors.textSecondary} />
-                            <Text style={st.wrongHintTitle}>{q.hint.title}</Text>
-                          </View>
-                          <RenderHtml contentWidth={width - spacing.md * 6} source={{ html: q.hint.descriptionHtml }} baseStyle={st.wrongHintHtml as any} />
-                        </View>
-                      )}
-                    </>
-                  )}
-                </Pressable>
-              );
-            })}
-          </Animated.View>
-        )}
-
-        {/* ── Actions ── */}
-        <Animated.View entering={FadeInUp.delay(500).duration(300)} style={st.actions}>
-          {isScheda ? (
-            <Pressable onPress={() => router.back()} style={({ pressed }) => [st.actPrimary, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-              <GradientCTABackground radius={26} />
-              <Ionicons name="grid" size={18} color="#FFFFFF" />
-              <Text style={st.actPrimaryText}>Torna alle schede</Text>
-            </Pressable>
-          ) : isSchedaEsame ? (
-            <Pressable onPress={() => router.back()} style={({ pressed }) => [st.actPrimary, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-              <GradientCTABackground radius={26} />
-              <Ionicons name="grid" size={18} color="#FFFFFF" />
-              <Text style={st.actPrimaryText}>Torna alle schede d'esame</Text>
-            </Pressable>
-          ) : (
-            <>
-              {(result.mode === 'EXAM' || result.mode === 'PRACTICE') && (
-                <Pressable onPress={() => handleStart(result.mode as 'EXAM' | 'PRACTICE')} disabled={starting} style={({ pressed }) => [st.actPrimary, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-                  <GradientCTABackground radius={26} />
-                  <Ionicons name="play" size={18} color="#FFFFFF" />
-                  <Text style={st.actPrimaryText}>{starting ? 'Avvio...' : result.mode === 'PRACTICE' ? 'Nuova esercitazione' : 'Nuova simulazione'}</Text>
-                </Pressable>
-              )}
-              {result.mode === 'REVIEW' && result.wrongAnswers.length > 0 && (
-                <Pressable onPress={() => handleStart('REVIEW')} disabled={starting} style={({ pressed }) => [st.actPrimary, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}>
-                  <GradientCTABackground radius={26} />
-                  <Ionicons name="flash" size={18} color="#FFFFFF" />
-                  <Text style={st.actPrimaryText}>{starting ? 'Avvio...' : 'Ripassa ancora'}</Text>
-                </Pressable>
-              )}
-              {result.mode !== 'REVIEW' && result.wrongAnswers.length > 0 && (
-                <Pressable onPress={() => handleStart('REVIEW')} disabled={starting} style={({ pressed }) => [st.actSecondary, pressed && { opacity: 0.7 }]}>
-                  <Ionicons name="refresh" size={15} color={colors.textPrimary} />
-                  <Text style={st.actSecondaryText}>Ripeti errori</Text>
-                </Pressable>
-              )}
-            </>
-          )}
-          <Pressable onPress={() => router.replace(homeRoute as never)} style={({ pressed }) => [st.actGhost, pressed && { opacity: 0.4 }]}>
-            <Text style={st.actGhostText}>Torna alla home</Text>
-          </Pressable>
-        </Animated.View>
+            </CascadeItem>
+          ) : null}
+        </Cascade>
       </ScrollView>
-    </Screen>
+      <View style={[s.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
+        <Button label="Fatto" onPress={() => router.back()} testID="quiz-results-done" />
+      </View>
+      {r?.passed === true ? <ConfettiBurst /> : null}
+    </View>
   );
 };
 
-const st = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  emptyText: { fontSize: 15, fontWeight: '500', color: colors.textSecondary },
-  emptyBtn: { paddingVertical: 10, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#F2F2F2' },
-  emptyBtnText: { fontSize: 14, fontWeight: '600', color: colors.primary },
-  scroll: { padding: spacing.md, gap: 20, paddingBottom: 120 },
-
-  // Hero
-  heroCard: {
-    borderRadius: 28, padding: 28, alignItems: 'center', gap: 10,
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DDDDDD',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08, shadowRadius: 14, elevation: 5,
-  },
-  heroCircle: {
-    width: 72, height: 72, borderRadius: 36,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 6,
-  },
-  heroCirclePass: { backgroundColor: '#16A34A' },
-  heroCircleFail: { backgroundColor: colors.destructive },
-  heroCircleNeutral: { backgroundColor: colors.textMuted },
-  heroCirclePractice: { backgroundColor: colors.primary },
-  schedaLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginTop: 4, textAlign: 'center' },
-  heroTitle: { fontSize: 22, fontWeight: '800', color: '#111111', letterSpacing: -0.3, marginTop: 4 },
-  scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
-  scoreBig: { fontSize: 48, fontWeight: '800', color: '#111111', letterSpacing: -3 },
-  scoreSep: { fontSize: 28, fontWeight: '300', color: colors.textMuted },
-  scoreTotal: { fontSize: 28, fontWeight: '600', color: colors.textMuted },
-  metaRow: { flexDirection: 'row', gap: 8, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
-  metaPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10,
-    backgroundColor: '#F2F2F2',
-  },
-  metaPillText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-
-  // Section
-  section: { gap: 10 },
-  secTitle: { fontSize: 16, fontWeight: '700', color: '#111111', letterSpacing: -0.2 },
-
-  // Breakdown
-  bRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
-  bBadge: {
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center',
-  },
-  bBadgeText: { fontSize: 11, fontWeight: '800', color: colors.textSecondary },
-  bBarWrap: { flex: 1 },
-  bTrack: { height: 5, borderRadius: 2.5, backgroundColor: '#F2F2F2', overflow: 'hidden' },
-  bFill: { height: '100%', borderRadius: 2.5 },
-  fG: { backgroundColor: '#16A34A' }, fY: { backgroundColor: '#EAB308' }, fR: { backgroundColor: colors.destructive },
-  bPct: { fontSize: 12, fontWeight: '800', width: 34, textAlign: 'right' },
-  pG: { color: '#16A34A' }, pY: { color: '#CA8A04' }, pR: { color: colors.destructive },
-
-  // Wrong answers
-  wrongCard: {
-    padding: 16, borderRadius: 24, backgroundColor: '#FFFFFF',
-    borderWidth: 1, borderColor: '#FECACA', gap: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
-  },
-  wrongTop: { flexDirection: 'row', gap: 8 },
-  wrongQ: { flex: 1, fontSize: 14, fontWeight: '600', color: '#111111', lineHeight: 20 },
-  wrongCorrectRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  wrongCorrectText: { fontSize: 12, fontWeight: '700', color: '#16A34A' },
-  wrongCountBadge: {
-    marginLeft: 'auto',
-    paddingVertical: 2, paddingHorizontal: 8, borderRadius: 8,
-    backgroundColor: '#FEF2F2',
-  },
-  wrongCountText: { fontSize: 11, fontWeight: '700', color: colors.destructive },
-  repeatedBanner: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16,
-    backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FEF3C7',
-  },
-  repeatedBannerText: { fontSize: 13, fontWeight: '600', color: '#92400E' },
-  wrongImageWrap: { backgroundColor: '#111111', borderRadius: 12, padding: 12, alignItems: 'center' },
-  wrongImg: { width: '80%', height: 100 },
-  wrongHint: {
-    padding: 14, borderRadius: 24,
-    backgroundColor: colors.background, gap: 6,
-    borderWidth: 1, borderColor: '#DDDDDD',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
-  },
-  wrongHintHeader: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  wrongHintTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  wrongHintHtml: { fontSize: 12, color: '#4D4D4D', lineHeight: 17 },
-
-  // Actions
-  actions: { gap: 10, marginTop: 4 },
-  actPrimary: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 26,
-    ...primaryCtaShadow,
-  },
-  actPrimaryText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  actSecondary: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 13, borderRadius: 24,
-    borderWidth: 1.5, borderColor: '#DDDDDD', backgroundColor: '#FFFFFF',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
-  },
-  actSecondaryText: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  actGhost: { alignItems: 'center', paddingVertical: 10 },
-  actGhostText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+/** Una domanda sbagliata: miniatura dell'immagine (se c'è), la domanda, la risposta giusta. Apre il foglio. */
+const WrongRow = memo(function WrongRow({ w, first, onPress }: { w: QuizQuestionWithAnswer; first: boolean; onPress: (w: QuizQuestionWithAnswer) => void }) {
+  const times = (w.wrongCount ?? 0) > 1 ? ` · sbagliata ${w.wrongCount} volte` : '';
+  return (
+    <PressableScale onPress={() => onPress(w)} accessibilityRole="button" accessibilityLabel={`${w.questionText}. Risposta giusta: ${w.correctAnswer ? 'Vero' : 'Falso'}`} style={[s.row, !first && s.rowLine]}>
+      {w.imageUrl ? (
+        <View style={s.thumb}>
+          <Image source={{ uri: w.imageUrl }} style={s.thumbImg} resizeMode="contain" />
+        </View>
+      ) : null}
+      <View style={s.rowText}>
+        <Text style={s.rowTitle} numberOfLines={2}>
+          {w.questionText}
+        </Text>
+        <Text style={s.rowSub} numberOfLines={1}>{`Risposta giusta: ${w.correctAnswer ? 'Vero' : 'Falso'}${times}`}</Text>
+      </View>
+    </PressableScale>
+  );
 });
+
+function HeadBones() {
+  return (
+    <View style={s.head}>
+      <Bone w={ab(120)} h={ab(120)} r={ab(24)} />
+      <SkText w={ab(200)} line={ab(30)} h={ab(22)} style={{ marginTop: ab(24) }} />
+      <SkText w={ab(160)} line={ab(22)} h={ab(13)} style={{ marginTop: ab(8) }} />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: V2.bg },
+  bar: { minHeight: ab(52), justifyContent: 'center', paddingHorizontal: ab(16), boxSizing: 'content-box' },
+  head: { alignItems: 'center', paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
+  art: { width: ab(120), height: ab(120) },
+  title: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(24) },
+  line: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(8) },
+  pad: { paddingHorizontal: V2_GUTTER },
+  stats: { marginTop: ab(28) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(36), marginBottom: ab(8) },
+  sectionLine: { ...V2_TYPE.meta, marginBottom: ab(8) },
+  cards: { gap: ab(12), marginTop: ab(8) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16) },
+  rowLine: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
+  thumb: { width: ab(64), height: ab(64), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center', padding: ab(8) },
+  thumbImg: { width: '100%', height: '100%' },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTitle: { ...V2_TYPE.body, lineHeight: ab(22) },
+  rowSub: { ...V2_TYPE.meta, marginTop: ab(4) },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    paddingHorizontal: V2_GUTTER,
+    paddingTop: ab(16),
+    backgroundColor: V2.bg,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderTopColor: V2.line,
+  },
+});
+
+export default QuizResultsScreen;
