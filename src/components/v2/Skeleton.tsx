@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { V2, V2_ARROW_BUTTON, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
+import { V2, V2_ARROW_BUTTON, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_BUTTON_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import { HERO_FACE, HERO_WHO_W } from './ProfileHeroCard';
 import { PageGutterCtx } from './List';
 
@@ -557,6 +557,7 @@ export function SkEmptyMoment({
   compact,
   lines = 1,
   artR = V2_RADIUS,
+  button,
   style,
 }: {
   artW: number;
@@ -565,15 +566,18 @@ export function SkEmptyMoment({
   artR?: number;
   compact?: boolean;
   lines?: number;
+  /** Il bottone grigio dell'azione (`EmptyMoment action`): 40 a tutta larghezza, 20 sotto la riga. */
+  button?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ alignItems: 'center' }, style]}>
+    <View style={[{ alignItems: 'center', paddingHorizontal: ab(24) }, style]}>
       <Bone w={artW} h={artH} r={artR} />
       <SkText w="62%" line={compact ? ab(27) : ab(30)} h={compact ? 16 : 18} style={{ alignItems: 'center', marginTop: compact ? ab(14) : ab(32), width: '100%' }} />
       {Array.from({ length: lines }, (_, i) => (
         <SkText key={i} w={i ? '44%' : '70%'} line={ab(20)} h={10} style={{ alignItems: 'center', marginTop: i ? 0 : ab(8), width: '100%' }} />
       ))}
+      {button ? <Bone w="100%" h={V2_BUTTON_SMALL} r={V2_RADIUS_SMALL} style={{ marginTop: ab(20) }} /> : null}
     </View>
   );
 }

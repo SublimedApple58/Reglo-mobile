@@ -57,8 +57,6 @@ export type HomeInput = {
   policyMode: 'open' | 'exceptions' | 'closed' | null;
   /** `blocked` = pausa (debito o segreteria); gli altri = sospensione con la nota in fondo. */
   hold: string | null;
-  /** Testo della sospensione (hold diverso da `blocked`). */
-  holdNote: string | null;
   canBookFreely: boolean;
   /** Crediti insufficienti per prenotare (solo a prenotazione aperta). */
   creditsOut: { title: string } | null;
@@ -74,8 +72,10 @@ export type HomeInput = {
     count: number | null;
   };
   lastMinute: { hours: number; count: number; first: string | null } | null;
-  /** «Quando puoi prenotare tu» (solo eccezioni). */
-  bookingCases: { key: string; icon: HomeIcon; title: string; detail: string }[];
+  /** Limite settimanale raggiunto (si prenota dalla settimana dopo): solo una riga, la capsula resta accesa. */
+  weeklyFull: boolean;
+  /** Priorità esami: alcuni giorni sono riservati a chi ha l'esame vicino. Solo una riga. */
+  examDaysReserved: boolean;
   absence: { instructor: string; declared: boolean; busy: boolean } | null;
   /** Nome dell'istruttore da chiamare (legato, con telefono). */
   callName: string | null;
@@ -97,12 +97,22 @@ export type PrimaryCard =
       marks: number[];
     }
   | { kind: 'next'; lesson: HomeLesson; meta: string; swapAsked: boolean }
-  | { kind: 'paused'; big: string | null; label: string; text: string }
-  | { kind: 'credits'; title: string; line: string }
   | { kind: 'offer'; offer: HomeOffer }
   /** `credits`: la riga «Hai 3 guide di credito.» del momento della Home vuota (null senza crediti contati). */
   | { kind: 'book'; line: string; credits: string | null }
-  | { kind: 'empty'; title: string; text: string; call: string | null };
+  /**
+   * Non può prenotare (Tiziano 16/12/2026, proposta 1): la capsula resta spenta e il motivo sta nel momento
+   * piccolo, con al massimo un'azione grigia. Pausa per debito, sospese dalla segreteria, crediti finiti,
+   * percorso non attivato, teoria, patente mancante.
+   */
+  | { kind: 'stop'; art: StopArt; title: string; line: string; action: { label: string; action: HomeAction } | null }
+  /**
+   * Prenotazione dall'app spenta o «solo eccezioni»: NON si spiega che le guide le fissa l'autoscuola. Niente
+   * capsula, solo l'icona e «Nessuna guida in programma»; sotto le ultime guide e i posti liberi veri.
+   */
+  | { kind: 'none' };
+
+export type StopArt = 'salvadanaio' | 'lucchetto' | 'timbroGrigio' | 'esame' | 'tessera';
 
 /** Suggerimento di livello 2: card bianca nel carosello (le promo di Esplora), bottone GRIGIO. */
 export type HomePromo = {
@@ -131,21 +141,18 @@ export type HomeSectionModel = {
 };
 
 export type HomeModel = {
-  /** La capsula in alto (l'«Inizia la ricerca» di Airbnb): l'ingresso principale. */
-  entry: { label: string; action: HomeAction };
+  /**
+   * La capsula in alto (l'«Inizia la ricerca» di Airbnb): accesa se si può prenotare, spenta (ferma, grigia, non
+   * si tocca) se c'è un motivo per cui ora no, assente con la prenotazione dall'app spenta o «solo eccezioni».
+   */
+  entry: { label: string; action: HomeAction; off: boolean } | null;
   primary: PrimaryCard;
-  /** Frase sotto la protagonista quando serve spiegare (pausa, vuoto). */
-  primaryNote: string | null;
   /** Le guide in programma nel carosello (la prossima ha il giorno lime se non è già la protagonista). */
   later: { lessons: HomeLesson[]; total: number; all: boolean; nextId: string | null };
   /** «Le tue ultime guide»: i «Visualizzati di recente» di Esplora, col percorso vero. */
   recent: { lessons: HomeLesson[]; total: number };
   /** Livello 2: carosello di suggerimenti (posti, crediti, pausa, gruppi, assenza). */
   promos: HomePromo[];
-  promoNote: string | null;
-  /** Livello 3: righe solo informative («Quando puoi prenotare tu»). */
-  sections: HomeSectionModel[];
-  holdNote: string | null;
 };
 
 // ── Formati ──────────────────────────────────────────────────────────────────
@@ -199,7 +206,7 @@ export function homeModel(i: HomeInput): HomeModel {
   const exam = i.exam && examDays != null && examDays >= 0 ? i.exam : null;
 
   const pausedLine = i.unpaid ? `${i.unpaid.big} ${i.unpaid.label}` : 'Sospese dalla segreteria';
-  const creditsLine = 'Ricarica in segreteria e prenoti.';
+  const call = i.callName ? { label: `Chiama ${i.callName}`, action: { kind: 'call' } as HomeAction } : null;
 
   // ── Livello 1 ──
   let primary: PrimaryCard;
@@ -227,45 +234,54 @@ export function homeModel(i: HomeInput): HomeModel {
       swapAsked: i.swapAsked.has(next.id),
     };
   } else if (paused) {
-    primary = {
-      kind: 'paused',
-      big: i.unpaid?.big ?? null,
-      label: i.unpaid?.label ?? 'Sospese dalla segreteria',
-      text: i.unpaid
-        ? 'Finché non saldi non puoi prenotare né prendere posti liberi. Quando paghi in segreteria si riaprono da sole.'
-        : 'Non puoi prenotare né prendere posti liberi. Per riaprirle parla con la segreteria.',
-    };
+    primary = i.unpaid
+      ? {
+          kind: 'stop',
+          art: 'salvadanaio',
+          title: 'Prenotazioni in pausa',
+          line: `Hai ${i.unpaid.big} ${i.unpaid.label}. Quando saldi in segreteria si riaprono da sole.`,
+          action: call,
+        }
+      : { kind: 'stop', art: 'lucchetto', title: 'Prenotazioni sospese', line: 'Per riaprirle parla con la segreteria.', action: call };
   } else if (creditsOut) {
-    primary = { kind: 'credits', title: creditsOut.title, line: creditsLine };
+    primary = {
+      kind: 'stop',
+      art: 'salvadanaio',
+      title: creditsOut.title,
+      line: 'Ricarica in segreteria e torni a prenotare.',
+      action: { label: 'Vedi i crediti', action: { kind: 'credits' } },
+    };
   } else if (offer) {
     primary = { kind: 'offer', offer };
   } else if (canBookNow) {
+    // Limite settimanale e priorità esami non chiudono la prenotazione: una riga al posto di «Tocca…» (max due righe).
+    const lead = i.weeklyFull
+      ? 'Settimana al completo: prenoti dalla prossima.'
+      : i.examDaysReserved
+        ? "Alcuni giorni sono riservati a chi ha l'esame a breve."
+        : 'Tocca «Prenota una guida» qui sopra.';
     primary = {
       kind: 'book',
-      line: i.creditsLeft ? `Hai ${i.creditsLeft}.` : 'Scegli giorno e ora: ci pensi tu.',
+      line: lead,
       credits: i.creditsLeft ? `Hai ${i.creditsLeft}.` : null,
     };
+  } else if (i.hold === 'awaiting') {
+    primary = { kind: 'stop', art: 'timbroGrigio', title: 'Il tuo percorso sta per partire', line: "L'autoscuola lo attiva e poi prenoti da qui.", action: null };
+  } else if (i.hold === 'theory') {
+    primary = { kind: 'stop', art: 'esame', title: 'Prima la teoria', line: "Le guide si aprono dopo l'esame di teoria.", action: null };
+  } else if (i.hold === 'license_missing') {
+    primary = { kind: 'stop', art: 'tessera', title: 'Manca la tua patente', line: 'Sceglila con la segreteria e poi prenoti da qui.', action: null };
   } else {
-    const closed = i.policyMode === 'closed' || !!i.hold;
-    primary = {
-      kind: 'empty',
-      title: 'Nessuna guida in programma',
-      text: closed
-        ? "Le guide non si prenotano dall'app. Quando l'autoscuola ne fissa una ti arriva una notifica e la trovi qui."
-        : i.policyMode === 'exceptions'
-          ? "Quando l'autoscuola ne fissa una, o prendi un posto libero, la trovi qui."
-          : 'Quando ne fissi una la trovi qui.',
-      call: closed ? i.callName : null,
-    };
+    primary = { kind: 'none' };
   }
 
   // ── Ingresso principale: la capsula ──
   // Prenotare se si può davvero (mai proporre ciò che il server rifiuterebbe);
   // altrimenti le proprie guide.
-  const entry: HomeModel['entry'] =
-    canBookNow
-      ? { label: 'Prenota una guida', action: { kind: 'book' } }
-      : { label: 'Le tue guide', action: { kind: 'allLessons' } };
+  const closedApp = i.policyMode === 'closed' || i.policyMode === 'exceptions';
+  const entry: HomeModel['entry'] = closedApp
+    ? null
+    : { label: 'Prenota una guida', action: { kind: 'book' }, off: !canBookNow };
 
   // ── Carosello «Prossime guide» ──
   // La prossima sta già nella protagonista? Si parte dalla seconda.
@@ -340,26 +356,9 @@ export function homeModel(i: HomeInput): HomeModel {
         : { key: 'absence', art: 'agenda', title: `Sarai assente questa settimana? Avvisa ${i.absence.instructor}`, cta: 'Avvisa', action: i.absence.busy ? null : { kind: 'absence' } },
     );
   }
-  const offersShown = promos.some((p) => p.key.startsWith('offer-') || p.key === 'group' || p.key === 'last-minute');
-
-  // ── Livello 3: righe solo informative ──
-  const sections: HomeSectionModel[] = [];
-  if (!i.hold && i.policyMode === 'exceptions' && !offer && !offersShown && i.bookingCases.length) {
-    sections.push({
-      key: 'cases',
-      title: 'Quando puoi prenotare tu',
-      footer: 'Ora nessun posto libero. Per tutte le altre guide chiedi in segreteria o al tuo istruttore.',
-      rows: i.bookingCases.map((c) => ({ key: c.key, icon: c.icon, title: c.title, subtitle: c.detail, action: null })),
-    });
-  }
-
-  const primaryNote =
-    primary.kind === 'paused' ? primary.text : primary.kind === 'empty' ? primary.text : null;
-
   return {
     entry,
     primary,
-    primaryNote,
     later: {
       lessons: later,
       total: i.upcoming.length,
@@ -369,9 +368,6 @@ export function homeModel(i: HomeInput): HomeModel {
     },
     recent: { lessons: i.done.slice(0, 8), total: i.done.length },
     promos,
-    promoNote: offersShown && i.policyMode === 'exceptions' ? 'Questi li prenoti tu. Tutte le altre guide le fissa la tua autoscuola.' : null,
-    sections,
-    holdNote: i.hold && i.hold !== 'blocked' ? i.holdNote : null,
   };
 }
 

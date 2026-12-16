@@ -1370,6 +1370,24 @@ pannello «Dove?», Viaggi, Preferiti), scelta di Tiziano lo stesso giorno:
   10:00 · 1 h», istruttore), poi gli eventuali suggerimenti (posti liberi,
   gruppi). **Guide** senza guide: le pill restano, il momento della leva in
   «Fatte» e in «In programma», senza bottone.
+- **Home allievo che NON può prenotare** (Tiziano 16/12/2026, proposta 1 di
+  `home-noprenota`): la capsula resta al suo posto e si **spegne** (filo
+  `#EBEBEB` al posto dell'ombra, «+» e testo `#B0B0B0`, non si tocca: mai
+  «Le tue guide» al suo posto). Sotto, lo stesso momento piccolo col motivo
+  (icona del caso, titolo, una riga) e **al massimo un'azione GRIGIA**
+  (`EmptyMoment action`, secondario 40 a tutta larghezza: «Chiama Marco» se c'è
+  il telefono dell'istruttore, «Vedi i crediti»); poi le ultime guide. Casi:
+  pausa per debito (salvadanaio), sospese dalla segreteria (lucchetto),
+  crediti finiti (salvadanaio), percorso non attivato (timbro grigio), patente
+  mancante (tessera), teoria (esame). **Eccezione**: con la prenotazione
+  dall'app spenta e con «solo eccezioni» NON si spiega che le guide le fissa
+  l'autoscuola: niente capsula (nemmeno spenta), solo il calendario e
+  «Nessuna guida in programma», senza riga né CTA; sotto le ultime guide e, con
+  le eccezioni, solo i posti liberi veri quando ci sono (niente elenco «Quando
+  puoi prenotare tu»). Limite settimanale e priorità esami non chiudono:
+  capsula accesa, cambia solo la prima riga del momento («Settimana al
+  completo: prenoti dalla prossima.», «Alcuni giorni sono riservati a chi ha
+  l'esame a breve.»).
 
 ### 3.5 Dettaglio
 

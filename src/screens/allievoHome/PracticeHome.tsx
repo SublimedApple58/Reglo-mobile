@@ -55,8 +55,8 @@ import {
   type HomeOffer,
   type HomePromo,
   type HomePromoArt,
-  type HomeRowModel,
   type PrimaryCard,
+  type StopArt,
 } from './homeModel';
 
 const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza', ImageSourcePropType> = {
@@ -73,6 +73,53 @@ const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza',
   cartellina: VITA_ART.iscrizione,
   avvertenza: VITA_ART.avvertenza,
 };
+
+/** Le icone del momento «non puoi prenotare» con la proporzione del PNG (@3x). Il calendario resta quello di oggi. */
+const STOP_ART: Record<StopArt | 'agenda', { source: ImageSourcePropType; ratio: number }> = {
+  salvadanaio: { source: ART.salvadanaio, ratio: 1 },
+  lucchetto: { source: ART.lucchetto, ratio: 1 },
+  esame: { source: ART.esame, ratio: 1 },
+  tessera: { source: require('../../../assets/vita/tessera.png'), ratio: 1 },
+  timbroGrigio: { source: require('../../../assets/icons3d-ai/timbro-grigio.png'), ratio: 214 / 266 },
+  agenda: { source: ART.agenda, ratio: 277 / 351 },
+};
+
+/** Il momento sotto la capsula: Home vuota (si prenota), non si prenota (motivo), prenotazione dall'app spenta. */
+type MomentSpec = {
+  art: ImageSourcePropType;
+  w: number;
+  h: number;
+  round: boolean;
+  title: string;
+  line: string | null;
+  action: { label: string; action: HomeAction } | null;
+  /** Senza capsula (prenotazione dall'app spenta o «solo eccezioni») il momento parte più in basso. */
+  bare: boolean;
+  testID: string;
+};
+function momentOf(primary: PrimaryCard): MomentSpec | null {
+  const sized = (a: StopArt | 'agenda') => ({ art: STOP_ART[a].source, w: Math.round(EMPTY_WHEEL * STOP_ART[a].ratio), h: EMPTY_WHEEL, round: false });
+  switch (primary.kind) {
+    case 'book':
+      return {
+        art: ART.volante,
+        w: EMPTY_WHEEL,
+        h: EMPTY_WHEEL,
+        round: true,
+        title: 'Nessuna guida in programma',
+        line: [primary.line, primary.credits].filter(Boolean).join('\n'),
+        action: null,
+        bare: false,
+        testID: 'home-book-empty',
+      };
+    case 'stop':
+      return { ...sized(primary.art), title: primary.title, line: primary.line, action: primary.action, bare: false, testID: 'home-stop' };
+    case 'none':
+      return { ...sized('agenda'), title: 'Nessuna guida in programma', line: null, action: null, bare: true, testID: 'home-none' };
+    default:
+      return null;
+  }
+}
 
 /** Misure di Esplora (pt a 390). */
 const BAR_SIDE = ab(20);
@@ -98,13 +145,16 @@ export type PracticeHomeProps = {
 };
 
 export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: PracticeHomeProps) {
-  const entry = model?.entry ?? { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction };
+  const entry = model ? model.entry : { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction, off: false };
 
-  // Nessuna guida in programma e si può prenotare (Tiziano 16/12/2026, tavola `home2.png` colonna 1): niente
-  // card; la capsula col «+» resta in cima (non si sposta, design-system §3.4bis), il volante le si appoggia sotto
-  // con titolo e riga, poi «Le tue ultime guide» in righe.
-  const empty = model?.primary.kind === 'book' ? model.primary : null;
-  const emptyBones = useBonesShape(empty);
+  // Nessuna guida in programma (Tiziano 16/12/2026, tavole `home2.png` colonna 1 e proposta 1 di «non può
+  // prenotare»): niente card; la capsula resta in cima (accesa, o spenta se ora non si può), sotto il momento
+  // piccolo con l'icona, titolo, riga e al massimo un'azione grigia, poi «Le tue ultime guide» in righe. Con la
+  // prenotazione dall'app spenta o «solo eccezioni» niente capsula e niente spiegazione (design-system §3.4bis).
+  const moment = model ? momentOf(model.primary) : null;
+  const momentBones = useBonesShape(
+    moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 44 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
+  );
   let step = 0;
   // Livello 2, i suggerimenti: chiamata nel punto in cui compaiono, così la cascata resta in ordine.
   const renderPromos = () =>
@@ -124,13 +174,12 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
             decelerationRate="fast"
             removeClippedSubviews={false}
           />
-          {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
         </CascadeItem>
       ) : null
     ) : null;
   return (
     <HomeFrame
-      entry={{ label: entry.label, icon: entry.action.kind === 'book' ? 'plus' : 'calendar-clear-outline', onPress: () => onAction(entry.action) }}
+      entry={entry ? { label: entry.label, icon: 'plus', off: entry.off, onPress: () => onAction(entry.action) } : null}
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
@@ -140,29 +189,35 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
           <CascadeItem
             index={step++}
             bones={
-              emptyBones ? (
-                <SkEmptyMoment artW={EMPTY_WHEEL} artH={EMPTY_WHEEL} artR={EMPTY_WHEEL / 2} compact lines={emptyBones.credits ? 2 : 1} style={s.emptyMoment} />
+              momentBones ? (
+                <SkEmptyMoment
+                  artW={momentBones.w}
+                  artH={momentBones.h}
+                  artR={momentBones.round ? momentBones.h / 2 : undefined}
+                  compact
+                  lines={momentBones.lines}
+                  button={momentBones.button}
+                  style={momentBones.bare ? s.bareMoment : s.emptyMoment}
+                />
               ) : (
                 <SkHomePrimary />
               )
             }
           >
-            {empty ? (
+            {moment ? (
               <EmptyMoment
-                art={ART.volante}
-                artW={EMPTY_WHEEL}
-                artH={EMPTY_WHEEL}
+                art={moment.art}
+                artW={moment.w}
+                artH={moment.h}
                 size="compact"
-                title="Nessuna guida in programma"
-                line={['Tocca «Prenota una guida» qui sopra.', empty.credits].filter(Boolean).join('\n')}
-                style={s.emptyMoment}
-                testID="home-book-empty"
+                title={moment.title}
+                line={moment.line}
+                action={moment.action ? { label: moment.action.label, onPress: () => onAction(moment.action!.action), testID: `${moment.testID}-action` } : null}
+                style={moment.bare ? s.bareMoment : s.emptyMoment}
+                testID={moment.testID}
               />
-            ) : model ? (
-              <>
-                <Primary card={model.primary} onAction={onAction} />
-                {model.primaryNote ? <Text style={s.note}>{model.primaryNote}</Text> : null}
-              </>
+            ) : model && (model.primary.kind === 'exam' || model.primary.kind === 'next' || model.primary.kind === 'offer') ? (
+              <Primary card={model.primary} onAction={onAction} />
             ) : null}
           </CascadeItem>
 
@@ -193,9 +248,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
                 </CascadeItem>
               ) : null}
 
-              {empty ? null : renderPromos()}
+              {moment ? null : renderPromos()}
 
-              {empty && model.recent.lessons.length ? (
+              {moment && model.recent.lessons.length ? (
                 <CascadeItem index={step++} style={s.recentRows}>
                   <PressableScale
                     onPress={() => onAction({ kind: 'allDone' })}
@@ -213,10 +268,10 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
               ) : null}
 
               {/* Home vuota: i suggerimenti (posti liberi, gruppi) dopo le ultime guide, come nella tavola. */}
-              {empty ? renderPromos() : null}
+              {moment ? renderPromos() : null}
 
               {/* Solo con Road: senza percorsi le tessere sarebbero tutte uguali (il pin). */}
-              {!empty && road.visible && model.recent.lessons.length ? (
+              {!moment && road.visible && model.recent.lessons.length ? (
                 <CascadeItem index={step++} style={s.section}>
                   <SectionHeader
                     title="Le tue ultime guide"
@@ -237,23 +292,6 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
                 </CascadeItem>
               ) : null}
 
-              {model.sections.map((sec) => (
-                <CascadeItem key={sec.key} index={step++} style={s.section}>
-                  <SectionHeader title={sec.title} />
-                  <View style={s.pad}>
-                    {sec.rows.map((r) => (
-                      <InfoRow key={r.key} row={r} />
-                    ))}
-                    {sec.footer ? <Text style={s.footer}>{sec.footer}</Text> : null}
-                  </View>
-                </CascadeItem>
-              ))}
-
-              {model.holdNote ? (
-                <CascadeItem index={step++}>
-                  <Text style={[s.note, s.holdNote]}>{model.holdNote}</Text>
-                </CascadeItem>
-              ) : null}
             </>
           ) : null}
         </Cascade>
@@ -262,7 +300,8 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
 }
 
 /** `plus` = il «+» della capsula «Prenota una guida» (`PlusGlyph`, Tiziano 16/12/2026: niente lente). */
-export type HomeEntry = { label: string; icon: React.ComponentProps<typeof Ionicons>['name'] | 'plus'; onPress: () => void };
+/** `off` = capsula spenta: ferma al suo posto, grigia col filo, senza ombra, non si tocca (ora non si può prenotare). */
+export type HomeEntry = { label: string; icon: React.ComponentProps<typeof Ionicons>['name'] | 'plus'; onPress: () => void; off?: boolean };
 
 /**
  * La cornice di ogni Home dell'allievo (pratica, teoria, attesa, patentato):
@@ -341,6 +380,8 @@ export function HomeFrame({
                 }
               >
                 <PressableScale
+                  disabled={!!entry.off}
+                  accessibilityState={{ disabled: !!entry.off }}
                   onPress={() => {
                     const node = capsuleRef.current;
                     if (!node) return entry.onPress();
@@ -354,15 +395,21 @@ export function HomeFrame({
                   style={[s.capsule, s.capsuleInWrap]}
                   testID="home-entry"
                 >
-                  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleShadow, capShadow]} />
-                  <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleBody, capBody]} />
+                  {entry.off ? (
+                    <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleBody, s.capsuleOff]} />
+                  ) : (
+                    <>
+                      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleShadow, capShadow]} />
+                      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.capsuleBody, capBody]} />
+                    </>
+                  )}
                   <Animated.View pointerEvents="none" style={[s.capsuleRow, capBody]}>
                     {entry.icon === 'plus' ? (
-                      <PlusGlyph size={ab(17)} color={V2.ink} />
+                      <PlusGlyph size={ab(17)} color={entry.off ? V2.inkOff : V2.ink} />
                     ) : (
-                      <Ionicons name={entry.icon} size={ab(17)} color={V2.ink} />
+                      <Ionicons name={entry.icon} size={ab(17)} color={entry.off ? V2.inkOff : V2.ink} />
                     )}
-                    <Text style={s.capsuleText}>{entry.label}</Text>
+                    <Text style={[s.capsuleText, entry.off && s.capsuleTextOff]}>{entry.label}</Text>
                   </Animated.View>
                 </PressableScale>
               </View>
@@ -394,7 +441,9 @@ export type HeroText = {
   testID: string;
 };
 
-function heroText(card: PrimaryCard): HeroText {
+type HeroCard = Extract<PrimaryCard, { kind: 'exam' | 'next' | 'offer' }>;
+
+function heroText(card: HeroCard): HeroText {
   switch (card.kind) {
     case 'exam':
       return {
@@ -422,26 +471,6 @@ function heroText(card: PrimaryCard): HeroText {
         testID: 'home-next-lesson',
       };
     }
-    case 'paused':
-      return {
-        icon: 'pause-circle-outline',
-        label: 'Prenotazioni',
-        title: 'Prenotazioni in pausa',
-        sub: card.big ? `${card.big} ${card.label}` : card.label,
-        art: card.big ? ART.salvadanaio : ART.lucchetto,
-        action: null,
-        testID: 'home-paused-card',
-      };
-    case 'credits':
-      return {
-        icon: 'wallet-outline',
-        label: 'Crediti',
-        title: card.title,
-        sub: card.line.replace(/\.$/, ''),
-        art: ART.salvadanaio,
-        action: { kind: 'credits' },
-        testID: 'home-credits-card',
-      };
     case 'offer':
       // L'etichetta col conto alla rovescia la scrive `OfferHero`.
       return {
@@ -453,30 +482,10 @@ function heroText(card: PrimaryCard): HeroText {
         action: { kind: 'offer', id: card.offer.id },
         testID: 'home-offer-card',
       };
-    case 'book':
-      return {
-        icon: 'car-outline',
-        label: 'Nessuna guida in programma',
-        title: 'Prenota la tua prossima guida',
-        sub: card.line.replace(/\.$/, ''),
-        art: ART.volante,
-        action: { kind: 'book' },
-        testID: 'home-book-card',
-      };
-    case 'empty':
-      return {
-        icon: 'car-outline',
-        label: 'Le tue guide',
-        title: card.title,
-        sub: card.call ? `Chiama ${card.call}` : null,
-        art: ART.agenda,
-        action: card.call ? { kind: 'call' } : null,
-        testID: 'home-empty',
-      };
   }
 }
 
-const Primary = memo(function Primary({ card, onAction }: { card: PrimaryCard; onAction: (a: HomeAction) => void }) {
+const Primary = memo(function Primary({ card, onAction }: { card: HeroCard; onAction: (a: HomeAction) => void }) {
   const t = heroText(card);
   if (card.kind === 'offer') return <OfferHero offer={card.offer} text={t} onAction={onAction} />;
   return <Hero text={t} onAction={onAction} />;
@@ -840,24 +849,6 @@ export const PromoCardView = memo(function PromoCardView({
   );
 });
 
-// ── Livello 3: righe informative ─────────────────────────────────────────────
-
-const InfoRow = memo(function InfoRow({ row }: { row: HomeRowModel }) {
-  return (
-    <View style={r.row}>
-      <View style={r.iconSlot}>
-        <Image source={ART[row.icon]} style={r.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
-      </View>
-      <View style={r.text}>
-        <Text style={r.title} numberOfLines={2}>
-          {row.title}
-        </Text>
-        {row.subtitle ? <Text style={r.sub}>{row.subtitle}</Text> : null}
-      </View>
-    </View>
-  );
-});
-
 // ── Caricamento: la stessa forma ─────────────────────────────────────────────
 
 const s = StyleSheet.create({
@@ -880,6 +871,9 @@ const s = StyleSheet.create({
   // Ombra e corpo separati (piano 005): l'ombra senza fondo sotto, il bianco sopra.
   capsuleShadow: { borderRadius: BAR_H / 2, ...V2_SHADOW.float },
   capsuleBody: { borderRadius: BAR_H / 2, backgroundColor: V2.bg },
+  // Spenta (proposta 1, Tiziano 16/12/2026): filo grigio al posto dell'ombra, testo e «+» grigi.
+  capsuleOff: { borderWidth: 1, borderColor: V2.line },
+  capsuleTextOff: { color: V2.inkOff },
   capsuleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ab(9) },
   // Dentro il contenitore misurato la capsula non si allunga in verticale: solo in larghezza.
   capsuleInWrap: { flex: 0, alignSelf: 'stretch' },
@@ -887,6 +881,8 @@ const s = StyleSheet.create({
   section: { marginTop: ab(31) },
   // Tavola `home2.png`: il volante a 12 sotto la capsula (il contenuto parte a 24), le ultime guide a 23 dalla riga.
   emptyMoment: { marginTop: -ab(12) },
+  // Senza capsula il contenuto parte a 16 dall'ora: l'icona scende dove starebbe sotto la capsula.
+  bareMoment: { marginTop: ab(40) },
   recentRows: { marginTop: ab(23), marginHorizontal: V2_GUTTER },
   rail: { paddingHorizontal: V2_GUTTER },
   promos: { marginTop: ab(27) },
@@ -897,7 +893,6 @@ const s = StyleSheet.create({
   promoRail: { paddingHorizontal: V2_GUTTER, paddingTop: ab(28), paddingBottom: ab(40) },
   promoList: { marginTop: -ab(12), marginBottom: -ab(24) },
   note: { ...V2_TYPE.footnote, marginTop: ab(12), paddingHorizontal: V2_GUTTER + ab(4) },
-  holdNote: { marginTop: ab(31) },
   footer: { ...V2_TYPE.footnote, marginTop: ab(8) },
 });
 
@@ -985,15 +980,6 @@ const p = StyleSheet.create({
     justifyContent: 'center',
   },
   btnText: { fontFamily: V2_FONT.medium, fontSize: ab(14), lineHeight: ab(17), color: V2.ink },
-});
-
-const r = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(76) },
-  iconSlot: { width: V2_THUMB.row, height: V2_THUMB.row, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: ab(48), height: ab(48) },
-  text: { flex: 1, minWidth: 0 },
-  title: { ...V2_TYPE.body, lineHeight: 20 },
-  sub: { ...V2_TYPE.meta, marginTop: 2 },
 });
 
 /** Gli stili della cornice, per le altre Home (sezioni, note, binari dei caroselli). */

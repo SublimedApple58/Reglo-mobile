@@ -216,6 +216,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 <PromoCardView title={item.title} cta={item.cta} onPress={item.onPress} art={item.art} busy={item.busy} wide={promos.length === 1} testID={`theory-promo-${item.key}`} />
               )}
               showsHorizontalScrollIndicator={false}
+              style={homeStyles.promoList}
               contentContainerStyle={homeStyles.promoRail}
               ItemSeparatorComponent={() => <View style={{ width: V2_GAP }} />}
               decelerationRate="fast"

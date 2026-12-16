@@ -43,11 +43,7 @@ import {
   DateAvailabilityMap,
   GroupLessonInvite,
 } from '../types/regloApi';
-import {
-  bookingExceptionCases,
-  bookingHoldMessage,
-  resolveStudentBookingPolicy,
-} from '../utils/studentBookingPolicy';
+import { resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
 import { PracticeHome } from './allievoHome/PracticeHome';
 import { homeModel, type HomeAction, type HomeInput } from './allievoHome/homeModel';
 import { WaitingRoom } from './enrollment/WaitingRoom';
@@ -1629,7 +1625,6 @@ export const AllievoHomeScreen = () => {
       swapAsked: new Set(mySwapByAppointment.keys()),
       policyMode,
       hold: policyHold,
-      holdNote: policyHold ? bookingHoldMessage(policyHold) : null,
       canBookFreely: canFreelyBook,
       creditsOut: creditsHold ? { title: creditsTitle } : null,
       creditsLeft,
@@ -1644,12 +1639,9 @@ export const AllievoHomeScreen = () => {
         lastMinute && bookingPolicy
           ? { hours: bookingPolicy.exceptions.lastMinuteHours, count: lastMinute.count, first: lastMinute.first }
           : null,
-      bookingCases: bookingPolicy
-        ? bookingExceptionCases(bookingPolicy).map((c) => ({
-            ...c,
-            icon: c.key === 'slotFill' ? ('biglietto' as const) : c.key === 'groupSeats' ? ('persone' as const) : ('orologio' as const),
-          }))
-        : [],
+      // Non chiudono la prenotazione: solo una riga nel momento della Home vuota (Tiziano 16/12/2026).
+      weeklyFull: weeklyLimitReached,
+      examDaysReserved: blockedByExamPriority,
       absence:
         isLockedToInstructor && assignedInstructorName && weeklyAbsenceEnabled
           ? { instructor: assignedInstructorName, declared: weeklyAbsenceDeclared, busy: weeklyAbsenceLoading }
@@ -1662,7 +1654,7 @@ export const AllievoHomeScreen = () => {
   }, [
     dataReady, doneLessons, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
     creditsHold, creditsTitle, creditsLeft, unpaid?.big, unpaid?.label, liveOffers, canTakeGroupSeats, groupInvites,
-    groupInvitesCount, lastMinute, bookingPolicy, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
+    groupInvitesCount, lastMinute, bookingPolicy, weeklyLimitReached, blockedByExamPriority, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
     weeklyAbsenceDeclared, weeklyAbsenceLoading, assignedInstructorPhone, instructorFirstName, weekPhrase, studentPhase,
   ]);
 

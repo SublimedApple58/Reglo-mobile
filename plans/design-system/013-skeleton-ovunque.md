@@ -160,10 +160,11 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   Il volante scuro `vita/volante` NON ha un originale grande sul Mac (max 192 px @3x): resta 192, da decidere
   (rigenerare su Gemini o ingrandire con l'AI). Confronto tavola/app: `/tmp/hiro-anteprime/home-vuota/confronto.png`.
   Codice morto con l'auto: `HomeSections` `EmptyLessonCard`/`BookPrimaryCard` non usati da nessuno.
-- **Prossimo passo**: Tiziano sceglie fra le 2 proposte di Home «non può prenotare» (tavole in
-  `/tmp/hiro-anteprime/home-noprenota/`: `casi.png` ricognizione di 11 casi dal codice, `oggi.png`, `p1.png` capsula
-  spenta + momento piccolo, `p2.png` capsula via + momento grande). Poi implementare la scelta. Volante: non toccare
-  finché Tiziano non decide.
+  Home «non può prenotare» IMPLEMENTATA (16/12, scelta di Tiziano: proposta 1 con l'eccezione per app spenta /
+  solo eccezioni; regole in design-system §3.4bis e `docs/features/student-booking-exceptions.md`): `homeModel`
+  `stop`/`none`, `entry.off`/null, `EmptyMoment action`, `SkEmptyMoment button`; confronti
+  `/tmp/hiro-anteprime/home-noprenota/conf-1..4.png`. Ombra delle card suggerimento non più tagliata (anche Home teoria).
+- **Prossimo passo**: fase 5 dopo l'ok di Tiziano alle catture.
   Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
