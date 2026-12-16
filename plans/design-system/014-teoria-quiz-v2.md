@@ -108,8 +108,11 @@ centro, una card, «Fatto» nero) — `/tmp/hiro-anteprime/notte-1612/1-passi…
   zoom verificati a video andata e ritorno (card esame, carosello capitolo, griglia argomenti; freccia e
   trascinamento), tavole prima|dopo in `/tmp/hiro-anteprime/teoria-quiz/NN-*.png`, docs aggiornate.
 - **In corso**: niente. Piano chiuso in locale (nessun push).
-- **Prossimo passo**: ok di Tiziano sulle tavole; poi in coda lo spinner d'avvio (splash/AuthGate) e il codice
-  quiz REG-975 in «Tu».
+- Coda fatta (16/12/2026): avvio senza logo grigio da solo prima dell'Agenda (`a8e1ade`: la splash nativa resta
+  finché l'app è disegnata e sfuma direttamente sull'app; tavola `/tmp/hiro-anteprime/avvio/avvio-prima-dopo.png`);
+  codice quiz REG-975 nel Profilo allievo (`97633e7`, sezione «Sala quiz», 3+3, copia al tocco; prod aspetta il
+  backend REG-975, senza il campo la riga non compare; tavola `/tmp/hiro-anteprime/codice-quiz/codice-quiz.png`).
+- **Prossimo passo**: prova a mano di Tiziano; rilascio solo su sua richiesta.
 - **Decisioni**: account di prova SOLO su staging `sofia.teoria@example.test` (password condivisa di staging,
   TEORIA, posto quiz; creato 16/12, pulizia annotata in `~/Developer/reglo/.hiro-backup/`); il gesto di
   trascinamento sparisce (le tessere fanno la stessa cosa); la vecchia tab quiz resta spenta e non si tocca.
