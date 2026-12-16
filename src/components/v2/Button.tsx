@@ -58,7 +58,7 @@ export function Button({
   const off = disabled && !busy;
   const line = variant === 'outline' || variant === 'danger';
   const dayBg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.brand : V2.fill;
-  const dayFg = off ? V2.ink3 : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : variant === 'brand' ? V2.onBrand : V2.ink;
+  const dayFg = off ? V2.inkOff : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : variant === 'brand' ? V2.onBrand : V2.ink;
   const nightBg = off ? NIGHT_FILL : variant === 'primary' ? NIGHT_INK : variant === 'brand' ? V2.brand : NIGHT_FILL;
   const nightFg = off ? NIGHT_OFF : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.onBrand : NIGHT_INK;
   const plainish = variant === 'plain' || line;

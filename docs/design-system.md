@@ -149,6 +149,7 @@ tocchi o meno).
 | `V2.ink` | `#222222` | testo, CTA primaria, spunte, interruttore acceso, voce accesa della tab bar |
 | `V2.ink2` | `#6A6A6A` | testo grigio: sottotitoli, spiegazioni, **valori vuoti o segnaposto**, chevron |
 | `V2.ink3` | `#929292` | terziario, testo spento, placeholder dei campi |
+| `V2.inkOff` | `#B0B0B0` | etichetta di un bottone spento (su `V2.fill`), come «Avanti» spento di Airbnb (video del 16/12/2026, piano 011) |
 | `V2.fill` / `fillPressed` | `#F2F2F2` / `#E8E8E8` | tondi grigi, bottoni secondari, binario del segmentato, skeleton |
 | `V2.line` / `lineStrong` | `#EBEBEB` / `#DDDDDD` | divisori (solo FRA le righe: l'ultima riga di una lista non ha mai il filo sotto, `ListSection` e `DossierList`) e linee dei fogli / bordo dei bottoni bianchi, interruttore spento, filo fra i numeri |
 | `V2.bg` | `#FFFFFF` | fondo pagina e superfici |
@@ -1042,6 +1043,31 @@ non scorre (`DossierStep scroll={false}`), il `PanResponder` non cede il gesto
 una pagina che scorre blocca lo scroll e il pan del foglio per tutto il gesto.
 Si prova con un tratto verticale lungo dentro l'area.
 
+### 2.9bis Card a filo — `Card tone="outline"` (piano 011, 16/12/2026)
+
+Dentro un foglio o in una pagina bianca, quando un blocco va raccolto (il
+«timbro» del foglio di Airbnb): filo 1 `lineStrong`, raggio 24, padding 24,
+**mai ombra** (l'ombra è solo per le superfici che stanno sopra il fondo). Nei
+fogli le card sono sempre a filo.
+
+### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 011, 16/12/2026)
+
+Un solo modo di mostrare un pagellino: pagina della guida fatta e «Come stai
+andando» (allievo), foglio «Pagellino» del dettaglio allievo (istruttore).
+Modello: il foglio di Airbnb con l'icona 3D protagonista (video della
+recensione). In testa la stella 3D (`VITA_ART.pagellino`, 96 nel foglio, 64
+nella card), il **risultato in parole** come titolo grande centrato
+(«Bene in 3 voci su 5», 30/600 interlinea 34 nel foglio, 22/600 nella card),
+una riga grigia (chi e quando, o il livello medio per l'istruttore), un filo.
+Sotto le voci dalla più debole: nome 16/400 a sinistra, **parola del voto a
+destra** (15: «Da rivedere» e «Da rifinire» neri 500, «Bene» grigio 400;
+l'istruttore vede anche «· 2/5»), barra di 4 pt nera su `V2.line` che si
+riempie entrando (420 ms `V2_EASE`, 40 ms fra una voce e l'altra, solo
+`scaleX`), riga grigia sotto (ultimo voto, voto di prima se diverso). Niente
+stelle, niente numeri grandi, niente distribuzione dei livelli. Nella pagina
+della guida sta in una `Card tone="outline"`; nei fogli è il contenuto del
+foglio, senza CTA.
+
 ### 2.10 Card piatta che si apre — `ZoomCard`
 
 Foto o mappa con angoli tondi (raggio 20) e il testo sotto (`caption` 13/600,
@@ -1424,7 +1450,7 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    - un solo cambio semplice alla volta (una voce in più o in meno). Per tutto il resto, cioè primo caricamento e pull-to-refresh, niente coreografia;
    - il cambio parte a schermo e non dietro un foglio o un overlay (`useIsFocused`, `useBookingSuccessActive`).
    Le layout animations di Reanimated 4 su Fabric sono sincronizzate col commit: fanno il FLIP senza il fotogramma di scatto di un FLIP a mano.
-   **Percorsi a passi** (REG-819, Tiziano 28/11/2026): unica eccezione allo «solo dissolvenze». Fra un passo e l'altro il guscio resta fermo e il contenuto scorre di 24 pt mentre dissolve (180 ms in uscita, 260 ms in entrata, curva `bezier(0.22, 1, 0.36, 1)`, senza overshoot); la linea avanza in 280 ms. Tempi e animazioni in `src/flow/motion.ts`, da non ricopiare altrove.
+   **Percorsi a passi** (REG-819, Tiziano 28/11/2026; rifatto il 16/12/2026 sul video della recensione di Airbnb, piano 011): fra un passo e l'altro testata e piede restano fermi e **la pagina intera scorre**: la vecchia esce dall'altra parte mentre la nuova entra, insieme, senza dissolvenza, come un push nativo (`STEP_SLIDE_MS` 600, curva `bezier(0.22, 1, 0.36, 1)`: 90% della corsa in ~230 ms, poi l'assestamento, senza overshoot; misurato su Airbnb). La linea di avanzamento è un filo di **2 pt**, binario `lineStrong` `#DDDDDD`, pieno `#222`, e avanza in 280 ms. Tempi e animazioni in `src/flow/motion.ts`, da non ricopiare altrove.
 6. **Strati minimi sui componenti ripetuti.** Su iOS ogni voce di `boxShadow` costa uno strato in più e un rendering fuori schermo. Volti, righe e celle hanno una sola ombra esterna. Lucentezze e bordini vanno cotti in un'immagine fissa (`Avatar.tsx`). Le animazioni stanno solo dove c'è davvero una selezione.
 7. **Schermate grandi in sezioni con `memo`**, con props stabili (`useCallback`, dati confrontati prima di `setState`). Niente timer che le ridisegnano e niente ricaricamento se a ogni focus arrivano dati identici.
 8. **Nessun fetch al tocco.** I dati si caricano prima (warm-up all'avvio o al focus, cache di modulo) e al tocco sono già pronti. L'aggiornamento di rete arriva dopo, senza bloccare l'animazione.

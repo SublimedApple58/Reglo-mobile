@@ -39,29 +39,32 @@ export const flowTiming = (duration: number) => {
   return { duration, easing: FLOW_EASE, reduceMotion: ReduceMotion.Never };
 };
 
-/** Entrata del contenuto: da 24 pt nel verso del movimento, in dissolvenza. */
-export const stageEntering = (dir: SharedValue<number>) => () => {
+/**
+ * Cambio passo come Airbnb (video della recensione, 16/12/2026): la pagina
+ * intera scorre, la vecchia esce dall'altra parte mentre la nuova entra,
+ * testata e piede fermi, senza dissolvenza. Curva lunga che decelera senza
+ * rimbalzo (easeOutQuint): 90% della corsa in ~230 ms, assestata a 600 ms,
+ * come il push nativo che imita.
+ */
+export const STEP_SLIDE_MS = 600;
+
+/** Entrata del contenuto: da tutta la larghezza nel verso del movimento. */
+export const stageEntering = (dir: SharedValue<number>) => (values: { targetWidth: number }) => {
   'worklet';
-  const t = { duration: FLOW.inMs, easing: FLOW_EASE, reduceMotion: never };
+  const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: never };
   return {
-    initialValues: { opacity: 0, transform: [{ translateX: FLOW.shift * dir.value }] },
-    animations: {
-      opacity: withDelay(FLOW.inDelayMs, withTiming(1, t)),
-      transform: [{ translateX: withDelay(FLOW.inDelayMs, withTiming(0, t)) }],
-    },
+    initialValues: { opacity: 1, transform: [{ translateX: values.targetWidth * dir.value }] },
+    animations: { transform: [{ translateX: withTiming(0, t) }] },
   };
 };
 
-/** Uscita del contenuto: 24 pt dall'altra parte, in dissolvenza. */
-export const stageExiting = (dir: SharedValue<number>) => () => {
+/** Uscita del contenuto: tutta la larghezza dall'altra parte, insieme all'entrata. */
+export const stageExiting = (dir: SharedValue<number>) => (values: { currentWidth: number }) => {
   'worklet';
-  const t = { duration: FLOW.outMs, easing: FLOW_EASE, reduceMotion: never };
+  const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: never };
   return {
     initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
-    animations: {
-      opacity: withTiming(0, t),
-      transform: [{ translateX: withTiming(-FLOW.shift * dir.value, t) }],
-    },
+    animations: { transform: [{ translateX: withTiming(-values.currentWidth * dir.value, t) }] },
   };
 };
 

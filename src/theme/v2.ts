@@ -33,6 +33,8 @@ export const V2 = {
   ink2: '#6A6A6A',
   /** Testo terziario, placeholder, stati spenti. */
   ink3: '#929292',
+  /** Etichetta di un bottone spento (Airbnb «Avanti» spento, video del 16/12/2026). */
+  inkOff: '#B0B0B0',
   /** Superficie tenue: binario del segmentato, skeleton, bottone secondario. */
   fill: '#F2F2F2',
   /** Superficie tenue premuta. */

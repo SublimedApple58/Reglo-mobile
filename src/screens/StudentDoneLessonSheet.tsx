@@ -6,14 +6,14 @@ import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrow, Bone, FormSheet, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { BackArrow, Bone, Card, EvaluationHero, EvaluationRow, FormSheet, ListRow, ListSection, SkeletonPulse, evaluationHeadline } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../components/road/RouteMapFrame';
 import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
 import { YardHero } from '../components/road/GroupParts';
 import { GroupDots, initialsOf, TurnBar } from '../components/studentLesson/GroupDots';
 import { firstName, lessonNoteTitle, MarkerRows } from '../components/studentLesson/LessonSheetParts';
-import { PersonRow, PlaceRow, ScoreRow, SectionHead } from '../components/studentLesson/V2LessonParts';
+import { PersonRow, PlaceRow, SectionHead } from '../components/studentLesson/V2LessonParts';
 import { COVER_OVERLAP, StretchyCover, StretchySpacer, useStretchyCover } from '../components/clay/StretchyCover';
 import { useTabBarOverlap } from '../components/tabBarSpace';
 import { useSession } from '../context/SessionContext';
@@ -37,7 +37,6 @@ import {
   lessonTypeWord,
   longDay,
   paidHow,
-  scoreWord,
   timeRangeWords,
 } from '../utils/studentLessons';
 import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
@@ -266,12 +265,19 @@ export function DoneLessonSheetView({
         </ListSection>
       ) : null}
       {evaluations.length ? (
-        <>
-          <SectionHead title={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'} right={evalShort(evaluations)} />
-          {evaluations.map((e) => (
-            <ScoreRow key={e.key} label={e.label} score={e.score} scaleMax={e.scaleMax} />
+        // Piano 011: il pagellino della guida è la card a filo protagonista (il «timbro» del foglio
+        // di Airbnb): stella 3D, risultato in parole, poi le voci con la parola e la barra.
+        <Card tone="outline" style={s.evalCard} testID="lesson-evaluation">
+          <EvaluationHero
+            size="card"
+            title={evaluationHeadline(evaluations)}
+            subtitle={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'}
+          />
+          <View style={s.evalRule} />
+          {evaluations.map((e, i) => (
+            <EvaluationRow key={e.key} index={i} label={e.label} score={e.score} scaleMax={e.scaleMax} />
           ))}
-        </>
+        </Card>
       ) : null}
       {note ? (
         <>
@@ -548,12 +554,6 @@ function CoverRoute({
   );
 }
 
-/** «3 su 5 bene»: il riassunto accanto al titolo del pagellino. */
-const evalShort = (items: Array<{ score: number; scaleMax: number }>) => {
-  const n = items.filter((e) => scoreWord(e.score, e.scaleMax) === 'Bene').length;
-  return `${n} su ${items.length} bene`;
-};
-
 function Stat({ value, label, first }: { value: string; label: string; first?: boolean }) {
   return (
     <View style={[s.stat, !first && s.statRule]}>
@@ -608,4 +608,6 @@ const s = StyleSheet.create({
   firstRows: { marginTop: ab(8) },
   rows: { marginTop: 0 },
   note: { ...V2_TYPE.body, marginTop: ab(6) },
+  evalCard: { marginTop: ab(28), paddingBottom: ab(14) },
+  evalRule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(20), marginBottom: ab(4) },
 });

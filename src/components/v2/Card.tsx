@@ -11,6 +11,9 @@ import { PressableScale } from './PressableScale';
  *   Viaggio): ombra `card`, raggio 20, padding 8 attorno alla miniatura.
  *   Mai una card fatta solo per un'icona o un riassunto (quello è una riga).
  * - `fill`: superficie tenue piatta, per raggruppare senza dare rilievo.
+ * - `outline`: card a filo dentro un foglio o una pagina bianca (il «timbro» del
+ *   foglio di Airbnb, video del 16/12/2026): filo 1 `lineStrong`, raggio 24,
+ *   padding 24, MAI ombra. Nei fogli le card sono sempre così.
  * - `plain`: nessun fondo né ombra.
  * Mai ombra sulle righe.
  * Una `hero` toccabile apre il dettaglio con un push nativo da destra, MAI con
@@ -24,14 +27,14 @@ export function Card({
   accessibilityLabel,
   testID,
 }: {
-  tone?: 'hero' | 'white' | 'fill' | 'plain';
+  tone?: 'hero' | 'white' | 'fill' | 'outline' | 'plain';
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
   accessibilityLabel?: string;
   testID?: string;
 }) {
-  const look = [s.base, tone === 'hero' && [s.hero, V2_SHADOW.card], tone === 'white' && [s.white, V2_SHADOW.card], tone === 'fill' && s.fill, style];
+  const look = [s.base, tone === 'hero' && [s.hero, V2_SHADOW.card], tone === 'white' && [s.white, V2_SHADOW.card], tone === 'fill' && s.fill, tone === 'outline' && s.outline, style];
   if (!onPress) {
     return (
       <View style={look} testID={testID}>
@@ -51,4 +54,5 @@ const s = StyleSheet.create({
   hero: { backgroundColor: V2.bg, padding: 24, borderRadius: V2_RADIUS_HERO },
   white: { backgroundColor: V2.bg, padding: V2_CARD_PAD },
   fill: { backgroundColor: V2.fill, padding: 16 },
+  outline: { backgroundColor: V2.bg, padding: 24, borderRadius: V2_RADIUS_HERO, borderWidth: 1, borderColor: V2.lineStrong },
 });

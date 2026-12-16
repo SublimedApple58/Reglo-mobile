@@ -39,10 +39,12 @@ import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
   FLOW,
+  FLOW_EASE,
   flowTiming,
   heroEntering,
   stageEntering,
   stageExiting,
+  STEP_SLIDE_MS,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
 
@@ -74,7 +76,8 @@ const MOMENT_ART = VITA_ART.stella;
 /** Barra in alto più la linea di avanzamento. */
 const BAR_H = 58;
 /** Barra di avanzamento di Airbnb sopra il piede (host: binario grigio, riempimento nero). */
-const PROGRESS_H = 4;
+/** Filo di avanzamento: 2 pt come Airbnb (video del 16/12/2026), binario `lineStrong`. */
+const PROGRESS_H = 2;
 /** Senza fascia in alto il contenuto parte poco sotto la safe area. */
 const BARE_TOP = 12;
 
@@ -128,19 +131,20 @@ function KeptLayer({
 }) {
   const shown = useSharedValue(0);
   const x = useSharedValue(0);
+  const { width } = useWindowDimensions();
   useEffect(() => {
     const dir = direction.value;
+    const t = { duration: STEP_SLIDE_MS, easing: FLOW_EASE, reduceMotion: ReduceMotion.Never };
+    // Come gli altri passi (`stageEntering`): la pagina intera scorre, senza dissolvenza.
     if (active) {
-      shown.value = withDelay(FLOW.inDelayMs, withTiming(1, flowTiming(FLOW.inMs)));
-      x.value = withSequence(
-        withTiming(FLOW.shift * dir, { duration: 0, reduceMotion: ReduceMotion.Never }),
-        withDelay(FLOW.inDelayMs, withTiming(0, flowTiming(FLOW.inMs))),
-      );
+      shown.value = 1;
+      x.value = withSequence(withTiming(width * dir, { duration: 0, reduceMotion: ReduceMotion.Never }), withTiming(0, t));
     } else {
-      shown.value = withTiming(0, flowTiming(FLOW.outMs));
-      x.value = withTiming(-FLOW.shift * dir, flowTiming(FLOW.outMs));
+      x.value = withTiming(-width * dir, t, (done) => {
+        if (done) shown.value = 0;
+      });
     }
-  }, [active, direction, shown, x]);
+  }, [active, direction, shown, x, width]);
   const style = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateX: x.value }] }));
   return (
     <Animated.View
@@ -264,7 +268,7 @@ export function FlowShell({
     .onEnd((e) => {
       if (e.translationX > DRAG_COMMIT || e.velocityX > DRAG_FLICK) {
         // Il passo esce da dov'è arrivato col dito; a uscita finita si azzera.
-        drag.value = withDelay(FLOW.outMs + 60, withTiming(0, { duration: 0, reduceMotion: ReduceMotion.Never }));
+        drag.value = withDelay(STEP_SLIDE_MS + 60, withTiming(0, { duration: 0, reduceMotion: ReduceMotion.Never }));
         runOnJS(back)();
       } else {
         drag.value = withTiming(0, flowTiming(220));
@@ -598,10 +602,10 @@ const s = StyleSheet.create({
   edge: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line, zIndex: 2 },
   // Piede: la barra di avanzamento È il suo filo superiore (Airbnb «Diventa host»).
   foot: { backgroundColor: V2.bg },
-  track: { height: PROGRESS_H, backgroundColor: V2.line, overflow: 'hidden' },
+  track: { height: PROGRESS_H, backgroundColor: V2.lineStrong, overflow: 'hidden' },
   fill: { height: PROGRESS_H, width: '100%', backgroundColor: V2.ink, transformOrigin: 'left' },
   footLine: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
-  stage: { flex: 1 },
+  stage: { flex: 1, overflow: 'hidden' },
   layer: { ...StyleSheet.absoluteFillObject },
   content: { paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
   contentBare: { paddingTop: BARE_TOP },
