@@ -8,7 +8,7 @@ import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerSt
 import { dayPickerStore } from '../stores/dayPickerStore';
 import { timePickerStore } from '../stores/timePickerStore';
 import { regloApi } from '../services/regloApi';
-import { Button, FormSheet, ListRow, ListSection, PickRowsSkeleton, Segmented } from '../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, Segmented, SkDetailRows, SkSegmented } from '../components/v2';
 import { ab } from '../theme/v2';
 import { formatDrivingTime } from '../utils/date';
 import { vehicleServesStudent as vehicleServesStudentShared, MOTO_LICENSE_CATEGORIES } from '../utils/license';
@@ -335,7 +335,6 @@ export const CreateGroupLessonScreen = () => {
   return (
     <FormSheet
       title="Guida di gruppo"
-      contentKey={loading ? 'loading' : 'ready'}
       onClose={() => { if (!saving) router.back(); }}
       busy={saving}
       testID="create-group-lesson-sheet"
@@ -343,10 +342,17 @@ export const CreateGroupLessonScreen = () => {
         <Button label="Crea guida di gruppo" busy={saving} disabled={!canCreate} onPress={() => handleCreate()} testID="create-group-lesson-submit" />
       )}
     >
+      {/* Skeleton col sistema unico (piano 013): segmentato e righe del modulo alle stesse quote. */}
+      <Cascade pending={loading}>
       {loading ? (
-        <PickRowsSkeleton />
+        <CascadeItem index={0} bones={<>
+          <SkSegmented title={false} />
+          <SkDetailRows n={data?.instructorOptions?.length ? 7 : 6} top={ab(12)} />
+          <SkDetailRows n={1} lines={1} toggle />
+        </>} />
       ) : (
         <>
+          <CascadeItem index={0}>
           <View pointerEvents={saving ? 'none' : 'auto'}>
             <Segmented
               options={[
@@ -358,8 +364,10 @@ export const CreateGroupLessonScreen = () => {
               testID="create-group-lesson-kind"
             />
           </View>
+          </CascadeItem>
 
-          <ListSection flush detail style={s.rows}>
+          <CascadeItem index={1} style={s.rows}>
+          <ListSection flush detail>
             <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(startAt)} chevron onPress={guard(openDatePicker)} testID="create-group-day" />
             <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(startAt)} chevron onPress={guard(openTimePicker)} testID="create-group-time" />
             <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationLabel} chevron onPress={guard(openDurationPicker)} testID="create-group-duration" />
@@ -432,8 +440,10 @@ export const CreateGroupLessonScreen = () => {
               testID="create-group-invites"
             />
           </ListSection>
+          </CascadeItem>
         </>
       )}
+      </Cascade>
     </FormSheet>
   );
 };

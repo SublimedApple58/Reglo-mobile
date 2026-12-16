@@ -181,13 +181,14 @@ export function SkListSection({
 
 /**
  * `ThumbRow` di Road: miniatura 64 raggio 12 (o 48 raggio 10, `small`), titolo 16/20 e grigio 14/18 sotto.
- * `pad`, `subLine`, `subGap`: le misure di altre righe con la miniatura (Veicoli: 12, 19, 4).
+ * `round`: volto 48 al posto della miniatura (`PersonRowV2`). `pad`, `subLine`, `subGap`: le misure di altre
+ * righe con la miniatura (Veicoli: 12, 19, 4).
  */
-export function SkThumbRow({ i = 0, small, lines = 2, pad = ab(10), subLine = 18, subGap = 3 }: { i?: number; small?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
+export function SkThumbRow({ i = 0, small, round, lines = 2, pad = ab(10), subLine = 18, subGap = 3 }: { i?: number; small?: boolean; round?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
   const t = small ? ab(48) : ab(64);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: pad, minHeight: 44, flexGrow: 1 }}>
-      <Bone w={t} h={t} r={small ? 10 : 12} />
+      <Bone w={t} h={t} r={round ? t / 2 : small ? 10 : 12} />
       <View style={{ flex: 1 }}>
         <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={20} h={14} />
         {lines === 2 ? <SkText w="68%" line={subLine} h={10} style={{ marginTop: subGap }} /> : null}
@@ -197,7 +198,7 @@ export function SkThumbRow({ i = 0, small, lines = 2, pad = ab(10), subLine = 18
 }
 
 /** `n` righe `SkThumbRow` (lista con la miniatura che non c'è ancora). */
-export function SkThumbRows({ n = 3, ...row }: { n?: number; small?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
+export function SkThumbRows({ n = 3, ...row }: { n?: number; small?: boolean; round?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
   return (
     <View>
       {Array.from({ length: n }, (_, i) => (
@@ -291,9 +292,9 @@ const DETAIL_WIDTHS = ['38%', '30%', '46%', '34%', '42%', '26%'] as const;
  * `ListSection detail` (righe di dettaglio, niente fili) e le righe guida (`LessonHistoryRow`): 16 sopra e sotto,
  * voce 16/20 e grigia 16/20 a 3,5 sotto; `icon` = l'icona 24 in alto a sinistra a 16 dal testo. `title`: il
  * titolo di sezione 18/24 (4 sotto); `top` = il margine della sezione vera. `lines` 1 = solo la voce.
- * `pad`, `subGap`, `subLine`: le misure di righe simili (Luoghi: 14 e 4; voci del Pagellino: 14,5, 4 e 19).
+ * `toggle`: l'interruttore 48×32 a destra (riga «Orario da definire»). `pad`, `subGap`, `subLine`: le misure di righe simili (Luoghi: 14 e 4; voci del Pagellino: 14,5, 4 e 19).
  */
-export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2, pad = ab(16), subGap = ab(3.5), subLine = 20 }: { n: number; icon?: boolean; title?: boolean; top?: number; lines?: 1 | 2; pad?: number; subGap?: number; subLine?: number }) {
+export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2, pad = ab(16), subGap = ab(3.5), subLine = 20, toggle }: { n: number; icon?: boolean; title?: boolean; top?: number; lines?: 1 | 2; pad?: number; subGap?: number; subLine?: number; toggle?: boolean }) {
   return (
     <View style={{ marginTop: top, flexGrow: 1 }}>
       {title ? <SkText w={150} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
@@ -304,6 +305,7 @@ export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2, pad = 
             <SkText w={DETAIL_WIDTHS[i % DETAIL_WIDTHS.length]} line={20} h={14} />
             {lines === 2 ? <SkText w="58%" line={subLine} h={12} style={{ marginTop: subGap }} /> : null}
           </View>
+          {toggle ? <Bone w={48} h={32} r={16} /> : null}
         </View>
       ))}
     </View>
@@ -361,19 +363,112 @@ export function SkCtaRow({ square = true }: { square?: boolean }) {
 }
 
 /** `PickRow` (scelta in un foglio): alta 64, 12 sopra e sotto, volto 48 (`leading`), voce 16/24 e grigio 14/18, cerchio 24. */
+/** Una riga di scelta (`PickRow`): nome 16/24, grigio 14/18 a 2, cerchio 24; alta 64 come la vera. */
+export function SkPickRow({ i = 0, leading, sub = true }: { i?: number; leading?: boolean; sub?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) }}>
+      {leading ? <Bone w={ab(48)} h={ab(48)} r={ab(24)} /> : null}
+      <View style={{ flex: 1 }}>
+        <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={24} h={14} />
+        {sub ? <SkText w="35%" line={18} h={10} style={{ marginTop: 2 }} /> : null}
+      </View>
+      <Bone w={24} h={24} r={12} />
+    </View>
+  );
+}
+
+/**
+ * Un invito a una guida di gruppo (`GroupLessonInvitesScreen`): 24 sopra e sotto, filo sopra se `divided`, giorno
+ * 18/24, orario 16/22 a 2, `details` righe 14/18 (12 sopra, 2 fra loro), posti 16/24 a 4, due bottoni 40 a 16.
+ */
+export function SkInvite({ details = 2, divided, actions = true }: { details?: number; divided?: boolean; actions?: boolean }) {
+  return (
+    <View style={[{ paddingVertical: ab(24), flexGrow: 1 }, divided && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line }]}>
+      <SkText w="58%" line={24} h={16} />
+      <SkText w="36%" line={22} h={13} style={{ marginTop: ab(2) }} />
+      <View style={{ marginTop: ab(12), gap: ab(2) }}>
+        {Array.from({ length: details }, (_, i) => <SkText key={i} w={i ? '44%' : '52%'} line={18} h={11} />)}
+        <SkText w="30%" line={24} h={13} style={{ marginTop: ab(4) }} />
+      </View>
+      {actions ? (
+        <View style={{ flexDirection: 'row', gap: ab(8), marginTop: ab(16) }}>
+          <View style={{ flex: 1 }}><Bone w="100%" h={V2_BUTTON_SMALL} r={V2_RADIUS_SMALL} /></View>
+          <View style={{ flex: 1 }}><Bone w="100%" h={V2_BUTTON_SMALL} r={V2_RADIUS_SMALL} /></View>
+        </View>
+      ) : (
+        <SkText w="70%" line={18} h={11} style={{ marginTop: ab(16) }} />
+      )}
+    </View>
+  );
+}
+
+/**
+ * Il momento dell'offerta di un posto (`SlotOfferSheet`): biglietto 132 (4 sopra), titolo 22/28 a 18, `lines`
+ * righe 16/22 a 6, e (`countdown`) «Scade tra» 16/24 a 20 con la barra 200×4 a 10.
+ */
+export function SkOfferMoment({ lines = 2, countdown = true }: { lines?: number; countdown?: boolean }) {
+  return (
+    <View style={{ alignItems: 'center', paddingHorizontal: ab(8), flexGrow: 1 }}>
+      <Bone w={ab(132)} h={ab(132)} r={ab(28)} style={{ marginTop: ab(4) }} />
+      <SkText w={ab(220)} line={28} h={18} style={{ marginTop: ab(18), alignItems: 'center' }} />
+      <View style={{ marginTop: ab(6), alignItems: 'center' }}>
+        {Array.from({ length: lines }, (_, i) => <SkText key={i} w={i ? ab(170) : ab(250)} line={22} h={13} style={{ alignItems: 'center' }} />)}
+      </View>
+      {countdown ? (
+        <>
+          <SkText w={ab(140)} line={24} h={13} style={{ marginTop: ab(20), alignItems: 'center' }} />
+          <Bone w={ab(200)} h={4} r={2} style={{ marginTop: ab(10) }} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** `InfoPair` (Istruttore | Veicolo): riquadro raggio 16, 20 sopra e sotto, titolo 16/20 e valore 16/20 a 8. `top` sopra. */
+export function SkInfoPair({ top = 0 }: { top?: number }) {
+  const col = (end?: boolean) => (
+    <View style={{ flex: 1, alignItems: end ? 'flex-end' : 'flex-start', paddingHorizontal: ab(24) }}>
+      <SkText w={70} line={20} h={14} />
+      <SkText w={96} line={20} h={12} style={{ marginTop: ab(8) }} />
+    </View>
+  );
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      <View style={[{ flexDirection: 'row', paddingVertical: ab(20) }, frame(ab(16))]}>
+        {col()}
+        {col(true)}
+      </View>
+    </View>
+  );
+}
+
+/** `TextField` (anche a più righe): riquadro col filo, raggio 12, alto almeno 58, etichetta 12/16 e valore. `top` sopra. */
+export function SkField({ top = 0, h = ab(58) }: { top?: number; h?: number }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      <View style={[{ minHeight: h, paddingHorizontal: ab(12) + 1, paddingTop: ab(8) + 1 }, frame(12)]}>
+        <SkText w={40} line={16} h={9} />
+        <SkText w="46%" line={24} h={12} style={{ marginTop: 2 }} />
+      </View>
+    </View>
+  );
+}
+
+/** Un giorno di posti (`LastMinuteSheet`): titolo 18/24 (20 sopra, 4 sotto) e `n` righe `SkPickRow`. */
+export function SkPickDay({ n, top = ab(20) }: { n: number; top?: number }) {
+  return (
+    <View style={{ flexGrow: 1 }}>
+      <SkText w={120} line={24} h={16} style={{ marginTop: top, marginBottom: ab(4) }} />
+      {Array.from({ length: n }, (_, i) => <SkPickRow key={i} i={i} />)}
+    </View>
+  );
+}
+
+/** Lista di scelta che non c'è ancora: `n` righe `SkPickRow`. */
 export function SkPickRows({ n = 3, leading }: { n?: number; leading?: boolean }) {
   return (
     <View style={{ flexGrow: 1 }}>
-      {Array.from({ length: n }, (_, i) => (
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) }}>
-          {leading ? <Bone w={ab(48)} h={ab(48)} r={ab(24)} /> : null}
-          <View style={{ flex: 1 }}>
-            <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={24} h={14} />
-            <SkText w="35%" line={18} h={10} style={{ marginTop: 2 }} />
-          </View>
-          <Bone w={24} h={24} r={12} />
-        </View>
-      ))}
+      {Array.from({ length: n }, (_, i) => <SkPickRow key={i} i={i} leading={leading} />)}
     </View>
   );
 }
@@ -669,6 +764,21 @@ export function SkRowCards({ n, title }: { n: number; title?: boolean }) {
       {Array.from({ length: n }, (_, i) => (
         <View key={i} style={{ marginBottom: ab(12) }}>
           <SkRowCard />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Numeri in fila fra due fili (guida fatta dell'allievo): 16 sopra e sotto, `cols` colonne col numero 18/24 e il grigio 14/18. `top` sopra. */
+export function SkStatRow({ cols = 3, top = 0 }: { cols?: number; top?: number }) {
+  const rule = StyleSheet.hairlineWidth * 2;
+  return (
+    <View style={{ marginTop: top, flexDirection: 'row', paddingVertical: ab(16), borderTopWidth: rule, borderBottomWidth: rule, borderColor: V2.line, flexGrow: 1 }}>
+      {Array.from({ length: cols }, (_, i) => (
+        <View key={i} style={[{ flex: 1 }, i > 0 && { borderLeftWidth: rule, borderLeftColor: V2.line, paddingLeft: ab(16) }]}>
+          <SkText w={56} line={24} h={15} />
+          <SkText w={64} line={18} h={10} style={{ marginTop: 2 }} />
         </View>
       ))}
     </View>

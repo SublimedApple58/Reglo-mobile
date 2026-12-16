@@ -1548,6 +1548,13 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    `SkCtaRow` (piede dei fogli), `SkPickRows`, `SkBigNumber`, `SkBars`, `SkCover`, `SkToggleRow`, `SkSegmented`,
    `SkSettingRows`, `SkThumbRows`. Un blocco filtrato che ha gli ossi passa `bones={null}` (stessa struttura,
    niente rimontaggio del contenuto a fine dissolvenza); le sezioni fuori schermo si montano a entrata finita.
+   Fase 5 (16/12/2026): le liste di scelta dei fogli sono `PickList` (`PickRow.tsx`: tre `SkPickRow` finché
+   carica, poi ogni `PickRow` coi suoi ossi; `PickRowsSkeleton` non esiste più); il `contentKey` del foglio NON
+   cambia fra caricamento e contenuto (rimonterebbe tutto), solo per vuoto/errore. Una lista che si ricarica sul
+   posto (durata in «Posti liberi», periodo dei punti critici, «Riprova») passa `round` alla `Cascade`: lo
+   skeleton torna su e la cascata riparte. Forme nuove: `SkPickRow`, `SkPickDay`, `SkField`, `SkInfoPair`,
+   `SkInvite`, `SkOfferMoment`, `SkStatRow`, `SkDetailRows toggle`, `SkThumbRow round` (volto 48). Un modulo che
+   aspetta i dati (Nuovo esame, Guida di gruppo nuova) mostra gli ossi del modulo vero, mai righe di scelta.
    Fase 4 (app allievo): `SkHomePrimary` (card protagonista della Home), `SkRail` (testata + tessere),
    `SkGuideDone`/`SkGuideUpcoming` (tab Guide), `SkRowCards` (Passaguida), `SkStatSection` (Home teoria),
    `SkPhotoGrid` (Documenti), `SkStudentAvailability` (editor delle disponibilità, sopra il contenuto);

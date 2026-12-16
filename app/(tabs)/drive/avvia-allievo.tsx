@@ -4,10 +4,10 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { Bone, Button, FormSheet, SkeletonPulse } from '../../../src/components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, SkText, SkThumbRow } from '../../../src/components/v2';
 import { BriefingRowsV2, RouteThumbV2, ThumbRow } from '../../../src/components/road/RoadRowsV2';
 import { RoadPlanRow } from '../../../src/components/road/RoadPlanCard';
-import { V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { ROAD_FADE_IN, ROAD_FADE_OUT } from '../../../src/road/motion';
 import { beginRoadEntry, SHEET_HANDOFF_MS } from '../../../src/road/entryFlow';
 import { lessonMinutes } from '../../../src/road/planStore';
@@ -84,25 +84,14 @@ export default function AvviaAllievoSheet() {
             testID="road-avvio-retry"
           />
         </Animated.View>
-      ) : road === undefined ? (
-        // Stessa forma del contenuto: il foglio non cambia altezza all'arrivo.
-        <Animated.View exiting={ROAD_FADE_OUT} testID="road-avvio-skeleton">
-          <SkeletonPulse>
-            <Bone w="45%" h={16} style={s.skHead} />
-            {[0, 1].map((i) => (
-              <View key={i} style={s.skRow}>
-                <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
-                <Bone w="55%" h={14} />
-              </View>
-            ))}
-          </SkeletonPulse>
-        </Animated.View>
-      ) : !hasRoadHistory(road) ? (
-        <Animated.Text entering={ROAD_FADE_IN} style={[s.callout, s.first]}>
-          Prima guida in Road con {first}.
-        </Animated.Text>
       ) : (
-        <Animated.View entering={ROAD_FADE_IN}>
+        // Skeleton col sistema unico (piano 013): titolo e righe con la miniatura alle stesse quote finché Road non c'è.
+        <Cascade pending={road === undefined}>
+          <CascadeItem index={0} bones={road !== undefined && !hasRoadHistory(road) ? null : <HistoryBones road={road} />}>
+            {road === undefined ? null : !hasRoadHistory(road) ? (
+              <Text style={[s.callout, s.first]}>Prima guida in Road con {first}.</Text>
+            ) : (
+              <View>
           {road?.briefing?.lines.length ? (
             <>
               <Text style={s.section}>{road.briefing.title}</Text>
@@ -121,12 +110,29 @@ export default function AvviaAllievoSheet() {
               />
             </>
           ) : null}
-        </Animated.View>
+              </View>
+            )}
+          </CascadeItem>
+        </Cascade>
       )}
 
       {/* REG-669: la riga con la miniatura; senza guida in agenda è sola anteprima. */}
       <RoadPlanRow studentId={studentId} durationMin={duration} look="v2" style={s.plan} testID="road-avvio-plan" />
     </FormSheet>
+  );
+}
+
+/** Gli ossi del ripasso: per ogni sezione il titolo 18/24 (28 sopra, 4 sotto) e le righe con la miniatura. */
+function HistoryBones({ road }: { road: Parameters<typeof hasRoadHistory>[0] | undefined }) {
+  const brief = road?.briefing?.lines.length ?? (road === undefined ? 2 : 0);
+  const last = road === undefined || !!road?.items[0];
+  return (
+    <View testID="road-avvio-skeleton">
+      {brief ? <SkText w={170} line={24} h={16} style={s.skHead} /> : null}
+      {Array.from({ length: brief }, (_, i) => <SkThumbRow key={i} i={i} lines={road?.briefing?.lines[i] && !road.briefing.lines[i].detail ? 1 : 2} />)}
+      {last ? <SkText w={120} line={24} h={16} style={s.skHead} /> : null}
+      {last ? <SkThumbRow i={2} /> : null}
+    </View>
   );
 }
 
@@ -137,6 +143,5 @@ const s = StyleSheet.create({
   first: { marginTop: ab(16) },
   plan: { marginTop: ab(20) },
   retry: { alignSelf: 'flex-start', marginTop: ab(16) },
-  skHead: { marginTop: ab(28), marginBottom: ab(8) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
+  skHead: { marginTop: ab(28), marginBottom: ab(4) },
 });

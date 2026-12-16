@@ -9,7 +9,7 @@ import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optio
 import { dayPickerStore } from '../../../src/stores/dayPickerStore';
 import { timePickerStore } from '../../../src/stores/timePickerStore';
 import { regloApi } from '../../../src/services/regloApi';
-import { Button, Face, FormSheet, InfoPair, ListRow, ListSection, PickRowsSkeleton } from '../../../src/components/v2';
+import { Button, Face, Cascade, CascadeItem, FormSheet, InfoPair, ListRow, ListSection, SkDetailRows, SkInfoPair, SkText } from '../../../src/components/v2';
 import { useRoadSelector } from '../../../src/road/roadStore';
 import * as Haptics from '../../../src/utils/haptics';
 import { SHEET_HANDOFF_MS, beginRoadGroupEntry } from '../../../src/road/entryFlow';
@@ -400,14 +400,23 @@ export default function ManageGroupLessonScreen() {
     <FormSheet
       testID="manage-group-lesson-sheet"
       busy={busy}
-      contentKey={lesson ? 'ready' : 'loading'}
       cta={startRoad ? <Button label="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" /> : undefined}
     >
       <Text style={s.title} accessibilityRole="header">{isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}</Text>
+      {/* Skeleton col sistema unico (piano 013): righe sotto il titolo, riquadro e righe alle stesse quote. */}
+      <Cascade pending={!lesson}>
       {!lesson ? (
-        <PickRowsSkeleton />
+        <CascadeItem index={0} bones={<>
+          <SkText w="64%" line={22} h={13} style={{ marginTop: ab(4) }} />
+          <SkText w="40%" line={22} h={13} style={{ marginTop: ab(12) }} />
+          <SkInfoPair top={ab(24)} />
+          <SkDetailRows n={1} top={ab(12)} subGap={ab(6)} subLine={FACE + 4} />
+          <SkDetailRows n={3} />
+          <SkDetailRows n={1} lines={1} />
+        </>} />
       ) : (
         <>
+          <CascadeItem index={0}>
           <Text style={s.sub}>{`${fmtDay(lesson.startsAt)} · ${timeLabel} · ${formatDrivingTime(durationMin)}`}</Text>
           <Text style={s.state}>
             {started ? 'Finita' : 'In programma'}
@@ -446,8 +455,10 @@ export default function ManageGroupLessonScreen() {
                   }
             }
           />
+          </CascadeItem>
 
-          <ListSection flush detail style={s.rows}>
+          <CascadeItem index={1} style={s.rows}>
+          <ListSection flush detail>
             <ListRow
               key="allievi"
               icon="people"
@@ -501,8 +512,10 @@ export default function ManageGroupLessonScreen() {
               <ListRow key="annulla" icon="trash" label="Annulla guida di gruppo" danger onPress={guard(handleCancel)} testID="group-lesson-cancel" />
             ) : null}
           </ListSection>
+          </CascadeItem>
         </>
       )}
+      </Cascade>
     </FormSheet>
   );
 }

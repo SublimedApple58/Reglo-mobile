@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
 import type { RoadHotspot, RoadHotspotDetail } from '../types/regloApi';
-import { Bone, FormSheet, ListRow, ListSection, SkeletonPulse, StatBox } from '../components/v2';
+import { Cascade, CascadeItem, FormSheet, ListRow, ListSection, SkDetailRows, SkText, SkThumbRow, StatBox } from '../components/v2';
 import { PersonRowV2, ThumbArt } from '../components/road/RoadRowsV2';
 import { HomeHotspotDisc, HotspotPin } from '../components/road/RoadMapParts';
 import { RoadVectorMap } from '../components/road/RoadVectorMap';
@@ -136,24 +136,19 @@ export default function RoadHotspotSheet() {
         </Text>
       ) : null}
 
-      {detail ? (
-        <Animated.View entering={ROAD_FADE_IN} testID="hotspot-sheet-detail">
-          <DetailBody detail={detail} opening={opening} onOpenSession={openSession} />
-        </Animated.View>
-      ) : error ? (
+      {/* Skeleton col sistema unico (piano 013): allievi e guide alle stesse quote finché il dettaglio non c'è. */}
+      {error && !detail ? (
         <Text style={[s.lead, s.gap]}>{error}</Text>
       ) : (
-        <SkeletonPulse style={s.skWrap}>
-          <View testID="hotspot-sheet-skeleton">
-            <Bone w="52%" h={17} />
-            {[0, 1].map((i) => (
-              <View key={i} style={s.skRow}>
-                <Bone w={ab(48)} h={ab(48)} r={ab(24)} />
-                <Bone w="45%" h={14} />
+        <Cascade pending={!detail}>
+          <CascadeItem index={0} bones={detail && !detail.sessions.length ? null : <DetailBones detail={detail} />}>
+            {detail ? (
+              <View testID="hotspot-sheet-detail">
+                <DetailBody detail={detail} opening={opening} onOpenSession={openSession} />
               </View>
-            ))}
-          </View>
-        </SkeletonPulse>
+            ) : null}
+          </CascadeItem>
+        </Cascade>
       )}
     </FormSheet>
   );
@@ -209,6 +204,20 @@ const HotspotMiniMap = React.memo(function HotspotMiniMap({ hotspot, onPress }: 
     </Pressable>
   );
 });
+
+/** Gli ossi del dettaglio: titolo 18/24 (32 sopra, 4 sotto), righe col volto, titolo, righe guida. */
+function DetailBones({ detail }: { detail: RoadHotspotDetail | null }) {
+  const nSt = detail ? Math.min(detail.students.length, MAX_STUDENTS) : 2;
+  const nSe = detail ? Math.min(detail.sessions.length, MAX_SESSIONS) + (detail.hiddenSessions ? 1 : 0) : 2;
+  return (
+    <View testID="hotspot-sheet-skeleton">
+      <SkText w={220} line={24} h={16} style={s.skHead} />
+      {Array.from({ length: nSt }, (_, i) => <SkThumbRow key={i} i={i} small round />)}
+      <SkText w={130} line={24} h={16} style={s.skHead} />
+      <SkDetailRows n={nSe} icon={false} />
+    </View>
+  );
+}
 
 const DetailBody = React.memo(function DetailBody({
   detail,
@@ -292,6 +301,5 @@ const s = StyleSheet.create({
   },
   exam: { ...V2_TYPE.bodyStrong, marginTop: ab(16) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
-  skWrap: { marginTop: ab(32) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
+  skHead: { marginTop: ab(32), marginBottom: ab(4) },
 });

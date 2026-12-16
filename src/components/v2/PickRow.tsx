@@ -2,7 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { V2_TYPE, ab } from '../../theme/v2';
 import { Radio } from './Radio';
-import { Bone, SkeletonPulse } from './Skeleton';
+import { SkPickRow, SkPickRows } from './Skeleton';
+import { Cascade, CascadeItem } from './reveal';
 
 /**
  * v2 (13/12/2026) — una riga di scelta dentro un foglio, come le scelte dei
@@ -47,21 +48,31 @@ export function PickRow({
   );
 }
 
-/** Caricamento della lista: tre righe di scheletro alla misura delle vere. */
-export function PickRowsSkeleton({ leading }: { leading?: boolean }) {
+/**
+ * Lista di scelta di un foglio col sistema unico dello skeleton (piano 013, design-system §4.3): finché
+ * `loading` tre righe `SkPickRow` al posto della lista, poi le righe vere entrano a cascata e ogni `PickRow`
+ * ha sotto i suoi ossi alle stesse quote, che sfumano in 200 ms. Gli altri figli (titoli di gruppo, avvisi)
+ * entrano a cascata senza ossi. Il `contentKey` del foglio NON deve cambiare fra caricamento e lista
+ * (rimonterebbe tutto): solo per il vuoto o l'errore.
+ */
+export function PickList({ loading, leading, n = 3, children }: { loading: boolean; leading?: boolean; n?: number; children?: React.ReactNode }) {
+  let row = 0;
   return (
-    <SkeletonPulse>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={s.row}>
-          {leading ? <Bone w={ab(48)} h={ab(48)} r={ab(24)} /> : null}
-          <View style={s.texts}>
-            <Bone w="55%" h={ab(16)} />
-            <Bone w="35%" h={ab(13)} style={{ marginTop: ab(6) }} />
-          </View>
-          <Bone w={24} h={24} r={12} />
-        </View>
-      ))}
-    </SkeletonPulse>
+    <Cascade pending={loading}>
+      {loading ? (
+        <CascadeItem index={0} bones={<SkPickRows n={n} leading={leading} />} />
+      ) : (
+        React.Children.toArray(children).map((c, i) => {
+          const isRow = React.isValidElement(c) && c.type === PickRow;
+          const bones = isRow ? <SkPickRow i={row++} leading={leading} sub={!!(c.props as { sub?: string | null }).sub} /> : undefined;
+          return (
+            <CascadeItem key={React.isValidElement(c) && c.key != null ? c.key : i} index={i} bones={bones}>
+              {c}
+            </CascadeItem>
+          );
+        })
+      )}
+    </Cascade>
   );
 }
 

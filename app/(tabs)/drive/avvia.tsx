@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
-import { Bone, Cascade, CascadeItem, FormSheet, SearchField, SkeletonPulse } from '../../../src/components/v2';
+import { Cascade, CascadeItem, FormSheet, SearchField, SkText, SkThumbRow } from '../../../src/components/v2';
 import { PersonRowV2 } from '../../../src/components/road/RoadRowsV2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
@@ -83,49 +83,43 @@ export default function AvviaGuidaSheet() {
 
   const q = query.trim();
 
-  if (!options) {
-    return (
-      <FormSheet title="Con chi guidi?">
-        <PeopleSkeleton />
-      </FormSheet>
-    );
-  }
-
   const shownAll = q ? everyone.filter((p) => matchesPersonSearch(p.name, q)) : everyone;
   const groups: PickGroup[] = [];
-  if (!q && suggested.length) groups.push({ key: 'sugg', title: options.suggestions?.length ? 'Suggeriti' : 'Le tue ultime guide', people: suggested });
-  groups.push({
+  const ready = !!options && !!students;
+  if (ready && !q && suggested.length) groups.push({ key: 'sugg', title: options.suggestions?.length ? 'Suggeriti' : 'Le tue ultime guide', people: suggested });
+  if (ready) groups.push({
     key: 'all',
     head: q ? `Risultati · ${shownAll.length}` : `Tutti gli allievi${students ? ` · ${shownAll.length}` : ''}`,
-    status: !students ? 'loading' : !shownAll.length ? 'empty' : undefined,
+    status: !shownAll.length ? 'empty' : undefined,
     people: [],
   });
-  if (students && shownAll.length) {
+  if (ready && shownAll.length) {
     if (q) groups.push({ key: 'results', people: shownAll });
     else for (const [letter, people] of byLetter(shownAll)) groups.push({ key: `l-${letter}`, letter, people });
   }
 
   return (
-    <Cascade fast={studentsAtMount} pending={!students}>
+    // Skeleton col sistema unico (piano 013): finché mancano opzioni o allievi un titolo e tre righe col volto;
+    // poi ogni gruppo entra a cascata coi suoi ossi alle stesse quote.
+    <Cascade fast={studentsAtMount} pending={!ready}>
     <FormSheet
       title="Con chi guidi?"
       testID="road-free-pick"
       list={{
         data: groups,
         keyExtractor: (g: PickGroup) => g.key,
-        // Solo i gruppi di allievi entrano a cascata: suggeriti e intestazioni ci sono già.
-        renderItem: ({ item, index }: { item: PickGroup; index: number }) =>
-          item.letter !== undefined || item.key === 'results' ? (
-            <CascadeItem index={index}><PickGroupView group={item} onPick={pick} /></CascadeItem>
-          ) : (
+        renderItem: ({ item, index }: { item: PickGroup; index: number }) => (
+          <CascadeItem index={index + 1} bones={<GroupBones group={item} />}>
             <PickGroupView group={item} onPick={pick} />
-          ),
+          </CascadeItem>
+        ),
         initialNumToRender: 4,
         maxToRenderPerBatch: 3,
         windowSize: 7,
       }}
     >
       <SearchField value={query} onChangeText={setQuery} placeholder="Cerca allievo" autoCapitalize="words" testID="road-free-search" />
+      {ready ? null : <CascadeItem index={0} bones={<GroupBones group={{ key: 'sk', title: ' ', people: [] }} rows={3} />} />}
     </FormSheet>
     </Cascade>
   );
@@ -145,7 +139,7 @@ type PickGroup = {
   key: string;
   title?: string;
   head?: string;
-  status?: 'loading' | 'empty';
+  status?: 'empty';
   letter?: string;
   people: Person[];
 };
@@ -156,9 +150,7 @@ const PickGroupView = React.memo(function PickGroupView({ group, onPick }: { gro
     return (
       <View>
         <Text style={s.section}>{group.head}</Text>
-        {group.status === 'loading' ? (
-          <PeopleSkeleton />
-        ) : group.status === 'empty' ? (
+        {group.status === 'empty' ? (
           <Text style={s.empty}>Nessun allievo trovato.</Text>
         ) : null}
       </View>
@@ -175,20 +167,16 @@ const PickGroupView = React.memo(function PickGroupView({ group, onPick }: { gro
   );
 });
 
-/** Righe in attesa: volto e due righe, la stessa forma della lista. */
-function PeopleSkeleton() {
+/** Gli ossi di un gruppo alle quote vere: titolo 18/24 (24 sopra, 4 sotto) o lettera 14/18 (16 sopra, 2 sotto), righe col volto. */
+function GroupBones({ group, rows }: { group: PickGroup; rows?: number }) {
+  const n = rows ?? group.people.length;
+  const head = group.title ?? group.head;
   return (
-    <SkeletonPulse>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={s.skRow}>
-          <Bone w={ab(48)} h={ab(48)} r={ab(24)} />
-          <View style={s.skTexts}>
-            <Bone w="55%" h={14} />
-            <Bone w="35%" h={12} style={s.skSub} />
-          </View>
-        </View>
-      ))}
-    </SkeletonPulse>
+    <View>
+      {head !== undefined ? <SkText w={170} line={24} h={16} style={s.skHead} /> : null}
+      {group.letter ? <SkText w={12} line={18} h={11} style={s.skLetter} /> : null}
+      {Array.from({ length: n }, (_, i) => <SkThumbRow key={i} i={i} small round lines={group.people[i] && !group.people[i].detail ? 1 : 2} />)}
+    </View>
   );
 }
 
@@ -196,7 +184,6 @@ const s = StyleSheet.create({
   section: { ...V2_TYPE.sectionTitle, paddingTop: ab(24), paddingBottom: ab(4) },
   letter: { ...V2_TYPE.meta, paddingTop: ab(16), paddingBottom: ab(2) },
   empty: { ...V2_TYPE.callout, paddingTop: ab(12) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
-  skTexts: { flex: 1 },
-  skSub: { marginTop: 8 },
+  skHead: { marginTop: ab(24), marginBottom: ab(4) },
+  skLetter: { marginTop: ab(16), marginBottom: ab(2) },
 });

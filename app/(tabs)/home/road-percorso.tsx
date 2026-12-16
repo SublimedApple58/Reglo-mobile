@@ -1,20 +1,18 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
-import Animated from 'react-native-reanimated';
 
-import { Bone, Button, FormSheet, SkeletonPulse, StatBox } from '../../../src/components/v2';
+import { Bone, Button, Cascade, CascadeItem, FormSheet, SkCard, SkStatBox, SkText, SkThumbRow, StatBox } from '../../../src/components/v2';
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
 import { RoadRouteMap, roadMarkerKey } from '../../../src/components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../../../src/components/road/RouteMapFrame';
-import { RoadMarkerRow, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
+import { MARKER_ROW_V2_H, RoadMarkerRow, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
 import { countSentiments } from '../../../src/components/road/RoadSentiment';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
 import { retryRoadPercorso } from '../../../src/road/openRoadPercorso';
 import { guardPercorsoEdit } from '../../../src/road/percorsoEdit';
 import { openRoadMarkerSheet } from '../../../src/road/markerEdit';
 import { formatKm, formatMinutes } from '../../../src/road/format';
-import { ROAD_FADE_IN } from '../../../src/road/motion';
 import { formatShortDay, formatTimeRange } from '../../../src/utils/date';
 import { V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
 
@@ -50,36 +48,16 @@ export default function RoadPercorsoSheet() {
     if (!detail || live.id === detail.id) setDetail(live);
   }, [detail, pending, live]);
 
-  if (!detail) {
-    const hint = pending?.hint ?? null;
-    const status = pending?.status ?? 'loading';
+  const hint = pending?.hint ?? null;
+  const status = detail ? 'ready' : pending?.status ?? 'loading';
+  if (!detail && status !== 'loading') {
     return (
       <FormSheet
         contentKey={status}
-        // REG-832: il posto di «Aggiungi segnalazione» c'è da subito nel footer,
-        // così il foglio non cambia altezza all'arrivo dei dati.
-        cta={status === 'loading' ? <Bone w="100%" h={ab(40)} r={12} /> : undefined}
         testID="road-percorso"
       >
         <Text style={s.title} accessibilityRole="header">{hint ? formatShortDay(hint.startedAt) : 'Percorso'}</Text>
-        {status === 'loading' ? (
-          // Stessa forma del contenuto: il foglio non cambia altezza all'arrivo.
-          <SkeletonPulse>
-            <View testID="road-percorso-skeleton">
-              <Bone w={ab(180)} h={14} style={s.skLine} />
-              <View style={[s.mapOuter, s.skMap]}>
-                <Bone w="100%" h={ROUTE_MAP_H} r={0} />
-              </View>
-              <Bone w="100%" h={ab(92)} r={ab(18)} style={s.stats} />
-              {[0, 1].map((i) => (
-                <View key={i} style={s.skRow}>
-                  <Bone w={44} h={44} r={12} />
-                  <Bone w="55%" h={14} />
-                </View>
-              ))}
-            </View>
-          </SkeletonPulse>
-        ) : status === 'empty' ? (
+        {status === 'empty' ? (
           <Text style={s.lead} testID="road-percorso-empty">
             Questa guida non ha un percorso registrato.
           </Text>
@@ -93,39 +71,52 @@ export default function RoadPercorsoSheet() {
     );
   }
 
-  const lesson = detail.lesson;
-  const who = [lesson.instructor?.name ?? null, lesson.vehicle?.name ?? null].filter(Boolean).join(' · ');
-  const shown = detail.markers.slice(0, MAX_MARKERS);
-  const more = detail.markers.length - shown.length;
-  const { good, bad } = countSentiments(detail.markers);
+  const lesson = detail?.lesson ?? null;
+  const who = lesson ? [lesson.instructor?.name ?? null, lesson.vehicle?.name ?? null].filter(Boolean).join(' · ') : '';
+  const markers = detail?.markers ?? [];
+  const shown = markers.slice(0, MAX_MARKERS);
+  const more = markers.length - shown.length;
+  const { good, bad } = countSentiments(markers);
   const moods = [good ? `${good} ${good === 1 ? 'fatta bene' : 'fatte bene'}` : null, bad ? `${bad} da migliorare` : null]
     .filter(Boolean)
     .join(' · ');
   // REG-832: a guida finita le segnalazioni si correggono da qui («⋯») e se ne
   // aggiungono (mirino). Sulla guida di un collega prima l'avviso nativo.
-  const editable = detail.edit?.allowed === true;
-  const canAdd = editable && detail.track.length >= 2;
+  const editable = detail?.edit?.allowed === true;
+  const canAdd = !!detail && editable && detail.track.length >= 2;
   const onMore = (key: string) => {
-    const m = detail.markers.find((x) => roadMarkerKey(x) === key);
-    if (!m) return;
+    const m = detail?.markers.find((x) => roadMarkerKey(x) === key);
+    if (!detail || !m) return;
     guardPercorsoEdit(detail, () =>
       openRoadMarkerSheet({ sessionId: detail.id, clientId: m.clientId, live: false, percorso: { stack } }),
     );
   };
-  const onAdd = () => guardPercorsoEdit(detail, () => router.push(studentSheetHref(stack, 'road-aggiungi') as never));
+  const onAdd = () => {
+    if (detail) guardPercorsoEdit(detail, () => router.push(studentSheetHref(stack, 'road-aggiungi') as never));
+  };
 
+  // Skeleton col sistema unico (piano 013): finché i dati non ci sono gli ossi di orario, chi c'era, mappa,
+  // numeri e segnalazioni stanno al posto del contenuto; poi una dissolvenza di 200 ms, niente si sposta.
   return (
+    <Cascade pending={!detail}>
     <FormSheet
       contentKey="ready"
       cta={
-        canAdd ? (
+        !detail ? (
+          // REG-832: il posto di «Aggiungi segnalazione» c'è da subito nel footer.
+          <Bone w="100%" h={ab(40)} r={12} />
+        ) : canAdd ? (
           <Button label="Aggiungi segnalazione" variant="secondary" onPress={onAdd} testID="road-percorso-add" />
         ) : undefined
       }
       testID="road-percorso"
     >
-      <Animated.View entering={ROAD_FADE_IN}>
-        <Text style={s.title} accessibilityRole="header">{formatShortDay(detail.startedAt)}</Text>
+      <Text style={s.title} accessibilityRole="header">
+        {detail ? formatShortDay(detail.startedAt) : hint ? formatShortDay(hint.startedAt) : 'Percorso'}
+      </Text>
+      <CascadeItem index={0} bones={<PercorsoBones who={detail ? !!who : true} rows={detail ? shown.length : 2} moods={detail ? !!moods : true} />}>
+        {detail && lesson ? (
+          <>
         <Text style={s.lead}>{formatTimeRange(detail.startedAt, detail.endedAt ?? lesson.endsAt)}</Text>
         {who ? <Text style={s.who} numberOfLines={1}>{who}</Text> : null}
 
@@ -179,8 +170,30 @@ export default function RoadPercorsoSheet() {
             testID="road-percorso-all"
           />
         ) : null}
-      </Animated.View>
+          </>
+        ) : null}
+      </CascadeItem>
     </FormSheet>
+    </Cascade>
+  );
+}
+
+/** Gli ossi del «Percorso» alle quote vere: riga 16/22 (4), chi c'era (2), mappa a tutta larghezza (24), numeri (16), titolo (32), righe 72. */
+function PercorsoBones({ who = true, rows = 2, moods = true }: { who?: boolean; rows?: number; moods?: boolean }) {
+  return (
+    <View testID="road-percorso-skeleton">
+      <SkText w={ab(120)} line={22} h={13} style={s.lead} />
+      {who ? <SkText w={ab(180)} line={22} h={13} style={s.who} /> : null}
+      <View style={[s.mapOuter, s.skMap]}>
+        <SkCard h={ROUTE_MAP_H} r={0} />
+      </View>
+      <SkStatBox cols={3} top={ab(16)} />
+      <SkText w={130} line={24} h={16} style={s.section} />
+      {moods ? <SkText w={ab(150)} line={18} h={11} style={s.moods} /> : null}
+      <View style={s.rows}>
+        {Array.from({ length: rows }, (_, i) => <SkThumbRow key={i} i={i} small pad={(MARKER_ROW_V2_H - ab(48)) / 2} />)}
+      </View>
+    </View>
   );
 }
 
@@ -196,6 +209,4 @@ const s = StyleSheet.create({
   moods: { ...V2_TYPE.meta, marginTop: ab(4) },
   rows: { marginTop: ab(8) },
   all: { marginTop: ab(16) },
-  skLine: { marginTop: ab(10) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 72 },
 });

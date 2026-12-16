@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore 
 import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button, FormSheet, ListRow, ListSection, PickRowsSkeleton, TextField } from '../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, SkDetailRows, SkField, TextField } from '../components/v2';
 import { useDoneAccessory } from '../components/KeyboardDoneAccessory';
 
 import { examSheetStore } from '../stores/examSheetStore';
@@ -236,7 +236,6 @@ export const CreateExamScreen = () => {
   return (
     <FormSheet
       title="Nuovo esame"
-      contentKey={loading ? 'loading' : 'ready'}
       onClose={() => { if (!saving) router.back(); }}
       busy={saving}
       testID="create-exam-sheet"
@@ -244,10 +243,18 @@ export const CreateExamScreen = () => {
         <Button label="Crea esame" busy={saving} onPress={handleCreate} testID="create-exam-submit" />
       )}
     >
+      {/* Skeleton col sistema unico (piano 013): le righe del modulo e il campo della nota alle stesse quote. */}
+      <Cascade pending={loading}>
       {loading ? (
-        <PickRowsSkeleton />
+        <CascadeItem index={0} bones={<>
+          <SkDetailRows n={4} />
+          <SkDetailRows n={1} lines={1} toggle />
+          <SkDetailRows n={1} />
+          <SkField top={ab(16)} />
+        </>} />
       ) : (
         <>
+          <CascadeItem index={0}>
           <ListSection flush first detail>
             <ListRow
               key="allievi"
@@ -278,8 +285,9 @@ export const CreateExamScreen = () => {
               testID="create-exam-examiners"
             />
           </ListSection>
+          </CascadeItem>
 
-          <View style={s.notes}>
+          <CascadeItem index={1} style={s.notes}>
             <TextField
               label="Nota"
               value={notes}
@@ -290,10 +298,11 @@ export const CreateExamScreen = () => {
               inputAccessoryViewID={accessoryID}
               testID="create-exam-notes"
             />
-          </View>
+          </CascadeItem>
           {accessory}
         </>
       )}
+      </Cascade>
     </FormSheet>
   );
 };

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrow, Bone, EvaluationHero, EvaluationRow, FormSheet, ListRow, ListSection, SkeletonPulse, evaluationAverage, evaluationHeadline } from '../components/v2';
+import { BackArrow, Cascade, CascadeItem, EvaluationHero, EvaluationRow, FormSheet, ListRow, ListSection, SkCard, SkStatRow, evaluationAverage, evaluationHeadline } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../components/road/RouteMapFrame';
 import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
@@ -41,7 +41,6 @@ import {
 } from '../utils/studentLessons';
 import type { AutoscuolaSettings, RoadDetail } from '../types/regloApi';
 
-const IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
 /** Copertina della pagina (tavola 90: 300, il foglio bianco ci sale sopra di 24). */
 const COVER_H = 300;
 const PANEL_OVERLAP = 24;
@@ -186,9 +185,10 @@ export function DoneLessonSheetView({
   const page = mode === 'page';
 
   // ── La mappa: copertina nella pagina, piatta in cima nel foglio ──
-  const map = (h: number, insets?: { top?: number; bottom?: number }, pad?: number) =>
-    road && !yard ? (
-      <Animated.View entering={IN} style={{ height: h }}>
+  // Skeleton col sistema unico (piano 013): mappa e numeri hanno i loro ossi finché Road non arriva.
+  const map = (h: number, insets?: { top?: number; bottom?: number }, pad?: number) => (
+    <CascadeItem index={0} style={road && yard ? undefined : { height: h }} bones={road && yard ? null : <SkCard h={h} r={0} />}>
+      {road && !yard ? (
         <RoadRouteMap
           track={road.track}
           markers={road.markers}
@@ -200,19 +200,16 @@ export function DoneLessonSheetView({
           edgePadding={pad}
           style={{ height: h }}
         />
-      </Animated.View>
-    ) : road && yard ? (
-      <Animated.View entering={IN}>
+      ) : road && yard ? (
         <YardHero height={Math.min(h, 220)} />
-      </Animated.View>
-    ) : (
-      <SkeletonPulse style={{ height: h }}>
-        <Bone w="100%" h={h} r={0} />
-      </SkeletonPulse>
-    );
+      ) : null}
+    </CascadeItem>
+  );
 
-  const stats = road ? (
-    <Animated.View entering={IN}>
+  const stats = road || roadLoading ? (
+    <CascadeItem index={1} bones={road && turns ? null : <SkStatRow top={ab(22)} />}>
+      {road ? (
+    <>
       {turns ? (
         <View style={s.turns}>
           <TurnBar mine={turns.mine} />
@@ -236,13 +233,9 @@ export function DoneLessonSheetView({
           </>
         )}
       </View>
-    </Animated.View>
-  ) : roadLoading ? (
-    <SkeletonPulse style={s.stats}>
-      <Bone w={ab(70)} h={ab(40)} />
-      <Bone w={ab(70)} h={ab(40)} />
-      <Bone w={ab(70)} h={ab(40)} />
-    </SkeletonPulse>
+    </>
+      ) : null}
+    </CascadeItem>
   ) : null;
 
   const body = (
@@ -311,6 +304,7 @@ export function DoneLessonSheetView({
 
   if (page) {
     return (
+      <Cascade pending={roadLoading}>
       <DoneLessonPage
         title={longDay(lesson.startsAt)}
         lead={subtitle}
@@ -329,10 +323,12 @@ export function DoneLessonSheetView({
       >
         {body}
       </DoneLessonPage>
+      </Cascade>
     );
   }
 
   return (
+    <Cascade pending={roadLoading}>
     <FormSheet testID="done-lesson-sheet" title={longDay(lesson.startsAt)} subtitle={subtitle}>
       {hasRoad ? (
         <RouteMapFrame onPress={road && !yard ? openMap : undefined} style={s.sheetMap} testID="done-lesson-map">
@@ -341,6 +337,7 @@ export function DoneLessonSheetView({
       ) : null}
       {body}
     </FormSheet>
+    </Cascade>
   );
 }
 

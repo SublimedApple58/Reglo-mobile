@@ -1,18 +1,16 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import { groupLessonStudentStore } from '../../../src/stores/groupLessonStudentStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { GroupLesson } from '../../../src/types/regloApi';
 import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../../../src/utils/motoLessonType';
-import { Bone, Button, FormSheet, InfoPair, ListRow, ListSection, SkeletonPulse } from '../../../src/components/v2';
+import { Bone, Button, Cascade, CascadeItem, FormSheet, InfoPair, ListRow, ListSection, SkDetailRows, SkInfoPair } from '../../../src/components/v2';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { longDay } from '../../../src/utils/studentLessons';
 import { formatInstructorNames } from '../../../src/utils/coInstructors';
 
-const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const hm = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -121,19 +119,17 @@ export default function GroupLessonDetailScreen() {
     );
   };
 
-  const when = lesson ? (
-    <Animated.View entering={IN}>
-      <InfoPair
-        style={s.pair}
-        // Il giorno è già nel sottotitolo del foglio: qui solo l'ora.
-        left={{ title: 'Inizio', value: hm(lesson.startsAt) }}
-        right={{ title: 'Fine', value: lesson.endsAt ? hm(lesson.endsAt) : '—' }}
-      />
-    </Animated.View>
-  ) : (
-    <SkeletonPulse style={s.pair}>
-      <Bone w="100%" h={ab(96)} r={18} />
-    </SkeletonPulse>
+  // Skeleton col sistema unico (piano 013): riquadro Inizio | Fine e righe alle stesse quote.
+  const when = (
+    <CascadeItem index={0} style={s.pair} bones={<SkInfoPair />}>
+      {lesson ? (
+        <InfoPair
+          // Il giorno è già nel sottotitolo del foglio: qui solo l'ora.
+          left={{ title: 'Inizio', value: hm(lesson.startsAt) }}
+          right={{ title: 'Fine', value: lesson.endsAt ? hm(lesson.endsAt) : '—' }}
+        />
+      ) : null}
+    </CascadeItem>
   );
 
   const seats = (
@@ -145,6 +141,7 @@ export default function GroupLessonDetailScreen() {
   );
 
   return (
+    <Cascade pending={!ready}>
     <FormSheet
       testID="group-lesson-sheet"
       title={isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}
@@ -162,8 +159,19 @@ export default function GroupLessonDetailScreen() {
       }
     >
       {when}
+      <CascadeItem
+        index={1}
+        bones={
+          <View>
+            <SkDetailRows n={1} />
+            <View style={s.skDots}>
+              {Array.from({ length: ready ? capacity : 3 }, (_, i) => <Bone key={i} w={14} h={14} r={7} />)}
+            </View>
+            <SkDetailRows n={ready ? 1 + (isMoto && lesson?.motoLessonType ? 1 : 0) + (showVehicleRow && vehicleValue ? 1 : 0) + (showFollowRow ? 1 : 0) : 2} />
+          </View>
+        }
+      >
       {ready ? (
-        <Animated.View entering={IN}>
           <ListSection detail flush first style={s.rows}>
             <View>
               <ListRow
@@ -184,21 +192,10 @@ export default function GroupLessonDetailScreen() {
             {showVehicleRow && vehicleValue ? <ListRow icon="car" label={vehicleValue} subtitle={vehicleLabel} /> : null}
             {showFollowRow ? <ListRow icon="car" label={followVehicleName!} subtitle="Auto al seguito" /> : null}
           </ListSection>
-        </Animated.View>
-      ) : (
-        <SkeletonPulse style={s.skRows}>
-          {[0, 1, 2].map((k) => (
-            <View key={k} style={s.skRow}>
-              <Bone w={ab(24)} h={ab(24)} r={6} />
-              <View style={s.skTexts}>
-                <Bone w="55%" h={ab(14)} />
-                <Bone w="35%" h={ab(12)} />
-              </View>
-            </View>
-          ))}
-        </SkeletonPulse>
-      )}
+      ) : null}
+      </CascadeItem>
     </FormSheet>
+    </Cascade>
   );
 }
 
@@ -213,7 +210,5 @@ const s = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7 },
   dotOn: { backgroundColor: V2.ink },
   dotOff: { borderWidth: 1.5, borderColor: '#B0B0B0' },
-  skRows: { marginTop: ab(8) },
-  skRow: { flexDirection: 'row', gap: ab(16), paddingVertical: ab(16) },
-  skTexts: { flex: 1, gap: 8 },
+  skDots: { flexDirection: 'row', gap: 6, marginLeft: 24 + ab(16), marginTop: -ab(6), marginBottom: ab(10) },
 });

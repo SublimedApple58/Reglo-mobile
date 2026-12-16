@@ -24,7 +24,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Button, EmptyState, FormSheet, PickRow, PickRowsSkeleton, Segmented } from '../components/v2';
+import { Button, Cascade, CascadeItem, EmptyState, FormSheet, PickRow, Segmented, SkPickDay } from '../components/v2';
 import { useSession } from '../context/SessionContext';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { regloApi } from '../services/regloApi';
@@ -320,7 +320,7 @@ export default function LastMinuteSheet() {
   const header = (
     <Animated.View key={phase === 'loading' || phase === 'list' ? 'list' : phase} entering={SOFT_SWAP_IN}>
       {segmented}
-      {phase === 'loading' ? <SlotsSkeleton /> : null}
+      {phase === 'loading' ? <CascadeItem index={0} bones={<SkPickDay n={3} />} /> : null}
       {phase === 'empty' ? (
         <View style={s.emptyWrap}>
           <EmptyState
@@ -340,7 +340,10 @@ export default function LastMinuteSheet() {
     </Animated.View>
   );
 
+  // Skeleton col sistema unico (piano 013): un giorno di ossi finché si carica, poi ogni giorno entra a cascata
+  // coi suoi ossi alle stesse quote. Al cambio di durata la lista si ricarica sul posto: `round` riparte.
   return (
+    <Cascade pending={phase === 'loading'} round={activeDuration}>
     <FormSheet
       title={phase === 'success' ? undefined : title}
       subtitle={subtitle}
@@ -354,8 +357,9 @@ export default function LastMinuteSheet() {
         keyExtractor: (d: Day) => d.key,
         extraData: `${selectedKey}|${locationMode.mode}`,
         initialNumToRender: 4,
-        renderItem: ({ item }: { item: Day }) => (
+        renderItem: ({ item, index }: { item: Day; index: number }) => (
           <DaySection
+            index={index}
             day={item}
             selectedKey={selectedKey}
             showLocation={locationMode.mode === 'multi'}
@@ -367,16 +371,19 @@ export default function LastMinuteSheet() {
     >
       {header}
     </FormSheet>
+    </Cascade>
   );
 }
 
 const DaySection = memo(function DaySection({
+  index,
   day,
   selectedKey,
   showLocation,
   disabled,
   onSelect,
 }: {
+  index: number;
   day: Day;
   selectedKey: string | null;
   showLocation: boolean;
@@ -384,7 +391,8 @@ const DaySection = memo(function DaySection({
   onSelect: (slot: AvailableSlot) => void;
 }) {
   return (
-    <Animated.View entering={SOFT_SWAP_IN} pointerEvents={disabled ? 'none' : 'auto'}>
+    <CascadeItem index={index + 1} bones={<SkPickDay n={day.slots.length} />}>
+    <View pointerEvents={disabled ? 'none' : 'auto'}>
       <Text style={s.dayH}>{day.label}</Text>
       {day.slots.map((slot) => {
         const minutes = Math.round((new Date(slot.endsAt).getTime() - new Date(slot.startsAt).getTime()) / 60_000);
@@ -402,24 +410,15 @@ const DaySection = memo(function DaySection({
           />
         );
       })}
-    </Animated.View>
+    </View>
+    </CascadeItem>
   );
 });
-
-function SlotsSkeleton() {
-  return (
-    <View testID="last-minute-skeleton">
-      <View style={s.skDay} />
-      <PickRowsSkeleton />
-    </View>
-  );
-}
 
 const s = StyleSheet.create({
   seg: { marginBottom: ab(4) },
   // Giorno come i titoli di gruppo nei fogli di Airbnb: 18/600.
   dayH: { ...V2_TYPE.headline, marginTop: ab(20), marginBottom: ab(4) },
-  skDay: { height: ab(28) },
   emptyWrap: { paddingTop: ab(4) },
   stateTitle: { ...V2_TYPE.headline, marginTop: ab(6) },
   stateTx: { ...V2_TYPE.callout, marginTop: ab(4) },

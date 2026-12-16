@@ -41,7 +41,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Bone, Button, FormSheet, InfoPair, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, InfoPair, ListRow, ListSection, SkOfferMoment } from '../components/v2';
 import type { LineIconName } from '../components/v2';
 import { closeAndCelebrate } from '../components/BookingSuccessOverlay';
 import { useSession } from '../context/SessionContext';
@@ -418,18 +418,8 @@ export default function SlotOfferSheet() {
 
   switch (state.kind) {
     case 'loading':
-      body = (
-        <SkeletonPulse style={s.moment}>
-          <View testID="slot-offer-skeleton" style={s.momentInner}>
-            <Bone w={ab(132)} h={ab(132)} r={ab(28)} />
-            <Bone w={ab(220)} h={ab(22)} style={{ marginTop: ab(18) }} />
-            <Bone w={ab(250)} h={ab(16)} style={{ marginTop: ab(12) }} />
-            <Bone w={ab(200)} h={ab(16)} style={{ marginTop: ab(8) }} />
-            <Bone w={ab(140)} h={ab(16)} style={{ marginTop: ab(22) }} />
-            <Bone w={ab(200)} h={4} r={2} style={{ marginTop: ab(12) }} />
-          </View>
-        </SkeletonPulse>
-      );
+      // Skeleton col sistema unico (piano 013): il momento dell'offerta alle stesse quote.
+      body = <CascadeItem index={0} bones={<View testID="slot-offer-skeleton"><SkOfferMoment /></View>} />;
       cta = (
         <View>
           <Button label="Prendi questa guida" variant="brand" disabled onPress={() => undefined} />
@@ -445,6 +435,7 @@ export default function SlotOfferSheet() {
         .filter(Boolean)
         .join(', ');
       body = (
+        <CascadeItem index={0} bones={<SkOfferMoment lines={who ? 2 : 1} countdown={!!state.offer.expiresAt} />}>
         <View style={s.moment} testID="slot-offer">
           <Image source={TICKET_ART} style={s.art} contentFit="contain" accessibilityIgnoresInvertColors />
           <Text style={s.momentTitle} accessibilityRole="header">
@@ -458,6 +449,7 @@ export default function SlotOfferSheet() {
             <Countdown sentAt={state.offer.sentAt} expiresAt={state.offer.expiresAt} onExpire={onExpire} />
           ) : null}
         </View>
+        </CascadeItem>
       );
       cta = (
         <View>
@@ -604,11 +596,13 @@ export default function SlotOfferSheet() {
       break;
   }
 
+  // Lo skeleton torna su quando si riprova da un errore (`round`).
   return (
+    <Cascade pending={state.kind === 'loading'} round={state.kind === 'loading' || state.kind === 'offer' ? 'offerta' : state.kind}>
     <FormSheet
       title={title}
       subtitle={subtitle}
-      contentKey={state.kind}
+      contentKey={state.kind === 'loading' ? 'offer' : state.kind}
       cta={cta}
       busy={busy}
       // Offerta aperta: chiudere (gesto, tocco fuori, X) vale «No, grazie».
@@ -620,6 +614,7 @@ export default function SlotOfferSheet() {
     >
       {body}
     </FormSheet>
+    </Cascade>
   );
 }
 
@@ -670,7 +665,6 @@ const Countdown = memo(function Countdown({ sentAt, expiresAt, onExpire }: { sen
 const s = StyleSheet.create({
   // Tavola 64: biglietto 132, titolo 22/600 a 18, riga 16 grigia a 6, «Scade tra» 16 a 20, barra 200 × 4 a 10.
   moment: { alignItems: 'center', paddingHorizontal: ab(8) },
-  momentInner: { alignItems: 'center' },
   art: { width: ab(132), height: ab(132), marginTop: ab(4) },
   momentTitle: { ...V2_TYPE.title, fontSize: 22, lineHeight: 28, letterSpacing: -0.3, textAlign: 'center', marginTop: ab(18) },
   momentLine: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(6) },

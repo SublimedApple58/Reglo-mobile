@@ -101,7 +101,21 @@ const CASCADE_WINDOW_MS = 700;
  * sul thread UI, nessun rimontaggio. Dopo `maxSteps` blocchi il ritardo non
  * cresce più; un blocco montato oltre 700 ms dopo l'avvio compare subito.
  */
-export function Cascade({ fast = false, pending = false, children }: { fast?: boolean; pending?: boolean; children: React.ReactNode }) {
+export function Cascade({
+  fast = false,
+  pending = false,
+  round,
+  children,
+}: {
+  fast?: boolean;
+  pending?: boolean;
+  /**
+   * Giro del caricamento: quando cambia (es. la durata in «Posti liberi», che ricarica la lista sul posto) lo
+   * skeleton torna su e la cascata riparte per i blocchi montati da lì in poi. Quelli già entrati restano.
+   */
+  round?: string | number;
+  children: React.ReactNode;
+}) {
   const focused = useIsFocused();
   // Il tempo si decide al primo disegno: dopo non cambia (niente secondo giro).
   const first = useRef(fast);
@@ -125,6 +139,18 @@ export function Cascade({ fast = false, pending = false, children }: { fast?: bo
       runOnJS(setSkeleton)(false);
     });
   }, [startedAt, out, pulse]);
+  const lastRound = useRef(round);
+  useEffect(() => {
+    if (lastRound.current === round) return;
+    lastRound.current = round;
+    const t = { duration: 700, reduceMotion: ReduceMotion.Never };
+    cancelAnimation(out);
+    out.value = 1;
+    pulse.value = 1;
+    pulse.value = withRepeat(withSequence(withTiming(0.55, t), withTiming(1, t)), -1, false, undefined, ReduceMotion.Never);
+    setSkeleton(true);
+    setStartedAt(null);
+  }, [round, out, pulse]);
   const bones = useAnimatedStyle(() => ({ opacity: out.value * pulse.value }));
   const value = useMemo(
     () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null }),

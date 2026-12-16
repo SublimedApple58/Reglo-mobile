@@ -164,8 +164,19 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   solo eccezioni; regole in design-system §3.4bis e `docs/features/student-booking-exceptions.md`): `homeModel`
   `stop`/`none`, `entry.off`/null, `EmptyMoment action`, `SkEmptyMoment button`; confronti
   `/tmp/hiro-anteprime/home-noprenota/conf-1..4.png`. Ombra delle card suggerimento non più tagliata (anche Home teoria).
-- **Prossimo passo**: fase 5 dopo l'ok di Tiziano alle catture.
-  Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
+  Fase 5 (16/12, in autonomia per richiesta di Tiziano): `PickList` + `SkPickRow` (Luogo, Istruttore, Altri
+  istruttori), `Cascade round` (lo skeleton riparte quando la lista si ricarica sul posto), «Posti liberi»
+  (`SkPickDay`, round sulla durata), Nuovo esame e Guida di gruppo nuova (ossi del modulo: `SkDetailRows toggle`,
+  `SkField`, `SkSegmented`), Guida di gruppo istruttore (`SkInfoPair`), Con chi guidi? (gruppi coi loro ossi,
+  `SkThumbRow round`), foglio 2 dell'avvio Road, Punti critici (mappa, `round` sul periodo), Punto critico,
+  Percorso (un albero solo per skeleton e dati), Guida di gruppo allievo, Inviti (`SkInvite`), Offerta posto
+  (`SkOfferMoment`, round su «Riprova»), Guida fatta allievo (mappa e `SkStatRow`). Gestisci esame: dati dallo
+  store, niente da caricare. Teoria e quiz (Argomenti, Schede esame, Griglia, Quiz) NON fatti qui: si rifanno da
+  zero nel piano 014 con lo skeleton direttamente sulle schermate nuove. Catturati sul simulatore: Con chi guidi?,
+  Punti critici (+ Punto critico coi dati); gli altri solo typecheck. Tavola `/tmp/hiro-anteprime/fase5/tavola-fase5.png`.
+  Restano a mano (fuori inventario, da fare in un giro dopo): `AbsencesSection`, `vehicle-form`, `InstructorLinkScreen`,
+  `BookingSearchPanel`, `RoadPlanCard`, un osso nel dettaglio allievo.
+- **Prossimo passo**: piano 014 (Teoria e Quiz da zero), poi rotella all'avvio e codice quiz in «Tu».
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
   lunga sul campo + «Paste» a coordinate (14%,37%), appunti svuotati subito; MAI `maestro -e PASS=…` (finisce in chiaro

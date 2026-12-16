@@ -2,7 +2,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { LoadingDots } from '../../../src/components/v2/LoadingDots';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Checkbox, Face, FormSheet, PickRow, PickRowsSkeleton } from '../../../src/components/v2';
+import { Checkbox, Face, FormSheet, PickList, PickRow } from '../../../src/components/v2';
 import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { AutoscuolaInstructor } from '../../../src/types/regloApi';
@@ -81,15 +81,13 @@ export default function ManageCoInstructorsScreen() {
   // col volto e la casella (scelta multipla che salva a ogni tocco: i puntini
   // finché il server non risponde). Il principale in cima, fermo.
   return (
-    <FormSheet title="Altri istruttori" contentKey={loading ? 'loading' : 'ready'} testID="manage-co-instructors-sheet">
-      {loading && list.length === 0 ? (
-        <PickRowsSkeleton leading />
-      ) : failed ? (
+    <FormSheet title="Altri istruttori" contentKey={failed ? 'failed' : !loading && selectable.length === 0 && !main ? 'empty' : 'list'} testID="manage-co-instructors-sheet">
+      {failed ? (
         <Text style={s.empty}>Non sono riuscito a caricare gli istruttori.</Text>
-      ) : selectable.length === 0 && !main ? (
+      ) : !(loading && list.length === 0) && selectable.length === 0 && !main ? (
         <Text style={s.empty}>Non ci sono altri istruttori da aggiungere.</Text>
       ) : (
-        <View>
+        <PickList loading={loading && list.length === 0} leading>
           {error ? <Text style={s.errorText}>{error}</Text> : null}
           {main ? (
             <View style={s.mainRow} testID="co-instructor-main">
@@ -114,7 +112,7 @@ export default function ManageCoInstructorsScreen() {
               />
             );
           })}
-        </View>
+        </PickList>
       )}
     </FormSheet>
   );

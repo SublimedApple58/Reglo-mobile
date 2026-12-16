@@ -2,7 +2,7 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Face, FormSheet, PickRow, PickRowsSkeleton } from '../../../src/components/v2';
+import { Face, FormSheet, PickList, PickRow } from '../../../src/components/v2';
 import { instructorPickerStore } from '../../../src/stores/instructorPickerStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { AutoscuolaInstructor } from '../../../src/types/regloApi';
@@ -32,13 +32,12 @@ export default function ManageLessonInstructorScreen() {
   const state = list === null ? 'loading' : active.length === 0 ? 'empty' : 'list';
 
   return (
-    <FormSheet title="Istruttore" contentKey={state} testID="manage-lesson-instructor-sheet">
-      {state === 'loading' ? (
-        <PickRowsSkeleton leading />
-      ) : state === 'empty' ? (
+    <FormSheet title="Istruttore" contentKey={state === 'empty' ? 'empty' : 'list'} testID="manage-lesson-instructor-sheet">
+      {state === 'empty' ? (
         <Text style={s.empty}>Nessun istruttore attivo.</Text>
       ) : (
-        active.map((it) => (
+        <PickList loading={state === 'loading'} leading>
+        {active.map((it) => (
           <PickRow
             key={it.id}
             leading={<Face userId={it.userId ?? null} name={it.name} size={ab(48)} />}
@@ -50,7 +49,8 @@ export default function ManageLessonInstructorScreen() {
             }}
             testID={`instructor-option-${it.id}`}
           />
-        ))
+        ))}
+        </PickList>
       )}
     </FormSheet>
   );

@@ -5,7 +5,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, Button, EmptyState, PushPage, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, EmptyState, PushPage, SkInvite } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../utils/motoLessonType';
@@ -164,8 +164,10 @@ export const GroupLessonInvitesScreen = () => {
           refreshControl: <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink} colors={[V2.ink]} />,
         }}
       >
+        {/* Skeleton col sistema unico (piano 013): due inviti alle stesse quote, poi ogni invito entra a cascata. */}
+        <Cascade pending={loading}>
         {loading ? (
-          <InvitesSkeleton />
+          <CascadeItem index={0} bones={<><SkInvite /><SkInvite divided /></>} />
         ) : invites.length === 0 ? (
           <Animated.View entering={FADE}>
             <EmptyState
@@ -177,8 +179,12 @@ export const GroupLessonInvitesScreen = () => {
           </Animated.View>
         ) : (
           invites.map((item, i) => (
-            <InviteCard
+            <CascadeItem
               key={item.inviteId}
+              index={i}
+              bones={<SkInvite divided={i > 0} details={inviteDetails(item).length} actions={item.bookable !== false} />}
+            >
+            <InviteCard
               invite={item}
               first={i === 0}
               holdText={holdText}
@@ -186,8 +192,10 @@ export const GroupLessonInvitesScreen = () => {
               busy={pendingId !== null}
               onRespond={respond}
             />
+            </CascadeItem>
           ))
         )}
+        </Cascade>
       </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </View>
@@ -215,16 +223,10 @@ const InviteCard = React.memo(function InviteCard({
   onRespond: (invite: GroupLessonInvite, response: 'accept' | 'decline') => void;
 }) {
   const blocked = inv.bookable === false;
-  const details: string[] = [];
-  if (inv.instructorName) details.push(`Con ${inv.instructorName}`);
-  if (inv.kind === 'moto') details.push('La moto te la assegniamo noi');
-  else if (inv.vehicleName) details.push(inv.vehicleName);
-  if (inv.kind === 'moto' && inv.motoLessonType) {
-    details.push(`${MOTO_LESSON_TYPE_LABELS[inv.motoLessonType]} · ${MOTO_LESSON_TYPE_HINTS[inv.motoLessonType]}`);
-  }
+  const details = inviteDetails(inv);
 
   return (
-    <Animated.View entering={FADE} style={[s.item, !first && s.divided]} testID={`group-invite-${inv.inviteId}`}>
+    <View style={[s.item, !first && s.divided]} testID={`group-invite-${inv.inviteId}`}>
       <View>
         <View style={blocked ? s.off : undefined} accessibilityState={{ disabled: blocked }}>
           <Text style={s.when}>{fmtDate(inv.startsAt)}</Text>
@@ -268,23 +270,20 @@ const InviteCard = React.memo(function InviteCard({
           </View>
         )}
       </View>
-    </Animated.View>
+    </View>
   );
 });
 
-function InvitesSkeleton() {
-  return (
-    <SkeletonPulse>
-      {[0, 1].map((i) => (
-        <View key={i} style={[s.item, i > 0 && s.divided]}>
-          <Bone w="60%" h={ab(22)} />
-          <Bone w="40%" h={ab(14)} style={s.skelGap} />
-          <Bone w="70%" h={ab(14)} style={s.skelGapLg} />
-          <Bone w="100%" h={ab(40)} r={12} style={s.skelGapLg} />
-        </View>
-      ))}
-    </SkeletonPulse>
-  );
+/** Le righe grigie sotto l'orario (istruttore, veicolo o moto, tipo guida moto). */
+function inviteDetails(inv: GroupLessonInvite): string[] {
+  const details: string[] = [];
+  if (inv.instructorName) details.push(`Con ${inv.instructorName}`);
+  if (inv.kind === 'moto') details.push('La moto te la assegniamo noi');
+  else if (inv.vehicleName) details.push(inv.vehicleName);
+  if (inv.kind === 'moto' && inv.motoLessonType) {
+    details.push(`${MOTO_LESSON_TYPE_LABELS[inv.motoLessonType]} · ${MOTO_LESSON_TYPE_HINTS[inv.motoLessonType]}`);
+  }
+  return details;
 }
 
 const s = StyleSheet.create({
@@ -303,7 +302,4 @@ const s = StyleSheet.create({
 
   actions: { marginTop: ab(16), flexDirection: 'row', gap: ab(8) },
   flex: { flex: 1 },
-
-  skelGap: { marginTop: ab(8) },
-  skelGapLg: { marginTop: ab(16) },
 });

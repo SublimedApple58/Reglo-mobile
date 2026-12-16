@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState, useSyncExternalStore } from 'rea
 import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Button, FormSheet, PickRow, PickRowsSkeleton } from '../../../src/components/v2';
+import { Button, FormSheet, PickList, PickRow } from '../../../src/components/v2';
 import { locationPickerStore } from '../../../src/stores/locationPickerStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { AutoscuolaLocation } from '../../../src/types/regloApi';
@@ -65,23 +65,23 @@ export default function ManageLessonLocationScreen() {
   return (
     <FormSheet
       title="Luogo"
-      contentKey={state}
+      contentKey={state === 'empty' ? 'empty' : 'list'}
       testID="manage-lesson-location-sheet"
       cta={<Button label="Aggiungi luogo" variant="secondary" onPress={data.onRequestCreate} testID="location-add" />}
     >
-      {state === 'loading' ? (
-        <PickRowsSkeleton />
-      ) : state === 'empty' ? (
+      {state === 'empty' ? (
         <Text style={s.empty}>Nessun luogo ancora.</Text>
-      ) : split ? (
-        <>
-          <Text style={s.group}>{data.priority!.title}</Text>
-          {top.map(row)}
-          <Text style={s.group}>Altri luoghi</Text>
-          {rest.map(row)}
-        </>
       ) : (
-        sorted.map(row)
+        <PickList loading={state === 'loading'}>
+          {split
+            ? [
+                <Text key="g1" style={s.group}>{data.priority!.title}</Text>,
+                ...top.map(row),
+                <Text key="g2" style={s.group}>Altri luoghi</Text>,
+                ...rest.map(row),
+              ]
+            : sorted.map(row)}
+        </PickList>
       )}
     </FormSheet>
   );

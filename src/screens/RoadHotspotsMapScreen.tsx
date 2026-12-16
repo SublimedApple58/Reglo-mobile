@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import type { RoadHotspot } from '../types/regloApi';
-import { Bone, ChoiceChips, IconButton, SkeletonPulse } from '../components/v2';
+import { Cascade, CascadeItem, ChoiceChips, IconButton, SkThumbRow, SkThumbRows } from '../components/v2';
 import { ThumbArt } from '../components/road/RoadRowsV2';
 import { HomeHotspotDisc, HotspotPin } from '../components/road/RoadMapParts';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from '../components/road/RoadVectorMap';
@@ -228,7 +228,9 @@ export default function RoadHotspotsMapScreen() {
 
   const renderItem = useCallback(
     ({ item, index }: { item: RoadHotspot; index: number }) => (
-      <HotspotMapRow hotspot={item} first={index === 0} selected={item.key === selected} onPress={onRow} />
+      <CascadeItem index={index} bones={<View style={s.skRowPad}><SkThumbRow i={index} pad={(ROW_H - V2_THUMB.row) / 2} /></View>}>
+        <HotspotMapRow hotspot={item} first={index === 0} selected={item.key === selected} onPress={onRow} />
+      </CascadeItem>
     ),
     [selected, onRow],
   );
@@ -293,22 +295,12 @@ export default function RoadHotspotsMapScreen() {
             />
           </View>
         </GestureDetector>
+        {/* Skeleton col sistema unico (piano 013); cambiando periodo senza dati lo skeleton torna (`round`). */}
+        <Cascade pending={!hotspots} round={data ? 'dati' : shown}>
         {error && !hotspots ? (
           <Text style={s.muted}>{error}</Text>
         ) : !hotspots ? (
-          <SkeletonPulse style={s.skWrap}>
-            <View testID="hotspots-skeleton">
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={s.skRow}>
-                  <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
-                  <View style={{ flex: 1, gap: 8 }}>
-                    <Bone w="46%" h={15} />
-                    <Bone w="30%" h={12} />
-                  </View>
-                </View>
-              ))}
-            </View>
-          </SkeletonPulse>
+          <CascadeItem index={0} style={s.skWrap} bones={<SkThumbRows n={3} pad={(ROW_H - V2_THUMB.row) / 2} />} />
         ) : hotspots.length === 0 ? (
           <Animated.Text entering={ROAD_FADE_IN} style={s.muted}>
             {data?.totalErrors
@@ -334,6 +326,7 @@ null
             testID="hotspots-map-list"
           />
         )}
+        </Cascade>
       </Animated.View>
     </View>
   );
@@ -615,8 +608,8 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   segmented: { marginTop: ab(16) },
   muted: { ...V2_TYPE.callout, paddingHorizontal: H_PAD, marginTop: ab(8) },
-  skWrap: { paddingHorizontal: H_PAD, paddingTop: 6 },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), height: ROW_H },
+  skWrap: { paddingHorizontal: H_PAD },
+  skRowPad: { paddingHorizontal: H_PAD },
   row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingHorizontal: H_PAD },
   rowSel: { backgroundColor: '#F7F7F7' },
   rowPressed: { opacity: 0.55 },
