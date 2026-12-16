@@ -47,6 +47,7 @@ import {
   stageExiting,
   STEP_EASE,
   STEP_SLIDE_MS,
+  STEP_TIMING,
 } from './motion';
 import type { FlowStep as FlowStepModel, FlowStepKey } from './steps';
 
@@ -162,8 +163,19 @@ function KeptLayer({
 
 const errorIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 const errorOut = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
-/** Il momento a tutta pagina entra in dissolvenza sopra il guscio (il centro fa la sua cascata). */
-const momentPageIn = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
+/**
+ * La pagina finale (momento con la CTA) entra scorrendo come un passo, con la stessa curva del cambio passo
+ * (Tiziano 16/12/2026, come la pagina «Ci fa piacere» di Airbnb): da destra, mentre il passo esce a sinistra
+ * da sé (`stageExiting`: con la pagina finale il palco non rende più il passo);
+ * dentro, solo icona e titolo in cascata leggera (`Moment enter="light"`).
+ */
+const momentPageIn = (values: { targetWidth: number }) => {
+  'worklet';
+  return {
+    initialValues: { transform: [{ translateX: values.targetWidth }] },
+    animations: { transform: [{ translateX: withTiming(0, STEP_TIMING) }] },
+  };
+};
 /** «Rieccoti» se ne va in dissolvenza e sotto c'è già il passo. */
 const momentPageOut = FadeOut.duration(200).reduceMotion(ReduceMotion.Never);
 
@@ -425,6 +437,7 @@ export function FlowShell({
         {moment?.cta ? (
           <Animated.View entering={momentPageIn} exiting={momentPageOut} style={s.momentPage}>
             <Moment
+              enter="light"
               art={moment.art ?? momentArt}
               title={moment.title}
               school={moment.school}

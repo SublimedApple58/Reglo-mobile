@@ -1333,6 +1333,7 @@ transform e opacità, mai le ombre; **«Riduci movimento» non spegne niente**
 | `fade` | 200 | skeleton → contenuto, dissolvenze |
 | `enter` / `enterFast` | 280 / 200 | entrata a cascata (§4.2) |
 | `zoomOpen` / `zoomClose` | 300 / 260 | zoom dalla card (Android) |
+| pagina finale dei flussi (momento con CTA, `FlowShell`) | 700 `STEP_EASE` | entra **scorrendo da destra come un passo**, con la curva del cambio passo, mentre il passo esce a sinistra (Tiziano 16/12/2026, come Airbnb); dentro solo icona, titolo e righe in cascata leggera (`Moment enter="light"`: scala 0,98 + opacità, 280 ms, 50 ms fra un pezzo e l'altro). Prima: dissolvenza 200 ms |
 | stelle (`StarRating`) | 100 | il pieno si accende in dissolvenza, **tutte insieme**: niente cascata, niente scala, niente rimpicciolimento al tocco (Airbnb: si riempiono in un fotogramma, video del 16/12/2026) |
 
 ### 4.1 Navigazione

@@ -55,7 +55,8 @@ export const STEP_EASE = Easing.bezier(0.25, 1, 0.5, 1);
  * curva (video di Airbnb: 50% a ~110 ms, 90% a ~270 ms, ferma a ~470 ms).
  * Prima correva da sola in 280 ms `FLOW_EASE` (metà già a ~40 ms).
  */
-export const FLOW_BAR = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: ReduceMotion.Never };
+export const STEP_TIMING = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: ReduceMotion.Never };
+export const FLOW_BAR = STEP_TIMING;
 
 /** Entrata del contenuto: da tutta la larghezza nel verso del movimento. */
 export const stageEntering = (dir: SharedValue<number>) => (values: { targetWidth: number }) => {

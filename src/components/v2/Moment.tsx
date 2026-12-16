@@ -64,8 +64,15 @@ export function Moment({
   track,
   confetti,
   refreshControl,
+  enter = 'block',
   testID,
 }: {
+  /**
+   * Entrata del centro: `block` (default) tutto insieme in scala 0,95; `light` icona, titolo e righe in
+   * cascata leggera (scala 0,98, 50 ms fra l'uno e l'altro): la pagina finale dei flussi, che entra già
+   * scorrendo come un passo (Tiziano 16/12/2026, come Airbnb).
+   */
+  enter?: 'block' | 'light';
   art?: ImageSourcePropType;
   /** Al posto dell'icona 3D: un volto (`Face` a `MOMENT_FACE`). */
   hero?: React.ReactNode;
@@ -87,7 +94,7 @@ export function Moment({
 }) {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, ab(16)) + ab(8);
-  const body = <MomentBody art={art} hero={hero} title={title} line={line} school={school} />;
+  const body = <MomentBody art={art} hero={hero} title={title} line={line} school={school} enter={enter} />;
   const content = (
     <>
       {top ? <View style={s.top}>{top}</View> : <View style={s.topEmpty} />}
@@ -151,6 +158,7 @@ export function MomentBody({
   line,
   school,
   style,
+  enter = 'block',
 }: {
   art?: ImageSourcePropType;
   hero?: React.ReactNode;
@@ -158,15 +166,28 @@ export function MomentBody({
   line?: React.ReactNode;
   school?: MomentSchool;
   style?: StyleProp<ViewStyle>;
+  /** Vedi `Moment`: `light` = cascata leggera di icona, titolo e righe. */
+  enter?: 'block' | 'light';
 }) {
+  const light = enter === 'light';
+  // In cascata leggera ogni pezzo entra da sé, 50 ms dopo il precedente; altrimenti il blocco intero.
+  const piece = (i: number) => (light ? lightEnter(i) : undefined);
   return (
-    <Animated.View entering={ENTER} style={[s.body, style]}>
-      {hero ?? (art ? <Icon3D source={art} size={MOMENT_ART} /> : null)}
-      <Text style={s.title} accessibilityRole="header">
+    <Animated.View entering={light ? undefined : ENTER} style={[s.body, style]}>
+      <Animated.View entering={piece(0)}>{hero ?? (art ? <Icon3D source={art} size={MOMENT_ART} /> : null)}</Animated.View>
+      <Animated.Text entering={piece(1)} style={s.title} accessibilityRole="header">
         {title}
-      </Text>
-      {school ? <SchoolLine name={school.name} logoUrl={school.logoUrl} after={school.after} style={s.school} /> : null}
-      {line ? <Text style={[s.line, school ? s.lineAfterSchool : null]}>{line}</Text> : null}
+      </Animated.Text>
+      {school ? (
+        <Animated.View entering={piece(2)}>
+          <SchoolLine name={school.name} logoUrl={school.logoUrl} after={school.after} style={s.school} />
+        </Animated.View>
+      ) : null}
+      {line ? (
+        <Animated.Text entering={piece(school ? 3 : 2)} style={[s.line, school ? s.lineAfterSchool : null]}>
+          {line}
+        </Animated.Text>
+      ) : null}
     </Animated.View>
   );
 }
@@ -294,6 +315,16 @@ const ENTER = new Keyframe({
 })
   .duration(280)
   .reduceMotion(ReduceMotion.Never);
+
+/** Cascata leggera (pagina finale dei flussi): scala 0,98 e opacità, 280 ms, 50 ms fra un pezzo e l'altro. */
+const lightEnter = (i: number) =>
+  new Keyframe({
+    0: { opacity: 0, transform: [{ scale: 0.98 }] },
+    100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.bezier(0.2, 0, 0, 1) },
+  })
+    .delay(i * 50)
+    .duration(280)
+    .reduceMotion(ReduceMotion.Never);
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
