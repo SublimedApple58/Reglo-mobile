@@ -87,11 +87,21 @@ tutto schermo), fogli «store» e form.
   `SkSectionTitle`, `SkFaces`, `SkRow`, `SkRows`, `SkCard` in `Skeleton.tsx`; Allievi rifatto sopra (niente più
   `useReveal` né logica del fuoco nella schermata): stesso risultato, sovrapposizione 200↔600 ms allineata, 0
   fotogrammi oltre 40 ms. Principio in `docs/design-system.md` §4.3 punto 3.
-- **In corso**: —
+- **In corso**: fase 2 (via di Tiziano 16/12).
 - **Prossimo passo**: fase 2 — Agenda (verifica che le griglie con `useReveal` facciano già così), Oggi titolare,
   Road (`drive/index.tsx`), Tu (`MoreScreen` + `ProfileHeroCard`: serve la forma `SkHero`/`SkListSection`),
   Notifiche (`NotificationInboxScreen`, dati da SecureStore). Metodo di misura: `pill2/measure.py <video> <png>`
   dopo reload Metro (`rl.js`) e tocco sulla tab.
+- **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
+  blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
+  `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:
+  `bones={<SkCard h="100%"/>}`; blocco che può mancare: decidere dalla cache. Forme mancanti (hero di Tu,
+  sezioni impostazioni, StatBox, PickRow) si aggiungono in `Skeleton.tsx` con le misure del componente vero, mai
+  nella schermata. Gli skeleton a mano vecchi si tolgono quando la schermata passa al sistema.
+- **Note**: `StudentNotesDetailScreen`, `useStaffSettings` (Tu istruttore), teoria/quiz, inviti, offerta posto
+  non hanno cache (useState + fetch): lo skeleton c'è a ogni apertura. Notifiche leggono da SecureStore. Schermate
+  allievo: rotte `app/dev/*` (fuori dai commit; `dev/guide` ha `slow=1`), login allievo = uscire dalla sessione di
+  Tiziano → chiedere prima. Tavola finale (fase 5): per ogni schermata principale fotogramma skeleton | dati.
 - **Decisioni**: il sistema sta in `Cascade` perché quasi tutte le schermate v2 la usano già e conosce già
   dati e fuoco; gli ossi dentro il blocco = stesse quote per costruzione.
 - **File toccati**: `src/components/v2/reveal.tsx`, `src/components/v2/Skeleton.tsx`, `src/components/v2/index.ts`,
