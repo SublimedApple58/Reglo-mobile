@@ -39,6 +39,7 @@ import { V2, V2_GUTTER, V2_HEADER_INSET, V2_STEP_SUBTITLE, V2_STEP_TITLE, V2_TYP
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
   FLOW,
+  FLOW_BAR,
   FLOW_EASE,
   flowTiming,
   heroEntering,
@@ -204,7 +205,7 @@ export function FlowShell({
   // Linea di avanzamento: una sola per tutto il percorso, non si azzera mai.
   const fill = useSharedValue(line ?? 0);
   useEffect(() => {
-    fill.value = withTiming(line ?? 0, flowTiming(FLOW.barMs));
+    fill.value = withTiming(line ?? 0, FLOW_BAR);
   }, [fill, line]);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
 

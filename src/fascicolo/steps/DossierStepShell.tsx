@@ -23,6 +23,7 @@ import { BackArrow, Button, CloseX, TextLink } from "../../components/v2";
 import { PhaseBars, phaseLabel } from "../../components/v2/PhaseBars";
 import {
   FLOW,
+  FLOW_BAR,
   flowTiming,
   heroEntering,
   stageEntering,
@@ -109,7 +110,7 @@ export function DossierStepShell({
 
   const fill = useSharedValue(flow ? flow.fromProgress : line);
   useEffect(() => {
-    fill.value = withTiming(line, flowTiming(FLOW.barMs));
+    fill.value = withTiming(line, FLOW_BAR);
   }, [fill, line]);
   // Uscita verso il passo dopo: il contenuto scorre via come fra due schermate dello stesso passo.
   const firstKey = useRef(stepKey);
@@ -123,7 +124,7 @@ export function DossierStepShell({
   const phase = flow?.phase;
   const phaseFill = useSharedValue(phase ? phase.fromFill : 0);
   useEffect(() => {
-    if (phase) phaseFill.value = withTiming(phase.fill, flowTiming(FLOW.barMs));
+    if (phase) phaseFill.value = withTiming(phase.fill, FLOW_BAR);
   }, [phaseFill, phase]);
   const fillStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: fill.value }],

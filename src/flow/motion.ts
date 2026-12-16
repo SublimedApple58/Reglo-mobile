@@ -20,8 +20,6 @@ export const FLOW = {
   inDelayMs: 40,
   /** Quanto scorre il contenuto, in punti. */
   shift: 24,
-  /** Linea di avanzamento. */
-  barMs: 280,
   /** «Indietro», X e CTA che dissolvono (momento di pausa, cambio di testo). */
   chromeMs: 150,
   /** Icona del passo. */
@@ -51,6 +49,13 @@ export const flowTiming = (duration: number) => {
  */
 export const STEP_SLIDE_MS = 700;
 export const STEP_EASE = Easing.bezier(0.25, 1, 0.5, 1);
+
+/**
+ * Linea di avanzamento: parte insieme alla pagina e cresce con la sua stessa
+ * curva (video di Airbnb: 50% a ~110 ms, 90% a ~270 ms, ferma a ~470 ms).
+ * Prima correva da sola in 280 ms `FLOW_EASE` (metà già a ~40 ms).
+ */
+export const FLOW_BAR = { duration: STEP_SLIDE_MS, easing: STEP_EASE, reduceMotion: ReduceMotion.Never };
 
 /** Entrata del contenuto: da tutta la larghezza nel verso del movimento. */
 export const stageEntering = (dir: SharedValue<number>) => (values: { targetWidth: number }) => {

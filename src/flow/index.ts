@@ -5,6 +5,6 @@ export type { FlowInput, FlowStep as FlowStepModel, FlowStepKey, ServerStepKey }
 export { FlowProvider, useFlow } from './FlowContext';
 export type { FlowChrome, FlowMoment } from './FlowContext';
 export { FlowShell, FlowStep, useFlowChrome, useFlowFocus } from './FlowShell';
-export { FLOW, FLOW_EASE } from './motion';
+export { FLOW, FLOW_BAR, FLOW_EASE } from './motion';
 export { WARM_ART, WarmArt, WarmGlow } from './warm';
 export type { WarmArtName } from './warm';
