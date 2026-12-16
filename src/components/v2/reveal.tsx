@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
-import { StyleProp, ViewStyle } from 'react-native';
-import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, ReduceMotion, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { V2_CASCADE, V2_MOTION } from '../../theme/v2';
 
 /**
@@ -69,25 +69,37 @@ export function FadeInView({
   );
 }
 
-type CascadeCtx = { fast: boolean; ready: boolean; startedAt: number | null };
-const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null });
+type CascadeCtx = {
+  fast: boolean;
+  ready: boolean;
+  startedAt: number | null;
+  /** Lo skeleton è ancora sullo schermo (fino a fine dissolvenza). */
+  skeleton: boolean;
+  /** Opacità degli ossi: respiro lento finché si aspetta, poi 1 → 0 in 200 ms. Una sola per la schermata. */
+  bones: ReturnType<typeof useAnimatedStyle> | null;
+};
+const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null });
 /** Oltre questo tempo dall'arrivo del contenuto un blocco che si monta (riga di una lista che entra scorrendo) compare subito. */
 const CASCADE_WINDOW_MS = 700;
 
 /**
  * Entrata a cascata — IL caricamento delle schermate v2 (come Airbnb, video di
- * Tiziano 12/12/2026, design-system §V2.3). L'impalcatura (titolo, barra,
- * segmentato, tab bar) è già lì e non si anima; il contenuto entra dall'alto
- * in basso: ogni `CascadeItem` parte a scala 0,95 e trasparente e arriva a 1 e
- * opaco in 280 ms, morbido e senza rimbalzo, 50 ms dopo il precedente.
- * `fast` (dati già in cache): 200 ms, scala 0,98, 30 ms fra uno e l'altro.
- * Parte quando il contenuto c'è (`pending` falso) E la schermata è a fuoco per
- * la prima volta (le tab native si montano all'avvio: l'entrata si vede
- * quando ci arrivi). Una volta sola: tornando sulla tab niente si rianima.
- * Solo opacità e scala sul thread UI: niente layout transitions (va bene anche
- * su card con ombra), nessun rimontaggio. Dopo `maxSteps` blocchi il ritardo
- * non cresce più; un blocco montato oltre 700 ms dopo l'avvio (riga che entra
- * scorrendo) compare subito.
+ * Tiziano 12/12/2026, design-system §V2.3) — e regista dello SKELETON
+ * (principio di Tiziano 16/12/2026, piano 013): ogni `CascadeItem` può portare
+ * i suoi ossi (`bones`), che stanno al posto del blocco (o SOPRA di lui, alle
+ * stesse quote, se il contenuto c'è già dalla cache) dal primo fotogramma
+ * finché la schermata non è pronta; poi UNA dissolvenza di 200 ms per tutti
+ * mentre il contenuto entra. Niente si sposta.
+ *
+ * Pronta = contenuto c'è (`pending` falso) E la schermata è a fuoco per la
+ * prima volta (le tab native si montano all'avvio: l'entrata si vede quando ci
+ * arrivi). L'impalcatura (titolo, barra, pill, tab bar) è già lì e non si
+ * anima; il contenuto entra dall'alto in basso: ogni `CascadeItem` parte a
+ * scala 0,95 e trasparente e arriva a 1 e opaco in 280 ms, 50 ms dopo il
+ * precedente. `fast` (dati già in cache): 200 ms, scala 0,98, 30 ms.
+ * Una volta sola: tornando sulla tab niente si rianima. Solo opacità e scala
+ * sul thread UI, nessun rimontaggio. Dopo `maxSteps` blocchi il ritardo non
+ * cresce più; un blocco montato oltre 700 ms dopo l'avvio compare subito.
  */
 export function Cascade({ fast = false, pending = false, children }: { fast?: boolean; pending?: boolean; children: React.ReactNode }) {
   const focused = useIsFocused();
@@ -97,8 +109,33 @@ export function Cascade({ fast = false, pending = false, children }: { fast?: bo
   useEffect(() => {
     if (startedAt === null && !pending && focused) setStartedAt(Date.now());
   }, [pending, focused, startedAt]);
-  const value = useMemo(() => ({ fast: first.current, ready: startedAt !== null, startedAt }), [startedAt]);
+  // Ossi: respiro 1 ↔ 0,55 (700 ms) finché si aspetta; alla partenza 1 → 0 in 200 ms e poi via dal disegno.
+  const pulse = useSharedValue(1);
+  const out = useSharedValue(1);
+  const [skeleton, setSkeleton] = useState(startedAt === null);
+  useEffect(() => {
+    const t = { duration: 700, reduceMotion: ReduceMotion.Never };
+    pulse.value = withRepeat(withSequence(withTiming(0.55, t), withTiming(1, t)), -1, false, undefined, ReduceMotion.Never);
+  }, [pulse]);
+  useEffect(() => {
+    if (startedAt === null) return;
+    out.value = withTiming(0, V2_MOTION.fade, (done) => {
+      if (!done) return;
+      cancelAnimation(pulse);
+      runOnJS(setSkeleton)(false);
+    });
+  }, [startedAt, out, pulse]);
+  const bones = useAnimatedStyle(() => ({ opacity: out.value * pulse.value }));
+  const value = useMemo(
+    () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null }),
+    [startedAt, skeleton, bones],
+  );
   return <CascadeContext.Provider value={value}>{children}</CascadeContext.Provider>;
+}
+
+/** Lo stato della `Cascade` attorno (per chi deve sapere se lo skeleton è ancora su). */
+export function useCascade() {
+  return useContext(CascadeContext);
 }
 
 export function CascadeItem({
@@ -106,13 +143,19 @@ export function CascadeItem({
   children,
   style,
   onLayout,
+  bones,
 }: {
   index: number;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onLayout?: React.ComponentProps<typeof Animated.View>['onLayout'];
+  /**
+   * La forma del blocco (ossi da `Skeleton.tsx`, stesse misure del contenuto vero). Senza contenuto sta
+   * nel flusso al suo posto; col contenuto (cache) gli sta sopra. Sparisce a fine dissolvenza.
+   */
+  bones?: React.ReactNode;
 }) {
-  const { fast, ready, startedAt } = useContext(CascadeContext);
+  const { fast, ready, startedAt, skeleton, bones: bonesStyle } = useContext(CascadeContext);
   // Montato a cascata già finita (riga che entra scorrendo): subito visibile.
   const [late] = useState(() => startedAt !== null && Date.now() - startedAt > CASCADE_WINDOW_MS);
   const p = useSharedValue(late ? 1 : 0);
@@ -127,9 +170,21 @@ export function CascadeItem({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   const a = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] }));
+  const showBones = bones != null && skeleton && bonesStyle != null && !late;
+  if (!showBones) {
+    return (
+      <Animated.View style={[style, a]} onLayout={onLayout}>
+        {children}
+      </Animated.View>
+    );
+  }
+  const has = children != null && children !== false;
   return (
-    <Animated.View style={[style, a]} onLayout={onLayout}>
-      {children}
+    <Animated.View style={style} onLayout={onLayout}>
+      {has ? <Animated.View style={a}>{children}</Animated.View> : null}
+      <Animated.View pointerEvents="none" style={[has ? StyleSheet.absoluteFill : null, bonesStyle]}>
+        {bones}
+      </Animated.View>
     </Animated.View>
   );
 }

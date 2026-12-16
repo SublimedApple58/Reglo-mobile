@@ -16,7 +16,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
-import { Cascade, CascadeItem, useReveal } from '../components/v2/reveal';
+import { Cascade, CascadeItem } from '../components/v2/reveal';
+import { SkCard, SkFaces, SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyState, Face, FilterPills, IconButton, RowCard } from '../components/v2';
 import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
@@ -86,16 +87,9 @@ export const InstructorNotesScreen = () => {
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
     return () => h.cancel();
   }, [rowsReady]);
-  // Le righe (anche da cache) entrano solo quando la sezione è a fuoco (`Cascade`): fino ad allora c'era un
-  // vuoto di ~200 ms sotto le pill. Lo skeleton copre proprio quell'attesa e sfuma mentre le righe entrano.
-  const focused = useIsFocused();
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    if (focused) setSeen(true);
-  }, [focused]);
+  // Lo skeleton lo regge la `Cascade` (piano 013): ossi dal primo fotogramma, sopra le righe in cache, finché la
+  // sezione non è a fuoco; poi una dissolvenza di 200 ms.
   const rowsPending = loading || !rowsReady;
-  const showSkeleton = rowsPending || !seen;
-  const reveal = useReveal(showSkeleton);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
   const [segment, setSegment] = useState<Segment>('mine');
@@ -189,7 +183,6 @@ export const InstructorNotesScreen = () => {
     exams: data?.exams ?? NO_DATES,
     remaining: data?.remaining ?? NO_MINUTES,
     weekIds: data?.weekIds,
-    reveal,
     refreshing,
     onRefresh: handleRefresh,
     onOpen: navigateToStudent,
@@ -197,7 +190,7 @@ export const InstructorNotesScreen = () => {
   };
 
   return (
-    <Cascade fast={!loading} pending={showSkeleton}>
+    <Cascade fast={!loading} pending={rowsPending}>
     <View style={s.root}>
       <StatusBar style="dark" />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
@@ -296,7 +289,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   exams,
   remaining,
   weekIds: weekIdList,
-  reveal,
   refreshing,
   onRefresh,
   onOpen,
@@ -318,7 +310,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   exams: Record<string, string>;
   remaining: Record<string, number>;
   weekIds: string[] | undefined;
-  reveal: ReturnType<typeof useReveal>;
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (st: StudentEntry) => void;
@@ -352,36 +343,26 @@ const StudentsListBody = React.memo(function StudentsListBody({
     // La sua presenza (e quanti volti) viene dalla cache: lo skeleton ne ripete l'impalcatura nello stesso posto,
     // titolo di sezione + volti tondi col nome sotto, così la dissolvenza non sposta niente (Tiziano 16/12/2026).
     weekFaces.length > 0 && !query && !searching ? (
-      <View style={s.faces}>
-        <CascadeItem index={0}>
-          <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
-          <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
-        </CascadeItem>
-        {reveal.skeleton ? (
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reveal.bones]}>
-            <SkeletonPulse>
-              <View style={s.skFacesTitle}>
-                <Bone w={232} h={16} r={6} />
-              </View>
-              <View style={s.skFacesRow}>
-                {weekFaces.slice(0, 5).map((st) => (
-                  <View key={st.id} style={s.face}>
-                    <Bone w={58} h={58} r={29} />
-                    <Bone w={40} h={11} r={5} style={s.skFaceName} />
-                  </View>
-                ))}
-              </View>
-            </SkeletonPulse>
-          </Animated.View>
-        ) : null}
-      </View>
+      <CascadeItem
+        index={0}
+        style={s.faces}
+        bones={
+          <>
+            <SkSectionTitle />
+            <SkFaces n={Math.min(weekFaces.length, 5)} />
+          </>
+        }
+      >
+        <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
+        <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
+      </CascadeItem>
     ) : null;
 
   const examCard = (() => {
     if (!nextExam || query || searching) return null;
     const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
     return (
-      <CascadeItem index={1}>
+      <CascadeItem index={1} bones={<SkCard h="100%" />}>
         <RowCard
           icon={VITA_ART.esame}
           title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
@@ -410,7 +391,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
       const i = order.get(item.id);
       const hidden = i === undefined;
       return (
-        <CascadeItem index={2 + (i ?? 0)}>
+        <CascadeItem index={2 + (i ?? 0)} bones={hidden ? undefined : <SkRow i={i} />}>
         <StudentRow
           st={item}
           hidden={hidden}
@@ -419,14 +400,13 @@ const StudentsListBody = React.memo(function StudentsListBody({
           info={info[item.id]}
           step={steps[item.id]}
           exam={exams[item.id]}
-          reveal={reveal.progress}
           onOpen={onOpen}
           onBase={onRowBase}
         />
         </CascadeItem>
       );
     },
-    [order, shown.length, info, steps, exams, reveal.progress, onOpen, onRowBase],
+    [order, shown.length, info, steps, exams, onOpen, onRowBase],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -462,27 +442,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
       ) : (
         <View style={s.listGap} />
       )}
-      {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
-          all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
-      {reveal.skeleton ? (
-        // Senza righe ancora (primo disegno) sta nel flusso, al loro posto: assoluto e con la lista vuota finiva
-        // fuori dal contenuto e non si vedeva. Quando le righe arrivano passa sopra di loro, stessa quota, e sfuma.
-        <Animated.View pointerEvents="none" style={[loading ? null : s.backdrop, reveal.bones]}>
-          <View style={s.skList}>
-            <SkeletonPulse>
-              {SKELETON_ROWS.map((w, i) => (
-                <View key={i} style={s.skRow}>
-                  <Bone w={48} h={48} r={24} />
-                  <View style={s.skText}>
-                    <Bone w={w} h={15} r={6} />
-                    <Bone w="62%" h={12} r={6} />
-                  </View>
-                </View>
-              ))}
-            </SkeletonPulse>
-          </View>
-        </Animated.View>
-      ) : null}
+      {/* Righe non ancora disegnate (primo fotogramma, o niente in cache): i loro ossi al loro posto. Quando le
+          righe arrivano ognuna porta i suoi (`CascadeItem bones`), alle stesse quote. */}
+      {loading ? <CascadeItem index={2} bones={<SkRows n={6} />} /> : null}
     </View>
   );
 
@@ -533,7 +495,6 @@ const NO_STEPS: Record<string, StudentStep> = {};
 const NO_DATES: Record<string, string> = {};
 const NO_MINUTES: Record<string, number> = {};
 /** Larghezze dei nomi nello skeleton: non tutte uguali, come i nomi veri. */
-const SKELETON_ROWS = ['48%', '56%', '40%', '52%', '44%', '58%'] as const;
 
 /** Volti della settimana: tutti montati, quelli fuori filtro nascosti. */
 const WeekFaces = React.memo(function WeekFaces({
@@ -627,7 +588,6 @@ const StudentRow = React.memo(function StudentRow({
   info,
   step,
   exam,
-  reveal,
   onOpen,
   onBase,
 }: {
@@ -638,8 +598,6 @@ const StudentRow = React.memo(function StudentRow({
   info: StudentInfo | undefined;
   step: StudentStep | undefined;
   exam: string | undefined;
-  /** 0 → 1 all'arrivo dei dati (`useReveal`): la riga entra in dissolvenza. */
-  reveal: SharedValue<number>;
   onOpen: (st: StudentEntry) => void;
   onBase: (h: number) => void;
 }) {
@@ -714,8 +672,6 @@ const s = StyleSheet.create({
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   examCard: { marginTop: 20 },
   listGap: { height: 12 },
-  // Lo skeleton sta dove finisce l'intestazione, al posto delle righe.
-  backdrop: { position: 'absolute', top: '100%', left: 0, right: 0 },
   rowHidden: { display: 'none' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   rowPressed: { opacity: 0.55 },
@@ -731,11 +687,4 @@ const s = StyleSheet.create({
   facesRow: { gap: 16, paddingHorizontal: V2_GUTTER, paddingTop: 14, paddingBottom: 4 },
   face: { alignItems: 'center', width: 64 },
   faceName: { ...V2_TYPE.footnote, color: V2.ink, marginTop: 8 },
-  skList: {},
-  // Stesse quote della striscia vera: riga del titolo 24 (osso 16 al centro), volti 58 a 14 sotto, nome 19 a 8.
-  skFacesTitle: { height: 24, justifyContent: 'center' },
-  skFacesRow: { flexDirection: 'row', gap: 16, paddingTop: 14, paddingBottom: 4 },
-  skFaceName: { marginTop: 12 },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76 },
-  skText: { flex: 1, gap: 8 },
 });

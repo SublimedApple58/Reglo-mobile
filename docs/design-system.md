@@ -1462,9 +1462,22 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    quando la lista si carica), mai su `onPressIn`.
 3. **Skeleton con la forma vera** (`SkeletonPulse` + `Bone`, blocchi `#F2F2F2`
    che respirano lentamente in opacità), nello stesso posto del contenuto; mai
-   uno spinner a pagina o a sezione. Skeleton → contenuto con `useReveal`
-   (dissolvenza incrociata di 200 ms, solo opacità); ciò che compare dopo entra
-   con `FadeInView`.
+   uno spinner a pagina o a sezione. Ciò che compare dopo entra con `FadeInView`.
+   **PRINCIPIO (Tiziano, 16/12/2026, piano 013) — lo skeleton di Allievi
+   ovunque**: ogni schermata o foglio che carica dati ha lo skeleton con la
+   STESSA impalcatura della schermata vera, che c'è dal primo fotogramma, sta
+   anche sopra i dati in cache finché la schermata non è a fuoco, e poi sfuma
+   in 200 ms mentre il contenuto entra, SENZA spostare niente. Ciò che non si
+   vede si monta dopo (`InteractionManager` o al tocco); nessun fotogramma
+   oltre 40 ms all'entrata. Sistema UNICO, mai skeleton fatti a mano schermata
+   per schermata: ogni blocco è un `<CascadeItem bones={…}>` con la forma presa
+   da `Skeleton.tsx` (`SkSectionTitle`, `SkFaces`, `SkRow`/`SkRows` volto 48 o
+   riquadro 64, `SkCard`, `SkText`). Senza contenuto gli ossi stanno al suo
+   posto nel flusso; col contenuto (cache) gli stanno sopra, alle stesse quote.
+   Respiro e dissolvenza li dà la `Cascade` (uno per schermata). Se un blocco
+   può mancare, la sua presenza (e quante voci) si prende dalla cache.
+   Riferimento: `InstructorNotesScreen`. (`useReveal` resta solo per le griglie
+   dell'Agenda.)
 4. **Foto** sempre con `FadeImage` (expo-image, memoria + disco, placeholder
    skeleton, dissolvenza 200 ms); volti con `UserPhotoCircle`.
 5. **Bottoni in attesa — REGOLA FONDAMENTALE (Tiziano, 12/12/2026)**: lo stato

@@ -1,0 +1,98 @@
+# 013 — Skeleton ovunque, uguale ad Allievi
+
+Richiesta di Tiziano (16/12/2026, via Hiro): lo skeleton di Allievi diventa un PRINCIPIO per tutta l'app,
+istruttore e allievo. Ogni schermata o foglio che carica dati ha uno skeleton con la STESSA impalcatura della
+schermata vera, che:
+- compare subito (primo disegno), anche sopra i dati in cache finché la schermata non è a fuoco;
+- sfuma in 200 ms verso i dati senza spostare niente (ossi alle stesse quote del contenuto vero);
+- convive col montaggio pigro di ciò che non si vede;
+- nessun fotogramma oltre 40 ms all'entrata.
+Un sistema unico (quello di Allievi), niente skeleton a mano schermata per schermata.
+Commit solo in locale. Schermate allievo: rotte `app/dev/*` / forzatura locale nota, tolta subito dopo, mai in commit.
+
+## Il sistema (fase 1)
+
+- `Cascade` diventa anche il regista dello skeleton: sa quando la schermata è pronta (dati + primo fotogramma +
+  fuoco) e guida UNA dissolvenza (ossi 1→0, 200 ms) per tutti i blocchi.
+- `CascadeItem bones={…}`: ogni blocco porta la sua forma. Se il contenuto vero c'è (cache) gli ossi stanno
+  SOPRA di lui, stesse quote; se non c'è ancora, gli ossi stanno nel flusso al suo posto. Così l'impalcatura è
+  per costruzione quella vera.
+- Forme pronte che ricalcano i componenti v2 con le loro misure: righe con avatar 48 (`ListRow`/allievi),
+  `RowCard` (riquadro 64), `ListSection` (righe impostazioni), `ProfileHeroCard`, titolo di sezione 18/24,
+  volti 58 col nome, card grande, `StatBox`, `PickRow`.
+- Allievi si rifà sopra il sistema (stesso risultato di oggi) come prova.
+
+## Elenco delle schermate (inventario 16/12)
+
+Legenda stato oggi: R = useReveal (riferimento), M = skeleton a mano, C = solo cascata, S = spinner, N = niente.
+«store» = foglio riempito da chi lo apre: pieno al primo fotogramma, niente skeleton (fuori elenco).
+
+### Istruttore
+| Schermata | File | Oggi | Fase |
+|---|---|---|---|
+| Allievi | `InstructorNotesScreen` | R | 1 |
+| Agenda (settimana/giorno) | `IstruttoreHomeScreen` → `WeeklyAgendaView`, `SchoolDayColumns` | R | 2 (verifica) |
+| Oggi titolare | `OwnerTodayScreen` | M legacy | 2 |
+| Road | `app/(tabs)/drive/index.tsx` | M | 2 |
+| Tu | `MoreScreen` | M | 2 |
+| Notifiche | `NotificationInboxScreen` | N | 2 |
+| Dettaglio allievo | `StudentNotesDetailScreen` | M fuori cascata | 3 |
+| Storico guide | `LessonHistorySheet` | M | 3 |
+| Pagamenti / Pagellino / Tipi guida / Impostazioni allievo / Disponibilità allievo | `PaymentHistorySheet`, `StudentPagellinoSheet`, `LessonTypesSheet`, `StudentSettingsSheet`, `StudentAvailabilityStaffSheet` | C (store) | 3 (verifica) |
+| Road allievo | `StudentRoadSheet` | M | 3 |
+| Disponibilità | `InstructorAvailabilityScreen` + editor | M | 3 |
+| Ore | `InstructorHoursScreen` | M | 3 |
+| Veicoli | `VehiclesScreen` | M | 3 |
+| Luoghi | `LocationsScreen` | M | 3 |
+| Pagellino (scheda) | `EvaluationSheetScreen` | M | 3 |
+| Aspetto agenda | `AppearanceSettingsScreen` | M | 3 |
+| Impostazioni cluster | `ClusterSettingsScreen` | M | 3 |
+| Avvia guida / punti critici / punto critico / percorso | `drive/avvia`, `RoadHotspotsMapScreen`, `RoadHotspotSheet`, `home/road-percorso` | M | 5 |
+| Fogli con scelta da lista (esame, guida di gruppo, luogo, istruttore, co-istruttori, gestisci gruppo) | `PickRowsSkeleton` | M condiviso | 5 |
+| Guida di gruppo | `home/group-lesson-detail` | M | 5 |
+| Gestisci esame | `home/exam-manage` | N | 5 |
+
+### Allievo
+| Schermata | File | Oggi | Fase |
+|---|---|---|---|
+| Home pratica | `PracticeHome` | M | 4 |
+| Home teoria | `AllievoTheoryHomeScreen` | M | 4 |
+| Guide | `StudentGuideScreen` | M | 4 |
+| Passaguida | `StudentSwapsScreen` | M | 4 |
+| Tu | `SettingsScreen` | M | 4 |
+| Dati / Documenti | `ProfileDataScreen`, `ProfileDocumentsScreen` | M | 4 |
+| Disponibilità | `StudentAvailabilityScreen` | M | 4 |
+| Le tue guide | `LessonsOverview` | M | 4 |
+| Argomenti / Schede esame / Griglia | `TopicListScreen`, `ExamSchedeListScreen`, `SchedaGridScreen` | M | 5 |
+| Inviti guida di gruppo | `GroupLessonInvitesScreen` | M | 5 |
+| Offerta posto / Last minute | `SlotOfferSheet`, `LastMinuteSheet` | M | 5 |
+| Guida fatta | `StudentDoneLessonSheet` | M | 5 |
+| Quiz (tab nascosta) | `QuizHomeScreen`, `QuizChaptersScreen`, `QuizResultsScreen` | S | 5 |
+
+Fuori: onboarding, iscrizione, fascicolo (hanno i loro skeleton a passi), guida live `app/road/*` (mappa a
+tutto schermo), fogli «store» e form.
+
+## Fasi
+
+1. Sistema unico (`Cascade` regista + `CascadeItem bones` + forme) e Allievi rifatto sopra; principio nel design system.
+2. Tab istruttore: Agenda (verifica), Oggi titolare, Road, Tu, Notifiche.
+3. Dettaglio allievo e i suoi fogli; sottosezioni di Tu istruttore.
+4. App allievo: Home, Guide, Passaguida, Tu e sottosezioni, Le tue guide.
+5. Il resto (fogli con liste, Road secondari, teoria, quiz) + tavola finale HIRO_SHOT (skeleton | dati) ed elenco coperto.
+
+## Stato
+
+- **Fatto**: inventario (sopra). Fase 1: `Cascade` regista dello skeleton (respiro + dissolvenza 200 ms unici,
+  `useCascade`), `CascadeItem bones` (nel flusso senza contenuto, sopra col contenuto), forme `SkText`,
+  `SkSectionTitle`, `SkFaces`, `SkRow`, `SkRows`, `SkCard` in `Skeleton.tsx`; Allievi rifatto sopra (niente più
+  `useReveal` né logica del fuoco nella schermata): stesso risultato, sovrapposizione 200↔600 ms allineata, 0
+  fotogrammi oltre 40 ms. Principio in `docs/design-system.md` §4.3 punto 3.
+- **In corso**: —
+- **Prossimo passo**: fase 2 — Agenda (verifica che le griglie con `useReveal` facciano già così), Oggi titolare,
+  Road (`drive/index.tsx`), Tu (`MoreScreen` + `ProfileHeroCard`: serve la forma `SkHero`/`SkListSection`),
+  Notifiche (`NotificationInboxScreen`, dati da SecureStore). Metodo di misura: `pill2/measure.py <video> <png>`
+  dopo reload Metro (`rl.js`) e tocco sulla tab.
+- **Decisioni**: il sistema sta in `Cascade` perché quasi tutte le schermate v2 la usano già e conosce già
+  dati e fuoco; gli ossi dentro il blocco = stesse quote per costruzione.
+- **File toccati**: `src/components/v2/reveal.tsx`, `src/components/v2/Skeleton.tsx`, `src/components/v2/index.ts`,
+  `src/screens/InstructorNotesScreen.tsx`, `docs/design-system.md`.
