@@ -349,11 +349,32 @@ const StudentsListBody = React.memo(function StudentsListBody({
 
   const facesStrip =
     // Nel primo disegno anche lei (con i dati in cache): così lo skeleton parte già al posto delle righe.
+    // La sua presenza (e quanti volti) viene dalla cache: lo skeleton ne ripete l'impalcatura nello stesso posto,
+    // titolo di sezione + volti tondi col nome sotto, così la dissolvenza non sposta niente (Tiziano 16/12/2026).
     weekFaces.length > 0 && !query && !searching ? (
-      <CascadeItem index={0} style={s.faces}>
-        <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
-        <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
-      </CascadeItem>
+      <View style={s.faces}>
+        <CascadeItem index={0}>
+          <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
+          <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
+        </CascadeItem>
+        {reveal.skeleton ? (
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, reveal.bones]}>
+            <SkeletonPulse>
+              <View style={s.skFacesTitle}>
+                <Bone w={232} h={16} r={6} />
+              </View>
+              <View style={s.skFacesRow}>
+                {weekFaces.slice(0, 5).map((st) => (
+                  <View key={st.id} style={s.face}>
+                    <Bone w={58} h={58} r={29} />
+                    <Bone w={40} h={11} r={5} style={s.skFaceName} />
+                  </View>
+                ))}
+              </View>
+            </SkeletonPulse>
+          </Animated.View>
+        ) : null}
+      </View>
     ) : null;
 
   const examCard = (() => {
@@ -711,6 +732,10 @@ const s = StyleSheet.create({
   face: { alignItems: 'center', width: 64 },
   faceName: { ...V2_TYPE.footnote, color: V2.ink, marginTop: 8 },
   skList: {},
+  // Stesse quote della striscia vera: riga del titolo 24 (osso 16 al centro), volti 58 a 14 sotto, nome 19 a 8.
+  skFacesTitle: { height: 24, justifyContent: 'center' },
+  skFacesRow: { flexDirection: 'row', gap: 16, paddingTop: 14, paddingBottom: 4 },
+  skFaceName: { marginTop: 12 },
   skRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76 },
   skText: { flex: 1, gap: 8 },
 });

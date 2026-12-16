@@ -754,7 +754,7 @@ scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
 - Dove il contenuto è uno solo che cambia dati (la griglia dell'Agenda) si usano
   solo le `FilterPills` e la griglia ha la sua dissolvenza.
 
-**Entrata nella sezione** (16/12/2026): al primo disegno si monta solo il contenuto della pill scelta; gli altri a interazioni finite (`InteractionManager`) o al tocco (`onPick`). Le righe, anche da cache, entrano solo a sezione a fuoco (`Cascade`): fino ad allora c'è lo skeleton nel posto delle righe, che poi sfuma in 200 ms (`useReveal`). Mai un vuoto sotto le pill.
+**Entrata nella sezione** (16/12/2026): al primo disegno si monta solo il contenuto della pill scelta; gli altri a interazioni finite (`InteractionManager`) o al tocco (`onPick`). Le righe, anche da cache, entrano solo a sezione a fuoco (`Cascade`): fino ad allora c'è lo skeleton nel posto delle righe, che poi sfuma in 200 ms (`useReveal`). Mai un vuoto sotto le pill. Lo skeleton ha la STESSA impalcatura della schermata vera (titolo di sezione, volti tondi col nome, righe) alle stesse quote: se un blocco può mancare, la sua presenza si prende dalla cache. La dissolvenza non sposta niente.
 
 ### 2.6 Foglio — `FormSheet` + `FORM_SHEET`
 
