@@ -160,9 +160,10 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   Il volante scuro `vita/volante` NON ha un originale grande sul Mac (max 192 px @3x): resta 192, da decidere
   (rigenerare su Gemini o ingrandire con l'AI). Confronto tavola/app: `/tmp/hiro-anteprime/home-vuota/confronto.png`.
   Codice morto con l'auto: `HomeSections` `EmptyLessonCard`/`BookPrimaryCard` non usati da nessuno.
-- **Prossimo passo**: richiesta in coda di Tiziano: ricognizione IN SOLA LETTURA di tutti i casi in cui l'allievo
-  NON può prenotare (impostazioni autoscuola, crediti, blocchi, limiti, permessi; backend in `reglo/` se serve:
-  condizione esatta e da dove la legge l'app), poi 2 proposte di Home per quei casi (tavole, HIRO_SHOT), stop.
+- **Prossimo passo**: Tiziano sceglie fra le 2 proposte di Home «non può prenotare» (tavole in
+  `/tmp/hiro-anteprime/home-noprenota/`: `casi.png` ricognizione di 11 casi dal codice, `oggi.png`, `p1.png` capsula
+  spenta + momento piccolo, `p2.png` capsula via + momento grande). Poi implementare la scelta. Volante: non toccare
+  finché Tiziano non decide.
   Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
