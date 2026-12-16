@@ -28,7 +28,7 @@ import {
   stageEntering,
   stageExiting,
 } from "../../flow/motion";
-import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from "../../theme/v2";
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_STEP_SUBTITLE, V2_STEP_TITLE, V2_TYPE, ab } from "../../theme/v2";
 import { useDossierFlow } from "../dossierFlow";
 import type { WarmArtName } from "../../flow/warm";
 
@@ -227,11 +227,11 @@ export function DossierStepShell({
               exiting={SECONDARY_OUT}
             >
               {secondary.button ? (
-                // Secondario vero (un'azione, non un'uscita: «Condividi di nuovo»): grigio 40, raggio 12.
+                // Secondario vero (un'azione, non un'uscita: «Condividi di nuovo»): formato CTA bianco col filo,
+                // come il secondario del foglio di Airbnb (piano 011).
                 <Button
                   label={secondary.title}
                   variant="secondary"
-                  size="medium"
                   onPress={secondary.onPress}
                   busy={secondary.loading}
                   disabled={secondary.disabled || busy || secondary.loading}
@@ -397,8 +397,9 @@ const s = StyleSheet.create({
   phase: { ...V2_TYPE.meta, lineHeight: ab(20), marginBottom: ab(6) },
   // La frase della segreteria: nera e un filo più grande del testo di servizio, così si nota senza riquadri.
   reason: { fontSize: 16, lineHeight: 22, fontWeight: "500", color: V2.ink, letterSpacing: -0.2, marginTop: -4, marginHorizontal: 4 },
-  title: { ...V2_TYPE.title },
-  subtitle: { ...V2_TYPE.callout, marginTop: ab(8) },
+  // Passi come quelli della recensione di Airbnb (piano 011): titolo 26/31, riga grigia 17/25.
+  title: { ...V2_TYPE.title, ...V2_STEP_TITLE },
+  subtitle: { ...V2_TYPE.callout, ...V2_STEP_SUBTITLE, marginTop: ab(8) },
   body: { marginTop: ab(24), gap: ab(16) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
   foot: { backgroundColor: V2.bg },
@@ -406,5 +407,5 @@ const s = StyleSheet.create({
   fill: { height: 2, width: "100%", backgroundColor: V2.ink, transformOrigin: "left" },
   bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4), backgroundColor: V2.bg },
   link: { minHeight: 44, justifyContent: "center" },
-  secondaryButton: { marginTop: 12 },
+  secondaryButton: { marginTop: 8 },
 });

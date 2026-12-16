@@ -1043,6 +1043,18 @@ non scorre (`DossierStep scroll={false}`), il `PanResponder` non cede il gesto
 una pagina che scorre blocca lo scroll e il pan del foglio per tutto il gesto.
 Si prova con un tratto verticale lungo dentro l'area.
 
+### 2.9quater Misure del video di Airbnb applicate ovunque (piano 011, 16/12/2026)
+
+- **Passi di un percorso** (`FlowShell`, fascicolo): titolo 26/31 (`V2_STEP_TITLE`), riga grigia 17/25
+  (`V2_STEP_SUBTITLE`), barra 2 pt, cambio passo a pagina intera (§4).
+- **Secondario sotto una primaria** (formato CTA, `Button variant="secondary"` con `size="large"`): bianco col
+  filo `#DDDDDD`, alto 48, 12 sotto la primaria (Airbnb «Scopri le ricompense»). Il secondario medio/piccolo
+  (40, «Mostra tutti», affiancati) resta grigio pieno. `Moment` e passi del fascicolo usano il formato CTA.
+- **Bottone spento**: etichetta `V2.inkOff` `#B0B0B0`.
+- **Lasciate di proposito**: X nel tondo grigio (da noi X nuda, regola di Tiziano 14/12), CTA rosa sfumata (da
+  noi nera/lime), «Avanti» compatto a destra (da noi CTA a tutta larghezza: le nostre etichette sono lunghe,
+  «Fotografa la tessera»), entrata del contenuto dei fogli in sola dissolvenza (da noi la cascata §4.2).
+
 ### 2.9bis Card a filo — `Card tone="outline"` (piano 011, 16/12/2026)
 
 Dentro un foglio o in una pagina bianca, quando un blocco va raccolto (il

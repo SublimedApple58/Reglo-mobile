@@ -35,7 +35,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClayScrollHint, useScrollMore } from '../components/clay';
 import { BackArrow, Button, CloseX, Moment, MomentBody } from '../components/v2';
 import { VITA_ART } from '../theme/vitaArt';
-import { V2, V2_GUTTER, V2_HEADER_INSET, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_GUTTER, V2_HEADER_INSET, V2_STEP_SUBTITLE, V2_STEP_TITLE, V2_TYPE, ab } from '../theme/v2';
 import { useFlow, type FlowChrome, type FlowMoment } from './FlowContext';
 import {
   FLOW,
@@ -610,8 +610,9 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: V2_GUTTER, paddingTop: ab(8) },
   contentBare: { paddingTop: BARE_TOP },
   hero: { marginBottom: ab(16), alignSelf: 'flex-start' },
-  title: { ...V2_TYPE.title },
-  subtitle: { ...V2_TYPE.callout, marginTop: ab(8) },
+  // Passi come quelli della recensione di Airbnb (piano 011): titolo 26/31, riga grigia 17/25.
+  title: { ...V2_TYPE.title, ...V2_STEP_TITLE },
+  subtitle: { ...V2_TYPE.callout, ...V2_STEP_SUBTITLE, marginTop: ab(8) },
   body: { marginTop: ab(24), gap: ab(16) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
   moment: { paddingBottom: ab(60) },

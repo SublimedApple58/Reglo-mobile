@@ -16,7 +16,9 @@ import { LoadingDots } from './LoadingDots';
  *   alto a destra accanto al tondo «indietro».
  * Toni:
  * - `primary`: `#222` pieno, testo bianco (UNA per schermata);
- * - `secondary`: grigio pieno `V2.fill`, testo `#222`;
+ * - `secondary`: grigio pieno `V2.fill`, testo `#222` in `medium`/`small`/`pill`; nel formato CTA
+ *   (`large`, alto 48, impilato sotto una primaria) è bianco col filo `#DDDDDD`, come «Scopri le ricompense»
+ *   del foglio di Airbnb (video del 16/12/2026, piano 011). Di notte resta grigio scuro;
  * - `outline`: bianco con bordo `#DDDDDD`, testo `#222` (scelte di un foglio d'azione);
  * - `danger`: bianco con bordo e testo `#C13515` («Rimuovi»);
  * - `plain`: solo testo `#222` sottolineato, per «Annulla» e simili;
@@ -56,7 +58,9 @@ export function Button({
   const sheetNight = useSheetNight();
   const night = nightProp ?? sheetNight;
   const off = disabled && !busy;
-  const line = variant === 'outline' || variant === 'danger';
+  // Secondario in formato CTA = bianco col filo (Airbnb, piano 011); di notte resta pieno.
+  const ctaSecondary = variant === 'secondary' && size === 'large' && !night;
+  const line = variant === 'outline' || variant === 'danger' || ctaSecondary;
   const dayBg = variant === 'plain' || line ? 'transparent' : off ? V2.fill : variant === 'primary' ? V2.ink : variant === 'brand' ? V2.brand : V2.fill;
   const dayFg = off ? V2.inkOff : variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? V2.danger : variant === 'brand' ? V2.onBrand : V2.ink;
   const nightBg = off ? NIGHT_FILL : variant === 'primary' ? NIGHT_INK : variant === 'brand' ? V2.brand : NIGHT_FILL;

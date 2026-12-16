@@ -106,7 +106,6 @@ export function Moment({
             <Button
               label={secondary.label}
               variant="secondary"
-              size="medium"
               disabled={secondary.disabled}
               onPress={secondary.onPress}
               testID={secondary.testID ?? 'moment-secondary'}
@@ -310,7 +309,8 @@ const s = StyleSheet.create({
   lineAfterSchool: { marginTop: ab(8) },
   school: { marginTop: ab(16) },
   hint: { fontFamily: V2_FONT.regular, fontSize: 13, lineHeight: 18, color: V2.ink3, textAlign: 'center' },
-  foot: { paddingHorizontal: V2_GUTTER, gap: ab(16) },
+  // Primaria e secondario a 12 l'uno dall'altro, come il foglio di Airbnb (piano 011).
+  foot: { paddingHorizontal: V2_GUTTER, gap: ab(12) },
   schoolRow: { flexDirection: 'row', alignItems: 'center', gap: ab(8), maxWidth: '100%' },
   initials: { backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
   initialsText: { fontFamily: V2_FONT.medium, color: V2.ink },

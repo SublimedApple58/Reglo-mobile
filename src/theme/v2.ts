@@ -235,3 +235,10 @@ export const V2_TYPE = {
   /** Etichetta di bottone secondario e bottone piccolo («Mostra tutti», «Modifica»): 14/600. */
   buttonSmall: T(14, V2_FONT.semibold, V2.ink, 18, -0.1),
 } as const;
+
+/**
+ * Titolo e riga grigia dei passi di un percorso (FlowShell, fascicolo), misurati sulla recensione
+ * di Airbnb (video del 16/12/2026, piano 011): titolo 26 interlinea 31, riga grigia 17 interlinea 25.
+ */
+export const V2_STEP_TITLE = { fontSize: ab(26), lineHeight: ab(31), letterSpacing: -0.5 } as const;
+export const V2_STEP_SUBTITLE = { fontSize: ab(17), lineHeight: ab(25) } as const;
