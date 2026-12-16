@@ -141,16 +141,19 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
 - **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
 - **In corso**: fase 4 CHIUSA (fde1eae, HIRO_FASE_FATTA 4/5) e approvata da Tiziano (16/12). Fatto anche (720a77c):
   in «Le tue guide» la pill «Programmate» è diventata «Future» e la riga sotto il titolo cambia sul posto con
-  `SwapText` (`src/components/v2/SwapText.tsx`: il vecchio sale di 6 pt e svanisce in 140 ms, il nuovo entra da
-  sotto, ~250 ms in tutto, altezza fissa; misurato col video: niente sovrapposizioni leggibili, sotto non si muove
-  niente; `.delay()` sul Keyframe d'entrata faceva comparire il testo di colpo, il ritardo sta nel keyframe).
+  `SwapText` (`src/components/v2/SwapText.tsx`): dissolvenza incrociata vera (uscita 220 ms che sale di 5 pt,
+  entrata 230 ms da 5 pt sotto, curva 0.4/0/0.2/1, il nuovo parte nello stesso istante), altezza fissa; il cambio
+  del testo è rimandato di due fotogrammi perché nello stesso commit si monta la lista e l'animazione perdeva i
+  primi fotogrammi (misurato: metà dissolvenza in 22 ms); `.delay()` sul Keyframe faceva comparire il testo di
+  colpo (il ritardo sta nel keyframe). Sequenza `skeleton-013/tavole/12-swaptext-incrocio.png`.
   Tavola `skeleton-013/tavole/11-le-tue-guide-future-swap.png`.
   Proposte stati vuoti pronte, NON implementate: `/tmp/hiro-anteprime/home-vuota/home.png` e `guide.png`
   (sorgente `gen.py`, HTML accanto): Airbnb «Verifica dei dettagli di pagamento» + oggi con la X + A/B/C.
   Home: A momento puro (niente capsula, CTA fissa in fondo), B momento + «Le tue ultime guide», C capsula come CTA
   + «Il tuo percorso». Guide: A pill + momento, B niente pill a zero guide (CTA fissa), C editoriale a sinistra.
-  Icone: Home volante scuro (`volante-grigio`), Guide auto 3D (`car34Art`). Le due PNG sono piccole (volante 192 px,
-  auto 240 px): a 150–170 pt servono ri-esportate a ≥510 px (stessa immagine, niente doppioni).
+  Icone: Home volante scuro (`vita/volante`; `volante-grigio` = stato non raggiunto), Guide leva del cambio
+  (`icons3d-ai/leva`, non usata altrove: l'auto con la «L» è bandita fuori dai veicoli, Tiziano 10/12). PNG piccole
+  (volante 192 px, leva 248×349): a 150–170 pt servono ri-esportate a ≥510 px (stessa immagine, niente doppioni).
 - **Prossimo passo**: aspettare la scelta di Tiziano (una variante per la Home, una per Guide), poi implementarla
   (`PracticeHome` Primary `book`/`empty`, `StudentGuideScreen` riga 554) col caso «non può prenotare» (CTA
   «Chiama …» o nessuna). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
