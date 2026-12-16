@@ -720,18 +720,23 @@ scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
   dissolvenza parte dal tocco sul thread della UI; `onChange` arriva dopo come
   aggiornamento non urgente (`startTransition`). Niente stato «premuto» di React
   sulle pill: il suo ridisegno al rilascio cade sul primo fotogramma.
-- **Niente commit di React durante la dissolvenza** (16/12/2026, misurato):
-  su iOS Reanimated 4 manda gli stili animati attraverso l'albero delle viste,
-  quindi un ridisegno di React a metà (anche solo `active`/`pointerEvents`)
-  ferma i fotogrammi. Chi ha due elenchi propri (Allievi) muove al tocco solo
-  valori condivisi e porta lo stato React a dissolvenza finita (`withTiming`
-  → `runOnJS`), con i corpi delle liste in memo separati dallo strato che
-  cambia `pointerEvents`. Si verifica registrando il simulatore: 11-12
-  fotogrammi in ~180 ms, nessuno spazio oltre i ~35 ms.
+- **Il tocco parte sul thread della UI** (Tiziano 16/12/2026, «per niente
+  fluido» → cambio di approccio): ogni pill è un `Gesture.Tap` che avvia da sé
+  UN valore condiviso, `FilterMotion` (`from`/`to` + `t` 0→1, 180 ms). Da lui
+  il colore delle pill (`filterLit`, `interpolateColor`) e l'opacità dei
+  contenuti (`filterLayer`). Nessun ridisegno di React durante la corsa: su iOS
+  Reanimated 4 manda gli stili animati attraverso l'albero delle viste e un
+  commit a metà ferma i fotogrammi. Lo stato React (`onChange`: chi prende i
+  tocchi, l'header) arriva a dissolvenza finita (`commit="end"`, `FilterPager`
+  e Allievi); l'Agenda, che il contenuto lo cambia da sé, lo riceve subito
+  (`commit="start"`). Niente stato «premuto» di React sulle pill. Contenuti in
+  ordine fisso con fondo pieno: quello sotto resta pieno, quello sopra entra o
+  esce; mai `zIndex` animato. Si verifica registrando il simulatore: 11-13
+  fotogrammi in ~180 ms, nessuno spazio oltre ~33 ms durante la dissolvenza.
 - **Il contenuto: `FilterPager`**. Un elenco per pill, ognuno col suo
   scorrimento, **sempre montati**; al tocco il nuovo entra in dissolvenza (180 ms)
-  **sopra** il vecchio, che resta pieno sotto (fondo bianco) e sparisce a fine
-  corsa: mai un fotogramma vuoto e ciò che è uguale nei due (titolo) non si
+  sopra il vecchio, o il vecchio esce da sopra quello nuovo (ordine fisso, fondo bianco); a fine
+  corsa quello nascosto va a 0: mai un fotogramma vuoto e ciò che è uguale nei due (titolo) non si
   schiarisce. Vietate le due opacità incrociate (a metà tutto è al 50%) e gli
   `zIndex` delle pagine nello stesso genitore delle pill (contenitore loro con
   `collapsable={false}`, se no Fabric lo appiattisce e copre le pill). Vietato:

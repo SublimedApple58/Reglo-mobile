@@ -1,11 +1,10 @@
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
   SharedValue,
   makeMutable,
-  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -19,7 +18,7 @@ import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { Cascade, CascadeItem, useReveal } from '../components/v2/reveal';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyState, Face, FilterPills, IconButton, RowCard } from '../components/v2';
-import { FILTER_FADE } from '../components/v2/Capsules';
+import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
@@ -109,36 +108,21 @@ export const InstructorNotesScreen = () => {
   /*
    * «I miei · Tutti» = pill di FILTRO (Tiziano 16/12/2026, come Prendi · Cedi e
    * Fatte · In programma): `FilterPills`, niente cursore né trascinamento. Le due
-   * liste sono SEMPRE montate, una sopra l'altra, ognuna col suo scroll e le sue
-   * righe (il cambio non filtra né smonta niente). Al tocco si muovono SOLO valori
-   * condivisi, sul thread della UI: la pill cambia colore e la lista nuova entra in
-   * dissolvenza (180 ms, `FILTER_FADE`) SOPRA quella vecchia, che resta piena sotto.
-   * React non fa niente durante la dissolvenza: lo stato (`segment`, che decide solo
-   * chi prende i tocchi) arriva a dissolvenza finita, come aggiornamento non urgente.
-   * Un commit di React a metà (anche piccolo) blocca i fotogrammi di Reanimated su
-   * iOS (gli stili animati passano dall'albero delle viste): 130 ms di scatto misurati
-   * il 16/12/2026 prima di questo ordine.
+   * liste sono SEMPRE montate, una sopra l'altra in ordine fisso («Tutti» sopra,
+   * fondo pieno), ognuna col suo scroll e le sue righe. Il tocco è un gesto sul
+   * thread della UI che fa partire UN valore condiviso (`motion`, `FilterMotion`):
+   * da lui il colore delle pill e l'opacità delle liste. Nessun setState durante la
+   * dissolvenza: `segment` (chi prende i tocchi) arriva a dissolvenza finita.
    */
-  const toAll = useSharedValue(segment === 'all' ? 1 : 0);
-  const p = useSharedValue(1);
-  const ys = useMemo(() => ({ mine: makeMutable(0), all: makeMutable(0) }), []);
-  const picked = useRef<Segment>(segment);
-  const commitSegment = useCallback(() => {
-    startTransition(() => setSegment(picked.current));
-  }, []);
-  const onPick = useCallback(
-    (v: Segment) => {
-      picked.current = v;
-      toAll.value = v === 'all' ? 1 : 0;
-      // La barra in alto segue lo scroll della lista che arriva.
-      scrollY.value = ys[v].value;
-      p.value = 0;
-      p.value = withTiming(1, FILTER_FADE, (done) => {
-        // Interrotta da un altro tocco: lo stato lo porta la dissolvenza che finisce.
-        if (done) runOnJS(commitSegment)();
-      });
+  const motion = useFilterMotion(segment === 'all' ? 1 : 0);
+  const ys = useMemo(() => [makeMutable(0), makeMutable(0)] as const, []);
+  // Sul thread della UI, nello stesso fotogramma del tocco: la barra in alto segue lo scroll della lista che arriva.
+  const onPickUI = useCallback(
+    (i: number) => {
+      'worklet';
+      scrollY.value = ys[i].value;
     },
-    [commitSegment, p, scrollY, toAll, ys],
+    [scrollY, ys],
   );
   // Le pill sono UNE sole, sopra le due liste: scorrono col titolo della lista che si vede (durante il cambio
   // da quella vecchia a quella nuova), così non c'è mai una pill doppia a metà dissolvenza. Nelle liste c'è
@@ -158,9 +142,8 @@ export const InstructorNotesScreen = () => {
     [showPills, pillsRest],
   );
   const pillsStyle = useAnimatedStyle(() => {
-    const to = toAll.value === 1 ? ys.all.value : ys.mine.value;
-    const from = toAll.value === 1 ? ys.mine.value : ys.all.value;
-    const scroll = from + (to - from) * p.value;
+    const from = ys[motion.from.value].value;
+    const scroll = from + (ys[motion.to.value].value - from) * motion.t.value;
     return { transform: [{ translateY: LIST_TOP + pillsRest.value - scroll }] };
   });
 
@@ -223,14 +206,13 @@ export const InstructorNotesScreen = () => {
               seg={seg}
               index={seg === 'all' ? 1 : 0}
               active={seg === segment}
-              toAll={toAll}
-              p={p}
-              y={ys[seg]}
+              motion={motion}
+              y={ys[seg === 'all' ? 1 : 0]}
               pills={pillsSlot}
             />
           ))
         ) : (
-          <StudentsList {...common} seg={null} index={0} active toAll={toAll} p={p} y={ys.mine} pills={null} />
+          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={null} />
         )}
         {showPills ? (
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
@@ -240,8 +222,10 @@ export const InstructorNotesScreen = () => {
                 { value: 'all', label: 'Tutti' },
               ]}
               value={segment}
-              onChange={noopSegment}
-              onPick={onPick}
+              onChange={setSegment}
+              onPickUI={onPickUI}
+              motion={motion}
+              commit="end"
               align="left"
               testID="students"
             />
@@ -254,8 +238,6 @@ export const InstructorNotesScreen = () => {
 };
 
 type Segment = 'mine' | 'all';
-/** Lo stato lo porta `onPick` a dissolvenza finita: `onChange` delle pill non fa niente. */
-const noopSegment = (_v: Segment) => undefined;
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
 
@@ -263,13 +245,12 @@ const LIST_TOP = 4;
  * Una delle due liste («I miei» o «Tutti»; `seg` null = senza modalità
  * autonoma, tutti). Sempre montata: calcola da sé chi mostra, i volti della
  * settimana e l'esame in evidenza. La sua opacità la governa il cambio di pill
- * (`toAll`, `p`): quella che arriva sta sopra e sale da 0 a 1.
+ * (`motion`, `filterLayer`): in ordine fisso, quella sopra entra o esce.
  */
 const StudentsListBody = React.memo(function StudentsListBody({
   seg,
   index,
-  toAll,
-  p,
+  motion,
   y,
   scrollY,
   pills,
@@ -291,8 +272,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
 }: {
   seg: Segment | null;
   index: number;
-  toAll: SharedValue<number>;
-  p: SharedValue<number>;
+  motion: FilterMotion;
   y: SharedValue<number>;
   scrollY: SharedValue<number>;
   pills: React.ReactNode;
@@ -400,8 +380,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
     onScroll: (e) => {
       y.value = e.contentOffset.y;
       // La barra in alto segue solo la lista che si vede.
-      const mine = index === 1 ? toAll.value === 1 : toAll.value === 0;
-      if (mine) scrollY.value = e.contentOffset.y;
+      if (motion.to.value === index) scrollY.value = e.contentOffset.y;
     },
   });
   const header = (
@@ -472,24 +451,18 @@ const StudentsListBody = React.memo(function StudentsListBody({
 });
 
 /**
- * Lo strato di una lista: opacità e ordine dal cambio di pill (`toAll`, `p`, thread
+ * Lo strato di una lista: opacità dal cambio di pill (`motion`, thread
  * della UI); `active` (stato React, arriva a dissolvenza finita) decide solo chi
  * prende i tocchi. Il corpo è in memo a parte: cambiare `active` non ridisegna la lista.
  */
 type StudentsListProps = React.ComponentProps<typeof StudentsListBody> & { active: boolean };
 const StudentsList = React.memo(function StudentsList({ active, ...body }: StudentsListProps) {
-  const { index, toAll, p } = body;
-  // Quella che arriva sta sopra e sale da 0 a 1; quella che se ne va resta piena sotto finché l'altra non è piena.
-  const layerStyle = useAnimatedStyle(() => {
-    const target = index === 1 ? toAll.value === 1 : toAll.value === 0;
-    return {
-      zIndex: target ? 2 : 1,
-      opacity: target ? p.value : p.value >= 1 ? 0 : 1,
-    };
-  });
+  const { index, motion } = body;
+  // Ordine fisso («Tutti» sopra), fondo pieno: quella sotto resta piena, quella sopra entra o esce (`filterLayer`).
+  const layerStyle = useAnimatedStyle(() => ({ opacity: filterLayer(motion, index) }));
   return (
     <Animated.View
-      style={[StyleSheet.absoluteFill, layerStyle]}
+      style={[StyleSheet.absoluteFill, s.layer, layerStyle]}
       pointerEvents={active ? 'auto' : 'none'}
       accessibilityElementsHidden={!active}
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
@@ -679,6 +652,8 @@ const s = StyleSheet.create({
   large: { paddingTop: 2 },
   largeTitle: { ...V2_TYPE.largeTitle },
   stage: { flex: 1 },
+  // Fondo pieno: la lista sopra, piena, copre quella sotto.
+  layer: { backgroundColor: V2.bg },
   // Pill di filtro sotto il titolo grande, come Passaguida e Guide (alte 40): il posto nella lista e le pill vere sopra.
   pillsSlot: { marginTop: 16, height: 40 },
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },

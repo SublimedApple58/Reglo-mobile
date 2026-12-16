@@ -1,17 +1,22 @@
-import React, { useCallback, useEffect, useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   interpolate,
   makeMutable,
   useAnimatedScrollHandler,
   useAnimatedStyle,
-  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { V2, ab } from "../../theme/v2";
-import { FILTER_FADE, FilterPills, type FilterOption } from "./Capsules";
+import {
+  FilterPills,
+  filterLayer,
+  useFilterMotion,
+  type FilterMotion,
+  type FilterOption,
+} from "./Capsules";
 import { HeaderFade } from "./HeaderFade";
 
 /**
@@ -24,12 +29,14 @@ import { HeaderFade } from "./HeaderFade";
  *   riceve `onScroll`), sempre montato: niente righe smontate e rimontate,
  *   niente `display: none` (che rifaceva partire le layout animation delle card
  *   con l'ombra), niente salti di altezza (ognuno ha la sua).
- * - Al tocco le pill e i contenuti partono insieme sul thread della UI: il
- *   contenuto nuovo entra in dissolvenza (180 ms) SOPRA quello vecchio, che
- *   resta pieno sotto finché il nuovo non è pieno (fondo bianco), poi sparisce.
- *   Così non c'è mai un fotogramma vuoto e ciò che è uguale nei due (titolo)
- *   non si schiarisce a metà, come succedeva con le due opacità incrociate.
- *   React arriva dopo, come aggiornamento non urgente.
+ * - Al tocco (gesto sul thread della UI, `FilterPills`) parte UN valore
+ *   condiviso (`FilterMotion`): da lui il colore delle pill e l'opacità delle
+ *   pagine. Le pagine stanno in ordine fisso, fondo pieno: durante il cambio
+ *   quella sotto resta piena e quella sopra entra o esce in dissolvenza
+ *   (180 ms). Niente fotogrammi vuoti, niente `zIndex` animato, e ciò che è
+ *   uguale nelle due (titolo) non si schiarisce a metà.
+ *   React (`onChange`, chi prende i tocchi) arriva a dissolvenza finita, mai
+ *   durante (un commit a metà ferma i fotogrammi di Reanimated su iOS).
  * - Le pill scorrono col titolo e poi si fermano sotto la barra di stato; la
  *   loro posizione segue l'elenco che si vede, e durante la dissolvenza passa
  *   da quella dell'uno a quella dell'altro (niente salti se uno era scorso).
@@ -70,32 +77,9 @@ export function FilterPager<T extends string>({
     0,
     options.findIndex((o) => o.value === value),
   );
-  const fromI = useMemo(() => makeMutable(start), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const toI = useMemo(() => makeMutable(start), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const p = useMemo(() => makeMutable(1), []);
+  const motion = useFilterMotion(start);
   // Dove stanno le pill a scroll 0 (sotto il titolo): lo misura il posto nella pagina.
   const rest = useMemo(() => makeMutable(ab(10) + 36 + ab(6)), []);
-
-  const target = useRef<T>(value);
-  const fadeTo = useCallback(
-    (v: T) => {
-      target.current = v;
-      const i = options.findIndex((o) => o.value === v);
-      if (i < 0) return;
-      // Cambio rifatto a metà corsa: si riparte da quella che si vede di più.
-      fromI.value = p.value >= 0.5 ? toI.value : fromI.value;
-      toI.value = i;
-      p.value = 0;
-      p.value = withTiming(1, FILTER_FADE, (done) => {
-        if (done) fromI.value = i;
-      });
-    },
-    [fromI, options, p, toI],
-  );
-  // Cambio arrivato da fuori (link con `?view=`): stessa dissolvenza.
-  useEffect(() => {
-    if (target.current !== value) fadeTo(value);
-  }, [value, fadeTo]);
 
   const slot = useMemo(
     () => (
@@ -111,9 +95,8 @@ export function FilterPager<T extends string>({
 
   // Lo scorrimento che conta per le pill: da quello della pagina vecchia a quello della nuova, col contenuto.
   const pillsStyle = useAnimatedStyle(() => {
-    const scroll =
-      ys[fromI.value].value +
-      (ys[toI.value].value - ys[fromI.value].value) * p.value;
+    const from = ys[motion.from.value].value;
+    const scroll = from + (ys[motion.to.value].value - from) * motion.t.value;
     return {
       transform: [
         {
@@ -126,9 +109,8 @@ export function FilterPager<T extends string>({
     };
   });
   const pillsFade = useAnimatedStyle(() => {
-    const scroll =
-      ys[fromI.value].value +
-      (ys[toI.value].value - ys[fromI.value].value) * p.value;
+    const from = ys[motion.from.value].value;
+    const scroll = from + (ys[motion.to.value].value - from) * motion.t.value;
     const stick = contentTop - insets.top + rest.value;
     return {
       opacity: interpolate(scroll, [stick - 8, stick], [0, 1], "clamp"),
@@ -137,8 +119,7 @@ export function FilterPager<T extends string>({
 
   return (
     <View style={StyleSheet.absoluteFill} testID={testID}>
-      {/* Le pagine in un contenitore loro: il loro zIndex vale solo tra di loro, le pill restano sopra. */}
-      {/* `collapsable={false}`: senza, Fabric appiattisce il contenitore e lo zIndex delle pagine supera le pill. */}
+      {/* Le pagine in un contenitore loro, in ordine fisso (l'ultima sopra); le pill restano sopra a tutte. */}
       <View style={StyleSheet.absoluteFill} collapsable={false}>
         {options.map((o, i) => (
           <Page
@@ -146,9 +127,7 @@ export function FilterPager<T extends string>({
             index={i}
             active={o.value === value}
             y={ys[i]}
-            fromI={fromI}
-            toI={toI}
-            p={p}
+            motion={motion}
             render={(onScroll) =>
               renderPage(o.value, { onScroll, contentTop, slot })
             }
@@ -173,7 +152,8 @@ export function FilterPager<T extends string>({
           options={options}
           value={value}
           onChange={onChange}
-          onPick={fadeTo}
+          motion={motion}
+          commit="end"
           testID={testID ? `${testID}-pills` : undefined}
           align="left"
         />
@@ -186,31 +166,20 @@ function Page({
   index,
   active,
   y,
-  fromI,
-  toI,
-  p,
+  motion,
   render,
 }: {
   index: number;
   active: boolean;
   y: SharedValue<number>;
-  fromI: SharedValue<number>;
-  toI: SharedValue<number>;
-  p: SharedValue<number>;
+  motion: FilterMotion;
   render: (onScroll: FilterPage["onScroll"]) => React.ReactNode;
 }) {
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
-  // La nuova sta sopra ed entra; la vecchia resta piena sotto; le altre non si vedono.
-  const style = useAnimatedStyle(() => {
-    const isTo = toI.value === index;
-    const isFrom = fromI.value === index;
-    return {
-      opacity: isTo ? p.value : isFrom ? 1 : 0,
-      zIndex: isTo ? 2 : isFrom ? 1 : 0,
-    };
-  });
+  // Quella sotto resta piena, quella sopra entra o esce; le altre non si vedono (`filterLayer`).
+  const style = useAnimatedStyle(() => ({ opacity: filterLayer(motion, index) }));
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, s.page, style]}
