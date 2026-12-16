@@ -168,8 +168,10 @@ export const StarRating = ({
     [currentValue, onChange],
   );
 
+  // Stelle grandi (inserimento del voto): aria fra una e l'altra come Airbnb (38 pt a passo 67).
+  const gap = size >= 30 ? Math.round(size * 0.35) : 0;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, gap ? { gap } : null]}>
       {stars.map((star) => (
         <Star
           key={star}

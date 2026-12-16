@@ -41,7 +41,8 @@ export const defaultEvaluationScore = (scaleMax: number): number =>
   Math.max(1, Math.ceil((Number.isFinite(scaleMax) ? scaleMax : 5) / 2));
 
 /** Stelline più grandi sulle scale corte: il pollice ha più spazio. */
-export const starSizeForScale = (scaleMax: number): number => (scaleMax <= 3 ? 30 : 26);
+// Piano 011: stelle d'inserimento più vicine alle 38 pt del passo di recensione di Airbnb (prima 30/26).
+export const starSizeForScale = (scaleMax: number): number => (scaleMax <= 3 ? 38 : 34);
 
 /**
  * Riga di pagellino: `score` è null quando la voce è "non valutabile" su

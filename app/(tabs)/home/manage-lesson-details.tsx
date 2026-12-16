@@ -8,6 +8,7 @@ import { instanceLessonDetailsStore, lessonDetailsStore, lessonPagellinoStore, t
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
 import { formatDay, formatShortDay, formatTime, formatTimeRange } from '../../../src/utils/date';
 import { StarRating } from '../../../src/components/StarRating';
+import { scoreWord } from '../../../src/utils/studentLessons';
 import { LESSON_TYPE_OPTIONS, resolveInitialLessonTypes } from '../../../src/utils/lessonTypes';
 import {
   EVALUATION_NOT_APPLICABLE_LABEL,
@@ -83,13 +84,6 @@ function outcomeFromStatus(status?: string | null): 'checked_in' | 'no_show' | n
 function firstNameOf(lesson: { student?: { firstName?: string | null; name?: string | null } | null } | null) {
   const st = lesson?.student;
   return st?.firstName?.trim() || st?.name?.trim().split(' ')[0] || "l'allievo";
-}
-
-/** R2: «Ultimo voto 4/5 · 3 nov», «Prima era 2/5 · 5 nov», «Mai valutata». */
-function previousCaption(prev: { score: number; startsAt: string } | undefined, scaleMax: number, votedHere: boolean) {
-  if (!prev) return votedHere ? 'Valutata in questa guida' : 'Mai valutata';
-  const text = `${prev.score}/${scaleMax} · ${evaluationLevelDate(prev.startsAt)}`;
-  return votedHere ? `Prima era ${text}` : `Ultimo voto ${text}`;
 }
 
 /**
@@ -721,6 +715,12 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     .filter(Boolean)
     .join(' + ');
 
+  // Una volta sola, sotto il titolo: cosa sono le stelle chiare (e la data, se è la stessa per tutte le voci).
+  const prevDates = [...new Set(Object.values(previous).map((p) => evaluationLevelDate(p.startsAt)))];
+  const previousLine = editable && prevDates.length
+    ? prevDates.length === 1 ? `In chiaro l'ultimo voto, ${prevDates[0] === 'oggi' || prevDates[0] === 'ieri' ? `di ${prevDates[0]}` : `del ${prevDates[0]}`}` : "In chiaro l'ultimo voto di ogni voce"
+    : null;
+
   /** Le voci del pagellino (da Road e dal foglio «Pagellino»): righe senza card, stelle nere. */
   const voices = (
     <>
@@ -782,11 +782,23 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                   }
                   readOnly={!editable}
                 />
+                {/* Piano 011: la parola del voto sotto le stelle, come «Molto facile» di Airbnb. */}
+                {!off ? (
+                  <Animated.Text
+                    key={`w${value}`}
+                    entering={FadeIn.duration(150).reduceMotion(ReduceMotion.Never)}
+                    style={[s.voiceWord, night && n.ink]}
+                  >
+                    {scoreWord(value, item.scaleMax)}
+                  </Animated.Text>
+                ) : null}
               </View>
             )}
-            {!isNa && Object.keys(previous).length > 0 ? (
+            {/* Piano 011: niente «Ultimo voto …» ripetuto su ogni voce (lo dicono le stelle chiare, e la frase
+                sta una volta sotto il titolo); resta solo «Prima 4/5» quando il voto di oggi è diverso. */}
+            {!isNa && previous[item.id] && scores[item.id] && previous[item.id].score !== scores[item.id] ? (
               <Text style={[s.voiceSub, night && n.ink3]} numberOfLines={1}>
-                {previousCaption(previous[item.id], item.scaleMax, !!scores[item.id])}
+                {`Prima ${previous[item.id].score}/${item.scaleMax}`}
               </Text>
             ) : null}
           </Animated.View>
@@ -830,6 +842,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
           <Text style={[s.title, night && n.ink]} accessibilityRole="header">Pagellino</Text>
           {/* Da Road il sottotitolo dice di chi è il pagellino; dal foglio «Guida» no (12/12). */}
           {data.road && !data.pagellinoOnly ? <Text style={[s.sub, night && n.ink3]}>{road.subtitle}</Text> : null}
+          {previousLine ? <Text style={[s.sub, night && n.ink3]}>{previousLine}</Text> : null}
           <View style={s.voices}>
             {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
             {road.people && road.people.length > 1 && road.onPickPerson ? (
@@ -1088,6 +1101,7 @@ const s = StyleSheet.create({
   voiceScore: { ...V2_TYPE.body, lineHeight: 20, fontVariant: ['tabular-nums'] },
   voiceStars: { marginTop: ab(10) },
   voiceSub: { ...V2_TYPE.meta, marginTop: ab(6) },
+  voiceWord: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(8) },
 });
 
 const n = StyleSheet.create({
