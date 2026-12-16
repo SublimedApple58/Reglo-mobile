@@ -1,8 +1,9 @@
 import React from 'react';
-import { Image, Platform, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useZoomGeometry } from '../../components/v2';
 import type { QuizSchedaSummary, QuizSessionMode } from '../../types/regloApi';
 import { V2, ab } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 
 /**
  * Pezzi comuni di Teoria e Quiz (piano 014): le icone (un concetto = un'icona, riusando quelle esistenti),
@@ -13,18 +14,22 @@ import { V2, ab } from '../../theme/v2';
 export const QUIZ_ZOOM = Platform.OS === 'ios';
 
 /* eslint-disable @typescript-eslint/no-var-requires */
+// Icone 3D in stile Airbnb (piano 015, approvate da Tiziano il 16/12/2026): un concetto = una sola icona.
 export const QUIZ_ART = {
-  /** L'esame di teoria (stessa icona della Home in attesa e del percorso). */
+  /** L'esame di teoria: la postazione d'esame, la stessa in tutta l'app (`assets/vita/esame.png`). */
   exam: require('../../../assets/vita/esame.png') as ImageSourcePropType,
-  /** Studiare: i libri della teoria. */
-  study: require('../../../assets/web/plan/icon-licenza.png') as ImageSourcePropType,
-  /** Ripassare gli errori. */
-  review: require('../../../assets/icons/review-retry.png') as ImageSourcePropType,
+  /** Studiare / Esercitazione: la pila di libri. */
+  study: require('../../../assets/quiz3d/libri.png') as ImageSourcePropType,
+  /** Ripassare gli errori: la cartellina col quiz corretto in rosso. */
+  review: require('../../../assets/quiz3d/ripasso.png') as ImageSourcePropType,
+  /** Tutti gli argomenti: lo schedario coi divisori colorati. */
+  topics: require('../../../assets/quiz3d/argomenti.png') as ImageSourcePropType,
   /** Prova superata. */
   passed: require('../../../assets/morale/trofeo.png') as ImageSourcePropType,
   /** Prova non superata: si cresce ancora. */
   failed: require('../../../assets/morale/piantina.png') as ImageSourcePropType,
 };
+const CALENDAR_ART = require('../../../assets/quiz3d/calendario.png') as ImageSourcePropType;
 
 const CHAPTER_ICONS: Record<number, ImageSourcePropType> = {
   1: require('../../../assets/icons/chapters/chapter-01.png'),
@@ -64,7 +69,7 @@ export const QUIZ_COVER_BG = '#F7F6F3';
  * Copertina del quiz alla misura del dettaglio (`W × heroH`): l'icona 3D al centro sul fondo caldo. La stessa
  * copertina, scalata da `ZoomHero`, è la foto della card: fra card e pagina l'immagine non cambia mai.
  */
-export function QuizCover({ art, size = ab(150) }: { art: ImageSourcePropType; size?: number }) {
+export function QuizCover({ art, size = ab(200) }: { art: ImageSourcePropType; size?: number }) {
   const { W, heroH } = useZoomGeometry();
   return (
     <View style={[c.cover, { width: W, height: heroH }]}>
@@ -75,6 +80,54 @@ export function QuizCover({ art, size = ab(150) }: { art: ImageSourcePropType; s
 
 const c = StyleSheet.create({
   cover: { backgroundColor: QUIZ_COVER_BG, alignItems: 'center', justifyContent: 'center' },
+});
+
+/** Proporzioni del calendario 3D (larghezza / altezza del PNG ritagliato al contorno). */
+const CAL_RATIO = 120 / 128;
+/**
+ * Il calendario 3D dell'esame (come «Starts in 7 days» di Airbnb) con i giorni scritti sopra la pagina vuota:
+ * «TRA · 23 · GIORNI», «TRA · 1 · GIORNO», il giorno stesso «ESAME · OGGI». Posizioni e colori misurati
+ * sull'immagine approvata con le scritte (piano 015): Figtree 600, rosso #E82D4B, grigio #5C5C59.
+ */
+export function ExamCalendar({ days, width }: { days: number; width: number }) {
+  const h = width / CAL_RATIO;
+  const today = days <= 0;
+  const top = today ? 'ESAME' : 'TRA';
+  const mid = today ? 'OGGI' : String(days);
+  const bottom = today ? '' : days === 1 ? 'GIORNO' : 'GIORNI';
+  const small = h * 0.092;
+  const big = h * (today ? 0.17 : mid.length > 2 ? 0.26 : 0.35);
+  const line = (cx: number, cy: number, size: number, color: string, text: string) => (
+    <Text
+      style={[
+        cal.t,
+        {
+          left: width * cx - width * 0.35,
+          width: width * 0.7,
+          top: h * cy - size * 0.62,
+          fontSize: size,
+          lineHeight: size * 1.24,
+          color,
+        },
+      ]}
+      numberOfLines={1}
+      allowFontScaling={false}
+    >
+      {text}
+    </Text>
+  );
+  return (
+    <View style={{ width, height: h }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={CALENDAR_ART} style={{ width, height: h }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      {line(0.557, 0.331, small, '#5C5C59', top)}
+      {line(0.579, 0.544, big, '#E82D4B', mid)}
+      {bottom ? line(0.599, 0.79, small, '#5C5C59', bottom) : null}
+    </View>
+  );
+}
+
+const cal = StyleSheet.create({
+  t: { position: 'absolute', textAlign: 'center', fontFamily: V2_FONT.semibold, letterSpacing: 0.2 },
 });
 
 /** Come si chiama una prova, a parole. */

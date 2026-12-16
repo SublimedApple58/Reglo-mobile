@@ -1,10 +1,15 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { useStudentPhase } from "../hooks/useStudentPhase";
 import { useMyDossier } from "../hooks/queries/useMyDossier";
 import { useDoneMoment } from "../fascicolo/useDoneMoment";
-import { DossierHomeEntry } from "../components/fascicolo/DossierHomeEntry";
 import {
   useChaptersSchede,
   useExamSchede,
@@ -12,27 +17,36 @@ import {
   useQuizStats,
 } from "../hooks/queries/useQuiz";
 import {
+  Button,
   Carousel,
   Cascade,
   CascadeItem,
-  GrowIn,
   ListRow,
+  PressableScale,
   RowCard,
   SectionHeader,
-  SkCover,
+  SkCard,
   SkRail,
   SkRowCards,
   SkStatSection,
   SkText,
   StatBox,
   TabPage,
-  useZoomGeometry,
 } from "../components/v2";
-import { V2_CAROUSEL, V2_GUTTER, ab } from "../theme/v2";
+import {
+  V2,
+  V2_CAROUSEL,
+  V2_CTA_HEIGHT,
+  V2_GUTTER,
+  V2_SHADOW,
+  V2_TYPE,
+  ab,
+} from "../theme/v2";
 import type { QuizChapterSchedeProgress } from "../types/regloApi";
 import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import {
+  ExamCalendar,
   QUIZ_ART,
   QuizCover,
   chapterArt,
@@ -48,13 +62,16 @@ import {
 } from "./quiz/quizNav";
 
 /**
- * Home dell'allievo in TEORIA = tab «Quiz» (piano 014, rifatta da zero sul design system v2, come Airbnb
- * Esperienze). In cima il titolo grande «Quiz» che collassa scorrendo (`TabPage`, come Viaggi e Preferiti di
- * Airbnb: niente capsula di ricerca, qui non si cerca niente; Tiziano 16/12/2026) e, se c'è, il fascicolo da
- * completare. «Tutti gli argomenti» si apre dalla freccia di «Continua a studiare». Poi UNA protagonista: la card «Simulazione d'esame», che con lo ZOOM diventa la pagina delle
- * schede d'esame. Sotto: il carosello «Continua a studiare» (card zoom dei capitoli, l'ultimo aperto per
- * primo), «Allenati» (esercitazione, ripasso degli errori), i numeri, «Da migliorare» e le ultime prove.
- * I dati vengono dalla cache persistita; le pagine che si aprono di qui si precaricano al caricamento.
+ * Home dell'allievo in TEORIA = tab «Quiz» (piano 014, rifatta in variante C3 col piano 015, Tiziano 16/12/2026).
+ * Niente titolo grande: come Viaggi di Airbnb la pagina si apre sotto l'ora su ciò che conta.
+ * - Esame FISSATO: UNA protagonista, la card dell'esame come il viaggio imminente di Viaggi / «Starts in 7 days»
+ *   di Esplora: «Tra N giorni», «Esame di teoria», la data, il calendario 3D coi giorni, la prontezza a barra e il
+ *   bottone nero «Simulazione d'esame» (apre le schede d'esame).
+ * - Esame NON fissato: niente card né calendario; la protagonista è «Continua a studiare» e la simulazione è una
+ *   riga-card (livello 2) con la prontezza, subito sotto.
+ * Poi «Allenati» come le tessere dei Servizi di Airbnb (Esercitazione, Ripassa gli errori, Tutti gli argomenti),
+ * i numeri, «Da migliorare» e le ultime prove. Il fascicolo non compare MAI qui (Tiziano 16/12/2026): si completa
+ * dal Profilo e dalle notifiche. Dati dalla cache persistita; ciò che si apre di qui si precarica.
  */
 
 type LastTopic = { id: string; chapterNumber: number; description: string };
@@ -120,14 +137,10 @@ function studyOrder(
 
 export const AllievoTheoryHomeScreen: React.FC = () => {
   const router = useRouter();
+  // Il momento «fascicolo completo» resta (festa a fine fascicolo); la card del fascicolo no.
   const dossierQuery = useMyDossier();
   useDoneMoment(dossierQuery.data);
-  const dossier =
-    dossierQuery.data?.enabled && !dossierQuery.data.complete
-      ? dossierQuery.data
-      : null;
   const { theoryExamAt } = useStudentPhase();
-  const { cardW, imgH } = useZoomGeometry();
   const last = useLastTopic();
 
   const topicsQ = useChaptersSchede();
@@ -138,7 +151,6 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   const topics = topicsQ.data;
   const stats = statsQ.data;
-  const exam = examQ.data;
   const loading = !topics || !stats;
 
   // Ciò che si apre dalla Home è già in cache prima del tocco: l'ultimo capitolo (gli altri alla pressione).
@@ -156,26 +168,14 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   }, [topicsQ, statsQ, examQ]);
 
   const daysLeft = daysUntil(theoryExamAt);
+  const examFixed = daysLeft !== null;
   const examWhen = examDay(theoryExamAt);
-  const passedExam = exam?.summary.passedCount ?? 0;
-  const examLines = [
-    examWhen ? `Esame ${examWhen}` : "30 domande in 20 minuti",
-    stats && stats.totalSessions > 0 && stats.readinessScore >= 30
-      ? `Sei pronto al ${Math.round(stats.readinessScore)}%`
-      : exam
-        ? `${passedExam} di ${exam.summary.totalSchede} schede superate`
-        : null,
-  ];
-  const examLabel =
-    daysLeft === null
-      ? null
-      : daysLeft === 0
-        ? "Esame oggi"
-        : daysLeft === 1
-          ? "Esame domani"
-          : daysLeft <= 60
-            ? `Tra ${daysLeft} giorni`
-            : null;
+  const sessions = stats?.totalSessions ?? 0;
+  const readiness = stats ? Math.round(stats.readinessScore) : 0;
+  const openExam = useCallback(() => {
+    prefetch({ kind: "exam" });
+    router.push(QUIZ_EXAM_HREF);
+  }, [prefetch, router]);
 
   const study = useMemo(
     () => (topics ? studyOrder(topics, last) : []),
@@ -203,96 +203,115 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     .filter((r) => r.completedAt)
     .slice(0, 5);
 
+  const studyBlock = (
+    <>
+      <SectionHeader
+        title={last ? "Continua a studiare" : "Comincia a studiare"}
+        onPress={() => router.push(QUIZ_TOPICS_HREF)}
+        arrowLabel="Tutti gli argomenti"
+      />
+      <Carousel
+        data={study}
+        keyExtractor={(c) => c.id}
+        renderItem={({ item }) => (
+          <ChapterCard
+            chapter={item}
+            onPressIn={() => prefetch({ kind: "chapter", id: item.id })}
+          />
+        )}
+      />
+    </>
+  );
+  const railBones = (
+    <SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />
+  );
+
   let step = 0;
   return (
-    <TabPage
-      title="Quiz"
-      refreshing={refreshing}
-      onRefresh={onRefresh}
-      testID="theory-home"
-    >
+    <TabPage refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
       <Cascade fast={!loading} pending={loading}>
-        {/* Fascicolo da completare: condizionale in cima, niente skeleton (§4.3), cresce in 250 ms. */}
-        <CascadeItem index={step++}>
-          <GrowIn show={!!dossier}>
-            {dossier ? (
-              <View style={t.dossier}>
-                <DossierHomeEntry dossier={dossier} />
-              </View>
-            ) : null}
-          </GrowIn>
-        </CascadeItem>
-
-        {/* La protagonista: la simulazione d'esame, zoom sulla pagina delle schede d'esame. */}
-        <CascadeItem index={step++} bones={<ExamCardBones h={imgH} />}>
-          <View style={homeStyles.pad}>
-            <QuizZoomCard
-              href={QUIZ_EXAM_HREF}
-              cover={<QuizCover art={QUIZ_ART.exam} />}
-              w={cardW}
-              h={imgH}
-              big
-              title="Simulazione d'esame"
-              lines={examLines}
-              label={examLabel}
-              onPressIn={() => prefetch({ kind: "exam" })}
-              accessibilityLabel={["Simulazione d'esame", ...examLines]
-                .filter(Boolean)
-                .join(", ")}
-              testID="theory-exam-card"
-            />
-          </View>
-        </CascadeItem>
-
-        <CascadeItem
-          index={step++}
-          style={homeStyles.section}
-          bones={<SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />}
-        >
-          <SectionHeader
-            title={last ? "Continua a studiare" : "Comincia a studiare"}
-            onPress={() => router.push(QUIZ_TOPICS_HREF)}
-            arrowLabel="Tutti gli argomenti"
-          />
-          <Carousel
-            data={study}
-            keyExtractor={(c) => c.id}
-            renderItem={({ item }) => (
-              <ChapterCard
-                chapter={item}
-                onPressIn={() => prefetch({ kind: "chapter", id: item.id })}
+        {examFixed ? (
+          <>
+            {/* Esame fissato: la card dell'esame è la protagonista unica. */}
+            <CascadeItem
+              index={step++}
+              bones={
+                <View style={homeStyles.pad}>
+                  <SkCard h={HERO_H} r={ab(24)} />
+                </View>
+              }
+            >
+              <ExamHero
+                days={daysLeft}
+                when={examWhen}
+                readiness={readiness}
+                sessions={sessions}
+                onStart={openExam}
               />
-            )}
-          />
-        </CascadeItem>
+            </CascadeItem>
+            <CascadeItem
+              index={step++}
+              style={homeStyles.section}
+              bones={railBones}
+            >
+              {studyBlock}
+            </CascadeItem>
+          </>
+        ) : (
+          <>
+            {/* Esame non fissato: protagonista «Continua a studiare», la simulazione subito sotto (livello 2). */}
+            <CascadeItem index={step++} bones={railBones}>
+              {studyBlock}
+            </CascadeItem>
+            <CascadeItem
+              index={step++}
+              style={t.simRow}
+              bones={
+                <View style={homeStyles.pad}>
+                  <SkRowCards n={1} />
+                </View>
+              }
+            >
+              <View style={homeStyles.pad}>
+                <RowCard
+                  icon={QUIZ_ART.exam}
+                  title="Simulazione d'esame"
+                  subtitle={`30 domande · Sei pronto al ${readiness}%`}
+                  onPress={openExam}
+                  testID="theory-exam-card"
+                />
+              </View>
+            </CascadeItem>
+          </>
+        )}
 
         <CascadeItem
           index={step++}
           style={homeStyles.section}
-          bones={
-            <View style={homeStyles.pad}>
-              <SkRowCards n={hasErrors ? 2 : 1} title />
-            </View>
-          }
+          bones={<SkRail w={TILE} h={TILE} arrow={0} />}
         >
           <SectionHeader title="Allenati" />
-          <View style={[homeStyles.pad, t.cards]}>
-            <RowCard
-              icon={QUIZ_ART.study}
-              title="Esercitazione"
-              subtitle="30 domande a caso, la risposta subito"
+          <View style={t.tiles}>
+            <TrainTile
+              art={QUIZ_ART.study}
+              label="Esercitazione"
               onPress={() => router.push(quizSessionHref({ kind: "practice" }))}
               testID="theory-practice"
             />
             {hasErrors ? (
-              <RowCard
-                icon={QUIZ_ART.review}
-                title="Ripassa gli errori"
-                subtitle="Le domande che hai sbagliato"
+              <TrainTile
+                art={QUIZ_ART.review}
+                label="Ripassa gli errori"
                 onPress={() => router.push(quizSessionHref({ kind: "review" }))}
                 testID="theory-review"
               />
             ) : null}
+            <TrainTile
+              art={QUIZ_ART.topics}
+              label="Tutti gli argomenti"
+              onPress={() => router.push(QUIZ_TOPICS_HREF)}
+              testID="theory-topics"
+            />
           </View>
         </CascadeItem>
 
@@ -307,9 +326,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               items={[
                 { value: `${correctRate}%`, label: "risposte giuste" },
                 {
-                  value: String(stats?.totalSessions ?? 0),
-                  label:
-                    stats?.totalSessions === 1 ? "prova fatta" : "prove fatte",
+                  value: String(sessions),
+                  label: sessions === 1 ? "prova fatta" : "prove fatte",
                 },
                 {
                   value: `${started}/${stats?.chaptersProgress.length ?? 0}`,
@@ -412,20 +430,128 @@ const ChapterCard = memo(function ChapterCard({
   );
 });
 
-function ExamCardBones({ h }: { h: number }) {
+/** Card dell'esame fissato: misure fisse, così lo skeleton (`HERO_H`) ha la stessa altezza della card vera. */
+const HERO_PAD = ab(24);
+const CAL_W = ab(92);
+const CAL_H = CAL_W * (128 / 120);
+const READY_H = 18 + ab(8) + 4;
+const CTA_H = V2_CTA_HEIGHT;
+const HERO_H = HERO_PAD * 2 + CAL_H + ab(20) + READY_H + ab(20) + CTA_H;
+
+function ExamHero({
+  days,
+  when,
+  readiness,
+  sessions,
+  onStart,
+}: {
+  days: number;
+  when: string | null;
+  readiness: number;
+  sessions: number;
+  onStart: () => void;
+}) {
+  const big = days === 0 ? "Oggi" : days === 1 ? "Domani" : `Tra ${days} giorni`;
+  const date = when ? when.charAt(0).toUpperCase() + when.slice(1) : null;
   return (
     <View style={homeStyles.pad}>
-      <SkCover h={h} />
-      <SkText w="52%" line={ab(20)} h={ab(14)} style={{ marginTop: ab(12) }} />
-      <SkText w="40%" line={ab(20)} h={ab(12)} />
-      <SkText w="34%" line={ab(20)} h={ab(12)} />
+      <View style={[t.hero, V2_SHADOW.card]} testID="theory-exam-hero">
+        <View
+          style={t.heroTop}
+          accessible
+          accessibilityLabel={[`Esame di teoria ${big.toLowerCase()}`, date].filter(Boolean).join(", ")}
+        >
+          <View style={t.heroText}>
+            <Text style={t.heroBig} numberOfLines={1}>
+              {big}
+            </Text>
+            <Text style={t.heroSub}>Esame di teoria</Text>
+            {date ? <Text style={t.heroMeta}>{date}</Text> : null}
+          </View>
+          <ExamCalendar days={days} width={CAL_W} />
+        </View>
+        <View style={t.ready} accessible accessibilityLabel={`Sei pronto al ${readiness}%`}>
+          <View style={t.readyRow}>
+            <Text style={t.readyLabel}>Sei pronto al {readiness}%</Text>
+            <Text style={t.readyMeta}>
+              {sessions === 0 ? "Nessuna prova ancora" : sessions === 1 ? "1 prova fatta" : `${sessions} prove fatte`}
+            </Text>
+          </View>
+          <View style={t.track}>
+            <View style={[t.fill, { width: `${Math.max(0, Math.min(100, readiness))}%` }]} />
+          </View>
+        </View>
+        <View style={t.cta}>
+          <Button label="Simulazione d'esame" onPress={onStart} testID="theory-exam-start" />
+        </View>
+      </View>
     </View>
   );
 }
 
+/** Tessera di «Allenati», come i Servizi di Airbnb: icona 3D nel riquadro grigio, nome sotto. */
+const TILE = ab(76);
+const TrainTile = memo(function TrainTile({
+  art,
+  label,
+  onPress,
+  testID,
+}: {
+  art: ImageSourcePropType;
+  label: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      style={t.tile}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+    >
+      <View style={t.tileBox}>
+        <Image source={art} style={t.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+      <Text style={t.tileLabel} numberOfLines={2}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
+});
+
 const t = StyleSheet.create({
-  dossier: { marginBottom: ab(24), paddingHorizontal: V2_GUTTER },
-  cards: { gap: ab(12) },
+  hero: {
+    backgroundColor: V2.bg,
+    borderRadius: ab(24),
+    padding: HERO_PAD,
+    height: HERO_H,
+  },
+  heroTop: { flexDirection: "row", alignItems: "center", height: CAL_H, gap: ab(12) },
+  heroText: { flex: 1 },
+  heroBig: { ...V2_TYPE.title },
+  heroSub: { ...V2_TYPE.body, marginTop: ab(4) },
+  heroMeta: { ...V2_TYPE.meta },
+  ready: { marginTop: ab(20), height: READY_H },
+  readyRow: { flexDirection: "row", justifyContent: "space-between", height: 18 },
+  readyLabel: { ...V2_TYPE.meta, color: V2.ink },
+  readyMeta: { ...V2_TYPE.meta },
+  track: { height: 4, borderRadius: 2, backgroundColor: V2.line, overflow: "hidden", marginTop: ab(8) },
+  fill: { height: 4, borderRadius: 2, backgroundColor: V2.ink },
+  cta: { marginTop: ab(20) },
+  simRow: { marginTop: ab(28) },
+  tiles: { flexDirection: "row", gap: ab(12), paddingHorizontal: V2_GUTTER },
+  tile: { width: TILE },
+  tileBox: {
+    width: TILE,
+    height: TILE,
+    borderRadius: ab(16),
+    backgroundColor: "#F7F7F7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileArt: { width: ab(54), height: ab(54) },
+  tileLabel: { ...V2_TYPE.footnote, color: V2.ink, textAlign: "center", marginTop: ab(8) },
   end: { height: ab(24) },
 });
 

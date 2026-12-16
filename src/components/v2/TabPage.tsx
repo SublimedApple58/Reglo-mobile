@@ -11,6 +11,8 @@ import { BackArrow } from './BackArrow';
 const TITLE_TOP = 66;
 /** Barra collassata: alta 44 sotto l'area sicura (come la barra nativa di iOS). */
 const BAR = 44;
+/** Senza titolo (come Viaggi di Airbnb, che si apre sulla card del soggiorno): il contenuto parte 12 sotto l'ora. */
+const NO_TITLE_TOP = 12;
 
 /**
  * Pagina di una tab come quelle di Airbnb (Profilo, Preferiti, Esplora; §V2.0):
@@ -23,6 +25,9 @@ const BAR = 44;
  * il filo sottile. Senza barra, sotto l'ora resta la fascia bianca che sfuma
  * (`HeaderFade`). Ritorno al tocco della tab e «tira per aggiornare» restano
  * quelli di sistema.
+ *
+ * Senza `title` (Home Quiz, Tiziano 16/12/2026): niente titolo grande né barra che collassa; il contenuto parte
+ * subito sotto l'ora e sotto l'ora resta solo la fascia bianca che sfuma.
  */
 export function TabPage({
   title,
@@ -34,7 +39,7 @@ export function TabPage({
   children,
   testID,
 }: {
-  title: string;
+  title?: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   refreshing?: boolean;
@@ -62,26 +67,30 @@ export function TabPage({
         style={s.root}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: insets.top + TITLE_TOP, paddingBottom: Math.max(insets.bottom, barOverlap) + ab(32) }}
+        contentContainerStyle={{ paddingTop: insets.top + (title ? TITLE_TOP : ab(NO_TITLE_TOP)), paddingBottom: Math.max(insets.bottom, barOverlap) + ab(32) }}
         contentInsetAdjustmentBehavior="never"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={insets.top} /> : undefined}
       >
         {actions ? <View style={[s.actions, { top: insets.top + 6 }]}>{actions}</View> : null}
-        <View style={s.head}>
-          <Text style={s.title} accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? typeof subtitle === 'string' ? <Text style={s.subtitle}>{subtitle}</Text> : subtitle : null}
-        </View>
+        {title ? (
+          <View style={s.head}>
+            <Text style={s.title} accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle ? typeof subtitle === 'string' ? <Text style={s.subtitle}>{subtitle}</Text> : subtitle : null}
+          </View>
+        ) : null}
         {children}
       </Animated.ScrollView>
       <View pointerEvents="none" style={[s.band, { height: insets.top }]} />
       <HeaderFade top={insets.top} />
-      <Animated.View pointerEvents="none" style={[s.bar, { height: insets.top + BAR }, barStyle]}>
-        <Text style={[s.barTitle, { top: insets.top }]} numberOfLines={1}>
-          {title}
-        </Text>
-      </Animated.View>
+      {title ? (
+        <Animated.View pointerEvents="none" style={[s.bar, { height: insets.top + BAR }, barStyle]}>
+          <Text style={[s.barTitle, { top: insets.top }]} numberOfLines={1}>
+            {title}
+          </Text>
+        </Animated.View>
+      ) : null}
       {onBack ? <BackArrow onPress={onBack} style={[s.back, { top: insets.top + 2 }]} testID="page-back" /> : null}
     </View>
   );

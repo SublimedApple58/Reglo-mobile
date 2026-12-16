@@ -50,10 +50,16 @@ Rifatti da zero in design system v2, come Airbnb. Le schermate vivono nello stac
 (`app/(tabs)/home/…`): le vecchie `QuizHomeScreen`/`QuizChaptersScreen` restano nascoste, da non estendere.
 
 **Mappa** (apertura motivata, §4.1):
-- Home teoria (`AllievoTheoryHomeScreen`): protagonista la card piatta «Simulazione d'esame» (ZOOM → schede d'esame);
-  carosello «Continua/Comincia a studiare» (ZOOM → capitolo); «Allenati» (Esercitazione, Ripassa gli errori → push
-  della domanda); «I tuoi numeri»; «Da migliorare» e «Le ultime prove» (push).
-- «Tutti gli argomenti» (`TopicListScreen`, dalla freccia di «Continua a studiare»; la capsula in cima è stata tolta il 16/12/2026: non è una ricerca, in cima c'è il titolo grande «Quiz» di `TabPage` che collassa): griglia a due colonne di card piatte (ZOOM → capitolo).
+- Home teoria (`AllievoTheoryHomeScreen`, variante **C3** del piano 015, 16/12/2026): niente titolo grande
+  (`TabPage` senza `title`, come Viaggi di Airbnb) e MAI la card del fascicolo.
+  - **Esame fissato** (`theoryExamAt` di `useStudentPhase`): card protagonista `ExamHero` («Tra N giorni» / «Domani» /
+    «Oggi», «Esame di teoria», la data, il calendario 3D `ExamCalendar` coi giorni scritti sopra, «Sei pronto al X%»
+    con la barra, bottone nero «Simulazione d'esame» → push delle schede d'esame); poi il carosello.
+  - **Esame non fissato**: in cima il carosello «Continua/Comincia a studiare» (ZOOM → capitolo), subito sotto la
+    riga-card «Simulazione d'esame · 30 domande · Sei pronto al X%» (push delle schede d'esame).
+  - «Allenati»: tessere come i Servizi di Airbnb (Esercitazione, Ripassa gli errori solo se ci sono errori, Tutti
+    gli argomenti → push); «I tuoi numeri»; «Da migliorare» e «Le ultime prove» (push).
+  - Icone 3D in stile Airbnb (`QUIZ_ART`, capitoli 1–3; §1.6 del design system).
 - Capitolo (`SchedaGridScreen`) e Simulazione (`ExamSchedeListScreen`): una pagina sola `quiz/SchedePage`
   (copertina che riceve lo zoom, numeri, griglia «Schede» a parole, barra fissa in fondo come la prenotazione di
   Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime). Tessera superata → push dei risultati.

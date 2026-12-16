@@ -415,54 +415,52 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Allievo / Allievi | `assets/icons3d-ai/` moto, persone, telefono, busta, agenda, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
 | Morale | `assets/morale/` espresso, piantina, trofeo (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore |
 | Web (REG-672) | `assets/web/` (tabella sopra) | registri dei set qui sopra | ovunque esista un equivalente nella web app |
-| Teoria (vecchie) | `assets/icons/` `stat-*`, `cta-*`, `chapters/` | `require` diretto | percorso teoria allievo: da rifare con questo metodo quando si tocca la teoria |
+| Quiz (stile Airbnb, 16/12) | `assets/quiz3d/` libri, ripasso, argomenti, calendario (pagina vuota); `assets/vita/esame.png` = la postazione d'esame (UNICA icona dell'esame); `assets/icons/chapters/chapter-01…03` (strada, pericolo, divieto) | `QUIZ_ART`, `chapterArt`, `ExamCalendar` in `src/screens/quiz/quizUi.tsx` | Home Quiz, schede, risultati, capitoli |
+| Teoria (vecchie) | `assets/icons/chapters/chapter-04…25`, `review-retry`, `stat-*` | `chapterArt` | capitoli ancora da rifare (piano 015 fase 4); `review-retry`/`stat-*` non più usati |
 
 **Formato:** segnalazioni 48 pt, righe 40 pt, «vita» 64 pt (64/128/192 px),
 emblema 36 pt, auto 3/4 80×65 pt, auto dall'alto 30×46 pt. ~2–15 KB a file.
 
-**Blocco STILE per Gemini (da incollare identico):**
+**Blocco STILE per Gemini (da incollare identico)** — stile Airbnb realistico, approvato da Tiziano il
+16/12/2026 sulle 8 icone della Home Quiz (piano `plans/design-system/015-icone-3d-airbnb.md`), con la sua
+correzione: colori un filo più accesi, come la busta della spesa di Airbnb:
 
 ```
-Premium 3D icon in the spirit of Airbnb's 2025 app icons: a real-world
-object, softly simplified, friendly but adult, few clean shapes, readable at
-small size. Material: matte satin soft-touch plastic, slightly puffy edges,
-generous rounded bevels. Light: one large soft key light from the top-left,
-faint warm fill from the right, thin rim light on top edges, soft ambient
-occlusion; gentle highlights only. Camera: three-quarter view from slightly
-above (about 25 degrees elevation, object turned about 30 degrees to the
-left), long lens, object centered and filling about 78% of a square frame.
-Background: plain pure white #FFFFFF, perfectly flat and uniform, no floor,
-no cast shadow, no vignette. Palette: lively and colorful. The main body of
-the object is a warm saturated colour (coral #FF6B5B, amber #F5A524, sunny
-yellow #FFC93C, leaf green #2FA36B, terracotta #D9643A, mint #4CC9A0), with
-one or two contrasting warm accents; white and near-black #1A1A1A only for
-small details. No blue anywhere. Never a mostly white or off-white object.
-No emoji style, no cartoon faces, not photorealistic, no logos, no
-watermark. Square 1:1.
+Create ONE premium 3D icon image in EXACTLY the style and level of detail of Airbnb's 2025 app icons shown in the
+attached reference images (luggage cart, globe, service bell, house, hot-air balloon, car rental, luggage,
+groceries, "STARTS IN 7 DAYS" calendar). Match them closely: a single real-world object with realistic materials
+(enamel-painted steel, brushed brass, paper, cardboard, cloth, glossy plastic, wood grain), many small believable
+details, rich warm colors that are slightly more vivid and saturated, like the fresh vegetables, red apple and
+kraft bag of the Airbnb groceries icon, soft diffused studio light from the top-left, gentle reflections, a soft
+contact shadow just under the object. Three-quarter view from slightly above. Object centered and filling about
+80% of a square 1:1 image, on a plain pure white #FFFFFF background, no floor plane, no frame, no border, no text
+unless the subject asks for it. NOT cartoon, NOT flat, NOT simplified, NOT clay, NOT low-poly, no emoji style, no
+faces. Mainly warm colors (reds, oranges, yellows, greens, wood, brass, kraft paper); no dominant blue anywhere;
+never a mostly white, black or dark object. No logos, no watermark.
 ```
 
-> **Palette cambiata l'8/12/2026 (Tiziano):** le icone uscivano asettiche
-> (tutte bianche con un po' di nero). Da ora il corpo dell'oggetto è di un
-> colore caldo saturo, con uno o due accenti; bianco e quasi-nero solo per i
-> dettagli piccoli. Metodo e 2 reference restano gli stessi. Prima riga
-> Palette (fino al 7/12): «off-white #F4F2EE, warm light greys, near-black
-> details, one accent only where stated».
+Poi, a capo, `Subject: …`: l'oggetto vero con i suoi materiali e i colori dei dettagli (es. «an Italian road
+warning sign … mounted on a short galvanized steel pole that stands on a small round concrete base»). I prompt
+delle icone approvate sono nel piano 015.
 
-
-Poi una riga `Subject: …` con l'oggetto, i materiali e i colori dei dettagli
-(caldi, niente parti grandi nere). Per una vista diversa (es. dall'alto per la
-mappa) dirlo nel soggetto e chiedere di ignorare la camera di 3/4. I prompt
-delle 15 icone di Road sono in `plans/design-system/reg-639-icone-3d.md`.
+> **Stile cambiato il 16/12/2026 (Tiziano: «le icone fanno schifo»).** Fino al 15/12 il blocco chiedeva oggetti
+> «softly simplified» in plastica opaca, pochi pezzi lisci, con le 2 reference di Gabriele (`ref1.png`,
+> `ref2.png`): uscivano icone giocattolo. Ora si copia il livello di dettaglio delle icone vere di Airbnb.
+> Le icone vecchie si rifanno con questo blocco (piano 015).
 
 **Reference di stile (allegarle a OGNI generazione):**
-`docs/assets/icone-ref/ref1.png` (griglia di oggetti 3D) e
-`docs/assets/icone-ref/ref2.png` (oggetti 3D premium su bianco). Sono le due
-reference di Gabriele con cui è stato approvato il metodo il 28/10/2026.
+`docs/assets/icone-ref/airbnb-icone.png` (le icone 3D vere di Airbnb: Homes, Experiences, Services) e
+`docs/assets/icone-ref/airbnb-calendario.png` (il calendario «Starts in 7 days» di Esplora). Le vecchie
+`ref1.png`/`ref2.png` non si usano più.
 
-**Metodo (approvato da Tiziano il 28/10/2026):**
+**Metodo (approvato da Tiziano il 28/10/2026, aggiornato il 16/12/2026):**
 
 1. **Gemini**, account Reglo, **una chat nuova per ogni immagine**: blocco
-   STILE + `Subject: …` + **le 2 reference** allegate. Si genera su bianco puro.
+   STILE + `Subject: …` + **le 2 reference Airbnb** allegate. Si genera su bianco puro.
+   Da un agente: `usa_il_mac` SENZA il parametro `app` (controllo completo da subito: col modo per app a metà
+   chiede il passaggio e a Tiziano arriva un popup), prompt negli appunti (`pbcopy`) e incollato, un'icona
+   per chiamata, file preso da `~/Downloads` per orario (`ls -ltT`), mai `mv`. Gemini rifiuta dopo ~15
+   generazioni nella giornata.
 2. **Se Gemini resta bloccato oltre 2 minuti** (generazione che non finisce,
    nessuna immagine), ci si ferma e si riprova **in una chat nuova**; non si
    aspetta oltre.
@@ -481,6 +479,15 @@ reference di Gabriele con cui è stato approvato il metodo il 28/10/2026.
    ritaglio divise per il lato del quadrato (es. 0.767 / 0.633): così `size`
    resta il lato del quadrato come nelle anteprime e le misure si copiano 1:1.
    Se cambi un'icona, ricalcola sempre `w`/`h`.
+3c. **Ritaglio al contorno** (dal 16/12/2026, piano 015): `scontorna.py … --pt 300` (sorgente grande), poi
+   `ritaglia.py sorgente@3x.png assets/<cartella>/<nome> --lato <pt>`: l'oggetto riempie il suo quadrato (4% d'aria)
+   e si scrivono 1x/@2x/@3x in alfa premoltiplicato; `--libero` tiene le proporzioni dell'oggetto (il calendario).
+   Se Vision non trova il soggetto (oggetti «a blocco», es. la strada) la maschera si fa a mano: pixel non
+   bianchi + inviluppo convesso. Niente quantizzazione a 256 colori: sporca l'ombra (provato il 16/12).
+3d. **Calendario dell'esame** (`assets/quiz3d/calendario.png`, `ExamCalendar` in `src/screens/quiz/quizUi.tsx`):
+   pagina VUOTA generata come variante dell'approvato (4b); «TRA · N · GIORNI» si scrive sopra in Figtree 600
+   (rosso `#E82D4B`, grigio `#5C5C59`) nelle posizioni misurate sull'immagine approvata, così i giorni cambiano
+   da soli.
 4. Le auto si generano UNA volta (rossa) e le altre tinte si ottengono
    ricolorando la carrozzeria (maschera sui rossi, esclusi vetri e gomme).
 4b. **Varianti dello stesso oggetto** (es. salvadanaio → salvadanaio pieno,
@@ -571,7 +578,7 @@ riprovare più tardi.
 
 | Componente | Cosa | Sostituisce |
 |---|---|---|
-| `TabPage` | pagina di una tab: titolo 29,5/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora che sfuma (`HeaderFade`), trascina per aggiornare | `ClayLargeTitleScroll` |
+| `TabPage` | pagina di una tab: titolo 29,5/700 a 66 sotto l'area sicura, riga grigia, comandi tondi in alto a destra, fascia bianca sotto l'ora che sfuma (`HeaderFade`), trascina per aggiornare; senza `title` (Home Quiz, come Viaggi di Airbnb) il contenuto parte 12 sotto l'ora, senza titolo né barra | `ClayLargeTitleScroll` |
 | `ListSection` / `ListRow` | righe di profilo e impostazioni (§2.1) | `ProfileSection`/`ProfileRow`, `ClayList`, `SettingsRows` |
 | `Toggle` | interruttore (§2.4) | `ClayToggle`, `Switch` |
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
