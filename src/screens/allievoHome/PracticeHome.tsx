@@ -117,6 +117,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
             keyExtractor={(p) => p.key}
             renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
             showsHorizontalScrollIndicator={false}
+            style={s.promoList}
             contentContainerStyle={s.promoRail}
             ItemSeparatorComponent={Gap}
             snapToInterval={PROMO_W + V2_GAP}
@@ -890,7 +891,11 @@ const s = StyleSheet.create({
   rail: { paddingHorizontal: V2_GUTTER },
   promos: { marginTop: ab(27) },
   // Spazio per l'ombra delle card dentro la lista (la cella taglierebbe l'alone).
-  promoRail: { paddingHorizontal: V2_GUTTER, paddingVertical: ab(16) },
+  // L'alone di `V2_SHADOW.card` (0/6/24) scende ~30 sotto la card e sale ~18 sopra: la lista orizzontale taglia ai suoi
+  // bordi, quindi lo spazio per l'ombra sta DENTRO la lista (design-system §1.5) e i margini negativi lo restituiscono
+  // al layout: la card resta dov'era, l'ombra non è più tagliata.
+  promoRail: { paddingHorizontal: V2_GUTTER, paddingTop: ab(28), paddingBottom: ab(40) },
+  promoList: { marginTop: -ab(12), marginBottom: -ab(24) },
   note: { ...V2_TYPE.footnote, marginTop: ab(12), paddingHorizontal: V2_GUTTER + ab(4) },
   holdNote: { marginTop: ab(31) },
   footer: { ...V2_TYPE.footnote, marginTop: ab(8) },
