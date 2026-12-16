@@ -66,11 +66,11 @@ export const CompanySelectScreen = () => {
                 accessibilityLabel={company.name}
                 testID={`company-${company.id}`}
               >
-                <View style={s.thumb}>
+                <View style={[s.thumb, company.logoUrl ? s.logoTile : null]}>
                   {company.logoUrl ? (
                     <FadeImage source={{ uri: company.logoUrl }} style={s.logo} resizeMode="contain" />
                   ) : (
-                    <Icon3D source={VITA_ART.edificio} size={ab(32)} />
+                    <Icon3D source={VITA_ART.edificio} size={ab(44)} />
                   )}
                 </View>
                 <Text style={s.name} numberOfLines={2}>
@@ -114,11 +114,12 @@ const s = StyleSheet.create({
     width: ab(48),
     height: ab(48),
     borderRadius: ab(12),
-    backgroundColor: '#F7F7F7',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  // Il riquadro grigio solo per il logo (un'immagine vera); l'edificio 3D sta sul fondo (niente box nel box, 16/12/2026).
+  logoTile: { backgroundColor: '#F7F7F7' },
   logo: { width: ab(40), height: ab(40) },
   name: { ...V2_TYPE.body, flex: 1 },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },

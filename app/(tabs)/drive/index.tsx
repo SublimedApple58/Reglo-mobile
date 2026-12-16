@@ -401,7 +401,7 @@ function TodayCard({ leading, title, subtitle, cta }: { leading: React.ReactNode
   );
 }
 
-/** Miniatura della card: l'icona 3D di Road su grigio tenue. */
+/** Miniatura della card: l'icona 3D di Road direttamente sul fondo (niente riquadro, Tiziano 16/12/2026). */
 function CardArt() {
   return (
     <View style={s.cardThumb}>
@@ -698,8 +698,8 @@ const s = StyleSheet.create({
   card: { marginTop: ab(16), borderRadius: 16, padding: ab(12), backgroundColor: '#FFFFFF', ...V2_SHADOW.card },
   cardGap: { marginTop: ab(16) },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: ab(14) },
-  cardThumb: { width: ab(64), height: ab(64), borderRadius: 10, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
-  cardImg: { width: ab(44), height: ab(44) },
+  cardThumb: { width: ab(64), height: ab(64), alignItems: 'center', justifyContent: 'center' },
+  cardImg: { width: ab(48), height: ab(48) },
   cardTexts: { flex: 1, minWidth: 0 },
   cardTitle: { ...V2_TYPE.rowTitle, fontSize: ab(18), lineHeight: ab(22) },
   cardSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 2 },

@@ -467,8 +467,18 @@ const OfferHero = memo(function OfferHero({ offer, text, onAction }: { offer: Ho
   return <Hero text={text} label={`Posto liberato · ancora ${minutes} min`} onAction={onAction} />;
 });
 
-/** La pila di due foto inclinate col bordo bianco; da noi l'icona 3D su tessera chiara. */
+/**
+ * La pila di due foto inclinate col bordo bianco, SOLO per una foto vera (istruttore o mappa della guida).
+ * L'icona 3D sta da sola sul fondo della card, senza cornici né tessere (Tiziano 16/12/2026: niente box nel box).
+ */
 const PhotoStack = memo(function PhotoStack({ art, lesson }: { art: ImageSourcePropType | null; lesson?: HomeLesson }) {
+  if (art) {
+    return (
+      <View style={h.stack} accessibilityElementsHidden>
+        <Image source={art} style={h.artBare} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+    );
+  }
   return (
     <View style={h.stack} accessibilityElementsHidden>
       <View style={[h.photo, h.photoBack]}>
@@ -476,11 +486,7 @@ const PhotoStack = memo(function PhotoStack({ art, lesson }: { art: ImageSourceP
       </View>
       <View style={[h.photo, h.photoFront]}>
         <View style={h.photoIn}>
-          {art ? (
-            <Image source={art} style={h.art} resizeMode="contain" accessibilityIgnoresInvertColors />
-          ) : lesson ? (
-            <LessonMedia lesson={lesson} size={ab(69)} />
-          ) : null}
+          {lesson ? <LessonMedia lesson={lesson} size={ab(69)} /> : null}
         </View>
       </View>
     </View>
@@ -804,7 +810,7 @@ const h = StyleSheet.create({
   photoFront: { right: 0, top: ab(4) },
   photoIn: { flex: 1, borderRadius: ab(11), backgroundColor: '#F4F3F1', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   photoInBack: { backgroundColor: '#ECEBE8' },
-  art: { width: ab(52), height: ab(52) },
+  artBare: { width: ab(82), height: ab(82), alignSelf: 'flex-end' },
 });
 
 const c = StyleSheet.create({

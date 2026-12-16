@@ -157,7 +157,8 @@ const styles = StyleSheet.create({
   list: { marginTop: ab(16) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12) },
   pressed: { opacity: 0.55 },
-  thumb: { width: V2_THUMB.row, height: V2_THUMB.row, borderRadius: V2_RADIUS_SMALL, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
+  thumb: { width: V2_THUMB.row, height: V2_THUMB.row, alignItems: 'center', justifyContent: 'center' },
   carArt: { width: ab(52), height: ab(42) },
   motoArt: { width: ab(44), height: ab(44) },
   dim: { opacity: 0.45 },

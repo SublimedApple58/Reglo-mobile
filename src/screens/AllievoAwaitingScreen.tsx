@@ -200,9 +200,10 @@ const s = StyleSheet.create({
   v2exit: { marginTop: ab(28), paddingHorizontal: V2_GUTTER },
   // Righe del percorso alte 76 (riquadro 56, icona 44), come le miniature della Home allievo.
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
-  stepArt: { width: ab(56), height: ab(56), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
+  stepArt: { width: ab(56), height: ab(56), alignItems: 'center', justifyContent: 'center' },
   stepLater: { opacity: 0.45 },
-  stepImg: { width: ab(44), height: ab(44) },
+  stepImg: { width: ab(48), height: ab(48) },
   stepText: { flex: 1, minWidth: 0 },
   stepTitle: { ...V2_TYPE.body, fontFamily: V2_FONT.regular },
   stepTitleLater: { color: V2.ink2 },

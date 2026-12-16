@@ -9,6 +9,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { ClayLargeTitleScroll } from '../components/ClayLargeTitle';
 import { Avatar, ClayList, ClayListRow, ClaySurface } from '../components/clay';
 import { InboxBellButton } from '../components/InboxBellButton';
+import { RowCard } from '../components/v2/RowCard';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
 import { SkeletonBlock } from '../components/Skeleton';
 import { useSession } from '../context/SessionContext';
@@ -219,22 +220,15 @@ export const OwnerTodayScreen = () => {
             ) : null}
 
             {oobCount > 0 ? (
-              <ClaySurface
-                size="sm"
-                padded={false}
-                radius={18}
+              // Come l'Agenda istruttore: riga-card con la campanella trasparente (niente chip clay, 16/12/2026).
+              <RowCard
+                icon={VITA_ART.campanella}
+                title={`${oobCount} guid${oobCount === 1 ? 'a' : 'e'} fuori disponibilità`}
+                subtitle="Spostale o tienile"
                 style={s.oob}
                 onPress={openOutOfAvail}
-                accessibilityLabel={`${oobCount} guide fuori disponibilità, gestisci`}
                 testID="today-out-of-availability"
-              >
-                <Image source={VITA_ART.campanella} style={s.oobArt} />
-                <Text style={s.oobTx} numberOfLines={1}>
-                  {oobCount} guid{oobCount === 1 ? 'a' : 'e'} fuori disponibilità
-                </Text>
-                <Text style={s.oobAction}>Gestisci</Text>
-                <Ionicons name="chevron-forward" size={17} color={CLAY.chevron} />
-              </ClaySurface>
+              />
             ) : null}
 
             {days.length ? (
@@ -320,10 +314,7 @@ const s = StyleSheet.create({
   soonDivider: { borderTopWidth: 0.5, borderTopColor: 'rgba(17,17,17,0.12)' },
   soonTx: { flex: 1, fontSize: 16, color: CLAY.ink, letterSpacing: -0.2 },
   soonTime: { fontWeight: '600', fontVariant: ['tabular-nums'] },
-  oob: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14 },
-  oobArt: { width: 30, height: 30 },
-  oobTx: { flex: 1, fontSize: 15, fontWeight: '500', color: CLAY.ink },
-  oobAction: { fontSize: 15, fontWeight: '600', color: CLAY.ink },
+  oob: { marginTop: 12 },
   section: { fontSize: 20, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 28, marginBottom: 10 },
   count: { fontSize: 17, color: CLAY.ink3, fontVariant: ['tabular-nums'] },
 });

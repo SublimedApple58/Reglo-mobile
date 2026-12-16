@@ -231,7 +231,7 @@ const s = StyleSheet.create({
     padding: ab(16),
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: ab(14) },
-  sy: { width: ab(64), height: ab(64), borderRadius: 10, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  sy: { width: ab(64), height: ab(64), alignItems: 'center', justifyContent: 'center' }, // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
   img: { width: ab(44), height: ab(44) },
   tx: { flex: 1, minWidth: 0 },
   title: { ...V2_TYPE.rowTitle, fontSize: ab(20), lineHeight: ab(24) },

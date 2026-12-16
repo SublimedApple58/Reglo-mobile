@@ -219,7 +219,8 @@ export function SignupSchoolStep() {
             ) : null}
           </View>
         ) : (
-          <View style={[s.tile, V2_SHADOW.card]}>{logo ?? <Icon3D source={VITA_ART.edificio} size={ab(72)} />}</View>
+          // Il riquadro bianco con l'ombra solo per il logo; l'edificio 3D sta sul fondo (niente box nel box, 16/12/2026).
+          logo ? <View style={[s.tile, V2_SHADOW.card]}>{logo}</View> : <View style={s.tileBare}><Icon3D source={VITA_ART.edificio} size={ab(96)} /></View>
         )}
       </Animated.View>
 
@@ -258,6 +259,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tileBare: { width: TILE, height: TILE, alignItems: 'center', justifyContent: 'center' },
   logo: { width: TILE - ab(32), height: TILE - ab(32), borderRadius: ab(12) },
   person: { width: TILE, height: TILE },
   faceRing: {

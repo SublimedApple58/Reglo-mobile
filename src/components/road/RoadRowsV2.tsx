@@ -30,10 +30,11 @@ export function Thumb({ children, small }: { children: React.ReactNode; small?: 
 /** Icona 3D (segnalazione, Road) dentro la miniatura. */
 /** `small`: miniatura 48 raggio 10 con l'icona 32 (righe dei punti critici, tavola 46 A). */
 export function ThumbArt({ source, small }: { source: ImageSourcePropType; small?: boolean }) {
+  // Icona 3D trasparente sul fondo, niente riquadro grigio dietro (Tiziano 16/12/2026: niente box nel box).
   return (
-    <Thumb small={small}>
+    <View style={[s.artSlot, small && s.artSlotSmall]}>
       <Image source={source} style={small ? s.thumbArtSmall : s.thumbArt} contentFit="contain" />
-    </Thumb>
+    </View>
   );
 }
 
@@ -210,9 +211,11 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumbArt: { width: ab(40), height: ab(40) },
   thumbSmall: { width: ab(48), height: ab(48), borderRadius: 10 },
-  thumbArtSmall: { width: ab(32), height: ab(32) },
+  artSlot: { width: V2_THUMB.row, height: V2_THUMB.row, alignItems: 'center', justifyContent: 'center' },
+  artSlotSmall: { width: ab(48), height: ab(48) },
+  thumbArt: { width: ab(48), height: ab(48) },
+  thumbArtSmall: { width: ab(40), height: ab(40) },
   car: { width: ab(54), height: ab(44) },
   texts: { flex: 1, minWidth: 0 },
   title: { ...V2_TYPE.rowTitle },
