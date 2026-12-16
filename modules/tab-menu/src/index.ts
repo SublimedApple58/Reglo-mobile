@@ -22,8 +22,11 @@ export type TabMenuItem = {
 type NativeTabMenu = {
   isAvailable(): boolean;
   attach(identifier: string, items: TabMenuItem[]): Promise<void>;
+  /** Binari dal 16/12/2026 (assente prima): tab dell'Agenda per il cambio tab nativo. */
+  setHomeTab?(identifier: string): void;
   detach(): Promise<void>;
-  addListener(event: 'onSelect', cb: (e: { id: string }) => void): EventSubscription;
+  /** `switched`: la tab è già passata all'Agenda in nativo (binari dal 16/12/2026). */
+  addListener(event: 'onSelect', cb: (e: { id: string; switched?: boolean }) => void): EventSubscription;
 };
 
 export const TabMenu = requireOptionalNativeModule<NativeTabMenu>('TabMenu');

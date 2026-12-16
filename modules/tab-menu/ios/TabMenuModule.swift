@@ -8,6 +8,8 @@ import UIKit
 /// come evento `onSelect`.
 public class TabMenuModule: Module {
   private var identifier: String?
+  /// Tab dell'Agenda (`tabBarItemTestID`): una voce scelta altrove ci passa subito, in nativo.
+  private var homeIdentifier: String?
   private var items: [[String: Any]] = []
   private weak var overlay: UIButton?
   private var timer: Timer?
@@ -24,6 +26,12 @@ public class TabMenuModule: Module {
       self.refresh(rebuild: true)
       self.startWatching()
     }.runOnQueue(.main)
+
+    /// Binari dal 16/12/2026: con la tab dell'Agenda nota, la voce scelta da un'altra
+    /// tab cambia tab già in nativo (come un tocco sulla tab), senza aspettare JS.
+    Function("setHomeTab") { (identifier: String) in
+      self.homeIdentifier = identifier
+    }
 
     AsyncFunction("detach") {
       self.timer?.invalidate()
@@ -83,7 +91,8 @@ public class TabMenuModule: Module {
       guard let id = item["id"] as? String, let title = item["title"] as? String else { continue }
       let image = menuImage(item)
       let action = UIAction(title: title, image: image) { [weak self] _ in
-        self?.sendEvent("onSelect", ["id": id])
+        let switched = self?.selectHomeTab() ?? false
+        self?.sendEvent("onSelect", ["id": id, "switched": switched])
       }
       groups[groups.count - 1].append(action)
       if (item["separatorAfter"] as? Bool) == true { groups.append([]) }
@@ -104,6 +113,36 @@ public class TabMenuModule: Module {
       }
     }
     return (item["symbol"] as? String).flatMap { UIImage(systemName: $0) }
+  }
+
+  /// Porta la barra sulla tab dell'Agenda come farebbe un tocco sulla sua voce: stessa
+  /// strada del delegato (react-native-screens avvisa JS da `shouldSelect`), così il cambio
+  /// è immediato e JS si allinea con l'evento di sempre. true = tab cambiata qui.
+  private func selectHomeTab() -> Bool {
+    guard let homeId = homeIdentifier, let tbc = findTabBarController(),
+          let vc = tbc.viewControllers?.first(where: { $0.tabBarItem.accessibilityIdentifier == homeId })
+    else { return false }
+    if tbc.selectedViewController === vc { return false }
+    let allowed = tbc.delegate?.tabBarController?(tbc, shouldSelect: vc) ?? true
+    guard allowed else { return false }
+    tbc.selectedViewController = vc
+    tbc.delegate?.tabBarController?(tbc, didSelect: vc)
+    return true
+  }
+
+  private func findTabBarController() -> UITabBarController? {
+    let windows = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+    for window in windows {
+      var stack: [UIViewController] = window.rootViewController.map { [$0] } ?? []
+      while let vc = stack.popLast() {
+        if let tbc = vc as? UITabBarController { return tbc }
+        stack.append(contentsOf: vc.children)
+        if let p = vc.presentedViewController { stack.append(p) }
+      }
+    }
+    return nil
   }
 
   /// Il pulsante del menu prende davvero il tocco al centro del «+» (è in finestra,

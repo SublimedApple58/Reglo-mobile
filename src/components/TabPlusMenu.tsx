@@ -12,10 +12,13 @@ import { PLUS_MENU_ICON_PNG as PNG, PLUS_MENU_ICON_SCALE as SCALE } from '../the
  * le azioni di creazione dell'Agenda, ognuna verso il suo foglio di sempre.
  * Le azioni le tiene l'Agenda (`homeAddSheetStore`, aggiornato di continuo da
  * `FabMenu`): dal menu aperto su un'altra tab si torna prima all'Agenda e la
- * voce si apre solo quando l'Agenda è a schermo (`onAgendaDidAppear`, dal
- * `viewDidAppear` nativo della tab), mai a tempo.
+ * voce si apre solo quando l'Agenda è la tab a schermo (`onAgendaDidAppear`,
+ * da `onWillAppear` nativo della tab), mai a tempo. Il modulo cambia tab già
+ * in nativo alla scelta, come un tocco sulla voce dell'Agenda.
  */
 export const TAB_PLUS_ID = 'tab-nuovo';
+/** Identificativo della voce dell'Agenda nella barra nativa (per il cambio tab dal menu). */
+export const TAB_HOME_ID = 'tab-home';
 
 /** Il menu nativo c'è (iOS, binario con il modulo): l'Agenda non mostra più il suo «+». */
 export const nativeTabPlus = Platform.OS === 'ios' && !!TabMenu;
@@ -53,16 +56,22 @@ const runAction = (id: string) => {
 let pending: { id: string; at: number } | null = null;
 /** Oltre questo tempo il cambio tab non è avvenuto: la voce si lascia cadere, mai aperta in ritardo. */
 const PENDING_MAX_MS = 2000;
+/** Ultima comparsa dell'Agenda senza voci in attesa (il cambio tab nativo può arrivare prima della scelta). */
+let agendaShownAt = 0;
 
 /**
- * Chiamata quando l'Agenda è davvero a schermo: `onDidAppear` nativo della tab
- * (cambio tab finito) o `transitionEnd` della sua pila (tornati alla radice).
- * Solo allora si apre la voce in attesa, una volta sola.
+ * Chiamata quando l'Agenda diventa la tab a schermo: `onWillAppear` nativo della
+ * tab (cambio tab avvenuto) o `transitionEnd` della sua pila (tornati alla
+ * radice). Solo allora si apre la voce in attesa, una volta sola.
  */
 export function onAgendaDidAppear() {
   const p = pending;
   pending = null;
-  if (!p || Date.now() - p.at > PENDING_MAX_MS) return;
+  if (!p) {
+    agendaShownAt = Date.now();
+    return;
+  }
+  if (Date.now() - p.at > PENDING_MAX_MS) return;
   runAction(p.id);
 }
 
@@ -75,6 +84,7 @@ export function TabPlusMenu() {
 
   useEffect(() => {
     if (!TabMenu) return;
+    TabMenu.setHomeTab?.(TAB_HOME_ID);
     void TabMenu.attach(TAB_PLUS_ID, menuItems(homeAddSheetStore.get()));
   }, [canBook, canGroup]);
 
@@ -87,16 +97,22 @@ export function TabPlusMenu() {
 
   useEffect(() => {
     if (!TabMenu) return;
-    const sub = TabMenu.addListener('onSelect', ({ id }) => {
-      if (pathname === '/home') {
+    const sub = TabMenu.addListener('onSelect', ({ id, switched }) => {
+      if (pathname === '/home' && !switched) {
         runAction(id);
         return;
       }
-      // Da Road, Allievi o Tu (o da una schermata sopra l'Agenda): prima si torna
-      // all'Agenda, la voce parte solo da `onAgendaDidAppear` (tab a schermo, o
-      // fine della transizione della pila dell'Agenda).
+      // `switched`: il modulo ha già portato la barra sull'Agenda in nativo (come un
+      // tocco sulla sua voce). Se l'Agenda è già comparsa, la voce parte subito.
+      if (switched && Date.now() - agendaShownAt < 1000) {
+        agendaShownAt = 0;
+        runAction(id);
+        return;
+      }
+      // Altrimenti si aspetta l'Agenda a schermo (`onAgendaDidAppear`); da una
+      // schermata sopra l'Agenda, o su binari senza il cambio nativo, ci si torna da JS.
       pending = { id, at: Date.now() };
-      router.navigate('/(tabs)/home');
+      if (!switched) router.navigate('/(tabs)/home');
     });
     return () => sub.remove();
   }, [pathname, router]);
