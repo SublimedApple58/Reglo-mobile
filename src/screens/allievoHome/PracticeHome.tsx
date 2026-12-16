@@ -84,6 +84,8 @@ const STOP_ART: Record<StopArt | 'agenda', { source: ImageSourcePropType; ratio:
   agenda: { source: ART.agenda, ratio: 277 / 351 },
 };
 
+const NONE_LINE = "Quando l'autoscuola ti fissa una guida, la trovi qui.";
+
 /** Il momento sotto la capsula: Home vuota (si prenota), non si prenota (motivo), prenotazione dall'app spenta. */
 type MomentSpec = {
   art: ImageSourcePropType;
@@ -115,7 +117,8 @@ function momentOf(primary: PrimaryCard): MomentSpec | null {
     case 'stop':
       return { ...sized(primary.art), title: primary.title, line: primary.line, action: primary.action, bare: false, testID: 'home-stop' };
     case 'none':
-      return { ...sized('agenda'), title: 'Nessuna guida in programma', line: null, action: null, bare: true, testID: 'home-none' };
+      // Una riga calda, senza dire chi decide le guide e senza CTA (Tiziano 16/12/2026).
+      return { ...sized('agenda'), title: 'Nessuna guida in programma', line: NONE_LINE, action: null, bare: true, testID: 'home-none' };
     default:
       return null;
   }
@@ -153,7 +156,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
   // prenotazione dall'app spenta o «solo eccezioni» niente capsula e niente spiegazione (design-system §3.4bis).
   const moment = model ? momentOf(model.primary) : null;
   const momentBones = useBonesShape(
-    moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 44 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
+    moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 56 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
   );
   let step = 0;
   // Livello 2, i suggerimenti: chiamata nel punto in cui compaiono, così la cascata resta in ordine.

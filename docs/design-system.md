@@ -1381,8 +1381,9 @@ pannello «Dove?», Viaggi, Preferiti), scelta di Tiziano lo stesso giorno:
   crediti finiti (salvadanaio), percorso non attivato (timbro grigio), patente
   mancante (tessera), teoria (esame). **Eccezione**: con la prenotazione
   dall'app spenta e con «solo eccezioni» NON si spiega che le guide le fissa
-  l'autoscuola: niente capsula (nemmeno spenta), solo il calendario e
-  «Nessuna guida in programma», senza riga né CTA; sotto le ultime guide e, con
+  l'autoscuola: niente capsula (nemmeno spenta), solo il calendario,
+  «Nessuna guida in programma» e una riga calda («Quando l'autoscuola ti fissa
+  una guida, la trovi qui.»), senza CTA; sotto le ultime guide e, con
   le eccezioni, solo i posti liberi veri quando ci sono (niente elenco «Quando
   puoi prenotare tu»). Limite settimanale e priorità esami non chiudono:
   capsula accesa, cambia solo la prima riga del momento («Settimana al
