@@ -132,6 +132,7 @@ export const PiggyCoin = memo(function PiggyCoin({ size, top }: { size: number; 
 const s = StyleSheet.create({
   haloSmall: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(245,165,36,0.20)' },
   // v2 (piano 004 fase 5): come lo stato vuoto di Airbnb, titolo 22/600 e una riga 16 grigia.
-  title: { ...V2_TYPE.title, fontSize: ab(22), lineHeight: ab(28), marginTop: ab(12), textAlign: 'center' },
-  line: { ...V2_TYPE.callout, marginTop: ab(6), textAlign: 'center' },
+  // Foglio protagonista (piano 011, `SheetHero`): titolo 40/46 600 centrato, riga grigia 18/24.
+  title: { ...V2_TYPE.title, fontSize: ab(40), lineHeight: ab(46), letterSpacing: -1.2, marginTop: ab(20), textAlign: 'center' },
+  line: { ...V2_TYPE.callout, fontSize: ab(18), lineHeight: ab(24), marginTop: ab(14), textAlign: 'center', paddingHorizontal: ab(12) },
 });
