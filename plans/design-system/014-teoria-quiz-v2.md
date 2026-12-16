@@ -104,9 +104,12 @@ centro, una card, «Fatto» nero) — `/tmp/hiro-anteprime/notte-1612/1-passi…
   e haptic se superata). «Fatto» torna alla pagina da cui si è partiti, già aggiornata (invalidazione).
   Aperture: scheda superata e «Le ultime prove» → push (righe/tessere senza un elemento piatto che diventi la
   pagina, §4.1); domanda sbagliata → form sheet.
-- **In corso**: fase 6.
-- **Prossimo passo**: catture skeleton (forzatura locale mai in commit), tavole prima|dopo, docs (quiz-theory,
-  INDEX, impact-map, design-system), stato finale del simulatore.
+- Fase 6 fatta: skeleton controllati con forzatura locale (tolta, mai in commit; corretti i margini della Home),
+  zoom verificati a video andata e ritorno (card esame, carosello capitolo, griglia argomenti; freccia e
+  trascinamento), tavole prima|dopo in `/tmp/hiro-anteprime/teoria-quiz/NN-*.png`, docs aggiornate.
+- **In corso**: niente. Piano chiuso in locale (nessun push).
+- **Prossimo passo**: ok di Tiziano sulle tavole; poi in coda lo spinner d'avvio (splash/AuthGate) e il codice
+  quiz REG-975 in «Tu».
 - **Decisioni**: account di prova SOLO su staging `sofia.teoria@example.test` (password condivisa di staging,
   TEORIA, posto quiz; creato 16/12, pulizia annotata in `~/Developer/reglo/.hiro-backup/`); il gesto di
   trascinamento sparisce (le tessere fanno la stessa cosa); la vecchia tab quiz resta spenta e non si tocca.

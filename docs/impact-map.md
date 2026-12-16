@@ -231,6 +231,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Tab Layout**: conditional quiz tab in `_layout.tsx`, con `hasQuizAccess` come segnale primario.
 - → **Backend**: 7 API functions (chapters, sessions, answers, stats)
 - → Self-contained: QuizContext holds session state, 3 screens
+- → **Home allievo** (v2, piano 014): le pagine del quiz sono nello stack `home/` (`quiz-session`, `quiz-hint` form sheet, risultati); usano `useTabBarCover` + `TAB_FULL_PAGES`, `ZoomHero`/`Link.AppleZoom`, `Cascade`, `quizHintStore`, la cache `useQuiz` (chiavi `['quiz', companyId, …]`).
 
 ### Percorsi patente multipli (REG-458)
 - **`useStudentPhase().obtainedLicenses`** (da `/api/autoscuole/me`) → `AllievoLicensedScreen`, che ora nomina la patente conseguita invece di un generico "hai concluso".

@@ -39,12 +39,40 @@ Quiz ministeriali per la teoria della patente. Tab "Quiz" condizionale per stude
 - Lista risposte sbagliate espandibili con hint
 - Azioni: "Nuova simulazione" (EXAM) / "Nuova esercitazione" (PRACTICE), ripeti errori, torna alla home
 
-## Pagine della Home TEORIA in v2 (piano 004 fase 5, 14/12/2026)
+## Pagine della Home TEORIA in v2 (piano 004 fase 5, 14/12/2026) — SUPERATO dal piano 014, sotto
 - `TopicListScreen` («Studio per argomento»): `PushPage`, numeri in `StatBox`, un capitolo per `RowCard` (icona del capitolo, «Capitolo N · x/y schede · %»).
 - `SchedaGridScreen` (schede di un capitolo) ed `ExamSchedeListScreen` («Schede d'esame»): `PushPage`, `StatBox`, griglia `SchedeTiles` (esportata da `SchedaGridScreen`): riquadri bianchi col filo, numero e stato a parole; superata = grigio pieno con spunta, errori in rosso. Logica di avvio scheda e risultati invariata.
 - `QuizSessionScreen` e i risultati restano com'erano (schermo intero).
 
-## Routing
+## Teoria e Quiz v2 (piano `plans/design-system/014-teoria-quiz-v2.md`, 16/12/2026)
+
+Rifatti da zero in design system v2, come Airbnb. Le schermate vivono nello stack della Home allievo
+(`app/(tabs)/home/…`): le vecchie `QuizHomeScreen`/`QuizChaptersScreen` restano nascoste, da non estendere.
+
+**Mappa** (apertura motivata, §4.1):
+- Home teoria (`AllievoTheoryHomeScreen`): protagonista la card piatta «Simulazione d'esame» (ZOOM → schede d'esame);
+  carosello «Continua/Comincia a studiare» (ZOOM → capitolo); «Allenati» (Esercitazione, Ripassa gli errori → push
+  della domanda); «I tuoi numeri»; «Da migliorare» e «Le ultime prove» (push).
+- «Tutti gli argomenti» (`TopicListScreen`, capsula in cima): griglia a due colonne di card piatte (ZOOM → capitolo).
+- Capitolo (`SchedaGridScreen`) e Simulazione (`ExamSchedeListScreen`): una pagina sola `quiz/SchedePage`
+  (copertina che riceve lo zoom, numeri, griglia «Schede» a parole, barra fissa in fondo come la prenotazione di
+  Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime). Tessera superata → push dei risultati.
+- Domanda (`QuizSessionScreen`, push, niente gesto indietro, X con conferma nativa): si apre subito con lo skeleton e
+  avvia la prova dopo la transizione; tessere Vero/Falso. Allenamento: esito subito (filo verde/rosso, segno, piccolo
+  scossone sull'errore, haptic successo/errore, «N di fila»), «Perché?» → form sheet `quiz-hint`. Esame/scheda
+  d'esame: scelta modificabile, «Avanti», tempo in alto (rosso nell'ultimo minuto, a 0 consegna). Scheda di capitolo:
+  4° errore = fine. Ripresa dalla prima domanda senza risposta. Passaggio fra domande: solo transform/opacity, immagine
+  dopo già decodificata.
+- Com'è andata (`QuizResultsScreen`): pagina finale (trofeo/piantina/libri, titolo, perché, `StatBox`, per capitolo,
+  «Da rivedere» → form sheet con immagine, risposta giusta e spiegazione, «Allenati ancora», «Fatto» nero; coriandoli
+  e haptic se superata). Dalla fine della prova si arriva con `replace`; «Fatto» torna alla pagina di partenza già aggiornata.
+
+**Dati**: `src/hooks/queries/useQuiz.ts` (react-query con cache persistita: capitoli, statistiche, schede, risultato
+con `staleTime: Infinity`), prefetch alla pressione delle card (`useQuizPrefetch`), `useQuizInvalidate` a fine prova.
+Rotte: `src/screens/quiz/quizNav.ts`. Icone e parole: `src/screens/quiz/quizUi.tsx` (un concetto = un'icona).
+Il `correctRate` del server per capitolo è sulle domande di tutto il capitolo: non si usa, la % si calcola dalle schede.
+
+## Routing (vecchia tab, nascosta)
 
 ```
 app/(tabs)/quiz/_layout.tsx  → Stack + QuizProvider
