@@ -22,7 +22,7 @@ import {
   useTabBarHeight,
   type TabBarKind,
 } from '../../src/components/tabBarSpace';
-import { TAB_ICON_PNG, tabIconKey } from '../../src/components/tabIcons';
+import { TAB_ICON_PNG, TAB_PLUS_PNG, tabIconKey } from '../../src/components/tabIcons';
 import { TAB_ICON_OFF } from '../../src/theme/tabIconArt';
 import { BRAND_TINTS } from '../../src/theme/brand';
 import { RoadMiniBar } from '../../src/components/road/RoadMiniBar';
@@ -291,7 +291,8 @@ export default function TabsLayout() {
                 role="search"
                 unstable_nativeProps={{ tabBarItemTestID: TAB_PLUS_ID, tabBarItemAccessibilityLabel: 'Nuovo' }}
               >
-                <NativeTabs.Trigger.Icon sf="plus" />
+                {/* Grigio e piccolo come le altre voci a riposo (Tiziano 16/12/2026): PNG a colori originali, non tinto. */}
+                <NativeTabs.Trigger.Icon src={{ default: TAB_PLUS_PNG, selected: TAB_PLUS_PNG }} renderingMode="original" />
                 <NativeTabs.Trigger.Label hidden>Nuovo</NativeTabs.Trigger.Label>
               </NativeTabs.Trigger>
             </NativeTabs>

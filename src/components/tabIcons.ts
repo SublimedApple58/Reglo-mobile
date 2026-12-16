@@ -19,6 +19,9 @@ export const TAB_ICON_PNG: Record<TabIconKey, { off: ImageSourcePropType; on: Im
   notifiche: { off: require('../../assets/tab-icons/notifiche.png'), on: require('../../assets/tab-icons/notifiche-on.png') },
 };
 
+/** Il «+» della barra istruttore: grigio delle voci spente, misura delle altre icone. */
+export const TAB_PLUS_PNG: ImageSourcePropType = require('../../assets/tab-icons/nuovo.png');
+
 export type TabIconContext = {
   /** Istruttore, titolare o titolare-istruttore. */
   staffApp: boolean;

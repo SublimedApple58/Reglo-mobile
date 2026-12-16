@@ -14,7 +14,7 @@
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { TAB_ICON_COLOR, TAB_ICON_KEYS, TAB_ICON_OFF, TAB_ICON_OUTLINE, TAB_ICON_SIZE } from '../src/theme/tabIconArt';
+import { TAB_ICON_COLOR, TAB_ICON_KEYS, TAB_ICON_OFF, TAB_ICON_OUTLINE, TAB_ICON_SIZE, TAB_PLUS_ICON } from '../src/theme/tabIconArt';
 
 const root = path.resolve(__dirname, '..');
 const webCandidates = [path.resolve(root, '../reglo'), path.resolve(root, '../../reglo')];
@@ -50,6 +50,8 @@ async function main() {
       await render(on, `${key}-on${suffix}.png`, scale);
     }
   }
+  // Il «+» della barra istruttore: un solo stato, grigio (non si accende mai).
+  for (const scale of [1, 2, 3]) await render(TAB_PLUS_ICON, `nuovo${scale === 1 ? '' : `@${scale}x`}.png`, scale);
   console.log(`PNG scritti in ${path.relative(root, out)} (${TAB_ICON_KEYS.length} icone × 2 stati × 3 scale)`);
 }
 

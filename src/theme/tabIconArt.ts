@@ -157,3 +157,11 @@ export const TAB_ICON_COLOR: Record<TabIconKey, string> = {
   ),
   notifiche: svg(solid(BELL, K.gold) + stroke(CLAPPER, K.goldDark, 2.2) + stroke('M10.6 9.2C11 7.8 12 6.9 13.2 6.6', K.goldLight, 1.5)),
 };
+
+/**
+ * Il «+» staccato della barra istruttore (Tiziano 16/12/2026): piccolo quanto le
+ * altre icone e nel loro grigio a riposo (mai nero: non è una voce accesa).
+ * Bracci di 14 pt nella tela da 28, tratto 1,8 come le altre.
+ */
+export const TAB_PLUS_ICON = svg(stroke('M14 7V21M7 14H21', TAB_ICON_OFF));
+
