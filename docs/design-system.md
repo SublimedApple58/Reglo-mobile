@@ -1282,6 +1282,11 @@ e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
 
 ### 3.3 Allievi — pattern Messaggi
 
+**Niente righe di servizio sotto i titoli grandi** (Tiziano 16/12/2026): sotto
+il titolo di una sezione principale non va una riga di conteggi o di data
+(«6 allievi · 1 guida con te…», «2 da leggere», la data sotto «Oggi»). Il titolo
+sta da solo; i numeri, se servono, stanno nel contenuto (badge, pill, card).
+
 Titolo grande senza riga sotto (Tiziano 16/12/2026: via «6 allievi · 1 guida con te…»), ricerca e «Il mio gruppo» come tondi grigi; «I miei · Tutti»
 come pill di filtro `FilterPills` (Tiziano 16/12/2026: è un filtro, non un segmentato; due liste sempre montate in dissolvenza incrociata 180 ms, pill uniche sopra che scorrono col titolo); esame vicino come `RowCard`; i volti di chi guida con te
 questa settimana; poi una riga per allievo (§2.1, lista di persone).

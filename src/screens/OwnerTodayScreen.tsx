@@ -35,11 +35,6 @@ const SOFT_IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
 /** Chiusura di un form sheet nativo. */
 const SHEET_CLOSE_MS = 320;
 
-const fmtLongDay = (d: Date) => {
-  const s = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
 /**
  * «Oggi» del titolare e del titolare-istruttore (REG-794, rilascio 2,
  * anteprime O1/O1b approvate). Una protagonista: «In guida adesso» con i numeri
@@ -192,7 +187,6 @@ export const OwnerTodayScreen = () => {
       <ClayLargeTitleScroll
         title="Oggi"
         greeting={greeting}
-        subtitle={fmtLongDay(now)}
         actions={<InboxBellButton />}
         contentContainerStyle={s.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={CLAY.ink3} />}

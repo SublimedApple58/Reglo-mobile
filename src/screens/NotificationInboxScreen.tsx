@@ -499,7 +499,6 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
 
   const visibleItems = items.filter((i) => !i.dismissed);
   const hasUnread = visibleItems.some((i) => !i.read);
-  const unreadCount = visibleItems.filter((i) => !i.read).length;
 
   const groups = useMemo(() => groupByDay(items.filter((i) => !i.dismissed)), [items]);
 
@@ -515,18 +514,10 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       <IconButton bare icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
     </Animated.View>
   ) : null;
-  // La riga resta anche a zero («Tutte lette»): sparendo faceva salire di colpo tutta la lista.
-  const lead = unreadCount === 1
-    ? '1 da leggere'
-    : unreadCount > 1
-      ? `${unreadCount} da leggere`
-      : visibleItems.length > 0 ? 'Tutte lette' : null;
-
   return (
     <GestureHandlerRootView style={styles.root}>
       <PushPage
         title="Notifiche"
-        lead={lead}
         right={markAll}
         noBack={asTab}
         testID="inbox-list"
