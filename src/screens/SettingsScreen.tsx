@@ -1,10 +1,13 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- expo-clipboard non è nel binario: il Clipboard di RN è OTA-safe.
+import { Clipboard, StyleSheet, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { formatQuizCode, useMyQuizCode } from '../hooks/queries/useQuiz';
+import * as Haptics from '../utils/haptics';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
@@ -47,6 +50,14 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const deletion = useDeleteAccount({ student: true, signOut, onError: setError });
   const profileData = useMyProfileData();
   const whatsapp = useWhatsAppAlerts(isStudent(autoscuolaRole));
+  // REG-975: codice per i PC della sala quiz. Solo se il server lo manda (allievo col posto quiz e backend REG-975).
+  const quizCode = useMyQuizCode(isStudent(autoscuolaRole));
+  const copyQuizCode = useCallback(() => {
+    if (!quizCode) return;
+    Clipboard.setString(quizCode.toUpperCase());
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    showToast('Codice copiato', 'success');
+  }, [quizCode, showToast]);
 
   // REG-786: in pratica le guide stanno nella tab Guide; qui la riga resta per le altre fasi.
   const { phase } = useStudentPhase();
@@ -157,6 +168,20 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
               </ListSection>
             </CascadeItem>
           ) : null}
+
+          <GrowIn show={!!quizCode}>
+            <ListSection title="Sala quiz">
+              <ListRow
+                icon="document"
+                label="Codice quiz"
+                subtitle="Per i PC della sala quiz"
+                value={quizCode ? formatQuizCode(quizCode) : null}
+                noChevron
+                onPress={copyQuizCode}
+                testID="profile-quiz-code"
+              />
+            </ListSection>
+          </GrowIn>
 
           <CascadeItem index={2} bones={<SkListSection rows={contactRows} />}>
             <ListSection title="Contatti">

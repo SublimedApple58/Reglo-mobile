@@ -308,6 +308,11 @@ export type MePayload = {
    * Assente con un backend precedente al REG-802: vedi `resolveOnboarding`.
    */
   onboarding?: StudentOnboarding | null;
+  /**
+   * REG-975 — codice quiz personale (6 caratteri, senza 0/O/1/I/L) per entrare col proprio profilo dai PC della sala
+   * quiz dell'autoscuola. null = non è un allievo col posto quiz; assente = backend precedente al REG-975.
+   */
+  quizCode?: string | null;
 };
 
 /** REG-802 — step dell'onboarding dell'allievo, decisi dal server. */

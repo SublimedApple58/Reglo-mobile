@@ -72,6 +72,16 @@ con `staleTime: Infinity`), prefetch alla pressione delle card (`useQuizPrefetch
 Rotte: `src/screens/quiz/quizNav.ts`. Icone e parole: `src/screens/quiz/quizUi.tsx` (un concetto = un'icona).
 Il `correctRate` del server per capitolo è sulle domande di tutto il capitolo: non si usa, la % si calcola dalle schede.
 
+## Codice quiz per la sala quiz (REG-975, 16/12/2026)
+
+Nel Profilo dell'allievo (`SettingsScreen`, tab «Profilo») la sezione «Sala quiz» mostra la riga «Codice quiz» col
+codice personale a gruppi di 3 («C7N QAT»); al tocco si copia (Clipboard di RN, OTA-safe) con haptic e l'avviso
+«Codice copiato». Il codice arriva da `GET /api/mobile/me` → `quizCode` (`MePayload.quizCode`), letto con
+`useMyQuizCode` (`useQuiz.ts`, chiave `['me', companyId, 'quiz-code']`, cache persistita). La sezione entra con
+`GrowIn` e c'è solo se il server manda il codice: allievo col posto quiz e backend con REG-975 (oggi su staging, non
+ancora in prod: con il backend di prod la riga semplicemente non compare). Il codice lo usa la pagina web
+`/sala-quiz` della web app (`reglo/docs/features/sala-quiz.md`).
+
 ## Routing (vecchia tab, nascosta)
 
 ```

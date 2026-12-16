@@ -102,3 +102,25 @@ export function useQuizInvalidate() {
     qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'quiz' && q.queryKey[1] === c && q.queryKey[2] !== 'result' });
   }, [qc, c]);
 }
+
+/**
+ * REG-975 — il codice quiz personale per la sala quiz (da `/me`). Chiave fuori da `['quiz', …]`: non si rilegge a
+ * fine prova. Il codice cambia solo se il titolare ne fa uno nuovo, quindi 5 minuti bastano; la cache persistita lo
+ * mostra subito all'apertura del profilo. `undefined` finché non si sa, `null` se non c'è (o backend senza REG-975).
+ */
+export const useMyQuizCode = (enabled = true) => {
+  const { activeCompanyId: c } = useSession();
+  const q = useQuery<string | null>({
+    queryKey: ['me', c, 'quiz-code'] as const,
+    queryFn: async () => (await regloApi.me()).quizCode ?? null,
+    enabled: enabled && !!c,
+    staleTime: 5 * 60_000,
+  });
+  return q.data;
+};
+
+/** «ABCDEF» → «ABC DEF» (3+3, si legge e si detta meglio). */
+export const formatQuizCode = (code: string): string => {
+  const c = code.replace(/\s/g, '').toUpperCase();
+  return c.length === 6 ? `${c.slice(0, 3)} ${c.slice(3)}` : c;
+};
