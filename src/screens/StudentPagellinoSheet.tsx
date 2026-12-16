@@ -1,20 +1,19 @@
 import React, { useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Cascade, CascadeItem, EvaluationHero, EvaluationRow, FormSheet, evaluationHeadline, weakestFirst } from '../components/v2';
+import { Cascade, CascadeItem, EvaluationHero, EvaluationRow, FormSheet, evaluationAverage, evaluationHeadline, formatScore, weakestFirst } from '../components/v2';
 import { studentPagellinoStore } from '../stores/studentPagellinoStore';
 import { V2, ab } from '../theme/v2';
 import { evaluationLevelDate, type StudentEvaluationLevel } from '../utils/evaluationSheet';
 
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
 /** «oggi», «ieri», «il 4 nov». */
 const onDay = (d: string) => (d === 'oggi' || d === 'ieri' ? d : `il ${d}`);
 
 /**
  * Foglio «Pagellino» del dettaglio allievo (istruttore). Piano 011 (notte del
  * 16/12/2026): stesso modello della valutazione dell'allievo (`Evaluation`),
- * sul foglio di Airbnb con l'icona protagonista. In testa la stella 3D, il
- * risultato in parole («Bene in 3 voci su 5») e il livello medio in grigio;
+ * come le recensioni di un annuncio Airbnb (piano 012): in testa la media
+ * grande («3,6»), il risultato in parole («Bene in 3 voci su 5») e la scala in grigio;
  * sotto le voci dalla più debole, con la parola e il voto («Da rivedere · 2/5»),
  * la barra che si riempie, la data dell'ultimo voto e, solo se era diverso,
  * il voto di prima. Niente icone sulle voci (Tiziano 12/12: le voci le scrive
@@ -27,8 +26,10 @@ export function StudentPagellinoSheet() {
   const max = levels?.scaleMax ?? null;
   // La data una volta sola, sotto il titolo (mai «Ultimo voto il …» su ogni voce).
   const latest = items.reduce<string | null>((m, i) => (i.lastAt && (!m || i.lastAt > m) ? i.lastAt : m), null);
+  // Il numero grande: la media del server se c'è, altrimenti quella delle voci (sempre «3,6», come Airbnb).
+  const score = levels?.average != null ? formatScore(levels.average) : evaluationAverage(items)?.value;
   const subtitle = [
-    levels?.average != null && max ? `Media ${fmt(Math.round(levels.average * 10) / 10)} su ${max}` : null,
+    max ? `Media da 1 a ${max}` : null,
     latest ? `ultimo voto ${onDay(evaluationLevelDate(latest))}` : null,
   ]
     .filter(Boolean)
@@ -40,7 +41,7 @@ export function StudentPagellinoSheet() {
         {levels ? (
           <>
             <CascadeItem index={0}>
-              <EvaluationHero title={evaluationHeadline(items)} subtitle={subtitle} style={s.hero} />
+              <EvaluationHero score={score} title={evaluationHeadline(items)} subtitle={subtitle} style={s.hero} />
               <View style={s.rule} />
             </CascadeItem>
             {items.map((item, i) => (

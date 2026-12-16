@@ -6,7 +6,7 @@ import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrow, Bone, Card, EvaluationHero, EvaluationRow, FormSheet, ListRow, ListSection, SkeletonPulse, evaluationHeadline } from '../components/v2';
+import { BackArrow, Bone, EvaluationHero, EvaluationRow, FormSheet, ListRow, ListSection, SkeletonPulse, evaluationAverage, evaluationHeadline } from '../components/v2';
 import { RoadRouteMap } from '../components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../components/road/RouteMapFrame';
 import { coverCamera, RouteCoverArt } from '../components/road/RouteCoverArt';
@@ -265,19 +265,19 @@ export function DoneLessonSheetView({
         </ListSection>
       ) : null}
       {evaluations.length ? (
-        // Piano 011: il pagellino della guida è la card a filo protagonista (il «timbro» del foglio
-        // di Airbnb): stella 3D, risultato in parole, poi le voci con la parola e la barra.
-        <Card tone="outline" style={s.evalCard} testID="lesson-evaluation">
+        // Piano 012: il pagellino della guida come le recensioni di un annuncio Airbnb, sul fondo del
+        // foglio (niente card, niente stella): media grande, risultato in parole, poi le voci con la barra.
+        <View style={s.evalBlock} testID="lesson-evaluation">
           <EvaluationHero
-            size="card"
+            score={evaluationAverage(evaluations)?.value}
             title={evaluationHeadline(evaluations)}
-            subtitle={teacher ? `Il pagellino di ${teacher}` : 'Il pagellino'}
+            subtitle={evalSubtitle(teacher, evaluationAverage(evaluations)?.max)}
           />
           <View style={s.evalRule} />
           {evaluations.map((e, i) => (
             <EvaluationRow key={e.key} index={i} last={i === evaluations.length - 1} label={e.label} score={e.score} scaleMax={e.scaleMax} />
           ))}
-        </Card>
+        </View>
       ) : null}
       {note ? (
         <>
@@ -563,6 +563,10 @@ function Stat({ value, label, first }: { value: string; label: string; first?: b
   );
 }
 
+/** «Il pagellino di Marco · media da 1 a 5». */
+const evalSubtitle = (teacher: string | null | undefined, max: number | undefined) =>
+  [teacher ? `Il pagellino di ${teacher}` : 'Il pagellino', max ? `media da 1 a ${max}` : null].filter(Boolean).join(' · ');
+
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   back: { position: 'absolute', left: ab(16) },
@@ -608,6 +612,6 @@ const s = StyleSheet.create({
   firstRows: { marginTop: ab(8) },
   rows: { marginTop: 0 },
   note: { ...V2_TYPE.body, marginTop: ab(6) },
-  evalCard: { marginTop: ab(28), paddingTop: ab(28), paddingBottom: ab(8) },
-  evalRule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(24), marginBottom: ab(0) },
+  evalBlock: { marginTop: ab(32) },
+  evalRule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(28) },
 });

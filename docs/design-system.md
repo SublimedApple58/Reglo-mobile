@@ -1070,34 +1070,33 @@ fogli le card sono sempre a filo.
 Fogli di una DECISIONE o di un risultato con un'icona 3D (il foglio di Airbnb con la casetta): niente titolo in
 testata, `SheetHero` in cima (icona ~100–140 centrata, titolo 40/46 600 centrato, riga grigia 18/24), poi le
 righe di contorno grigie centrate, un filo, il resto; nel piede primaria nera, secondario bianco col filo a 12,
-nota 13 grigia centrata. Usato da: valutazione e pagellino (`EvaluationHero`), «Entri in modalità Road?»
+nota 13 grigia centrata. Usato da: «Entri in modalità Road?»
 (guida singola e di gruppo, auto 3D 112×91), «Guida finita» di Road (volto 88 al posto dell'icona, `lead`).
 
-### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 011, 16/12/2026)
+### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 012, 16/12/2026)
 
 Un solo modo di mostrare un pagellino: pagina della guida fatta e «Come stai
 andando» (allievo), foglio «Pagellino» del dettaglio allievo (istruttore).
-Modello: il foglio di Airbnb con la casetta 3D protagonista (video della
-recensione, misurato sul fotogramma).
+Modello: le **recensioni di un annuncio Airbnb** (misurate sulla cattura a 390 pt).
+La stella 3D e la card bordata del piano 011 sono state tolte (Tiziano, 16/12).
 
-- **Testa**: stella 3D `VITA_ART.pagellinoHero` 140 nel foglio (≈ 23 % della
-  larghezza, come la casetta), 96 nella card; il **risultato in parole** come
-  titolo («Bene in 3 voci su 5»): 40/46 600, spaziatura −1,2 (Airbnb: maiuscole
-  alte 30 pt, interlinea 46; il peso resta 600, regola fissa: mai 700 fuori dal
-  titolo grande delle tab); 28/32 nella card. Sotto, una riga grigia 18/24 con la
-  **data una volta sola** («Ultimo voto il 14 dic»; istruttore: «Media 3,6 su 5 ·
-  ultimo voto il 14 dic»). Filo, poi le voci.
+- **Testa**: il **risultato in cifre grande** al centro («4,1», una cifra decimale
+  con la virgola come «5,0» di Airbnb; `evaluationAverage`/`formatScore`) 70/78
+  600, spaziatura −2,4 (Airbnb: cifre alte ~51 pt; peso 600, mai 700). Sotto, il
+  **risultato in parole** 26/32 600 («Bene in 3 voci su 5»), poi una riga grigia
+  16/22 con la scala e la **data una volta sola** («Media da 1 a 5 · ultimo voto
+  il 14 dic»; nella guida fatta «Il pagellino di Marco · media da 1 a 5»).
+  Niente icone, niente alloro, niente card: sta sul fondo bianco. Filo, poi le voci.
 - **Voci** dalla più debole, ritmo delle liste di Airbnb: 20 sopra e sotto, filo
   `line` fra una voce e l'altra. Nome 16/400 a sinistra, **parola del voto a
-  destra** 15 («Da rivedere», «Da rifinire» neri 500; «Bene» grigio 400;
-  l'istruttore vede anche «· 2/5»). Barra da **3 pt** su binario `fill`: «Bene» =
-  `brandEdge` (il brand pieno sul grigio chiaro spariva), il resto grigio scuro
-  morbido `ink2`; mai brand accanto al nero. Si riempie entrando (420 ms
-  `V2_EASE`, 50 ms fra le voci, solo `scaleX`).
+  destra** 16/400 («Da rivedere», «Da rifinire» neri; «Bene» grigio; l'istruttore
+  vede anche «· 2/5»). Barra di Airbnb da **4 pt**, riempimento `ink` #222 su
+  binario `line`, capi tondi. Si riempie entrando (420 ms `V2_EASE`, 50 ms fra le
+  voci, solo `scaleX`).
 - **Mai** «Ultimo voto il …» su ogni voce. Sotto la voce solo «Prima 3/5, il 7
-  dic» quando il voto è cambiato (istruttore). Niente stelle, numeri grandi,
-  distribuzione dei livelli. Nella pagina della guida sta in una
-  `Card tone="outline"`; nei fogli è il contenuto del foglio, senza CTA.
+  dic» quando il voto è cambiato (istruttore). Niente stelle né distribuzione dei
+  livelli. Nella pagina della guida sta sul fondo del foglio (niente card); nei
+  fogli è il contenuto del foglio, senza CTA.
 
 ### 2.10 Card piatta che si apre — `ZoomCard`
 

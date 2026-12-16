@@ -3,24 +3,18 @@ import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyl
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { V2, V2_EASE, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
-import { VITA_ART } from '../../theme/vitaArt';
 import { scoreWord } from '../../utils/studentLessons';
 
 /**
- * Valutazione v2 (piano 011, notte del 16/12/2026; secondo giro sulle misure
- * del foglio di Airbnb con la casetta): UN solo modo di mostrare un pagellino,
- * nella guida fatta e nel «Come stai andando» dell'allievo e nel foglio
- * «Pagellino» dell'istruttore.
+ * Valutazione v2 (piano 012, 16/12/2026, dopo il no di Tiziano alla stella 3D e alla card bordata): UN solo
+ * modo di mostrare un pagellino, nella guida fatta, nel «Come stai andando» dell'allievo e nel foglio
+ * «Pagellino» dell'istruttore. Modello: le recensioni di un annuncio Airbnb.
  *
- * Testa: la stella 3D protagonista (~140 pt come la casetta), titolo grande
- * centrato che dice il risultato in parole (Airbnb: altezza delle maiuscole
- * 30 pt, interlinea 46 → Figtree 40/46, 600 come da regola fissa, mai 700),
- * riga grigia 18/24. Voci: nome a sinistra, parola del voto a destra (nera se
- * c'è da lavorare, grigia se «Bene»), barra sottile da 3 pt: lime (token
- * `V2.brand`) per «Bene», grigio scuro morbido per il resto; mai lime accanto
- * al nero. Righe come le liste di Airbnb: 20 sopra e sotto, filo fra una e
- * l'altra. Niente date ripetute sotto ogni voce: la data sta una volta sola
- * sotto il titolo; sulla voce resta solo «Prima 3/5» quando il voto è cambiato.
+ * Testa (`EvaluationHero`): il risultato in cifre GRANDE al centro («3,6», 70/78 600), sotto il risultato in
+ * parole 26/32 600 e una riga grigia 16/22. Niente icone, niente card: sta sul fondo bianco.
+ * Voci (`EvaluationRow`): nome 16/400 a sinistra, valore 16/400 a destra (nero se c'è da lavorare, grigio se
+ * «Bene»), sotto la barra sottile di Airbnb (4 pt, #222 su binario #EBEBEB); filo sottile fra una voce e
+ * l'altra. La data sta una volta sola sotto il titolo; sulla voce resta solo «Prima 3/5» quando il voto è cambiato.
  */
 
 /** «Bene in 2 voci su 4» / «Bene in tutte le voci» / «Tutte le voci da allenare». */
@@ -81,18 +75,51 @@ export function SheetHero({
   );
 }
 
-/** La testa della valutazione: `SheetHero` con la stella 3D. */
-export function EvaluationHero(props: {
+/**
+ * Media dei voti come la dice Airbnb («4,6»): una cifra decimale con la virgola, sulla scala della prima voce
+ * (le voci con scala diversa vengono riportate a quella). `null` se non ci sono voti.
+ */
+export function evaluationAverage(items: Array<{ score: number; scaleMax: number }>) {
+  const scored = items.filter((i) => i.scaleMax > 0);
+  if (!scored.length) return null;
+  const max = scored[0].scaleMax;
+  const avg = scored.reduce((sum, i) => sum + (i.score / i.scaleMax) * max, 0) / scored.length;
+  return { value: formatScore(avg), max };
+}
+
+/** 3.64 → «3,6»; sempre una cifra decimale, come Airbnb («5,0»). */
+export const formatScore = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+
+/**
+ * La testa della valutazione (piano 012, 16/12/2026): come le recensioni di un annuncio Airbnb. Il risultato
+ * GRANDE al centro («3,6», 600 mai 700), sotto il risultato in parole («Bene in 3 voci su 5») e una riga grigia.
+ * Niente icona 3D, niente card intorno: sta sul fondo del foglio.
+ */
+export function EvaluationHero({
+  score,
+  title,
+  subtitle,
+  style,
+}: {
+  /** Il risultato in cifre, già scritto («3,6»); senza, solo titolo e riga. */
+  score?: string | null;
   title: string;
   subtitle?: string | null;
-  size?: 'sheet' | 'card';
   style?: StyleProp<ViewStyle>;
 }) {
-  return <SheetHero art={VITA_ART.pagellinoHero} {...props} />;
+  return (
+    <View style={[s.score, style]} accessible accessibilityLabel={[score, title, subtitle].filter(Boolean).join('. ')}>
+      {score ? <Text style={s.scoreNum}>{score}</Text> : null}
+      <Text style={[s.scoreTitle, !score && s.scoreTitleAlone]} accessibilityRole="header">
+        {title}
+      </Text>
+      {subtitle ? <Text style={s.scoreSub}>{subtitle.charAt(0).toUpperCase() + subtitle.slice(1)}</Text> : null}
+    </View>
+  );
 }
 
 /** Barra del voto: si riempie entrando (solo transform, 420 ms `V2_EASE`, senza rimbalzo). */
-function Meter({ ratio, good, delay }: { ratio: number; good: boolean; delay: number }) {
+function Meter({ ratio, delay }: { ratio: number; delay: number }) {
   const fill = useSharedValue(0);
   useEffect(() => {
     fill.value = withDelay(delay, withTiming(ratio, { duration: 420, easing: V2_EASE, reduceMotion: ReduceMotion.Never }));
@@ -100,7 +127,7 @@ function Meter({ ratio, good, delay }: { ratio: number; good: boolean; delay: nu
   const style = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0.0001, fill.value) }] }));
   return (
     <View style={s.track}>
-      <Animated.View style={[s.fill, good ? s.fillGood : s.fillTodo, style]} />
+      <Animated.View style={[s.fill, style]} />
     </View>
   );
 }
@@ -142,16 +169,38 @@ export const EvaluationRow = memo(function EvaluationRow({
         </Text>
         <Text style={[s.word, !good && s.wordTodo]}>{value}</Text>
       </View>
-      <Meter ratio={scaleMax > 0 ? Math.min(1, score / scaleMax) : 0} good={good} delay={160 + index * 50} />
+      <Meter ratio={scaleMax > 0 ? Math.min(1, score / scaleMax) : 0} delay={160 + index * 50} />
       {before ? <Text style={s.before}>{before}</Text> : null}
     </View>
   );
 });
 
-const BAR = 3;
+// Airbnb (barre della «Valutazione complessiva»): 4 pt, riempimento #222 su binario chiaro, capi tondi.
+const BAR = 4;
 
 const s = StyleSheet.create({
-  // Aria come il foglio di Airbnb: icona staccata dalla testata, titolo vicino all'icona, riga grigia sotto.
+  // Misure dalle recensioni di Airbnb (390 pt): cifre alte ~51 pt, titolo con maiuscole ~19 pt, riga grigia sotto.
+  score: { alignItems: 'center', paddingTop: ab(8), paddingBottom: ab(4) },
+  scoreNum: {
+    fontFamily: V2_FONT.semibold,
+    fontSize: ab(70),
+    lineHeight: ab(78),
+    letterSpacing: -2.4,
+    color: V2.ink,
+    textAlign: 'center',
+  },
+  scoreTitle: {
+    fontFamily: V2_FONT.semibold,
+    fontSize: ab(26),
+    lineHeight: ab(32),
+    letterSpacing: -0.6,
+    color: V2.ink,
+    textAlign: 'center',
+    marginTop: ab(26),
+  },
+  scoreTitleAlone: { marginTop: 0 },
+  scoreSub: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(10), paddingHorizontal: ab(12) },
+  // SheetHero (fogli protagonisti con icona 3D: invito Road, guida appena finita).
   hero: { alignItems: 'center', paddingTop: ab(12), paddingBottom: ab(8) },
   heroCard: { paddingTop: 0, paddingBottom: 0 },
   art: { width: ab(140), height: ab(140) },
@@ -180,13 +229,10 @@ const s = StyleSheet.create({
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: ab(12) },
   label: { ...V2_TYPE.body, lineHeight: ab(22), flex: 1 },
-  word: { ...V2_TYPE.meta, fontSize: ab(15), lineHeight: ab(20) },
-  wordTodo: { color: V2.ink, fontFamily: V2_FONT.medium },
-  track: { height: BAR, borderRadius: BAR / 2, backgroundColor: V2.fill, overflow: 'hidden', marginTop: ab(14) },
-  fill: { height: BAR, width: '100%', borderRadius: BAR / 2, transformOrigin: 'left' },
-  // «Bene»: il brand un po' più scuro (`brandEdge`, dal token): il lime pieno sul binario grigio chiaro quasi spariva.
-  // Solo riempimento, mai accanto al nero. Il resto: grigio scuro morbido.
-  fillGood: { backgroundColor: V2.brandEdge },
-  fillTodo: { backgroundColor: V2.ink2 },
+  // Valore 16/400 come le righe di dettaglio: nero se c'è da lavorare, grigio se «Bene». Mai grassetto.
+  word: { ...V2_TYPE.body, lineHeight: ab(22), color: V2.ink2 },
+  wordTodo: { color: V2.ink },
+  track: { height: BAR, borderRadius: BAR / 2, backgroundColor: V2.line, overflow: 'hidden', marginTop: ab(12) },
+  fill: { height: BAR, width: '100%', borderRadius: BAR / 2, transformOrigin: 'left', backgroundColor: V2.ink },
   before: { ...V2_TYPE.meta, marginTop: ab(10) },
 });
