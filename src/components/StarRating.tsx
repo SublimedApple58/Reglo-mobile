@@ -5,7 +5,6 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
   ReduceMotion,
 } from 'react-native-reanimated';
@@ -57,7 +56,8 @@ const STAR_GHOST_GOLD = 'rgba(250,204,21,0.34)';
 /** Ritardo fra una stella e l'altra quando il voto si accende "a cascata".
  *  12ms: si legge come una cascata, non come un'attesa — su 5 stelle l'ultima
  *  parte dopo 48ms invece di 104. */
-const CASCADE_MS = 12;
+/** Dissolvenza del pieno: tutte le stelle insieme (Airbnb: un fotogramma). */
+const STAR_FADE_MS = 100;
 
 type StarProps = {
   index: number;
@@ -74,12 +74,13 @@ type StarProps = {
 };
 
 /**
- * Una stella. Il pieno è un secondo glifo sovrapposto a quello vuoto: si accende
- * in opacità + scala invece di cambiare colore di colpo, e la riga si riempie
- * a cascata da sinistra, così il voto si "vede scorrere" invece di apparire.
+ * Una stella. Il pieno è un secondo glifo sovrapposto a quello vuoto e si
+ * accende in dissolvenza (100 ms). Piano 011 (video di Airbnb misurato il
+ * 16/12/2026): le stelle di Airbnb si riempiono TUTTE insieme in un fotogramma,
+ * senza cascata, senza scala e senza rimpicciolirsi al tocco; qui lo stesso,
+ * con la dissolvenza minima della regola «niente compare di botto» (§4).
  */
 const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, ghostColor, edgeColor, onPress }: StarProps) => {
-  const scale = useSharedValue(1);
   const fill = useSharedValue(filled ? 1 : 0);
   const wasFilled = useRef(filled);
 
@@ -87,24 +88,16 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
     if (filled === wasFilled.current) return;
     wasFilled.current = filled;
     if (filled) {
-      const delay = index * CASCADE_MS;
-      // Niente overshoot né molle (regola v2): la stella si accende in
-      // dissolvenza e la scala del pieno va da 0,8 a 1, morbida.
-      fill.value = withDelay(delay, withTiming(1, { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never }));
+      fill.value = withTiming(1, { duration: STAR_FADE_MS, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never });
     } else {
-      // Spegnersi è un gesto minore: niente molla, solo una dissolvenza.
-      fill.value = withTiming(0, { duration: 200, reduceMotion: ReduceMotion.Never });
+      fill.value = withTiming(0, { duration: STAR_FADE_MS, reduceMotion: ReduceMotion.Never });
     }
-  }, [filled, index, fill, scale]);
+  }, [filled, fill]);
 
-  const wrapStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const fillStyle = useAnimatedStyle(() => ({
-    opacity: fill.value,
-    transform: [{ scale: 0.8 + fill.value * 0.2 }],
-  }));
+  const fillStyle = useAnimatedStyle(() => ({ opacity: fill.value }));
 
   const glyph = (
-    <Animated.View style={wrapStyle}>
+    <View>
       <Ionicons name={ghosted ? 'star' : 'star-outline'} size={size} color={ghosted ? ghostColor : emptyColor} />
       {ghosted && edgeColor ? (
         <View style={styles.fillLayer}>
@@ -119,7 +112,7 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
           </View>
         ) : null}
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 
   if (!onPress) return <View style={styles.staticTarget}>{glyph}</View>;
@@ -127,12 +120,6 @@ const Star = ({ index, filled, ghosted = false, size, filledColor, emptyColor, g
   return (
     <Pressable
       onPress={onPress}
-      onPressIn={() => {
-        scale.value = withTiming(0.86, { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never });
-      }}
-      onPressOut={() => {
-        scale.value = withTiming(1, { duration: 200, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never });
-      }}
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
       style={styles.touchTarget}
     >

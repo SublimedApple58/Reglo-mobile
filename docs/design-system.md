@@ -1327,12 +1327,13 @@ transform e opacità, mai le ombre; **«Riduci movimento» non spegne niente**
 
 | Token `V2_MOTION` | Durata (ms) | Cosa |
 |---|---|---|
-| `press` | 160 | tocco di card, righe e bottoni piccoli (scala 0,98 card · 0,92 piccoli) |
+| `press` | 160 | tocco di card e righe (scala 0,98) e dei bottoni medi e piccoli (0,97) |
 | `pressDimIn` / `pressDimOut` | 60 / 120 | tocco delle CTA grandi (`Button size="large"` → `PressableScale dim`): **niente scala**, uno strato si posa sopra e torna via (nero 33% sulla primaria, 8% sul lime, 4% sul bianco). Misurato sul video di Airbnb (16/12/2026, piano 011): «Avanti» non cambia misura di un pixel, il fondo si scurisce (luminosità 30 → 20) in un fotogramma e torna in uno |
 | `segment` | 220 | cursore del segmentato, interruttore |
 | `fade` | 200 | skeleton → contenuto, dissolvenze |
 | `enter` / `enterFast` | 280 / 200 | entrata a cascata (§4.2) |
 | `zoomOpen` / `zoomClose` | 300 / 260 | zoom dalla card (Android) |
+| stelle (`StarRating`) | 100 | il pieno si accende in dissolvenza, **tutte insieme**: niente cascata, niente scala, niente rimpicciolimento al tocco (Airbnb: si riempiono in un fotogramma, video del 16/12/2026) |
 
 ### 4.1 Navigazione
 
