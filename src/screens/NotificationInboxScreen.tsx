@@ -512,7 +512,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   const markAllStyle = useAnimatedStyle(() => ({ opacity: markAllSV.value }));
   const markAll = visibleItems.length > 0 ? (
     <Animated.View style={markAllStyle} pointerEvents={hasUnread ? 'auto' : 'none'} accessibilityElementsHidden={!hasUnread}>
-      <IconButton icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
+      <IconButton bare icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
     </Animated.View>
   ) : null;
   // La riga resta anche a zero («Tutte lette»): sparendo faceva salire di colpo tutta la lista.

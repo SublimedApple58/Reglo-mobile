@@ -567,7 +567,7 @@ riprovare più tardi.
 | `ListSection` / `ListRow` | righe di profilo e impostazioni (§2.1) | `ProfileSection`/`ProfileRow`, `ClayList`, `SettingsRows` |
 | `Toggle` | interruttore (§2.4) | `ClayToggle`, `Switch` |
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
-| `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: bianco con `float`) | `ClayIconButton` |
+| `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: bianco con `float`; `bare`: NUDO come `CloseX`/`BackArrow`, niente tondo, bersaglio 44, opacità 0,5 al tocco: la doppia spunta «Segna tutte come lette» delle Notifiche, Tiziano 16/12/2026) | `ClayIconButton` |
 | `Segmented` | selettore a più voci (§2.5) | `ClaySegmented` |
 | `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo bianco solo sopra una foto) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
 | `Moment` / `MomentBody` / `MomentPill` / `SchoolLine` / `SchoolMark` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170 o volto 132, titolo 25/600, logo accanto al nome, riga 14, CTA fissa in fondo; tocco sulla pagina, «Esci», riga in fondo, linea del fascicolo), il centro da solo per il guscio dei percorsi, riga dell'autoscuola col logo, il solo segno dell'autoscuola (logo raggio 1/4 o iniziali su tondo grigio: 24 nei momenti, 16 nell'etichetta delle card, es. home in attesa), coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
