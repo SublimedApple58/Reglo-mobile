@@ -3,7 +3,7 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bone, Button, IconButton, PushPage, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, IconButton, PushPage, SkCover, SkDetailRows } from '../components/v2';
 import { SEDE_COVER_FALLBACK } from '../theme/vitaArt';
 import { V2, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
@@ -83,14 +83,12 @@ export const LocationsScreen = () => {
       right={<IconButton icon="add" onPress={() => openForm(null)} label="Aggiungi luogo" testID="locations-add" />}
       testID="locations"
     >
+      {/* Piano 013: ossi con la forma della sede (copertina, nome, indirizzo) e delle righe finché i luoghi non
+          ci sono, anche sopra quelli in cache; poi una dissolvenza di 200 ms. */}
+      <Cascade pending={isLoading}>
       <Text style={styles.section}>Sede principale</Text>
-      {isLoading ? (
-        <SkeletonPulse>
-          <Bone w="100%" h={ab(180)} r={V2_RADIUS} />
-          <Bone w="50%" h={16} style={{ marginTop: ab(12) }} />
-          <Bone w="70%" h={14} style={{ marginTop: 8 }} />
-        </SkeletonPulse>
-      ) : (
+      <CascadeItem index={0} bones={<SkCover h={ab(180)} button={!!sede && locationHasMaps(sede)} />}>
+      {!isLoading ? (
         <View testID="locations-sede">
           <View style={styles.cover}>
             <FadeImage
@@ -107,28 +105,24 @@ export const LocationsScreen = () => {
             <Button label="Apri in Maps" variant="secondary" size="medium" onPress={() => openLocationInMaps(sede)} style={styles.maps} />
           ) : null}
         </View>
-      )}
+      ) : null}
+      </CascadeItem>
 
       <Text style={[styles.section, styles.gap]}>Altri luoghi</Text>
       {isLoading ? (
-        <SkeletonPulse>
-          {[0, 1].map((i) => (
-            <View key={i} style={styles.skRow}>
-              <Bone w="45%" h={16} />
-              <Bone w="70%" h={14} style={{ marginTop: 8 }} />
-            </View>
-          ))}
-        </SkeletonPulse>
+        <CascadeItem index={1} bones={<SkDetailRows n={2} icon={false} pad={ab(14)} subGap={4} />} />
       ) : customs.length === 0 ? (
+        <CascadeItem index={1}>
         <View style={styles.empty}>
           <Image source={MORALE_ART.piantina} style={styles.emptyArt} resizeMode="contain" />
           <Text style={styles.emptyTitle}>Nessun luogo aggiuntivo</Text>
           <Text style={styles.emptyText}>Aggiungi parcheggi, punti di ritrovo o aree di esercitazione.</Text>
         </View>
+        </CascadeItem>
       ) : (
-        customs.map((loc) => (
+        customs.map((loc, i) => (
+          <CascadeItem key={loc.id} index={1 + i} bones={<SkDetailRows n={1} icon={false} pad={ab(14)} subGap={4} />}>
           <Pressable
-            key={loc.id}
             onPress={() => openForm(loc)}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole="button"
@@ -143,8 +137,10 @@ export const LocationsScreen = () => {
             </View>
             <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
           </Pressable>
+          </CascadeItem>
         ))
       )}
+      </Cascade>
     </PushPage>
   );
 };
@@ -156,7 +152,6 @@ const styles = StyleSheet.create({
   sedeName: { ...V2_TYPE.rowTitle, marginTop: ab(12) },
   sedeSub: { ...V2_TYPE.rowDetail, marginTop: 4 },
   maps: { marginTop: ab(16) },
-  skRow: { paddingVertical: ab(16) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(14) },
   pressed: { opacity: 0.55 },
   texts: { flex: 1, minWidth: 0 },

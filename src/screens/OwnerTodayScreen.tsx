@@ -10,7 +10,7 @@ import { Avatar, ClayList, ClayListRow, ClaySurface } from '../components/clay';
 import { InboxBellButton } from '../components/InboxBellButton';
 import { RowCard } from '../components/v2/RowCard';
 import { AgendaTodayCard } from '../components/agenda/AgendaTodayCard';
-import { Cascade, CascadeItem, SkCard, SkListCard } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, SkCard, SkListCard } from '../components/v2';
 import { useSession } from '../context/SessionContext';
 import { isOwner } from '../utils/roles';
 import { useAgendaBootstrap } from '../hooks/queries/useAgendaBootstrap';
@@ -213,16 +213,23 @@ export const OwnerTodayScreen = () => {
               </CascadeItem>
             ) : null}
 
-            {!loading && oobCount > 0 ? (
-              <CascadeItem index={2} style={s.oob} bones={<SkCard h="100%" r={20} />}>
-              // Come l'Agenda istruttore: riga-card con la campanella trasparente (niente chip clay, 16/12/2026).
-              <RowCard
-                icon={VITA_ART.campanella}
-                title={`${oobCount} guid${oobCount === 1 ? 'a' : 'e'} fuori disponibilità`}
-                subtitle="Spostale o tienile"
-                onPress={openOutOfAvail}
-                testID="today-out-of-availability"
-              />
+            {/* Come l'Agenda istruttore: riga-card con la campanella trasparente (niente chip clay, 16/12/2026).
+                Card condizionale (Tiziano 16/12/2026): niente skeleton; arriva dopo (query a parte) crescendo
+                in 250 ms (`GrowIn`), il margine sta dentro. Prima il commento stava fuori dalle graffe: era testo
+                nel JSX e la schermata andava in errore appena c'era una guida fuori disponibilità. */}
+            {!loading ? (
+              <CascadeItem index={2}>
+                <GrowIn show={oobCount > 0}>
+                  <View style={s.oob}>
+                    <RowCard
+                      icon={VITA_ART.campanella}
+                      title={`${oobCount} guid${oobCount === 1 ? 'a' : 'e'} fuori disponibilità`}
+                      subtitle="Spostale o tienile"
+                      onPress={openOutOfAvail}
+                      testID="today-out-of-availability"
+                    />
+                  </View>
+                </GrowIn>
               </CascadeItem>
             ) : null}
 

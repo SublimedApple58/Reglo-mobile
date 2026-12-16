@@ -14,7 +14,7 @@ import * as Haptics from '../utils/haptics';
 import { useRouter } from 'expo-router';
 import { useStackBase } from '../hooks/useStackBase';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bone, Button, IconButton, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, IconButton, ListRow, ListSection, SkDetailRows } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { SOFT_SPRING, SOFT_SWAP_OUT, softEnter } from '../utils/motion';
 import { ToastTone } from '../components/ToastNotice';
@@ -312,12 +312,15 @@ export const PublicationModeEditor = ({ instructorId, onToast, forName }: Props)
         testID="publication-publish"
       />
 
+      {/* Piano 013: i giorni hanno gli ossi delle righe vere dal primo fotogramma (anche sopra la cache) e
+          a ogni settimana nuova (la cascata riparte: key); poi una dissolvenza di 200 ms. */}
+      <Cascade key={weekStart} pending={loading}>
       <ListSection title="Giorni" detail>
         {loading
-          ? Array.from({ length: 7 }).map((_, i) => <SkeletonRow key={i} />)
+          ? Array.from({ length: 7 }).map((_, i) => <CascadeItem key={i} index={i} bones={ROW_BONES} />)
           : days.map((day, i) => (
+              <CascadeItem key={day.date} index={i} bones={ROW_BONES}>
               <SwipeRow
-                key={day.date}
                 day={day}
                 index={i}
                 isToday={day.date === todayStr}
@@ -325,19 +328,16 @@ export const PublicationModeEditor = ({ instructorId, onToast, forName }: Props)
                 onEdit={() => openDaySheet(i)}
                 formatRanges={rangeLocations.rangesText}
               />
+              </CascadeItem>
             ))}
       </ListSection>
+      </Cascade>
     </View>
   );
 };
 
-/** Riga scheletro (stesse misure di una riga v2). */
-const SkeletonRow = () => (
-  <SkeletonPulse style={styles.skRow}>
-    <Bone w={150} h={16} />
-    <Bone w={100} h={13} style={styles.skSub} />
-  </SkeletonPulse>
-);
+/** Ossi di una riga giorno (riga di dettaglio senza icona: giorno e fasce). */
+const ROW_BONES = <SkDetailRows n={1} icon={false} />;
 
 // ── Styles ─────────────────────────────────────────────────────
 
@@ -352,6 +352,4 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   swipeActionText: { ...V2_TYPE.rowTitle },
-  skRow: { paddingVertical: ab(16) },
-  skSub: { marginTop: 8 },
 });

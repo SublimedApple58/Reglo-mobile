@@ -3,7 +3,7 @@ import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, Cascade, CascadeItem, IconButton, PushPage, SkeletonPulse } from '../components/v2';
+import { Cascade, CascadeItem, IconButton, PushPage, SkThumbRow, SkThumbRows } from '../components/v2';
 import { V2, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { useVehicles } from '../hooks/queries/useVehicles';
@@ -81,26 +81,20 @@ export const VehiclesScreen = () => {
         scrollProps={{ refreshControl: <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink3} colors={[V2.ink]} /> }}
         testID="vehicles"
       >
+        {/* Piano 013: ossi con la forma delle righe (miniatura 64, nome, riga grigia) dal primo fotogramma, anche
+            sopra le righe in cache; poi una dissolvenza di 200 ms. */}
+        <Cascade fast={cachedAtMount} pending={loading}>
         {loading ? (
-          <SkeletonPulse style={styles.list}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={styles.row}>
-                <Bone w={V2_THUMB.row} h={V2_THUMB.row} r={V2_RADIUS_SMALL} />
-                <View style={styles.texts}>
-                  <Bone w="50%" h={16} />
-                  <Bone w="75%" h={14} style={{ marginTop: 8 }} />
-                </View>
-              </View>
-            ))}
-          </SkeletonPulse>
+          <CascadeItem index={0} style={styles.list} bones={<SkThumbRows n={3} {...ROW_BONES} />} />
         ) : vehicles.length === 0 ? (
+          <CascadeItem index={0}>
           <View style={styles.empty}>
             <Image source={MORALE_ART.piantina} style={styles.emptyArt} resizeMode="contain" />
             <Text style={styles.emptyTitle}>Nessun veicolo</Text>
             <Text style={styles.emptyText}>Aggiungi i mezzi dell'autoscuola con il + in alto.</Text>
           </View>
+          </CascadeItem>
         ) : (
-          <Cascade fast={cachedAtMount}>
           <View style={styles.list}>
             {vehicles.map((vehicle, index) => {
               const isMine =
@@ -120,7 +114,7 @@ export const VehiclesScreen = () => {
                 .join(' · ');
               const dim = vehicle.status === 'inactive';
               return (
-                <CascadeItem key={vehicle.id} index={index}>
+                <CascadeItem key={vehicle.id} index={index} bones={<SkThumbRow i={index} {...ROW_BONES} />}>
                 <Pressable
                   onPress={() => openForm(vehicle)}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -145,13 +139,16 @@ export const VehiclesScreen = () => {
               );
             })}
           </View>
-          </Cascade>
         )}
+        </Cascade>
       </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </>
   );
 };
+
+/** Le misure della riga vera per i suoi ossi: 12 sopra e sotto, riga grigia 14/19 a 4 sotto il nome. */
+const ROW_BONES = { pad: ab(12), subLine: 19, subGap: 4 } as const;
 
 const styles = StyleSheet.create({
   list: { marginTop: ab(16) },

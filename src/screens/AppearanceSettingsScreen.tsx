@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, Cascade, CascadeItem, PushPage, Segmented, SkeletonPulse, Toggle } from '../components/v2';
+import { Cascade, CascadeItem, PushPage, Segmented, SkSegmented, SkSettingRows, Toggle } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { useSession } from '../context/SessionContext';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
@@ -225,20 +225,13 @@ export const AppearanceSettingsScreen = () => {
       <PushPage title="Aspetto agenda" testID="appearance">
         {!canEdit ? (
           <Text style={s.lead}>Riservato allo staff dell'autoscuola.</Text>
-        ) : loading ? (
-          <SkeletonPulse style={s.skel}>
-            <Bone w="30%" h={18} />
-            <Bone w="100%" h={ab(40)} r={12} style={{ marginTop: ab(12) }} />
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={s.skRow}>
-                <Bone w="45%" h={16} />
-                <Bone w={24} h={24} r={12} />
-              </View>
-            ))}
-          </SkeletonPulse>
         ) : (
-          <Cascade fast={cachedAtMount}>
-            <CascadeItem index={0}>
+          // Piano 013: ossi con l'impalcatura vera (criterio, colori, interruttori) dal primo fotogramma, anche
+          // sopra le impostazioni in cache; poi una dissolvenza di 200 ms.
+          <Cascade fast={cachedAtMount} pending={loading}>
+            <CascadeItem index={0} bones={<SkSegmented top={ab(28)} />}>
+            {!loading ? (
+            <>
             <Text style={s.section}>Criterio</Text>
             <Segmented
               options={AGENDA_COLOR_CRITERIA.map((c) => ({ value: c, label: CRITERIA_LABEL[c] }))}
@@ -246,9 +239,13 @@ export const AppearanceSettingsScreen = () => {
               onChange={(c) => { if (c !== criterion) apply({ criterion: c }); }}
               testID="appearance-criterion"
             />
+            </>
+            ) : null}
             </CascadeItem>
 
-            <CascadeItem index={1}>
+            <CascadeItem index={1} bones={<SkSettingRows n={loading ? 4 : entries.length} top={ab(28)} />}>
+            {!loading ? (
+            <>
             <Text style={s.section}>Colori</Text>
             {entries.map((e) => (
               <Pressable
@@ -263,10 +260,12 @@ export const AppearanceSettingsScreen = () => {
                 <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
               </Pressable>
             ))}
+            </>
+            ) : null}
             </CascadeItem>
 
             <CascadeItem index={2}>
-            {activeExceptions.length > 0 ? (
+            {!loading && activeExceptions.length > 0 ? (
               <>
                 <View style={s.head}>
                   <Text style={s.sectionInline}>Eccezioni</Text>
@@ -301,7 +300,17 @@ export const AppearanceSettingsScreen = () => {
             ) : null}
             </CascadeItem>
 
-            <CascadeItem index={3}>
+            <CascadeItem
+              index={3}
+              bones={
+                <View>
+                  <SkSettingRows n={1} top={ab(28)} trailing="toggle" sub />
+                  <SkSettingRows n={1} top={ab(28)} trailing="toggle" sub />
+                </View>
+              }
+            >
+            {!loading ? (
+            <>
             {/* ── Guide automatiche (REG-622): bordo, non colore ── */}
             <Text style={s.section}>Guide automatiche</Text>
             <ToggleRow
@@ -344,6 +353,8 @@ export const AppearanceSettingsScreen = () => {
                   onValueChange={applyShowVehicle}
                 />
               </>
+            ) : null}
+            </>
             ) : null}
             </CascadeItem>
           </Cascade>
@@ -389,8 +400,6 @@ function ToggleRow({
 
 const s = StyleSheet.create({
   lead: { ...V2_TYPE.callout, marginTop: ab(16) },
-  skel: { marginTop: ab(24) },
-  skRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: ab(56) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(28), marginBottom: ab(8) },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: ab(28), marginBottom: ab(8) },
   sectionInline: { ...V2_TYPE.sectionTitle },

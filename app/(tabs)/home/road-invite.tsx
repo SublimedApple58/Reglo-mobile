@@ -89,8 +89,8 @@ export default function RoadInviteSheet() {
         subtitle={`${lessonStudentName(lesson)} · ${formatRange(lesson.startsAt, lesson.endsAt)}`}
       />
       {details.length ? <Text style={s.details}>{details.join(' · ')}</Text> : null}
-      <View style={s.rule} />
 
+      {/* Tiziano 16/12/2026: via le tre righe che vendevano Road e il filo sopra; il foglio si stringe al contenuto. */}
       {showPlan ? (
         // REG-669: la stessa riga del dettaglio guida (miniatura, giro salvato, tocco = foglio «Il giro»).
         <RoadPlanRow
@@ -101,14 +101,7 @@ export default function RoadInviteSheet() {
           style={s.plan}
           testID="road-invite-plan"
         />
-      ) : (
-        // Solo testo: le tre cose che fa Road (icone tolte, design-system §0.4).
-        <View style={s.features}>
-          <Text style={s.featureTx}>Percorso registrato mentre guidate</Text>
-          <Text style={s.featureTx}>Segnali gli errori sul punto esatto</Text>
-          <Text style={s.featureTx}>Pagellino a portata di mano</Text>
-        </View>
-      )}
+      ) : null}
     </FormSheet>
   );
 }
@@ -117,11 +110,8 @@ const s = StyleSheet.create({
   root: { backgroundColor: V2.bg },
   // Le righe di contorno (auto, auto al seguito, partenza) in una riga grigia centrata sotto la testa.
   details: { ...V2_TYPE.meta, textAlign: 'center', marginTop: ab(6), paddingHorizontal: ab(12) },
-  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(28) },
-  features: { marginTop: ab(20), gap: ab(12) },
-  featureTx: { ...V2_TYPE.body },
   // Primaria e secondario a 12, nota 13 grigia centrata sotto (Airbnb).
   stack: { gap: ab(12) },
-  plan: { marginTop: ab(16) },
+  plan: { marginTop: ab(24) },
   laterHint: { ...V2_TYPE.meta, fontSize: ab(13), lineHeight: ab(18), textAlign: 'center' },
 });

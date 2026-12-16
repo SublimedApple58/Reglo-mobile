@@ -98,11 +98,25 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
     i suoi ossi e i dati da `useQuery` in cache persistita (prima `useState` + fetch: arrivava dopo e spingeva giù
     la griglia, misurato). Misure: Tu, Road, Notifiche 0 fotogrammi oltre 40 ms, ossi alle stesse quote del
     contenuto (righe di Tu 323/368/413/458 contro 324/369/413/458). Tavole in `/tmp/hiro-anteprime/skeleton-013/tavole/`.
-- **In corso**: fase 3 (via di Tiziano 16/12): inventario forme mancanti, poi dettaglio allievo e fogli, poi sottosezioni di Tu.
-- **Prossimo passo**: fase 3 — Dettaglio allievo (`StudentNotesDetailScreen`, senza cache: skeleton a ogni
-  apertura) e i suoi fogli (`LessonHistorySheet`, `StudentRoadSheet`; verifica dei fogli «store»), sottosezioni
-  di Tu (Disponibilità, Ore, Veicoli, Luoghi, Pagellino, Aspetto agenda, Impostazioni cluster). Prima
-  l'inventario delle forme che mancano (righe di dettaglio `ListSection detail`, `StatBox`, `PickRow`).
+  - Fase 3: forme nuove (vedi design-system §4.3), `CascadeItem` con struttura fissa quando ha `bones` (la
+    miniatura Road lampeggiava per il rimontaggio a fine dissolvenza; `bones={null}` per i blocchi filtrati).
+    Dettaglio allievo (Cascade su tutto il foglio, riga sotto il nome che tiene il posto, sezioni basse montate
+    500 ms dopo i dati), `LessonHistorySheet`, `StudentRoadSheet`; sottosezioni di Tu: Veicoli, Ore (Cascade con
+    `key={period}`), Luoghi, Pagellino, Aspetto agenda, Impostazioni cluster, Disponibilità (via gli skeleton a
+    mano, `TotalLine` vuota sotto gli ossi del totale) e Pubblicazione (`key={weekStart}`). Misure: dettaglio
+    allievo 50/53 ms (prima 100/88), Road allievo 0, Il mio gruppo 0, Disponibilità un fotogramma da 40 ms.
+  - Card condizionali in cima (richiesta di Tiziano 16/12): `GrowIn` (crescita 250 ms dell'altezza, card in
+    dissolvenza, niente skeleton) su Agenda (fuori disponibilità + avviso d'errore), Oggi titolare (corretto anche
+    un commento fuori dalle graffe che era testo nel JSX), Allievi (prossimo esame), Home teoria e Home in attesa
+    (fascicolo). Griglia Agenda: `setListH` solo a misura ferma. Misura video: crescita 7,66→8,16 s senza
+    fotogrammi oltre 40 ms; tavola `tavole/6-card-agenda.png`. Non messe: Home pratica (la card protagonista c'è
+    sempre, cambia tipo), Scambi (dentro il suo skeleton), tab Road (la card cambia, non compare).
+  - Foglio «Entri in modalità Road?»: via le tre righe e il filo, altezza adattiva (`tavole/7-road-invite.png`).
+- **Stallo preesistente**: le pagine spinte (`PushPage`) restano ferme 155–190 ms prima della spinta (montaggio
+  della pagina, c'era già prima di questo piano): da guardare a parte.
+- **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
+- **In corso**: chiusura fase 3 (commit e tavola).
+- **Prossimo passo**: fase 4 (col via di Tiziano) — app allievo: Home, Guide, Passaguida, Tu e sottosezioni, Le tue guide, con le rotte `app/dev/*` (fuori dai commit).
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
   `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:
@@ -126,4 +140,8 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   `src/components/v2/ProfileHeroCard.tsx` (`HERO_WHO_W`), `src/screens/InstructorNotesScreen.tsx`,
   `src/screens/MoreScreen.tsx`, `src/screens/NotificationInboxScreen.tsx`, `src/screens/OwnerTodayScreen.tsx`,
   `src/screens/IstruttoreHomeScreen.tsx`, `app/(tabs)/drive/index.tsx`, `docs/design-system.md`,
-  `docs/features/oggi-titolare.md`.
+  `docs/features/oggi-titolare.md`; fase 3: `src/components/v2/GrowIn.tsx`, `src/components/WeeklyAgendaView.tsx`,
+  `app/(tabs)/home/road-invite.tsx`, `src/screens/StudentNotesDetailScreen.tsx`, `LessonHistorySheet.tsx`,
+  `StudentRoadSheet.tsx`, `AllievoTheoryHomeScreen.tsx`, `AllievoAwaitingScreen.tsx`, `VehiclesScreen.tsx`,
+  `InstructorHoursScreen.tsx`, `LocationsScreen.tsx`, `EvaluationSheetScreen.tsx`, `AppearanceSettingsScreen.tsx`,
+  `ClusterSettingsScreen.tsx`, `DefaultAvailabilityEditor.tsx`, `PublicationModeEditor.tsx`.

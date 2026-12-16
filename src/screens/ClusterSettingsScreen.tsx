@@ -22,7 +22,7 @@ import type { StudentBookingExceptions } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
 import { groupStudentsStore } from '../stores/groupStudentsStore';
 import { clusterSettingsStore, type ClusterCompanyDefaults, type ClusterPatch } from '../stores/clusterSettingsStore';
-import { Bone, Button, FadeInView, ListRow, ListSection, PushPage, SkeletonPulse, type LineIconName } from '../components/v2';
+import { Button, Cascade, CascadeItem, ListRow, ListSection, PushPage, SkListSection, type LineIconName } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
@@ -344,18 +344,9 @@ export const ClusterSettingsScreen = () => {
       key={label}
       icon={icon}
       label={label}
-      subtitle={
-        loading ? (
-          <SkeletonPulse>
-            <Bone w={150} h={12} r={6} style={styles.bone} />
-          </SkeletonPulse>
-        ) : cachedAtMount ? (
-          hint
-        ) : (
-          // Stessa resa della descrizione-testo di ListRow (meta, una riga), in dissolvenza.
-          <FadeInView><Text style={styles.hint} numberOfLines={1}>{hint}</Text></FadeInView>
-        )
-      }
+      // Mentre carica la descrizione tiene il suo posto (gli ossi della sezione ci stanno sopra): arrivando
+      // non sposta niente.
+      subtitle={loading ? ' ' : hint}
       onPress={onPress}
       testID={testID}
     />
@@ -379,16 +370,22 @@ export const ClusterSettingsScreen = () => {
             />
           ) }}
       >
+        {/* Piano 013: ossi con la forma delle quattro righe (icona, voce, descrizione, fili) dal primo fotogramma,
+            anche sopra le impostazioni in cache; poi una dissolvenza di 200 ms. */}
+        <Cascade fast={cachedAtMount} pending={loading}>
+        <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2]} title={false} first flush />}>
         <ListSection first>
           {row('people', 'Allievi del gruppo', studentsSummary, openStudentsSheet, 'cluster-students')}
           {row('calendar', 'Prenotazione guide', bookingSummary, () => router.push('/(tabs)/notes/booking-rules' as never), 'cluster-booking')}
           {row('clock', 'Limiti e orari', limitsSummary, () => router.push('/(tabs)/notes/limits' as never), 'cluster-limits')}
           {row('sliders', 'Funzionalità extra', extrasSummary, () => router.push('/(tabs)/notes/extras' as never), 'cluster-extras')}
         </ListSection>
+        </CascadeItem>
 
         {/* Codice di invito: chi si registra con questo codice entra
             direttamente nel gruppo. Piatto: il codice grande e due bottoni. */}
         {autonomousMode && inviteCode ? (
+          <CascadeItem index={1}>
           <View style={styles.code}>
             <Text style={styles.section}>Codice di invito</Text>
             <Text style={styles.codeValue} selectable testID="cluster-invite-code" accessibilityLabel={`Codice di invito ${inviteCode.split('').join(' ')}`}>
@@ -400,16 +397,15 @@ export const ClusterSettingsScreen = () => {
               <Button label="Condividi" variant="secondary" size="medium" onPress={shareInviteCode} style={styles.codeBtn} testID="cluster-invite-share" />
             </View>
           </View>
+          </CascadeItem>
         ) : null}
+        </Cascade>
       </PushPage>
     </>
   );
 };
 
 const styles = StyleSheet.create({
-  bone: { marginTop: 4 },
-  // ListRow mette 6 pt sopra un sottotitolo-nodo e 2 sopra un testo: -4 per non spostare la riga.
-  hint: { ...V2_TYPE.meta, marginTop: -4 },
   code: { marginTop: ab(32) },
   section: { ...V2_TYPE.sectionTitle },
   codeValue: { fontFamily: V2_FONT.semibold, fontSize: 32, lineHeight: 40, letterSpacing: 6, color: V2.ink, marginTop: ab(16) },

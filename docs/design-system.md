@@ -1483,6 +1483,19 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    può mancare, la sua presenza (e quante voci) si prende dalla cache.
    Riferimento: `InstructorNotesScreen`. (`useReveal` resta solo per le griglie
    dell'Agenda.)
+   Fase 3: `SkDetailRows` (righe di dettaglio con o senza icona/titolo), `SkRowCard`, `SkPill`, `SkStatBox`,
+   `SkCtaRow` (piede dei fogli), `SkPickRows`, `SkBigNumber`, `SkBars`, `SkCover`, `SkToggleRow`, `SkSegmented`,
+   `SkSettingRows`, `SkThumbRows`. Un blocco filtrato che ha gli ossi passa `bones={null}` (stessa struttura,
+   niente rimontaggio del contenuto a fine dissolvenza); le sezioni fuori schermo si montano a entrata finita.
+   **Card o banner CONDIZIONALI in cima (Tiziano, 16/12/2026)**: NIENTE skeleton. La schermata si disegna senza;
+   se poi i dati dicono che serve, il contenitore cresce da 0 alla misura della card in 250 ms (curva morbida,
+   niente rimbalzo), il contenuto sotto scende con lui e la card entra in dissolvenza; sparendo fa il contrario;
+   se c'è già al primo disegno (cache) è subito al suo posto. Componente unico `GrowIn`
+   (`src/components/v2/GrowIn.tsx`): anima solo l'altezza del SUO contenitore (senza ombra), la card con
+   l'ombra non cambia mai misura; il margine della card sta DENTRO `GrowIn`. Chi sta sotto e misura la propria
+   altezza (`onLayout`) passa a React solo la misura ferma (griglia dell'Agenda: `onListLayout`, 120 ms dopo
+   l'ultima), così la corsa non ridisegna niente. Dove: Agenda (fuori disponibilità, avviso d'errore), Oggi
+   titolare (fuori disponibilità), Allievi (prossimo esame), Home teoria e Home in attesa (fascicolo).
 4. **Foto** sempre con `FadeImage` (expo-image, memoria + disco, placeholder
    skeleton, dissolvenza 200 ms); volti con `UserPhotoCircle`.
 5. **Bottoni in attesa — REGOLA FONDAMENTALE (Tiziano, 12/12/2026)**: lo stato

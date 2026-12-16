@@ -1128,6 +1128,26 @@ export default function WeeklyAgendaView({
   const indexRef = useRef(WEEK_SPAN);
   const [visibleMonday, setVisibleMonday] = useState<Date>(baseMonday);
   const [listH, setListH] = useState(0);
+  /*
+   * L'altezza passa a React solo quando la misura si ferma (Tiziano 16/12/2026): una card condizionale che
+   * cresce sopra (`GrowIn`, 250 ms) cambia la misura a ogni fotogramma, e ogni `setListH` ridisegnerebbe tutte
+   * le pagine. La prima misura passa subito; le altre una volta sola, 120 ms dopo l'ultima.
+   */
+  const listHTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listHRef = useRef(0);
+  const onListLayout = useCallback((e: { nativeEvent: { layout: { height: number } } }) => {
+    const next = Math.round(e.nativeEvent.layout.height);
+    if (listHTimer.current) clearTimeout(listHTimer.current);
+    listHTimer.current = null;
+    if (next === listHRef.current) return;
+    const commit = () => {
+      listHRef.current = next;
+      setListH(next);
+    };
+    if (listHRef.current === 0) commit();
+    else listHTimer.current = setTimeout(commit, 120);
+  }, []);
+  useEffect(() => () => { if (listHTimer.current) clearTimeout(listHTimer.current); }, []);
   const isCurrentWeek = isSameWeek(visibleMonday, today);
 
   const onDateChangeRef = useRef(onDateChange);
@@ -1204,7 +1224,7 @@ export default function WeeklyAgendaView({
 
   return (
     <View style={styles.container}>
-      <View style={{ flex: 1 }} onLayout={(e) => setListH(e.nativeEvent.layout.height)}>
+      <View style={{ flex: 1 }} onLayout={onListLayout}>
         {listH > 0 && (
           <FlatList
             ref={listRef}

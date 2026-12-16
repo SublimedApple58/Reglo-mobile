@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Bone, Button, PushPage, SkeletonPulse, Toggle } from '../components/v2';
+import { Button, Cascade, CascadeItem, PushPage, SkDetailRows, SkToggleRow, Toggle } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { SOFT_LAYOUT, SOFT_SPRING, SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 import { regloApi } from '../services/regloApi';
@@ -347,20 +347,12 @@ export const EvaluationSheetScreen = () => {
       scrollProps={{ scrollEnabled: !dragging }}
       testID="evaluation-sheet"
     >
-      {isLoading && !data ? (
-        <SkeletonPulse style={s.skel}>
-          <Bone w="60%" h={16} />
-          <Bone w="85%" h={14} style={{ marginTop: 8 }} />
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={s.skRow}>
-              <Bone w="50%" h={16} />
-              <Bone w="35%" h={14} style={{ marginTop: 8 }} />
-            </View>
-          ))}
-        </SkeletonPulse>
-      ) : (
-        <>
+      {/* Piano 013: ossi con l'impalcatura vera (interruttore, titolo «Voci», righe alte 72) finché la scheda non
+          c'è, anche sopra quella in cache; poi una dissolvenza di 200 ms. */}
+      <Cascade pending={isLoading && !data}>
           {/* Interruttore: è la domanda prima di tutte le altre. */}
+          <CascadeItem index={0} bones={<SkToggleRow top={ab(8)} />}>
+          {data ? (
           <View style={s.toggleRow}>
             <View style={s.toggleText}>
               <Text style={s.toggleTitle}>Pagellino attivo</Text>
@@ -380,6 +372,8 @@ export const EvaluationSheetScreen = () => {
               testID="evaluation-enabled"
             />
           </View>
+          ) : null}
+          </CascadeItem>
 
           {failed ? (
             <Animated.Text
@@ -393,7 +387,8 @@ export const EvaluationSheetScreen = () => {
             </Animated.Text>
           ) : null}
 
-          {pristine && items.length === 0 ? (
+          <CascadeItem index={1} bones={<SkDetailRows n={3} icon={false} title top={ab(24)} pad={(ROW_H - 43) / 2} subGap={4} subLine={19} />}>
+          {!data ? null : pristine && items.length === 0 ? (
             /* Prima apertura: il modello base pronto da adottare. */
             <Animated.View entering={SOFT_SWAP_IN}>
               <Text style={s.section}>Modello base</Text>
@@ -455,8 +450,8 @@ export const EvaluationSheetScreen = () => {
               )}
             </Animated.View>
           )}
-        </>
-      )}
+          </CascadeItem>
+      </Cascade>
     </PushPage>
   );
 };
@@ -472,8 +467,6 @@ function TemplateRow({ label, total }: { label: string; total: number }) {
 }
 
 const s = StyleSheet.create({
-  skel: { marginTop: ab(24) },
-  skRow: { height: ROW_H, justifyContent: 'center' },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16), marginTop: ab(8) },
   toggleText: { flex: 1, minWidth: 0 },

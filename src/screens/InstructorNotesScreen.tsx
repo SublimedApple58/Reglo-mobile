@@ -17,9 +17,9 @@ import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { Cascade, CascadeItem } from '../components/v2/reveal';
-import { SkCard, SkFaces, SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
+import { SkFaces, SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { EmptyState, Face, FilterPills, IconButton, RowCard } from '../components/v2';
+import { EmptyState, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
 import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
@@ -358,11 +358,13 @@ const StudentsListBody = React.memo(function StudentsListBody({
       </CascadeItem>
     ) : null;
 
+  // Card condizionale (Tiziano 16/12/2026): niente skeleton. Con la cache c'è già al primo disegno; se arriva
+  // dopo (o torna dopo una ricerca) il contenitore cresce in 250 ms e la card entra in dissolvenza (`GrowIn`).
+  const examShown = !!nextExam && !query && !searching;
   const examCard = (() => {
-    if (!nextExam || query || searching) return null;
+    if (!nextExam) return null;
     const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
     return (
-      <CascadeItem index={1} bones={<SkCard h="100%" />}>
         <RowCard
           icon={VITA_ART.esame}
           title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
@@ -371,7 +373,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
           style={s.examCard}
           testID={seg === 'all' ? undefined : 'students-next-exam'}
         />
-      </CascadeItem>
     );
   })();
 
@@ -429,7 +430,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
 
       {facesStrip}
 
-      {examCard}
+      <CascadeItem index={1}>
+        <GrowIn show={examShown}>{examCard}</GrowIn>
+      </CascadeItem>
 
       {loading ? (
         <View style={s.listGap} />

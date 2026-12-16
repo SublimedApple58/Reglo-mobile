@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { useSession } from '../context/SessionContext';
 import { VITA_ART } from '../theme/vitaArt';
 import { OnboardingExit } from './onboarding/OnboardingExit';
@@ -8,10 +7,10 @@ import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
-import { DOSSIER_FADE, DossierDoneCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
+import { DossierDoneCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
 import { HomeFrame, homeStyles } from './allievoHome/PracticeHome';
 import { Ionicons } from '@expo/vector-icons';
-import { Cascade, CascadeItem, Face, PressableScale, SchoolMark, SectionHeader } from '../components/v2';
+import { Cascade, CascadeItem, Face, GrowIn, PressableScale, SchoolMark, SectionHeader } from '../components/v2';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
@@ -134,23 +133,27 @@ export const AllievoAwaitingScreen: React.FC = () => {
           </View>
           <Text style={[homeStyles.note, s.note]}>{header.line}</Text>
         </CascadeItem>
-        {dossier ? (
-          <CascadeItem index={1} style={s.v2dossier}>
-            <Animated.View entering={DOSSIER_FADE}>
-              <DossierHomeEntry dossier={dossier} bare />
-              {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo; con una cosa da rifare la card è una sola. */}
-              {approved || fixes.length > 0 ? null : (
-                <View style={s.schoolRow}>
-                  <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
-                </View>
-              )}
-            </Animated.View>
-          </CascadeItem>
-        ) : doneDossier ? (
-          <CascadeItem index={1} style={s.v2dossier}>
-            <DossierDoneCard onPress={() => router.push('/(tabs)/home/fascicolo')} />
-          </CascadeItem>
-        ) : null}
+        {/* Fascicolo (da completare o completato): card condizionale (Tiziano 16/12/2026), niente skeleton; se
+            arriva dopo il resto cresce in 250 ms ed entra in dissolvenza (`GrowIn`), il margine sta dentro. */}
+        <CascadeItem index={1}>
+          <GrowIn show={!!dossier || !!doneDossier}>
+            <View style={s.v2dossier}>
+              {dossier ? (
+                <>
+                  <DossierHomeEntry dossier={dossier} bare />
+                  {/* REG-865: chi è passato dal cancello ha già avuto il via sul fascicolo; con una cosa da rifare la card è una sola. */}
+                  {approved || fixes.length > 0 ? null : (
+                    <View style={s.schoolRow}>
+                      <DossierSchoolCard school={school ?? null} onPress={() => router.push('/(tabs)/home/fascicolo')} />
+                    </View>
+                  )}
+                </>
+              ) : doneDossier ? (
+                <DossierDoneCard onPress={() => router.push('/(tabs)/home/fascicolo')} />
+              ) : null}
+            </View>
+          </GrowIn>
+        </CascadeItem>
         <CascadeItem index={2} style={homeStyles.section}>
           <SectionHeader title="Il tuo percorso" />
           <View style={homeStyles.pad}>

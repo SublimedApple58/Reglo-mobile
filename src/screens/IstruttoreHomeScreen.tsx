@@ -53,7 +53,7 @@ import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { BackArrow, Cascade, CascadeItem, RowCard, SkCard } from '../components/v2';
+import { BackArrow, Cascade, GrowIn, RowCard } from '../components/v2';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
@@ -2593,10 +2593,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               </View>
             ) : null}
           </View>
-          {!initialLoading && error ? <Text style={styles.error}>{error}</Text> : null}
-          {outOfAvailAppointments.length > 0 && !focusInfo && (
-            // Skeleton (piano 013): la card porta i suoi ossi; il margine sta sul blocco, così l'osso la copre esatta.
-            <CascadeItem index={0} style={hd.oob} bones={<SkCard h="100%" />}>
+          {/* Avviso d'errore in cima: condizionale come la card sotto, cresce in 250 ms (`GrowIn`). */}
+          <GrowIn show={!initialLoading && !!error}>
+            <Text style={styles.error}>{error}</Text>
+          </GrowIn>
+          {/* Card condizionale in cima (Tiziano 16/12/2026): niente skeleton. L'Agenda si disegna senza; se arriva e
+              serve, il contenitore cresce in 250 ms, la griglia scende e la card entra in dissolvenza (`GrowIn`).
+              Il margine sta DENTRO (sul contenitore comparirebbe di colpo). */}
+          <GrowIn show={outOfAvailAppointments.length > 0 && !focusInfo}>
+            <View style={hd.oob}>
             <RowCard
               icon={VITA_ART.campanella}
               title={`${outOfAvailCount} guid${outOfAvailCount === 1 ? 'a' : 'e'} fuori disponibilità`}
@@ -2611,8 +2616,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               }}
               testID="agenda-out-of-availability"
             />
-            </CascadeItem>
-          )}
+            </View>
+          </GrowIn>
         </View>
 
         </Cascade>

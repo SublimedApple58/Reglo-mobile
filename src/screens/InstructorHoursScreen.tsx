@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Image, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { Bone, ListRow, ListSection, PushPage, SkeletonPulse, StatBox } from '../components/v2';
+import { Cascade, CascadeItem, ListRow, ListSection, PushPage, SkBars, SkBigNumber, SkSectionTitle, SkStatBox, StatBox } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
@@ -182,24 +182,24 @@ export const InstructorHoursScreen = () => {
         <ListRow label="Periodo" subtitle={periodLabel} chevron onPress={openPicker} testID="hours-period-row" />
       </ListSection>
 
-      {isLoading ? (
-        <SkeletonPulse style={s.skel}>
-          <Bone w="45%" h={ab(56)} r={10} />
-          <Bone w="60%" h={14} style={{ marginTop: 12 }} />
-          <Bone w="100%" h={ab(92)} r={ab(18)} style={{ marginTop: ab(24) }} />
-          <Bone w="100%" h={COLUMN_HEIGHT} r={12} style={{ marginTop: ab(32) }} />
-        </SkeletonPulse>
-      ) : isError ? (
+      {/* Piano 013: ossi con l'impalcatura vera (totale, riquadro dei numeri, colonne) finché il periodo non è
+          caricato, poi una dissolvenza di 200 ms. La cascata riparte a ogni periodo (key): tornano gli ossi. */}
+      <Cascade key={`${period.from}|${period.to}`} pending={isLoading}>
+      {isError && !data ? (
         <Text style={s.lead}>Ore non caricate. Trascina verso il basso per riprovare.</Text>
-      ) : !data || data.total.totalMinutes === 0 ? (
+      ) : !isLoading && (!data || data.total.totalMinutes === 0) ? (
         // Stato vuoto a tutta pagina (§3.4): icona 3D grande, titolo, una riga.
+        <CascadeItem index={0}>
         <View style={s.empty}>
           <Image source={VITA_ART.orologio} style={s.emptyArt} resizeMode="contain" />
           <Text style={s.emptyTitle}>Nessuna guida nel periodo</Text>
           <Text style={s.emptyText}>Le ore di guida compaiono qui dopo le lezioni completate.</Text>
         </View>
+        </CascadeItem>
       ) : (
         <>
+          <CascadeItem index={0} bones={<SkBigNumber top={ab(24)} />}>
+          {data ? (
           <View style={s.hero}>
             <Text style={s.big}>
               {heroParts(data.total.totalMinutes).value}
@@ -213,7 +213,11 @@ export const InstructorHoursScreen = () => {
               <Text style={s.caption}>Lezione teorica · {formatMinutes(data.total.theoryMinutes)}</Text>
             ) : null}
           </View>
+          ) : null}
+          </CascadeItem>
 
+          <CascadeItem index={1} bones={<SkStatBox cols={2} top={ab(24)} />}>
+          {data ? (
           <StatBox
             style={s.stats}
             items={[
@@ -221,7 +225,20 @@ export const InstructorHoursScreen = () => {
               { value: formatMinutes(data.total.outsideWorkingHoursMinutes), label: 'Fuori orario' },
             ]}
           />
+          ) : null}
+          </CascadeItem>
 
+          <CascadeItem
+            index={2}
+            bones={
+              <View>
+                <SkSectionTitle w={170} style={s.boneSection} />
+                <SkBars n={data?.buckets.length ?? 7} height={COLUMN_HEIGHT} />
+              </View>
+            }
+          >
+          {data ? (
+          <>
           <Text style={s.section}>{data.granularity === 'day' ? 'Giorno per giorno' : 'Settimana per settimana'}</Text>
           <View style={s.chartRow}>
             {data.buckets.map((b) => {
@@ -230,15 +247,18 @@ export const InstructorHoursScreen = () => {
             })}
           </View>
           {chartNote ? <Text style={s.foot}>{chartNote}</Text> : null}
+          </>
+          ) : null}
+          </CascadeItem>
         </>
       )}
+      </Cascade>
     </PushPage>
   );
 };
 
 const s = StyleSheet.create({
   period: { marginTop: ab(16) },
-  skel: { marginTop: ab(24) },
   lead: { ...V2_TYPE.callout, marginTop: ab(24) },
   empty: { alignItems: 'center', paddingTop: ab(48) },
   emptyArt: { width: 132, height: 132 },
@@ -251,6 +271,7 @@ const s = StyleSheet.create({
   caption: { ...V2_TYPE.callout, marginTop: ab(4) },
   stats: { marginTop: ab(24) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(16) },
+  boneSection: { marginTop: ab(32), marginBottom: ab(16) },
   chartRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 5, height: COLUMN_HEIGHT + 40 },
   column: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
   colTrack: { width: '100%', height: COLUMN_HEIGHT, justifyContent: 'flex-end', alignItems: 'center' },

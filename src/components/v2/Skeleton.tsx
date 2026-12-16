@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleProp, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { V2, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import { HERO_FACE, HERO_WHO_W } from './ProfileHeroCard';
@@ -146,7 +146,7 @@ export function SkListSection({ rows, title = true, first, flush }: { rows: Arra
       {title ? <SkText w={120} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
       {rows.map((n, i) => (
         <View key={i}>
-          {i > 0 ? <View style={{ height: 1, backgroundColor: V2.line }} /> : null}
+          {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line }} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: ab(72), paddingVertical: ab(20), gap: ab(13) }}>
             <Bone w={24} h={24} r={7} />
             <View style={{ flex: 1 }}>
@@ -160,16 +160,30 @@ export function SkListSection({ rows, title = true, first, flush }: { rows: Arra
   );
 }
 
-/** `ThumbRow` di Road: miniatura 64 raggio 12 (o 48 raggio 10, `small`), titolo 16/20 e grigio 14/18 sotto. */
-export function SkThumbRow({ i = 0, small, lines = 2 }: { i?: number; small?: boolean; lines?: 1 | 2 }) {
+/**
+ * `ThumbRow` di Road: miniatura 64 raggio 12 (o 48 raggio 10, `small`), titolo 16/20 e grigio 14/18 sotto.
+ * `pad`, `subLine`, `subGap`: le misure di altre righe con la miniatura (Veicoli: 12, 19, 4).
+ */
+export function SkThumbRow({ i = 0, small, lines = 2, pad = ab(10), subLine = 18, subGap = 3 }: { i?: number; small?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
   const t = small ? ab(48) : ab(64);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10), minHeight: 44, flexGrow: 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: pad, minHeight: 44, flexGrow: 1 }}>
       <Bone w={t} h={t} r={small ? 10 : 12} />
       <View style={{ flex: 1 }}>
         <SkText w={ROW_WIDTHS[i % ROW_WIDTHS.length]} line={20} h={14} />
-        {lines === 2 ? <SkText w="68%" line={18} h={10} style={{ marginTop: 3 }} /> : null}
+        {lines === 2 ? <SkText w="68%" line={subLine} h={10} style={{ marginTop: subGap }} /> : null}
       </View>
+    </View>
+  );
+}
+
+/** `n` righe `SkThumbRow` (lista con la miniatura che non c'è ancora). */
+export function SkThumbRows({ n = 3, ...row }: { n?: number; small?: boolean; lines?: 1 | 2; pad?: number; subLine?: number; subGap?: number }) {
+  return (
+    <View>
+      {Array.from({ length: n }, (_, i) => (
+        <SkThumbRow key={i} i={i} {...row} />
+      ))}
     </View>
   );
 }
@@ -258,17 +272,18 @@ const DETAIL_WIDTHS = ['38%', '30%', '46%', '34%', '42%', '26%'] as const;
  * `ListSection detail` (righe di dettaglio, niente fili) e le righe guida (`LessonHistoryRow`): 16 sopra e sotto,
  * voce 16/20 e grigia 16/20 a 3,5 sotto; `icon` = l'icona 24 in alto a sinistra a 16 dal testo. `title`: il
  * titolo di sezione 18/24 (4 sotto); `top` = il margine della sezione vera. `lines` 1 = solo la voce.
+ * `pad`, `subGap`, `subLine`: le misure di righe simili (Luoghi: 14 e 4; voci del Pagellino: 14,5, 4 e 19).
  */
-export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2 }: { n: number; icon?: boolean; title?: boolean; top?: number; lines?: 1 | 2 }) {
+export function SkDetailRows({ n, icon = true, title, top = 0, lines = 2, pad = ab(16), subGap = ab(3.5), subLine = 20 }: { n: number; icon?: boolean; title?: boolean; top?: number; lines?: 1 | 2; pad?: number; subGap?: number; subLine?: number }) {
   return (
     <View style={{ marginTop: top, flexGrow: 1 }}>
       {title ? <SkText w={150} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
       {Array.from({ length: n }, (_, i) => (
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: ab(16), paddingVertical: ab(16) }}>
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: ab(16), paddingVertical: pad }}>
           {icon ? <Bone w={24} h={24} r={7} /> : null}
           <View style={{ flex: 1 }}>
             <SkText w={DETAIL_WIDTHS[i % DETAIL_WIDTHS.length]} line={20} h={14} />
-            {lines === 2 ? <SkText w="58%" line={20} h={12} style={{ marginTop: ab(3.5) }} /> : null}
+            {lines === 2 ? <SkText w="58%" line={subLine} h={12} style={{ marginTop: subGap }} /> : null}
           </View>
         </View>
       ))}
@@ -338,6 +353,99 @@ export function SkPickRows({ n = 3, leading }: { n?: number; leading?: boolean }
             <SkText w="35%" line={18} h={10} style={{ marginTop: 2 }} />
           </View>
           <Bone w={24} h={24} r={12} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Numero protagonista (totale delle Ore, voto del Pagellino): numero 56 su riga 64 e `captions` righe grigie
+ * 16/22 a 4 l'una dall'altra. `top` = il margine del blocco vero.
+ */
+export function SkBigNumber({ captions = 1, top = 0, w = '40%' }: { captions?: number; top?: number; w?: number | `${number}%` }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      <SkText w={w} line={ab(64)} h={ab(44)} />
+      {Array.from({ length: captions }, (_, i) => (
+        <SkText key={i} w={i ? '48%' : '62%'} line={22} h={12} style={{ marginTop: ab(4) }} />
+      ))}
+    </View>
+  );
+}
+
+const BAR_HEIGHTS = [0.55, 0.8, 0.35, 0.95, 0.6, 0.25, 0.7, 0.45] as const;
+
+/**
+ * Grafico a colonne (Ore): `n` colonne di pari larghezza, ognuna col posto del valore (16), la barra larga il
+ * 58% dentro `height` e l'etichetta (16) sotto, 8 fra l'una e l'altra.
+ */
+export function SkBars({ n = 7, height }: { n?: number; height: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: height + 40 }}>
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          <View style={{ height: 16 }} />
+          <View style={{ width: '100%', height, justifyContent: 'flex-end', alignItems: 'center' }}>
+            <Bone w="58%" h={Math.round(height * BAR_HEIGHTS[i % BAR_HEIGHTS.length])} r={4} />
+          </View>
+          <SkText w={22} line={16} h={9} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Copertina alta `h` (raggio 20) con il nome 16/20 a 12 sotto e la riga grigia 16/20 a 4; `button`: il bottone 40 a 16. */
+export function SkCover({ h, button }: { h: number; button?: boolean }) {
+  return (
+    <View style={{ flexGrow: 1 }}>
+      <Bone w="100%" h={h} r={V2_RADIUS} />
+      <SkText w="44%" line={20} h={14} style={{ marginTop: ab(12) }} />
+      <SkText w="66%" line={20} h={12} style={{ marginTop: 4 }} />
+      {button ? <Bone w="100%" h={ab(40)} r={V2_CTA_RADIUS} style={{ marginTop: ab(16) }} /> : null}
+    </View>
+  );
+}
+
+/** Riga con l'interruttore (`Toggle` 48×32) a destra: voce 16/20 e grigia 16/20 a 4, 16 sopra e sotto. `top` = margine sopra. */
+export function SkToggleRow({ top = 0 }: { top?: number }) {
+  return (
+    <View style={{ marginTop: top, flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(16), flexGrow: 1 }}>
+      <View style={{ flex: 1 }}>
+        <SkText w="46%" line={20} h={14} />
+        <SkText w="78%" line={20} h={12} style={{ marginTop: 4 }} />
+      </View>
+      <Bone w={48} h={32} r={16} />
+    </View>
+  );
+}
+
+/** Titolo di sezione 18/24 (`top` sopra, `gap` sotto) e il `Segmented` v2: capsula alta 40 a tutta larghezza. */
+export function SkSegmented({ top = 0, gap = ab(8), title = true }: { top?: number; gap?: number; title?: boolean }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      {title ? <SkText w={90} line={24} h={16} style={{ marginBottom: gap }} /> : null}
+      <Bone w="100%" h={40} r={20} />
+    </View>
+  );
+}
+
+/**
+ * Titolo di sezione (`top` sopra, `gap` sotto) e `n` righe d'impostazione senza fili, alte almeno 56 (8 sopra e
+ * sotto): voce 16/24 (e grigia 14/18 a 2 se `sub`) e a destra il pallino del colore 24 (`dot`) o l'interruttore.
+ */
+export function SkSettingRows({ n, top = 0, gap = ab(8), trailing = 'dot', sub, title = true }: { n: number; top?: number; gap?: number; trailing?: 'dot' | 'toggle'; sub?: boolean; title?: boolean }) {
+  return (
+    <View style={{ marginTop: top, flexGrow: 1 }}>
+      {title ? <SkText w={110} line={24} h={16} style={{ marginBottom: gap }} /> : null}
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: ab(12), minHeight: ab(56), paddingVertical: ab(8) }}>
+          <View style={{ flex: 1 }}>
+            <SkText w={LIST_WIDTHS[i % LIST_WIDTHS.length]} line={24} h={14} />
+            {sub ? <SkText w="72%" line={18} h={10} style={{ marginTop: 2 }} /> : null}
+          </View>
+          {trailing === 'dot' ? <Bone w={24} h={24} r={12} /> : <Bone w={48} h={32} r={16} />}
         </View>
       ))}
     </View>

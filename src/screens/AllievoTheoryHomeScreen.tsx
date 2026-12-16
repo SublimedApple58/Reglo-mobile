@@ -7,7 +7,7 @@ import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
 import { useQuiz } from '../context/QuizContext';
 import { regloApi } from '../services/regloApi';
-import { Bone, Cascade, CascadeItem, ListRow, LoadingDots, PressableScale, SectionHeader, SkeletonPulse, StatBox } from '../components/v2';
+import { Bone, Cascade, CascadeItem, GrowIn, ListRow, LoadingDots, PressableScale, SectionHeader, SkeletonPulse, StatBox } from '../components/v2';
 import { V2, V2_GAP, V2_GUTTER, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
 import type { QuizChapterProgress, QuizStudentStats } from '../types/regloApi';
 import { HomeFrame, Hero, PromoCardView, homeStyles } from './allievoHome/PracticeHome';
@@ -148,11 +148,17 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
       testID="theory-home"
     >
       <Cascade fast>
-        {dossier ? (
-          <CascadeItem index={step++} style={t.dossier}>
-            <DossierHomeEntry dossier={dossier} />
-          </CascadeItem>
-        ) : null}
+        {/* Fascicolo da completare: card condizionale in cima (Tiziano 16/12/2026), niente skeleton; se arriva
+            dopo il resto cresce in 250 ms (`GrowIn`), il margine sta dentro. */}
+        <CascadeItem index={step++}>
+          <GrowIn show={!!dossier}>
+            {dossier ? (
+              <View style={t.dossier}>
+                <DossierHomeEntry dossier={dossier} />
+              </View>
+            ) : null}
+          </GrowIn>
+        </CascadeItem>
 
         <CascadeItem index={step++}>
           {exam ? (

@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useStackBase } from '../hooks/useStackBase';
 import { useRangeLocations } from '../hooks/useRangeLocations';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bone, Button, Cascade, CascadeItem, ListRow, ListSection, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, ListRow, ListSection, SkDetailRows, SkText } from '../components/v2';
 import { ToastTone } from '../components/ToastNotice';
 import { DailyAvailabilityOverride, TimeRange } from '../types/regloApi';
 import { timePickerStore } from '../stores/timePickerStore';
@@ -226,16 +226,15 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
 
   const isDirty = !loading && savedRef.current !== '' && savedRef.current !== keyOf(schedule);
 
-  // Piano 006 punto 4: impalcatura subito (totale, binari, righe), poi i dati entrano a cascata
-  // (§4.2) e le barre crescono; con la cache la variante breve, mai uno skeleton.
+  // Piano 013: impalcatura subito (totale, binari, righe) con gli ossi dal primo fotogramma, anche sopra la
+  // cache; poi una dissolvenza di 200 ms, i dati entrano a cascata (§4.2) e le barre crescono. Si aspettano
+  // anche le eccezioni (query a parte): una dissolvenza sola.
   return (
-    <Cascade fast={!!cachedAtMount} pending={loading}>
+    <Cascade fast={!!cachedAtMount} pending={loading || overridesLoading}>
     <View>
       {/* La settimana a colpo d'occhio: il totale e una colonna per giorno. */}
-      {loading ? (
-        <AvailabilityTotalSkeleton />
-      ) : (
-        <CascadeItem index={0}>
+        <CascadeItem index={0} bones={TOTAL_BONES}>
+          {loading ? <TotalLine /> : (
           <Text style={st.total} testID="availability-weekly-total">
             {weekly.days > 0 ? (
               <>
@@ -244,17 +243,17 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
               </>
             ) : ' '}
           </Text>
+          )}
         </CascadeItem>
-      )}
       <WeekStrip schedule={loading ? null : schedule} onPressDay={openDaySheet} grow={!cachedAtMount} />
 
       <ListSection title="Ogni settimana" detail>
         {loading
-          ? ORDER.map((d) => <SkeletonRow key={d} width={140} />)
+          ? ORDER.map((d, i) => <CascadeItem key={d} index={i + 1} bones={ROW_BONES} />)
           : ORDER.map((day, i) => {
               const ranges = schedule[day] ?? [];
               return (
-                <CascadeItem key={day} index={i + 1}>
+                <CascadeItem key={day} index={i + 1} bones={ROW_BONES}>
                   <ListRow
                     label={DAY_FULL[day]}
                     subtitle={ranges.length ? rangeLocations.rangesText(ranges) : 'Giorno libero'}
@@ -275,21 +274,22 @@ export const DefaultAvailabilityEditor = ({ instructorId, weeks, onToast, forNam
 
       <ListSection title="Eccezioni" detail>
         {overridesLoading
-          ? [0, 1].map((i) => <SkeletonRow key={i} width={110} />)
+          ? [0, 1].map((i) => <CascadeItem key={i} index={8 + i} bones={ROW_BONES} />)
           : [
-              ...shownOverrides.map((o) => {
+              ...shownOverrides.map((o, i) => {
                 // Giorno non disponibile = nessuna fascia di durata positiva (il web
                 // salva un [{0,0}] sentinella per «giorno non disponibile»).
                 const absent = !o.ranges.some((r) => r.endMinutes > r.startMinutes);
                 return (
+                  <CascadeItem key={o.id} index={8 + i} bones={ROW_BONES}>
                   <ListRow
-                    key={o.id}
                     label={formatExceptionDate(o.date)}
                     subtitle={absent ? 'Non disponibile' : rangeLocations.rangesText(o.ranges)}
                     chevron
                     onPress={() => openExceptionSheet(o)}
                     testID="availability-exception-row"
                   />
+                  </CascadeItem>
                 );
               }),
               ...(hiddenOverrides > 0
@@ -372,12 +372,15 @@ const StripFill = ({ grow, delay, top, height }: { grow: boolean; delay: number;
   return <Animated.View style={[st.stripFill, { top, height }, a]} />;
 };
 
-/** Impalcatura del totale («50 h a settimana · 5 giorni»), stessa altezza della riga vera. */
-const AvailabilityTotalSkeleton = () => (
-  <SkeletonPulse style={st.totalSk}>
-    <Bone w={190} h={16} />
-  </SkeletonPulse>
+/** Ossi del totale («50 h a settimana · 5 giorni», 8 sopra, riga alta 24) e di una riga «Ogni settimana» / eccezione. */
+const TOTAL_BONES = <SkText w={190} line={ab(24)} h={14} style={{ marginTop: ab(8) }} />;
+/** La riga del totale vuota (stessa struttura di quella vera): tiene il posto sotto gli ossi, niente salti. */
+const TotalLine = () => (
+  <Text style={st.total}>
+    <Text style={st.totalNum}> </Text>
+  </Text>
 );
+const ROW_BONES = <SkDetailRows n={1} icon={false} />;
 
 /**
  * Impalcatura della pagina Disponibilità finché non si sa la modalità: la stessa
@@ -385,13 +388,15 @@ const AvailabilityTotalSkeleton = () => (
  * il passaggio all'editor non cambia forma.
  */
 export const AvailabilitySkeleton = () => (
-  <View>
-    <AvailabilityTotalSkeleton />
+  <Cascade pending>
+    <CascadeItem index={0} bones={TOTAL_BONES}>
+      <TotalLine />
+    </CascadeItem>
     <WeekStrip schedule={null} onPressDay={() => undefined} />
     <ListSection title="Ogni settimana" detail>
-      {ORDER.map((d) => <SkeletonRow key={d} width={140} />)}
+      {ORDER.map((d, i) => <CascadeItem key={d} index={i + 1} bones={ROW_BONES} />)}
     </ListSection>
-  </View>
+  </Cascade>
 );
 
 const st = StyleSheet.create({
@@ -402,17 +407,6 @@ const st = StyleSheet.create({
   stripDay: { ...V2_TYPE.meta },
   stripTrack: { marginTop: ab(8), width: ab(32), height: ab(112), borderRadius: 10, backgroundColor: V2.fill, overflow: 'hidden' },
   stripFill: { position: 'absolute', left: 0, right: 0, borderRadius: 8, backgroundColor: V2.ink, transformOrigin: 'top' },
-  totalSk: { marginTop: ab(8), height: ab(24), justifyContent: 'center' },
   save: { marginTop: ab(16) },
   add: { alignSelf: 'flex-start', marginTop: ab(16) },
-  skRow: { paddingVertical: ab(16) },
-  skSub: { marginTop: 8 },
 });
-
-/** Riga scheletro (stesse misure di una riga v2). */
-const SkeletonRow = ({ width }: { width: number }) => (
-  <SkeletonPulse style={st.skRow}>
-    <Bone w={96} h={16} />
-    <Bone w={width} h={13} style={st.skSub} />
-  </SkeletonPulse>
-);
