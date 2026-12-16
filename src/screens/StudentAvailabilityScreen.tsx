@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bone, Button, PushPage, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, PushPage, SkStudentAvailability } from '../components/v2';
 import { StudentAvailabilityPicker } from '../components/studentAvailability/StudentAvailabilityPicker';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useSession } from '../context/SessionContext';
@@ -13,7 +13,6 @@ import { V2_TYPE, ab } from '../theme/v2';
 import type { StudentRangesByDay } from '../types/regloApi';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../utils/motion';
 import { DEFAULT_BANDS, DEFAULT_RULES, hasAnyRange, payloadRanges, sameDays } from '../utils/studentAvailability';
-import { fadeIn } from './firstAccess/FirstAccessStepScreen';
 
 /**
  * REG-802 · Profilo › Disponibilità dell'allievo: dal REG-819 lo stesso editor
@@ -27,17 +26,20 @@ import { fadeIn } from './firstAccess/FirstAccessStepScreen';
  * e «Salva» nero nella barra fissa in fondo (un salvataggio, non l'azione
  * chiave: niente lime, §1.1.1), che entra in dissolvenza alla prima modifica.
  */
+const EMPTY: StudentRangesByDay = {};
+
 export function StudentAvailabilityScreen() {
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const query = useMyStudentAvailability();
   const bands = query.data?.bands ?? DEFAULT_BANDS;
-  const [days, setDays] = useState<StudentRangesByDay | null>(null);
+  // Dalla cache già al primo fotogramma (piano 013): niente skeleton che sparisce un fotogramma dopo.
+  const [days, setDays] = useState<StudentRangesByDay | null>(() => (query.data ? payloadRanges(query.data) : null));
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
 
   // Le scelte nascono dal server una volta sola; poi comanda la pagina.
-  const seeded = useRef(false);
+  const seeded = useRef(!!query.data);
   useEffect(() => {
     if (seeded.current || !query.data) return;
     seeded.current = true;
@@ -78,27 +80,21 @@ export function StudentAvailabilityScreen() {
           ) : null
         }
       >
-        {days ? (
-          <Animated.View entering={fadeIn} style={s.body}>
+        {/* Skeleton (piano 013): il picker c'è dal primo fotogramma (senza dati, vuoto e nascosto) e gli ossi gli
+            stanno sopra con la sua forma finché la pagina non è a fuoco e le disponibilità non ci sono. */}
+        <Cascade fast={!!query.data} pending={!days}>
+          <CascadeItem index={0} style={s.body} bones={<SkStudentAvailability />}>
             <StudentAvailabilityPicker
-              days={days}
+              days={days ?? EMPTY}
               bands={bands}
               rules={rules}
               onChange={setDays}
               sheetHref="/(tabs)/settings/student-day"
               testPrefix="student-availability"
             />
-            {!hasAnyRange(days) ? <Text style={s.note}>Scegli almeno un momento per salvare.</Text> : null}
-          </Animated.View>
-        ) : (
-          <SkeletonPulse>
-            <View style={[s.body, s.skeleton]}>
-              <Bone w="100%" h={56} r={12} />
-              <Bone w="100%" h={212} r={14} />
-              <Bone w="100%" h={56} r={12} />
-            </View>
-          </SkeletonPulse>
-        )}
+            {days && !hasAnyRange(days) ? <Text style={s.note}>Scegli almeno un momento per salvare.</Text> : null}
+          </CascadeItem>
+        </Cascade>
       </PushPage>
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </>
@@ -107,6 +103,5 @@ export function StudentAvailabilityScreen() {
 
 const s = StyleSheet.create({
   body: { marginTop: ab(24) },
-  skeleton: { gap: ab(16) },
   note: { ...V2_TYPE.meta, marginTop: ab(12) },
 });

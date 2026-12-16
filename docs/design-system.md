@@ -1498,6 +1498,11 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    `SkCtaRow` (piede dei fogli), `SkPickRows`, `SkBigNumber`, `SkBars`, `SkCover`, `SkToggleRow`, `SkSegmented`,
    `SkSettingRows`, `SkThumbRows`. Un blocco filtrato che ha gli ossi passa `bones={null}` (stessa struttura,
    niente rimontaggio del contenuto a fine dissolvenza); le sezioni fuori schermo si montano a entrata finita.
+   Fase 4 (app allievo): `SkHomePrimary` (card protagonista della Home), `SkRail` (testata + tessere),
+   `SkGuideDone`/`SkGuideUpcoming` (tab Guide), `SkRowCards` (Passaguida), `SkStatSection` (Home teoria),
+   `SkPhotoGrid` (Documenti), `SkStudentAvailability` (editor delle disponibilità, sopra il contenuto);
+   `SkListSection` ha `icon={false}` e `top`, e dentro una `PushPage` non mette il margine laterale (come
+   `ListSection`). Una schermata con più elenchi (pill di filtro) ha una `Cascade` per elenco che resta montata.
    **Card o banner CONDIZIONALI in cima (Tiziano, 16/12/2026)**: NIENTE skeleton. La schermata si disegna senza;
    se poi i dati dicono che serve, il contenitore cresce da 0 alla misura della card in 250 ms (curva morbida,
    niente rimbalzo), il contenuto sotto scende con lui e la card entra in dissolvenza; sparendo fa il contrario;

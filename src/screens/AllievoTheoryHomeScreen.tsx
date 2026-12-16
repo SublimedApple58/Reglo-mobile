@@ -7,7 +7,7 @@ import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
 import { useQuiz } from '../context/QuizContext';
 import { regloApi } from '../services/regloApi';
-import { Bone, Cascade, CascadeItem, GrowIn, ListRow, LoadingDots, PressableScale, SectionHeader, SkeletonPulse, StatBox } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, ListRow, LoadingDots, PressableScale, SectionHeader, SkHomePrimary, SkStatSection, StatBox } from '../components/v2';
 import { V2, V2_GAP, V2_GUTTER, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
 import type { QuizChapterProgress, QuizStudentStats } from '../types/regloApi';
 import { HomeFrame, Hero, PromoCardView, homeStyles } from './allievoHome/PracticeHome';
@@ -147,7 +147,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
       }}
       testID="theory-home"
     >
-      <Cascade fast>
+      {/* Skeleton (piano 013): la card protagonista (dipende dall'ultimo argomento) e «I tuoi numeri» con la loro
+          forma finché i dati del quiz non ci sono; il resto aspetta nascosto al suo posto, poi una cascata. */}
+      <Cascade fast={!loading} pending={loading}>
         {/* Fascicolo da completare: card condizionale in cima (Tiziano 16/12/2026), niente skeleton; se arriva
             dopo il resto cresce in 250 ms (`GrowIn`), il margine sta dentro. */}
         <CascadeItem index={step++}>
@@ -160,7 +162,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
           </GrowIn>
         </CascadeItem>
 
-        <CascadeItem index={step++}>
+        <CascadeItem index={step++} bones={<SkHomePrimary />}>
           {exam ? (
             <Hero
               text={{
@@ -222,23 +224,17 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
           </CascadeItem>
         ) : null}
 
-        <CascadeItem index={step++} style={homeStyles.section}>
+        <CascadeItem index={step++} style={homeStyles.section} bones={<SkStatSection />}>
           <SectionHeader title="I tuoi numeri" />
           <View style={homeStyles.pad}>
-            {loading ? (
-              <SkeletonPulse>
-                <Bone w="100%" h={ab(84)} r={V2_RADIUS} />
-              </SkeletonPulse>
-            ) : (
-              <StatBox
-                items={[
-                  { value: `${correctRate}%`, label: 'risposte giuste' },
-                  { value: String(stats?.totalSessions ?? 0), label: 'quiz fatti' },
-                  { value: `${chapters.length - chaptersRemaining}/${chapters.length}`, label: 'argomenti' },
-                ]}
-                testID="theory-stats"
-              />
-            )}
+            <StatBox
+              items={[
+                { value: `${correctRate}%`, label: 'risposte giuste' },
+                { value: String(stats?.totalSessions ?? 0), label: 'quiz fatti' },
+                { value: `${chapters.length - chaptersRemaining}/${chapters.length}`, label: 'argomenti' },
+              ]}
+              testID="theory-stats"
+            />
           </View>
         </CascadeItem>
 

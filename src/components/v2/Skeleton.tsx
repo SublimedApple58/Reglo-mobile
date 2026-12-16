@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { V2, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
+import { V2, V2_ARROW_BUTTON, V2_CARD_PAD, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GUTTER, V2_RADIUS, V2_RADIUS_HERO, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import { HERO_FACE, HERO_WHO_W } from './ProfileHeroCard';
+import { PageGutterCtx } from './List';
 
 /**
  * Skeleton v2 con la FORMA VERA del contenuto: blocchi `Bone` grigi tenui dentro
@@ -140,15 +141,33 @@ const LIST_WIDTHS = ['34%', '46%', '28%', '40%', '52%', '30%'] as const;
  * sinistra e il filo fra l'una e l'altra. `rows`: per ogni riga 1 = solo la voce, 2 = voce + riga grigia sotto.
  * `first` e `flush` come la sezione vera.
  */
-export function SkListSection({ rows, title = true, first, flush }: { rows: Array<1 | 2>; title?: boolean; first?: boolean; flush?: boolean }) {
+export function SkListSection({
+  rows,
+  title = true,
+  first,
+  flush,
+  icon = true,
+  top,
+}: {
+  rows: Array<1 | 2>;
+  title?: boolean;
+  first?: boolean;
+  flush?: boolean;
+  /** Righe senza l'icona a sinistra (es. «I tuoi dati»). */
+  icon?: boolean;
+  /** Margine sopra al posto di quello della sezione (es. lo `style` della prima sezione di una pagina). */
+  top?: number;
+}) {
+  // Dentro una `PushPage` il margine laterale lo dà la pagina, come per la `ListSection` vera.
+  const padded = React.useContext(PageGutterCtx);
   return (
-    <View style={{ paddingHorizontal: flush ? 0 : V2_GUTTER, marginTop: first ? 0 : ab(40), flexGrow: 1 }}>
+    <View style={{ paddingHorizontal: flush || padded ? 0 : V2_GUTTER, marginTop: top ?? (first ? 0 : ab(40)), flexGrow: 1 }}>
       {title ? <SkText w={120} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
       {rows.map((n, i) => (
         <View key={i}>
           {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line }} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: ab(72), paddingVertical: ab(20), gap: ab(13) }}>
-            <Bone w={24} h={24} r={7} />
+            {icon ? <Bone w={24} h={24} r={7} /> : null}
             <View style={{ flex: 1 }}>
               <SkText w={LIST_WIDTHS[i % LIST_WIDTHS.length]} line={24} h={14} />
               {n === 2 ? <SkText w="30%" line={18} h={10} style={{ marginTop: 2 }} /> : null}
@@ -448,6 +467,151 @@ export function SkSettingRows({ n, top = 0, gap = ab(8), trailing = 'dot', sub, 
           {trailing === 'dot' ? <Bone w={24} h={24} r={12} /> : <Bone w={48} h={32} r={16} />}
         </View>
       ))}
+    </View>
+  );
+}
+
+/**
+ * Griglia di foto a due colonne col testo sotto (Documenti del Profilo): riquadro `aspect` raggio `r`, a 10 la
+ * didascalia 13/19 e la riga grigia 13/19; 12 fra le colonne, 24 fra le righe.
+ */
+export function SkPhotoGrid({ rows = 1, aspect = 1.586, r = 12, top = 0 }: { rows?: number; aspect?: number; r?: number; top?: number }) {
+  return (
+    <View style={{ gap: ab(24), marginTop: top }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: ab(12) }}>
+          {[0, 1].map((c) => (
+            <View key={c} style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ width: '100%', aspectRatio: aspect, borderRadius: r, backgroundColor: V2.fill }} />
+              <SkText w="60%" line={19} h={11} style={{ marginTop: ab(10) }} />
+              <SkText w="40%" line={19} h={10} />
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Editor delle disponibilità dell'allievo (`StudentAvailabilityPicker`): riga «Sono libero sempre» col toggle,
+ * a 16 la settimana a riquadri (riempie l'altezza del blocco vero: va usato SOPRA il contenuto), la riga del
+ * conteggio e la sezione degli orari precisi a 32.
+ */
+export function SkStudentAvailability() {
+  return (
+    <View style={{ flex: 1 }}>
+      <SkListSection rows={[2]} title={false} icon={false} first flush />
+      <View style={{ flex: 1, marginTop: ab(16), borderRadius: 14, backgroundColor: V2.fill }} />
+      <SkText w="40%" line={18} h={10} style={{ alignSelf: 'center', marginTop: ab(14) }} />
+      <SkListSection rows={[2]} title={false} icon={false} flush top={ab(32)} />
+    </View>
+  );
+}
+
+/**
+ * Card protagonista della Home allievo (`Primary` di `PracticeHome`): cornice tenue raggio 24 alta almeno 116,
+ * a sinistra etichetta 12/16, titolo 17/20 a 6 e riga 13/19 a 6; a destra la pila di foto 86×82.
+ */
+export function SkHomePrimary() {
+  return (
+    <View style={{ marginHorizontal: V2_GUTTER, flexGrow: 1 }}>
+      <View
+        style={[
+          { flexGrow: 1, minHeight: ab(116), flexDirection: 'row', alignItems: 'center', paddingLeft: ab(20), paddingRight: ab(16), paddingVertical: ab(18) },
+          frame(V2_RADIUS_HERO),
+        ]}
+      >
+        <View style={{ flex: 1, paddingRight: ab(10) }}>
+          <SkText w="38%" line={ab(16)} h={9} />
+          <SkText w="72%" line={ab(20)} h={14} style={{ marginTop: ab(6) }} />
+          <SkText w="56%" line={19} h={10} style={{ marginTop: ab(6) }} />
+        </View>
+        <Bone w={ab(86)} h={ab(82)} r={V2_RADIUS} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Sezione con la testata (`SectionHeader`: titolo 18/24 alto quanto il bottone freccia, 14 sotto) e una fila di
+ * tessere `w`×`h` raggio 20 con didascalia 13/19 a 11 e riga 13/19 (Home allievo: «Prossime guide»).
+ */
+export function SkRail({ n = 3, w, h, arrow = V2_ARROW_BUTTON }: { n?: number; w: number; h: number; arrow?: number }) {
+  return (
+    <View>
+      <View style={{ paddingHorizontal: V2_GUTTER, minHeight: arrow, justifyContent: 'center', marginBottom: 14 }}>
+        <SkSectionTitle w="46%" />
+      </View>
+      <View style={{ flexDirection: 'row', gap: ab(12), paddingHorizontal: V2_GUTTER, overflow: 'hidden' }}>
+        {Array.from({ length: n }, (_, i) => (
+          <View key={i} style={{ width: w }}>
+            <Bone w={w} h={h} r={V2_RADIUS} />
+            <SkText w="62%" line={19} h={11} style={{ marginTop: ab(11), marginLeft: ab(4) }} />
+            <SkText w="48%" line={19} h={10} style={{ marginLeft: ab(4) }} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * «Fatte» della tab Guide dell'allievo: (con il pagellino condiviso) la riga-card «Come stai andando» a 16, la riga
+ * del riepilogo 14/18 a 20 (12 senza card), il mese 18/24 a 26 e righe di 76 con la miniatura 64, titolo 16/20 e
+ * riga grigia 14/18 a 2.
+ */
+export function SkGuideDone({ card, n = 3 }: { card?: boolean; n?: number }) {
+  return (
+    <View>
+      {card ? <SkRowCard top={ab(16)} /> : null}
+      <SkText w="58%" line={18} h={10} style={{ marginTop: card ? ab(20) : ab(12) }} />
+      <SkSectionTitle w="34%" style={{ marginTop: ab(26), marginBottom: ab(4) }} />
+      {Array.from({ length: n }, (_, i) => (
+        <SkThumbRow key={i} i={i} pad={ab(6)} subLine={18} subGap={2} />
+      ))}
+    </View>
+  );
+}
+
+/** «In programma» della tab Guide: card `RowCard` a 16 l'una dall'altra. */
+export function SkGuideUpcoming({ n = 2 }: { n?: number }) {
+  return (
+    <View>
+      {Array.from({ length: n }, (_, i) => (
+        <SkRowCard key={i} top={ab(16)} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Elenco di riga-card `RowCard` a 12 l'una dall'altra (Passaguida), con il titolo di sezione 18/24 a 32 e 12 sotto
+ * quando c'è (`title`).
+ */
+export function SkRowCards({ n, title }: { n: number; title?: boolean }) {
+  return (
+    <View>
+      {title ? <SkSectionTitle w="46%" style={{ marginTop: ab(32), marginBottom: ab(12) }} /> : null}
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ marginBottom: ab(12) }}>
+          <SkRowCard />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Sezione con la testata (`SectionHeader`) e sotto la `StatBox` col margine laterale (Home teoria: «I tuoi numeri»). */
+export function SkStatSection({ cols = 3 }: { cols?: number }) {
+  return (
+    <View>
+      <View style={{ paddingHorizontal: V2_GUTTER, minHeight: V2_ARROW_BUTTON, justifyContent: 'center', marginBottom: 14 }}>
+        <SkSectionTitle w="40%" />
+      </View>
+      <View style={{ paddingHorizontal: V2_GUTTER }}>
+        <SkStatBox cols={cols} />
+      </View>
     </View>
   );
 }

@@ -119,11 +119,17 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
     Bug dell'altezza: il foglio si apriva con la riga del giro in skeleton che poi spariva (giro senza tappe);
     ora `RoadController` aspetta `waitLessonPlan` (tetto 3 s) e il foglio fissa la riga al primo fotogramma.
     Video: la cima del foglio si ferma a 328 pt e non si muove più. Tavola `tavole/9-road-invite-airbnb.png`.
+  - Fase 4, parte 1 (codice, typecheck pulito, NON ancora provata sul simulatore): Home pratica (card protagonista
+    + fila «Prossime guide»), Home teoria (`pending` sui dati del quiz: card e «I tuoi numeri» con gli ossi),
+    Guide (una `Cascade` per pill, «Fatte» e «In programma»), Passaguida (una `Cascade` per pill), Tu allievo
+    (come Tu istruttore, via gli ossi dentro le righe), I tuoi dati, Documenti, Disponibilità (picker dalla cache
+    al primo fotogramma, ossi sopra), Le tue guide. Tolti tutti gli skeleton a mano (`HomeSkeleton`,
+    `GuideSkeleton`, `PrendiSkeleton`, `CediSkeleton`, ossi in `SettingsScreen`).
 - **Stallo preesistente**: le pagine spinte (`PushPage`) restano ferme 155–190 ms prima della spinta (montaggio
   della pagina, c'era già prima di questo piano): da guardare a parte.
 - **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
-- **In corso**: fase 4.
-- **Prossimo passo**: fase 4 (col via di Tiziano) — app allievo: Home, Guide, Passaguida, Tu e sottosezioni, Le tue guide, con le rotte `app/dev/*` (fuori dai commit).
+- **In corso**: fase 4, verifica sul simulatore.
+- **Prossimo passo**: chiedere a Tiziano come provare le schermate allievo (login allievo da `dev/auth?s=login` dopo «Esci», oppure rotta di prova nello stack della Home con l'API finta); poi misure col video (Home, Guide, Passaguida, Tu, sottosezioni, Le tue guide), tavola skeleton | dati, commit, HIRO_FASE_FATTA 4/5.
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
   `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:
@@ -151,4 +157,4 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   `app/(tabs)/home/road-invite.tsx`, `src/screens/StudentNotesDetailScreen.tsx`, `LessonHistorySheet.tsx`,
   `StudentRoadSheet.tsx`, `AllievoTheoryHomeScreen.tsx`, `AllievoAwaitingScreen.tsx`, `VehiclesScreen.tsx`,
   `InstructorHoursScreen.tsx`, `LocationsScreen.tsx`, `EvaluationSheetScreen.tsx`, `AppearanceSettingsScreen.tsx`,
-  `ClusterSettingsScreen.tsx`, `DefaultAvailabilityEditor.tsx`, `PublicationModeEditor.tsx`.
+  `ClusterSettingsScreen.tsx`, `DefaultAvailabilityEditor.tsx`, `PublicationModeEditor.tsx`; ritocco Road: `src/road/planStore.ts`, `src/road/RoadController.tsx`, `src/components/v2/Evaluation.tsx`; fase 4: `allievoHome/PracticeHome.tsx`, `AllievoTheoryHomeScreen.tsx`, `StudentGuideScreen.tsx`, `StudentSwapsScreen.tsx`, `SettingsScreen.tsx`, `profile/ProfileDataScreen.tsx`, `profile/ProfileDocumentsScreen.tsx`, `StudentAvailabilityScreen.tsx`, `components/LessonsOverview.tsx`.

@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions
 import { Link, useRouter } from 'expo-router';
 import { FadeImage } from '../components/FadeImage';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Bone, Cascade, CascadeItem, PushPage, SkeletonPulse } from '../components/v2';
+import { Cascade, CascadeItem, PushPage, SkPhotoGrid } from '../components/v2';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import type { ProfileDoc } from './profileDocs';
@@ -130,44 +130,30 @@ export function ProfileDocumentsScreen() {
 
   return (
     <PushPage title="Documenti" testID="profile-documents-screen">
-      {loading && !docs.length ? (
-        <SkeletonPulse>
-          <View style={[s.row, s.first]}>
-            {[0, 1].map((i) => (
-              <View key={i} style={s.cell}>
-                <View style={s.thumb} />
-                <View style={s.boneText}>
-                  <Bone w={90} h={12} r={6} />
-                  <Bone w={60} h={11} r={5.5} />
-                </View>
-              </View>
-            ))}
-          </View>
-        </SkeletonPulse>
-      ) : (
-        <Cascade fast>
-          <View style={[s.grid, s.first]}>
-            {rows.map((pair, i) => (
-              <CascadeItem key={i} index={i} style={s.row}>
-                {pair.map((doc) => (
-                  <Tile
-                    key={doc.key}
-                    doc={doc}
-                    onError={retryImages}
-                    href={doc.pages.length ? `${routes.viewer}?doc=${encodeURIComponent(doc.key)}` : null}
-                  />
-                ))}
-                {pair.length === 1 ? <View style={s.cell} /> : null}
-              </CascadeItem>
-            ))}
-          </View>
-          <CascadeItem index={rows.length}>
-            <Text style={s.note}>
-              {docs.length ? 'Tocca un documento per vederlo a tutto schermo.' : 'Qui trovi i documenti che hai caricato.'}
-            </Text>
-          </CascadeItem>
-        </Cascade>
-      )}
+      {/* Skeleton (piano 013): una riga di due miniature con la loro forma finché i documenti non ci sono. */}
+      <Cascade fast={!!docs.length} pending={loading && !docs.length}>
+        {loading && !docs.length ? <CascadeItem index={0} bones={<SkPhotoGrid top={ab(24)} />} /> : null}
+        <View style={[s.grid, s.first]}>
+          {rows.map((pair, i) => (
+            <CascadeItem key={i} index={i} style={s.row}>
+              {pair.map((doc) => (
+                <Tile
+                  key={doc.key}
+                  doc={doc}
+                  onError={retryImages}
+                  href={doc.pages.length ? `${routes.viewer}?doc=${encodeURIComponent(doc.key)}` : null}
+                />
+              ))}
+              {pair.length === 1 ? <View style={s.cell} /> : null}
+            </CascadeItem>
+          ))}
+        </View>
+        <CascadeItem index={rows.length}>
+          <Text style={s.note}>
+            {docs.length ? 'Tocca un documento per vederlo a tutto schermo.' : 'Qui trovi i documenti che hai caricato.'}
+          </Text>
+        </CascadeItem>
+      </Cascade>
     </PushPage>
   );
 }
@@ -180,7 +166,6 @@ const s = StyleSheet.create({
   cellInner: { flex: 1 },
   pressed: { opacity: 0.7 },
   thumb: { aspectRatio: 1.586, borderRadius: RADIUS, overflow: 'hidden', backgroundColor: V2.fill },
-  boneText: { gap: 6, marginTop: ab(10) },
   fill: { width: '100%', height: '100%' },
   veil: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.55)' },
   paper: { flex: 1, paddingVertical: 9, paddingHorizontal: 10 },

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { selectionAsync } from '../utils/haptics';
-import { Bone, EmptyState, FormSheet, ListRow, ListSection, Segmented, SkeletonPulse } from './v2';
+import { Cascade, CascadeItem, EmptyState, FormSheet, ListRow, ListSection, Segmented, SkListSection } from './v2';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import {
@@ -266,34 +266,28 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
         <Segmented<Tab> options={TABS.map((x) => ({ value: x.key, label: x.label, testID: `lessons-tab-${x.key}` }))} value={tab} onChange={setTab} />
       </View>
 
-      {loading ? (
-        <SkeletonPulse>
-          <View style={s.skeleton}>
-            <Bone w={120} h={16} r={8} />
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={s.boneRow}>
-                <Bone w={190} h={14} r={7} />
-                <Bone w={140} h={12} r={6} />
-              </View>
+      {/* Skeleton (piano 013): il mese e le righe con la loro forma finché lo storico non c'è (stesso sistema
+          di tutte le schermate: `Cascade` regista, ossi nel flusso al posto delle righe). */}
+      <Cascade fast={!loading} pending={loading}>
+        {loading ? (
+          <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2]} icon={false} flush top={ab(28)} />} />
+        ) : sections.length === 0 ? (
+          <Animated.View key={`empty-${tab}`} entering={LIST_IN}>
+            <LessonsEmpty tab={tab} hiddenByPath={hiddenByPath} />
+          </Animated.View>
+        ) : (
+          // La chiave è il filtro (e il percorso): cambiandolo la lista entra in dissolvenza.
+          <Animated.View key={`${tab}:${activePathId ?? 'all'}`} entering={LIST_IN}>
+            {sections.map((section) => (
+              <ListSection key={section.month} flush title={section.month} style={s.month}>
+                {section.items.map((lesson) => (
+                  <LessonRow key={lesson.id} lesson={lesson} showState={tab === 'all'} onOpenDetail={onOpenDetail} />
+                ))}
+              </ListSection>
             ))}
-          </View>
-        </SkeletonPulse>
-      ) : sections.length === 0 ? (
-        <Animated.View key={`empty-${tab}`} entering={LIST_IN}>
-          <LessonsEmpty tab={tab} hiddenByPath={hiddenByPath} />
-        </Animated.View>
-      ) : (
-        // La chiave è il filtro (e il percorso): cambiandolo la lista entra in dissolvenza.
-        <Animated.View key={`${tab}:${activePathId ?? 'all'}`} entering={LIST_IN}>
-          {sections.map((section) => (
-            <ListSection key={section.month} flush title={section.month} style={s.month}>
-              {section.items.map((lesson) => (
-                <LessonRow key={lesson.id} lesson={lesson} showState={tab === 'all'} onOpenDetail={onOpenDetail} />
-              ))}
-            </ListSection>
-          ))}
-        </Animated.View>
-      )}
+          </Animated.View>
+        )}
+      </Cascade>
     </FormSheet>
   );
 }
@@ -382,7 +376,5 @@ const s = StyleSheet.create({
   pathAction: { ...V2_TYPE.buttonSmall, textDecorationLine: 'underline' },
   filters: { marginTop: ab(20) },
   month: { marginTop: ab(28) },
-  skeleton: { marginTop: ab(28), gap: 4 },
-  boneRow: { paddingVertical: ab(20), gap: 8 },
   empty: { paddingTop: ab(48) },
 });

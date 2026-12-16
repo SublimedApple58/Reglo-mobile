@@ -9,7 +9,7 @@ export { Button } from './Button';
 export { IconButton } from './IconButton';
 export { CloseX } from './CloseX';
 export { Segmented } from './Segmented';
-export { SkeletonPulse, Bone, SkText, SkSectionTitle, SkFaces, SkRow, SkRows, SkCard, SkHero, SkListSection, SkThumbRow, SkThumbRows, SkThumbSection, SkActionCard, SkNoticeRow, SkListCard, SkDetailRows, SkRowCard, SkPill, SkStatBox, SkCtaRow, SkPickRows, SkBigNumber, SkBars, SkCover, SkToggleRow, SkSegmented, SkSettingRows } from './Skeleton';
+export { SkeletonPulse, Bone, SkText, SkSectionTitle, SkFaces, SkRow, SkRows, SkCard, SkHero, SkListSection, SkThumbRow, SkThumbRows, SkThumbSection, SkActionCard, SkNoticeRow, SkListCard, SkDetailRows, SkRowCard, SkPill, SkStatBox, SkCtaRow, SkPickRows, SkBigNumber, SkBars, SkCover, SkToggleRow, SkSegmented, SkSettingRows, SkPhotoGrid, SkStudentAvailability, SkHomePrimary, SkRail, SkGuideDone, SkGuideUpcoming, SkRowCards, SkStatSection } from './Skeleton';
 export { Card } from './Card';
 export { RowCard } from './RowCard';
 export { BackArrow, BACK_ARROW_HIT } from './BackArrow';

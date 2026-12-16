@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Bone, Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkeletonPulse, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
@@ -77,13 +77,6 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
     }
   }, [refreshMe, recapQ]);
 
-  // Mai rotelle: finché il dato non c'è, un osso della sua misura.
-  const loadingHint = (width: number) => (
-    <SkeletonPulse>
-      <Bone w={width} h={12} r={6} />
-    </SkeletonPulse>
-  );
-
   // I numeri solo in pratica e con almeno una guida fatta (a zero non dicono niente).
   const recap = recapQ.recap;
   const stats: HeroStat[] | null =
@@ -106,9 +99,14 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   // Nella card il nome breve, come Airbnb; quello intero sta in «Nome».
   const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Il tuo profilo';
   const phone = user?.phone?.trim() || null;
-  const availabilityText = availabilityQ.isLoading
-    ? loadingHint(130)
-    : summaryText(payloadRanges(availabilityQ.data), availabilityQ.data?.bands ?? DEFAULT_BANDS) ?? 'Non ancora indicate';
+  const availabilityText =
+    summaryText(payloadRanges(availabilityQ.data), availabilityQ.data?.bands ?? DEFAULT_BANDS) ?? 'Non ancora indicate';
+  // Skeleton (piano 013): ossi sopra il contenuto finché la tab non è a fuoco e non ci sono numeri, iscrizione,
+  // documenti e disponibilità; poi una dissolvenza di 200 ms. Niente ossi a mano dentro le righe.
+  const pending =
+    (!!stats && !stats[0]?.value) || profileData.deciding || profileData.loading || (!awaiting && availabilityQ.isLoading);
+  const contactRows = [...(profileData.gestionale || profileData.deciding ? [] : [1 as const]), 1 as const, ...(user?.email ? [1 as const] : []), 1 as const];
+  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [2 as const, 2 as const]), 2 as const];
 
   return (
     <>
@@ -121,8 +119,8 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
         onBack={awaiting ? () => router.back() : undefined}
         testID="profile-screen"
       >
-        <Cascade fast={!!stats?.[0]?.value || !stats}>
-          <CascadeItem index={0} style={s.hero}>
+        <Cascade fast={!!stats?.[0]?.value || !stats} pending={pending}>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={stats ? 2 : 0} style={s.heroBones} />}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
@@ -137,7 +135,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
           {error ? <Text style={s.error}>{error}</Text> : null}
 
           {profileData.gestionale ? (
-            <CascadeItem index={1}>
+            <CascadeItem index={1} bones={<SkListSection rows={[2, 2]} />}>
               <ListSection title="La tua iscrizione">
                 <ListRow
                   key="dati"
@@ -151,7 +149,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
                   key="documenti"
                   icon="license"
                   label="Documenti"
-                  subtitle={profileData.loading ? loadingHint(120) : profileData.documentsRow.text}
+                  subtitle={profileData.documentsRow.text}
                   subtitleTodo={profileData.documentsRow.todo}
                   onPress={() => router.push(profileRoutes.documenti as never)}
                   testID="profile-documents"
@@ -160,7 +158,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
             </CascadeItem>
           ) : null}
 
-          <CascadeItem index={2}>
+          <CascadeItem index={2} bones={<SkListSection rows={contactRows} />}>
             <ListSection title="Contatti">
               {profileData.gestionale || profileData.deciding ? null : (
                 <ListRow key="nome" icon="person" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="profile-name" />
@@ -185,7 +183,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
             </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={3}>
+          <CascadeItem index={3} bones={<SkListSection rows={prefRows} />}>
             <ListSection title="Preferenze">
               {showLessonsRow ? (
                 <ListRow key="guide" icon="car" label="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} testID="profile-lessons" />
@@ -223,7 +221,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
             </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={4}>
+          <CascadeItem index={4} bones={<SkListSection rows={[1, 1, 1]} />}>
             <ListSection title="Account">
               <ListRow key="about" icon="info" label="Informazioni" onPress={() => router.push(profileRoutes.about as never)} testID="profile-about" />
               <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="profile-sign-out" />
@@ -247,5 +245,6 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
 
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
+  heroBones: { marginHorizontal: V2_GUTTER, marginBottom: 8 },
   error: { fontSize: 14, lineHeight: 20, color: V2.danger, marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

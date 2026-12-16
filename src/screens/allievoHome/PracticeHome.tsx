@@ -34,7 +34,7 @@ import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
-import { Bone, Cascade, CascadeItem, LoadingDots, PhotoLabel, PressableScale, SectionHeader, SkeletonPulse } from '../../components/v2';
+import { Cascade, CascadeItem, LoadingDots, PhotoLabel, PressableScale, SectionHeader, SkHomePrimary, SkRail } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -105,99 +105,107 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
       refreshing={refreshing}
       onRefresh={onRefresh}
     >
-        {!model ? (
-          <HomeSkeleton />
-        ) : (
-          <Cascade fast>
-            <CascadeItem index={step++}>
-              <Primary card={model.primary} onAction={onAction} />
-              {model.primaryNote ? <Text style={s.note}>{model.primaryNote}</Text> : null}
-            </CascadeItem>
-
-            {model.later.lessons.length ? (
-              <CascadeItem index={step++} style={s.section}>
-                <SectionHeader
-                  title="Prossime guide"
-                  onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
-                  arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
-                />
-                {model.later.lessons.length === 1 ? (
-                  <LessonRow lesson={model.later.lessons[0]} next={model.later.nextId === model.later.lessons[0].id} onAction={onAction} />
-                ) : (
-                <FlatList
-                  horizontal
-                  data={model.later.lessons}
-                  keyExtractor={(l) => l.id}
-                  renderItem={({ item }) => <LessonTile lesson={item} next={model.later.nextId === item.id} onAction={onAction} />}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={s.rail}
-                  ItemSeparatorComponent={Gap}
-                  snapToInterval={TILE.w + V2_GAP}
-                  decelerationRate="fast"
-                />
-                )}
-              </CascadeItem>
+        {/* Skeleton (piano 013): la card protagonista e la fila «Prossime guide» con la loro forma, nel flusso
+            finché il modello non c'è e SOPRA il contenuto in cache finché la tab non è a fuoco; poi dissolvenza. */}
+        <Cascade fast={!!model} pending={!model}>
+          <CascadeItem index={step++} bones={<SkHomePrimary />}>
+            {model ? (
+              <>
+                <Primary card={model.primary} onAction={onAction} />
+                {model.primaryNote ? <Text style={s.note}>{model.primaryNote}</Text> : null}
+              </>
             ) : null}
+          </CascadeItem>
 
-            {model.promos.length ? (
-              <CascadeItem index={step++} style={s.promos}>
-                <FlatList
-                  horizontal
-                  data={model.promos}
-                  keyExtractor={(p) => p.key}
-                  renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={s.promoRail}
-                  ItemSeparatorComponent={Gap}
-                  snapToInterval={PROMO_W + V2_GAP}
-                  decelerationRate="fast"
-                  removeClippedSubviews={false}
-                />
-                {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
-              </CascadeItem>
-            ) : null}
+          {!model ? <CascadeItem index={step++} style={s.section} bones={<SkRail w={TILE.w} h={TILE.h} />} /> : null}
 
-            {/* Solo con Road: senza percorsi le tessere sarebbero tutte uguali (il pin). */}
-            {road.visible && model.recent.lessons.length ? (
-              <CascadeItem index={step++} style={s.section}>
-                <SectionHeader
-                  title="Le tue ultime guide"
-                  onPress={() => onAction({ kind: 'allDone' })}
-                  arrowLabel={`Tutte le guide fatte, ${model.recent.total}`}
-                />
-                <FlatList
-                  horizontal
-                  data={model.recent.lessons}
-                  keyExtractor={(l) => l.id}
-                  renderItem={({ item }) => <DoneTile lesson={item} road={road} onAction={onAction} />}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={s.rail}
-                  ItemSeparatorComponent={Gap}
-                  snapToInterval={TILE.w + V2_GAP}
-                  decelerationRate="fast"
-                />
-              </CascadeItem>
-            ) : null}
+          {model ? (
+            <>
+              {model.later.lessons.length ? (
+                <CascadeItem index={step++} style={s.section} bones={model.later.lessons.length > 1 ? <SkRail n={Math.min(3, model.later.lessons.length)} w={TILE.w} h={TILE.h} /> : null}>
+                  <SectionHeader
+                    title="Prossime guide"
+                    onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
+                    arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
+                  />
+                  {model.later.lessons.length === 1 ? (
+                    <LessonRow lesson={model.later.lessons[0]} next={model.later.nextId === model.later.lessons[0].id} onAction={onAction} />
+                  ) : (
+                  <FlatList
+                    horizontal
+                    data={model.later.lessons}
+                    keyExtractor={(l) => l.id}
+                    renderItem={({ item }) => <LessonTile lesson={item} next={model.later.nextId === item.id} onAction={onAction} />}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={s.rail}
+                    ItemSeparatorComponent={Gap}
+                    snapToInterval={TILE.w + V2_GAP}
+                    decelerationRate="fast"
+                  />
+                  )}
+                </CascadeItem>
+              ) : null}
 
-            {model.sections.map((sec) => (
-              <CascadeItem key={sec.key} index={step++} style={s.section}>
-                <SectionHeader title={sec.title} />
-                <View style={s.pad}>
-                  {sec.rows.map((r) => (
-                    <InfoRow key={r.key} row={r} />
-                  ))}
-                  {sec.footer ? <Text style={s.footer}>{sec.footer}</Text> : null}
-                </View>
-              </CascadeItem>
-            ))}
+              {model.promos.length ? (
+                <CascadeItem index={step++} style={s.promos}>
+                  <FlatList
+                    horizontal
+                    data={model.promos}
+                    keyExtractor={(p) => p.key}
+                    renderItem={({ item }) => <PromoCard promo={item} onAction={onAction} wide={model.promos.length === 1} />}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={s.promoRail}
+                    ItemSeparatorComponent={Gap}
+                    snapToInterval={PROMO_W + V2_GAP}
+                    decelerationRate="fast"
+                    removeClippedSubviews={false}
+                  />
+                  {model.promoNote ? <Text style={s.note}>{model.promoNote}</Text> : null}
+                </CascadeItem>
+              ) : null}
 
-            {model.holdNote ? (
-              <CascadeItem index={step++}>
-                <Text style={[s.note, s.holdNote]}>{model.holdNote}</Text>
-              </CascadeItem>
-            ) : null}
-          </Cascade>
-        )}
+              {/* Solo con Road: senza percorsi le tessere sarebbero tutte uguali (il pin). */}
+              {road.visible && model.recent.lessons.length ? (
+                <CascadeItem index={step++} style={s.section}>
+                  <SectionHeader
+                    title="Le tue ultime guide"
+                    onPress={() => onAction({ kind: 'allDone' })}
+                    arrowLabel={`Tutte le guide fatte, ${model.recent.total}`}
+                  />
+                  <FlatList
+                    horizontal
+                    data={model.recent.lessons}
+                    keyExtractor={(l) => l.id}
+                    renderItem={({ item }) => <DoneTile lesson={item} road={road} onAction={onAction} />}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={s.rail}
+                    ItemSeparatorComponent={Gap}
+                    snapToInterval={TILE.w + V2_GAP}
+                    decelerationRate="fast"
+                  />
+                </CascadeItem>
+              ) : null}
+
+              {model.sections.map((sec) => (
+                <CascadeItem key={sec.key} index={step++} style={s.section}>
+                  <SectionHeader title={sec.title} />
+                  <View style={s.pad}>
+                    {sec.rows.map((r) => (
+                      <InfoRow key={r.key} row={r} />
+                    ))}
+                    {sec.footer ? <Text style={s.footer}>{sec.footer}</Text> : null}
+                  </View>
+                </CascadeItem>
+              ))}
+
+              {model.holdNote ? (
+                <CascadeItem index={step++}>
+                  <Text style={[s.note, s.holdNote]}>{model.holdNote}</Text>
+                </CascadeItem>
+              ) : null}
+            </>
+          ) : null}
+        </Cascade>
     </HomeFrame>
   );
 }
@@ -719,24 +727,6 @@ const InfoRow = memo(function InfoRow({ row }: { row: HomeRowModel }) {
 
 // ── Caricamento: la stessa forma ─────────────────────────────────────────────
 
-function HomeSkeleton() {
-  return (
-    <SkeletonPulse>
-      <View style={s.skHero}><Bone w="100%" h={ab(116)} r={V2_RADIUS_HERO} /></View>
-      <Bone w="46%" h={18} style={s.skTitle} />
-      <View style={s.skRail}>
-        {[0, 1, 2].map((k) => (
-          <View key={k}>
-            <Bone w={TILE.w} h={TILE.h} r={V2_RADIUS} />
-            <Bone w={ab(70)} h={12} style={s.skCap} />
-            <Bone w={ab(54)} h={12} style={s.skLine} />
-          </View>
-        ))}
-      </View>
-    </SkeletonPulse>
-  );
-}
-
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   pad: { paddingHorizontal: V2_GUTTER },
@@ -769,11 +759,6 @@ const s = StyleSheet.create({
   note: { ...V2_TYPE.footnote, marginTop: ab(12), paddingHorizontal: V2_GUTTER + ab(4) },
   holdNote: { marginTop: ab(31) },
   footer: { ...V2_TYPE.footnote, marginTop: ab(8) },
-  skHero: { marginHorizontal: V2_GUTTER },
-  skTitle: { marginTop: ab(40), marginBottom: ab(22), marginLeft: V2_GUTTER },
-  skRail: { flexDirection: 'row', gap: V2_GAP, paddingHorizontal: V2_GUTTER },
-  skCap: { marginTop: ab(11), marginLeft: ab(4) },
-  skLine: { marginTop: ab(7), marginLeft: ab(4) },
 });
 
 const h = StyleSheet.create({

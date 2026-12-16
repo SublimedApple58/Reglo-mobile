@@ -6,7 +6,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Bone,
   Button,
   Card,
   Cascade,
@@ -16,7 +15,9 @@ import {
   Face,
   FilterPager,
   RowCard,
-  SkeletonPulse,
+  SkCard,
+  SkRowCards,
+  SkText,
 } from '../components/v2';
 import { DateTile } from '../components/studentLesson/DateTile';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
@@ -174,36 +175,6 @@ const PendingCard = memo(function PendingCard({
     </Card>
   );
 });
-
-// ── Caricamento: la stessa forma ─────────────────────────────────────────────
-
-const Rows = ({ n }: { n: number }) => (
-  <>
-    {Array.from({ length: n }, (_, k) => (
-      <View key={k} style={s.skRow}>
-        <Bone w={THUMB} h={THUMB} r={V2_RADIUS_SMALL} />
-        <View style={s.skText}>
-          <Bone w="55%" h={15} />
-          <Bone w="70%" h={13} />
-        </View>
-      </View>
-    ))}
-  </>
-);
-const PrendiSkeleton = () => (
-  <SkeletonPulse style={s.top}>
-    <Bone w="100%" h={ab(190)} r={24} />
-    <Bone w="46%" h={18} style={s.skSection} />
-    <Rows n={2} />
-  </SkeletonPulse>
-);
-const CediSkeleton = () => (
-  <SkeletonPulse style={s.recapTop}>
-    <Bone w="78%" h={14} />
-    <View style={s.recapGap} />
-    <Rows n={3} />
-  </SkeletonPulse>
-);
 
 /**
  * Tab «Passaguida» dell'allievo, design system v2 (piano 008, tavole 1–4
@@ -387,12 +358,15 @@ export function StudentSwapsScreen() {
   const ctaOn = tab === 'cedi' && !!chosen;
   const ctaLabel = chosen ? `Cedi ${weekdayWord(chosen.startsAt).toLowerCase()} ${new Date(chosen.startsAt).getDate()} alle ${hm(chosen.startsAt)}` : '';
 
+  // Skeleton (piano 013): la forma di ogni elenco nel flusso finché le guide non ci sono, con la `Cascade` regista
+  // (respiro e dissolvenza unici). Le forme stanno in `Skeleton.tsx`, con le misure delle card vere.
   const prendi = !prendiReady ? (
-    <Animated.View exiting={OUT}>
-      <PrendiSkeleton />
-    </Animated.View>
+    <>
+      <CascadeItem index={0} style={s.top} bones={<SkCard h={ab(190)} r={24} />} />
+      <CascadeItem index={1} bones={<SkRowCards n={2} title />} />
+    </>
   ) : featured ? (
-    <Cascade>
+    <>
       <CascadeItem index={0} style={s.top}>
         <Animated.View key={featured.id} entering={IN}>
           <FeaturedOffer offer={featured} onOpen={openOffer} />
@@ -410,7 +384,7 @@ export function StudentSwapsScreen() {
           ))}
         </CascadeItem>
       ) : null}
-    </Cascade>
+    </>
   ) : (
     <Animated.View entering={IN}>
       <EmptyState
@@ -425,11 +399,12 @@ export function StudentSwapsScreen() {
   );
 
   const cedi = !cediReady ? (
-    <Animated.View exiting={OUT}>
-      <CediSkeleton />
-    </Animated.View>
+    <>
+      <CascadeItem index={0} style={s.recapTop} bones={<SkText w="78%" line={20} h={10} style={{ marginBottom: ab(14) }} />} />
+      <CascadeItem index={1} bones={<SkRowCards n={3} />} />
+    </>
   ) : pending.length || mine.length ? (
-    <Cascade>
+    <>
       {pending.length ? (
         <CascadeItem index={0} style={s.top}>
           {pending.map((o) => (
@@ -456,7 +431,7 @@ export function StudentSwapsScreen() {
           </Animated.View>
         ))}
       </CascadeItem>
-    </Cascade>
+    </>
   ) : (
     <Animated.View entering={IN}>
       <EmptyState
@@ -499,7 +474,10 @@ export function StudentSwapsScreen() {
                 Passaguida
               </Text>
               {page.slot}
-              <View testID={`pass-list-${key}`}>{key === 'prendi' ? prendi : cedi}</View>
+              <View testID={`pass-list-${key}`}>
+                {/* Una `Cascade` per elenco, che resta montata: gli ossi si dissolvono sopra le guide vere. */}
+                {key === 'prendi' ? <Cascade pending={!prendiReady}>{prendi}</Cascade> : <Cascade pending={!cediReady}>{cedi}</Cascade>}
+              </View>
             </View>
           </Animated.ScrollView>
         )}
@@ -552,7 +530,4 @@ const s = StyleSheet.create({
 
   dock: { position: 'absolute', left: 0, right: 0, paddingHorizontal: V2_GUTTER, paddingTop: ab(20), paddingBottom: ab(12) },
 
-  skSection: { marginTop: ab(34), marginBottom: ab(14) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(14), minHeight: THUMB + ab(16), marginBottom: ab(12), paddingHorizontal: ab(8) },
-  skText: { flex: 1, gap: 8 },
 });

@@ -1,13 +1,13 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Bone, Button, FilterPager, RowCard, SkeletonPulse } from '../components/v2';
+import { Button, Cascade, CascadeItem, FilterPager, RowCard, SkGuideDone, SkGuideUpcoming } from '../components/v2';
 import { firstName } from '../components/studentLesson/LessonSheetParts';
 import { ROUTE_PAPER, RouteThumb, ZoneTile } from '../components/studentLesson/RouteThumb';
 import { useTabBarOverlap } from '../components/tabBarSpace';
@@ -26,7 +26,7 @@ import { guideLevelStore } from '../stores/guideLevelStore';
 import { guideSeenStore, useGuideSeenVersion } from '../stores/guideSeenStore';
 import { formatKm, formatMinutes } from '../road/format';
 import { doneLessonStore } from '../stores/doneLessonStore';
-import { V2, V2_GUTTER, V2_RADIUS, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_GUTTER, V2_RADIUS_SMALL, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { isCompanyManualMode } from '../utils/lessonPayments';
 import { studentEvaluationLevels, type StudentEvaluationLevel } from '../utils/evaluationSheet';
 import {
@@ -53,7 +53,6 @@ import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 const PAGELLINO = require('../../assets/vita/stella.png');
 
 const IN = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
-const OUT = FadeOut.duration(150).reduceMotion(ReduceMotion.Never);
 /** Guide fatte mostrate prima di «Mostra tutte». */
 const DONE_PREVIEW = 8;
 /** Percorsi Road pronti in cache prima del tocco (le ultime guide fatte). */
@@ -280,27 +279,6 @@ const UpcomingCard = memo(function UpcomingCard({
   );
 });
 
-// ── Caricamento: la stessa forma ─────────────────────────────────────────────
-
-const GuideSkeleton = memo(function GuideSkeleton({ withCard }: { withCard: boolean }) {
-  return (
-    <SkeletonPulse style={s.skeleton}>
-      {withCard ? <Bone w="100%" h={THUMB + ab(16)} r={V2_RADIUS} /> : null}
-      <Bone w="58%" h={14} style={s.skRecap} />
-      <Bone w="34%" h={18} style={s.skMonth} />
-      {[0, 1, 2].map((k) => (
-        <View key={k} style={s.skRow}>
-          <Bone w={THUMB} h={THUMB} r={V2_RADIUS_SMALL} />
-          <View style={s.skText}>
-            <Bone w="55%" h={16} />
-            <Bone w="80%" h={13} />
-          </View>
-        </View>
-      ))}
-    </SkeletonPulse>
-  );
-});
-
 /**
  * Tab «Guide» dell'allievo (v2, tavola 82 approvata da Tiziano il 13/12/2026):
  * capsule «Fatte · In programma» in cima (le «Today · Upcoming» di Airbnb Host:
@@ -492,11 +470,8 @@ export function StudentGuideScreen() {
       Guide
     </Text>
   );
-  const skeleton = (
-    <Animated.View exiting={OUT}>
-      <GuideSkeleton withCard={notesShared} />
-    </Animated.View>
-  );
+  // Skeleton (piano 013): la forma di ogni elenco nel flusso finché le guide non ci sono, sotto la regia di una
+  // `Cascade` per pagina (respiro e dissolvenza unici di tutte le schermate).
 
   return (
     <View style={s.root}>
@@ -524,8 +499,9 @@ export function StudentGuideScreen() {
                 <View style={s.head}>
                   {title}
                   {page.slot}
+                  <Cascade fast={ready} pending={!ready}>
                   {!ready ? (
-                    skeleton
+                    <CascadeItem index={0} bones={<SkGuideDone card={notesShared} />} />
                   ) : (
                     <Animated.View entering={IN}>
                       {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
@@ -540,6 +516,7 @@ export function StudentGuideScreen() {
                       )}
                     </Animated.View>
                   )}
+                  </Cascade>
                 </View>
               }
               showsVerticalScrollIndicator={false}
@@ -559,8 +536,9 @@ export function StudentGuideScreen() {
               <View style={s.head}>
                 {title}
                 {page.slot}
+                <Cascade fast={ready} pending={!ready}>
                 {!ready ? (
-                  skeleton
+                  <CascadeItem index={0} bones={<SkGuideUpcoming />} />
                 ) : (
                   <Animated.View entering={IN}>
                     {shownUpcoming.length ? (
@@ -575,6 +553,7 @@ export function StudentGuideScreen() {
                     )}
                   </Animated.View>
                 )}
+                </Cascade>
               </View>
             </Animated.ScrollView>
           )
@@ -621,9 +600,4 @@ const s = StyleSheet.create({
 
   upCard: { marginTop: ab(16) },
 
-  skeleton: { marginTop: ab(16) },
-  skRecap: { marginTop: ab(20) },
-  skMonth: { marginTop: ab(30), marginBottom: ab(4) },
-  skRow: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(76) },
-  skText: { flex: 1, gap: 8 },
 });

@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Bone, Cascade, CascadeItem, ListRow, ListSection, PushPage, SkeletonPulse } from '../components/v2';
+import { Cascade, CascadeItem, ListRow, ListSection, PushPage, SkListSection } from '../components/v2';
 import { useProfileRoutes } from '../components/StudentProfileParts';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { regloApi } from '../services/regloApi';
@@ -67,62 +67,50 @@ export function ProfileDataScreen() {
 
   return (
     <PushPage title="I tuoi dati" testID="profile-data-screen">
-      {loading && !personal ? (
-        <SkeletonPulse>
-          <View style={s.skeleton}>
-            {[150, 130, 190, 90, 220].map((w, i) => (
-              <View key={i} style={s.boneRow}>
-                <Bone w={110} h={14} r={7} />
-                <Bone w={w} h={12} r={6} />
-              </View>
-            ))}
-          </View>
-        </SkeletonPulse>
-      ) : (
-        <Cascade fast>
-          {shown.length ? (
-            <CascadeItem index={0}>
+      {/* Skeleton (piano 013): le righe dei dati con la loro forma finché il fascicolo non c'è, poi dissolvenza. */}
+      <Cascade fast={!!personal} pending={loading && !personal}>
+        {shown.length || !personal ? (
+          <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2, 2]} title={false} icon={false} top={ab(16)} />}>
+            {shown.length ? (
               <ListSection style={s.first}>
                 {shown.map((r) => (
                   <ListRow key={r.key} label={r.label} subtitle={r.value!} subtitleLines={3} testID={`profile-data-${r.key}`} />
                 ))}
               </ListSection>
-            </CascadeItem>
-          ) : null}
-          {contract?.signed ? (
-            <CascadeItem index={1}>
-              <ListSection title="Firmati">
-                <ListRow
-                  key="contract"
-                  label="Contratto"
-                  subtitle={signed ? `Firmato il ${signed}` : 'Firmato'}
-                  onPress={docs.length ? () => router.push(routes.contractText as never) : undefined}
-                  testID="profile-data-contract"
-                />
-                {hasPrivacy ? (
-                  <ListRow
-                    key="privacy"
-                    label="Informativa privacy"
-                    subtitle={signed ? `Firmata il ${signed}` : 'Firmata'}
-                    onPress={() => router.push(routes.contractText as never)}
-                    testID="profile-data-privacy"
-                  />
-                ) : null}
-              </ListSection>
-            </CascadeItem>
-          ) : null}
-          <CascadeItem index={2}>
-            <Text style={s.note}>Per cambiarli chiedi in segreteria.</Text>
+            ) : null}
           </CascadeItem>
-        </Cascade>
-      )}
+        ) : null}
+        {contract?.signed ? (
+          <CascadeItem index={1}>
+            <ListSection title="Firmati">
+              <ListRow
+                key="contract"
+                label="Contratto"
+                subtitle={signed ? `Firmato il ${signed}` : 'Firmato'}
+                onPress={docs.length ? () => router.push(routes.contractText as never) : undefined}
+                testID="profile-data-contract"
+              />
+              {hasPrivacy ? (
+                <ListRow
+                  key="privacy"
+                  label="Informativa privacy"
+                  subtitle={signed ? `Firmata il ${signed}` : 'Firmata'}
+                  onPress={() => router.push(routes.contractText as never)}
+                  testID="profile-data-privacy"
+                />
+              ) : null}
+            </ListSection>
+          </CascadeItem>
+        ) : null}
+        <CascadeItem index={2}>
+          <Text style={s.note}>Per cambiarli chiedi in segreteria.</Text>
+        </CascadeItem>
+      </Cascade>
     </PushPage>
   );
 }
 
 const s = StyleSheet.create({
   first: { marginTop: ab(16) },
-  skeleton: { marginTop: ab(16) },
-  boneRow: { paddingVertical: ab(20), gap: 8 },
   note: { ...V2_TYPE.meta, marginTop: ab(24) },
 });
