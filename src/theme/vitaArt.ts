@@ -26,7 +26,7 @@ export const VITA_ART = {
   edificio: require('../../assets/web/settings/sede-autoscuola.png') as ImageSourcePropType,
   /** Malattia: lo sfigmomanometro del web (impostazioni istruttori). */
   termometro: require('../../assets/web/settings/malattia-icon.png') as ImageSourcePropType,
-  campanella: require('../../assets/web/menu/bell-gold.png') as ImageSourcePropType,
+  campanella: require('../../assets/vita/campanella.png') as ImageSourcePropType,
   /** Fondo della card «Guida» del foglio «Nuovo» (370×138 pt): auto 3D sopra. */
   cartinaRoad: require('../../assets/vita/cartina-road.jpg') as ImageSourcePropType,
   /**

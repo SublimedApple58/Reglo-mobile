@@ -27,7 +27,7 @@ export const HOME_ART = {
   esame: require('../../../assets/vita/esame.png') as ImageSourcePropType,
   orologio: require('../../../assets/vita/orologio.png') as ImageSourcePropType,
   salvadanaio: require('../../../assets/vita/salvadanaio.png') as ImageSourcePropType,
-  campanella: require('../../../assets/web/menu/bell-gold.png') as ImageSourcePropType,
+  campanella: require('../../../assets/vita/campanella.png') as ImageSourcePropType,
   telefono: require('../../../assets/icons3d-ai/telefono.png') as ImageSourcePropType,
   agenda: require('../../../assets/icons3d-ai/agenda.png') as ImageSourcePropType,
   persone: require('../../../assets/icons3d-ai/persone.png') as ImageSourcePropType,

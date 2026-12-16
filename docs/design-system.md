@@ -316,9 +316,9 @@ righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
 piena nei tondi grigi (`IconButton` «Chiama» del dettaglio guida).
 
 **Icone 3D**: solo in due modi — **piccole** come miniatura di una riga-card
-(misure di Airbnb, §2.9: riquadro grigio `#F7F7F7` 64 raggio 12 con l'icona 40
-nella card bianca, icona 48 direttamente sul fondo nella card-suggerimento
-grigia) e **grandi** (**170 pt**, misura di Airbnb: 510 px a 3x) al centro di un
+(§2.9: icona 48 trasparente direttamente sul fondo della card, bianca o grigia,
+**mai su un riquadro né con un fondo bianco/grigio suo**: niente box nel box,
+Tiziano 16/12/2026; il PNG deve avere il fondo trasparente) e **grandi** (**170 pt**, misura di Airbnb: 510 px a 3x) al centro di un
 momento a tutta pagina (stato vuoto, attesa, novità, momenti dei flussi, §3.4). Mai da sole in una card senza contenuto, mai ai lati
 come decorazione, mai nelle card che si aprono (lì c'è la foto o la mappa).
 Le loro animazioni proprie (il calendario che sfoglia, la porta che si apre)
@@ -1018,16 +1018,17 @@ apre il dettaglio con un push.
 
 **Una misura sola per tutte le righe-card dell'app** (Tiziano 15/12/2026,
 misurata 1:1 su Airbnb Viaggi «Check-in», 1170 px = 390 pt): card raggio 20,
-padding 8, alta ~80; miniatura 64 a 12 dal testo. Nella card **bianca** l'icona
-3D sta in un riquadro grigio `#F7F7F7` 64 raggio 12, icona 40 al centro; nella
-card **suggerimento** grigia l'icona è 48, direttamente sul fondo (niente
-riquadro: il fondo è già grigio). Foto/mappa: 64
+padding 8, alta ~80; posto della miniatura 64 a 12 dal testo. L'icona 3D è
+**48, trasparente, direttamente sul fondo della card** (bianca o suggerimento
+grigia): **mai un riquadro dietro** (Tiziano 16/12/2026, card «fuori
+disponibilità»: il riquadro `#F7F7F7` del 15/12 più il fondo bianco del PNG
+facevano un box nel box). Se la card si tocca: **chevron** 18 `#222` a destra. Foto/mappa: 64
 raggio 12 con bordino bianco e ombra leggera, come una foto appoggiata. Poi
 titolo `bodyStrong` 14/600 e 1–2 righe `footnote` 13 grigie; raggio 20,
 padding 8, alta almeno 80, impilate a 12, ombra `card`. Due toni:
 **confermata** (bianca) e **suggerimento** chiudibile (`tone="suggestion"`:
 fondo `#F2F2F2`, bordo bianco 1, X grigia). Se apre un dettaglio: push nativo
-da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona aggiunti a mano: il riquadro grigio lo mette `RowCard`.
+da destra, perché la miniatura ha un'ombra sua e la card anche (criterio di §4.1). Mai riquadri attorno all'icona, né a mano né nel PNG.
 **Scelta** (tab Passaguida «Cedi», piano 008, 15/12/2026): `trailing` = casella
 tonda a destra (`Checkbox round`: 24, filo 1,5 `#B0B0B0`, piena = tondo nero con
 la spunta); `selected` = filo nero 2 attorno alla card, strato a parte che entra

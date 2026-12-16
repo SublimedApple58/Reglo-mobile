@@ -22,8 +22,8 @@ import { notificationEvents } from '../services/notificationEvents';
 import type { AutoscuolaStudent } from '../types/regloApi';
 
 // ── Asset (tutti già nel repo, mappati dalle anteprime) ─────────────────────
-/** Campanella oro della web app (`public/images/menu/bell-gold.png`). */
-export const OFFER_BELL_ART = require('../../assets/web/menu/bell-gold.png');
+/** Campanella oro della web app, versione trasparente ritagliata (`assets/vita/campanella.png`, da `public/images/menu/bell-3d.png`). */
+export const OFFER_BELL_ART = require('../../assets/vita/campanella.png');
 export const PEOPLE_ART = require('../../assets/icons3d-ai/persone.png');
 const MOTO_ART = require('../../assets/icons3d-ai/moto.png');
 
