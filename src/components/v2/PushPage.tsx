@@ -116,7 +116,9 @@ export function PushPage({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: ab(16), paddingBottom: ab(8), backgroundColor: V2.bg, zIndex: 1 },
+  // minHeight 44 (bersaglio della freccia): senza freccia (pagina-tab) la barra non cambia altezza quando il comando
+  // a destra sparisce, e la pagina non sale di colpo (piano 011, «segna tutte come lette»).
+  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: ab(44), paddingHorizontal: ab(16), paddingBottom: ab(8), backgroundColor: V2.bg, zIndex: 1, boxSizing: 'content-box' },
   barFill: {
     ...StyleSheet.absoluteFillObject,
     borderBottomWidth: StyleSheet.hairlineWidth * 2,

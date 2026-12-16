@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, interpolateColor, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -289,9 +289,14 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
   useEffect(() => {
     readSV.value = withTiming(item.read ? 1 : 0, READ_TIMING);
   }, [item.read, readSV]);
-  // Sovrapposizione corta (i due pesi hanno larghezze diverse: incrociati a lungo sembrano sfocati).
-  const unreadTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0, 0.6], [1, 0], 'clamp') }));
-  const readTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0.35, 1], [0, 1], 'clamp') }));
+  // Piano 011 (16/12/2026), misurato sui fotogrammi: prima il titolo 600 passa da nero a grigio (solo colore, una
+  // scritta sola), poi grigio su grigio si scambia col 400. Con le due dissolvenze staccate il titolo passava per il
+  // bianco (lampo); sovrapposte da nere si vedevano due scritte sfasate (i pesi hanno larghezze diverse).
+  const unreadTitle = useAnimatedStyle(() => ({
+    color: interpolateColor(readSV.value, [0, 0.55], [V2.ink, V2.ink2]),
+    opacity: interpolate(readSV.value, [0.5, 1], [1, 0], 'clamp'),
+  }));
+  const readTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0.45, 0.9], [0, 1], 'clamp') }));
   const faceStyle = useAnimatedStyle(() => ({ opacity: 1 - 0.4 * readSV.value }));
 
   const handleDelete = useCallback(() => {
@@ -353,7 +358,8 @@ const NotificationCard = React.memo(({ item, onTap, onDismiss }: CardProps) => {
 });
 
 // Transizioni della lista (piano 007): stesse misure per lette, eliminate e spostamenti.
-const READ_TIMING = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
+// Curva simmetrica: con easeOut il 60 % della corsa passava nei primi 60 ms e sembrava uno scatto.
+const READ_TIMING = { duration: 280, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.Never };
 const ROW_LAYOUT = LinearTransition.duration(260).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never);
 const ROW_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.Never);
 
@@ -497,11 +503,15 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
 
   const groups = useMemo(() => groupByDay(items.filter((i) => !i.dismissed)), [items]);
 
-  const markAll = hasUnread ? (
-    <Animated.View
-      entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}
-      exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.Never)}
-    >
+  // Il comando resta montato e svanisce in opacità (220 ms) insieme alle righe che diventano lette: niente uscita
+  // che cambia il layout della barra (piano 011, 16/12/2026).
+  const markAllSV = useSharedValue(hasUnread ? 1 : 0);
+  useEffect(() => {
+    markAllSV.value = withTiming(hasUnread ? 1 : 0, READ_TIMING);
+  }, [hasUnread, markAllSV]);
+  const markAllStyle = useAnimatedStyle(() => ({ opacity: markAllSV.value }));
+  const markAll = visibleItems.length > 0 ? (
+    <Animated.View style={markAllStyle} pointerEvents={hasUnread ? 'auto' : 'none'} accessibilityElementsHidden={!hasUnread}>
       <IconButton icon="checkmark-done" onPress={handleMarkAllRead} label="Segna tutte come lette" testID="inbox-mark-all" />
     </Animated.View>
   ) : null;
