@@ -56,7 +56,7 @@ public class TabMenuModule: Module {
     // UIKit riusa i pulsanti della barra quando le tab cambiano (anche il «+» che compare
     // e sparisce): il pulsante del menu va bene solo se sta ancora sul «+», altrimenti
     // si apriva il menu da un'altra voce e il «+» non rispondeva più.
-    let onPlus = overlay?.superview.map { hasIdentifier($0, identifier) } ?? false
+    let onPlus = overlay?.superview.map { isPlusButton($0, identifier) } ?? false
     if let o = overlay, !rebuild, onPlus, receivesTouches(o) { return }
     guard let host = findTabButton(identifier) else {
       // Il «+» non c'è (tab nascosta fuori dall'Agenda): via il pulsante, mai su un'altra voce.
@@ -154,32 +154,66 @@ public class TabMenuModule: Module {
     return hit === view || hit.isDescendant(of: view)
   }
 
-  private func findTabButton(_ identifier: String) -> UIView? {
+  /// Il pulsante del «+» nella barra, trovato senza contare sull'identificativo del pulsante.
+  /// Il 16/12/2026 il «+» «non faceva nulla» a mano ma andava con Maestro: l'identificativo della
+  /// voce (`tabBarItem`) c'è sempre, ma UIKit non sempre lo copia sul `_UITabButton` (lo trovava
+  /// solo a volte, es. con l'accessibilità accesa da Maestro). Ordine:
+  /// 1. la voce della tab (`tabBarItem` con l'identificativo) → la sua vista;
+  /// 2. i pulsanti della zona staccata della barra (`_UITabBarAuxiliaryView`, dove iOS mette la tab
+  ///    `role="search"`): il «+» pieno (62) e la sua copia della barra rimpicciolita (48);
+  /// 3. il vecchio modo, per identificativo.
+  /// Fra questi vince quello davvero a schermo (nessun antenato nascosto) che prende il tocco.
+  private func plusCandidates(_ identifier: String) -> [UIView] {
+    var out: [UIView] = []
+    func add(_ v: UIView?) {
+      guard let v = v, v !== overlay, !out.contains(where: { $0 === v }) else { return }
+      out.append(v)
+    }
+    if let tbc = findTabBarController(),
+       let item = tbc.viewControllers?.first(where: { $0.tabBarItem.accessibilityIdentifier == identifier })?.tabBarItem,
+       item.responds(to: NSSelectorFromString("view")) {
+      add(item.value(forKey: "view") as? UIView)
+    }
     let windows = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .flatMap { $0.windows }
     for window in windows {
       for bar in descendants(of: window, where: { $0 is UITabBar }) {
-        // UIKit può tenere più copie del pulsante della tab (una nascosta): si prende
-        // quella che riceve il tocco al suo centro.
-        let candidates = descendants(of: bar, where: { $0.accessibilityIdentifier == identifier && $0 !== self.overlay })
-        if let visible = candidates.first(where: { c in
-          guard let w = c.window, !c.isHidden, c.alpha > 0.01, c.bounds.width > 0 else { return false }
-          let p = c.convert(CGPoint(x: c.bounds.midX, y: c.bounds.midY), to: w)
-          guard let hit = w.hitTest(p, with: nil) else { return false }
-          return hit === c || hit.isDescendant(of: c) || (self.overlay.map { hit === $0 } ?? false)
-        }) {
-          return visible
+        let aux = descendants(of: bar, where: { String(describing: type(of: $0)).contains("Auxiliary") })
+        for host in aux {
+          for b in descendants(of: host, where: { String(describing: type(of: $0)).contains("TabButton") }) { add(b) }
         }
+        for b in descendants(of: bar, where: { $0.accessibilityIdentifier == identifier }) { add(b) }
       }
+    }
+    return out
+  }
+
+  /// A schermo davvero: in finestra, con misura, e nessun antenato nascosto o trasparente
+  /// (la copia del «+» della barra rimpicciolita sta in un contenitore nascosto finché non serve).
+  private func onScreen(_ view: UIView) -> Bool {
+    guard view.window != nil, view.bounds.width > 0 else { return false }
+    var v: UIView? = view
+    while let c = v {
+      if c.isHidden || c.alpha <= 0.01 { return false }
+      v = c.superview
+    }
+    return true
+  }
+
+  private func findTabButton(_ identifier: String) -> UIView? {
+    for c in plusCandidates(identifier) where onScreen(c) {
+      guard let w = c.window else { continue }
+      let p = c.convert(CGPoint(x: c.bounds.midX, y: c.bounds.midY), to: w)
+      guard let hit = w.hitTest(p, with: nil) else { continue }
+      if hit === c || hit.isDescendant(of: c) || (overlay.map { hit === $0 } ?? false) { return c }
     }
     return nil
   }
 
-  /// La vista (o una sua figlia diretta) porta ancora l'identificativo del «+».
-  private func hasIdentifier(_ view: UIView, _ identifier: String) -> Bool {
-    if view.accessibilityIdentifier == identifier { return true }
-    return view.subviews.contains { $0 !== self.overlay && $0.accessibilityIdentifier == identifier }
+  /// La vista è (ancora) uno dei pulsanti del «+».
+  private func isPlusButton(_ view: UIView, _ identifier: String) -> Bool {
+    return plusCandidates(identifier).contains { $0 === view } && onScreen(view)
   }
 
   private func descendants(of view: UIView, where test: (UIView) -> Bool) -> [UIView] {
