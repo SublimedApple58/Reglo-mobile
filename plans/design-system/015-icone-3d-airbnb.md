@@ -72,10 +72,10 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   realistico ma non sovraccarico, pochi colori, forme leggibili a 64 pt.
 - **Fatto (17/12/2026, notte)**: card di «Continua a studiare» 1:1 all'anteprima C3: quadrate 118 con l'esame
   fissato e 200 senza, raggio 16, titolo 14/500 a 8, riga 13/17 su due righe (`QuizZoomCard rail`, `SkRail r`).
-  Confronto `/tmp/hiro-anteprime/fase2/c3fix/confronto.png`. L'icona dentro la card resta al 60% (nell'anteprima
-  78%), perché la copertina è la stessa della pagina che si apre con lo zoom.
+  Confronto `/tmp/hiro-anteprime/fase2/c3fix/confronto.png`. **Approvate da Tiziano così come sono** (17/12/2026):
+  l'icona dentro la card resta al 60% (nell'anteprima 78%), non va ingrandita.
 - **In corso**: niente. Quando Gemini si sblocca: stella e lucchetto, poi la fase 3.
-- **Prossimo passo**: rifare stella (e `stella-hero`) e lucchetto su Gemini con i Subject semplificati; poi la fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
+- **Prossimo passo** (quando Gemini si sblocca): rifare stella (e `stella-hero`) e lucchetto più semplici su Gemini; poi la fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
   cartellino, chiavi, clessidra, festa, fotocamera, leva, moto, penna, persone, polaroid, scambio, telefono, timbro +
   `timbro-grigio`, torta), stesso metodo; prima controllare i `w`/`h` di `WARM_ART` in `src/flow/warm.tsx` e
   `lessonArt.ts`; ogni Subject chiuso da «No text, no letters anywhere.». Max ~15 generazioni al giorno.
