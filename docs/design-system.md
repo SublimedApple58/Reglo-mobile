@@ -410,10 +410,10 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 
 | Set | File | Registro | Dove |
 |---|---|---|---|
-| «Vita» | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** (76 pt; varianti ambra e «pieno» tolte il 14/12/2026), **tessera**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
+| «Vita» (rifatte in stile Airbnb il 17/12/2026, piano 015 fase 2: avvertenza, campanella, certificato senza scritte, lucchetto, moneta, orologio, salvadanaio, stella e `stella-hero` dallo stesso originale, tessera, volante scuro; stesse misure di prima, prompt in `plans/design-system/015-icone-3d-airbnb.md`) | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** (76 pt; varianti ambra e «pieno» tolte il 14/12/2026), **tessera**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
 | Road | `assets/road/` 12 segnalazioni, auto 3/4 e dall'alto per colore (le stesse del web); emblema da `assets/web/` | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
 | Allievo / Allievi | `assets/icons3d-ai/` moto, persone, telefono, busta, agenda, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
-| Morale | `assets/morale/` espresso, piantina, trofeo (84 pt); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore |
+| Morale | `assets/morale/` espresso, piantina, trofeo (84 pt; rifatte in stile Airbnb il 17/12/2026); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore |
 | Web (REG-672) | `assets/web/` (tabella sopra) | registri dei set qui sopra | ovunque esista un equivalente nella web app |
 | Quiz (stile Airbnb, 16/12) | `assets/quiz3d/` libri, ripasso, argomenti, calendario (pagina vuota); `assets/vita/esame.png` = la postazione d'esame (UNICA icona dell'esame); `assets/icons/chapters/chapter-01…03` (strada, pericolo, divieto) | `QUIZ_ART`, `chapterArt`, `ExamCalendar` in `src/screens/quiz/quizUi.tsx` | Home Quiz, schede, risultati, capitoli |
 | Teoria (vecchie) | `assets/icons/chapters/chapter-04…25`, `review-retry`, `stat-*` | `chapterArt` | capitoli ancora da rifare (piano 015 fase 4); `review-retry`/`stat-*` non più usati |
@@ -439,7 +439,7 @@ faces. Mainly warm colors (reds, oranges, yellows, greens, wood, brass, kraft pa
 never a mostly white, black or dark object. No logos, no watermark.
 ```
 
-Poi, a capo, `Subject: …`: l'oggetto vero con i suoi materiali e i colori dei dettagli (es. «an Italian road
+Poi, a capo, `Subject: …`: l'oggetto vero con i suoi materiali e i colori dei dettagli, chiuso SEMPRE da «No text, no letters anywhere.» (Tiziano 17/12/2026: niente scritte in inglese nelle icone; testo solo se è italiano e voluto, i numeri di un quadrante vanno detti a parte) (es. «an Italian road
 warning sign … mounted on a short galvanized steel pole that stands on a small round concrete base»). I prompt
 delle icone approvate sono nel piano 015.
 

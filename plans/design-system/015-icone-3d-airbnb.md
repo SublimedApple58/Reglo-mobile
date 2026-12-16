@@ -52,25 +52,28 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
 
 ## Stato
 
-- **Fatto, fase 1 (17/12/2026)**:
-  - le 8 icone sono nell'app: postazione d'esame in `assets/vita/esame.png` (170 pt, vale per tutta l'app),
-    `assets/quiz3d/` (libri, ripasso, argomenti, calendario a pagina vuota), capitoli 1–3 con @2x/@3x;
-  - `QUIZ_ART.topics` nuovo; `ExamCalendar` scrive «TRA · N · GIORNI» sopra la pagina vuota;
-  - `QuizCover` da 150 a 200 (le icone ritagliate stanno al contorno);
-  - `TabPage` ha il `title` facoltativo;
-  - Home Quiz C3 nei due stati, senza la card del fascicolo (resta il momento di fine fascicolo);
-  - design-system §1.6 aggiornato: nuovo blocco STILE con i colori più accesi, reference Airbnb in
-    `docs/assets/icone-ref/airbnb-*.png`, `ritaglia.py`, calendario;
-  - `docs/features/quiz-theory.md` aggiornato;
-  - verificato nel simulatore (Sofia, staging): stato fissato con forzatura locale della data (tolta) e stato
-    non fissato vero; tavola `/tmp/hiro-anteprime/quiz-home/10-C3-implementata.png`.
-- **In corso**: niente, in attesa del via per la fase 2.
-- **Prossimo passo**: fase 2. Generare su Gemini le icone di `assets/vita` (avvertenza, campanella, certificato,
-  lucchetto, moneta, orologio, salvadanaio, stella, tessera, volante) e `assets/morale` (espresso, piantina,
-  trofeo), con il blocco STILE di §1.6, il `Subject` dell'oggetto di oggi e le 2 reference Airbnb. Poi scontorno
-  (`scontorna.py --pt 300`), `ritaglia.py` alla misura del file di oggi (controllare le dimensioni di ogni file e
-  degli eventuali `w`/`h` in `vitaArt.ts`/`moraleArt.ts`) e tavola prima|dopo.
+- **Fatto, fase 1 (17/12/2026)**: Home Quiz C3 e le 8 icone del quiz (commit b195096); tavola
+  `/tmp/hiro-anteprime/quiz-home/10-C3-implementata.png`.
+- **Fatto, fase 2 (17/12/2026, notte)**: 13 icone rifatte su Gemini (15 generazioni: il volante uscito color cuoio è
+  stato rifatto scuro, il certificato rifatto senza la scritta «MEDICAL CERTIFICATE»), scontornate a 300 pt e
+  ritagliate alle misure di prima: `vita/` avvertenza 64, campanella 43, certificato 64, lucchetto 64, moneta 44,
+  orologio 64, salvadanaio 76, stella 64 + `stella-hero` 144 (stesso originale), tessera 64, volante 64; `morale/`
+  espresso, piantina, trofeo 84. Nessun `w`/`h` da cambiare (`WARM_ART.volante` 1×1, `PracticeHome` tessera ratio 1).
+  Tavola `/tmp/hiro-anteprime/fase2/tavola-prima-dopo.png`; sorgenti in `/tmp/hiro-anteprime/fase2/` (raw, hi, prompt).
+  Docs: §1.6 (inventario + «No text, no letters»), impact-map (riga dei PNG di `vita`/`morale`, `vita/esame`).
+- **Da far decidere a Tiziano (fase 2)**:
+  - la stella è uscita su un piedistallo: somiglia a un premio, vicina al trofeo; si può rifare senza base domani;
+  - la campanella era la copia della `bell-3d` della web app (REG-672): ora è diversa dal web. Tenerla (e semmai
+    portarla sul web) o tornare a quella del web?
+  - la campanella è alta e stretta: nel quadrato da 43 pt appare piccola come prima.
+- **In corso**: niente, in attesa del via per la fase 3.
+- **Prossimo passo**: fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
+  cartellino, chiavi, clessidra, festa, fotocamera, leva, moto, penna, persone, polaroid, scambio, telefono, timbro +
+  `timbro-grigio`, torta), stesso metodo; prima controllare i `w`/`h` di `WARM_ART` in `src/flow/warm.tsx` e
+  `lessonArt.ts`; ogni Subject chiuso da «No text, no letters anywhere.». Max ~15 generazioni al giorno.
 - **Decisioni**:
+  - niente scritte nelle icone (Tiziano 17/12): ogni Subject finisce con «No text, no letters anywhere.»;
+  - il volante resta SCURO (corona nera), mai color cuoio;
   - C3 approvata; le icone web e quelle di Road restano fuori;
   - un'icona per chat, con usa_il_mac a controllo completo e senza `app`;
   - il calendario si scrive in codice sopra la pagina vuota;
@@ -83,3 +86,21 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   - `assets/quiz3d/*`, `assets/vita/esame*`, `assets/icons/chapters/chapter-0[1-3]*`;
   - `docs/design-system.md`, `docs/features/quiz-theory.md`, `docs/assets/icone-3d/ritaglia.py`,
     `docs/assets/icone-ref/airbnb-*.png`.
+  - fase 2: `assets/vita/{avvertenza,campanella,certificato,lucchetto,moneta,orologio,salvadanaio,stella,stella-hero,tessera,volante}*`,
+    `assets/morale/{espresso,piantina,trofeo}*`, `src/screens/bookingExceptionParts.tsx` (commento), `docs/impact-map.md`.
+
+## Prompt della fase 2 (Subject; prima il blocco STILE di §1.6)
+
+- **avvertenza**: an Italian road warning triangle sign: a glossy enamel-painted steel triangle with a thick bright red border and a warm sunny yellow face, a big black exclamation mark printed on it, rounded corners, small visible bolts and a slightly bevelled metal edge, standing on its own small fold-out steel stand. Many small realistic details.
+- **campanella**: a classic polished brass hand bell (like a school bell or reception bell) with a turned dark walnut wooden handle on top, a warm golden shiny brass body with subtle reflections and fine engraved rings near the rim, the small brass clapper visible inside, slightly tilted as if ringing. Many small realistic details.
+- **certificato**: a medical certificate: a cream paper sheet with a red cross emblem at the top, only thin grey placeholder lines instead of text and a simple dark brown ink squiggle as signature, an embossed gold seal with a red ribbon at the bottom corner, clipped to a warm coral-red clipboard with a brushed brass clip, with a doctor's stethoscope with green rubber tubing and polished steel chestpiece lying across it. No text, no letters, no words anywhere: no readable writing at all. Many small realistic details.
+- **lucchetto**: a sturdy padlock: a warm brass and copper body with brushed metal finish, a polished steel shackle, a small keyhole, and a little brass key with a red silicone cap inserted in the lock, small engraved lines and screws on the body. Many small realistic details.
+- **moneta**: one single thick golden euro-style coin standing slightly tilted on its edge, polished warm gold with a fine ridged rim and an embossed star in the middle, realistic metal reflections. Many small realistic details.
+- **orologio**: a classic twin-bell mechanical alarm clock: a glossy tomato-red enamel body, two polished brass bells on top with a small brass hammer between them, a cream-coloured dial with clear black numbers 1 to 12 and black hands, a glass cover with a subtle reflection, small brass feet. No text and no letters anywhere, only the clock numerals. Many small realistic details.
+- **salvadanaio**: a ceramic piggy bank in warm glossy coral pink, with a coin slot on its back and a shiny gold coin half inserted in the slot, small ears, a round snout and little legs, subtle glaze reflections. No text, no letters anywhere. Many small realistic details.
+- **stella**: a single five-pointed star award: a chunky polished star made of warm golden-yellow enamel over brass, with soft rounded bevelled edges and a subtle faceted rim, slightly tilted, realistic metal reflections. No text, no letters anywhere. Many small realistic details.
+- **tessera**: a personal ID card: a slightly thick plastic card in warm cream and terracotta-orange tones, with a small printed portrait photo of a generic person seen from behind or as a silhouette (no face details), a few printed grey bars instead of text, a small gold chip, attached to an orange woven lanyard clip with a brushed metal clasp. No text, no letters anywhere. Many small realistic details.
+- **volante**: a modern car steering wheel with a DARK rim: deep charcoal-black perforated leather rim with contrasting warm orange stitching, brushed aluminium spokes with small multifunction buttons, a dark graphite centre hub (no logo), seen in three-quarter view. The rim and hub stay dark (this is the dark steering wheel), warmth only from the orange stitching and metal details. No text, no letters anywhere. Many small realistic details.
+- **espresso**: an Italian espresso cup: a small glossy ceramic cup in warm terracotta orange on a matching saucer, full of espresso with a rich golden crema, a little silver teaspoon and a wrapped sugar sachet on the saucer, a thin wisp of steam. No text, no letters anywhere. Many small realistic details.
+- **piantina**: a small potted plant: a terracotta clay pot with a slightly rough texture and a saucer, dark soil, a young plant with several glossy fresh green leaves of different sizes, one new leaf just unfurling. No text, no letters anywhere. Many small realistic details.
+- **trofeo**: a classic trophy cup: a polished gold cup with two curved handles, fine engraved decoration on the rim, on a dark walnut wooden base with a small brass plate (no text). No text, no letters anywhere. Many small realistic details.
