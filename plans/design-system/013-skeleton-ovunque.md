@@ -139,8 +139,27 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
 - **Stallo preesistente**: le pagine spinte (`PushPage`) restano ferme 155–190 ms prima della spinta (montaggio
   della pagina, c'era già prima di questo piano): da guardare a parte.
 - **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
-- **In corso**: fase 4 chiusa; poi proposte Home vuota allievo (richiesta Tiziano 16/12, prima della fase 5).
-- **Prossimo passo**: 2-3 proposte per la Home allievo senza guide in programma (momento a tutta pagina come «Verifica dei dettagli di pagamento in corso» di Airbnb), HIRO_SHOT affiancate ad Airbnb, aspettare la scelta di Tiziano; poi fase 5.
+- **In corso**: fase 4 CHIUSA (fde1eae, HIRO_FASE_FATTA 4/5) e approvata da Tiziano (16/12). Fatto anche (720a77c):
+  in «Le tue guide» la pill «Programmate» è diventata «Future» e la riga sotto il titolo cambia sul posto con
+  `SwapText` (`src/components/v2/SwapText.tsx`: il vecchio sale di 6 pt e svanisce in 140 ms, il nuovo entra da
+  sotto, ~250 ms in tutto, altezza fissa; misurato col video: niente sovrapposizioni leggibili, sotto non si muove
+  niente; `.delay()` sul Keyframe d'entrata faceva comparire il testo di colpo, il ritardo sta nel keyframe).
+  Tavola `skeleton-013/tavole/11-le-tue-guide-future-swap.png`.
+  Proposte stati vuoti pronte, NON implementate: `/tmp/hiro-anteprime/home-vuota/home.png` e `guide.png`
+  (sorgente `gen.py`, HTML accanto): Airbnb «Verifica dei dettagli di pagamento» + oggi con la X + A/B/C.
+  Home: A momento puro (niente capsula, CTA fissa in fondo), B momento + «Le tue ultime guide», C capsula come CTA
+  + «Il tuo percorso». Guide: A pill + momento, B niente pill a zero guide (CTA fissa), C editoriale a sinistra.
+  Icone: Home volante scuro (`volante-grigio`), Guide auto 3D (`car34Art`). Le due PNG sono piccole (volante 192 px,
+  auto 240 px): a 150–170 pt servono ri-esportate a ≥510 px (stessa immagine, niente doppioni).
+- **Prossimo passo**: aspettare la scelta di Tiziano (una variante per la Home, una per Guide), poi implementarla
+  (`PracticeHome` Primary `book`/`empty`, `StudentGuideScreen` riga 554) col caso «non può prenotare» (CTA
+  «Chiama …» o nessuna). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
+- **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
+  rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
+  lunga sul campo + «Paste» a coordinate (14%,37%), appunti svuotati subito; MAI `maestro -e PASS=…` (finisce in chiaro
+  in `maestro.log`). Dopo l'invio: `simctl terminate` + `launch` (il reload Metro riprende il link `dev/…`). I link
+  diretti a `/settings/…` rendono la pagina radice della pila Profilo: si esce solo rilanciando l'app. Script:
+  `skeleton-013/meas.sh` (tocco + striscia), `link.sh`, `burst.py`, `capture.sh` (tavole ossi/dati).
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un
   `<CascadeItem bones={<SkRows n/>}/>` senza figli finché le righe non ci sono; card da cache:
