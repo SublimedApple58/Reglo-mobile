@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { selectionAsync } from '../utils/haptics';
-import { Cascade, CascadeItem, EmptyState, FormSheet, ListRow, ListSection, Segmented, SkListSection } from './v2';
+import { Cascade, CascadeItem, EmptyState, FormSheet, ListRow, ListSection, Segmented, SkListSection, SwapText } from './v2';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import {
@@ -19,7 +19,7 @@ import { pathNoun } from '../utils/license';
 import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
 
 /**
- * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Programmate,
+ * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Future,
  * Svolte, Annullate.
  *
  * Riusata da due punti d'accesso:
@@ -52,7 +52,7 @@ type Tab = 'all' | 'upcoming' | 'done' | 'cancelled';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'all', label: 'Tutte' },
-  { key: 'upcoming', label: 'Programmate' },
+  { key: 'upcoming', label: 'Future' },
   { key: 'done', label: 'Svolte' },
   { key: 'cancelled', label: 'Annullate' },
 ];
@@ -241,9 +241,10 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
 
   return (
     <FormSheet title="Le tue guide" testID="lessons-overview">
-      <Animated.Text key={subtitle} entering={PATH_DISSOLVE} style={s.subtitle}>
+      {/* Al cambio di pill la riga cambia sul posto: il vecchio sale e svanisce, il nuovo arriva da sotto (220 ms). */}
+      <SwapText style={s.subtitle} containerStyle={s.subtitleBox}>
         {subtitle}
-      </Animated.Text>
+      </SwapText>
 
       {showPathRow ? (
         <Pressable
@@ -373,7 +374,8 @@ function LessonsEmpty({ tab, hiddenByPath }: { tab: Tab; hiddenByPath: number })
 }
 
 const s = StyleSheet.create({
-  subtitle: { ...V2_TYPE.callout, textAlign: 'center', marginTop: -ab(4) },
+  subtitle: { ...V2_TYPE.callout, textAlign: 'center' },
+  subtitleBox: { marginTop: -ab(4) },
   pathRow: { flexDirection: 'row', alignItems: 'center', gap: ab(12), marginTop: ab(20) },
   pressed: { opacity: 0.55 },
   pathText: { ...V2_TYPE.meta, flex: 1, color: V2.ink },

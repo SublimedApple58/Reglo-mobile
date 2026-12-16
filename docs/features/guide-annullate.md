@@ -4,7 +4,7 @@
 > **tutto lo storico**, non solo gli annullamenti.
 
 ## Cosa fa
-Vista "Le tue guide" lato **allievo** con quattro filtri: **Tutte · Programmate ·
+Vista "Le tue guide" lato **allievo** con quattro filtri: **Tutte · Future ·
 Svolte · Annullate**. Raggruppate per mese (più recenti in alto), con badge di
 stato e — per le annullate — lo stato della penale (tardiva / addebitata / non
 addebitata).
@@ -27,7 +27,7 @@ addebitata).
   la transizione si possa animare: con le query pigre di prima ogni cambio
   sarebbe stato interrotto da uno spinner. Per un allievo sono decine di righe.
 - **Tutte**: programmate + svolte + non presentato + annullate dall'allievo.
-- **Programmate**: futuro con status `scheduled/confirmed/checked_in/pending_review`.
+- **Future** (fino al 16/12/2026 «Programmate»): futuro con status `scheduled/confirmed/checked_in/pending_review`.
   In home le seedate (`seededUpcoming`) dipingono la lista al primo frame,
   mentre lo storico arriva.
 - **Svolte**: `status === 'completed'`.
