@@ -47,11 +47,12 @@ export default function RoadInviteSheet() {
   const planLesson = seed?.lesson ?? null;
   const planMin = planLesson ? lessonMinutes(planLesson) : 60;
   const plan = usePlan(planLesson?.student?.id, planMin, planLesson?.appointmentId);
+  // Piano 013 (Tiziano 16/12/2026): la riga del giro si decide al primo fotogramma (RoadController apre il foglio
+  // dopo aver aspettato il giro) e non cambia più: il foglio si apre alla sua altezza finale, senza skeleton.
+  const [showPlan] = useState(() => !!plan?.plan?.stops.length);
 
   if (!seed) return <View style={s.root} />;
   const { lesson, locationName } = seed;
-  // REG-649: con un giro da proporre le tre righe su Road lasciano il posto alle tappe.
-  const showPlan = plan === undefined || !!plan?.plan?.stops.length;
   // REG-753: guida moto, l'istruttore la segue nell'auto al seguito.
   const moto = isMotoRoadLesson(lesson);
   const follow = moto ? (lesson.followVehicle?.name ? `Al seguito in ${lesson.followVehicle.name}` : 'Tu nell\'auto al seguito') : null;
@@ -84,7 +85,8 @@ export default function RoadInviteSheet() {
           come titolo grande, sotto chi e quando in grigio; il resto dopo il filo. */}
       <SheetHero
         art={moto ? lessonArtSource(lesson.vehicle?.licenseCategory) : car34Art(lesson.carColor)}
-        artSize={{ width: ab(112), height: ab(91) }}
+        artSize={moto ? MOTO_ART : CAR_ART}
+        artGap={moto ? ab(6) : ab(16)}
         title="Entri in modalità Road?"
         subtitle={`${lessonStudentName(lesson)} · ${formatRange(lesson.startsAt, lesson.endsAt)}`}
       />
@@ -105,6 +107,13 @@ export default function RoadInviteSheet() {
     </FormSheet>
   );
 }
+
+// Piano 013 (Tiziano 16/12/2026), misurato sul foglio di Airbnb con la casetta (402 pt): casetta visibile 98×84,
+// titolo 32,5 dalla cima delle lettere alte alla base, 29 fra icona e titolo. Il nostro titolo 40 misura 29: stesso
+// rapporto = icona VISIBILE alta 75 e 26 fra icona e titolo. Le immagini hanno margini trasparenti diversi
+// (moto quadrata 92×74 % pieno, auto 80×65 quasi piena): riquadri e distanze per arrivare alle stesse misure visibili.
+const MOTO_ART = { width: ab(102), height: ab(102) };
+const CAR_ART = { width: ab(97), height: ab(79) };
 
 const s = StyleSheet.create({
   root: { backgroundColor: V2.bg },

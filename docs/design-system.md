@@ -1091,7 +1091,18 @@ Fogli di una DECISIONE o di un risultato con un'icona 3D (il foglio di Airbnb co
 testata, `SheetHero` in cima (icona ~100–140 centrata, titolo 40/46 600 centrato, riga grigia 18/24), poi le
 righe di contorno grigie centrate, un filo, il resto; nel piede primaria nera, secondario bianco col filo a 12,
 nota 13 grigia centrata. Usato da: «Entri in modalità Road?»
-(guida singola e di gruppo, auto 3D 112×91), «Guida finita» di Road (volto 88 al posto dell'icona, `lead`).
+(guida singola e di gruppo), «Guida finita» di Road (volto 88 al posto dell'icona, `lead`).
+
+**Rapporto icona/titolo** (misurato sul foglio di Airbnb con la casetta, Tiziano 16/12/2026, a 402 pt): casetta
+VISIBILE 98×84, titolo 32,5 dalla cima delle lettere alte alla base, 29 fra icona e titolo, rapporto 2,58. Il nostro
+titolo 40 misura 29 (già un po' più piccolo di Airbnb): icona VISIBILE alta ~75 e ~26 fra icona e titolo. Si misura
+la parte piena dell'immagine, non il riquadro: le immagini 3D hanno margini trasparenti diversi (la moto è quadrata
+e piena al 74 % in altezza, l'auto quasi piena), quindi riquadro e `artGap` si scelgono per immagine.
+
+**Altezza ferma all'apertura**: un foglio protagonista si apre già alla sua altezza finale, coi dati pronti, senza
+skeleton. Chi lo apre aspetta i dati (es. `waitLessonPlan` prima dell'invito Road, tetto 3 s); il foglio decide al
+primo fotogramma quali righe ha e non ne aggiunge né toglie dopo. Verifica: video dell'apertura, la cima del foglio
+si ferma una volta sola.
 
 ### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 012, 16/12/2026)
 

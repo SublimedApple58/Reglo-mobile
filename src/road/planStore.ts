@@ -100,6 +100,21 @@ export function prefetchLessonPlan(lesson: RoadLesson | null | undefined) {
 }
 
 /**
+ * Piano 013 (Tiziano 16/12/2026): il foglio «Entri in modalità Road?» si apre già alla sua altezza finale. Chi lo
+ * apre aspetta il giro della guida (proposto + salvato), al massimo `maxMs`: il foglio decide al primo fotogramma se
+ * c'è la riga del giro e non cambia più altezza.
+ */
+export async function waitLessonPlan(lesson: RoadLesson | null | undefined, maxMs = 3000) {
+  prefetchLessonPlan(lesson);
+  const key = lesson?.student?.id ? planKey(lesson.student.id, lessonMinutes(lesson)) : '';
+  const jobs = [key ? inflight.get(key) : undefined, lesson?.appointmentId ? savedJobs.get(lesson.appointmentId) : undefined].filter(
+    (j): j is Promise<void> => !!j,
+  );
+  if (!jobs.length) return;
+  await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, maxMs))]);
+}
+
+/**
  * REG-667/668: il giro modificato dall'istruttore (tappe tolte, riordinate,
  * aggiunte) vince su quello proposto. È salvato sul server per guida
  * (`/road/plan/saved`, REG-668): si legge insieme al giro proposto, prima del

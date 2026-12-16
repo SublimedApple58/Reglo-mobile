@@ -39,6 +39,7 @@ export function SheetHero({
   art,
   lead,
   artSize,
+  artGap,
   title,
   subtitle,
   size = 'sheet',
@@ -49,6 +50,8 @@ export function SheetHero({
   lead?: React.ReactNode;
   /** Larghezza e altezza dell'icona (default 140 nel foglio, 96 nella card). */
   artSize?: { width: number; height: number };
+  /** Distanza fra il riquadro dell'icona e il titolo (default 20): l'icona ha margini trasparenti diversi. */
+  artGap?: number;
   title: string;
   subtitle?: string | null;
   size?: 'sheet' | 'card';
@@ -67,7 +70,7 @@ export function SheetHero({
             fadeDuration={0}
           />
         ) : null)}
-      <Text style={card ? s.titleCard : s.title} accessibilityRole="header">
+      <Text style={[card ? s.titleCard : s.title, artGap != null && { marginTop: artGap }]} accessibilityRole="header">
         {title}
       </Text>
       {subtitle ? <Text style={card ? s.subCard : s.sub}>{subtitle}</Text> : null}

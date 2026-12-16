@@ -112,10 +112,17 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
     fotogrammi oltre 40 ms; tavola `tavole/6-card-agenda.png`. Non messe: Home pratica (la card protagonista c'è
     sempre, cambia tipo), Scambi (dentro il suo skeleton), tab Road (la card cambia, non compare).
   - Foglio «Entri in modalità Road?»: via le tre righe e il filo, altezza adattiva (`tavole/7-road-invite.png`).
+  - Ritocco foglio «Entri in modalità Road?» (Tiziano 16/12, prima della fase 4): misurato contro il foglio Airbnb
+    con la casetta (video `notte-1612/airbnb-flusso.mp4` a 83,5 s). Titolo non troppo grande (il nostro 29 pt di
+    lettere alte contro 32,5 di Airbnb), moto piccola (67 visibili: riquadro dell'auto 112×91 su un'immagine quadrata):
+    moto 102×102, auto 97×79, `artGap` per immagine → icona visibile ~75, 26 dal titolo (rapporto di Airbnb).
+    Bug dell'altezza: il foglio si apriva con la riga del giro in skeleton che poi spariva (giro senza tappe);
+    ora `RoadController` aspetta `waitLessonPlan` (tetto 3 s) e il foglio fissa la riga al primo fotogramma.
+    Video: la cima del foglio si ferma a 328 pt e non si muove più. Tavola `tavole/9-road-invite-airbnb.png`.
 - **Stallo preesistente**: le pagine spinte (`PushPage`) restano ferme 155–190 ms prima della spinta (montaggio
   della pagina, c'era già prima di questo piano): da guardare a parte.
 - **Catture forzate saltate** per Veicoli, Luoghi, Pagellino, Aspetto agenda: il foglio Road si riapriva da solo.
-- **In corso**: chiusura fase 3 (commit e tavola).
+- **In corso**: fase 4.
 - **Prossimo passo**: fase 4 (col via di Tiziano) — app allievo: Home, Guide, Passaguida, Tu e sottosezioni, Le tue guide, con le rotte `app/dev/*` (fuori dai commit).
 - **Come si applica a una schermata**: `<Cascade fast={!loading} pending={loading || !primoFotogramma}>`, ogni
   blocco `<CascadeItem index bones={<SkX …/>}>`; righe di lista: `bones={<SkRow i={i}/>}` sulla riga + un

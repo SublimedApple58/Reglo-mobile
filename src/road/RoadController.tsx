@@ -4,7 +4,7 @@ import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedVal
 import { useRouter, useSegments } from 'expo-router';
 import { useSession } from '../context/SessionContext';
 import { useRoadEnabled } from '../hooks/useRoadEnabled';
-import { prefetchLessonPlan } from './planStore';
+import { prefetchLessonPlan, waitLessonPlan } from './planStore';
 import { regloApi } from '../services/regloApi';
 import { isInstructor } from '../utils/roles';
 import { roadStore, useRoadSelector } from './roadStore';
@@ -113,6 +113,9 @@ export function RoadController() {
         return;
       }
       if (!opts.force && (await isInviteDismissed(lesson.appointmentId))) return;
+      // Piano 013: il foglio si apre col giro già deciso (niente riga in skeleton che poi sparisce e lo accorcia).
+      if (st.planEnabled !== false) await waitLessonPlan(lesson);
+      if (roadStore.get().phase !== 'idle' || roadInviteOpen.current || rootRef.current !== '(tabs)') return;
       roadEntryStore.set({ lesson });
       roadInviteOpen.current = true;
       router.push(roadSheetRoute(sheetBaseRef.current, 'road-invite') as never);
