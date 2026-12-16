@@ -1,157 +1,149 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
-import { useQuiz } from '../context/QuizContext';
-import { regloApi } from '../services/regloApi';
-import { Cascade, CascadeItem, GrowIn, ListRow, LoadingDots, PressableScale, SectionHeader, SkHomePrimary, SkStatSection, StatBox } from '../components/v2';
-import { V2, V2_GAP, V2_GUTTER, V2_RADIUS, V2_TYPE, ab } from '../theme/v2';
-import type { QuizChapterProgress, QuizStudentStats } from '../types/regloApi';
-import { HomeFrame, Hero, PromoCardView, homeStyles } from './allievoHome/PracticeHome';
-
-/* eslint-disable @typescript-eslint/no-var-requires */
-const ART = {
-  // Un concetto = un'icona (14/12/2026): esame = la cartellina dell'esame, studio = i libri della teoria
-  // (come nella Home in attesa), tempo = l'orologio.
-  exam: require('../../assets/vita/esame.png'),
-  practice: require('../../assets/web/plan/icon-licenza.png'),
-  review: require('../../assets/icons/review-retry.png'),
-  countdown: require('../../assets/vita/orologio.png'),
-  books: require('../../assets/web/plan/icon-licenza.png'),
-};
-/* eslint-enable @typescript-eslint/no-var-requires */
+import { useChaptersSchede, useExamSchede, useQuizPrefetch, useQuizStats } from '../hooks/queries/useQuiz';
+import {
+  Carousel,
+  Cascade,
+  CascadeItem,
+  GrowIn,
+  ListRow,
+  RowCard,
+  SectionHeader,
+  SkCover,
+  SkRail,
+  SkRowCards,
+  SkStatSection,
+  SkText,
+  StatBox,
+  useZoomGeometry,
+} from '../components/v2';
+import { V2_CAROUSEL, V2_GUTTER, ab } from '../theme/v2';
+import type { QuizChapterSchedeProgress } from '../types/regloApi';
+import { HomeFrame, homeStyles } from './allievoHome/PracticeHome';
+import { QuizZoomCard } from './quiz/QuizZoomCard';
+import { QUIZ_ART, QuizCover, chapterArt, modeLabel, shortDate } from './quiz/quizUi';
+import { QUIZ_EXAM_HREF, QUIZ_TOPICS_HREF, quizChapterHref, quizResultHref, quizSessionHref } from './quiz/quizNav';
 
 /**
- * Home dell'allievo in teoria (piano 004, fase 4), con la cornice della Home
- * pratica: capsula «Tutti gli argomenti» come la ricerca di Esplora; card
- * protagonista = l'esame di teoria se ha la data, altrimenti «Continua a
- * studiare»; poi le due tessere «Pronto per l'esame?», i suggerimenti
- * (riprendi l'argomento, ripassa gli errori), i numeri e i capitoli deboli.
- * Nessuna funzione in meno rispetto alla versione clay.
+ * Home dell'allievo in TEORIA = tab «Quiz» (piano 014, rifatta da zero sul design system v2, come Airbnb
+ * Esperienze). In cima la capsula «Tutti gli argomenti» (la ricerca di Esplora) e, se c'è, il fascicolo da
+ * completare. Poi UNA protagonista: la card «Simulazione d'esame», che con lo ZOOM diventa la pagina delle
+ * schede d'esame. Sotto: il carosello «Continua a studiare» (card zoom dei capitoli, l'ultimo aperto per
+ * primo), «Allenati» (esercitazione, ripasso degli errori), i numeri, «Da migliorare» e le ultime prove.
+ * I dati vengono dalla cache persistita; le pagine che si aprono di qui si precaricano al caricamento.
  */
-
-const formatExamDate = (iso: string | null): string | null => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const t = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-
-const computeDaysLeft = (iso: string | null): number | null => {
-  if (!iso) return null;
-  const exam = new Date(iso).getTime();
-  if (Number.isNaN(exam)) return null;
-  return Math.max(0, Math.ceil((exam - Date.now()) / (1000 * 60 * 60 * 24)));
-};
 
 type LastTopic = { id: string; chapterNumber: number; description: string };
 
-// OTA-safe: the production binary doesn't bundle async-storage's native module,
-// so "last topic" persists in-memory (per session) until the next native build.
+// OTA-safe: niente AsyncStorage nativo nel binario vecchio, l'ultimo argomento vive in memoria per sessione.
 let lastTopicMem: LastTopic | null = null;
-
-const saveLastTopic = async (topic: LastTopic) => {
+const listeners = new Set<() => void>();
+export const saveLastTopic = async (topic: LastTopic) => {
   lastTopicMem = topic;
+  listeners.forEach((l) => l());
+};
+function useLastTopic() {
+  const [t, setT] = useState(lastTopicMem);
+  useEffect(() => {
+    const l = () => setT(lastTopicMem);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return t;
+}
+
+const daysUntil = (iso: string | null): number | null => {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  const a = new Date();
+  a.setHours(0, 0, 0, 0);
+  const b = new Date(t);
+  b.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((b.getTime() - a.getTime()) / 86_400_000));
 };
 
-const loadLastTopic = async (): Promise<LastTopic | null> => lastTopicMem;
+const examDay = (iso: string | null): string | null => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+};
+
+/** Ordine del carosello: l'ultimo argomento aperto, poi i capitoli iniziati, poi quelli da fare, i finiti in fondo. */
+function studyOrder(list: QuizChapterSchedeProgress[], last: LastTopic | null): QuizChapterSchedeProgress[] {
+  const rank = (c: QuizChapterSchedeProgress) =>
+    last && c.id === last.id ? 0 : c.completedSchede > 0 && c.completedSchede < c.totalSchede ? 1 : c.completedSchede === 0 ? 2 : 3;
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.chapterNumber - b.chapterNumber);
+}
 
 export const AllievoTheoryHomeScreen: React.FC = () => {
   const router = useRouter();
-  // REG-862: fascicolo da completare (modulo «Gestionale» acceso) in cima.
   const dossierQuery = useMyDossier();
-  // m13: se l'ultima voce si chiude tornando qui, il momento finale.
   useDoneMoment(dossierQuery.data);
   const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const { theoryExamAt } = useStudentPhase();
-  const { startSession } = useQuiz();
-  const { width } = useWindowDimensions();
-  const daysLeft = useMemo(() => computeDaysLeft(theoryExamAt), [theoryExamAt]);
-  const examDateLabel = useMemo(() => formatExamDate(theoryExamAt), [theoryExamAt]);
+  const { cardW, imgH } = useZoomGeometry();
+  const last = useLastTopic();
 
-  const [stats, setStats] = useState<QuizStudentStats | null>(null);
-  const [chapters, setChapters] = useState<QuizChapterProgress[]>([]);
-  const [loading, setLoading] = useState(true);
+  const topicsQ = useChaptersSchede();
+  const statsQ = useQuizStats();
+  const examQ = useExamSchede();
+  const prefetch = useQuizPrefetch();
   const [refreshing, setRefreshing] = useState(false);
-  const [starting, setStarting] = useState<string | null>(null);
-  const [lastTopic, setLastTopic] = useState<LastTopic | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const [c, st, lt] = await Promise.all([regloApi.getQuizChapters(), regloApi.getQuizStudentStats(), loadLastTopic()]);
-      setChapters(c);
-      setStats(st);
-      setLastTopic(lt);
-    } catch {
-      /* silent */
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const topics = topicsQ.data;
+  const stats = statsQ.data;
+  const exam = examQ.data;
+  const loading = !topics || !stats;
 
+  // Ciò che si apre dalla Home è già in cache prima del tocco: l'ultimo capitolo (gli altri alla pressione).
   useEffect(() => {
-    load();
-  }, [load]);
+    if (last) prefetch({ kind: 'chapter', id: last.id });
+  }, [last, prefetch]);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    Promise.allSettled([topicsQ.refetch(), statsQ.refetch(), examQ.refetch()]).finally(() => setRefreshing(false));
+  }, [topicsQ, statsQ, examQ]);
+
+  const daysLeft = daysUntil(theoryExamAt);
+  const examWhen = examDay(theoryExamAt);
+  const passedExam = exam?.summary.passedCount ?? 0;
+  const examLines = [
+    examWhen ? `Esame ${examWhen}` : '30 domande in 20 minuti',
+    stats && stats.totalSessions > 0 && stats.readinessScore >= 30
+      ? `Sei pronto al ${Math.round(stats.readinessScore)}%`
+      : exam
+        ? `${passedExam} di ${exam.summary.totalSchede} schede superate`
+        : null,
+  ];
+  const examLabel = daysLeft === null ? null : daysLeft === 0 ? 'Esame oggi' : daysLeft === 1 ? 'Esame domani' : daysLeft <= 60 ? `Tra ${daysLeft} giorni` : null;
+
+  const study = useMemo(() => (topics ? studyOrder(topics, last) : []), [topics, last]);
 
   const correctRate = useMemo(() => {
     if (!stats) return 0;
-    const attempted = stats.chaptersProgress.reduce((sum, c) => sum + c.attemptedCount, 0);
-    const correct = stats.chaptersProgress.reduce((sum, c) => sum + c.correctCount, 0);
-    return attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+    const att = stats.chaptersProgress.reduce((n, c) => n + c.attemptedCount, 0);
+    const ok = stats.chaptersProgress.reduce((n, c) => n + c.correctCount, 0);
+    return att > 0 ? Math.round((ok / att) * 100) : 0;
   }, [stats]);
-  const chaptersRemaining = useMemo(() => (stats ? stats.chaptersProgress.filter((c) => c.attemptedCount === 0).length : 0), [stats]);
-  const hasErrors = !!stats && (stats.examsFailed > 0 || stats.weakChapters.length > 0);
+  const started = stats ? stats.chaptersProgress.filter((c) => c.attemptedCount > 0).length : 0;
+  const hasErrors = !!stats && (stats.examsFailed > 0 || stats.weakChapters.length > 0 || stats.recentSessions.some((r) => r.wrongCount > 0));
+  const recent = (stats?.recentSessions ?? []).filter((r) => r.completedAt).slice(0, 5);
 
-  const handleStart = async (mode: 'EXAM' | 'PRACTICE' | 'REVIEW') => {
-    if (starting) return;
-    setStarting(mode);
-    try {
-      const r = await regloApi.startQuizSession({ mode });
-      startSession({ sessionId: r.sessionId, questions: r.questions, mode, timeLimitSec: r.timeLimitSec });
-      router.push('/(tabs)/home/quiz-session');
-    } catch {
-      /* silent */
-    } finally {
-      setStarting(null);
-    }
-  };
-  const goTopics = () => router.push('/(tabs)/home/topic-list');
-  const openChapter = (id: string) => router.push({ pathname: '/(tabs)/home/scheda-grid', params: { chapterId: id } } as never);
-  const continueTopic = () => (lastTopic ? openChapter(lastTopic.id) : goTopics());
-  const goExam = () => router.push('/(tabs)/home/exam-schede');
-
-  const study = lastTopic
-    ? { title: 'Continua a studiare', sub: `Cap. ${lastTopic.chapterNumber} · ${lastTopic.description}` }
-    : { title: 'Comincia a studiare', sub: chapters.length ? chapters.length === 1 ? "1 capitolo da studiare" : `${chapters.length} capitoli da studiare` : 'Tutti gli argomenti' };
-
-  // Protagonista: l'esame con la data; senza, lo studio.
-  const exam = daysLeft !== null && examDateLabel;
-  const promos: { key: string; title: string; cta: string; onPress: () => void; art: number; busy?: boolean }[] = [];
-  if (exam) promos.push({ key: 'study', title: lastTopic ? `Riprendi da qui: ${study.sub}` : 'Comincia dagli argomenti', cta: lastTopic ? 'Continua' : 'Sfoglia', onPress: continueTopic, art: ART.books });
-  if (hasErrors) promos.push({ key: 'review', title: 'Ripassa le domande che hai sbagliato', cta: 'Ripassa', onPress: () => handleStart('REVIEW'), art: ART.review, busy: starting === 'REVIEW' });
-
-  const tileW = (width - V2_GUTTER * 2 - V2_GAP) / 2;
   let step = 0;
   return (
-    <HomeFrame
-      entry={{ label: 'Tutti gli argomenti', icon: 'search', onPress: goTopics }}
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true);
-        load();
-      }}
-      testID="theory-home"
-    >
-      {/* Skeleton (piano 013): la card protagonista (dipende dall'ultimo argomento) e «I tuoi numeri» con la loro
-          forma finché i dati del quiz non ci sono; il resto aspetta nascosto al suo posto, poi una cascata. */}
+    <HomeFrame entry={{ label: 'Tutti gli argomenti', icon: 'search', onPress: () => router.push(QUIZ_TOPICS_HREF) }} refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
       <Cascade fast={!loading} pending={loading}>
-        {/* Fascicolo da completare: card condizionale in cima (Tiziano 16/12/2026), niente skeleton; se arriva
-            dopo il resto cresce in 250 ms (`GrowIn`), il margine sta dentro. */}
+        {/* Fascicolo da completare: condizionale in cima, niente skeleton (§4.3), cresce in 250 ms. */}
         <CascadeItem index={step++}>
           <GrowIn show={!!dossier}>
             {dossier ? (
@@ -162,68 +154,53 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
           </GrowIn>
         </CascadeItem>
 
-        <CascadeItem index={step++} bones={<SkHomePrimary />}>
-          {exam ? (
-            <Hero
-              text={{
-                icon: 'school-outline',
-                label: daysLeft === 0 ? 'Esame di teoria · oggi' : `Esame di teoria · tra ${daysLeft} ${daysLeft === 1 ? 'giorno' : 'giorni'}`,
-                title: examDateLabel,
-                sub: 'Allenati con le schede d\'esame',
-                art: ART.countdown,
-                action: goExam,
-                testID: 'theory-exam-card',
-              }}
-            />
-          ) : (
-            <Hero
-              text={{
-                icon: 'book-outline',
-                label: 'Teoria',
-                title: study.title,
-                sub: study.sub,
-                art: ART.books,
-                action: continueTopic,
-                testID: 'theory-study-card',
-              }}
-            />
-          )}
+        {/* La protagonista: la simulazione d'esame, zoom sulla pagina delle schede d'esame. */}
+        <CascadeItem index={step++} style={homeStyles.pad} bones={<ExamCardBones h={imgH} />}>
+          <QuizZoomCard
+            href={QUIZ_EXAM_HREF}
+            cover={<QuizCover art={QUIZ_ART.exam} />}
+            w={cardW}
+            h={imgH}
+            big
+            title="Simulazione d'esame"
+            lines={examLines}
+            label={examLabel}
+            onPressIn={() => prefetch({ kind: 'exam' })}
+            accessibilityLabel={['Simulazione d\'esame', ...examLines].filter(Boolean).join(', ')}
+            testID="theory-exam-card"
+          />
         </CascadeItem>
 
-        <CascadeItem index={step++} style={homeStyles.section}>
-          <SectionHeader title="Pronto per l'esame?" />
-          <View style={[homeStyles.rail, t.grid]}>
-            <QuizTile w={tileW} art={ART.exam} title="Simulazione" line="Schede d'esame" onPress={goExam} testID="theory-exam" />
-            <QuizTile
-              w={tileW}
-              art={ART.practice}
+        <CascadeItem index={step++} style={homeStyles.section} bones={<SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />}>
+          <SectionHeader title={last ? 'Continua a studiare' : 'Comincia a studiare'} onPress={() => router.push(QUIZ_TOPICS_HREF)} arrowLabel="Tutti gli argomenti" />
+          <Carousel
+            data={study}
+            keyExtractor={(c) => c.id}
+            renderItem={({ item }) => <ChapterCard chapter={item} onPressIn={() => prefetch({ kind: 'chapter', id: item.id })} />}
+          />
+        </CascadeItem>
+
+        <CascadeItem index={step++} style={homeStyles.section} bones={<SkRowCards n={hasErrors ? 2 : 1} title />}>
+          <SectionHeader title="Allenati" />
+          <View style={[homeStyles.pad, t.cards]}>
+            <RowCard
+              icon={QUIZ_ART.study}
               title="Esercitazione"
-              line="30 domande"
-              onPress={() => handleStart('PRACTICE')}
-              busy={starting === 'PRACTICE'}
+              subtitle="30 domande a caso, la risposta subito"
+              onPress={() => router.push(quizSessionHref({ kind: 'practice' }))}
               testID="theory-practice"
             />
+            {hasErrors ? (
+              <RowCard
+                icon={QUIZ_ART.review}
+                title="Ripassa gli errori"
+                subtitle="Le domande che hai sbagliato"
+                onPress={() => router.push(quizSessionHref({ kind: 'review' }))}
+                testID="theory-review"
+              />
+            ) : null}
           </View>
         </CascadeItem>
-
-        {promos.length ? (
-          <CascadeItem index={step++} style={homeStyles.promos}>
-            <FlatList
-              horizontal
-              data={promos}
-              keyExtractor={(p) => p.key}
-              renderItem={({ item }) => (
-                <PromoCardView title={item.title} cta={item.cta} onPress={item.onPress} art={item.art} busy={item.busy} wide={promos.length === 1} testID={`theory-promo-${item.key}`} />
-              )}
-              showsHorizontalScrollIndicator={false}
-              style={homeStyles.promoList}
-              contentContainerStyle={homeStyles.promoRail}
-              ItemSeparatorComponent={() => <View style={{ width: V2_GAP }} />}
-              decelerationRate="fast"
-              removeClippedSubviews={false}
-            />
-          </CascadeItem>
-        ) : null}
 
         <CascadeItem index={step++} style={homeStyles.section} bones={<SkStatSection />}>
           <SectionHeader title="I tuoi numeri" />
@@ -231,8 +208,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             <StatBox
               items={[
                 { value: `${correctRate}%`, label: 'risposte giuste' },
-                { value: String(stats?.totalSessions ?? 0), label: 'quiz fatti' },
-                { value: `${chapters.length - chaptersRemaining}/${chapters.length}`, label: 'argomenti' },
+                { value: String(stats?.totalSessions ?? 0), label: stats?.totalSessions === 1 ? 'prova fatta' : 'prove fatte' },
+                { value: `${started}/${stats?.chaptersProgress.length ?? 0}`, label: 'argomenti' },
               ]}
               testID="theory-stats"
             />
@@ -244,14 +221,14 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             <SectionHeader title="Da migliorare" />
             <View style={homeStyles.pad}>
               {stats.weakChapters.map((wc) => {
-                const ch = chapters.find((c) => c.chapterNumber === wc.chapterNumber);
+                const ch = topics?.find((c) => c.chapterNumber === wc.chapterNumber);
                 return (
                   <ListRow
                     key={wc.chapterNumber}
                     label={wc.description}
                     subtitle={`Capitolo ${wc.chapterNumber}`}
-                    value={`${wc.correctRate}%`}
-                    onPress={ch ? () => openChapter(ch.id) : undefined}
+                    value={`${wc.correctRate}% giuste`}
+                    onPress={ch ? () => router.push(quizChapterHref(ch.id)) : undefined}
                     testID={`theory-weak-${wc.chapterNumber}`}
                   />
                 );
@@ -259,37 +236,68 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             </View>
           </CascadeItem>
         ) : null}
+
+        {recent.length ? (
+          <CascadeItem index={step++} style={homeStyles.section}>
+            <SectionHeader title="Le ultime prove" />
+            <View style={homeStyles.pad}>
+              {recent.map((r) => (
+                <ListRow
+                  key={r.id}
+                  label={modeLabel(r.mode)}
+                  subtitle={[shortDate(r.completedAt), r.passed === true ? 'Superata' : r.passed === false ? 'Non superata' : null].filter(Boolean).join(' · ')}
+                  value={`${r.correctCount}/${r.totalQuestions}`}
+                  onPress={() => {
+                    prefetch({ kind: 'result', id: r.id });
+                    router.push(quizResultHref(r.id));
+                  }}
+                  testID={`theory-recent-${r.id}`}
+                />
+              ))}
+            </View>
+          </CascadeItem>
+        ) : null}
+        <View style={t.end} />
       </Cascade>
     </HomeFrame>
   );
 };
 
-/** Tessera quadrata con l'oggetto 3D al centro e la didascalia sotto (come le guide). */
-function QuizTile({ w, art, title, line, onPress, busy, testID }: { w: number; art: number; title: string; line: string; onPress: () => void; busy?: boolean; testID: string }) {
+/** Card di un capitolo nel carosello: icona del capitolo sul fondo caldo, zoom sulla pagina del capitolo. */
+const ChapterCard = memo(function ChapterCard({ chapter, onPressIn }: { chapter: QuizChapterSchedeProgress; onPressIn: () => void }) {
+  const { w, h } = V2_CAROUSEL.large;
+  const done = chapter.completedSchede;
+  const line = done === 0 ? `${chapter.totalSchede} schede` : done >= chapter.totalSchede ? 'Completato' : `${done} di ${chapter.totalSchede} schede`;
   return (
-    <PressableScale onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={`${title}, ${line}`} style={{ width: w }} testID={testID}>
-      <View style={[t.tile, { width: w, height: w }]}>
-        {busy ? <LoadingDots color={V2.ink} /> : <Image source={art} style={t.art} resizeMode="contain" accessibilityIgnoresInvertColors />}
-      </View>
-      <Text style={t.caption} numberOfLines={1}>
-        {title}
-      </Text>
-      <Text style={t.line} numberOfLines={1}>
-        {line}
-      </Text>
-    </PressableScale>
+    <QuizZoomCard
+      href={quizChapterHref(chapter.id)}
+      cover={<QuizCover art={chapterArt(chapter.chapterNumber)} />}
+      w={w}
+      h={h}
+      title={chapter.description}
+      lines={[`Cap. ${chapter.chapterNumber} · ${line}`]}
+      onPressIn={onPressIn}
+      accessibilityLabel={`${chapter.description}, capitolo ${chapter.chapterNumber}, ${line}`}
+      testID={`theory-chapter-${chapter.chapterNumber}`}
+    />
+  );
+});
+
+function ExamCardBones({ h }: { h: number }) {
+  return (
+    <View>
+      <SkCover h={h} />
+      <SkText w="52%" line={ab(20)} h={ab(14)} style={{ marginTop: ab(12) }} />
+      <SkText w="40%" line={ab(20)} h={ab(12)} />
+      <SkText w="34%" line={ab(20)} h={ab(12)} />
+    </View>
   );
 }
 
 const t = StyleSheet.create({
   dossier: { marginBottom: ab(24), paddingHorizontal: V2_GUTTER },
-  grid: { flexDirection: 'row', gap: V2_GAP },
-  tile: { borderRadius: V2_RADIUS, backgroundColor: '#F7F6F3', alignItems: 'center', justifyContent: 'center' },
-  art: { width: '52%', height: '52%' },
-  caption: { ...V2_TYPE.caption, marginTop: ab(11), paddingHorizontal: ab(4) },
-  line: { ...V2_TYPE.footnote, paddingHorizontal: ab(4) },
+  cards: { gap: ab(12) },
+  end: { height: ab(24) },
 });
-
-export { saveLastTopic };
 
 export default AllievoTheoryHomeScreen;

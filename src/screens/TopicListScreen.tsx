@@ -1,146 +1,116 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
-import { Bone, PushPage, RowCard, SkeletonPulse, StatBox } from '../components/v2';
-import { V2, ab } from '../theme/v2';
-import { regloApi } from '../services/regloApi';
+import React, { memo, useMemo } from 'react';
+import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Bone, Cascade, CascadeItem, PushPage, SkText, StatBox } from '../components/v2';
+import { V2_GUTTER, ab } from '../theme/v2';
+import { useChaptersSchede, useQuizPrefetch } from '../hooks/queries/useQuiz';
 import type { QuizChapterSchedeProgress } from '../types/regloApi';
+import { QuizZoomCard } from './quiz/QuizZoomCard';
+import { QuizCover, chapterArt } from './quiz/quizUi';
+import { quizChapterHref } from './quiz/quizNav';
 
-/* eslint-disable @typescript-eslint/no-var-requires */
-const CHAPTER_ICONS: Record<number, ReturnType<typeof require>> = {
-  1: require('../../assets/icons/chapters/chapter-01.png'),
-  2: require('../../assets/icons/chapters/chapter-02.png'),
-  3: require('../../assets/icons/chapters/chapter-03.png'),
-  4: require('../../assets/icons/chapters/chapter-04.png'),
-  5: require('../../assets/icons/chapters/chapter-05.png'),
-  6: require('../../assets/icons/chapters/chapter-06.png'),
-  7: require('../../assets/icons/chapters/chapter-07.png'),
-  8: require('../../assets/icons/chapters/chapter-08.png'),
-  9: require('../../assets/icons/chapters/chapter-09.png'),
-  10: require('../../assets/icons/chapters/chapter-10.png'),
-  11: require('../../assets/icons/chapters/chapter-11.png'),
-  12: require('../../assets/icons/chapters/chapter-12.png'),
-  13: require('../../assets/icons/chapters/chapter-13.png'),
-  14: require('../../assets/icons/chapters/chapter-14.png'),
-  15: require('../../assets/icons/chapters/chapter-15.png'),
-  16: require('../../assets/icons/chapters/chapter-16.png'),
-  17: require('../../assets/icons/chapters/chapter-17.png'),
-  18: require('../../assets/icons/chapters/chapter-18.png'),
-  19: require('../../assets/icons/chapters/chapter-19.png'),
-  20: require('../../assets/icons/chapters/chapter-20.png'),
-  21: require('../../assets/icons/chapters/chapter-21.png'),
-  22: require('../../assets/icons/chapters/chapter-22.png'),
-  23: require('../../assets/icons/chapters/chapter-23.png'),
-  24: require('../../assets/icons/chapters/chapter-24.png'),
-  25: require('../../assets/icons/chapters/chapter-25.png'),
-};
-/* eslint-enable @typescript-eslint/no-var-requires */
-
-const FADE = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
+const GAP = ab(16);
 
 /**
- * «Studio per argomento» dalla Home TEORIA (piano 004 fase 5, 14/12/2026):
- * pagina spinta v2 (`PushPage`: tondo indietro, titolo grande che scorre via),
- * i tre numeri nel riquadro grigio (`StatBox`), poi un capitolo per riga-card
- * (`RowCard`: l'icona del capitolo, il titolo, sotto capitolo · schede · %).
- * Via le pillole colorate della percentuale, il bollino verde e le barre.
+ * «Tutti gli argomenti» (piano 014): la griglia a due colonne delle liste dei preferiti di Airbnb. Ogni capitolo
+ * è una card piatta con la sua icona sul fondo caldo che, con lo ZOOM, diventa la copertina della pagina del
+ * capitolo. I dati sono in cache (la Home li ha già); il capitolo si precarica alla pressione.
  */
-export const TopicListScreen: React.FC = () => {
-  const router = useRouter();
-  const [chapters, setChapters] = useState<QuizChapterSchedeProgress[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+export function TopicListScreen() {
+  const q = useChaptersSchede();
+  const prefetch = useQuizPrefetch();
+  const { width } = useWindowDimensions();
+  const w = Math.floor((width - V2_GUTTER * 2 - GAP) / 2);
+  const h = Math.round(w * 0.95);
+  const list = q.data;
+  const loading = !list;
 
-  const load = useCallback(async () => {
-    try {
-      const data = await regloApi.getChaptersWithSchedeProgress();
-      setChapters(data);
-    } catch {
-      /* silent */
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const totalSchede = chapters.reduce((sum, c) => sum + c.totalSchede, 0);
-  const totalCompleted = chapters.reduce((sum, c) => sum + c.completedSchede, 0);
-  const totalPassed = chapters.reduce((sum, c) => sum + c.passedSchede, 0);
-  const globalCorrectRate = (() => {
-    const withRate = chapters.filter((c) => c.correctRate > 0);
-    if (withRate.length === 0) return 0;
-    return Math.round(withRate.reduce((sum, c) => sum + c.correctRate, 0) / withRate.length);
-  })();
-
-  const stats = [
-    { value: `${totalCompleted}/${totalSchede}`, label: 'Schede' },
-    { value: String(totalPassed), label: 'Superate' },
-    ...(globalCorrectRate > 0 ? [{ value: `${globalCorrectRate}%`, label: 'Correttezza' }] : []),
-  ];
+  const totals = useMemo(() => {
+    const all = list ?? [];
+    const total = all.reduce((n, c) => n + c.totalSchede, 0);
+    const done = all.reduce((n, c) => n + c.completedSchede, 0);
+    const passed = all.reduce((n, c) => n + c.passedSchede, 0);
+    const started = all.filter((c) => c.completedSchede > 0).length;
+    return { total, done, passed, started, chapters: all.length };
+  }, [list]);
 
   return (
     <PushPage
-      title="Studio per argomento"
-      lead={loading ? null : `${totalCompleted} di ${totalSchede} schede completate`}
+      title="Tutti gli argomenti"
+      lead={loading ? null : `${totals.done} di ${totals.total} schede fatte`}
       leadPending={loading}
+      scrollProps={{ refreshControl: <RefreshControl refreshing={q.isRefetching && !q.isLoading} onRefresh={() => q.refetch()} /> }}
       testID="topic-list"
-      scrollProps={{
-        refreshControl: (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load();
-            }}
-            tintColor={V2.ink}
-          />
-        ),
-      }}
     >
-      {loading ? (
-        <SkeletonPulse>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Bone key={i} w="100%" h={ab(80)} r={20} style={s.skel} />
-          ))}
-        </SkeletonPulse>
-      ) : (
-        <Animated.View entering={FADE}>
-          {totalCompleted > 0 ? <StatBox items={stats} style={s.stats} /> : null}
-          <View style={s.list}>
-            {chapters.map((item) => {
-              const pct = item.totalSchede > 0 ? Math.round((item.completedSchede / item.totalSchede) * 100) : 0;
-              const parts = [`Capitolo ${item.chapterNumber}`, `${item.completedSchede}/${item.totalSchede} schede`];
-              if (pct === 100) parts.push('completato');
-              else if (item.correctRate > 0) parts.push(`${item.correctRate}% giuste`);
-              return (
-                <RowCard
-                  key={item.id}
-                  icon={CHAPTER_ICONS[item.chapterNumber]}
-                  title={item.description}
-                  subtitle={parts.join(' · ')}
-                  onPress={() =>
-                    router.push({ pathname: '/(tabs)/home/scheda-grid', params: { chapterId: item.id } } as never)
-                  }
-                  testID={`topic-${item.chapterNumber}`}
-                />
-              );
-            })}
+      <Cascade fast={!loading} pending={loading}>
+        {totals.done > 0 ? (
+          <CascadeItem index={0} style={s.stats}>
+            <StatBox
+              items={[
+                { value: `${totals.passed}`, label: 'schede superate' },
+                { value: `${totals.done}`, label: 'schede fatte' },
+                { value: `${totals.started}/${totals.chapters}`, label: 'argomenti' },
+              ]}
+            />
+          </CascadeItem>
+        ) : null}
+        <CascadeItem index={1} bones={<GridBones w={w} h={h} />}>
+          <View style={s.grid}>
+            {(list ?? []).map((c) => (
+              <TopicCard key={c.id} chapter={c} w={w} h={h} onPressIn={prefetch} />
+            ))}
           </View>
-        </Animated.View>
-      )}
+        </CascadeItem>
+      </Cascade>
     </PushPage>
   );
-};
+}
+
+const TopicCard = memo(function TopicCard({
+  chapter,
+  w,
+  h,
+  onPressIn,
+}: {
+  chapter: QuizChapterSchedeProgress;
+  w: number;
+  h: number;
+  onPressIn: ReturnType<typeof useQuizPrefetch>;
+}) {
+  const done = chapter.completedSchede;
+  const line =
+    done === 0 ? `${chapter.totalSchede} schede` : done >= chapter.totalSchede ? 'Completato' : `${done} di ${chapter.totalSchede} schede`;
+  return (
+    <QuizZoomCard
+      href={quizChapterHref(chapter.id)}
+      cover={<QuizCover art={chapterArt(chapter.chapterNumber)} />}
+      w={w}
+      h={h}
+      title={chapter.description}
+      lines={[`Capitolo ${chapter.chapterNumber} · ${line}`]}
+      onPressIn={() => onPressIn({ kind: 'chapter', id: chapter.id })}
+      accessibilityLabel={`${chapter.description}, capitolo ${chapter.chapterNumber}, ${line}`}
+      testID={`topic-${chapter.chapterNumber}`}
+    />
+  );
+});
+
+function GridBones({ w, h }: { w: number; h: number }) {
+  return (
+    <View style={s.grid}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <View key={i} style={{ width: w }}>
+          <Bone w={w} h={h} r={ab(12)} />
+          <SkText w="80%" line={ab(19)} h={ab(12)} style={{ marginTop: ab(11) }} />
+          <SkText w="56%" line={ab(19)} h={ab(11)} />
+        </View>
+      ))}
+    </View>
+  );
+}
 
 const s = StyleSheet.create({
   stats: { marginTop: ab(24) },
-  list: { marginTop: ab(24), gap: ab(12) },
-  skel: { marginTop: ab(12) },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: ab(24), marginTop: ab(24) },
 });
 
 export default TopicListScreen;
