@@ -1,11 +1,16 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useStudentPhase } from '../hooks/useStudentPhase';
-import { useMyDossier } from '../hooks/queries/useMyDossier';
-import { useDoneMoment } from '../fascicolo/useDoneMoment';
-import { DossierHomeEntry } from '../components/fascicolo/DossierHomeEntry';
-import { useChaptersSchede, useExamSchede, useQuizPrefetch, useQuizStats } from '../hooks/queries/useQuiz';
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useStudentPhase } from "../hooks/useStudentPhase";
+import { useMyDossier } from "../hooks/queries/useMyDossier";
+import { useDoneMoment } from "../fascicolo/useDoneMoment";
+import { DossierHomeEntry } from "../components/fascicolo/DossierHomeEntry";
+import {
+  useChaptersSchede,
+  useExamSchede,
+  useQuizPrefetch,
+  useQuizStats,
+} from "../hooks/queries/useQuiz";
 import {
   Carousel,
   Cascade,
@@ -21,13 +26,25 @@ import {
   SkText,
   StatBox,
   useZoomGeometry,
-} from '../components/v2';
-import { V2_CAROUSEL, V2_GUTTER, ab } from '../theme/v2';
-import type { QuizChapterSchedeProgress } from '../types/regloApi';
-import { HomeFrame, homeStyles } from './allievoHome/PracticeHome';
-import { QuizZoomCard } from './quiz/QuizZoomCard';
-import { QUIZ_ART, QuizCover, chapterArt, modeLabel, shortDate } from './quiz/quizUi';
-import { QUIZ_EXAM_HREF, QUIZ_TOPICS_HREF, quizChapterHref, quizResultHref, quizSessionHref } from './quiz/quizNav';
+} from "../components/v2";
+import { V2_CAROUSEL, V2_GUTTER, ab } from "../theme/v2";
+import type { QuizChapterSchedeProgress } from "../types/regloApi";
+import { HomeFrame, homeStyles } from "./allievoHome/PracticeHome";
+import { QuizZoomCard } from "./quiz/QuizZoomCard";
+import {
+  QUIZ_ART,
+  QuizCover,
+  chapterArt,
+  modeLabel,
+  shortDate,
+} from "./quiz/quizUi";
+import {
+  QUIZ_EXAM_HREF,
+  QUIZ_TOPICS_HREF,
+  quizChapterHref,
+  quizResultHref,
+  quizSessionHref,
+} from "./quiz/quizNav";
 
 /**
  * Home dell'allievo in TEORIA = tab «Quiz» (piano 014, rifatta da zero sul design system v2, come Airbnb
@@ -74,21 +91,39 @@ const examDay = (iso: string | null): string | null => {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.toLocaleDateString("it-IT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 };
 
 /** Ordine del carosello: l'ultimo argomento aperto, poi i capitoli iniziati, poi quelli da fare, i finiti in fondo. */
-function studyOrder(list: QuizChapterSchedeProgress[], last: LastTopic | null): QuizChapterSchedeProgress[] {
+function studyOrder(
+  list: QuizChapterSchedeProgress[],
+  last: LastTopic | null,
+): QuizChapterSchedeProgress[] {
   const rank = (c: QuizChapterSchedeProgress) =>
-    last && c.id === last.id ? 0 : c.completedSchede > 0 && c.completedSchede < c.totalSchede ? 1 : c.completedSchede === 0 ? 2 : 3;
-  return [...list].sort((a, b) => rank(a) - rank(b) || a.chapterNumber - b.chapterNumber);
+    last && c.id === last.id
+      ? 0
+      : c.completedSchede > 0 && c.completedSchede < c.totalSchede
+        ? 1
+        : c.completedSchede === 0
+          ? 2
+          : 3;
+  return [...list].sort(
+    (a, b) => rank(a) - rank(b) || a.chapterNumber - b.chapterNumber,
+  );
 }
 
 export const AllievoTheoryHomeScreen: React.FC = () => {
   const router = useRouter();
   const dossierQuery = useMyDossier();
   useDoneMoment(dossierQuery.data);
-  const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
+  const dossier =
+    dossierQuery.data?.enabled && !dossierQuery.data.complete
+      ? dossierQuery.data
+      : null;
   const { theoryExamAt } = useStudentPhase();
   const { cardW, imgH } = useZoomGeometry();
   const last = useLastTopic();
@@ -106,42 +141,78 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   // Ciò che si apre dalla Home è già in cache prima del tocco: l'ultimo capitolo (gli altri alla pressione).
   useEffect(() => {
-    if (last) prefetch({ kind: 'chapter', id: last.id });
+    if (last) prefetch({ kind: "chapter", id: last.id });
   }, [last, prefetch]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    Promise.allSettled([topicsQ.refetch(), statsQ.refetch(), examQ.refetch()]).finally(() => setRefreshing(false));
+    Promise.allSettled([
+      topicsQ.refetch(),
+      statsQ.refetch(),
+      examQ.refetch(),
+    ]).finally(() => setRefreshing(false));
   }, [topicsQ, statsQ, examQ]);
 
   const daysLeft = daysUntil(theoryExamAt);
   const examWhen = examDay(theoryExamAt);
   const passedExam = exam?.summary.passedCount ?? 0;
   const examLines = [
-    examWhen ? `Esame ${examWhen}` : '30 domande in 20 minuti',
+    examWhen ? `Esame ${examWhen}` : "30 domande in 20 minuti",
     stats && stats.totalSessions > 0 && stats.readinessScore >= 30
       ? `Sei pronto al ${Math.round(stats.readinessScore)}%`
       : exam
         ? `${passedExam} di ${exam.summary.totalSchede} schede superate`
         : null,
   ];
-  const examLabel = daysLeft === null ? null : daysLeft === 0 ? 'Esame oggi' : daysLeft === 1 ? 'Esame domani' : daysLeft <= 60 ? `Tra ${daysLeft} giorni` : null;
+  const examLabel =
+    daysLeft === null
+      ? null
+      : daysLeft === 0
+        ? "Esame oggi"
+        : daysLeft === 1
+          ? "Esame domani"
+          : daysLeft <= 60
+            ? `Tra ${daysLeft} giorni`
+            : null;
 
-  const study = useMemo(() => (topics ? studyOrder(topics, last) : []), [topics, last]);
+  const study = useMemo(
+    () => (topics ? studyOrder(topics, last) : []),
+    [topics, last],
+  );
 
   const correctRate = useMemo(() => {
     if (!stats) return 0;
-    const att = stats.chaptersProgress.reduce((n, c) => n + c.attemptedCount, 0);
+    const att = stats.chaptersProgress.reduce(
+      (n, c) => n + c.attemptedCount,
+      0,
+    );
     const ok = stats.chaptersProgress.reduce((n, c) => n + c.correctCount, 0);
     return att > 0 ? Math.round((ok / att) * 100) : 0;
   }, [stats]);
-  const started = stats ? stats.chaptersProgress.filter((c) => c.attemptedCount > 0).length : 0;
-  const hasErrors = !!stats && (stats.examsFailed > 0 || stats.weakChapters.length > 0 || stats.recentSessions.some((r) => r.wrongCount > 0));
-  const recent = (stats?.recentSessions ?? []).filter((r) => r.completedAt).slice(0, 5);
+  const started = stats
+    ? stats.chaptersProgress.filter((c) => c.attemptedCount > 0).length
+    : 0;
+  const hasErrors =
+    !!stats &&
+    (stats.examsFailed > 0 ||
+      stats.weakChapters.length > 0 ||
+      stats.recentSessions.some((r) => r.wrongCount > 0));
+  const recent = (stats?.recentSessions ?? [])
+    .filter((r) => r.completedAt)
+    .slice(0, 5);
 
   let step = 0;
   return (
-    <HomeFrame entry={{ label: 'Tutti gli argomenti', icon: 'search', onPress: () => router.push(QUIZ_TOPICS_HREF) }} refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
+    <HomeFrame
+      entry={{
+        label: "Tutti gli argomenti",
+        icon: "search",
+        onPress: () => router.push(QUIZ_TOPICS_HREF),
+      }}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      testID="theory-home"
+    >
       <Cascade fast={!loading} pending={loading}>
         {/* Fascicolo da completare: condizionale in cima, niente skeleton (§4.3), cresce in 250 ms. */}
         <CascadeItem index={step++}>
@@ -155,39 +226,64 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
         </CascadeItem>
 
         {/* La protagonista: la simulazione d'esame, zoom sulla pagina delle schede d'esame. */}
-        <CascadeItem index={step++} style={homeStyles.pad} bones={<ExamCardBones h={imgH} />}>
-          <QuizZoomCard
-            href={QUIZ_EXAM_HREF}
-            cover={<QuizCover art={QUIZ_ART.exam} />}
-            w={cardW}
-            h={imgH}
-            big
-            title="Simulazione d'esame"
-            lines={examLines}
-            label={examLabel}
-            onPressIn={() => prefetch({ kind: 'exam' })}
-            accessibilityLabel={['Simulazione d\'esame', ...examLines].filter(Boolean).join(', ')}
-            testID="theory-exam-card"
-          />
+        <CascadeItem index={step++} bones={<ExamCardBones h={imgH} />}>
+          <View style={homeStyles.pad}>
+            <QuizZoomCard
+              href={QUIZ_EXAM_HREF}
+              cover={<QuizCover art={QUIZ_ART.exam} />}
+              w={cardW}
+              h={imgH}
+              big
+              title="Simulazione d'esame"
+              lines={examLines}
+              label={examLabel}
+              onPressIn={() => prefetch({ kind: "exam" })}
+              accessibilityLabel={["Simulazione d'esame", ...examLines]
+                .filter(Boolean)
+                .join(", ")}
+              testID="theory-exam-card"
+            />
+          </View>
         </CascadeItem>
 
-        <CascadeItem index={step++} style={homeStyles.section} bones={<SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />}>
-          <SectionHeader title={last ? 'Continua a studiare' : 'Comincia a studiare'} onPress={() => router.push(QUIZ_TOPICS_HREF)} arrowLabel="Tutti gli argomenti" />
+        <CascadeItem
+          index={step++}
+          style={homeStyles.section}
+          bones={<SkRail w={V2_CAROUSEL.large.w} h={V2_CAROUSEL.large.h} />}
+        >
+          <SectionHeader
+            title={last ? "Continua a studiare" : "Comincia a studiare"}
+            onPress={() => router.push(QUIZ_TOPICS_HREF)}
+            arrowLabel="Tutti gli argomenti"
+          />
           <Carousel
             data={study}
             keyExtractor={(c) => c.id}
-            renderItem={({ item }) => <ChapterCard chapter={item} onPressIn={() => prefetch({ kind: 'chapter', id: item.id })} />}
+            renderItem={({ item }) => (
+              <ChapterCard
+                chapter={item}
+                onPressIn={() => prefetch({ kind: "chapter", id: item.id })}
+              />
+            )}
           />
         </CascadeItem>
 
-        <CascadeItem index={step++} style={homeStyles.section} bones={<SkRowCards n={hasErrors ? 2 : 1} title />}>
+        <CascadeItem
+          index={step++}
+          style={homeStyles.section}
+          bones={
+            <View style={homeStyles.pad}>
+              <SkRowCards n={hasErrors ? 2 : 1} title />
+            </View>
+          }
+        >
           <SectionHeader title="Allenati" />
           <View style={[homeStyles.pad, t.cards]}>
             <RowCard
               icon={QUIZ_ART.study}
               title="Esercitazione"
               subtitle="30 domande a caso, la risposta subito"
-              onPress={() => router.push(quizSessionHref({ kind: 'practice' }))}
+              onPress={() => router.push(quizSessionHref({ kind: "practice" }))}
               testID="theory-practice"
             />
             {hasErrors ? (
@@ -195,21 +291,32 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 icon={QUIZ_ART.review}
                 title="Ripassa gli errori"
                 subtitle="Le domande che hai sbagliato"
-                onPress={() => router.push(quizSessionHref({ kind: 'review' }))}
+                onPress={() => router.push(quizSessionHref({ kind: "review" }))}
                 testID="theory-review"
               />
             ) : null}
           </View>
         </CascadeItem>
 
-        <CascadeItem index={step++} style={homeStyles.section} bones={<SkStatSection />}>
+        <CascadeItem
+          index={step++}
+          style={homeStyles.section}
+          bones={<SkStatSection />}
+        >
           <SectionHeader title="I tuoi numeri" />
           <View style={homeStyles.pad}>
             <StatBox
               items={[
-                { value: `${correctRate}%`, label: 'risposte giuste' },
-                { value: String(stats?.totalSessions ?? 0), label: stats?.totalSessions === 1 ? 'prova fatta' : 'prove fatte' },
-                { value: `${started}/${stats?.chaptersProgress.length ?? 0}`, label: 'argomenti' },
+                { value: `${correctRate}%`, label: "risposte giuste" },
+                {
+                  value: String(stats?.totalSessions ?? 0),
+                  label:
+                    stats?.totalSessions === 1 ? "prova fatta" : "prove fatte",
+                },
+                {
+                  value: `${started}/${stats?.chaptersProgress.length ?? 0}`,
+                  label: "argomenti",
+                },
               ]}
               testID="theory-stats"
             />
@@ -221,14 +328,18 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             <SectionHeader title="Da migliorare" />
             <View style={homeStyles.pad}>
               {stats.weakChapters.map((wc) => {
-                const ch = topics?.find((c) => c.chapterNumber === wc.chapterNumber);
+                const ch = topics?.find(
+                  (c) => c.chapterNumber === wc.chapterNumber,
+                );
                 return (
                   <ListRow
                     key={wc.chapterNumber}
                     label={wc.description}
                     subtitle={`Capitolo ${wc.chapterNumber}`}
                     value={`${wc.correctRate}% giuste`}
-                    onPress={ch ? () => router.push(quizChapterHref(ch.id)) : undefined}
+                    onPress={
+                      ch ? () => router.push(quizChapterHref(ch.id)) : undefined
+                    }
                     testID={`theory-weak-${wc.chapterNumber}`}
                   />
                 );
@@ -245,10 +356,19 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 <ListRow
                   key={r.id}
                   label={modeLabel(r.mode)}
-                  subtitle={[shortDate(r.completedAt), r.passed === true ? 'Superata' : r.passed === false ? 'Non superata' : null].filter(Boolean).join(' · ')}
+                  subtitle={[
+                    shortDate(r.completedAt),
+                    r.passed === true
+                      ? "Superata"
+                      : r.passed === false
+                        ? "Non superata"
+                        : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   value={`${r.correctCount}/${r.totalQuestions}`}
                   onPress={() => {
-                    prefetch({ kind: 'result', id: r.id });
+                    prefetch({ kind: "result", id: r.id });
                     router.push(quizResultHref(r.id));
                   }}
                   testID={`theory-recent-${r.id}`}
@@ -264,10 +384,21 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 };
 
 /** Card di un capitolo nel carosello: icona del capitolo sul fondo caldo, zoom sulla pagina del capitolo. */
-const ChapterCard = memo(function ChapterCard({ chapter, onPressIn }: { chapter: QuizChapterSchedeProgress; onPressIn: () => void }) {
+const ChapterCard = memo(function ChapterCard({
+  chapter,
+  onPressIn,
+}: {
+  chapter: QuizChapterSchedeProgress;
+  onPressIn: () => void;
+}) {
   const { w, h } = V2_CAROUSEL.large;
   const done = chapter.completedSchede;
-  const line = done === 0 ? `${chapter.totalSchede} schede` : done >= chapter.totalSchede ? 'Completato' : `${done} di ${chapter.totalSchede} schede`;
+  const line =
+    done === 0
+      ? `${chapter.totalSchede} schede`
+      : done >= chapter.totalSchede
+        ? "Completato"
+        : `${done} di ${chapter.totalSchede} schede`;
   return (
     <QuizZoomCard
       href={quizChapterHref(chapter.id)}
@@ -285,7 +416,7 @@ const ChapterCard = memo(function ChapterCard({ chapter, onPressIn }: { chapter:
 
 function ExamCardBones({ h }: { h: number }) {
   return (
-    <View>
+    <View style={homeStyles.pad}>
       <SkCover h={h} />
       <SkText w="52%" line={ab(20)} h={ab(14)} style={{ marginTop: ab(12) }} />
       <SkText w="40%" line={ab(20)} h={ab(12)} />
