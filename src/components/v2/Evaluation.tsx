@@ -43,13 +43,16 @@ export const weakestFirst = <T extends { score: number; scaleMax: number }>(item
  */
 export function SheetHero({
   art,
+  lead,
   artSize,
   title,
   subtitle,
   size = 'sheet',
   style,
 }: {
-  art: ImageSourcePropType;
+  /** L'icona 3D; in alternativa `lead` (es. il volto dell'allievo). */
+  art?: ImageSourcePropType;
+  lead?: React.ReactNode;
   /** Larghezza e altezza dell'icona (default 140 nel foglio, 96 nella card). */
   artSize?: { width: number; height: number };
   title: string;
@@ -60,13 +63,16 @@ export function SheetHero({
   const card = size === 'card';
   return (
     <View style={[s.hero, card && s.heroCard, style]}>
-      <Image
-        source={art}
-        style={artSize ?? (card ? s.artCard : s.art)}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-        fadeDuration={0}
-      />
+      {lead ??
+        (art ? (
+          <Image
+            source={art}
+            style={artSize ?? (card ? s.artCard : s.art)}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+            fadeDuration={0}
+          />
+        ) : null)}
       <Text style={card ? s.titleCard : s.title} accessibilityRole="header">
         {title}
       </Text>

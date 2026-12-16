@@ -1068,7 +1068,7 @@ Fogli di una DECISIONE o di un risultato con un'icona 3D (il foglio di Airbnb co
 testata, `SheetHero` in cima (icona ~100–140 centrata, titolo 40/46 600 centrato, riga grigia 18/24), poi le
 righe di contorno grigie centrate, un filo, il resto; nel piede primaria nera, secondario bianco col filo a 12,
 nota 13 grigia centrata. Usato da: valutazione e pagellino (`EvaluationHero`), «Entri in modalità Road?»
-(guida singola e di gruppo, auto 3D 112×91).
+(guida singola e di gruppo, auto 3D 112×91), «Guida finita» di Road (volto 88 al posto dell'icona, `lead`).
 
 ### 2.9ter Valutazione — `EvaluationHero` + `EvaluationRow` (piano 011, 16/12/2026)
 

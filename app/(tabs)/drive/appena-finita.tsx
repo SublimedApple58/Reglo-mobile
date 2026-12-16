@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Button, Face, FormSheet, StatBox } from '../../../src/components/v2';
+import { Button, Face, FormSheet, SheetHero, StatBox } from '../../../src/components/v2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { formatKm, formatMinutes, formatRange } from '../../../src/road/format';
 import { lessonStudentName } from '../../../src/road/roadStore';
@@ -63,21 +63,22 @@ export default function RoadAppenaFinitaSheet() {
 
   return (
     <FormSheet
-      title="Guida finita"
       testID="road-appena-finita"
       cta={<Button label="Compila il pagellino" onPress={onCompile} testID="road-tab-pagellino" />}
     >
-      <View style={s.hero}>
-        {seed.lesson.exam || seed.lesson.group ? (
-          // Esame e guida di gruppo non hanno UN allievo: l'icona 3D al posto del volto.
-          <Image source={seed.lesson.exam ? VITA_ART.esame : PERSONE} style={s.art} contentFit="contain" />
-        ) : (
-          <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(72)} />
-        )}
-        <Text style={s.name} accessibilityRole="header" numberOfLines={2}>{name}</Text>
-        {/* v2 (piano 006): giorno e orario sotto il nome, non in testata. */}
-        <Text style={s.when} numberOfLines={1}>{`${dayLabel} · ${formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}`}</Text>
-      </View>
+      {/* Piano 011: il risultato come titolo grande (foglio di Airbnb con la casetta); chi e quando sotto. */}
+      <SheetHero
+        lead={
+          seed.lesson.exam || seed.lesson.group ? (
+            // Esame e guida di gruppo non hanno UN allievo: l'icona 3D al posto del volto.
+            <Image source={seed.lesson.exam ? VITA_ART.esame : PERSONE} style={s.art} contentFit="contain" />
+          ) : (
+            <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(88)} />
+          )
+        }
+        title="Guida finita"
+        subtitle={`${name} · ${dayLabel} · ${formatRange(seed.lesson.startsAt, seed.endedAt ?? seed.lesson.endsAt)}`}
+      />
       <StatBox items={stats} style={s.stats} testID="road-appena-finita-stats" />
       {/* Giro Road (Tiziano 28/10): le note subito alla fine, nello stesso foglio. */}
       <RoadNotesCard router={router} lesson={seed.lesson} route="/(tabs)/drive/note" style={s.rows} />
@@ -86,10 +87,7 @@ export default function RoadAppenaFinitaSheet() {
 }
 
 const s = StyleSheet.create({
-  art: { width: ab(72), height: ab(72) },
-  hero: { alignItems: 'center', paddingTop: ab(8) },
-  name: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(12) },
-  when: { ...V2_TYPE.meta, textAlign: 'center', marginTop: ab(4) },
-  stats: { marginTop: ab(24) },
+  art: { width: ab(112), height: ab(112) },
+  stats: { marginTop: ab(28) },
   rows: { marginTop: ab(8) },
 });
