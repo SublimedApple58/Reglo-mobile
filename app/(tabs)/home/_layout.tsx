@@ -140,7 +140,10 @@ export default function HomeLayout() {
         <Stack.Screen name="booking-review" options={FORM_SHEET} />
         <Stack.Screen name="exam-detail" options={FORM_SHEET} />
         <Stack.Screen name="all-lessons" options={SCROLL_SHEET} />
-        <Stack.Screen name="quiz-hint" options={{ presentation: 'modal', headerShown: false, gestureEnabled: true }} />
+        {/* Quiz (piano 014): la spiegazione è un form sheet; la domanda non si chiude col gesto (si esce dalla X,
+            con la conferma), così un trascinamento dal bordo non butta via la prova. */}
+        <Stack.Screen name="quiz-hint" options={FORM_SHEET} />
+        <Stack.Screen name="quiz-session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="swaps" options={{ headerShown: false }} />
         <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />
         <Stack.Screen name="swap-detail" options={FORM_SHEET} />

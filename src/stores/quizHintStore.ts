@@ -1,6 +1,10 @@
 type QuizHintData = {
   title: string;
   descriptionHtml: string;
+  /** Dal riepilogo dei risultati: la domanda sbagliata intera. */
+  question?: string;
+  imageUrl?: string | null;
+  correctAnswer?: boolean;
 };
 
 let _data: QuizHintData | null = null;
@@ -19,6 +23,8 @@ export const quizHintStore = {
   },
   subscribe(fn: () => void) {
     _listeners.add(fn);
-    return () => { _listeners.delete(fn); };
+    return () => {
+      _listeners.delete(fn);
+    };
   },
 };

@@ -1,1163 +1,551 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  SlideInRight,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import * as Haptics from '../utils/haptics';
-import { usePathname, useRouter } from 'expo-router';
-import { quizHintStore } from '../stores/quizHintStore';
-import RenderHtml from 'react-native-render-html';
-import { useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Image, InteractionManager, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing } from '../theme';
+import { Bone, Button, CloseX, EmptyMoment, PressableScale, SkText } from '../components/v2';
+import { useTabBarCover } from '../components/sheetPresence';
+import { useTabPageReserve } from '../components/tabBarSpace';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
+import * as Haptics from '../utils/haptics';
 import { regloApi } from '../services/regloApi';
-import { useQuiz } from '../context/QuizContext';
-import { SwipeQuizCard, SwipeQuizCardRef } from '../components/SwipeQuizCard';
-import { GradientCTABackground, primaryCtaShadow } from '../components/GradientCTA';
+import { quizHintStore } from '../stores/quizHintStore';
+import { useQuizInvalidate } from '../hooks/queries/useQuiz';
+import type { QuizQuestionWithAnswer, QuizSessionMode } from '../types/regloApi';
+import { QUIZ_ART, QUIZ_RIGHT, QUIZ_RIGHT_SOFT, QUIZ_WRONG, QUIZ_WRONG_SOFT, modeLabel } from './quiz/quizUi';
+import { quizResultHref, type QuizStart } from './quiz/quizNav';
 
-const EXAM_MAX_ERRORS = 3;
-const SCHEDA_MAX_ERRORS = 3;
-const SCHEDA_COOLDOWN_MS = 2000;
+/**
+ * La domanda (piano 014), rifatta sul modello dei passi della recensione di Airbnb: in alto la X e «3 di 30», in
+ * mezzo l'immagine su fondo grigio e la domanda come titolo, sotto due tessere «Vero» e «Falso»; in fondo la barra
+ * sottile dell'avanzamento e «Avanti». Fra una domanda e l'altra la pagina scorre in orizzontale (250 ms, niente
+ * rimbalzo).
+ *
+ * - Allenamento (esercitazione, ripasso, capitolo, schede di capitolo): il tocco risponde, la tessera si colora
+ *   (verde/rosso Airbnb) con l'haptic, sotto «Giusto · 3 di fila» o la risposta giusta e «Perché?» (spiegazione
+ *   in form sheet). Scheda di capitolo: al 4° errore è finita.
+ * - Esame (schede d'esame, simulazione): come all'esame vero niente esito; la tessera scelta ha il filo nero, si
+ *   può cambiare idea, «Avanti» conferma. Tempo che scende in alto a destra (rosso nell'ultimo minuto).
+ *
+ * La pagina si apre SUBITO con lo skeleton e la prova parte dietro (prima l'animazione, poi il contenuto).
+ */
 
-type AnswerResult = {
-  isCorrect: boolean;
-  correctAnswer: boolean;
-  hint: { title: string; descriptionHtml: string } | null;
-  autoFailed: boolean;
+const MAX_ERRORS = 3;
+
+type Answer = { choice: boolean; correct: boolean };
+type Loaded = {
+  sessionId: string;
+  mode: QuizSessionMode;
+  questions: (QuizQuestionWithAnswer & { answered?: { studentAnswer: boolean; isCorrect: boolean } | null })[];
+  timeLimitSec: number | null;
+  startedAt: number;
+  n: number | null;
 };
 
-// Dot states: null = not answered, true = correct, false = wrong
-type DotState = null | boolean;
+const isExamMode = (m: QuizSessionMode) => m === 'EXAM' || m === 'SCHEDA_ESAME';
+
+async function startSession(p: QuizStart): Promise<Loaded> {
+  const now = Date.now();
+  switch (p.kind) {
+    case 'exam': {
+      const r = await regloApi.startExamSchedaSession(p.schedaId);
+      return { sessionId: r.sessionId, mode: 'SCHEDA_ESAME', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: r.schedaNumber };
+    }
+    case 'scheda': {
+      const r = await regloApi.startSchedaSession(p.schedaId);
+      return { sessionId: r.sessionId, mode: 'SCHEDA', questions: r.questions, timeLimitSec: null, startedAt: now, n: r.schedaNumber };
+    }
+    case 'chapter': {
+      const r = await regloApi.startQuizSession({ mode: 'CHAPTER', chapterId: p.chapterId });
+      return { sessionId: r.sessionId, mode: 'CHAPTER', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
+    }
+    case 'review': {
+      const r = await regloApi.startQuizSession({ mode: 'REVIEW' });
+      return { sessionId: r.sessionId, mode: 'REVIEW', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
+    }
+    default: {
+      const r = await regloApi.startQuizSession({ mode: 'PRACTICE' });
+      return { sessionId: r.sessionId, mode: 'PRACTICE', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
+    }
+  }
+}
 
 export const QuizSessionScreen = () => {
   const router = useRouter();
-  const pathname = usePathname();
-  const isHomeStack = pathname.includes('/home/');
-  const resultsRoute = isHomeStack ? '/(tabs)/home/quiz-results' : '/(tabs)/quiz/results';
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { session, clearSession } = useQuiz();
+  const params = useLocalSearchParams<Record<string, string>>();
+  const start = useMemo(() => ({ ...params, n: params.n ? Number(params.n) : undefined }) as unknown as QuizStart, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useTabBarCover(true);
+  const reserve = useTabPageReserve(useRoute().name);
+  const invalidate = useQuizInvalidate();
+
+  const [s, setS] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
-  const [correct, setCorrect] = useState(0);
-  const [wrong, setWrong] = useState(0);
-  const [result, setResult] = useState<AnswerResult | null>(null);
-  const [timeLeft, setTimeLeft] = useState<number | null>(null);
-  const [dots, setDots] = useState<DotState[]>([]);
-  const [examAnswering, setExamAnswering] = useState(false);
-  const [examAutoFailed, setExamAutoFailed] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const scrollRef = useRef<ScrollView | null>(null);
-  const swipeCardRef = useRef<SwipeQuizCardRef>(null);
-
-  // SCHEDA-specific state
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [schedaCooldown, setSchedaCooldown] = useState(false);
-  const elapsedRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const trueScale = useSharedValue(1);
-  const falseScale = useSharedValue(1);
-
-  // Card feedback animations (learning modes only)
-  const cardShakeX = useSharedValue(0);
-  const cardBorderColor = useSharedValue(0); // 0=neutral, 1=green, -1=red
-  const cardScale = useSharedValue(1);
+  const [answers, setAnswers] = useState<Record<number, Answer>>({});
+  const [pending, setPending] = useState<boolean | null>(null); // esame: scelta non ancora confermata
   const [streak, setStreak] = useState(0);
-  const [cardKey, setCardKey] = useState(0); // forces remount for slide animation
+  const [finishing, setFinishing] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
-  const isLearningMode = session?.mode === 'PRACTICE' || session?.mode === 'CHAPTER' || session?.mode === 'REVIEW' || session?.mode === 'SCHEDA';
-
-  const cardFeedbackStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: cardShakeX.value },
-      { scale: cardScale.value },
-    ],
-    borderColor: cardBorderColor.value > 0.5 ? '#16A34A'
-      : cardBorderColor.value < -0.5 ? '#C13515'
-      : '#F2F2F2',
-    borderWidth: Math.abs(cardBorderColor.value) > 0.1 ? 2 : 1,
-  }));
-
-  const isScheda = session?.mode === 'SCHEDA';
-  const isSchedaEsame = session?.mode === 'SCHEDA_ESAME';
-  const total = session?.questions.length ?? 0;
-
-  // Initialize dots + restore SCHEDA/SCHEDA_ESAME resume state
+  // Avvio dietro la transizione: la pagina entra subito, i dati arrivano dopo.
   useEffect(() => {
-    if (!session) return;
-    if (isScheda || isSchedaEsame) {
-      // Restore dots from answered questions (resume support)
-      const newDots: DotState[] = new Array(session.questions.length).fill(null);
-      let resumeCorrect = 0;
-      let resumeWrong = 0;
-      let firstUnanswered = 0;
-      session.questions.forEach((q: any, i: number) => {
-        if (q.answered) {
-          newDots[i] = isSchedaEsame ? true : q.answered.isCorrect; // SCHEDA_ESAME: neutral dots
-          if (q.answered.isCorrect) resumeCorrect++;
-          else resumeWrong++;
-        }
-      });
-      setDots(newDots);
-      setCorrect(resumeCorrect);
-      setWrong(resumeWrong);
-      // Jump to first unanswered
-      firstUnanswered = newDots.findIndex((d) => d === null);
-      if (firstUnanswered === -1) firstUnanswered = 0;
-      setIndex(firstUnanswered);
-    } else {
-      setDots(new Array(session.questions.length).fill(null));
+    let alive = true;
+    setFailed(false);
+    const task = InteractionManager.runAfterInteractions(() => {
+      startSession(start)
+        .then((r) => {
+          if (!alive) return;
+          const done: Record<number, Answer> = {};
+          r.questions.forEach((q, i) => {
+            if (q.answered) done[i] = { choice: q.answered.studentAnswer, correct: q.answered.isCorrect };
+          });
+          const first = r.questions.findIndex((_, i) => !done[i]);
+          setAnswers(done);
+          setIndex(first === -1 ? 0 : first);
+          if (r.timeLimitSec) setTimeLeft(r.timeLimitSec);
+          setS(r);
+        })
+        .catch(() => alive && setFailed(true));
+    });
+    return () => {
+      alive = false;
+      task.cancel();
+    };
+  }, [start, round]);
+
+  const exam = !!s && isExamMode(s.mode);
+  const total = s?.questions.length ?? 0;
+  const wrong = useMemo(() => Object.values(answers).filter((a) => !a.correct).length, [answers]);
+  const right = useMemo(() => Object.values(answers).filter((a) => a.correct).length, [answers]);
+  const answeredCount = Object.keys(answers).length;
+  const current = s?.questions[index] ?? null;
+  const answer = answers[index] ?? null;
+  // Scheda di capitolo (e simulazione libera): al 4° errore la prova è finita.
+  const knockedOut = !!s && (s.mode === 'SCHEDA' || s.mode === 'EXAM') && wrong > MAX_ERRORS;
+
+  // Prossima immagine già in memoria prima di arrivarci.
+  useEffect(() => {
+    const next = s?.questions[index + 1]?.imageUrl;
+    if (next) Image.prefetch(next).catch(() => {});
+  }, [s, index]);
+
+  const finish = useCallback(async () => {
+    if (!s || finishing) return;
+    setFinishing(true);
+    if (!knockedOut) {
+      try {
+        await regloApi.completeQuizSession(s.sessionId);
+      } catch {
+        /* il risultato si legge comunque */
+      }
     }
-  }, [session]);
+    invalidate();
+    router.replace(quizResultHref(s.sessionId));
+  }, [s, finishing, knockedOut, invalidate, router]);
 
-  // Countdown timer (EXAM mode)
+  // Tempo dell'esame.
   useEffect(() => {
-    if (!session?.timeLimitSec) return;
-    const elapsed = Math.floor((Date.now() - session.startedAt) / 1000);
-    setTimeLeft(Math.max(0, session.timeLimitSec - elapsed));
-    timerRef.current = setInterval(() => {
-      setTimeLeft((p) => {
-        if (p === null || p <= 1) { if (timerRef.current) clearInterval(timerRef.current); return 0; }
-        return p - 1;
-      });
+    if (!s?.timeLimitSec) return undefined;
+    const id = setInterval(() => {
+      const left = Math.max(0, s.timeLimitSec! - Math.floor((Date.now() - s.startedAt) / 1000));
+      setTimeLeft(left);
+      if (left === 0) clearInterval(id);
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [session]);
-
-  // Count-up timer (SCHEDA mode)
+    return () => clearInterval(id);
+  }, [s]);
   useEffect(() => {
-    if (!isScheda || !session) return;
-    elapsedRef.current = setInterval(() => {
-      setElapsedSec((p) => p + 1);
-    }, 1000);
-    return () => { if (elapsedRef.current) clearInterval(elapsedRef.current); };
-  }, [isScheda, session]);
+    if (timeLeft === 0) finish();
+  }, [timeLeft]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (timeLeft === 0 && session) completeSession();
-  }, [timeLeft]);
-
-  const completeSession = useCallback(async () => {
-    if (!session) return;
-    try { await regloApi.completeQuizSession(session.sessionId); } catch {}
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (elapsedRef.current) clearInterval(elapsedRef.current);
-    router.replace({ pathname: resultsRoute as never, params: { sessionId: session.sessionId } });
-  }, [session, router]);
-
-  const handleAbandon = useCallback(() => {
-    Alert.alert('Esci dal quiz?', 'Il progresso non verra salvato.', [
-      { text: 'Continua', style: 'cancel' },
-      { text: 'Esci', style: 'destructive', onPress: async () => {
-        if (session) { try { await regloApi.abandonQuizSession(session.sessionId); } catch {} }
-        if (timerRef.current) clearInterval(timerRef.current);
-        if (elapsedRef.current) clearInterval(elapsedRef.current);
-        clearSession(); router.back();
-      }},
-    ]);
-  }, [session, clearSession, router]);
-
-  // Navigate to a specific question (SCHEDA only)
-  const navigateToQuestion = (targetIndex: number) => {
-    if (!isScheda || schedaCooldown) return;
-    setResult(null);
-    setIndex(targetIndex);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  };
-
-  const handleTap = (chosen: boolean) => {
-    if (!session || result || examAnswering || schedaCooldown) return;
-    // SCHEDA/SCHEDA_ESAME: don't allow answering already-answered questions
-    if ((isScheda || isSchedaEsame) && dots[index] !== null) return;
-
-    const q = session.questions[index];
-    const isCorrect = chosen === q.correctAnswer;
-    const newCorrect = correct + (isCorrect ? 1 : 0);
-    const newWrong = wrong + (isCorrect ? 0 : 1);
-    setCorrect(newCorrect);
-    setWrong(newWrong);
-
-    // Haptic on tap (all modes)
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-
-    // Subtle button feedback (no bounce)
-    const scaleTarget = chosen ? trueScale : falseScale;
-    scaleTarget.value = withSequence(
-      withTiming(0.95, { duration: 80 }),
-      withTiming(1, { duration: 150 }),
-    );
-
-    // Card feedback animation (learning modes)
-    if (isLearningMode) {
-      if (isCorrect) {
-        // Success: pulse green border + slight scale
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        cardBorderColor.value = withSequence(
-          withTiming(1, { duration: 100 }),
-          withTiming(0, { duration: 600 }),
-        );
-        cardScale.value = withSequence(
-          withSpring(1.015, { damping: 8, stiffness: 400 }),
-          withSpring(1, { damping: 14 }),
-        );
-        setStreak((s) => s + 1);
-      } else {
-        // Error: shake + red border flash
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-        cardBorderColor.value = withSequence(
-          withTiming(-1, { duration: 80 }),
-          withTiming(0, { duration: 500 }),
-        );
-        cardShakeX.value = withSequence(
-          withTiming(-8, { duration: 50 }),
-          withTiming(8, { duration: 50 }),
-          withTiming(-6, { duration: 50 }),
-          withTiming(6, { duration: 50 }),
-          withTiming(0, { duration: 50 }),
-        );
-        setStreak(0);
-      }
-    }
-
-    // Fire-and-forget
-    regloApi.submitQuizAnswer(session.sessionId, { questionId: q.id, answer: chosen }).catch(() => {});
-
-    if (session.mode === 'EXAM') {
-      // EXAM mode: no feedback, auto-advance
-      setDots((prev) => { const n = [...prev]; n[index] = true; return n; });
-      const autoFailed = newWrong > EXAM_MAX_ERRORS;
-
-      if (autoFailed) {
-        setExamAutoFailed(true);
-        setTimeout(() => {
-          if (timerRef.current) clearInterval(timerRef.current);
-          router.replace({ pathname: resultsRoute as never, params: { sessionId: session.sessionId } });
-        }, 1800);
-        return;
-      }
-
-      setExamAnswering(true);
-      setTimeout(() => {
-        setExamAnswering(false);
-        if (index >= total - 1) {
-          completeSession();
-        } else {
-          setIndex((i) => i + 1);
-          scrollRef.current?.scrollTo({ y: 0, animated: false });
-        }
-      }, 350);
-    } else if (isSchedaEsame) {
-      // SCHEDA_ESAME: like EXAM (sequential, no feedback, neutral dots) but NO auto-fail
-      setDots((prev) => { const n = [...prev]; n[index] = true; return n; });
-
-      setExamAnswering(true);
-      setTimeout(() => {
-        setExamAnswering(false);
-        if (index >= total - 1) {
-          completeSession();
-        } else {
-          setIndex((i) => i + 1);
-          scrollRef.current?.scrollTo({ y: 0, animated: false });
-        }
-      }, 350);
-    } else if (isScheda) {
-      // SCHEDA mode: feedback + 2s cooldown + free nav
-      setDots((prev) => { const n = [...prev]; n[index] = isCorrect; return n; });
-      setResult({ isCorrect, correctAnswer: q.correctAnswer, hint: q.hint, autoFailed: false });
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
-
-      // Auto-fail at 4th error
-      if (newWrong > SCHEDA_MAX_ERRORS) {
-        setExamAutoFailed(true);
-        setTimeout(() => {
-          if (elapsedRef.current) clearInterval(elapsedRef.current);
-          router.replace({ pathname: resultsRoute as never, params: { sessionId: session.sessionId } });
-        }, 1800);
-        return;
-      }
-
-      // Cooldown
-      setSchedaCooldown(true);
-      setTimeout(() => setSchedaCooldown(false), SCHEDA_COOLDOWN_MS);
-    } else {
-      // PRACTICE / CHAPTER / REVIEW: immediate feedback
-      setDots((prev) => { const n = [...prev]; n[index] = isCorrect; return n; });
-      setResult({ isCorrect, correctAnswer: q.correctAnswer, hint: q.hint, autoFailed: false });
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
-    }
-  };
-
-  const handleNext = () => {
-    setResult(null);
-    // Reset card feedback values
-    cardBorderColor.value = 0;
-    cardShakeX.value = 0;
-    cardScale.value = 1;
-    if (isLearningMode) setCardKey((k) => k + 1);
-    if (isScheda) {
-      // SCHEDA: find next unanswered, or complete if all answered
-      const updatedDots = [...dots];
-      updatedDots[index] = dots[index]; // already set
-      const nextUnanswered = updatedDots.findIndex((d, i) => i > index && d === null);
-      const anyUnanswered = updatedDots.findIndex((d) => d === null);
-
-      if (nextUnanswered !== -1) {
-        setIndex(nextUnanswered);
-      } else if (anyUnanswered !== -1) {
-        setIndex(anyUnanswered);
-      } else {
-        // All answered
-        completeSession();
-        return;
-      }
+  // Passaggio di domanda: esce a sinistra, entra da destra (250 ms in tutto, ease-out, niente rimbalzo).
+  const x = useSharedValue(0);
+  const o = useSharedValue(1);
+  const pageStyle = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateX: x.value }] }));
+  const swapTo = useCallback(
+    (i: number) => {
+      setIndex(i);
+      setPending(null);
       scrollRef.current?.scrollTo({ y: 0, animated: false });
-    } else {
-      if (index >= total - 1) {
-        completeSession();
-      } else {
-        setIndex((i) => i + 1);
-        scrollRef.current?.scrollTo({ y: 0, animated: false });
-      }
-    }
+      x.value = ab(28);
+      x.value = withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) });
+      o.value = withTiming(1, { duration: 170 });
+    },
+    [x, o],
+  );
+  const goTo = useCallback(
+    (i: number) => {
+      x.value = withTiming(-ab(28), { duration: 110, easing: Easing.in(Easing.quad) });
+      o.value = withTiming(0, { duration: 110 }, (ok) => {
+        if (ok) runOnJS(swapTo)(i);
+      });
+    },
+    [x, o, swapTo],
+  );
+
+  const nextIndex = useCallback(
+    (done: Record<number, Answer>) => {
+      if (!s) return -1;
+      const after = s.questions.findIndex((_, i) => i > index && !done[i]);
+      if (after !== -1) return after;
+      return s.questions.findIndex((_, i) => !done[i]);
+    },
+    [s, index],
+  );
+
+  const submit = (choice: boolean) => {
+    if (!s || !current) return;
+    const correct = choice === current.correctAnswer;
+    const done = { ...answers, [index]: { choice, correct } };
+    setAnswers(done);
+    regloApi.submitQuizAnswer(s.sessionId, { questionId: current.id, answer: choice }).catch(() => {});
+    return done;
   };
 
-  // SCHEDA: navigate prev/next
-  const handleSchedaPrev = () => {
-    if (index > 0) navigateToQuestion(index - 1);
-  };
-  const handleSchedaNext = () => {
-    if (index < total - 1) navigateToQuestion(index + 1);
-  };
-
-  // Swipe-based answer handler (learning modes)
-  const handleSwipeAnswer = useCallback((answer: boolean) => {
-    if (!session || result || examAutoFailed) return;
-    const q = session.questions[index];
-    const isCorrect = answer === q.correctAnswer;
-    const newCorrect = correct + (isCorrect ? 1 : 0);
-    const newWrong = wrong + (isCorrect ? 0 : 1);
-    setCorrect(newCorrect);
-    setWrong(newWrong);
-
-    if (isCorrect) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      setStreak((s) => s + 1);
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      setStreak(0);
-    }
-
-    setDots((prev) => { const n = [...prev]; n[index] = isCorrect; return n; });
-    regloApi.submitQuizAnswer(session.sessionId, { questionId: q.id, answer }).catch(() => {});
-
-    // SCHEDA auto-fail at 4th error (same logic as classic mode)
-    if (isScheda && newWrong > SCHEDA_MAX_ERRORS) {
-      setExamAutoFailed(true);
-      setResult({ isCorrect, correctAnswer: q.correctAnswer, hint: q.hint, autoFailed: true });
-      setTimeout(() => {
-        if (elapsedRef.current) clearInterval(elapsedRef.current);
-        router.replace({ pathname: resultsRoute as never, params: { sessionId: session.sessionId } });
-      }, 1800);
+  const onChoose = (choice: boolean) => {
+    if (!s || !current || answer || finishing) return;
+    if (exam) {
+      Haptics.selectionAsync().catch(() => {});
+      setPending(choice);
       return;
     }
-
-    setResult({ isCorrect, correctAnswer: q.correctAnswer, hint: q.hint, autoFailed: false });
-  }, [session, index, correct, wrong, result, isScheda, examAutoFailed]);
-
-  const handleSwipeNext = useCallback(() => {
-    setResult(null);
-    if (index >= total - 1) {
-      completeSession();
-    } else {
-      setIndex((i) => i + 1);
-    }
-  }, [index, total, completeSession]);
-
-  const trueAnimStyle = useAnimatedStyle(() => ({ transform: [{ scale: trueScale.value }] }));
-  const falseAnimStyle = useAnimatedStyle(() => ({ transform: [{ scale: falseScale.value }] }));
-
-  const formatElapsed = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}''`;
+    const correct = choice === current.correctAnswer;
+    Haptics.notificationAsync(correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {});
+    setStreak((n) => (correct ? n + 1 : 0));
+    submit(choice);
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220);
   };
 
-  if (!session) {
-    return (
-      <View style={[st.root, { paddingTop: insets.top }]}>
-        <View style={st.emptyCenter}>
-          <Ionicons name="help-circle-outline" size={48} color={colors.textMuted} />
-          <Text style={st.emptyText}>Sessione non trovata</Text>
-          <Pressable style={st.emptyBtn} onPress={() => router.back()}>
-            <Text style={st.emptyBtnText}>Indietro</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
+  const onNext = () => {
+    if (!s) return;
+    let done = answers;
+    if (exam) {
+      if (pending === null) return;
+      done = submit(pending) ?? answers;
+    }
+    if (knockedOut) return finish();
+    const i = nextIndex(done);
+    if (i === -1) finish();
+    else goTo(i);
+  };
 
-  const q = session.questions[index];
-  const isLast = index >= total - 1;
-  const urgent = timeLeft !== null && timeLeft <= 60;
-  const isCurrentAnswered = dots[index] !== null;
-  const allAnswered = dots.every((d) => d !== null);
+  const onClose = () => {
+    if (!s || answeredCount === 0) {
+      if (s) regloApi.abandonQuizSession(s.sessionId).catch(() => {});
+      router.back();
+      return;
+    }
+    Alert.alert('Vuoi uscire dalla prova?', s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? 'La scheda resta in corso: la riprendi da dove eri.' : 'Le risposte date finora non contano.', [
+      { text: 'Continua', style: 'cancel' },
+      {
+        text: 'Esci',
+        style: 'destructive',
+        onPress: () => {
+          if (s.mode !== 'SCHEDA' && s.mode !== 'SCHEDA_ESAME') regloApi.abandonQuizSession(s.sessionId).catch(() => {});
+          invalidate();
+          router.back();
+        },
+      },
+    ]);
+  };
+
+  const openHint = () => {
+    if (!current?.hint) return;
+    quizHintStore.set({ title: current.hint.title, descriptionHtml: current.hint.descriptionHtml });
+    router.push('/(tabs)/home/quiz-hint');
+  };
+
+  // Testata: a destra il tempo (esame), gli errori (scheda) o le giuste (allenamento).
+  const mm = timeLeft != null ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}` : null;
+  const rightLabel = !s ? null : mm ? mm : s.mode === 'SCHEDA' ? (wrong === 1 ? '1 errore' : `${wrong} errori`) : answeredCount ? `${Math.round((right / answeredCount) * 100)}% giuste` : null;
+  const lastOne = !!s && nextIndex({ ...answers, [index]: answer ?? { choice: true, correct: true } }) === -1;
+  const canNext = exam ? pending !== null : !!answer;
+
+  const stepLabel = s ? `${Math.min(answeredCount + (answer ? 0 : 1), total)} di ${total}` : null;
 
   return (
-    <View style={[st.root, { paddingTop: insets.top, paddingBottom: insets.bottom || 12 }]}>
-      {/* ── Header ── */}
-      <View style={st.header}>
-        <Pressable onPress={handleAbandon} hitSlop={14} style={st.headerBtn}>
-          <Ionicons name="close" size={20} color={colors.textSecondary} />
-        </Pressable>
-
-        {/* Countdown timer (EXAM) — centered */}
-        {timeLeft !== null && (
-          <View style={st.timerPill}>
-            <View style={[st.timerInner, urgent && st.timerPillUrgent]}>
-              <Ionicons name="time-outline" size={14} color={urgent ? '#FFF' : colors.textSecondary} />
-              <Text style={[st.timerText, urgent && st.timerTextUrgent]}>
-                {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Count-up timer (SCHEDA) */}
-        {isScheda && (
-          <View style={st.timerPill}>
-            <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
-            <Text style={st.timerText}>{formatElapsed(elapsedSec)}</Text>
-          </View>
-        )}
-
-        <View style={[
-          st.headerBadge,
-          (session.mode === 'EXAM' || isSchedaEsame) && st.headerBadgeExam,
-          session.mode === 'PRACTICE' && st.headerBadgePractice,
-          isScheda && st.headerBadgeScheda,
-        ]}>
-          <Text style={[
-            st.headerBadgeText,
-            (session.mode === 'EXAM' || isSchedaEsame) && st.headerBadgeTextExam,
-            session.mode === 'PRACTICE' && st.headerBadgeTextPractice,
-            isScheda && st.headerBadgeTextScheda,
-          ]}>
-            {session.mode === 'EXAM' ? 'Simulazione'
-              : isSchedaEsame ? `Scheda Esame ${session.schedaNumber ?? ''}`
-              : session.mode === 'PRACTICE' ? 'Esercitazione'
-              : isScheda ? `Scheda ${session.schedaNumber ?? ''}`
-              : 'In corso'}
-          </Text>
+    <View style={st.root} testID="quiz-session">
+      <StatusBar style="dark" />
+      <View style={[st.bar, { paddingTop: insets.top }]}>
+        <CloseX onPress={onClose} label="Esci dalla prova" testID="quiz-close" />
+        <View style={st.barMid} pointerEvents="none">
+          {stepLabel ? <Text style={st.step}>{stepLabel}</Text> : <SkText w={ab(64)} line={ab(20)} h={ab(12)} />}
         </View>
+        <Text style={[st.barRight, timeLeft != null && timeLeft <= 60 && st.late, s?.mode === 'SCHEDA' && wrong >= MAX_ERRORS && st.late]} numberOfLines={1}>
+          {rightLabel ?? ''}
+        </Text>
       </View>
 
-      {/* ═══ SWIPE MODE (PRACTICE / CHAPTER / REVIEW) ═══ */}
-      {isLearningMode && (
-        <>
-          {/* Progress row */}
-          <View style={st.swipeHeader}>
-            <Text style={st.swipeCounter}>{index + 1} / {total}</Text>
-            <View style={st.questionLabelRight}>
-              {streak >= 3 && (
-                <Animated.View entering={FadeIn.duration(200)} style={st.streakBadge}>
-                  <Text style={st.streakText}>{streak}</Text>
-                  <Ionicons name="flame" size={13} color="#F59E0B" />
-                </Animated.View>
-              )}
-              <View style={st.scoreChip}>
-                <Text style={st.scoreChipText}>
-                  {total > 0 ? Math.round((correct / Math.max(correct + wrong, 1)) * 100) : 0}%
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Progress bar */}
-          <View style={st.swipeProgressTrack}>
-            <View style={[st.swipeProgressFill, { width: `${Math.round(((index + (result ? 1 : 0)) / total) * 100)}%` }]} />
-          </View>
-
-          {examAutoFailed ? (
-            /* ── Auto-fail overlay (SCHEDA swipe mode) ── */
-            <View style={st.swipeArea}>
-              <Animated.View entering={FadeIn.duration(300)} style={st.swipeAutoFail}>
-                <Ionicons name="alert-circle" size={48} color={colors.destructive} />
-                <Text style={st.swipeAutoFailTitle}>NON IDONEO</Text>
-                <Text style={st.swipeAutoFailSub}>Hai superato il limite di errori consentiti.</Text>
-              </Animated.View>
-            </View>
-          ) : !result ? (
-            /* ── Swipe card ── */
-            <View style={st.swipeArea}>
-              <SwipeQuizCard
-                ref={swipeCardRef}
-                key={index}
-                question={q}
-                nextQuestion={index < total - 1 ? session.questions[index + 1] : null}
-                onAnswer={handleSwipeAnswer}
-              />
-              {/* Fallback buttons — tap triggers card flyout animation */}
-              <View style={[st.swipeBtnRow, { marginBottom: insets.bottom + 60 }]}>
-                <Pressable
-                  onPress={() => swipeCardRef.current?.flyOut(false)}
-                  style={({ pressed }) => [st.swipeBtn, st.swipeBtnFalse, pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] }]}
-                >
-                  <Ionicons name="close" size={24} color={colors.destructive} />
-                </Pressable>
-                <Pressable
-                  onPress={() => swipeCardRef.current?.flyOut(true)}
-                  style={({ pressed }) => [st.swipeBtn, st.swipeBtnTrue, pressed && { opacity: 0.7, transform: [{ scale: 0.92 }] }]}
-                >
-                  <Ionicons name="checkmark" size={24} color="#16A34A" />
-                </Pressable>
-              </View>
-            </View>
+      {failed ? (
+        <View style={st.failed}>
+          <EmptyMoment art={QUIZ_ART.study} artW={ab(120)} artH={ab(120)} title="La prova non è partita" line="Controlla la connessione e riprova." action={{ label: 'Riprova', onPress: () => setRound((r) => r + 1) }} />
+        </View>
+      ) : (
+        <ScrollView ref={scrollRef} style={st.scroll} contentContainerStyle={{ paddingBottom: ab(124) }} showsVerticalScrollIndicator={false}>
+          {!s || !current ? (
+            <QuestionBones />
           ) : (
-            /* ── Feedback: tap anywhere to advance ── */
-            <Pressable style={st.swipeArea} onPress={() => handleSwipeNext()}>
-              <Animated.View entering={FadeIn.duration(200)} style={[
-                st.feedbackCard,
-                result.isCorrect ? st.feedbackCardCorrect : st.feedbackCardWrong,
-              ]}>
-                <View style={st.feedbackTop}>
-                  <View style={[st.feedbackIcon, result.isCorrect ? { backgroundColor: '#DCFCE7' } : { backgroundColor: '#FEE2E2' }]}>
-                    <Ionicons
-                      name={result.isCorrect ? 'checkmark' : 'close'}
-                      size={28}
-                      color={result.isCorrect ? '#16A34A' : colors.destructive}
-                    />
-                  </View>
-                  <Text style={[st.feedbackTitle, result.isCorrect ? { color: '#16A34A' } : { color: colors.destructive }]}>
-                    {result.isCorrect ? 'Corretto!' : 'Sbagliato'}
-                  </Text>
-                  {!result.isCorrect && (
-                    <Text style={st.feedbackAnswer}>
-                      La risposta era {result.correctAnswer ? 'VERO' : 'FALSO'}
-                    </Text>
-                  )}
-                </View>
-
-                {/* Hint preview — truncated, with "read more" */}
-                {result.hint && (
-                  <Pressable
-                    onPress={(e) => {
-                      e.stopPropagation;
-                      if (result?.hint) {
-                        quizHintStore.set({ title: result.hint.title, descriptionHtml: result.hint.descriptionHtml });
-                        router.push('/(tabs)/home/quiz-hint');
-                      }
-                    }}
-                    style={st.feedbackHintPreview}
-                  >
-                    <Ionicons name="bulb-outline" size={16} color={colors.textSecondary} />
-                    <Text style={st.feedbackHintPreviewTitle} numberOfLines={1}>{result.hint.title}</Text>
-                    <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-                  </Pressable>
-                )}
-
-                <Text style={st.feedbackTapHint}>Tocca per continuare</Text>
-              </Animated.View>
-            </Pressable>
+            <Animated.View style={pageStyle}>
+              <Question
+                q={current}
+                exam={exam}
+                answer={answer}
+                pending={pending}
+                onChoose={onChoose}
+                streak={streak}
+                knockedOut={knockedOut}
+                onHint={openHint}
+                label={s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? modeLabel(s.mode, s.n) : null}
+              />
+            </Animated.View>
           )}
-
-          {/* Hint — now an Expo Router formSheet at /(tabs)/home/quiz-hint */}
-        </>
-      )}
-
-      {/* ═══ CLASSIC MODE (EXAM / SCHEDA_ESAME / SCHEDA) ═══ */}
-      {!isLearningMode && (
-      <>
-
-      {/* ── SCHEDA: chapter subtitle ── */}
-      {isScheda && !isSchedaEsame && session.chapterDescription && (
-        <Text style={st.schedaSubtitle} numberOfLines={1}>{session.chapterDescription}</Text>
-      )}
-
-      {/* ── SCHEDA: Tappable question grid ── */}
-      {isScheda && !isSchedaEsame && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.schedaGridScroll} contentContainerStyle={st.schedaGridContent}>
-          {dots.map((d, i) => {
-            const isCurrent = i === index;
-            return (
-              <Pressable
-                key={i}
-                onPress={() => navigateToQuestion(i)}
-                disabled={schedaCooldown && !isCurrent}
-                style={[
-                  st.schedaDot,
-                  d === true && st.schedaDotCorrect,
-                  d === false && st.schedaDotWrong,
-                  d === null && !isCurrent && st.schedaDotPending,
-                  isCurrent && st.schedaDotCurrent,
-                ]}
-              >
-                <Text style={[
-                  st.schedaDotText,
-                  (d !== null || isCurrent) && st.schedaDotTextActive,
-                ]}>
-                  {i + 1}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {/* L'immagine della domanda dopo, già decodificata alla sua misura (invisibile): al passaggio non si
+              aspetta niente. */}
+          {s?.questions[index + 1]?.imageUrl ? (
+            <View pointerEvents="none" style={st.preload}>
+              <Image source={{ uri: s.questions[index + 1].imageUrl as string }} style={st.image} resizeMode="contain" />
+            </View>
+          ) : null}
         </ScrollView>
       )}
 
-      {/* ── Question label ── */}
-      <View style={st.questionLabel}>
-        <Text style={st.questionLabelText}>DOMANDA {index + 1} DI {total}</Text>
-        <View style={st.questionLabelRight}>
-          {isLearningMode && streak >= 3 && (
-            <Animated.View entering={FadeIn.duration(200)} style={st.streakBadge}>
-              <Text style={st.streakText}>{streak}</Text>
-              <Ionicons name="flame" size={13} color="#F59E0B" />
-            </Animated.View>
-          )}
-          {session.mode !== 'EXAM' && !isSchedaEsame && (
-            <View style={st.scoreChip}>
-              <Text style={st.scoreChipText}>
-                {total > 0 ? Math.round((correct / Math.max(correct + wrong, 1)) * 100) : 0}%
-              </Text>
-            </View>
-          )}
+      {!failed ? (
+        <View style={[st.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
+          <Progress value={total ? answeredCount / total : 0} />
+          <View style={st.footRow}>
+            <Text style={st.footHint} numberOfLines={1}>
+              {!s ? '' : exam ? (pending === null ? 'Scegli Vero o Falso' : 'Puoi ancora cambiare') : answer ? '' : 'Tocca Vero o Falso'}
+            </Text>
+            <Button
+              label={knockedOut || lastOne ? 'Vedi com\'è andata' : 'Avanti'}
+              size="large"
+              disabled={!canNext}
+              busy={finishing}
+              onPress={onNext}
+              style={knockedOut || lastOne ? st.ctaWide : st.cta}
+              testID="quiz-next"
+            />
+          </View>
         </View>
-      </View>
-
-      {/* ── Scrollable content ── */}
-      <ScrollView
-        ref={scrollRef}
-        style={st.scrollArea}
-        contentContainerStyle={st.scrollContent}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Question card */}
-        <Animated.View
-          key={isLearningMode ? cardKey : index}
-          entering={isLearningMode && cardKey > 0 ? SlideInRight.duration(250).springify() : FadeIn.duration(200)}
-          style={[st.questionCard, isLearningMode ? cardFeedbackStyle : undefined]}
-        >
-          {q.imageUrl && (
-            <View style={st.imageWrap}>
-              <Image source={{ uri: q.imageUrl }} style={st.questionImage} resizeMode="contain" />
-            </View>
-          )}
-          <Text style={st.questionText}>{q.questionText}</Text>
-          {(session.mode === 'REVIEW' || session.mode === 'PRACTICE') && q.wrongCount != null && q.wrongCount > 0 && (
-            <View style={[
-              st.errorFreqPill,
-              q.correctRate != null && q.correctRate < 40 ? st.errorFreqRed
-                : q.correctRate != null && q.correctRate < 70 ? st.errorFreqOrange
-                : st.errorFreqGray,
-            ]}>
-              <Ionicons name="warning" size={12} color={
-                q.correctRate != null && q.correctRate < 40 ? colors.destructive
-                  : q.correctRate != null && q.correctRate < 70 ? '#F59E0B'
-                  : colors.textMuted
-              } />
-              <Text style={[
-                st.errorFreqText,
-                q.correctRate != null && q.correctRate < 40 ? { color: colors.destructive }
-                  : q.correctRate != null && q.correctRate < 70 ? { color: '#F59E0B' }
-                  : { color: colors.textMuted },
-              ]}>
-                Sbagliato {q.wrongCount}/{q.timesAnswered ?? 0} volt{q.wrongCount === 1 ? 'a' : 'e'}
-              </Text>
-            </View>
-          )}
-        </Animated.View>
-
-        {/* Auto-fail overlay (EXAM + SCHEDA) */}
-        {examAutoFailed && (
-          <Animated.View entering={FadeIn.duration(300)} style={st.examFailOverlay}>
-            <Ionicons name="alert-circle" size={40} color={colors.destructive} />
-            <Text style={st.examFailTitle}>
-              {isScheda ? 'NON IDONEO' : 'Simulazione terminata'}
-            </Text>
-            <Text style={st.examFailSub}>Hai superato il limite di errori consentiti.</Text>
-          </Animated.View>
-        )}
-
-        {/* SCHEDA: read-only view for already-answered questions (not SCHEDA_ESAME) */}
-        {isScheda && !isSchedaEsame && isCurrentAnswered && !result && !examAutoFailed && (
-          <Animated.View entering={FadeIn.duration(200)}>
-            <View style={[st.resultBanner, dots[index] === true ? st.resultBannerCorrect : st.resultBannerWrong]}>
-              <Ionicons
-                name={dots[index] === true ? 'checkmark-circle' : 'close-circle'}
-                size={22}
-                color={dots[index] === true ? '#16A34A' : colors.destructive}
-              />
-              <Text style={[st.resultBannerText, dots[index] === true ? st.resultTextCorrect : st.resultTextWrong]}>
-                {dots[index] === true ? 'Risposta corretta' : `Sbagliato \u2014 la risposta era ${q.correctAnswer ? 'VERO' : 'FALSO'}`}
-              </Text>
-            </View>
-            {q.hint && (
-              <View style={st.explanationCard}>
-                <View style={st.explanationHeader}>
-                  <Ionicons name="bulb-outline" size={16} color={colors.textSecondary} />
-                  <Text style={st.explanationTitle}>{q.hint.title}</Text>
-                </View>
-                <RenderHtml
-                  contentWidth={width - spacing.md * 4 - 8}
-                  source={{ html: q.hint.descriptionHtml }}
-                  baseStyle={st.explanationHtml as any}
-                />
-              </View>
-            )}
-          </Animated.View>
-        )}
-
-        {/* Answer buttons (only if not answered yet and not auto-failed) */}
-        {!result && !examAutoFailed && !((isScheda || isSchedaEsame) && isCurrentAnswered) ? (
-          <View style={st.answerRow}>
-            <Animated.View style={[st.answerBtnWrap, trueAnimStyle]}>
-              <Pressable
-                style={({ pressed }) => [st.answerBtn, st.answerBtnTrue, pressed && st.answerBtnPressed]}
-                onPress={() => handleTap(true)}
-                disabled={examAnswering || schedaCooldown}
-              >
-                <Ionicons name="checkmark-circle-outline" size={28} color="#16A34A" />
-                <Text style={st.answerBtnTrueText}>VERO</Text>
-              </Pressable>
-            </Animated.View>
-            <Animated.View style={[st.answerBtnWrap, falseAnimStyle]}>
-              <Pressable
-                style={({ pressed }) => [st.answerBtn, st.answerBtnFalse, pressed && st.answerBtnPressed]}
-                onPress={() => handleTap(false)}
-                disabled={examAnswering || schedaCooldown}
-              >
-                <Ionicons name="close-circle-outline" size={28} color={colors.destructive} />
-                <Text style={st.answerBtnFalseText}>FALSO</Text>
-              </Pressable>
-            </Animated.View>
-          </View>
-        ) : !examAutoFailed && result ? (
-          <Animated.View entering={FadeInDown.duration(280).springify()}>
-            {/* Result banner */}
-            <View style={[st.resultBanner, result.isCorrect ? st.resultBannerCorrect : st.resultBannerWrong]}>
-              <Ionicons
-                name={result.isCorrect ? 'checkmark-circle' : 'close-circle'}
-                size={22}
-                color={result.isCorrect ? '#16A34A' : colors.destructive}
-              />
-              <Text style={[st.resultBannerText, result.isCorrect ? st.resultTextCorrect : st.resultTextWrong]}>
-                {result.isCorrect ? 'Corretto!' : `Sbagliato \u2014 la risposta era ${result.correctAnswer ? 'VERO' : 'FALSO'}`}
-              </Text>
-            </View>
-
-            {/* Explanation */}
-            {result.hint && (
-              <Animated.View entering={FadeIn.delay(100).duration(250)} style={st.explanationCard}>
-                <View style={st.explanationHeader}>
-                  <Ionicons name="bulb-outline" size={16} color={colors.textSecondary} />
-                  <Text style={st.explanationTitle}>{result.hint.title}</Text>
-                </View>
-                <RenderHtml
-                  contentWidth={width - spacing.md * 4 - 8}
-                  source={{ html: result.hint.descriptionHtml }}
-                  baseStyle={st.explanationHtml as any}
-                />
-              </Animated.View>
-            )}
-
-            {/* Next / Complete button */}
-            <Pressable
-              style={({ pressed }) => [
-                st.nextBtn,
-                schedaCooldown && st.nextBtnDisabled,
-                pressed && !schedaCooldown && { opacity: 0.85, transform: [{ scale: 0.98 }] },
-              ]}
-              onPress={handleNext}
-              disabled={schedaCooldown}
-            >
-              <GradientCTABackground radius={26} />
-              <Text style={st.nextBtnText}>
-                {isScheda
-                  ? (allAnswered ? 'Vedi risultati' : 'Avanti')
-                  : (isLast ? 'Vedi risultati' : 'Avanti')}
-              </Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-            </Pressable>
-          </Animated.View>
-        ) : null}
-
-        {/* ── SCHEDA: prev/next nav + complete button ── */}
-        {isScheda && !isSchedaEsame && !result && !examAutoFailed && (
-          <View style={st.schedaNav}>
-            <Pressable
-              onPress={handleSchedaPrev}
-              disabled={index === 0 || schedaCooldown}
-              style={({ pressed }) => [st.schedaNavBtn, (index === 0 || schedaCooldown) && st.schedaNavBtnDisabled, pressed && { opacity: 0.7 }]}
-            >
-              <Ionicons name="chevron-back" size={18} color={index === 0 ? colors.textMuted : colors.primary} />
-              <Text style={[st.schedaNavBtnText, index === 0 && { color: colors.textMuted }]}>Precedente</Text>
-            </Pressable>
-            {allAnswered && (
-              <Pressable
-                onPress={completeSession}
-                style={({ pressed }) => [st.schedaCompleteBtn, pressed && { opacity: 0.85 }]}
-              >
-                <GradientCTABackground radius={16} />
-                <Text style={st.schedaCompleteBtnText}>Termina</Text>
-              </Pressable>
-            )}
-            <Pressable
-              onPress={handleSchedaNext}
-              disabled={index >= total - 1 || schedaCooldown}
-              style={({ pressed }) => [st.schedaNavBtn, (index >= total - 1 || schedaCooldown) && st.schedaNavBtnDisabled, pressed && { opacity: 0.7 }]}
-            >
-              <Text style={[st.schedaNavBtnText, index >= total - 1 && { color: colors.textMuted }]}>Successiva</Text>
-              <Ionicons name="chevron-forward" size={18} color={index >= total - 1 ? colors.textMuted : colors.primary} />
-            </Pressable>
-          </View>
-        )}
-
-        {/* ── Progress Monitor (numbered dots) — non-SCHEDA only ── */}
-        {!isScheda && (
-          <View style={st.progressMonitor}>
-            <Text style={st.progressMonitorTitle}>Progresso</Text>
-            <View style={st.dotsGrid}>
-              {dots.map((d, i) => {
-                const isCurrent = i === index && !result && !examAnswering;
-                const isExam = session.mode === 'EXAM' || isSchedaEsame;
-                const answered = d !== null;
-                return (
-                  <View
-                    key={i}
-                    style={[
-                      st.dot,
-                      isExam
-                        ? (answered ? st.dotExamAnswered : (isCurrent ? st.dotCurrent : st.dotPending))
-                        : (d === true ? st.dotCorrect : d === false ? st.dotWrong : (isCurrent ? st.dotCurrent : st.dotPending)),
-                    ]}
-                  >
-                    <Text style={[
-                      st.dotText,
-                      isExam
-                        ? (answered ? st.dotTextDone : (isCurrent ? st.dotTextCurrent : undefined))
-                        : (d !== null ? st.dotTextDone : (isCurrent ? st.dotTextCurrent : undefined)),
-                    ]}>
-                      {i + 1}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* SCHEDA: error counter (not for SCHEDA_ESAME) */}
-        {isScheda && !isSchedaEsame && !examAutoFailed && (
-          <View style={st.schedaErrorRow}>
-            <Text style={st.schedaErrorLabel}>Errori: </Text>
-            <Text style={[st.schedaErrorCount, wrong > SCHEDA_MAX_ERRORS && { color: colors.destructive }]}>
-              {wrong}/{SCHEDA_MAX_ERRORS + 1}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
-      </>
-      )}
+      ) : null}
     </View>
   );
 };
 
-const DOT_SIZE = 36;
-const SCHEDA_DOT_SIZE = 32;
+/** Una domanda: immagine, testo, le due tessere e (in allenamento) l'esito. */
+const Question = memo(function Question({
+  q,
+  exam,
+  answer,
+  pending,
+  onChoose,
+  streak,
+  knockedOut,
+  onHint,
+  label,
+}: {
+  q: QuizQuestionWithAnswer;
+  exam: boolean;
+  answer: Answer | null;
+  pending: boolean | null;
+  onChoose: (c: boolean) => void;
+  streak: number;
+  knockedOut: boolean;
+  onHint: () => void;
+  label: string | null;
+}) {
+  const showResult = !exam && !!answer;
+  return (
+    <View style={st.page}>
+      {label ? <Text style={st.kicker}>{label}</Text> : null}
+      {q.imageUrl ? (
+        <View style={st.imageBox}>
+          <Image source={{ uri: q.imageUrl }} style={st.image} resizeMode="contain" accessibilityIgnoresInvertColors />
+        </View>
+      ) : null}
+      <Text style={st.question} accessibilityRole="header">
+        {q.questionText}
+      </Text>
+      <View style={st.choices}>
+        {[true, false].map((v) => (
+          <Choice
+            key={String(v)}
+            value={v}
+            state={
+              showResult
+                ? v === q.correctAnswer
+                  ? answer!.choice === v
+                    ? 'right'
+                    : 'truth'
+                  : answer!.choice === v
+                    ? 'wrong'
+                    : 'idle'
+                : exam && (answer ? answer.choice === v : pending === v)
+                  ? 'picked'
+                  : 'idle'
+            }
+            locked={!!answer}
+            onPress={onChoose}
+          />
+        ))}
+      </View>
+      {showResult ? <Outcome correct={answer!.correct} truth={q.correctAnswer} streak={streak} knockedOut={knockedOut} hint={q.hint?.title ?? null} onHint={onHint} /> : null}
+    </View>
+  );
+});
+
+type ChoiceState = 'idle' | 'picked' | 'right' | 'wrong' | 'truth';
+
+/** Tessera Vero/Falso: bordo grigio; scelta = filo nero; esito = verde o rosso pieni (strato a parte, 200 ms). */
+const Choice = memo(function Choice({ value, state, locked, onPress }: { value: boolean; state: ChoiceState; locked: boolean; onPress: (v: boolean) => void }) {
+  const on = useSharedValue(state === 'idle' ? 0 : 1);
+  const shake = useSharedValue(0);
+  useEffect(() => {
+    // Tornando «idle» (domanda nuova, pagina ancora invisibile) si spegne subito: niente filo che sfuma dopo.
+    on.value = state === 'idle' ? 0 : withTiming(1, { duration: 200 });
+    if (state === 'wrong') {
+      shake.value = withSequence(withTiming(-5, { duration: 45 }), withTiming(5, { duration: 70 }), withTiming(-3, { duration: 60 }), withTiming(0, { duration: 55 }));
+    }
+  }, [state, on, shake]);
+  const ring = useAnimatedStyle(() => ({ opacity: on.value }));
+  const move = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  const tone = state === 'right' || state === 'truth' ? { borderColor: QUIZ_RIGHT, backgroundColor: state === 'right' ? QUIZ_RIGHT_SOFT : V2.bg } : state === 'wrong' ? { borderColor: QUIZ_WRONG, backgroundColor: QUIZ_WRONG_SOFT } : { borderColor: V2.ink, backgroundColor: V2.bg };
+  const label = value ? 'Vero' : 'Falso';
+  return (
+    <Animated.View style={[st.choiceWrap, move]}>
+      <PressableScale onPress={() => onPress(value)} disabled={locked} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: state !== 'idle' }} style={st.choice} testID={`quiz-${value ? 'true' : 'false'}`}>
+        <Animated.View pointerEvents="none" style={[st.choiceRing, tone, ring]} />
+        <Text style={st.choiceText}>{label}</Text>
+        {state === 'right' || state === 'truth' ? (
+          <Animated.View style={[st.mark, ring]}>
+            <Glyph kind="check" color={QUIZ_RIGHT} />
+          </Animated.View>
+        ) : state === 'wrong' ? (
+          <Animated.View style={[st.mark, ring]}>
+            <Glyph kind="cross" color={QUIZ_WRONG} />
+          </Animated.View>
+        ) : null}
+      </PressableScale>
+    </Animated.View>
+  );
+});
+
+function Glyph({ kind, color }: { kind: 'check' | 'cross'; color: string }) {
+  return (
+    <Svg width={ab(18)} height={ab(18)} viewBox="0 0 24 24">
+      <Path d={kind === 'check' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6.5 6.5l11 11M17.5 6.5l-11 11'} stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+/** Esito sotto le tessere (allenamento): entra in dissolvenza, una riga e «Perché?». */
+function Outcome({ correct, truth, streak, knockedOut, hint, onHint }: { correct: boolean; truth: boolean; streak: number; knockedOut: boolean; hint: string | null; onHint: () => void }) {
+  const o = useSharedValue(0);
+  useEffect(() => {
+    o.value = withTiming(1, { duration: 220 });
+  }, [o]);
+  const style = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: (1 - o.value) * 6 }] }));
+  return (
+    <Animated.View style={[st.outcome, style]}>
+      <Text style={[st.outTitle, { color: correct ? QUIZ_RIGHT : QUIZ_WRONG }]}>
+        {correct ? 'Giusto' : 'Sbagliato'}
+        {correct && streak >= 3 ? <Text style={st.outStreak}>{`  ·  ${streak} di fila`}</Text> : null}
+      </Text>
+      <Text style={st.outLine}>
+        {knockedOut ? 'Hai fatto 4 errori: questa scheda finisce qui.' : correct ? 'Continua così.' : `La risposta giusta è ${truth ? 'Vero' : 'Falso'}.`}
+      </Text>
+      {hint ? (
+        <PressableScale onPress={onHint} accessibilityRole="button" accessibilityLabel={`Perché? ${hint}`} style={st.why} testID="quiz-why">
+          <View style={st.whyText}>
+            <Text style={st.whyTitle}>Perché?</Text>
+            <Text style={st.whySub} numberOfLines={1}>
+              {hint}
+            </Text>
+          </View>
+          <Svg width={ab(16)} height={ab(16)} viewBox="0 0 24 24">
+            <Path d="M9 5l7 7-7 7" stroke={V2.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+        </PressableScale>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** Barra sottile dell'avanzamento (Airbnb, sopra la CTA): cresce con una trasformazione, mai col layout. */
+function Progress({ value }: { value: number }) {
+  const [w, setW] = useState(0);
+  const p = useSharedValue(value);
+  useEffect(() => {
+    p.value = withTiming(value, { duration: 250, easing: Easing.out(Easing.cubic) });
+  }, [value, p]);
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: -w + w * p.value }] }));
+  return (
+    <View style={st.track} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <Animated.View style={[st.fill, fill]} />
+    </View>
+  );
+}
+
+function QuestionBones() {
+  return (
+    <View style={st.page}>
+      <Bone w="100%" h={ab(196)} r={ab(12)} />
+      <SkText w="92%" line={ab(28)} h={ab(18)} style={{ marginTop: ab(24) }} />
+      <SkText w="70%" line={ab(28)} h={ab(18)} />
+      <View style={st.choices}>
+        <View style={st.choiceWrap}>
+          <Bone w="100%" h={ab(64)} r={ab(12)} />
+        </View>
+        <View style={st.choiceWrap}>
+          <Bone w="100%" h={ab(64)} r={ab(12)} />
+        </View>
+      </View>
+    </View>
+  );
+}
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
-  emptyCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  emptyText: { fontSize: 15, fontWeight: '500', color: colors.textSecondary },
-  emptyBtn: { paddingVertical: 10, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#F2F2F2' },
-  emptyBtnText: { fontSize: 14, fontWeight: '600', color: colors.primary },
-
-  // Header
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: spacing.md, paddingVertical: 8,
-  },
-  headerBtn: {
-    width: 34, height: 34, borderRadius: 17,
-    backgroundColor: '#F2F2F2', alignItems: 'center', justifyContent: 'center',
-  },
-  timerPill: {
-    position: 'absolute', left: 0, right: 0, top: 0, bottom: 0,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    pointerEvents: 'none',
-  },
-  timerInner: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingVertical: 5, paddingHorizontal: 12, borderRadius: 24,
-    backgroundColor: '#F2F2F2',
-  },
-  timerPillUrgent: { backgroundColor: colors.destructive },
-  timerText: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  timerTextUrgent: { color: '#FFFFFF' },
-  headerBadge: {
-    paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12,
-    backgroundColor: '#DCFCE7',
-  },
-  headerBadgeExam: { backgroundColor: '#FEF2F2' },
-  headerBadgePractice: { backgroundColor: '#F0FDF4' },
-  headerBadgeScheda: { backgroundColor: '#F2F2F2' },
-  headerBadgeText: { fontSize: 12, fontWeight: '700', color: '#16A34A' },
-  headerBadgeTextExam: { color: colors.destructive },
-  headerBadgeTextPractice: { color: '#16A34A' },
-  headerBadgeTextScheda: { color: colors.textSecondary },
-
-  // SCHEDA subtitle
-  schedaSubtitle: {
-    fontSize: 12, fontWeight: '600', color: colors.textSecondary,
-    paddingHorizontal: spacing.md, marginBottom: 4,
-  },
-
-  // SCHEDA question grid (horizontal scroll)
-  schedaGridScroll: { maxHeight: SCHEDA_DOT_SIZE + 12, marginBottom: 4 },
-  schedaGridContent: { paddingHorizontal: spacing.md, gap: 6, alignItems: 'center' },
-  schedaDot: {
-    width: SCHEDA_DOT_SIZE, height: SCHEDA_DOT_SIZE, borderRadius: SCHEDA_DOT_SIZE / 2,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1.5,
-  },
-  schedaDotPending: { backgroundColor: '#FFFFFF', borderColor: '#DDDDDD' },
-  schedaDotCurrent: { backgroundColor: '#F2F2F2', borderColor: '#111111' },
-  schedaDotCorrect: { backgroundColor: '#DCFCE7', borderColor: '#16A34A' },
-  schedaDotWrong: { backgroundColor: '#FEE2E2', borderColor: colors.destructive },
-  schedaDotText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  schedaDotTextActive: { color: '#111111' },
-
-  // Swipe mode
-  swipeHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: spacing.md, paddingVertical: 4,
-  },
-  swipeCounter: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  swipeProgressTrack: {
-    height: 3, backgroundColor: '#F2F2F2', marginHorizontal: spacing.md, borderRadius: 1.5,
-    overflow: 'hidden', marginBottom: 4,
-  },
-  swipeProgressFill: {
-    height: '100%', backgroundColor: '#111111', borderRadius: 1.5,
-  },
-  swipeArea: { flex: 1 },
-  swipeBtnRow: {
-    flexDirection: 'row', justifyContent: 'center', gap: 48,
-    paddingTop: 12, paddingBottom: 24,
-  },
-  swipeBtn: {
-    width: 60, height: 60, borderRadius: 30,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, backgroundColor: '#FFFFFF',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08, shadowRadius: 10, elevation: 4,
-  },
-  swipeBtnTrue: { borderColor: '#BBF7D0' },
-  swipeBtnFalse: { borderColor: '#FECACA' },
-
-  // Auto-fail overlay (swipe mode)
-  swipeAutoFail: {
-    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12,
-    marginHorizontal: spacing.md,
-    borderRadius: 24, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA',
-  },
-  swipeAutoFailTitle: { fontSize: 22, fontWeight: '800', color: '#111111' },
-  swipeAutoFailSub: { fontSize: 14, fontWeight: '500', color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 24 },
-
-  // Feedback card (tap-anywhere)
-  feedbackCard: {
-    flex: 1, marginHorizontal: spacing.md, borderRadius: 24,
-    padding: 24, gap: 16, justifyContent: 'center', alignItems: 'center',
-  },
-  feedbackCardCorrect: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
-  feedbackCardWrong: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' },
-  feedbackTop: { alignItems: 'center', gap: 8 },
-  feedbackIcon: {
-    width: 56, height: 56, borderRadius: 28,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  feedbackTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
-  feedbackAnswer: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
-  feedbackHintPreview: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch',
-    backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: '#DDDDDD',
-  },
-  feedbackHintPreviewTitle: {
-    flex: 1, fontSize: 14, fontWeight: '600', color: colors.textPrimary,
-  },
-  feedbackTapHint: {
-    textAlign: 'center', fontSize: 13, fontWeight: '500',
-    color: colors.textMuted, marginTop: 4,
-  },
-
-
-  // Question label
-  questionLabel: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: spacing.md, paddingVertical: 6,
-  },
-  questionLabelText: {
-    fontSize: 12, fontWeight: '700', color: colors.textMuted,
-    letterSpacing: 1, textTransform: 'uppercase',
-  },
-  questionLabelRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  streakBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 3,
-    paddingVertical: 2, paddingHorizontal: 8, borderRadius: 10,
-    backgroundColor: '#FEF3C7',
-  },
-  streakText: { fontSize: 13, fontWeight: '800', color: '#CA8A04' },
-  scoreChip: {
-    paddingVertical: 2, paddingHorizontal: 8, borderRadius: 8,
-    backgroundColor: '#F2F2F2',
-  },
-  scoreChipText: { fontSize: 14, fontWeight: '800', color: colors.textPrimary },
-
-  // Scroll
-  scrollArea: { flex: 1 },
-  scrollContent: { padding: spacing.md, gap: 16, paddingBottom: 40 },
-
-  // Question card
-  questionCard: {
-    borderRadius: 24, overflow: 'hidden',
-    backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F2F2F2',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08, shadowRadius: 14, elevation: 5,
-  },
-  imageWrap: {
-    backgroundColor: '#111111', paddingVertical: 20, alignItems: 'center',
-  },
-  questionImage: { width: '80%', height: 160 },
-  questionText: {
-    fontSize: 18, fontWeight: '700', color: '#111111',
-    lineHeight: 26, letterSpacing: -0.2,
-    padding: 20,
-  },
-  errorFreqPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    marginHorizontal: 20, marginTop: -12, marginBottom: 16,
-    paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10,
-    alignSelf: 'flex-start',
-  },
-  errorFreqRed: { backgroundColor: '#FEF2F2' },
-  errorFreqOrange: { backgroundColor: '#FFFBEB' },
-  errorFreqGray: { backgroundColor: '#F2F2F2' },
-  errorFreqText: { fontSize: 12, fontWeight: '700' },
-
-  // Answer buttons
-  answerRow: { flexDirection: 'row', gap: 14 },
-  answerBtnWrap: { flex: 1 },
-  answerBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 16, borderWidth: 1.5,
-    backgroundColor: '#FFFFFF',
-  },
-  answerBtnTrue: { borderColor: '#D1FAE5' },
-  answerBtnFalse: { borderColor: '#FEE2E2' },
-  answerBtnPressed: { opacity: 0.7 },
-  answerBtnTrueText: { fontSize: 15, fontWeight: '700', color: '#16A34A' },
-  answerBtnFalseText: { fontSize: 15, fontWeight: '700', color: colors.destructive },
-
-  // Result banner
-  resultBanner: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 14, paddingHorizontal: 16, borderRadius: 24,
-    marginBottom: 12,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-  },
-  resultBannerCorrect: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
-  resultBannerWrong: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' },
-  resultBannerText: { fontSize: 15, fontWeight: '700', flex: 1 },
-  resultTextCorrect: { color: '#16A34A' },
-  resultTextWrong: { color: colors.destructive },
-
-  // Explanation
-  explanationCard: {
-    padding: 16, borderRadius: 24,
-    backgroundColor: colors.background, gap: 8, marginBottom: 12,
-    borderWidth: 1, borderColor: '#DDDDDD',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-  },
-  explanationHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  explanationTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  explanationHtml: { fontSize: 13, color: '#4D4D4D', lineHeight: 19 },
-
-  // Next button
-  nextBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 26,
-    ...primaryCtaShadow,
-  },
-  nextBtnDisabled: { opacity: 0.5 },
-  nextBtnText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
-
-  // Auto-fail overlay
-  examFailOverlay: {
-    alignItems: 'center', gap: 10, paddingVertical: 32, paddingHorizontal: 24,
-    borderRadius: 24, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA',
-  },
-  examFailTitle: { fontSize: 18, fontWeight: '800', color: '#111111' },
-  examFailSub: { fontSize: 14, fontWeight: '500', color: colors.textSecondary, textAlign: 'center' },
-
-  // SCHEDA navigation
-  schedaNav: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: 8,
-  },
-  schedaNavBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingVertical: 8, paddingHorizontal: 12,
-  },
-  schedaNavBtnDisabled: { opacity: 0.4 },
-  schedaNavBtnText: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  schedaCompleteBtn: {
-    paddingVertical: 8, paddingHorizontal: 16, borderRadius: 16,
-    ...primaryCtaShadow,
-  },
-  schedaCompleteBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-
-  // SCHEDA error counter
-  schedaErrorRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 8,
-  },
-  schedaErrorLabel: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  schedaErrorCount: { fontSize: 13, fontWeight: '800', color: colors.textPrimary },
-
-  // Progress Monitor (non-SCHEDA)
-  progressMonitor: { marginTop: 8, gap: 10 },
-  progressMonitorTitle: {
-    fontSize: 13, fontWeight: '700', color: colors.textMuted,
-    letterSpacing: 0.5, textTransform: 'uppercase',
-  },
-  dotsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dot: {
-    width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5,
-  },
-  dotPending: { backgroundColor: '#FFFFFF', borderColor: '#DDDDDD' },
-  dotCurrent: { backgroundColor: '#F2F2F2', borderColor: '#111111' },
-  dotCorrect: { backgroundColor: '#DCFCE7', borderColor: '#16A34A' },
-  dotWrong: { backgroundColor: '#FEE2E2', borderColor: colors.destructive },
-  dotExamAnswered: { backgroundColor: '#F2F2F2', borderColor: '#D4D4D4' },
-  dotText: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
-  dotTextCurrent: { color: '#111111' },
-  dotTextDone: { color: '#111111' },
+  root: { flex: 1, backgroundColor: V2.bg },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: ab(12), minHeight: ab(52), boxSizing: 'content-box' },
+  barMid: { position: 'absolute', left: ab(90), right: ab(90), bottom: 0, height: ab(52), alignItems: 'center', justifyContent: 'center' },
+  step: { ...V2_TYPE.subhead },
+  barRight: { ...V2_TYPE.meta, marginLeft: 'auto', paddingRight: ab(12), fontVariant: ['tabular-nums'] },
+  late: { color: V2.danger },
+  scroll: { flex: 1 },
+  page: { paddingHorizontal: V2_GUTTER, paddingTop: ab(12) },
+  kicker: { ...V2_TYPE.meta, marginBottom: ab(12) },
+  imageBox: { height: ab(196), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center', padding: ab(16), marginBottom: ab(24) },
+  image: { width: '100%', height: '100%' },
+  question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
+  choices: { flexDirection: 'row', gap: ab(12), marginTop: ab(28) },
+  choiceWrap: { flex: 1 },
+  choice: { height: ab(64), borderRadius: ab(12), borderWidth: 1, borderColor: V2.lineStrong, alignItems: 'center', justifyContent: 'center' },
+  choiceRing: { ...StyleSheet.absoluteFillObject, borderRadius: ab(12), borderWidth: 2, margin: -1 },
+  choiceText: { ...V2_TYPE.subhead },
+  mark: { position: 'absolute', right: ab(14) },
+  outcome: { marginTop: ab(24) },
+  outTitle: { ...V2_TYPE.headline },
+  outStreak: { fontFamily: V2_FONT.regular, color: V2.ink2 },
+  outLine: { ...V2_TYPE.callout, marginTop: ab(4) },
+  why: { flexDirection: 'row', alignItems: 'center', marginTop: ab(20), paddingVertical: ab(16), borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderColor: V2.line },
+  whyText: { flex: 1, minWidth: 0, paddingRight: ab(12) },
+  whyTitle: { ...V2_TYPE.body },
+  whySub: { ...V2_TYPE.meta, marginTop: ab(2) },
+  failed: { flex: 1, justifyContent: 'center' },
+  preload: { position: 'absolute', left: V2_GUTTER, right: V2_GUTTER, top: 0, height: ab(164), opacity: 0 },
+  footer: { position: 'absolute', left: 0, right: 0, backgroundColor: V2.bg },
+  track: { height: 4, backgroundColor: V2.line, overflow: 'hidden' },
+  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.ink },
+  footRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: V2_GUTTER, paddingTop: ab(16) },
+  footHint: { ...V2_TYPE.meta, flex: 1, paddingRight: ab(12) },
+  cta: { width: ab(120) },
+  ctaWide: { width: ab(190) },
 });
+
+export default QuizSessionScreen;

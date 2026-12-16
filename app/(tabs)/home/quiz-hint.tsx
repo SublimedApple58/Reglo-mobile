@@ -1,52 +1,58 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import RenderHtml from 'react-native-render-html';
 import { useRouter } from 'expo-router';
+import { FormSheet } from '../../../src/components/v2';
 import { quizHintStore } from '../../../src/stores/quizHintStore';
-import { colors } from '../../../src/theme/colors';
-import { spacing } from '../../../src/theme/spacing';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
+import { V2_FONT } from '../../../src/theme/fonts';
 
+/**
+ * «Perché?» (piano 014): la spiegazione di una domanda in form sheet v2 (X piatta, si chiude trascinando o
+ * toccando fuori). Dal riepilogo dei risultati porta anche la domanda, l'immagine e la risposta giusta.
+ */
 export default function QuizHintScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  // Capture the hint once at mount so it survives any remount / store clear
-  // (fast refresh, StrictMode double-invoke) that would otherwise blank the sheet.
+  // Letto una volta: sopravvive a un rimontaggio o alla pulizia dello store.
   const [data] = useState(() => quizHintStore.get());
-
-  useEffect(() => () => { quizHintStore.clear(); }, []);
-
-  if (!data) return <View style={s.root} />;
+  useEffect(() => () => quizHintStore.clear(), []);
 
   return (
-    <View style={s.root}>
-      <View style={s.header}>
-        <Text style={s.title}>{data.title}</Text>
-      </View>
-      <ScrollView
-        style={s.scrollView}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.scroll}
-      >
-        <RenderHtml
-          contentWidth={width - spacing.md * 2}
-          source={{ html: data.descriptionHtml }}
-          baseStyle={s.html as any}
-        />
-      </ScrollView>
-      <Pressable onPress={() => router.back()} style={s.closeBtn}>
-        <Text style={s.closeText}>Chiudi</Text>
-      </Pressable>
-    </View>
+    <FormSheet title={data?.question ? 'La domanda' : 'Perché?'} onClose={() => router.back()} contentKey="hint" testID="quiz-hint">
+      {data ? (
+        <View style={s.body}>
+          {data.question ? (
+            <>
+              {data.imageUrl ? (
+                <View style={s.imageBox}>
+                  <Image source={{ uri: data.imageUrl }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />
+                </View>
+              ) : null}
+              <Text style={s.question}>{data.question}</Text>
+              {data.correctAnswer != null ? <Text style={s.answer}>{`Risposta giusta: ${data.correctAnswer ? 'Vero' : 'Falso'}`}</Text> : null}
+              {data.descriptionHtml ? <View style={s.rule} /> : null}
+            </>
+          ) : null}
+          {data.descriptionHtml ? (
+            <>
+              <Text style={s.title}>{data.title}</Text>
+              <RenderHtml contentWidth={width - V2_GUTTER * 2} source={{ html: data.descriptionHtml }} baseStyle={s.html as never} systemFonts={[V2_FONT.regular]} />
+            </>
+          ) : null}
+        </View>
+      ) : null}
+    </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  header: { paddingHorizontal: spacing.md, paddingTop: 24, paddingBottom: 14 },
-  title: { fontSize: 22, fontWeight: '600', color: colors.textPrimary, letterSpacing: -0.3 },
-  scrollView: { flex: 1 },
-  scroll: { paddingHorizontal: spacing.md, paddingBottom: 24 },
-  html: { fontSize: 16, color: '#434343', lineHeight: 26 },
-  closeBtn: { alignItems: 'center', paddingVertical: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  closeText: { fontSize: 16, fontWeight: '600', color: colors.primary },
+  body: { paddingTop: ab(4), paddingBottom: ab(24) },
+  imageBox: { height: ab(180), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center', padding: ab(16), marginBottom: ab(20) },
+  image: { width: '100%', height: '100%' },
+  question: { ...V2_TYPE.body },
+  answer: { ...V2_TYPE.callout, marginTop: ab(8) },
+  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginVertical: ab(24) },
+  title: { ...V2_TYPE.headline, marginBottom: ab(8) },
+  html: { fontFamily: V2_FONT.regular, fontSize: ab(16), lineHeight: ab(24), color: V2.ink },
 });

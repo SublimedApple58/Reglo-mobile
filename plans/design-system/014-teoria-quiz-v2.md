@@ -95,9 +95,12 @@ centro, una card, «Fatto» nero) — `/tmp/hiro-anteprime/notte-1612/1-passi…
   zoom «Simulazione d'esame», carosello e griglia dei capitoli con lo zoom, pagina capitolo/schede d'esame con la
   barra lime in fondo; dati in `useQuiz.ts` con cache persistita e prefetch). Zoom card → schede d'esame
   verificato col video (andata e ritorno col gesto, `/tmp/hiro-anteprime/teoria-quiz/zoom/`).
-- **In corso**: fase 4.
-- **Prossimo passo**: riscrivere `QuizSessionScreen` (avvio della sessione dalla pagina, tessere Vero/Falso,
-  esito con haptic, spiegazione in form sheet, scorrimento fra le domande).
+- Fase 4 fatta: `QuizSessionScreen` riscritta (si apre subito con lo skeleton e avvia la prova dietro; tessere
+  Vero/Falso; allenamento con esito verde/rosso + haptic + «Perché?» in form sheet; esame con scelta e «Avanti»,
+  tempo in alto; ripresa delle schede; 4° errore = fine; uscita con conferma e niente gesto dal bordo; immagine
+  dopo precaricata e decodificata). Corretti: «Perché?» non fa più avanzare; «verrà».
+- **In corso**: fase 5.
+- **Prossimo passo**: `QuizResultsScreen` (pagina finale Airbnb) + righe «da rivedere» col foglio.
 - **Decisioni**: account di prova SOLO su staging `sofia.teoria@example.test` (password condivisa di staging,
   TEORIA, posto quiz; creato 16/12, pulizia annotata in `~/Developer/reglo/.hiro-backup/`); il gesto di
   trascinamento sparisce (le tessere fanno la stessa cosa); la vecchia tab quiz resta spenta e non si tocca.
