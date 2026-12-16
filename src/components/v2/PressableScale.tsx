@@ -48,13 +48,14 @@ export function PressableScale({
       }}
       style={[style, a]}
     >
-      {children}
+      {/* Lo strato sta SOTTO il contenuto: si scurisce il fondo, la scritta resta piena. */}
       {dim ? (
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { backgroundColor: dim, borderRadius: radius as number | undefined }, veil]}
         />
       ) : null}
+      {children}
     </APressable>
   );
 }
