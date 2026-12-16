@@ -50,6 +50,9 @@ export const VITA_ART = {
   /** REG-812 (Gemini, 27/11): lucchetto, passo «Scegli una password» della registrazione. */
   lucchetto: require('../../assets/vita/lucchetto.png') as ImageSourcePropType,
   pagellino: require('../../assets/vita/stella.png') as ImageSourcePropType,
+  /** La stessa stella a 144 pt (432 px a 3x), per la testa protagonista della valutazione (`Evaluation`, piano 011).
+   *  Ingrandita con cura dal PNG da 192 px: l'originale Gemini grande non c'è. Se si rigenera, sostituire qui. */
+  pagellinoHero: require('../../assets/vita/stella-hero.png') as ImageSourcePropType,
   /** Contratto del fascicolo: il foglio giallo firmato del set 3D (`icons3d-ai/cartellino`). */
   contratto: require('../../assets/icons3d-ai/cartellino.png') as ImageSourcePropType,
   /**

@@ -25,10 +25,14 @@ export function StudentPagellinoSheet() {
   const levels = data?.levels;
   const items = levels ? weakestFirst(levels.items) : [];
   const max = levels?.scaleMax ?? null;
-  const subtitle =
-    levels?.average != null && max
-      ? `Livello medio ${fmt(Math.round(levels.average * 10) / 10)} su ${max} · ${items.length} ${items.length === 1 ? 'voce' : 'voci'}`
-      : `${items.length} ${items.length === 1 ? 'voce' : 'voci'}`;
+  // La data una volta sola, sotto il titolo (mai «Ultimo voto il …» su ogni voce).
+  const latest = items.reduce<string | null>((m, i) => (i.lastAt && (!m || i.lastAt > m) ? i.lastAt : m), null);
+  const subtitle = [
+    levels?.average != null && max ? `Media ${fmt(Math.round(levels.average * 10) / 10)} su ${max}` : null,
+    latest ? `ultimo voto ${onDay(evaluationLevelDate(latest))}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Cascade pending={!data}>
@@ -41,7 +45,7 @@ export function StudentPagellinoSheet() {
             </CascadeItem>
             {items.map((item, i) => (
               <CascadeItem key={item.itemId} index={i + 1}>
-                <ItemRow item={item} index={i} prev={data?.history.get(item.itemId)?.[1]} />
+                <ItemRow item={item} index={i} last={i === items.length - 1} prev={data?.history.get(item.itemId)?.[1]} />
               </CascadeItem>
             ))}
           </>
@@ -54,20 +58,25 @@ export function StudentPagellinoSheet() {
 function ItemRow({
   item,
   index,
+  last,
   prev,
 }: {
   item: StudentEvaluationLevel;
   index: number;
+  last: boolean;
   prev: { score: number; scaleMax: number; at: string | null } | undefined;
 }) {
-  const date = evaluationLevelDate(item.lastAt);
-  // Il voto di prima solo se era diverso: altrimenti non aggiunge niente.
-  const before = prev && prev.score !== item.score ? `prima ${prev.score}/${prev.scaleMax}` : null;
-  const meta = [date ? `Ultimo voto ${onDay(date)}` : null, before].filter(Boolean).join(' · ') || null;
-  return <EvaluationRow index={index} label={item.label} score={item.score} scaleMax={item.scaleMax} meta={meta} showScore />;
+  // Solo quando il voto è cambiato: «Prima 3/5, il 7 dic». Altrimenti niente riga sotto.
+  const before =
+    prev && prev.score !== item.score
+      ? `Prima ${prev.score}/${prev.scaleMax}${prev.at ? `, ${onDay(evaluationLevelDate(prev.at))}` : ''}`
+      : null;
+  return (
+    <EvaluationRow index={index} last={last} label={item.label} score={item.score} scaleMax={item.scaleMax} before={before} showScore />
+  );
 }
 
 const s = StyleSheet.create({
   hero: { paddingTop: ab(4) },
-  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(28), marginBottom: ab(6) },
+  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(32), marginBottom: ab(4) },
 });

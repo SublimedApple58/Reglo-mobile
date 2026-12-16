@@ -275,7 +275,7 @@ export function DoneLessonSheetView({
           />
           <View style={s.evalRule} />
           {evaluations.map((e, i) => (
-            <EvaluationRow key={e.key} index={i} label={e.label} score={e.score} scaleMax={e.scaleMax} />
+            <EvaluationRow key={e.key} index={i} last={i === evaluations.length - 1} label={e.label} score={e.score} scaleMax={e.scaleMax} />
           ))}
         </Card>
       ) : null}
@@ -608,6 +608,6 @@ const s = StyleSheet.create({
   firstRows: { marginTop: ab(8) },
   rows: { marginTop: 0 },
   note: { ...V2_TYPE.body, marginTop: ab(6) },
-  evalCard: { marginTop: ab(28), paddingBottom: ab(14) },
-  evalRule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(20), marginBottom: ab(4) },
+  evalCard: { marginTop: ab(28), paddingTop: ab(28), paddingBottom: ab(8) },
+  evalRule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(24), marginBottom: ab(0) },
 });

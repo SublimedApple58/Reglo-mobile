@@ -1054,19 +1054,27 @@ fogli le card sono sempre a filo.
 
 Un solo modo di mostrare un pagellino: pagina della guida fatta e «Come stai
 andando» (allievo), foglio «Pagellino» del dettaglio allievo (istruttore).
-Modello: il foglio di Airbnb con l'icona 3D protagonista (video della
-recensione). In testa la stella 3D (`VITA_ART.pagellino`, 96 nel foglio, 64
-nella card), il **risultato in parole** come titolo grande centrato
-(«Bene in 3 voci su 5», 30/600 interlinea 34 nel foglio, 22/600 nella card),
-una riga grigia (chi e quando, o il livello medio per l'istruttore), un filo.
-Sotto le voci dalla più debole: nome 16/400 a sinistra, **parola del voto a
-destra** (15: «Da rivedere» e «Da rifinire» neri 500, «Bene» grigio 400;
-l'istruttore vede anche «· 2/5»), barra di 4 pt nera su `V2.line` che si
-riempie entrando (420 ms `V2_EASE`, 40 ms fra una voce e l'altra, solo
-`scaleX`), riga grigia sotto (ultimo voto, voto di prima se diverso). Niente
-stelle, niente numeri grandi, niente distribuzione dei livelli. Nella pagina
-della guida sta in una `Card tone="outline"`; nei fogli è il contenuto del
-foglio, senza CTA.
+Modello: il foglio di Airbnb con la casetta 3D protagonista (video della
+recensione, misurato sul fotogramma).
+
+- **Testa**: stella 3D `VITA_ART.pagellinoHero` 140 nel foglio (≈ 23 % della
+  larghezza, come la casetta), 96 nella card; il **risultato in parole** come
+  titolo («Bene in 3 voci su 5»): 40/46 600, spaziatura −1,2 (Airbnb: maiuscole
+  alte 30 pt, interlinea 46; il peso resta 600, regola fissa: mai 700 fuori dal
+  titolo grande delle tab); 28/32 nella card. Sotto, una riga grigia 18/24 con la
+  **data una volta sola** («Ultimo voto il 14 dic»; istruttore: «Media 3,6 su 5 ·
+  ultimo voto il 14 dic»). Filo, poi le voci.
+- **Voci** dalla più debole, ritmo delle liste di Airbnb: 20 sopra e sotto, filo
+  `line` fra una voce e l'altra. Nome 16/400 a sinistra, **parola del voto a
+  destra** 15 («Da rivedere», «Da rifinire» neri 500; «Bene» grigio 400;
+  l'istruttore vede anche «· 2/5»). Barra da **3 pt** su binario `fill`: «Bene» =
+  `brandEdge` (il brand pieno sul grigio chiaro spariva), il resto grigio scuro
+  morbido `ink2`; mai brand accanto al nero. Si riempie entrando (420 ms
+  `V2_EASE`, 50 ms fra le voci, solo `scaleX`).
+- **Mai** «Ultimo voto il …» su ogni voce. Sotto la voce solo «Prima 3/5, il 7
+  dic» quando il voto è cambiato (istruttore). Niente stelle, numeri grandi,
+  distribuzione dei livelli. Nella pagina della guida sta in una
+  `Card tone="outline"`; nei fogli è il contenuto del foglio, senza CTA.
 
 ### 2.10 Card piatta che si apre — `ZoomCard`
 

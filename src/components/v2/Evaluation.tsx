@@ -7,17 +7,23 @@ import { VITA_ART } from '../../theme/vitaArt';
 import { scoreWord } from '../../utils/studentLessons';
 
 /**
- * Valutazione v2 (piano 011, notte del 16/12/2026): UN solo modo di mostrare un
- * pagellino, nella guida fatta e nel «Come stai andando» dell'allievo e nel
- * foglio «Pagellino» dell'istruttore. Modello: il foglio di Airbnb con l'icona
- * 3D protagonista (video della recensione): icona al centro, titolo grande
- * centrato che dice il risultato in parole, riga grigia; sotto le voci, ognuna
- * col nome, la parola del voto (nera se c'è da lavorare, grigia se va bene,
- * come «Molto facile» sotto le stelle) e una barra sottile nera su grigio che
- * si riempie entrando. Niente stelle, niente numeri grandi da decifrare.
+ * Valutazione v2 (piano 011, notte del 16/12/2026; secondo giro sulle misure
+ * del foglio di Airbnb con la casetta): UN solo modo di mostrare un pagellino,
+ * nella guida fatta e nel «Come stai andando» dell'allievo e nel foglio
+ * «Pagellino» dell'istruttore.
+ *
+ * Testa: la stella 3D protagonista (~140 pt come la casetta), titolo grande
+ * centrato che dice il risultato in parole (Airbnb: altezza delle maiuscole
+ * 30 pt, interlinea 46 → Figtree 40/46, 600 come da regola fissa, mai 700),
+ * riga grigia 18/24. Voci: nome a sinistra, parola del voto a destra (nera se
+ * c'è da lavorare, grigia se «Bene»), barra sottile da 3 pt: lime (token
+ * `V2.brand`) per «Bene», grigio scuro morbido per il resto; mai lime accanto
+ * al nero. Righe come le liste di Airbnb: 20 sopra e sotto, filo fra una e
+ * l'altra. Niente date ripetute sotto ogni voce: la data sta una volta sola
+ * sotto il titolo; sulla voce resta solo «Prima 3/5» quando il voto è cambiato.
  */
 
-/** «Bene in 2 voci su 4» / «Bene in tutte le voci» / «Da rivedere in tutte le voci». */
+/** «Bene in 2 voci su 4» / «Bene in tutte le voci» / «Tutte le voci da allenare». */
 export function evaluationHeadline(items: Array<{ score: number; scaleMax: number }>) {
   const good = items.filter((i) => scoreWord(i.score, i.scaleMax) === 'Bene').length;
   if (!items.length) return 'Nessun voto';
@@ -31,8 +37,8 @@ export const weakestFirst = <T extends { score: number; scaleMax: number }>(item
   [...items].sort((a, b) => a.score / a.scaleMax - b.score / b.scaleMax);
 
 /**
- * Testa protagonista. `sheet`: in un foglio (icona 96, titolo 30/600);
- * `card`: dentro la card a filo di una pagina (icona 64, titolo 22/600).
+ * Testa protagonista. `sheet`: in un foglio (stella 140, titolo 40/46);
+ * `card`: dentro la card a filo della pagina della guida (stella 96, titolo 28/32).
  */
 export function EvaluationHero({
   title,
@@ -47,9 +53,9 @@ export function EvaluationHero({
 }) {
   const card = size === 'card';
   return (
-    <View style={[s.hero, style]}>
+    <View style={[s.hero, card && s.heroCard, style]}>
       <Image
-        source={VITA_ART.pagellino}
+        source={VITA_ART.pagellinoHero}
         style={card ? s.artCard : s.art}
         resizeMode="contain"
         accessibilityIgnoresInvertColors
@@ -63,8 +69,8 @@ export function EvaluationHero({
   );
 }
 
-/** Barra del voto: si riempie entrando (solo transform, 280 ms, senza rimbalzo). */
-function Meter({ ratio, delay }: { ratio: number; delay: number }) {
+/** Barra del voto: si riempie entrando (solo transform, 420 ms `V2_EASE`, senza rimbalzo). */
+function Meter({ ratio, good, delay }: { ratio: number; good: boolean; delay: number }) {
   const fill = useSharedValue(0);
   useEffect(() => {
     fill.value = withDelay(delay, withTiming(ratio, { duration: 420, easing: V2_EASE, reduceMotion: ReduceMotion.Never }));
@@ -72,74 +78,93 @@ function Meter({ ratio, delay }: { ratio: number; delay: number }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scaleX: Math.max(0.0001, fill.value) }] }));
   return (
     <View style={s.track}>
-      <Animated.View style={[s.fill, style]} />
+      <Animated.View style={[s.fill, good ? s.fillGood : s.fillTodo, style]} />
     </View>
   );
 }
 
 /**
- * Una voce: nome a sinistra, parola del voto a destra, barra sotto. `meta`:
- * la riga grigia sotto (data dell'ultimo voto, voto di prima). `score` mostra
- * anche «2/5» accanto alla parola (istruttore).
+ * Una voce: nome a sinistra, parola del voto a destra, barra sotto. `before`:
+ * il voto di prima SOLO se era diverso («Prima 3/5, il 7 dic»). `showScore`
+ * aggiunge «· 2/5» alla parola (istruttore). `last`: niente filo sotto.
  */
 export const EvaluationRow = memo(function EvaluationRow({
   label,
   score,
   scaleMax,
-  meta,
+  before,
   showScore,
   index = 0,
+  last = false,
 }: {
   label: string;
   score: number;
   scaleMax: number;
-  meta?: string | null;
+  before?: string | null;
   showScore?: boolean;
   index?: number;
+  last?: boolean;
 }) {
   const word = scoreWord(score, scaleMax);
-  const todo = word !== 'Bene';
+  const good = word === 'Bene';
   const value = showScore ? `${word} · ${score}/${scaleMax}` : word;
   return (
-    <View style={s.row} accessible accessibilityLabel={`${label}: ${word}, ${score} su ${scaleMax}${meta ? `, ${meta}` : ''}`}>
+    <View
+      style={[s.row, !last && s.rowLine]}
+      accessible
+      accessibilityLabel={`${label}: ${word}, ${score} su ${scaleMax}${before ? `, ${before}` : ''}`}
+    >
       <View style={s.head}>
         <Text style={s.label} numberOfLines={2}>
           {label}
         </Text>
-        <Text style={[s.word, todo && s.wordTodo]}>{value}</Text>
+        <Text style={[s.word, !good && s.wordTodo]}>{value}</Text>
       </View>
-      <Meter ratio={scaleMax > 0 ? Math.min(1, score / scaleMax) : 0} delay={120 + index * 40} />
-      {meta ? <Text style={s.meta}>{meta}</Text> : null}
+      <Meter ratio={scaleMax > 0 ? Math.min(1, score / scaleMax) : 0} good={good} delay={160 + index * 50} />
+      {before ? <Text style={s.before}>{before}</Text> : null}
     </View>
   );
 });
 
-const BAR = 4;
+const BAR = 3;
 
 const s = StyleSheet.create({
-  hero: { alignItems: 'center' },
-  // Icona protagonista: come la casetta del foglio Airbnb (~100 pt).
-  art: { width: ab(96), height: ab(96) },
-  artCard: { width: ab(64), height: ab(64) },
-  // Titolo grande centrato, interlinea stretta (Airbnb ~1,1); 600, mai 700.
+  // Aria come il foglio di Airbnb: icona staccata dalla testata, titolo vicino all'icona, riga grigia sotto.
+  hero: { alignItems: 'center', paddingTop: ab(12), paddingBottom: ab(8) },
+  heroCard: { paddingTop: 0, paddingBottom: 0 },
+  art: { width: ab(140), height: ab(140) },
+  artCard: { width: ab(96), height: ab(96) },
   title: {
     fontFamily: V2_FONT.semibold,
-    fontSize: ab(30),
-    lineHeight: ab(34),
-    letterSpacing: -0.6,
+    fontSize: ab(40),
+    lineHeight: ab(46),
+    letterSpacing: -1.2,
     color: V2.ink,
     textAlign: 'center',
     marginTop: ab(20),
   },
-  titleCard: { ...V2_TYPE.title, fontSize: ab(22), lineHeight: ab(26), letterSpacing: -0.4, textAlign: 'center', marginTop: ab(14) },
-  sub: { ...V2_TYPE.callout, lineHeight: ab(22), textAlign: 'center', marginTop: ab(10), paddingHorizontal: ab(8) },
-  subCard: { ...V2_TYPE.meta, lineHeight: ab(20), textAlign: 'center', marginTop: ab(6) },
-  row: { paddingVertical: ab(14) },
+  titleCard: {
+    fontFamily: V2_FONT.semibold,
+    fontSize: ab(28),
+    lineHeight: ab(32),
+    letterSpacing: -0.7,
+    color: V2.ink,
+    textAlign: 'center',
+    marginTop: ab(14),
+  },
+  sub: { ...V2_TYPE.callout, fontSize: ab(18), lineHeight: ab(24), textAlign: 'center', marginTop: ab(14), paddingHorizontal: ab(12) },
+  subCard: { ...V2_TYPE.callout, fontSize: ab(15), lineHeight: ab(20), textAlign: 'center', marginTop: ab(8) },
+  row: { paddingVertical: ab(20) },
+  rowLine: { borderBottomWidth: StyleSheet.hairlineWidth * 2, borderBottomColor: V2.line },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: ab(12) },
-  label: { ...V2_TYPE.body, flex: 1 },
-  word: { ...V2_TYPE.meta, fontSize: ab(15) },
+  label: { ...V2_TYPE.body, lineHeight: ab(22), flex: 1 },
+  word: { ...V2_TYPE.meta, fontSize: ab(15), lineHeight: ab(20) },
   wordTodo: { color: V2.ink, fontFamily: V2_FONT.medium },
-  track: { height: BAR, borderRadius: BAR / 2, backgroundColor: V2.line, overflow: 'hidden', marginTop: ab(10) },
-  fill: { height: BAR, width: '100%', borderRadius: BAR / 2, backgroundColor: V2.ink, transformOrigin: 'left' },
-  meta: { ...V2_TYPE.meta, marginTop: ab(8) },
+  track: { height: BAR, borderRadius: BAR / 2, backgroundColor: V2.fill, overflow: 'hidden', marginTop: ab(14) },
+  fill: { height: BAR, width: '100%', borderRadius: BAR / 2, transformOrigin: 'left' },
+  // «Bene»: il brand un po' più scuro (`brandEdge`, dal token): il lime pieno sul binario grigio chiaro quasi spariva.
+  // Solo riempimento, mai accanto al nero. Il resto: grigio scuro morbido.
+  fillGood: { backgroundColor: V2.brandEdge },
+  fillTodo: { backgroundColor: V2.ink2 },
+  before: { ...V2_TYPE.meta, marginTop: ab(10) },
 });

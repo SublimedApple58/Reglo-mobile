@@ -17,11 +17,13 @@ import { evaluationLevelDate } from '../../../src/utils/evaluationSheet';
 export default function GuideLevelSheet() {
   const [items] = useState(() => guideLevelStore.get() ?? []);
   const sorted = weakestFirst(items);
+  // La data una volta sola, sotto il titolo: l'ultimo voto più recente (mai ripetuta su ogni voce).
+  const latest = items.reduce<string | null>((m, i) => (i.lastAt && (!m || i.lastAt > m) ? i.lastAt : m), null);
   return (
     <FormSheet testID="guide-level-sheet">
       <EvaluationHero
         title={evaluationHeadline(items)}
-        subtitle="L'ultimo voto del tuo istruttore su ogni voce"
+        subtitle={latest ? `Ultimo voto ${onDay(evaluationLevelDate(latest))}` : null}
         style={s.hero}
       />
       <View style={s.rule} />
@@ -29,10 +31,10 @@ export default function GuideLevelSheet() {
         <EvaluationRow
           key={item.itemId}
           index={i}
+          last={i === sorted.length - 1}
           label={item.label}
           score={item.score}
           scaleMax={item.scaleMax}
-          meta={item.lastAt ? `Ultimo voto ${onDay(evaluationLevelDate(item.lastAt))}` : null}
         />
       ))}
       <Text style={s.foot}>La nota di ogni guida la trovi aprendo la guida.</Text>
@@ -45,7 +47,7 @@ const onDay = (d: string) => (d === 'oggi' || d === 'ieri' ? d : `il ${d}`);
 const s = StyleSheet.create({
   hero: { paddingTop: ab(4) },
   // Filo fra la testa e le voci, come quello del foglio di Airbnb sopra le sezioni.
-  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(28), marginBottom: ab(6) },
+  rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginTop: ab(32), marginBottom: ab(4) },
   // Il fondo lo danno FormSheet (22) e il foglio nativo: niente margine in più.
-  foot: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(14) },
+  foot: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(16), textAlign: 'center' },
 });
