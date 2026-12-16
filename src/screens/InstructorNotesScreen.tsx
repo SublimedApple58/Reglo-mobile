@@ -1,9 +1,11 @@
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
   SharedValue,
+  makeMutable,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -15,7 +17,8 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { Cascade, CascadeItem, useReveal } from '../components/v2/reveal';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { EmptyState, Face, IconButton, RowCard, Segmented } from '../components/v2';
+import { EmptyState, Face, FilterPills, IconButton, RowCard } from '../components/v2';
+import { FILTER_FADE } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
@@ -44,8 +47,8 @@ const dayMonth = (iso: string) => `${new Date(iso).getDate()} ${monthsShort[new 
 
 /**
  * Tab «Allievi» — REG-639 «vita ovunque» (anteprima approvata 28/10): titolo
- * con una riga umana, ricerca clay sempre visibile, «I miei / Tutti» come
- * segmentato clay (solo in modalità autonoma), l'esame più vicino in evidenza
+ * con una riga umana, ricerca sempre visibile, «I miei · Tutti» come pill di
+ * filtro (`FilterPills`, solo in modalità autonoma; Tiziano 16/12/2026), l'esame più vicino in evidenza
  * con l'oggetto 3D, poi una lista sola con i volti. Il dettaglio è un form
  * sheet (`notes/[studentId]`). Niente pallini, chip né pillole.
  */
@@ -60,33 +63,17 @@ export const InstructorNotesScreen = () => {
   const students = data?.students ?? EMPTY;
   // «I miei / Tutti» e il filtro dipendono dalla modalità autonoma: la si
   // prende subito dalla cache delle impostazioni istruttore (la stessa
-  // dell'Agenda), così il segmentato c'è già sopra lo skeleton e la lista non
+  // dell'Agenda), così le pill ci sono già sopra lo skeleton e la lista non
   // salta giù quando arrivano i dati.
   const instrSettings = useInstructorSettings();
   const autonomousMode = data?.autonomousMode ?? (instructorId ? instrSettings.data?.autonomousMode : false) ?? false;
-  const info = data?.info ?? NO_INFO;
-  const steps = data?.steps ?? NO_STEPS;
-  const exams = data?.exams ?? NO_DATES;
-  const remaining = data?.remaining ?? NO_MINUTES;
   const reveal = useReveal(loading);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
-  const [segment, setSegment] = useState<'mine' | 'all'>('mine');
+  const [segment, setSegment] = useState<Segment>('mine');
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const { scrollY, onScroll } = useLargeTitleScroll();
-  // «I miei / Tutti» (fluidità 29/10): il cursore scorre da solo sul thread
-  // UI (parte al tocco dentro `ClaySegmented`); la lista cambia DOPO, a
-  // cursore arrivato, come aggiornamento non urgente. Le righe sono già tutte
-  // montate: cambia solo cosa si vede.
-  const segTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (segTimer.current) clearTimeout(segTimer.current);
-  }, []);
-  const changeSegment = useCallback((v: 'mine' | 'all') => {
-    if (segTimer.current) clearTimeout(segTimer.current);
-    segTimer.current = setTimeout(() => startTransition(() => setSegment(v)), SEGMENT_SETTLE_MS);
-  }, []);
+  const { scrollY } = useLargeTitleScroll();
 
   // Primo caricamento fallito senza niente in cache: lo si dice.
   const failedEmpty = tab.isError && !data;
@@ -104,13 +91,9 @@ export const InstructorNotesScreen = () => {
 
   const useClusters = autonomousMode && !!instructorId;
   const mineCount = useMemo(
-    () => students.filter((s) => s.assignedInstructorId === instructorId).length,
+    () => students.filter((st) => st.assignedInstructorId === instructorId).length,
     [students, instructorId],
   );
-  const visibleStudents = useMemo(() => {
-    if (!useClusters || segment === 'all') return students;
-    return students.filter((s) => s.assignedInstructorId === instructorId);
-  }, [useClusters, segment, students, instructorId]);
 
   const navigateToStudent = useCallback(
     (student: StudentEntry) => {
@@ -122,165 +105,66 @@ export const InstructorNotesScreen = () => {
     [router],
   );
 
-  const query = searchQuery.trim().toLowerCase();
-  const shown = useMemo(
-    () => (query ? students.filter((st) => `${st.firstName} ${st.lastName}`.toLowerCase().includes(query)) : visibleStudents),
-    [query, students, visibleStudents],
-  );
-
-  // Chi ha una guida mia (non annullata) da lunedì a domenica: calcolato col
-  // caricamento (`useStudentsTab`), non a ogni «I miei / Tutti».
-  const weekIds = useMemo(() => new Set(data?.weekIds ?? []), [data?.weekIds]);
-  /** Chi guida con me questa settimana (fra gli allievi in lista): i volti in cima. */
-  const weekFaces = useMemo(() => visibleStudents.filter((st) => weekIds.has(st.id)), [visibleStudents, weekIds]);
-  // I volti di entrambe le liste, montati una volta: il filtro li nasconde.
-  const weekFacesAll = useMemo(() => students.filter((st) => weekIds.has(st.id)), [students, weekIds]);
-  const weekVisible = useMemo(() => new Set(weekFaces.map((st) => st.id)), [weekFaces]);
-  // «3 guidano con te questa settimana»: solo fra gli allievi in lista
-  // («5 allievi · 6 guidano con te» non torna).
-  const drivingThisWeek = weekFaces.length;
-
-  // Il prossimo esame fra gli allievi visibili: la card in evidenza.
-  const nextExam = useMemo(() => {
-    let best: { student: StudentEntry; iso: string } | null = null;
-    for (const st of visibleStudents) {
-      const iso = exams[st.id];
-      if (iso && (!best || new Date(iso) < new Date(best.iso))) best = { student: st, iso };
-    }
-    return best;
-  }, [visibleStudents, exams]);
-
-  const lead = loading
-    ? ' '
-    : [
-        `${visibleStudents.length} ${visibleStudents.length === 1 ? 'allievo' : 'allievi'}`,
-        drivingThisWeek > 0
-          ? `${drivingThisWeek} ${drivingThisWeek === 1 ? 'guida' : 'guidano'} con te questa settimana`
-          : null,
-      ].filter(Boolean).join(' · ');
-
-
-
-  const facesStrip =
-    weekFaces.length > 0 && !query && !searching && !loading ? (
-      <CascadeItem index={0} style={s.faces}>
-        <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
-        <WeekFaces all={weekFacesAll} visible={weekVisible} onOpen={navigateToStudent} />
-      </CascadeItem>
-    ) : null;
-
-  const examCard = (() => {
-    if (!nextExam || query || searching) return null;
-    const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
-    return (
-      <CascadeItem index={1}>
-        <RowCard
-          icon={VITA_ART.esame}
-          title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
-          subtitle={missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
-          onPress={() => navigateToStudent(nextExam.student)}
-          style={s.examCard}
-          testID="students-next-exam"
-        />
-      </CascadeItem>
-    );
-  })();
-
-  // Righe montate UNA volta sola (fluidità 29/10, Tiziano): la lista ha
-  // sempre tutti gli allievi; «I miei / Tutti» e la ricerca nascondono le
-  // righe che non c'entrano, senza smontarle né rimontare la lista.
-  const shownIds = useMemo(() => new Set(shown.map((st) => st.id)), [shown]);
-  const order = useMemo(() => {
-    const pos = new Map<string, number>();
-    shown.forEach((st, i) => pos.set(st.id, i));
-    return pos;
-  }, [shown]);
-  const [rowBase, setRowBase] = useState(0);
-  const onRowBase = useCallback((h: number) => setRowBase((prev) => (prev ? prev : h)), []);
-
-  const renderItem = useCallback(
-    ({ item }: { item: StudentEntry }) => {
-      const i = order.get(item.id);
-      const hidden = i === undefined;
-      return (
-        <CascadeItem index={2 + (i ?? 0)}>
-        <StudentRow
-          st={item}
-          hidden={hidden}
-          first={i === 0}
-          last={i === shown.length - 1}
-          info={info[item.id]}
-          step={steps[item.id]}
-          exam={exams[item.id]}
-          reveal={reveal.progress}
-          onOpen={navigateToStudent}
-          onBase={onRowBase}
-        />
-        </CascadeItem>
-      );
+  /*
+   * «I miei · Tutti» = pill di FILTRO (Tiziano 16/12/2026, come Prendi · Cedi e
+   * Fatte · In programma): `FilterPills`, niente cursore né trascinamento. Le due
+   * liste sono SEMPRE montate, una sopra l'altra, ognuna col suo scroll e le sue
+   * righe (il cambio non filtra né smonta niente). Al tocco, sul thread della UI,
+   * la lista nuova entra in dissolvenza (180 ms, `FILTER_FADE`) SOPRA quella
+   * vecchia, che resta piena sotto: niente fotogrammi vuoti, niente salti
+   * d'altezza, il titolo uguale nelle due non si schiarisce.
+   */
+  const toAll = useSharedValue(segment === 'all' ? 1 : 0);
+  const p = useSharedValue(1);
+  const ys = useMemo(() => ({ mine: makeMutable(0), all: makeMutable(0) }), []);
+  const onPick = useCallback(
+    (v: Segment) => {
+      toAll.value = v === 'all' ? 1 : 0;
+      // La barra in alto segue lo scroll della lista che arriva.
+      scrollY.value = ys[v].value;
+      p.value = 0;
+      p.value = withTiming(1, FILTER_FADE);
     },
-    [order, shown.length, info, steps, exams, reveal.progress, navigateToStudent, onRowBase],
+    [p, scrollY, toAll, ys],
   );
+  // Le pill sono UNE sole, sopra le due liste: scorrono col titolo della lista che si vede (durante il cambio
+  // da quella vecchia a quella nuova), così non c'è mai una pill doppia a metà dissolvenza. Nelle liste c'è
+  // solo il loro posto (`pillsSlot`), che ne misura la quota.
+  const pillsRest = useSharedValue(0);
+  const showPills = useClusters && !searching;
+  const pillsSlot = showPills ? (
+    <View
+      style={s.pillsSlot}
+      onLayout={(e) => {
+        pillsRest.value = e.nativeEvent.layout.y;
+      }}
+    />
+  ) : null;
+  const pillsStyle = useAnimatedStyle(() => {
+    const to = toAll.value === 1 ? ys.all.value : ys.mine.value;
+    const from = toAll.value === 1 ? ys.mine.value : ys.all.value;
+    const scroll = from + (to - from) * p.value;
+    return { transform: [{ translateY: LIST_TOP + pillsRest.value - scroll }] };
+  });
 
-  const header = (
-    <View>
-      {searching ? null : (
-        <View style={s.large}>
-          <Text style={s.largeTitle} accessibilityRole="header">
-            Allievi
-          </Text>
-          {lead ? <Text style={s.lead}>{lead}</Text> : null}
-        </View>
-      )}
-      {useClusters && !searching ? (
-        <View style={s.segmented}>
-        <Segmented
-          options={[
-            { value: 'mine', label: mineCount ? `I miei · ${mineCount}` : 'I miei', testID: 'students-mine' },
-            { value: 'all', label: 'Tutti', testID: 'students-all' },
-          ]}
-          value={segment}
-          onChange={changeSegment}
-        />
-        </View>
-      ) : null}
-
-      {facesStrip}
-
-      {examCard}
-
-      {loading ? (
-        <View style={s.listGap} />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon={VITA_ART.volante}
-          title={query ? 'Nessun risultato' : 'Ancora nessun allievo'}
-          text={query ? `Nessun allievo si chiama «${searchQuery.trim()}».` : 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.'}
-        />
-      ) : (
-        <View style={s.listGap} />
-      )}
-      {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
-          all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
-      {reveal.skeleton ? (
-        <Animated.View pointerEvents="none" style={[s.backdrop, reveal.bones]}>
-          <View style={s.skList}>
-            <SkeletonPulse>
-              {SKELETON_ROWS.map((w, i) => (
-                <View key={i} style={s.skRow}>
-                  <Bone w={48} h={48} r={24} />
-                  <View style={s.skText}>
-                    <Bone w={w} h={15} r={6} />
-                    <Bone w="62%" h={12} r={6} />
-                  </View>
-                </View>
-              ))}
-            </SkeletonPulse>
-          </View>
-        </Animated.View>
-      ) : null}
-    </View>
-  );
+  const common = {
+    students,
+    instructorId,
+    loading,
+    searching,
+    query: searchQuery.trim().toLowerCase(),
+    rawQuery: searchQuery,
+    info: data?.info ?? NO_INFO,
+    steps: data?.steps ?? NO_STEPS,
+    exams: data?.exams ?? NO_DATES,
+    remaining: data?.remaining ?? NO_MINUTES,
+    weekIds: data?.weekIds,
+    reveal,
+    refreshing,
+    onRefresh: handleRefresh,
+    onOpen: navigateToStudent,
+    scrollY,
+  };
 
   return (
     <Cascade fast={!loading} pending={loading}>
@@ -313,8 +197,275 @@ export const InstructorNotesScreen = () => {
           </>
         }
       />
+      <View style={s.stage} collapsable={false}>
+        {useClusters ? (
+          (['mine', 'all'] as const).map((seg) => (
+            <StudentsList
+              key={seg}
+              {...common}
+              seg={seg}
+              index={seg === 'all' ? 1 : 0}
+              active={seg === segment}
+              toAll={toAll}
+              p={p}
+              y={ys[seg]}
+              pills={pillsSlot}
+            />
+          ))
+        ) : (
+          <StudentsList {...common} seg={null} index={0} active toAll={toAll} p={p} y={ys.mine} pills={null} />
+        )}
+        {showPills ? (
+          <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
+            <FilterPills<Segment>
+              options={[
+                { value: 'mine', label: mineCount ? `I miei · ${mineCount}` : 'I miei' },
+                { value: 'all', label: 'Tutti' },
+              ]}
+              value={segment}
+              onChange={setSegment}
+              onPick={onPick}
+              align="left"
+              testID="students"
+            />
+          </Animated.View>
+        ) : null}
+      </View>
+    </View>
+    </Cascade>
+  );
+};
+
+type Segment = 'mine' | 'all';
+/** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
+const LIST_TOP = 4;
+
+/**
+ * Una delle due liste («I miei» o «Tutti»; `seg` null = senza modalità
+ * autonoma, tutti). Sempre montata: calcola da sé chi mostra, i volti della
+ * settimana e l'esame in evidenza. La sua opacità la governa il cambio di pill
+ * (`toAll`, `p`): quella che arriva sta sopra e sale da 0 a 1.
+ */
+const StudentsList = React.memo(function StudentsList({
+  seg,
+  index,
+  active,
+  toAll,
+  p,
+  y,
+  scrollY,
+  pills,
+  students,
+  instructorId,
+  loading,
+  searching,
+  query,
+  rawQuery,
+  info,
+  steps,
+  exams,
+  remaining,
+  weekIds: weekIdList,
+  reveal,
+  refreshing,
+  onRefresh,
+  onOpen,
+}: {
+  seg: Segment | null;
+  index: number;
+  active: boolean;
+  toAll: SharedValue<number>;
+  p: SharedValue<number>;
+  y: SharedValue<number>;
+  scrollY: SharedValue<number>;
+  pills: React.ReactNode;
+  students: StudentEntry[];
+  instructorId: string | null | undefined;
+  loading: boolean;
+  searching: boolean;
+  query: string;
+  rawQuery: string;
+  info: Record<string, StudentInfo>;
+  steps: Record<string, StudentStep>;
+  exams: Record<string, string>;
+  remaining: Record<string, number>;
+  weekIds: string[] | undefined;
+  reveal: ReturnType<typeof useReveal>;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onOpen: (st: StudentEntry) => void;
+}) {
+  const visibleStudents = useMemo(
+    () => (seg !== 'mine' ? students : students.filter((st) => st.assignedInstructorId === instructorId)),
+    [seg, students, instructorId],
+  );
+  const shown = useMemo(
+    () => (query ? students.filter((st) => `${st.firstName} ${st.lastName}`.toLowerCase().includes(query)) : visibleStudents),
+    [query, students, visibleStudents],
+  );
+
+  // Chi ha una guida mia (non annullata) da lunedì a domenica: calcolato col caricamento (`useStudentsTab`).
+  const weekIds = useMemo(() => new Set(weekIdList ?? []), [weekIdList]);
+  /** Chi guida con me questa settimana (fra gli allievi in lista): i volti in cima. */
+  const weekFaces = useMemo(() => visibleStudents.filter((st) => weekIds.has(st.id)), [visibleStudents, weekIds]);
+  const weekVisible = useMemo(() => new Set(weekFaces.map((st) => st.id)), [weekFaces]);
+  // «3 guidano con te questa settimana»: solo fra gli allievi in lista.
+  const drivingThisWeek = weekFaces.length;
+
+  // Il prossimo esame fra gli allievi visibili: la card in evidenza.
+  const nextExam = useMemo(() => {
+    let best: { student: StudentEntry; iso: string } | null = null;
+    for (const st of visibleStudents) {
+      const iso = exams[st.id];
+      if (iso && (!best || new Date(iso) < new Date(best.iso))) best = { student: st, iso };
+    }
+    return best;
+  }, [visibleStudents, exams]);
+
+  const lead = loading
+    ? ' '
+    : [
+        `${visibleStudents.length} ${visibleStudents.length === 1 ? 'allievo' : 'allievi'}`,
+        drivingThisWeek > 0
+          ? `${drivingThisWeek} ${drivingThisWeek === 1 ? 'guida' : 'guidano'} con te questa settimana`
+          : null,
+      ].filter(Boolean).join(' · ');
+
+  const facesStrip =
+    weekFaces.length > 0 && !query && !searching && !loading ? (
+      <CascadeItem index={0} style={s.faces}>
+        <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
+        <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
+      </CascadeItem>
+    ) : null;
+
+  const examCard = (() => {
+    if (!nextExam || query || searching) return null;
+    const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
+    return (
+      <CascadeItem index={1}>
+        <RowCard
+          icon={VITA_ART.esame}
+          title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
+          subtitle={missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
+          onPress={() => onOpen(nextExam.student)}
+          style={s.examCard}
+          testID={active ? 'students-next-exam' : undefined}
+        />
+      </CascadeItem>
+    );
+  })();
+
+  // Righe montate UNA volta sola (fluidità 29/10, Tiziano): la lista ha sempre
+  // tutti gli allievi; la ricerca nasconde le righe che non c'entrano, senza
+  // smontarle né rimontare la lista.
+  const order = useMemo(() => {
+    const pos = new Map<string, number>();
+    shown.forEach((st, i) => pos.set(st.id, i));
+    return pos;
+  }, [shown]);
+  const onRowBase = useCallback(() => undefined, []);
+  const rows = seg === 'mine' && !query ? visibleStudents : students;
+
+  const renderItem = useCallback(
+    ({ item }: { item: StudentEntry }) => {
+      const i = order.get(item.id);
+      const hidden = i === undefined;
+      return (
+        <CascadeItem index={2 + (i ?? 0)}>
+        <StudentRow
+          st={item}
+          hidden={hidden}
+          first={i === 0}
+          last={i === shown.length - 1}
+          info={info[item.id]}
+          step={steps[item.id]}
+          exam={exams[item.id]}
+          reveal={reveal.progress}
+          onOpen={onOpen}
+          onBase={onRowBase}
+        />
+        </CascadeItem>
+      );
+    },
+    [order, shown.length, info, steps, exams, reveal.progress, onOpen, onRowBase],
+  );
+
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      y.value = e.contentOffset.y;
+      // La barra in alto segue solo la lista che si vede.
+      const mine = index === 1 ? toAll.value === 1 : toAll.value === 0;
+      if (mine) scrollY.value = e.contentOffset.y;
+    },
+  });
+  // Quella che arriva sta sopra e sale da 0 a 1; quella che se ne va resta piena sotto finché l'altra non è piena.
+  const layerStyle = useAnimatedStyle(() => {
+    const target = index === 1 ? toAll.value === 1 : toAll.value === 0;
+    return {
+      zIndex: target ? 2 : 1,
+      opacity: target ? p.value : p.value >= 1 ? 0 : 1,
+    };
+  });
+
+  const header = (
+    <View>
+      {searching ? null : (
+        <View style={s.large}>
+          <Text style={s.largeTitle} accessibilityRole="header">
+            Allievi
+          </Text>
+          {lead ? <Text style={s.lead}>{lead}</Text> : null}
+        </View>
+      )}
+      {pills}
+
+      {facesStrip}
+
+      {examCard}
+
+      {loading ? (
+        <View style={s.listGap} />
+      ) : shown.length === 0 ? (
+        <EmptyState
+          icon={VITA_ART.volante}
+          title={query ? 'Nessun risultato' : 'Ancora nessun allievo'}
+          text={query ? `Nessun allievo si chiama «${rawQuery.trim()}».` : 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.'}
+        />
+      ) : (
+        <View style={s.listGap} />
+      )}
+      {/* Skeleton v2 con la forma delle righe, nello stesso posto della lista:
+          all'arrivo dei dati le righe entrano sopra mentre lui sfuma (200 ms). */}
+      {reveal.skeleton ? (
+        <Animated.View pointerEvents="none" style={[s.backdrop, reveal.bones]}>
+          <View style={s.skList}>
+            <SkeletonPulse>
+              {SKELETON_ROWS.map((w, i) => (
+                <View key={i} style={s.skRow}>
+                  <Bone w={48} h={48} r={24} />
+                  <View style={s.skText}>
+                    <Bone w={w} h={15} r={6} />
+                    <Bone w="62%" h={12} r={6} />
+                  </View>
+                </View>
+              ))}
+            </SkeletonPulse>
+          </View>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, layerStyle]}
+      pointerEvents={active ? 'auto' : 'none'}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+    >
       <Animated.FlatList
-        data={loading ? EMPTY : students}
+        data={loading ? EMPTY : rows}
         keyExtractor={keyOf}
         renderItem={renderItem}
         ListHeaderComponent={header}
@@ -326,12 +477,11 @@ export const InstructorNotesScreen = () => {
         keyboardDismissMode="on-drag"
         initialNumToRender={14}
         windowSize={9}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} colors={[V2.ink]} />}
       />
-    </View>
-    </Cascade>
+    </Animated.View>
   );
-};
+});
 
 const EMPTY: StudentEntry[] = [];
 const NO_INFO: Record<string, StudentInfo> = {};
@@ -340,12 +490,6 @@ const NO_DATES: Record<string, string> = {};
 const NO_MINUTES: Record<string, number> = {};
 /** Larghezze dei nomi nello skeleton: non tutte uguali, come i nomi veri. */
 const SKELETON_ROWS = ['48%', '56%', '40%', '52%', '44%', '58%'] as const;
-/**
- * Il cursore del segmentato arriva in 200 ms (`SEGMENT_TIMING`); a 150 ms è
- * quasi fermo e il cambio della lista (solo visibilità di righe già montate)
- * è leggero: parte lì, così fra tocco e lista nuova non c'è un vuoto.
- */
-const SEGMENT_SETTLE_MS = 150;
 
 /** Volti della settimana: tutti montati, quelli fuori filtro nascosti. */
 const WeekFaces = React.memo(function WeekFaces({
@@ -515,11 +659,14 @@ const StudentRow = React.memo(function StudentRow({
  */
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
-  content: { paddingHorizontal: V2_GUTTER, paddingTop: 4, paddingBottom: 130 },
+  content: { paddingHorizontal: V2_GUTTER, paddingTop: LIST_TOP, paddingBottom: 130 },
   large: { paddingTop: 2 },
   largeTitle: { ...V2_TYPE.largeTitle },
   lead: { ...V2_TYPE.callout, marginTop: 2 },
-  segmented: { marginTop: 20 },
+  stage: { flex: 1 },
+  // Pill di filtro sotto il titolo grande, come Passaguida e Guide (alte 40): il posto nella lista e le pill vere sopra.
+  pillsSlot: { marginTop: 16, height: 40 },
+  pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   examCard: { marginTop: 20 },
   listGap: { height: 12 },
   // Lo skeleton sta dove finisce l'intestazione, al posto delle righe.

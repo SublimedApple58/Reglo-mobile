@@ -1265,7 +1265,7 @@ e campanella tondi grigi 40, l'avviso «fuori disponibilità» come `RowCard`.
 ### 3.3 Allievi — pattern Messaggi
 
 Titolo grande, ricerca e «Il mio gruppo» come tondi grigi; «I miei · Tutti»
-col `Segmented`; esame vicino come `RowCard`; i volti di chi guida con te
+come pill di filtro `FilterPills` (Tiziano 16/12/2026: è un filtro, non un segmentato; due liste sempre montate in dissolvenza incrociata 180 ms, pill uniche sopra che scorrono col titolo); esame vicino come `RowCard`; i volti di chi guida con te
 questa settimana; poi una riga per allievo (§2.1, lista di persone).
 
 ### 3.4 Stato vuoto e momenti a tutta pagina
