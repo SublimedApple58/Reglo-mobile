@@ -150,17 +150,20 @@ Ultima voce, dopo la fase 5 (Tiziano 16/12/2026): la rotella all'avvio dell'app 
   Capsula «Prenota una guida»: «+» al posto della lente (78cc0e3, `PlusGlyph`: stesso tratto 32/512 e stesso
   ingombro della lente Ionicons) in Home e nella capsula che diventa il pannello (questa vista solo nel codice:
   la rotta di prova apre un avviso, non il pannello).
-  Stati vuoti, NON implementati (`/tmp/hiro-anteprime/home-vuota/`, sorgente `gen.py`):
-  - Home: Tiziano ha scelto la base B (momento + «Le tue ultime guide») ma NON il momento con la CTA nera: rifatte
-    tre proposte con la capsula protagonista (`home.png`): A capsula grande 64 sotto volante/titolo/riga; B la
-    capsula diventa una card con «Quando» e «Con chi» (aprono il pannello a quel passo); C volante grande che poggia
-    sulla capsula 72, titolo in alto a sinistra. Icona `vita/volante` (scura; `volante-grigio` = non raggiunto).
-  - Guide (`guide.png`): rifatta con la leva del cambio `icons3d-ai/leva` (l'auto con la «L» è bandita fuori dai
-    veicoli, Tiziano 10/12), A pill + momento, B niente pill a zero guide, C editoriale a sinistra.
+  SwapText approvato da Tiziano (16/12).
+  Stati vuoti, NON implementati (`/tmp/hiro-anteprime/home-vuota/`, sorgenti `gen.py` e `gen2.py`):
+  - Guide: scelta A SENZA CTA (Tiziano 16/12): pill che restano + leva 3D `icons3d-ai/leva`, titolo, una riga
+    (`guide2.png`: «In programma» e «Fatte»).
+  - Home: Tiziano verso la C (volante sulla capsula) ma «troppo lontani da Airbnb». Fatta la ricognizione dei
+    pattern Airbnb (`pattern.png`, 6 pattern dai riferimenti locali e dai video; online nessuna cattura
+    verificabile). Regola che ne esce: Airbnb non sposta né ingrandisce mai la capsula; il momento grande con CTA
+    sta solo nelle tab senza capsula. Due proposte (`home2.png`): 1 = C rivista (capsula in cima com'è, volante
+    grande subito sotto, titolo e riga, poi «Le tue ultime guide»); 2 = «Prenota di nuovo» come le «Ricerche
+    recenti» del pannello «Dove?» (aprono il pannello con istruttore e durata dell'ultima guida), poi le ultime guide.
   - PNG piccole (volante 192 px, leva 248×349): a 120–150 pt vanno ri-esportate a ≥510 px (stessa immagine).
-- **Prossimo passo**: aspettare la scelta di Tiziano (Home A/B/C con la capsula, Guide A/B/C), poi implementarla
-  (`PracticeHome` Primary `book`/`empty` + capsula; `StudentGuideScreen` riga 554) col caso «non può prenotare»
-  (niente capsula, CTA «Chiama …» o nessuna). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
+- **Prossimo passo**: aspettare la scelta di Tiziano sulla Home (1 o 2), poi implementare Home vuota
+  (`PracticeHome` Primary `book`/`empty`) e Guide vuota A senza CTA (`StudentGuideScreen` riga 554), col caso «non
+  può prenotare» (Home senza capsula: resta il momento). Poi fase 5: liste nei fogli, Road secondarie, teoria, quiz.
 - **Catture da allievo**: login `allievo@reglo.it` (riga 24 di `reglo/docs/STAGING.md`, istruttore riga 23) con la
   rotta `dev/auth?s=login` (nel form sheet Maestro non vede gli id); password con `xcrun simctl pbcopy` + pressione
   lunga sul campo + «Paste» a coordinate (14%,37%), appunti svuotati subito; MAI `maestro -e PASS=…` (finisce in chiaro
