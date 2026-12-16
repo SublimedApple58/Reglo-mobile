@@ -309,12 +309,13 @@ linea dentro card o etichette.
 `BackArrow` (`src/components/v2/BackArrow.tsx`) è l'UNICA freccia indietro della
 v2: chevron a linea `#222` (glifo 7 × 13, tratto 1,75, punte tonde), bersaglio
 tattile 44 pt, glifo allineato al margine del titolo (il bersaglio si allarga a
-destra). Fa coppia con `CloseX` (la X nuda dei fogli). Il tondo resta solo sopra una foto
-(`BackArrow onImage`), perché lì il glifo nudo non si legge: tondo GRIGIO pieno
-40 `#F2F2F2` di Airbnb, piatto, SENZA ombra (Tiziano 16/12/2026: **mai bianco con
-l'ombra**). Lo stesso tondo per X e altri comandi in sovrimpressione
-(`IconButton onImage`, il «ingrandisci» sulla mappa della guida fatta): un solo
-aspetto in tutta l'app. `IconButton icon="chevron-back"` non si usa più.
+destra). Fa coppia con `CloseX` (la X nuda dei fogli). Il tondo resta solo
+per X e altri comandi in sovrimpressione (`IconButton onImage`, il «ingrandisci»
+sulla mappa della guida fatta): tondo GRIGIO pieno 40 `#F2F2F2`, piatto, SENZA
+ombra (Tiziano 16/12/2026: **mai bianco con l'ombra**). La freccia indietro invece
+è SEMPRE nuda, anche sopra le copertine delle pagine zoom (bersaglio 44; `onImage`
+di `BackArrow` non cambia più l'aspetto). Unica eccezione confermata: i comandi
+tondi bianchi sulla mappa della guida Road in corso. `IconButton icon="chevron-back"` non si usa più.
 **Cornetta del telefono** (Tiziano 13/12/2026): una sola sagoma morbida e
 dritta (variante «c»), in due versioni di `LineIcon`: `phone` a linea nelle
 righe (Profilo, «Tu», dettagli: lì le icone sono tutte a linea) e `phoneFill`
@@ -576,7 +577,7 @@ riprovare più tardi.
 | `Button` | CTA e bottoni (§2.3) | `ClayButton` |
 | `IconButton` | tondo 40 `#F2F2F2`, glifo 20 `#222`, nessuna ombra (`size="sm"` 28: freccia di sezione; `onImage`: in sovrimpressione, stesso tondo grigio, piatto, senza ombra; `bare`: NUDO come `CloseX`/`BackArrow`, niente tondo, bersaglio 44, opacità 0,5 al tocco: la doppia spunta «Segna tutte come lette» delle Notifiche, Tiziano 16/12/2026) | `ClayIconButton` |
 | `Segmented` | selettore a più voci (§2.5) | `ClaySegmented` |
-| `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; `onImage`: tondo grigio pieno piatto, senza ombra, solo dove serve un fondo per leggerla) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
+| `BackArrow` | l'unica freccia «indietro»: chevron nudo `#222`, bersaglio 44, glifo al margine del titolo (`place="sheet"`: al centro, di fronte alla `CloseX`; sempre nuda, anche sulle pagine zoom) (§1.6) | `IconButton icon="chevron-back"`, `ClayIconButton icon="back"` |
 | `Moment` / `MomentBody` / `MomentPill` / `SchoolLine` / `SchoolMark` / `ConfettiBurst` | momento a tutta pagina v2 (icona 170 o volto 132, titolo 25/600, logo accanto al nome, riga 14, CTA fissa in fondo; tocco sulla pagina, «Esci», riga in fondo, linea del fascicolo), il centro da solo per il guscio dei percorsi, riga dell'autoscuola col logo, il solo segno dell'autoscuola (logo raggio 1/4 o iniziali su tondo grigio: 24 nei momenti, 16 nell'etichetta delle card, es. home in attesa), coriandoli B (§3.4) | `WarmMoments`, `Celebration`, `SchoolMark` nei momenti |
 | `PhaseBars` / `phaseLabel` | fasi dell'iscrizione nei passi: «Documenti · 1 di 2» in riga grigia sopra il titolo, due tratti 4 sopra la CTA (scelta B, 15/12/2026) | `WarmPhaseTitle`, `WarmPhaseBar` |
 | `FormSheet` | il foglio (§2.6) | `FormSheet` clay |

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { V2, V2_GUTTER, V2_HEADER_INSET, V2_ICON_BUTTON } from '../../theme/v2';
+import { V2, V2_GUTTER, V2_HEADER_INSET } from '../../theme/v2';
 
 /**
  * L'UNICA freccia «indietro» della v2 (Tiziano 15/12/2026): chevron a linea
@@ -13,15 +13,13 @@ import { V2, V2_GUTTER, V2_HEADER_INSET, V2_ICON_BUTTON } from '../../theme/v2';
  * tondo (a 16 dal bordo) il glifo si allinea al titolo; il bersaglio si
  * allarga a destra (e `hitSlop` a sinistra).
  *
- * `onImage`: solo dove serve davvero un fondo per leggerla (ferma sopra foto,
- * copertine o contenuto che le scorre sotto) il tondo GRIGIO pieno 40 di
- * Airbnb, piatto, SENZA ombra (Tiziano 16/12/2026: mai bianco con l'ombra).
- * Stesso tondo di `IconButton onImage` (X e altri comandi in sovrimpressione).
+ * Sempre NUDA, anche sopra foto e copertine delle pagine zoom (Tiziano
+ * 16/12/2026: niente tondo, né bianco con l'ombra né grigio). `onImage` resta
+ * solo per compatibilità e non cambia l'aspetto.
  */
 export function BackArrow({
   onPress,
   label = 'Indietro',
-  onImage = false,
   place = 'page',
   disabled,
   style,
@@ -43,7 +41,7 @@ export function BackArrow({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={{ left: 12, top: 0, bottom: 0, right: 0 }}
-      style={({ pressed }) => [onImage ? s.round : place === 'sheet' ? s.sheet : s.hit, pressed && s.pressed, style]}
+      style={({ pressed }) => [place === 'sheet' ? s.sheet : s.hit, pressed && s.pressed, style]}
       testID={testID}
     >
       <Svg width={GLYPH_W} height={GLYPH_H} viewBox="0 0 9 15">
@@ -66,13 +64,5 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
   },
   sheet: { width: BACK_ARROW_HIT, height: BACK_ARROW_HIT, alignItems: 'center', justifyContent: 'center' },
-  round: {
-    width: V2_ICON_BUTTON,
-    height: V2_ICON_BUTTON,
-    borderRadius: V2_ICON_BUTTON / 2,
-    backgroundColor: V2.fill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pressed: { opacity: 0.5 },
 });

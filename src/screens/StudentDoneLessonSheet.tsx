@@ -461,7 +461,6 @@ function DoneLessonPage({
         </Text>
       </Animated.View>
       <BackArrow
-        onImage={!!cover}
         onPress={() => router.back()}
         style={[s.back, { top: insets.top + 4 }]}
         testID="page-back"

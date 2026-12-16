@@ -141,7 +141,7 @@ export function SchedePage({
         </View>
       </Animated.ScrollView>
       <Animated.View pointerEvents="none" style={[s.statusBar, { height: insets.top }, statusBar]} />
-      <BackArrow onPress={() => router.back()} onImage style={[s.back, { top: insets.top + ab(8) }]} testID="quiz-page-back" />
+      <BackArrow onPress={() => router.back()} style={[s.back, { top: insets.top + ab(8) }]} testID="quiz-page-back" />
       {/* Barra fissa in fondo, come la prenotazione di Airbnb: a sinistra cosa parte, a destra il bottone. */}
       <View style={[s.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
         <View style={s.footerText}>
