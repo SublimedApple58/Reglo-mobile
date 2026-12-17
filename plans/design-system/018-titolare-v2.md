@@ -109,7 +109,13 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   FORZATURE) installata in wireless sull'iPhone 12. NON provato a schermo come istr.-titolare (nessun account così su
   staging): da confermare con Tiziano.
 - **Fatto (17/12, fase 1)**: inventario sopra, da codice + catture di Tiziano + catture mie da titolare su staging.
-- **In corso**: niente, aspetto l'approvazione del piano.
+- **Fatto (17/12, decisione 2 approvata)**: su STAGING `andrea.romano@reglo.it` (userId 9df5b176-…) in Autoscuola
+  Reglo (655e408a-…) promosso a `INSTRUCTOR_OWNER`: unico campo toccato `CompanyMember.autoscuolaRole` (era
+  `INSTRUCTOR`; `updatedAt` invariato). Backup in
+  `~/Developer/reglo/reglo-mobile-worktrees/backup-staging-018/andrea-romano-companymember.json`. **A fine lavoro
+  RIMETTERLO**: `update "CompanyMember" set "autoscuolaRole"='INSTRUCTOR' where "companyId"='655e408a-72f4-4595-839b-9b92b1170d9e'
+  and "userId"='9df5b176-bf06-4109-ba66-0d804222bcd8'` (in transazione, poi rilettura).
+- **In corso**: niente, aspetto l'approvazione del piano (decisioni 1 e 3 da Tiziano).
 - **Prossimo passo**: dopo l'ok, fase 2a (decisione sulla barra) e 2b (Agenda «La mia» ↔ «Tutti»: rendere montate le
   due viste e la dissolvenza incrociata in `IstruttoreHomeScreen`, misura a video prima/dopo).
 - **Decisioni aperte (di Tiziano)**:
