@@ -90,7 +90,7 @@ export type HomeInput = {
 /** REG-981: cosa resta del fascicolo dopo il via. `redo` = la segreteria l'ha rimandato (col motivo); `missing` = voci mai fatte. */
 export type DossierHomeState = {
   redo: { step: string; title: string; reason: string } | null;
-  missing: { step: string; label: string }[];
+  missing: { key: string; step: string; label: string }[];
 };
 
 /**

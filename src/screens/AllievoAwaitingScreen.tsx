@@ -150,7 +150,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
               <DossierList>
                 {d981.missing.map((m) => (
                   <DossierRow
-                    key={m.step}
+                    key={m.key}
                     icon={dossierStepIcon(m.step)}
                     title={m.label}
                     value="Da fare"

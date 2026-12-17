@@ -86,7 +86,7 @@ export function DossierPausedScreen({
             <DossierList>
               {state.items.map((it) => (
                 <DossierRow
-                  key={it.step}
+                  key={it.key}
                   icon={dossierStepIcon(it.step)}
                   title={it.title}
                   detail={it.detail}

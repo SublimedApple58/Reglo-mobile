@@ -94,11 +94,27 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   `/api/autoscuole/me/fascicolo`, `/api/students/me/*`, `/api/documents/*`), così la rilettura non va in loop; al massimo
   un avviso ogni 5 s. Tolto `STUDENT_APP_BLOCKED`. Test `tests/dossier/app-blocked.test.ts` (4); `test:dossier` 82,
   `test:home` 15, tsc pulito.
-- **Da provare quando il backend REG-981 è su staging**: un APP_BLOCKED vero (es. prenotare da build vecchia o con la
-  revoca arrivata a app aperta) → rilettura del fascicolo → schermata di blocco; il `message` è ancora da far decidere
-  a Tiziano (è testo del server).
+- **Fatto (17/12 sera, prova vera su STAGING, senza mock)**: backend REG-981 su staging (main 9236b02e). Allieva
+  Martina Caruso (allievo8, Pratica, 6 voci mancanti), web come titolare@reglo.it (tiziano.difelice@ non esiste su
+  staging) con `x-reglo-company-id` di Autoscuola Reglo. Via a fascicolo incompleto → dentro, «Ti mancano 6 cose».
+  «Blocca app» con nota → l'app resta in home finché non chiama il server (niente polling, voluto); «Prenota una guida»
+  → «Cerca orari» → UN solo APP_BLOCKED (HTTP 400) nel log di Metro → schermata di blocco con «ha bloccato l'app» e la
+  nota, guide «Le tue guide» in sola lettura senza freccia. Nessun loop. Quiz: Martina è in Pratica e non ha la tab
+  Quiz (il link `…://quiz` non apre niente), quindi la prova è fatta col suo token: `POST /api/autoscuole/quiz/sessions`
+  → `{"code":"APP_BLOCKED"}` HTTP 400; lato app passa dallo stesso `apiClient` (percorso non del fascicolo). Via di
+  nuovo dalla scheda singola → la schermata di blocco (polling 20 s) porta alla festa «Ci siamo, Martina!» → «Entra» →
+  home. Poi Martina rimessa com'era sul DB di staging (solo i 6 campi `dossier*` di CompanyMember e `enrolledAt` del
+  caso, a NULL come nel backup `~/Developer/reglo/backups-reg981/`, una transazione, riletti). Catture in
+  `/tmp/hiro-anteprime/reg-981/prova/`.
+- **Fatto (prova staging, 2 bug trovati coi dati veri e sistemati)**: 1) chiave React doppia `tax` (dati anagrafici e
+  codice fiscale aprono lo stesso passo) in schermata di blocco, «In attesa» e righe della home: ora ogni voce ha
+  `key` = la voce del fascicolo (`PausedItem.key`, `DossierHomeState.missing[].key`), e «Comincia» passa i passi senza
+  doppioni; test nuovo, `test:dossier` 83 ok, tsc pulito. 2) APP_BLOCKED a pannello «Prenota» aperto: le tab si
+  smontano col pannello aperto e al rientro la capsula «Prenota una guida» mancava (`capsuleHidden` restava a 1):
+  `BookingSearchHost` ora chiude il pannello quando si smonta. Il secondo fix NON è ancora riprovato end-to-end (rifare
+  blocco a ricerca aperta → via → rientro: la capsula deve esserci).
 - **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
-  quello iOS); prova col backend vero di REG-981 quando è su staging.
+  quello iOS). Il `message` di APP_BLOCKED è testo del server (da far decidere a Tiziano, l'app non lo mostra).
 - **Prossimo passo**: nessuno nel piano: REG-981 mobile è finito in locale su `feat/ui-v2-maplibre`, esce con la build
   nativa (decide Tiziano quando). Script catture in
   `/tmp/hiro-anteprime/reg-981/` (`shot.sh <anteprima|-> <mock|-> <out> [url]`, `tap.sh`, `pair.py`, `solo.py`):

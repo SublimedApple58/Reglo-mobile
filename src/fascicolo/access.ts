@@ -55,7 +55,8 @@ export function homeStateOf(o: StudentDossierOutstanding | null | undefined): Do
   const fixes = dossierFixes([], o.redo);
   return {
     redo: fixes.length ? { step: String(fixes[0].step), title: fixCta(fixes), reason: quoteText(fixSentence(fixes[0])) } : null,
-    missing: o.todo.map((t) => ({ step: stepOfItem(t.key, t.field), label: t.title })),
+    // `key` = la voce del fascicolo: due voci possono aprire lo stesso passo (dati anagrafici e codice fiscale → `tax`).
+    missing: o.todo.map((t) => ({ key: `todo:${t.key}`, step: stepOfItem(t.key, t.field), label: t.title })),
   };
 }
 
@@ -84,7 +85,8 @@ export function homeDossierState(payload: StudentDossierPayload | null | undefin
   return homeStateOf(outstandingOf(payload));
 }
 
-export type PausedItem = { step: string; title: string; detail: string };
+/** `key` = la voce (unica, per React); `step` = il passo che apre, che due voci possono avere in comune. */
+export type PausedItem = { key: string; step: string; title: string; detail: string };
 
 export type PausedState = {
   /** Una voce sola: l'icona è la voce e il titolo dice cosa fare. Più voci: il timbro e le righe. */
@@ -117,9 +119,9 @@ export function pausedState(payload: StudentDossierPayload | null | undefined): 
   const o = outstandingOf(payload);
   const fixes = dossierFixes([], o.redo);
   const items: PausedItem[] = [
-    ...fixes.map((f) => ({ step: String(f.step), title: fixCta([f]), detail: fixSentence(f) })),
+    ...fixes.map((f) => ({ key: `redo:${String(f.step)}`, step: String(f.step), title: fixCta([f]), detail: fixSentence(f) })),
     ...o.todo
-      .map((t) => ({ step: stepOfItem(t.key, t.field), title: t.title, detail: 'Da fare' }))
+      .map((t) => ({ key: `todo:${t.key}`, step: stepOfItem(t.key, t.field), title: t.title, detail: 'Da fare' }))
       .filter((t) => !fixes.some((f) => String(f.step) === t.step)),
   ];
   if (items.length === 0) return null;

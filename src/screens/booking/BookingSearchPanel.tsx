@@ -1426,6 +1426,10 @@ const Panel = memo(BookingSearchPanel);
 
 export function BookingSearchHost() {
   const st = useSyncExternalStore(bookingSearch.subscribe, bookingSearch.get);
+  // Le tab si smontano col pannello aperto (es. REG-981: «App bloccata» a metà ricerca porta alla schermata di
+  // blocco): lo stato del pannello vive fuori dai componenti, quindi si chiude qui. Senza, al rientro la capsula
+  // della Home resterebbe nascosta (`capsuleHidden` a 1) e «Prenota una guida» non si vedrebbe più.
+  useEffect(() => () => bookingSearch.dismiss(), []);
   if (!st.open) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={st.closing ? 'none' : 'auto'}>

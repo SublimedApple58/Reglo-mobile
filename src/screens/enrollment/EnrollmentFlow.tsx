@@ -562,7 +562,7 @@ export function EnrollmentFlow() {
         <Animated.View key="paused" entering={SCENE_IN} style={s.fill}>
           <DossierPausedScreen
             state={paused}
-            onStart={() => startPausedRun(paused.items.map((i) => i.step))}
+            onStart={() => startPausedRun([...new Set(paused.items.map((i) => i.step))])}
             onOpen={(st) => startPausedRun([st])}
             refreshing={refreshing}
             onRefresh={() => void refresh()}

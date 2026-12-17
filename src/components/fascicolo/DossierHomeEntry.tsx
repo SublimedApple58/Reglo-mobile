@@ -231,7 +231,7 @@ export function DossierHomeBlock({
         <View style={{ marginTop: 8 }}>
           <DossierList>
             {slot.rows.map((m) => (
-              <DossierRow key={m.step} icon="document" title={m.label} value="Da fare" strong onPress={() => onOpen(m.step)} />
+              <DossierRow key={m.key}icon="document" title={m.label} value="Da fare" strong onPress={() => onOpen(m.step)} />
             ))}
           </DossierList>
         </View>

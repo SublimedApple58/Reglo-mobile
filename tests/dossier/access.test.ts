@@ -55,7 +55,7 @@ test('home: rimandata + mancante → «Rifai la foto» col motivo, il certificat
   const s = homeStateOf(out([MEDICAL], [PHOTO]));
   assert.deepEqual(s, {
     redo: { step: 'photo', title: 'Rifai la foto', reason: 'Lo sfondo non è chiaro' },
-    missing: [{ step: 'medical', label: 'Certificato medico' }],
+    missing: [{ key: 'todo:medical_certificate', step: 'medical', label: 'Certificato medico' }],
   });
 });
 
@@ -106,6 +106,17 @@ test('blocco con più voci: «Sistema N cose», rimandate prima, niente motivo n
   assert.equal(p.items[1].detail, 'Da fare');
   assert.equal(p.line, null);
   assert.equal(p.cta, 'Comincia');
+});
+
+test('due voci sullo stesso passo (dati anagrafici e codice fiscale → tax): chiavi uniche, passo in comune', () => {
+  const PERSONAL = { key: 'personal_data' as const, title: 'Dati anagrafici', field: 'birthDate' };
+  const TAX = { key: 'tax_code' as const, title: 'Codice fiscale', field: null };
+  const p = pausedState(payload('revoked', out([PERSONAL, TAX, MEDICAL])))!;
+  const keys = p.items.map((i) => i.key);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(p.items[0].step, p.items[1].step);
+  const h = homeStateOf(out([PERSONAL, TAX]))!;
+  assert.equal(new Set(h.missing.map((m) => m.key)).size, 2);
 });
 
 test('blocco con una voce mai fatta: il titolo è l’azione, la CTA non la ripete', () => {
@@ -161,6 +172,6 @@ test('server senza `outstanding`: cosa resta si ricava dalle voci (rimandate fuo
   assert.deepEqual(o.waiting, [{ key: 'guardian', title: 'Genitore' }]);
   assert.deepEqual(homeDossierState(legacy), {
     redo: { step: 'photo', title: 'Rifai la foto', reason: 'Lo sfondo non è chiaro' },
-    missing: [{ step: 'medical', label: 'Certificato medico' }],
+    missing: [{ key: 'todo:medical_certificate', step: 'medical', label: 'Certificato medico' }],
   });
 });
