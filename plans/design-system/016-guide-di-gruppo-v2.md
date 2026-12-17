@@ -69,6 +69,16 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 4, 17/12 notte)**: istruttore, creazione (`CreateGroupLessonScreen`).
+  - Niente vuoto sotto il segmentato (`ListSection first`: prima c'erano 40 di sezione + 12).
+  - «Ora» da «Nuovo» di notte: prima delle 7 le 9 dello stesso giorno, dalle 20 le 9 del giorno dopo (prima «02:30»);
+    un orario toccato in agenda resta quello.
+  - Icona a linea `moto` nuova in `LineIcon` (ruote come le gomme dell'auto, sella e serbatoio) per la riga «Moto»
+    (prima l'auto); «Allievi» con `personCheck` (prima la stessa icona di «Posti»).
+  - Blocco in agenda e «Oggi»: lasciati come sono (stessa grammatica dell'esame: colore di «Aspetto agenda», n/posti,
+    nomi; moto con l'icona birilli/strada).
+  - «Da scegliere» resta nero: è la regola `subtitleTodo` (da fare = nero).
+  - Tavola `fase4-prima-dopo.png`. Simulatore loggato come istruttrice.
 - **Fatto (fase 3, 17/12 notte)**: allievo, guida presa.
   - Foglio `group-lesson-detail` GEMELLO della singola: titolo = il giorno, sotto «Guida di gruppo · Domani» (moto:
     «Guida di gruppo moto», iniziata: «In corso»); Inizio | Fine; `PersonRow` col volto e il telefono
@@ -122,8 +132,10 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: fase 4 — istruttore: «+» → `create-group-lesson` (vuoto sotto il segmentato, icona auto per la
-  moto, «Ora 02:30» di notte come default), blocco in agenda/Oggi. Login istruttore@reglo.it. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: fase 5 — istruttore, gestione: foglio `manage-group-lesson` (vuoto sotto Istruttore | Veicolo,
+  «Giorno e ora» doppione, icone, guida finita con presenze da segnare senza protagonista), Allievi («Presenza da
+  segnare», niente aggiunta/inviti a guida passata, «Segna tutti presenti» → solo i posti senza presenza = B3),
+  azioni del posto (pagellino = B1, niente «Rimuovi» a guida passata). Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -160,4 +172,5 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
   `app/(tabs)/home/group-lesson-invites.tsx`, `src/screens/NotificationInboxScreen.tsx`,
   `src/screens/allievoHome/homeModel.ts`, `src/components/v2/Skeleton.tsx` (`SkInvite`), `tests/home/homeModel.test.ts`;
   fase 3: `app/(tabs)/home/group-lesson-detail.tsx`, `src/stores/groupLessonStudentStore.ts`,
-  `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`.
+  `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`;
+  fase 4: `src/screens/CreateGroupLessonScreen.tsx`, `src/components/v2/LineIcon.tsx`.

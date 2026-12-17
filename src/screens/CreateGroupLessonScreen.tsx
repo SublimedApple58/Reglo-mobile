@@ -108,6 +108,10 @@ export const CreateGroupLessonScreen = () => {
     // Da «Nuovo» arriva adesso: si propone la mezz'ora successiva.
     else if (start.getMinutes() % 30 !== 0 || start.getSeconds() !== 0) {
       start.setMinutes(Math.ceil((start.getMinutes() + 1) / 30) * 30, 0, 0);
+      // Di notte niente «02:30» (piano 016 fase 4): prima delle 7 le 9 dello stesso giorno, dalle 20 le 9 del
+      // giorno dopo. Solo per «adesso»: un orario toccato in agenda resta quello.
+      if (start.getHours() < 7) start.setHours(9, 0, 0, 0);
+      else if (start.getHours() >= 20) { start.setDate(start.getDate() + 1); start.setHours(9, 0, 0, 0); }
     }
     setStartAt(start);
     // REG-671: dal fantasma dell'agenda, la durata intera più vicina (1–4 ore).
@@ -367,7 +371,7 @@ export const CreateGroupLessonScreen = () => {
           </CascadeItem>
 
           <CascadeItem index={1} style={s.rows}>
-          <ListSection flush detail>
+          <ListSection flush detail first>
             <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(startAt)} chevron onPress={guard(openDatePicker)} testID="create-group-day" />
             <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(startAt)} chevron onPress={guard(openTimePicker)} testID="create-group-time" />
             <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationLabel} chevron onPress={guard(openDurationPicker)} testID="create-group-duration" />
@@ -398,7 +402,7 @@ export const CreateGroupLessonScreen = () => {
             {isMoto ? (
               <ListRow
                 key="moto"
-                icon="car"
+                icon="moto"
                 label="Moto"
                 subtitle={fleet.length ? fleet.map((v) => v.name).join(', ') : motoVehicles.length ? 'Da scegliere' : 'Nessuna moto disponibile'}
                 subtitleTodo={!fleet.length && motoVehicles.length > 0}
@@ -425,7 +429,7 @@ export const CreateGroupLessonScreen = () => {
             <ListRow key="posti" icon="people" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron onPress={guard(openCapacityPicker)} testID="create-group-capacity" />
             <ListRow
               key="allievi"
-              icon="people"
+              icon="personCheck"
               label="Allievi"
               subtitle={studentsValue ?? (studentsLocked ? lockedSub : 'Nessuno')}
               chevron={!studentsLocked}

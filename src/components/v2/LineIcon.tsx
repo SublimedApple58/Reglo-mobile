@@ -25,6 +25,7 @@ export type LineIconName =
   | 'people'
   | 'calendar'
   | 'car'
+  | 'moto'
   | 'clipboard'
   | 'palette'
   | 'bell'
@@ -145,6 +146,14 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
       {P('M5 17.5H4.25a.75.75 0 0 1-.75-.75V13l2.05-5.5A2.25 2.25 0 0 1 7.65 6h8.7a2.25 2.25 0 0 1 2.1 1.5L20.5 13v3.75a.75.75 0 0 1-.75.75H19M9.25 17.5h5.5M3.75 12.75h16.5')}
       <Circle cx={7.25} cy={17.5} r={1.9} />
       <Circle cx={16.75} cy={17.5} r={1.9} />
+    </>
+  ),
+  // Moto (piano 016 fase 4): due ruote come le gomme dell'auto, telaio, sella e manubrio; stessa linea 1,5.
+  moto: (
+    <>
+      <Circle cx={5} cy={16} r={3.5} />
+      <Circle cx={19} cy={16} r={3.5} />
+      {P('M3.75 10.5h5.75c1.1-1.6 2.6-2.25 4.25-2.25h1.5M5 16l3-5.5M9.5 10.5l2 5.5h3l1.75-4.5M19 16l-3-8.25M14.75 7.25h3')}
     </>
   ),
   clipboard: (
