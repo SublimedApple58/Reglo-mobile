@@ -111,8 +111,13 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   `key` = la voce del fascicolo (`PausedItem.key`, `DossierHomeState.missing[].key`), e «Comincia» passa i passi senza
   doppioni; test nuovo, `test:dossier` 83 ok, tsc pulito. 2) APP_BLOCKED a pannello «Prenota» aperto: le tab si
   smontano col pannello aperto e al rientro la capsula «Prenota una guida» mancava (`capsuleHidden` restava a 1):
-  `BookingSearchHost` ora chiude il pannello quando si smonta. Il secondo fix NON è ancora riprovato end-to-end (rifare
-  blocco a ricerca aperta → via → rientro: la capsula deve esserci).
+  `BookingSearchHost` ora chiude il pannello quando si smonta.
+- **Fatto (17/12 19:20, prova end-to-end del secondo fix su staging)**: via → home; pannello «Prenota» aperto →
+  «Blocca app» dal web (nota «Prova REG-981 pannello.») → 21 dic → «Cerca orari» → un solo APP_BLOCKED → blocco; via di
+  nuovo dalla scheda singola → festa → «Entra» → home CON la capsula «Prenota una guida», senza ricaricare l'app.
+  Martina rimessa com'era (stessi campi, una transazione, riletti). Catture `prova/e2e-blocco.png`,
+  `prova/e2e-home-capsula.png`. Doc: «voce ≠ passo» in `fascicolo.md`, pannello che si chiude al blocco in
+  `flusso-unico.md`.
 - **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
   quello iOS). Il `message` di APP_BLOCKED è testo del server (da far decidere a Tiziano, l'app non lo mostra).
 - **Prossimo passo**: nessuno nel piano: REG-981 mobile è finito in locale su `feat/ui-v2-maplibre`, esce con la build

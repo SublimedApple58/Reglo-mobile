@@ -145,4 +145,6 @@ fine dell'ultimo passo quando ci sono i passi.
 | `assets/vita/certificato*.png` | icona 3D del certificato medico (Gemini 8/12/2026, palette nuova di §0.9) |
 
 ## Dopo il via (REG-981, 17/12/2026)
-Il via si dà anche a fascicolo incompleto e si può togliere. In home le card del fascicolo vengono da `homeDossierState` (`src/fascicolo/access.ts`) sul contratto `access`/`outstanding`; la revoca blocca l'app su `DossierPausedScreen`. I passi aperti dalla home mostrano il motivo della segreteria (`src/fascicolo/redoNotice.tsx`). Tutto in [flusso-unico.md](flusso-unico.md#via-a-fascicolo-incompleto-e-revoca-del-via-reg-981-17122026).
+Il via si dà anche a fascicolo incompleto e si può togliere. In home le card del fascicolo vengono da `homeDossierState` (`src/fascicolo/access.ts`) sul contratto `access`/`outstanding`; la revoca blocca l'app su `DossierPausedScreen`. I passi aperti dalla home mostrano il motivo della segreteria (`src/fascicolo/redoNotice.tsx`).
+
+**Voce ≠ passo**: due voci del fascicolo possono aprire lo stesso passo (`stepOfItem`: «Dati anagrafici» e «Codice fiscale» → `tax`). Nelle liste (schermata di blocco, «In attesa», righe della home) la chiave React è la voce (`PausedItem.key`, `DossierHomeState.missing[].key` = `todo:<voce>` / `redo:<passo>`), mai il passo; quando si mettono in fila i passi da fare si tolgono i doppioni. Trovato coi dati veri di staging (17/12/2026). Tutto in [flusso-unico.md](flusso-unico.md#via-a-fascicolo-incompleto-e-revoca-del-via-reg-981-17122026).
