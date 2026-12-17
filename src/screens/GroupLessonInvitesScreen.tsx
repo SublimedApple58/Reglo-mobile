@@ -71,8 +71,8 @@ export const GroupLessonInvitesScreen = ({ focus = null, focusAt = null }: { foc
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
 
   const studentId = useMemo(() => findLinkedStudent(students, user)?.id ?? null, [students, user]);
-  // L'invito ha solo il nome dell'istruttore: l'id (per la foto) dalla lista istruttori, che l'allievo legge già
-  // in Home. Backend: aggiungere `instructorId` all'invito renderebbe superfluo questo passaggio.
+  // L'id dell'istruttore (per la foto) arriva con l'invito (REG-980). Ripiego per i backend vecchi o se manca:
+  // lo si ricava dal nome con la lista istruttori, che l'allievo legge già in Home.
   const [instructors, setInstructors] = useState<AutoscuolaInstructor[]>([]);
   useEffect(() => {
     regloApi.getInstructors().then(setInstructors).catch(() => {});
@@ -216,7 +216,7 @@ export const GroupLessonInvitesScreen = ({ focus = null, focusAt = null }: { foc
             <CascadeItem key={item.inviteId} index={i} bones={<SkInvite />}>
               <InviteCard
                 invite={item}
-                instructorId={item.instructorName ? instructorIdByName.get(normalize(item.instructorName)) ?? null : null}
+                instructorId={item.instructorId ?? (item.instructorName ? instructorIdByName.get(normalize(item.instructorName)) ?? null : null)}
                 holdText={holdText}
                 onOpen={openInvite}
               />

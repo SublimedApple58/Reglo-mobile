@@ -683,6 +683,8 @@ export type GroupLessonInvite = {
   filledSeats: number;
   openSeats: number;
   instructorName: string | null;
+  /** REG-980: id dell'istruttore (foto e profilo). Assente sui backend vecchi, null senza istruttore. */
+  instructorId?: Uuid | null;
   vehicleName: string | null;
   notes: string | null;
   expiresAt: IsoDate;

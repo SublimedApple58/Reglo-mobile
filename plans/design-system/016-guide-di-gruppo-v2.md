@@ -74,6 +74,15 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **FATTO 17/12 (commit locale, verificato sul simulatore su staging: con il ripiego spento la foto arriva lo stesso)**: REG-980 è in produzione, `getGroupLessonInvites` restituisce
+  `instructorId: string | null` accanto a `instructorName`. Negli inviti alle guide di gruppo usare `instructorId`
+  (foto e profilo dell'istruttore) al posto della ricerca per nome in `getInstructors()`, con ripiego sul nome se è
+  null; tipo in `regloApi.ts`. Solo commit locale.
+- **Da fare dopo il giro icone (nota del 17/12, criticità F del piano gestionale/010 §3)**: nella Home Pratica
+  (`AllievoHomeScreen.tsx` ~r. 1040 e 1913–1923) la card del fascicolo incompleto prende il posto della card
+  principale: spariscono prossima guida ed esame e, senza guide, anche «Prenota». Correzione (opzione 1): in Pratica e
+  Teoria la protagonista resta la guida, il fascicolo scende sotto come riga/card piccola; protagonista solo nella
+  Home «In attesa». Prima anteprima per Tiziano (HIRO_SHOT), poi codice. Commit solo locale (esce con la build nativa).
 - **Fatto (ritocchi dopo il piano, 17/12, richiesti da Tiziano, commit locale)**: il pagellino del singolo posto si
   intitola «Pagellino di <nome>» (`pagellinoOnly.title`); «Annulla guida di gruppo» sparisce a guida finita (`ended`
   = dopo `endsAt`; resta tra inizio e fine). Decisioni di Tiziano: dati di prova su staging restano per ora; v2 resta
