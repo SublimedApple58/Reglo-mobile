@@ -205,7 +205,14 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   patentati né solo teoria); (3) titolare e istr.-titolare vedono tutti con un filtro per stato «full Airbnb» →
   verificare gli stati reali in codice/API (backend eventuale alla chat web), poi anteprime 2-3 proposte in
   `/tmp/hiro-anteprime/titolare/fase5b/` e fermarsi.
-- **Prossimo passo**: fase 5b come sopra; poi resti della fase 6 (Giorno↔Settimana con menu nativo, foglio gruppo
+- **Fatto (17/12 23:00, fase 5b, anteprime)**: stati verificati: `studentPhase` (AWAITING/TEORIA/PRATICA/PATENTATO) è
+  su ogni allievo del bootstrap dell'agenda (`listDirectoryStudents`, tutti i ruoli) e in prod è coerente coi percorsi
+  (222 percorsi conseguiti = PATENTATO): NIENTE backend. Anteprime in `/tmp/hiro-anteprime/titolare/fase5b/`
+  (`1-lista-unica.png`, `2-filtro-fase.png`, sorgenti `src/`, generatore `gen5b.mjs` nello scratchpad): lista unica
+  ordinata per prossima guida poi alfabetica; istruttore solo PRATICA; filtro A pill (preferita: «In guida · In
+  teoria · Patentati · In attesa · Tutti», istr.-titolare con «I miei» in testa), B schede coi glifi, C foglio filtri.
+  In attesa della scelta di Tiziano.
+- **Prossimo passo**: implementare la fase 5b con la variante scelta; poi resti della fase 6 (Giorno↔Settimana con menu nativo, foglio gruppo
   v2, «Con chi guidi?» per il titolare puro, menu dell'istruttore al tocco).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
