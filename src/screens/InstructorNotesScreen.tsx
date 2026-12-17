@@ -1,29 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, InteractionManager, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  Easing,
-  ReduceMotion,
   SharedValue,
   makeMutable,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
-import { Bone, SkeletonPulse } from '../components/v2/Skeleton';
 import { Cascade, CascadeItem } from '../components/v2/reveal';
-import { SkFaces, SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
+import { SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { EmptyState, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
+import { EmptyMoment, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
 import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
+import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
+import { isOwner } from '../utils/roles';
 import {
   StudentsTabInfo as StudentInfo,
   StudentsTabStep as StudentStep,
@@ -31,32 +27,44 @@ import {
   useStudentsTab,
 } from '../hooks/queries/useStudentsTab';
 import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
-import {
-  REQUIRED_DRIVING_MINUTES,
-  drivingHoursRemainingLabel,
-  formatDrivingHours,
-} from '../utils/mandatoryLessons';
-import { formatDay, formatDrivingTime, formatTime } from '../utils/date';
-import { selectionAsync } from '../utils/haptics';
+import { REQUIRED_DRIVING_MINUTES, drivingHoursRemainingLabel } from '../utils/mandatoryLessons';
+import { formatDrivingTime, formatTime } from '../utils/date';
+
+/** Icona 3D delle persone (l'unica, design-system §1.6): stato vuoto della lista. */
+const PERSONE = require('../../assets/icons3d-ai/persone.png');
+const EMPTY_ART = 132;
 
 const monthsShort = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const daysShort = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 /**
- * «N da pagare» in nero 600 solo da qui in su (Tiziano, 28/10): sotto è grigio
+ * «N da pagare» in nero solo da qui in su (Tiziano, 28/10): sotto è grigio
  * normale come il resto della riga, così la lista non è tutta nera.
  */
 const DUE_STRONG_FROM = 3;
 const dayMonth = (iso: string) => `${new Date(iso).getDate()} ${monthsShort[new Date(iso).getMonth()]}`;
+/** Prossima guida in alto a destra, come l'ora di un messaggio: «ven 18 · 15:00» entro la settimana, poi «9 gen · 15:00». */
+function whenLabel(iso: string) {
+  const d = new Date(iso);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = (d.getTime() - today.getTime()) / 86400000;
+  const day = days < 7 ? `${daysShort[d.getDay()]} ${d.getDate()}` : dayMonth(iso);
+  return `${day} · ${formatTime(iso)}`;
+}
+
+type With = { id: string; name: string };
 
 /**
- * Tab «Allievi» — REG-639 «vita ovunque» (anteprima approvata 28/10): titolo
- * con una riga umana, ricerca sempre visibile, «I miei · Tutti» come pill di
- * filtro (`FilterPills`, solo in modalità autonoma; Tiziano 16/12/2026), l'esame più vicino in evidenza
- * con l'oggetto 3D, poi una lista sola con i volti. Il dettaglio è un form
- * sheet (`notes/[studentId]`). Niente pallini, chip né pillole.
+ * Tab «Allievi» (piano 018 fase 5, anteprime approvate da Tiziano il 17/12/2026): pattern Messaggi di Airbnb
+ * per TUTTI i ruoli staff. Titolo grande, tondi grigi in alto, «I miei · Tutti» come pill di filtro (solo in
+ * modalità autonoma), l'esame più vicino in evidenza, poi le righe: prima sezione «Guidano (con te) questa
+ * settimana», poi «Gli altri». Righe senza frecce e senza fili; in alto a destra la prossima guida; «Con Marco»
+ * quando l'allievo guida con un altro istruttore (per il titolare sempre). Il dettaglio è un form sheet
+ * (`notes/[studentId]`). Niente pallini, chip né pillole.
  */
 export const InstructorNotesScreen = () => {
   const router = useRouter();
-  const { instructorId } = useSession();
+  const { instructorId, autoscuolaRole } = useSession();
   // Fase 4 «zero spinner»: dati dalla cache persistita, aggiornati in
   // silenzio; lo skeleton solo alla primissima apertura (`isPending`).
   const tab = useStudentsTab();
@@ -70,11 +78,9 @@ export const InstructorNotesScreen = () => {
   const instrSettings = useInstructorSettings();
   const autonomousMode = data?.autonomousMode ?? (instructorId ? instrSettings.data?.autonomousMode : false) ?? false;
   /*
-   * Entrata nella sezione (Tiziano 16/12/2026, «la lista ci mette un attimo»): misurato ~300 ms di Agenda
-   * ferma dopo il tocco (React montava le due liste, ~14 righe l'una) e poi un vuoto sotto le pill. Ora il
-   * primo disegno è leggero: titolo, pill e lo skeleton con la forma delle righe; le righe vere arrivano al
-   * fotogramma dopo e lo skeleton sfuma (200 ms, `useReveal`). La lista «Tutti» si monta solo a interazioni
-   * finite (o al primo tocco su «Tutti»). I dati sono quelli in cache (`useStudentsTab`, cache persistita).
+   * Entrata nella sezione (Tiziano 16/12/2026, «la lista ci mette un attimo»): il primo disegno è leggero
+   * (titolo, pill e lo skeleton con la forma delle righe); le righe vere arrivano al fotogramma dopo e lo
+   * skeleton sfuma (200 ms). La lista «Tutti» si monta solo a interazioni finite (o al primo tocco su «Tutti»).
    */
   const [rowsReady, setRowsReady] = useState(false);
   const [allMounted, setAllMounted] = useState(false);
@@ -87,8 +93,6 @@ export const InstructorNotesScreen = () => {
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
     return () => h.cancel();
   }, [rowsReady]);
-  // Lo skeleton lo regge la `Cascade` (piano 013): ossi dal primo fotogramma, sopra le righe in cache, finché la
-  // sezione non è a fuoco; poi una dissolvenza di 200 ms.
   const rowsPending = loading || !rowsReady;
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -128,17 +132,13 @@ export const InstructorNotesScreen = () => {
   );
 
   /*
-   * «I miei · Tutti» = pill di FILTRO (Tiziano 16/12/2026, come Prendi · Cedi e
-   * Fatte · In programma): `FilterPills`, niente cursore né trascinamento. Le due
-   * liste sono SEMPRE montate, una sopra l'altra in ordine fisso («Tutti» sopra,
-   * fondo pieno), ognuna col suo scroll e le sue righe. Il tocco è un gesto sul
-   * thread della UI che fa partire UN valore condiviso (`motion`, `FilterMotion`):
-   * da lui il colore delle pill e l'opacità delle liste. Nessun setState durante la
-   * dissolvenza: `segment` (chi prende i tocchi) arriva a dissolvenza finita.
+   * «I miei · Tutti» = pill di FILTRO (Tiziano 16/12/2026): `FilterPills`, niente cursore né trascinamento.
+   * Le due liste sono SEMPRE montate, una sopra l'altra in ordine fisso («Tutti» sopra, fondo pieno), ognuna
+   * col suo scroll. Il tocco fa partire UN valore condiviso (`motion`) sul thread della UI: da lui il colore
+   * delle pill e l'opacità delle liste; `segment` (chi prende i tocchi) arriva a dissolvenza finita.
    */
   const motion = useFilterMotion(segment === 'all' ? 1 : 0);
   const ys = useMemo(() => [makeMutable(0), makeMutable(0)] as const, []);
-  // Sul thread della UI, nello stesso fotogramma del tocco: la barra in alto segue lo scroll della lista che arriva.
   const onPickUI = useCallback(
     (i: number) => {
       'worklet';
@@ -146,10 +146,6 @@ export const InstructorNotesScreen = () => {
     },
     [scrollY, ys],
   );
-  // Le pill sono UNE sole, sopra le due liste: scorrono col titolo della lista che si vede (durante il cambio
-  // da quella vecchia a quella nuova), così non c'è mai una pill doppia a metà dissolvenza. Nelle liste c'è
-  // solo il loro posto (`pillsSlot`), che ne misura la quota.
-  // Tocco su «Tutti» prima che la lista sia montata (entrata appena fatta): la si monta subito.
   const mountAll = useCallback(() => setAllMounted(true), []);
   const pillsRest = useSharedValue(0);
   const showPills = useClusters && !searching;
@@ -171,9 +167,13 @@ export const InstructorNotesScreen = () => {
     return { transform: [{ translateY: LIST_TOP + pillsRest.value - scroll }] };
   });
 
+  // Testi dello stato vuoto per ruolo (Tiziano 17/12/2026): il titolare È l'autoscuola.
+  const owner = isOwner(autoscuolaRole);
+
   const common = {
     students,
     instructorId,
+    owner,
     loading: rowsPending,
     searching,
     query: searchQuery.trim().toLowerCase(),
@@ -183,6 +183,8 @@ export const InstructorNotesScreen = () => {
     exams: data?.exams ?? NO_DATES,
     remaining: data?.remaining ?? NO_MINUTES,
     weekIds: data?.weekIds,
+    weekAllIds: data?.weekAllIds,
+    withOf: data?.withOf ?? NO_WITH,
     refreshing,
     onRefresh: handleRefresh,
     onOpen: navigateToStudent,
@@ -265,11 +267,13 @@ type Segment = 'mine' | 'all';
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
 
+type Item = { kind: 'head'; key: string; title: string } | { kind: 'st'; key: string; st: StudentEntry };
+const fullName = (st: StudentEntry) => `${st.firstName} ${st.lastName}`;
+const byName = (a: StudentEntry, b: StudentEntry) => fullName(a).localeCompare(fullName(b), 'it');
+
 /**
- * Una delle due liste («I miei» o «Tutti»; `seg` null = senza modalità
- * autonoma, tutti). Sempre montata: calcola da sé chi mostra, i volti della
- * settimana e l'esame in evidenza. La sua opacità la governa il cambio di pill
- * (`motion`, `filterLayer`): in ordine fisso, quella sopra entra o esce.
+ * Una delle due liste («I miei» o «Tutti»; `seg` null = senza modalità autonoma). Sempre montata: calcola da sé
+ * le sezioni e l'esame in evidenza. La sua opacità la governa il cambio di pill (`motion`, `filterLayer`).
  */
 const StudentsListBody = React.memo(function StudentsListBody({
   seg,
@@ -280,6 +284,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   pills,
   students,
   instructorId,
+  owner,
   loading,
   searching,
   query,
@@ -288,7 +293,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
   steps,
   exams,
   remaining,
-  weekIds: weekIdList,
+  weekIds,
+  weekAllIds,
+  withOf,
   refreshing,
   onRefresh,
   onOpen,
@@ -301,6 +308,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   pills: React.ReactNode;
   students: StudentEntry[];
   instructorId: string | null | undefined;
+  owner: boolean;
   loading: boolean;
   searching: boolean;
   query: string;
@@ -310,6 +318,8 @@ const StudentsListBody = React.memo(function StudentsListBody({
   exams: Record<string, string>;
   remaining: Record<string, number>;
   weekIds: string[] | undefined;
+  weekAllIds: string[] | undefined;
+  withOf: Record<string, With>;
   refreshing: boolean;
   onRefresh: () => void;
   onOpen: (st: StudentEntry) => void;
@@ -318,16 +328,14 @@ const StudentsListBody = React.memo(function StudentsListBody({
     () => (seg !== 'mine' ? students : students.filter((st) => st.assignedInstructorId === instructorId)),
     [seg, students, instructorId],
   );
-  const shown = useMemo(
-    () => (query ? students.filter((st) => `${st.firstName} ${st.lastName}`.toLowerCase().includes(query)) : visibleStudents),
-    [query, students, visibleStudents],
+  // «Con te» quando la lista è la propria (I miei, o istruttore senza modalità autonoma); in «Tutti» e per il
+  // titolare puro chi guida questa settimana con chiunque.
+  const mineView = !!instructorId && seg !== 'all';
+  const weekSet = useMemo(
+    () => new Set((mineView ? weekIds : weekAllIds ?? weekIds) ?? []),
+    [mineView, weekIds, weekAllIds],
   );
 
-  // Chi ha una guida mia (non annullata) da lunedì a domenica: calcolato col caricamento (`useStudentsTab`).
-  const weekIds = useMemo(() => new Set(weekIdList ?? []), [weekIdList]);
-  /** Chi guida con me questa settimana (fra gli allievi in lista): i volti in cima. */
-  const weekFaces = useMemo(() => visibleStudents.filter((st) => weekIds.has(st.id)), [visibleStudents, weekIds]);
-  const weekVisible = useMemo(() => new Set(weekFaces.map((st) => st.id)), [weekFaces]);
   // Il prossimo esame fra gli allievi visibili: la card in evidenza.
   const nextExam = useMemo(() => {
     let best: { student: StudentEntry; iso: string } | null = null;
@@ -338,25 +346,31 @@ const StudentsListBody = React.memo(function StudentsListBody({
     return best;
   }, [visibleStudents, exams]);
 
-  const facesStrip =
-    // Nel primo disegno anche lei (con i dati in cache): così lo skeleton parte già al posto delle righe.
-    // La sua presenza (e quanti volti) viene dalla cache: lo skeleton ne ripete l'impalcatura nello stesso posto,
-    // titolo di sezione + volti tondi col nome sotto, così la dissolvenza non sposta niente (Tiziano 16/12/2026).
-    weekFaces.length > 0 && !query && !searching ? (
-      <CascadeItem
-        index={0}
-        style={s.faces}
-        bones={
-          <>
-            <SkSectionTitle />
-            <SkFaces n={Math.min(weekFaces.length, 5)} />
-          </>
-        }
-      >
-        <Text style={s.facesTitle}>Guidano con te questa settimana</Text>
-        <WeekFaces all={weekFaces} visible={weekVisible} onOpen={onOpen} />
-      </CascadeItem>
-    ) : null;
+  /*
+   * Le righe: senza ricerca, prima «Guidano (con te) questa settimana», poi «Gli altri» (piano 018 fase 5, la
+   * striscia di volti che ripeteva gli stessi allievi è diventata questa sezione). In ricerca: in ordine
+   * alfabetico, senza sezioni (chi cerca vuole un nome).
+   */
+  const items = useMemo<Item[]>(() => {
+    if (query) {
+      return students
+        .filter((st) => fullName(st).toLowerCase().includes(query))
+        .sort(byName)
+        .map((st) => ({ kind: 'st', key: st.id, st }));
+    }
+    if (searching) return [...visibleStudents].sort(byName).map((st) => ({ kind: 'st', key: st.id, st }));
+    const week = visibleStudents.filter((st) => weekSet.has(st.id));
+    if (!week.length) return visibleStudents.map((st) => ({ kind: 'st', key: st.id, st }));
+    const others = visibleStudents.filter((st) => !weekSet.has(st.id));
+    return [
+      { kind: 'head', key: 'h-week', title: mineView ? 'Guidano con te questa settimana' : 'Guidano questa settimana' },
+      ...week.map((st): Item => ({ kind: 'st', key: st.id, st })),
+      ...(others.length
+        ? [{ kind: 'head', key: 'h-others', title: 'Gli altri' } as Item, ...others.map((st): Item => ({ kind: 'st', key: st.id, st }))]
+        : []),
+    ];
+  }, [query, searching, students, visibleStudents, weekSet, mineView]);
+  const studentCount = useMemo(() => items.filter((it) => it.kind === 'st').length, [items]);
 
   // Card condizionale (Tiziano 16/12/2026): niente skeleton. Con la cache c'è già al primo disegno; se arriva
   // dopo (o torna dopo una ricerca) il contenitore cresce in 250 ms e la card entra in dissolvenza (`GrowIn`).
@@ -364,50 +378,41 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const examCard = (() => {
     if (!nextExam) return null;
     const missing = remaining[nextExam.student.id] ?? REQUIRED_DRIVING_MINUTES;
+    const who = withOf[nextExam.student.id];
+    const base = missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`;
     return (
-        <RowCard
-          icon={VITA_ART.esame}
-          title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
-          subtitle={missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`}
-          onPress={() => onOpen(nextExam.student)}
-          style={s.examCard}
-          testID={seg === 'all' ? undefined : 'students-next-exam'}
-        />
+      <RowCard
+        icon={VITA_ART.esame}
+        title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
+        subtitle={who && who.id !== instructorId ? `${base} · con ${who.name}` : base}
+        onPress={() => onOpen(nextExam.student)}
+        style={s.examCard}
+        testID={seg === 'all' ? undefined : 'students-next-exam'}
+      />
     );
   })();
 
-  // Righe montate UNA volta sola (fluidità 29/10, Tiziano): la lista ha sempre
-  // tutti gli allievi; la ricerca nasconde le righe che non c'entrano, senza
-  // smontarle né rimontare la lista.
-  const order = useMemo(() => {
-    const pos = new Map<string, number>();
-    shown.forEach((st, i) => pos.set(st.id, i));
-    return pos;
-  }, [shown]);
-  const onRowBase = useCallback(() => undefined, []);
-  const rows = seg === 'mine' && !query ? visibleStudents : students;
-
   const renderItem = useCallback(
-    ({ item }: { item: StudentEntry }) => {
-      const i = order.get(item.id);
-      const hidden = i === undefined;
-      return (
-        <CascadeItem index={2 + (i ?? 0)} bones={hidden ? null : <SkRow i={i} />}>
-        <StudentRow
-          st={item}
-          hidden={hidden}
-          first={i === 0}
-          last={i === shown.length - 1}
-          info={info[item.id]}
-          step={steps[item.id]}
-          exam={exams[item.id]}
-          onOpen={onOpen}
-          onBase={onRowBase}
-        />
+    ({ item, index: i }: { item: Item; index: number }) =>
+      item.kind === 'head' ? (
+        <CascadeItem index={2 + i} bones={<SkSectionTitle w={item.key === 'h-week' ? 240 : 90} style={[s.sectionBones, i === 0 && s.sectionFirst]} />}>
+          <Text style={[s.section, i === 0 && s.sectionFirst]} accessibilityRole="header">
+            {item.title}
+          </Text>
         </CascadeItem>
-      );
-    },
-    [order, shown.length, info, steps, exams, onOpen, onRowBase],
+      ) : (
+        <CascadeItem index={2 + i} bones={<SkRow i={i} />}>
+          <StudentRow
+            st={item.st}
+            info={info[item.st.id]}
+            step={steps[item.st.id]}
+            exam={exams[item.st.id]}
+            withName={withOf[item.st.id] && withOf[item.st.id].id !== instructorId ? withOf[item.st.id].name : null}
+            onOpen={onOpen}
+          />
+        </CascadeItem>
+      ),
+    [info, steps, exams, withOf, instructorId, onOpen],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -417,6 +422,17 @@ const StudentsListBody = React.memo(function StudentsListBody({
       if (motion.to.value === index) scrollY.value = e.contentOffset.y;
     },
   });
+
+  // Stato vuoto (Tiziano 17/12/2026, variante A): persone 3D, titolo, una riga giusta per chi guarda; senza CTA.
+  const empty = (() => {
+    if (query) return null;
+    if (seg === 'mine' && owner) {
+      return { title: 'Nessun allievo tuo', line: 'Gli allievi della tua autoscuola sono in «Tutti».' };
+    }
+    if (owner) return { title: 'Ancora nessun allievo', line: 'Quando iscrivi un allievo alla tua autoscuola, lo trovi qui.' };
+    return { title: 'Ancora nessun allievo', line: 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.' };
+  })();
+
   const header = (
     <View>
       {searching ? null : (
@@ -428,32 +444,33 @@ const StudentsListBody = React.memo(function StudentsListBody({
       )}
       {pills}
 
-      {facesStrip}
-
       <CascadeItem index={1}>
         <GrowIn show={examShown}>{examCard}</GrowIn>
       </CascadeItem>
 
+      {loading ? null : studentCount === 0 ? (
+        query ? (
+          // Nessun risultato: solo testo, come la ricerca di Airbnb (un'icona 3D lì non dice niente).
+          <View style={s.noResults}>
+            <Text style={s.noResultsTitle}>Nessun risultato</Text>
+            <Text style={s.noResultsLine}>{`Nessun allievo si chiama «${rawQuery.trim()}».`}</Text>
+          </View>
+        ) : empty ? (
+          <EmptyMoment art={PERSONE} artW={EMPTY_ART} artH={EMPTY_ART} title={empty.title} line={empty.line} style={s.empty} />
+        ) : null
+      ) : null}
       {loading ? (
-        <View style={s.listGap} />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon={VITA_ART.volante}
-          title={query ? 'Nessun risultato' : 'Ancora nessun allievo'}
-          text={query ? `Nessun allievo si chiama «${rawQuery.trim()}».` : 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.'}
-        />
-      ) : (
-        <View style={s.listGap} />
-      )}
-      {/* Righe non ancora disegnate (primo fotogramma, o niente in cache): i loro ossi al loro posto. Quando le
-          righe arrivano ognuna porta i suoi (`CascadeItem bones`), alle stesse quote. */}
-      {loading ? <CascadeItem index={2} bones={<SkRows n={6} />} /> : null}
+        <>
+          <CascadeItem index={2} bones={<SkSectionTitle w={240} style={[s.sectionBones, s.sectionFirst]} />} />
+          <CascadeItem index={3} bones={<SkRows n={6} />} />
+        </>
+      ) : null}
     </View>
   );
 
   return (
     <Animated.FlatList
-      data={loading ? EMPTY : rows}
+      data={loading ? NO_ITEMS : items}
       keyExtractor={keyOf}
       renderItem={renderItem}
       ListHeaderComponent={header}
@@ -471,14 +488,12 @@ const StudentsListBody = React.memo(function StudentsListBody({
 });
 
 /**
- * Lo strato di una lista: opacità dal cambio di pill (`motion`, thread
- * della UI); `active` (stato React, arriva a dissolvenza finita) decide solo chi
- * prende i tocchi. Il corpo è in memo a parte: cambiare `active` non ridisegna la lista.
+ * Lo strato di una lista: opacità dal cambio di pill (`motion`, thread della UI); `active` (stato React, arriva a
+ * dissolvenza finita) decide solo chi prende i tocchi. Il corpo è in memo a parte.
  */
 type StudentsListProps = React.ComponentProps<typeof StudentsListBody> & { active: boolean };
 const StudentsList = React.memo(function StudentsList({ active, ...body }: StudentsListProps) {
   const { index, motion } = body;
-  // Ordine fisso («Tutti» sopra), fondo pieno: quella sotto resta piena, quella sopra entra o esce (`filterLayer`).
   const layerStyle = useAnimatedStyle(() => ({ opacity: filterLayer(motion, index) }));
   return (
     <Animated.View
@@ -493,175 +508,98 @@ const StudentsList = React.memo(function StudentsList({ active, ...body }: Stude
 });
 
 const EMPTY: StudentEntry[] = [];
+const NO_ITEMS: Item[] = [];
 const NO_INFO: Record<string, StudentInfo> = {};
 const NO_STEPS: Record<string, StudentStep> = {};
 const NO_DATES: Record<string, string> = {};
 const NO_MINUTES: Record<string, number> = {};
-/** Larghezze dei nomi nello skeleton: non tutte uguali, come i nomi veri. */
+const NO_WITH: Record<string, With> = {};
+const keyOf = (it: Item) => it.key;
 
-/** Volti della settimana: tutti montati, quelli fuori filtro nascosti. */
-const WeekFaces = React.memo(function WeekFaces({
-  all,
-  visible,
-  onOpen,
-}: {
-  all: StudentEntry[];
-  visible: Set<string>;
-  onOpen: (st: StudentEntry) => void;
-}) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.facesRow} style={s.facesScroll}>
-      {all.map((st) => (
-        <WeekFace key={st.id} st={st} hidden={!visible.has(st.id)} onOpen={onOpen} />
-      ))}
-    </ScrollView>
-  );
-});
-
-const WeekFace = React.memo(function WeekFace({
-  st,
-  hidden,
-  onOpen,
-}: {
-  st: StudentEntry;
-  hidden: boolean;
-  onOpen: (st: StudentEntry) => void;
-}) {
-  return (
-    <Pressable
-      onPress={() => {
-        void selectionAsync().catch(() => {});
-        onOpen(st);
-      }}
-      style={({ pressed }) => [s.face, hidden && s.rowHidden, pressed && { opacity: 0.6 }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${st.firstName} ${st.lastName}`}
-      testID={`students-face-${st.id}`}
-    >
-      <Face userId={st.id} name={`${st.firstName} ${st.lastName}`} size={58} />
-      <Text style={s.faceName} numberOfLines={1}>{st.firstName}</Text>
-    </Pressable>
-  );
-});
-const keyOf = (st: StudentEntry) => st.id;
-
-
-function rowSubtitle(info: StudentInfo | undefined, step: StudentStep | undefined, exam: string | undefined) {
-  // Obbligo in ore a mezz'ore: «2,5/6 h».
-  const done = info?.doneMinutes ?? 0;
-  const required = info?.requiredMinutes ?? REQUIRED_DRIVING_MINUTES;
-  // Il prossimo passo prima del contatore: la prossima guida e il da
-  // riscuotere (in nero solo da DUE_STRONG_FROM in su). Il contatore delle guide resta solo se non c'è altro.
-  const when = exam
-    ? `Esame il ${dayMonth(exam)}`
-    : step?.next
-      ? `Prossima ${formatDay(step.next)} · ${formatTime(step.next)}`
-      : null;
+/** Seconda riga: «Con Marco» · esame · da pagare; se non c'è altro, le ore di guida. */
+function rowSubtitle(
+  info: StudentInfo | undefined,
+  step: StudentStep | undefined,
+  exam: string | undefined,
+  withName: string | null,
+): React.ReactNode {
   const due = step?.unpaid
     ? step.byTime
       ? `${formatDrivingTime(step.unpaidMinutes)} da pagare`
       : `${step.unpaid} da pagare`
     : null;
-  if (when || due) {
-    return (
-      <Text style={s.rowSub} numberOfLines={1}>
-        {when}
-        {when && due ? ' · ' : null}
-        {due ? <Text style={(step?.unpaid ?? 0) >= DUE_STRONG_FROM ? s.rowDue : null}>{due}</Text> : null}
-      </Text>
+  const parts: string[] = [];
+  if (withName) parts.push(`Con ${withName}`);
+  if (exam) parts.push(`Esame il ${dayMonth(exam)}`);
+  if (!exam && !due) {
+    const done = info?.doneMinutes ?? 0;
+    const required = info?.requiredMinutes ?? REQUIRED_DRIVING_MINUTES;
+    parts.push(
+      !info || info.total === 0
+        ? 'Nessuna guida ancora'
+        : done === 0
+          ? 'Nessuna guida fatta'
+          : done >= required
+          ? 'Obbligo guide completato'
+          : `${formatDrivingTime(done)} su ${formatDrivingTime(required)} di guida`,
     );
   }
-  return !info || info.total === 0
-    ? 'Nessuna guida ancora'
-    : done >= required
-      ? `${formatDrivingHours(required)}/${formatDrivingHours(required)} h · obbligo completato`
-      : `${formatDrivingHours(done)}/${formatDrivingHours(required)} h di guida`;
+  const lead = parts.join(' · ');
+  if (!due) return lead;
+  return (
+    <>
+      {lead}
+      {lead ? ' · ' : null}
+      <Text style={(step?.unpaid ?? 0) >= DUE_STRONG_FROM ? s.rowDue : null}>{due}</Text>
+    </>
+  );
 }
 
 /**
- * Riga allievo in memo: si ridisegna solo se cambia lei (posizione, dati,
- * visibilità). Nascosta = `display: none`, resta montata; quando torna
- * visibile entra in dissolvenza (200 ms, thread UI).
+ * Riga allievo (pattern Messaggi di Airbnb, piano 018 fase 5): volto 48, nome 16/400, a destra la prossima
+ * guida 13 grigia come l'ora di un messaggio, sotto la riga grigia 14. Niente freccia e niente filo: si tocca
+ * per intero. In memo: si ridisegna solo se cambia lei.
  */
 const StudentRow = React.memo(function StudentRow({
   st,
-  hidden,
-  first,
-  last,
   info,
   step,
   exam,
+  withName,
   onOpen,
-  onBase,
 }: {
   st: StudentEntry;
-  hidden: boolean;
-  first: boolean;
-  last: boolean;
   info: StudentInfo | undefined;
   step: StudentStep | undefined;
   exam: string | undefined;
+  withName: string | null;
   onOpen: (st: StudentEntry) => void;
-  onBase: (h: number) => void;
 }) {
-  const opacity = useSharedValue(1);
-  const wasHidden = useRef(hidden);
-  useEffect(() => {
-    if (wasHidden.current && !hidden) {
-      // Da una trasparenza parziale: la lista non sembra mai vuota.
-      opacity.value = 0.35;
-      opacity.value = withTiming(1, { duration: 180, easing: Easing.bezier(0.25, 0.1, 0.25, 1), reduceMotion: ReduceMotion.Never });
-    }
-    wasHidden.current = hidden;
-  }, [hidden, opacity]);
-  // L'entrata dei dati è la cascata (`CascadeItem` attorno alla riga); qui solo
-  // la dissolvenza quando una riga nascosta torna visibile.
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  const name = `${st.firstName} ${st.lastName}`;
-  const sub = rowSubtitle(info, step, exam);
+  const name = fullName(st);
   return (
-    <Animated.View
-      style={[hidden && s.rowHidden, fade]}
-      onLayout={
-        hidden
-          ? undefined
-          : (e) => onBase(e.nativeEvent.layout.height)
-      }
+    <Pressable
+      onPress={() => onOpen(st)}
+      style={({ pressed }) => [s.row, pressed && s.rowPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      testID={`student-row-${st.id}`}
     >
-      <Pressable
-        onPress={() => onOpen(st)}
-        style={({ pressed }) => [s.row, pressed && s.rowPressed]}
-        accessibilityRole="button"
-        accessibilityLabel={name}
-        testID={`student-row-${st.id}`}
-      >
-        <Face userId={st.id} name={name} size={48} />
-        <View style={[s.rowText, !first && s.rowLine]}>
-          <View style={s.rowTexts}>
-            <Text style={s.rowName} numberOfLines={1}>
-              {name}
-            </Text>
-            {typeof sub === 'string' ? (
-              <Text style={s.rowSub} numberOfLines={1}>
-                {sub}
-              </Text>
-            ) : (
-              sub
-            )}
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={V2.ink} />
+      <Face userId={st.id} name={name} size={48} />
+      <View style={s.rowTexts}>
+        <View style={s.rowTop}>
+          <Text style={s.rowName} numberOfLines={1}>
+            {name}
+          </Text>
+          {step?.next ? <Text style={s.rowWhen}>{whenLabel(step.next)}</Text> : null}
         </View>
-      </Pressable>
-    </Animated.View>
+        <Text style={s.rowSub} numberOfLines={1}>
+          {rowSubtitle(info, step, exam, withName)}
+        </Text>
+      </View>
+    </Pressable>
   );
 });
 
-/*
- * Design system v2 (fase 6): pattern «Messaggi» di Airbnb per una lista di
- * persone — righe semplici senza card, volto 48 piatto, nome 16 regolare,
- * riga grigia 14 («da pagare» in nero, sempre regolare, quando c'è da fare), filo `#EBEBEB`
- * dal testo in poi, chevron. Margine 24, titolo grande 32.
- */
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   content: { paddingHorizontal: V2_GUTTER, paddingTop: LIST_TOP, paddingBottom: 130 },
@@ -670,24 +608,23 @@ const s = StyleSheet.create({
   stage: { flex: 1 },
   // Fondo pieno: la lista sopra, piena, copre quella sotto.
   layer: { backgroundColor: V2.bg },
-  // Pill di filtro sotto il titolo grande, come Passaguida e Guide (alte 40): il posto nella lista e le pill vere sopra.
   pillsSlot: { marginTop: 16, height: 40 },
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   examCard: { marginTop: 20 },
-  listGap: { height: 12 },
-  rowHidden: { display: 'none' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
+  section: { ...V2_TYPE.sectionTitle, marginTop: 14, marginBottom: 4 },
+  sectionFirst: { marginTop: 24 },
+  sectionBones: { marginTop: 14, marginBottom: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },
   rowPressed: { opacity: 0.55 },
-  rowText: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 14 },
-  rowLine: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line },
   rowTexts: { flex: 1, minWidth: 0 },
-  rowName: { ...V2_TYPE.body },
-  rowSub: { ...V2_TYPE.meta, flexShrink: 1, marginTop: 2 },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  rowName: { ...V2_TYPE.body, flex: 1, minWidth: 0 },
+  rowWhen: { ...V2_TYPE.footnote, fontVariant: ['tabular-nums'] },
+  rowSub: { ...V2_TYPE.meta, marginTop: 2 },
   rowDue: { color: V2.ink },
-  faces: { marginTop: 28 },
-  facesTitle: { ...V2_TYPE.sectionTitle },
-  facesScroll: { marginHorizontal: -V2_GUTTER },
-  facesRow: { gap: 16, paddingHorizontal: V2_GUTTER, paddingTop: 14, paddingBottom: 4 },
-  face: { alignItems: 'center', width: 64 },
-  faceName: { ...V2_TYPE.footnote, color: V2.ink, marginTop: 8 },
+  empty: { marginTop: 72 },
+  noResults: { alignItems: 'center', marginTop: 96, paddingHorizontal: 24 },
+  noResultsTitle: { fontFamily: V2_FONT.semibold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2, color: V2.ink, textAlign: 'center' },
+  noResultsLine: { ...V2_TYPE.meta, lineHeight: 20, textAlign: 'center', marginTop: 8 },
 });

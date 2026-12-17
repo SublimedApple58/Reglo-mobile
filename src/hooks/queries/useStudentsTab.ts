@@ -34,6 +34,13 @@ export type StudentsTabData = {
   remaining: Record<string, number>;
   /** Allievi con una guida mia (non annullata) in questa settimana. */
   weekIds: string[];
+  /** Allievi con una guida (non annullata, di qualunque istruttore) in questa settimana: «Tutti» e titolare. */
+  weekAllIds?: string[];
+  /**
+   * Con chi guida l'allievo (piano 018 fase 5, «Con Marco» nella riga): l'istruttore assegnato, altrimenti
+   * quello della prossima guida, altrimenti dell'ultima. `name` = nome proprio. Assente nelle cache vecchie.
+   */
+  withOf?: Record<string, { id: string; name: string }>;
   autonomousMode: boolean;
 };
 
@@ -76,8 +83,17 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
   const info: Record<string, StudentsTabInfo> = {};
   const steps: Record<string, StudentsTabStep> = {};
   const week = new Set<string>();
+  const weekAll = new Set<string>();
+  // Nomi degli istruttori: dal bootstrap e dalle guide (prima parola = nome proprio).
+  const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] ?? '';
+  const names = new Map<string, string>();
+  for (const i of bootstrap.instructors ?? []) names.set(i.id, firstName(i.name));
+  // Istruttore della prossima guida e dell'ultima fatta, per chi non ha un istruttore assegnato.
+  const nextBy: Record<string, { t: number; id: string }> = {};
+  const lastBy: Record<string, { t: number; id: string }> = {};
   // Tutte le guide, annullate comprese: le penali tardive sono da pagare.
   for (const a of appts as AutoscuolaAppointmentWithRelations[]) {
+    if (a.instructorId && a.instructor?.name && !names.has(a.instructorId)) names.set(a.instructorId, firstName(a.instructor.name));
     const st = (a.status ?? '').trim().toLowerCase();
     const t = new Date(a.startsAt).getTime();
     const step = steps[a.studentId] ?? { next: null, unpaid: 0, unpaidMinutes: 0, byTime };
@@ -98,6 +114,18 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
     cur.total += 1;
     info[a.studentId] = cur;
     if (instructorId && a.instructorId === instructorId && t >= start && t < end) week.add(a.studentId);
+    if (t >= start && t < end) weekAll.add(a.studentId);
+    if (a.instructorId) {
+      const book = t > now ? nextBy : lastBy;
+      const cur = book[a.studentId];
+      if (!cur || (t > now ? t < cur.t : t > cur.t)) book[a.studentId] = { t, id: a.instructorId };
+    }
+  }
+  const withOf: Record<string, { id: string; name: string }> = {};
+  for (const s of bootstrap.students) {
+    const id = s.assignedInstructorId ?? nextBy[s.id]?.id ?? lastBy[s.id]?.id;
+    const name = id ? names.get(id) : undefined;
+    if (id && name) withOf[s.id] = { id, name };
   }
 
   const exams: Record<string, string> = {};
@@ -121,6 +149,8 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
     exams,
     remaining,
     weekIds: [...week],
+    weekAllIds: [...weekAll],
+    withOf,
     autonomousMode: instrSettings?.autonomousMode ?? false,
   };
 }

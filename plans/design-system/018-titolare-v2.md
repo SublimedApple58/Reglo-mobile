@@ -166,8 +166,37 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
 - **Visto in fase 3, da decidere/fare dopo**: (a) il menu nativo dell'istruttore si apre a PRESSIONE LUNGA
   (`Link.Menu`); aperto al tocco servirebbe codice nativo (build) → proposto in fase 6 col menu del mese. (b) Per il
   titolare puro il foglio scelta allievo si chiama ancora «Con chi guidi?» (lui non guida): testo da sistemare in fase 6.
-- **Prossimo passo**: attendere le scelte di Tiziano sulle anteprime fase3b (gruppi, esame, pill) e il via alla fase
-  5 (Allievi); le scelte fase3b si implementano come primo lavoro della fase 6 (resti dell'Agenda).
+- **Fatto (17/12 22:20, fase 5, anteprime)**: via alla fase 5 ricevuto. Tre tavole in `/tmp/hiro-anteprime/titolare/fase5/`
+  (sorgenti `src/gen5.mjs` + `render5.mjs`, catture «prima» in `cat/`, da istruttore@ su staging): `1-lista.png` (oggi
+  con le X / dopo istruttore / dopo titolare / skeleton), `2-ricerca.png`, `3-stato-vuoto.png` (oggi ricostruito dal
+  codice / titolare A / istr.-titolare «I miei» vuoto / istruttore / titolare B a icona a linea). Proposta: pattern
+  Messaggi di Airbnb, `TabPage`, striscia dei volti → prima sezione «Guidano con te questa settimana» (niente doppioni),
+  via chevron e fili, prossima guida in alto a destra come l'ora di un messaggio; titolare: sezione «Guidano questa
+  settimana» per tutta la scuola + «Con Marco» nella riga (serve `weekIds` anche senza `instructorId` e il nome
+  dell'istruttore assegnato nei riassunti di `useStudentsTab`); vuoto = `EmptyMoment page` con `icons3d-ai/persone` e
+  testi per ruolo; «nessun risultato» solo testo; zoom no (il dettaglio è un form sheet). Catture prima di titolare e
+  istr.-titolare non fatte (cambio account lungo): la differenza è descritta nelle note.
+- **Decisioni di Tiziano sulla fase 5 (17/12 sera)**: approvate lista a sezioni, righe senza frecce né fili, «Con
+  Marco»; valgono per TUTTI i ruoli staff (istruttore puro compreso) e per la ricerca. Stato vuoto: A (persone 3D) coi
+  testi per ruolo proposti.
+- **Fatto (17/12 22:30, fase 5, codice)**: `InstructorNotesScreen` riscritta (sezioni «Guidano (con te) questa
+  settimana» / «Gli altri», righe Messaggi con la prossima guida a destra, «Con …», ricerca alfabetica, «Nessun
+  risultato» solo testo, `EmptyMoment` persone coi testi per ruolo; tolta la striscia di volti); `useStudentsTab`
+  aggiunge `weekAllIds` e `withOf` (facoltativi: le cache vecchie restano valide). Testata: resta `ClayNavBar look="v2"`
+  (stesso aspetto della `TabPage`), perché ricerca nella barra e due `FlatList` con le pill non stanno nello
+  `ScrollView` di `TabPage`: scostamento dall'anteprima (punto 4), solo tecnico, a schermo identico. Verificato sul
+  simulatore su staging: istruttore@ (I miei, Tutti con «Con …», ricerca, nessun risultato), titolare@, andrea.romano
+  (istr.-titolare, non autonomo su staging: niente pill), stato vuoto con forzatura locale tolta prima del commit,
+  allievo@ (Home invariata, nessuna tab Allievi). Confronti anteprima | app in
+  `/tmp/hiro-anteprime/titolare/fase5/finale/confronto-1.png` e `confronto-2.png`. Doc: `notes.md`, design-system
+  §2.1 e §3.3. Il simulatore è rimasto loggato come allievo@.
+- **Scelte di Tiziano sulle anteprime fase3b (17/12 sera) = PRIMO LAVORO DELLA FASE 6**: blocco guide di gruppo A
+  (volti + puntini dei posti liberi); blocco esame A (viola coi volti); «La mia / Tutti» in Agenda A (schede alla Airbnb
+  coi volti e sottolineatura). Le pill «I miei / Tutti» di Allievi (istr.-titolare e istruttore autonomo) vanno
+  allineate alla stessa scelta A.
+- **Prossimo passo**: attendere il via alla fase 6; primo lavoro = scelte fase3b sopra (codice 1:1 dalle tavole in
+  `/tmp/hiro-anteprime/titolare/fase3b/`), poi i resti già in elenco (menu del mese nativo, foglio gruppo v2, «Con chi
+  guidi?» per il titolare puro, menu dell'istruttore al tocco).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.
@@ -181,4 +210,6 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   types.ts,index.ts}`, `src/components/ownerToday/SchoolStatusLine.tsx` (nuovo), `src/components/booking/BookingForm.tsx`,
   `src/screens/{IstruttoreHomeScreen,TitolareHomeScreen}.tsx`; cancellati `OwnerTodayScreen`, `today/instructor`,
   `ownerTodayInstructorStore`, `ownerAgendaRequestStore`, `AgendaTodayCard`; doc `oggi-titolare.md`, `tab-bar.md`,
-  `agenda-istruttore.md`, `giorno-della-scuola.md`, `INDEX.md`, `impact-map.md`.
+  `agenda-istruttore.md`, `giorno-della-scuola.md`, `INDEX.md`, `impact-map.md`. Fase 5:
+  `src/screens/InstructorNotesScreen.tsx`, `src/hooks/queries/useStudentsTab.ts`, `docs/features/notes.md`,
+  `docs/design-system.md` (§2.1, §3.3).

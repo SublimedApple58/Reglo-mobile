@@ -669,8 +669,9 @@ completo (come Airbnb), nello stesso stile: testata vuota con la X, titolo
 `title` nel contenuto (niente sottotitolo), righe senza fili, skeleton e cascata
 (`LessonHistorySheet` è il modello).
 
-Lista di persone (pattern Messaggi, Allievi): volto `Face` 48 a sinistra, nome
-16/400, riga `meta` 14 grigia, filo dal testo in poi, chevron.
+Lista di persone (pattern Messaggi, Allievi; Tiziano 17/12/2026, piano 018 fase 5): volto `Face` 48 a
+sinistra, nome 16/400, a destra sulla stessa riga l'ora/la data che conta 13 grigia (come l'ora di un
+messaggio), riga `meta` 14 grigia sotto. **Niente chevron e niente fili**: la riga (alta 76) si tocca per intero.
 
 ### 2.2 Testata della tab e comandi in alto
 
@@ -1325,8 +1326,15 @@ il titolo di una sezione principale non va una riga di conteggi o di data
 sta da solo; i numeri, se servono, stanno nel contenuto (badge, pill, card).
 
 Titolo grande senza riga sotto (Tiziano 16/12/2026: via «6 allievi · 1 guida con te…»), ricerca e «Il mio gruppo» come tondi grigi; «I miei · Tutti»
-come pill di filtro `FilterPills` (Tiziano 16/12/2026: è un filtro, non un segmentato; due liste sempre montate in dissolvenza incrociata 180 ms, pill uniche sopra che scorrono col titolo); esame vicino come `RowCard`; i volti di chi guida con te
-questa settimana; poi una riga per allievo (§2.1, lista di persone).
+come pill di filtro `FilterPills` (Tiziano 16/12/2026: è un filtro, non un segmentato; due liste sempre montate in dissolvenza incrociata 180 ms, pill uniche sopra che scorrono col titolo); esame vicino come `RowCard`; poi le righe (§2.1, lista di persone) in due sezioni:
+«Guidano con te questa settimana» (lista propria) o «Guidano questa settimana» («Tutti» e titolare), poi «Gli
+altri» (17/12/2026: la striscia di volti è diventata la prima sezione, niente allievi ripetuti). A destra la
+prossima guida («ven 18 · 15:00»); sotto «Con Marco» se l'allievo è di un altro istruttore (per il titolare
+sempre), l'esame, «N da pagare» (nero da 3), altrimenti le ore di guida. Uguale per tutti i ruoli staff. Ricerca:
+stesse righe in ordine alfabetico, «Nessun risultato» solo testo. Stato vuoto: `EmptyMoment page` con
+`icons3d-ai/persone` 132, senza CTA, testo per ruolo (titolare: «Quando iscrivi un allievo alla tua autoscuola, lo
+trovi qui.»; titolare-istruttore in «I miei»: «Nessun allievo tuo · Gli allievi della tua autoscuola sono in
+«Tutti».»; istruttore: «Quando l'autoscuola ti assegna un allievo, lo trovi qui.»).
 
 ### 3.4 Stato vuoto e momenti a tutta pagina
 
