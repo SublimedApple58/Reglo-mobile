@@ -69,6 +69,12 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 6, 17/12 notte)**: giro dei due ruoli rifatto (istruttore: creazione, foglio, allievi, presenze,
+  pagellino; allievo: home, foglio della guida di gruppo). `tsc` 0 errori, `homeModel.test` 15/15. Doc aggiornata
+  in `docs/features/group-lessons.md` («v2, piano 016»); design system invariato (nessun token nuovo, solo l'icona
+  `moto` in `LineIcon`). Tavola `finale.png`. Simulatore e Metro (pid 35693) accesi, app su allievo8 col foglio
+  della guida di gruppo di ven 18/12 aperto. Niente push né OTA. **Piano chiuso** salvo le scelte di Tiziano.
+- **Per Tiziano**: B4 (inviti moto a chi ha la B) e B3 lato server sono da fare nel backend; vedi «Bug trovati».
 - **Fatto (fase 5, 17/12 notte)**: istruttore, gestione.
   - Foglio guida di gruppo (`manage-group-lesson`): niente vuoto sotto Istruttore | Veicolo (`ListSection first`);
     «Giorno e ora» (doppione del sottotitolo) diventa il comando «Sposta la guida · Giorno, ora e durata per tutti»,
@@ -151,9 +157,7 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: fase 6 — giro incrociato dei due ruoli, tavola finale, doc (`docs/features/group-lessons.md`,
-  design system se serve), stato finale: app aperta sulla guida di gruppo dell'allievo (login allievo8), simulatore
-  e Metro accesi. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: nessuno nel piano. Tiziano guarda le tavole e decide; poi rilascio (OTA) col suo ok. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -192,4 +196,5 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
   fase 3: `app/(tabs)/home/group-lesson-detail.tsx`, `src/stores/groupLessonStudentStore.ts`,
   `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`;
   fase 4: `src/screens/CreateGroupLessonScreen.tsx`, `src/components/v2/LineIcon.tsx`;
-  fase 5: `app/(tabs)/home/manage-group-lesson.tsx`, `app/(tabs)/home/manage-group-lesson-participants.tsx`.
+  fase 5: `app/(tabs)/home/manage-group-lesson.tsx`, `app/(tabs)/home/manage-group-lesson-participants.tsx`;
+  fase 6: `docs/features/group-lessons.md`.
