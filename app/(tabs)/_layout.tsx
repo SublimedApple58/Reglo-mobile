@@ -287,9 +287,12 @@ export default function TabsLayout() {
                 );
               })}
               {/* Il «+» staccato a destra (tab di ricerca di iOS 26): apre il menu nativo, mai una schermata. */}
+              {/* Titolare-istruttore: «Oggi» in più = 6 voci e iOS ne mette due nel «More» di sistema (righe
+                  senza testo, «Tu» e il logout irraggiungibili: 17/12/2026). Per lui niente «+» nella barra:
+                  le stesse azioni le dà il «Nuovo» dell'Agenda (`FabMenu`, `ownPlus`). */}
               <NativeTabs.Trigger
                 name="nuovo"
-                hidden={!instructorApp}
+                hidden={!instructorApp || ownerApp}
                 role="search"
                 unstable_nativeProps={{ tabBarItemTestID: TAB_PLUS_ID, tabBarItemAccessibilityLabel: 'Nuovo' }}
               >
@@ -299,7 +302,7 @@ export default function TabsLayout() {
               </NativeTabs.Trigger>
             </NativeTabs>
             {instructorApp ? <NativeRoadMiniBar /> : null}
-            {instructorApp ? <TabPlusMenu /> : null}
+            {instructorApp && !ownerApp ? <TabPlusMenu /> : null}
           </View>
           {overlay}
         </TabSceneContext.Provider>

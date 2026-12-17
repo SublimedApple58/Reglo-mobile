@@ -2644,6 +2644,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           dissolvenza e ricompare allo stesso modo: mai due cose flottanti sovrapposte. */}
       {!ownerMode && (
         <FabMenu
+          ownPlus={autoscuolaRole === 'INSTRUCTOR_OWNER'}
           hidden={ghostCtaActive || !!focusId}
           canBook={canInstructorBook}
           canGroupLesson={settings?.groupLessonsEnabled === true}
@@ -2760,8 +2761,11 @@ const FabMenu = ({
   onSickLeave,
   myVehicle,
   hidden = false,
+  ownPlus = false,
 }: {
   hidden?: boolean;
+  /** Titolare-istruttore: il «+» non sta nella tab bar (sarebbero 6 voci), l'Agenda tiene il suo «Nuovo». */
+  ownPlus?: boolean;
   canBook: boolean;
   canGroupLesson: boolean;
   myVehicle: { name: string; color: string | null } | null;
@@ -2814,7 +2818,7 @@ const FabMenu = ({
   }, [seed, router]);
 
   // Con il «+» nella tab bar (iOS) l'Agenda non ha il suo bottone «Nuovo».
-  if (nativeTabPlus) return null;
+  if (nativeTabPlus && !ownPlus) return null;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
