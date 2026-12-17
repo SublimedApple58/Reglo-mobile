@@ -70,7 +70,8 @@ export const DossierFixCard = memo(function DossierFixCard({
       icon={fixArt(fixes[0])}
       title={fixCta(fixes)}
       subtitle={one ? `«${fixSentence(one)}»` : fixes.map((f) => f.what).join(' · ')}
-      subtitleLines={2}
+      // Card con icona 3D: al massimo titolo + UNA riga (Tiziano 17/12/2026); il motivo intero si legge aprendo.
+      subtitleLines={1}
       onPress={onFix}
       trailing={<CardChevron />}
       testID="home-dossier-fix"

@@ -78,6 +78,14 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
   `instructorId: string | null` accanto a `instructorName`. Negli inviti alle guide di gruppo usare `instructorId`
   (foto e profilo dell'istruttore) al posto della ricerca per nome in `getInstructors()`, con ripiego sul nome se è
   null; tipo in `regloApi.ts`. Solo commit locale.
+- **FATTO 17/12 (commit locale, approvato da Tiziano), criticità F rivista**: il fascicolo NON compare MAI in home (né Pratica né Teoria):
+  fascicolo non completo/approvato = l'allievo resta nel cancello (/iscrizione, «In attesa»), mai «in home col
+  fascicolo da finire»; per gli iscritti vale la scelta dell'autoscuola (gestionale/010, in fondo). Tolta anche la
+  card «Hai ancora N guide di credito: fissa la prossima guida» (`homeModel` promo `book-more`, test aggiornato).
+  Guida/esame protagonista, «Prenota una guida» sempre in cima. Tavola `/tmp/hiro-anteprime/criticita-f/
+  tavola-criticita-f-v2.png`; forzature ANTEPRIMA-F tolte. Nello stesso commit, approvati: `DossierFixCard` a 1 riga e
+  «Il tuo fascicolo» col timbro colorato (valgono in «In attesa» e nella pagina del fascicolo). Proposta (non fatta): «Rifai» dopo l'approvazione passa dal cancello (AuthGate
+  `gated` anche con richieste di rifare aperte → /iscrizione stage `fix`), via il momento «Rifai» dentro la Home.
 - **Da fare dopo il giro icone (nota del 17/12, criticità F del piano gestionale/010 §3)**: nella Home Pratica
   (`AllievoHomeScreen.tsx` ~r. 1040 e 1913–1923) la card del fascicolo incompleto prende il posto della card
   principale: spariscono prossima guida ed esame e, senza guide, anche «Prenota». Correzione (opzione 1): in Pratica e

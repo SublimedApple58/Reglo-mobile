@@ -46,8 +46,8 @@ export const DOSSIER_ICON: Record<StudentDossierItemKey, LineIconName> = {
   guardian: 'people',
 };
 
-/** Il fascicolo in home: il timbro grigio (si colora solo a fascicolo fatto, «Sistemato»). */
-const HOME_ART = require('../../../assets/icons3d-ai/timbro-grigio.png');
+/** Il fascicolo in home: il timbro colorato dell'iscrizione (Tiziano 17/12/2026: il grigio era scuro e spento). */
+const HOME_ART = VITA_ART.iscrizione;
 
 /** «5 di 8 · mancano 3 cose» (m01). */
 export const missingLine = (done: number, total: number) => {

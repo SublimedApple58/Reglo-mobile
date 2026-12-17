@@ -76,8 +76,9 @@ test('P3 prossima guida: carosello dalla seconda, niente lime (la prossima è ne
   assert.equal(r.later.nextId, null);
   assert.equal(r.entry?.off, false);
   assert.deepEqual(r.promos, []);
+  // Crediti ancora da usare: nessuna card (Tiziano 17/12/2026), basta «Prenota una guida» in cima.
   const c = m({ upcoming: L, creditsLeft: '3 guide di credito' });
-  assert.deepEqual(c.promos.map((p) => [p.key, p.cta]), [['book-more', 'Prenota']]);
+  assert.deepEqual(c.promos, []);
 });
 
 test('P3 + crediti / posti: i suggerimenti', () => {
