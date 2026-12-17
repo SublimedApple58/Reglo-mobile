@@ -29,7 +29,7 @@ const icon = {
   busta: require('../../../assets/icons3d-ai/busta.png'),
   polaroid: require('../../../assets/icons3d-ai/polaroid.png'),
   penna: require('../../../assets/icons3d-ai/penna.png'),
-  certificato: require('../../../assets/icons3d-ai/certificato.png'),
+  certificato: require('../../../assets/vita/certificato.png'),
   telefono: require('../../../assets/icons3d-ai/telefono.png'),
   contratto: require('../../../assets/icons3d-ai/cartellino.png'),
   clessidra: require('../../../assets/icons3d-ai/clessidra.png'),

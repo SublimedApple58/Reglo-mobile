@@ -409,7 +409,8 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |
 | Busta / email | `icons3d-ai/busta` | `vita/busta` |
 | Lucchetto | `vita/lucchetto` | `icons3d-ai/lucchetto` (rosso) |
-| Calendario | `icons3d-ai/agenda` | `web/nav/agenda-3d` (stessa immagine, più piccola) |
+| Calendario | `quiz3d/calendario` (anche `WARM_ART.agenda` e la Home allievo, dal 17/12/2026, piano 015) | `icons3d-ai/agenda` e `web/nav/agenda-3d` (stessa immagine) |
+| Certificato medico | `vita/certificato` (anche `WARM_ART.certificato` e la sala d'attesa dell'iscrizione, dal 17/12/2026) | `icons3d-ai/certificato` |
 | Campanella | `web/menu/bell-gold` | `web/menu/bell-3d` (stessa immagine) |
 | Chiave / patente | `web/3d/chiave-3d` e `icons3d-ai/chiavi` sono la stessa immagine | — |
 | Telefono (comando) | cornetta `LineIcon phone` nelle righe, `phoneFill` nei tondi grigi | Ionicon `call-outline` nel tondo «Chiama» del dettaglio allievo |

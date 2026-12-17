@@ -30,8 +30,9 @@ export const WARM_ART = {
   penna: { source: require('../../assets/icons3d-ai/penna.png'), w: 0.839, h: 0.775 },
   clessidra: { source: require('../../assets/icons3d-ai/clessidra.png'), w: 0.527, h: 0.843 },
   festa: { source: require('../../assets/icons3d-ai/festa.png'), w: 0.782, h: 0.788 },
-  agenda: { source: require('../../assets/icons3d-ai/agenda.png'), w: 0.769, h: 0.974 },
-  certificato: { source: require('../../assets/icons3d-ai/certificato.png'), w: 0.688, h: 0.755 },
+  // Un concetto = un'icona (17/12/2026, piano 015): agenda = il calendario della Home quiz, certificato = quello di `vita/`.
+  agenda: { source: require('../../assets/quiz3d/calendario.png'), w: 0.913, h: 0.974 },
+  certificato: { source: require('../../assets/vita/certificato.png'), w: 0.755, h: 0.755 },
   // Contratto = il foglio giallo firmato (14/12/2026): la cartellina con l'auto è solo dell'esame.
   contratto: { source: require('../../assets/icons3d-ai/cartellino.png'), w: 0.745, h: 0.629 },
   telefono: { source: require('../../assets/icons3d-ai/telefono.png'), w: 0.767, h: 0.633 },

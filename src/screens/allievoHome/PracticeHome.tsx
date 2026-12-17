@@ -63,7 +63,7 @@ const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza',
   biglietto: require('../../../assets/icons3d-ai/biglietto.png'),
   persone: require('../../../assets/icons3d-ai/persone.png'),
   orologio: require('../../../assets/vita/orologio.png'),
-  agenda: require('../../../assets/icons3d-ai/agenda.png'),
+  agenda: require('../../../assets/quiz3d/calendario.png'),
   campanella: require('../../../assets/vita/campanella.png'),
   volante: require('../../../assets/vita/volante.png'),
   salvadanaio: require('../../../assets/vita/salvadanaio.png'),
@@ -81,7 +81,7 @@ const STOP_ART: Record<StopArt | 'agenda', { source: ImageSourcePropType; ratio:
   esame: { source: ART.esame, ratio: 1 },
   tessera: { source: require('../../../assets/vita/tessera.png'), ratio: 1 },
   timbroGrigio: { source: require('../../../assets/icons3d-ai/timbro-grigio.png'), ratio: 214 / 266 },
-  agenda: { source: ART.agenda, ratio: 277 / 351 },
+  agenda: { source: ART.agenda, ratio: 361 / 384 },
 };
 
 const NONE_LINE = "Quando l'autoscuola ti fissa una guida, la trovi qui.";

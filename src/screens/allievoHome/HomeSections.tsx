@@ -29,7 +29,7 @@ export const HOME_ART = {
   salvadanaio: require('../../../assets/vita/salvadanaio.png') as ImageSourcePropType,
   campanella: require('../../../assets/vita/campanella.png') as ImageSourcePropType,
   telefono: require('../../../assets/icons3d-ai/telefono.png') as ImageSourcePropType,
-  agenda: require('../../../assets/icons3d-ai/agenda.png') as ImageSourcePropType,
+  agenda: require('../../../assets/quiz3d/calendario.png') as ImageSourcePropType,
   persone: require('../../../assets/icons3d-ai/persone.png') as ImageSourcePropType,
   scambio: require('../../../assets/icons3d-ai/scambio.png') as ImageSourcePropType,
 };

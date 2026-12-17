@@ -74,11 +74,21 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   fissato e 200 senza, raggio 16, titolo 14/500 a 8, riga 13/17 su due righe (`QuizZoomCard rail`, `SkRail r`).
   Confronto `/tmp/hiro-anteprime/fase2/c3fix/confronto.png`. **Approvate da Tiziano così come sono** (17/12/2026):
   l'icona dentro la card resta al 60% (nell'anteprima 78%), non va ingrandita.
-- **In corso**: niente. Quando Gemini si sblocca: stella e lucchetto, poi la fase 3.
-- **Prossimo passo** (quando Gemini si sblocca): rifare stella (e `stella-hero`) e lucchetto più semplici su Gemini; poi la fase 3, le 18 icone di `assets/icons3d-ai` (agenda, barriera + `barriera-grande`, biglietto, busta,
-  cartellino, chiavi, clessidra, festa, fotocamera, leva, moto, penna, persone, polaroid, scambio, telefono, timbro +
-  `timbro-grigio`, torta), stesso metodo; prima controllare i `w`/`h` di `WARM_ART` in `src/flow/warm.tsx` e
-  `lessonArt.ts`; ogni Subject chiuso da «No text, no letters anywhere.». Max ~15 generazioni al giorno.
+- **Fatto, fase 4 (17/12)**: capitoli 4–25 tutti in app e approvati (commit 6ee8019, 9228542, 7a48e7e, 1484401,
+  562e81c e 12–15). Cap. 4 = disco ricolorato blu (versione A). Sorpasso (15): approvato, ma Tiziano vuole vedere
+  un'alternativa più immediata (due auto, una che supera l'altra) → `altre/prompt/17-sorpasso.txt`, in coda.
+- **Fatto, fase 3 riaperta (17/12)**: in app (commit «Altre icone in stile Airbnb»): cartellino, chiavi, festa,
+  fotocamera, leva, moto, penna, polaroid, scambio, telefono, timbro + timbro-grigio (desaturato), torta (icons3d-ai);
+  stella + stella-hero, lucchetto (vita); capitolo 15 = l'alternativa con le due auto (scelta di Tiziano). Riuso:
+  agenda → `quiz3d/calendario`, certificato → `vita/certificato` (warm.tsx, PracticeHome, HomeSections,
+  WaitingRoom; design-system tabella concetti). Clessidra: resta la VECCHIA (scelta di Tiziano).
+- **In corso**: busta BIANCA col sigillo rosso, ricolorando la nuova (`altre/out/busta*`) senza rigenerarla; tavola
+  della sola busta a Tiziano. Stella: Tiziano pensa di toglierla (usata come pagellino), per ora resta.
+- **Prossimo passo**: finire i capitoli 16–25 (prompt pronti in `/tmp/hiro-anteprime/capitoli/prompt/`), tavole
+  vecchia|nuova ogni 5–6. Nell'app NIENTE senza l'ok di Tiziano (cap. 4 colori e 12–15 ancora da guardare). Finiti i
+  capitoli: tavola con TUTTE le altre icone 3D (icons3d-ai, stella, stella-hero, lucchetto), ognuna col suo nome, poi
+  FERMARSI. Stella, stella-hero, lucchetto e `assets/icons3d-ai` NON si rigenerano finché Tiziano non dice quali.
+  Ogni Subject chiuso da «No text, no letters anywhere.»; max ~15–20 generazioni al giorno.
 - **Decisioni**:
   - niente scritte nelle icone (Tiziano 17/12): ogni Subject finisce con «No text, no letters anywhere.»;
   - il volante resta SCURO (corona nera), mai color cuoio;
