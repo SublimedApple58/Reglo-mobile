@@ -31,6 +31,7 @@ import {
 } from "../../flow/motion";
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_STEP_SUBTITLE, V2_STEP_TITLE, V2_TYPE, ab } from "../../theme/v2";
 import { useDossierFlow } from "../dossierFlow";
+import { useRedoNotice } from "../redoNotice";
 import type { WarmArtName } from "../../flow/warm";
 
 /**
@@ -114,7 +115,8 @@ export function DossierStepShell({
   }, [fill, line]);
   // Uscita verso il passo dopo: il contenuto scorre via come fra due schermate dello stesso passo.
   const firstKey = useRef(stepKey);
-  const notice = flow?.notice && stepKey === firstKey.current ? flow.notice : null;
+  const redoNotice = useRedoNotice();
+  const notice = redoNotice && stepKey === firstKey.current ? redoNotice : null;
   const leaving = flow?.leaving;
   const leaveStyle = useAnimatedStyle(() => {
     const t = leaving ? leaving.value : 0;

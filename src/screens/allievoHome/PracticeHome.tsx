@@ -36,6 +36,7 @@ import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
 import { Cascade, CascadeItem, EmptyMoment, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkEmptyMoment, SkHomePrimary, SkRail, useBonesShape } from '../../components/v2';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
+import { DossierHomeBlock, dossierStepArt } from '../../components/fascicolo/DossierHomeEntry';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -56,6 +57,7 @@ import {
   type HomePromo,
   type HomePromoArt,
   type PrimaryCard,
+  type DossierHomeState,
   type StopArt,
 } from './homeModel';
 
@@ -145,9 +147,12 @@ export type PracticeHomeProps = {
   onAction: (action: HomeAction) => void;
   /** Road: i percorsi delle guide fatte (stessa cache della tab Guide). */
   road: { companyId: string | null; visible: boolean };
+  /** REG-981: il fascicolo dopo il via e l'apertura dritta della voce. */
+  dossier?: DossierHomeState | null;
+  onDossier?: (step: string) => void;
 };
 
-export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: PracticeHomeProps) {
+export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dossier, onDossier }: PracticeHomeProps) {
   const entry = model ? model.entry : { label: 'Prenota una guida', action: { kind: 'book' } as HomeAction, off: false };
 
   // Nessuna guida in programma (Tiziano 16/12/2026, tavole `home2.png` colonna 1 e proposta 1 di «non può
@@ -221,8 +226,19 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road }: P
               />
             ) : model && (model.primary.kind === 'exam' || model.primary.kind === 'next' || model.primary.kind === 'offer') ? (
               <Primary card={model.primary} onAction={onAction} />
+            ) : model && model.primary.kind === 'redo' && onDossier ? (
+              <Hero text={redoHeroText(model.primary, onDossier)} />
             ) : null}
           </CascadeItem>
+
+          {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}
+          {model?.dossier && dossier && onDossier && (model.dossier.card || model.dossier.rows.length) ? (
+            <CascadeItem index={step++} style={s.dossierBlock}>
+              <View style={s.pad}>
+                <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
+              </View>
+            </CascadeItem>
+          ) : null}
 
           {model ? (
             <>
@@ -487,6 +503,19 @@ function heroText(card: HeroCard): HeroText {
         testID: 'home-offer-card',
       };
   }
+}
+
+/** REG-981: «Rifai la foto» protagonista, nella stessa card della prossima guida (livello 1). */
+export function redoHeroText(card: Extract<PrimaryCard, { kind: 'redo' }>, onDossier: (step: string) => void): HeroText {
+  return {
+    icon: 'arrow-undo-outline',
+    label: 'Da rifare · te lo chiede la segreteria',
+    title: card.title,
+    sub: `«${card.reason}»`,
+    art: dossierStepArt(card.step),
+    action: () => onDossier(card.step),
+    testID: 'home-redo-card',
+  };
 }
 
 const Primary = memo(function Primary({ card, onAction }: { card: HeroCard; onAction: (a: HomeAction) => void }) {
@@ -778,16 +807,20 @@ const DoneRow = memo(function DoneRow({
 });
 
 /** Una guida sola in programma: una riga a tutta larghezza, non una tessera isolata. */
-const LessonRow = memo(function LessonRow({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
+export const LessonRow = memo(function LessonRow({
+  lesson,
+  next,
+  onAction,
+}: {
+  lesson: HomeLesson;
+  next: boolean;
+  /** Senza: riga in sola lettura, niente tocco né chevron (REG-981, schermata di blocco). */
+  onAction?: (a: HomeAction) => void;
+}) {
   const who = lesson.groupLessonId ? 'Guida di gruppo' : lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
-  return (
-    <PressableScale
-      onPress={() => onAction({ kind: 'lesson', lesson })}
-      accessibilityRole="button"
-      accessibilityLabel={`${longDay(lesson.startsAt)}, ${timeRange(lesson)}`}
-      style={c.row}
-      testID={`home-upcoming-${lesson.id}`}
-    >
+  const label = `${longDay(lesson.startsAt)}, ${timeRange(lesson)}`;
+  const body = (
+    <>
       <View style={c.rowThumb}>
         <LessonMedia lesson={lesson} size={V2_THUMB.row} />
       </View>
@@ -799,6 +832,24 @@ const LessonRow = memo(function LessonRow({ lesson, next, onAction }: { lesson: 
           {[timeRange(lesson), who].filter(Boolean).join(' · ')}
         </Text>
       </View>
+    </>
+  );
+  if (!onAction) {
+    return (
+      <View style={c.row} accessible accessibilityLabel={label} testID={`home-upcoming-${lesson.id}`}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <PressableScale
+      onPress={() => onAction({ kind: 'lesson', lesson })}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={c.row}
+      testID={`home-upcoming-${lesson.id}`}
+    >
+      {body}
       <Ionicons name="chevron-forward" size={ab(16)} color={V2.ink3} />
     </PressableScale>
   );
@@ -897,6 +948,7 @@ const s = StyleSheet.create({
   recentRows: { marginTop: ab(23), marginHorizontal: V2_GUTTER },
   rail: { paddingHorizontal: V2_GUTTER },
   promos: { marginTop: ab(27) },
+  dossierBlock: { marginTop: ab(16) },
   // Spazio per l'ombra delle card dentro la lista (la cella taglierebbe l'alone).
   // L'alone di `V2_SHADOW.card` (0/6/24) scende ~30 sotto la card e sale ~18 sopra: la lista orizzontale taglia ai suoi
   // bordi, quindi lo spazio per l'ombra sta DENTRO la lista (design-system §1.5) e i margini negativi lo restituiscono

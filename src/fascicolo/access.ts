@@ -1,6 +1,6 @@
 import type { StudentDossierOutstanding, StudentDossierPayload } from '../types/regloApi';
 import type { DossierHomeState } from '../screens/allievoHome/homeModel';
-import { dossierFixes, fixCta, fixSentence } from './redo';
+import { dossierFixes, extraRedos, fixCta, fixSentence } from './redo';
 
 /**
  * REG-981 — il fascicolo dopo il via (decisioni di Tiziano, 17/12/2026). Il via si dà anche a fascicolo
@@ -59,10 +59,29 @@ export function homeStateOf(o: StudentDossierOutstanding | null | undefined): Do
   };
 }
 
+type EnabledDossier = Extract<StudentDossierPayload, { enabled: true }>;
+
+/**
+ * Cosa resta da fare: `outstanding` del server; se manca (server precedenti a REG-981) lo si ricava dalle voci,
+ * con le stesse regole (le rimandate non stanno anche fra le mancanti, le voci in verifica non ci sono).
+ */
+export function outstandingOf(payload: EnabledDossier): StudentDossierOutstanding {
+  if (payload.outstanding) return payload.outstanding;
+  const redo: StudentDossierOutstanding['redo'] = [
+    ...payload.items.flatMap((i) => (i.redo ?? []).map((r) => ({ ...r, key: i.key }))),
+    ...extraRedos(payload.extraDocuments).map((r) => ({ ...r, key: r.target as `other:${string}` })),
+  ];
+  const todo = payload.items
+    .filter((i) => i.state === 'todo' && !(i.redo ?? []).length)
+    .map((i) => ({ key: i.key, title: i.title, field: i.fields[0] ?? null }));
+  const waiting = payload.items.filter((i) => i.state === 'waiting').map((i) => ({ key: i.key, title: i.title }));
+  return { any: redo.length + todo.length + waiting.length > 0, todo, redo, waiting };
+}
+
 /** Lo stato della home dal fascicolo letto: solo a via dato e con qualcosa da fare. */
 export function homeDossierState(payload: StudentDossierPayload | null | undefined): DossierHomeState | null {
   if (!payload || !payload.enabled || dossierAccess(payload) !== 'inside') return null;
-  return homeStateOf(payload.outstanding);
+  return homeStateOf(outstandingOf(payload));
 }
 
 export type PausedItem = { step: string; title: string; detail: string };
@@ -95,8 +114,7 @@ const CTA_ONE: Record<string, string> = {
  */
 export function pausedState(payload: StudentDossierPayload | null | undefined): PausedState | null {
   if (!payload || !payload.enabled || dossierAccess(payload) !== 'revoked') return null;
-  const o = payload.outstanding;
-  if (!o) return null;
+  const o = outstandingOf(payload);
   const fixes = dossierFixes([], o.redo);
   const items: PausedItem[] = [
     ...fixes.map((f) => ({ step: String(f.step), title: fixCta([f]), detail: fixSentence(f) })),

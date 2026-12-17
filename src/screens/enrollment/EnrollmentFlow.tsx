@@ -42,6 +42,8 @@ import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierItem, StudentDossierRedo } from '../../types/regloApi';
 import * as Haptics from '../../utils/haptics';
 import { WaitingRoom } from './WaitingRoom';
+import { DossierPausedScreen } from './DossierPausedScreen';
+import { dossierAccess, pausedState } from '../../fascicolo/access';
 
 /**
  * Flusso unico (10/12/2026) — tutto quello che l'allievo fa fuori dalle tab
@@ -287,6 +289,8 @@ export function EnrollmentFlow() {
   const extraDocuments = useMemo(() => live?.extraDocuments ?? [], [live]);
   const extraRedo = useMemo(() => extraRedos(extraDocuments), [extraDocuments]);
   const fixes = useMemo(() => dossierFixes(items, extraRedo), [items, extraRedo]);
+  // REG-981: via tolto con qualcosa da fare = schermata di blocco al posto di «In attesa di conferma».
+  const paused = useMemo(() => pausedState(live), [live]);
 
   /** Si entra nella home: si spegne il segno e l'AuthGate fa il resto. */
   const leaveFlow = useCallback(
@@ -317,6 +321,18 @@ export function EnrollmentFlow() {
     [extraRedo, items],
   );
 
+  /** Dalla schermata di blocco: le voci scelte, in fila. Solo voci rimandate = una corsa «rifai» (poi «Sistemato»). */
+  const startPausedRun = useCallback(
+    (steps: string[]) => {
+      if (steps.length === 0) return;
+      runId.current += 1;
+      const fixing = steps.every((st) => fixes.some((f) => f.step === st));
+      setRun({ id: runId.current, plan: { steps: steps as EnrollStep[], doneBefore: 0 }, offset: 0, fixing, items, extraRedo });
+      setScene('steps');
+    },
+    [extraRedo, fixes, items],
+  );
+
   // ── Apertura: si decide una volta, sul fascicolo fresco ──
   const opened = useRef(false);
   useEffect(() => {
@@ -327,6 +343,7 @@ export function EnrollmentFlow() {
       pending: fresh.enabled && fresh.gate === 'pending_review',
       steps: plan.steps.length,
       fixes: fixes.length,
+      revoked: dossierAccess(fresh) === 'revoked',
       marker,
     });
     const offset = marker?.offset ?? 0;
@@ -541,7 +558,19 @@ export function EnrollmentFlow() {
         </Animated.View>
       ) : null}
 
-      {scene === 'waiting' && live ? (
+      {scene === 'waiting' && live && paused ? (
+        <Animated.View key="paused" entering={SCENE_IN} style={s.fill}>
+          <DossierPausedScreen
+            state={paused}
+            onStart={() => startPausedRun(paused.items.map((i) => i.step))}
+            onOpen={(st) => startPausedRun([st])}
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+          />
+        </Animated.View>
+      ) : null}
+
+      {scene === 'waiting' && live && !paused ? (
         <Animated.View key="waiting" entering={SCENE_IN} style={s.fill}>
           <WaitingRoom
             name={name}

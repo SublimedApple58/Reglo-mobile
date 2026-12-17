@@ -32,7 +32,8 @@ import {
   type Side,
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { useDossierExit, useDossierFlow } from '../dossierFlow';
+import { useDossierExit } from '../dossierFlow';
+import { useRedoNotice } from '../redoNotice';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
 import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
 import { DocSlot, StepSelect, TablePhoto } from './StepParts';
@@ -71,7 +72,7 @@ export function IdentityDocumentStep() {
   const direction = useStepDirection();
   const exit = useDossierExit();
   // Rimandato dalla segreteria («Da sistemare»): «Salva» si accende solo se è cambiato qualcosa.
-  const redo = Boolean(useDossierFlow()?.notice);
+  const redo = Boolean(useRedoNotice());
   const scanner = useDocumentReading();
 
   const documents = useQuery({

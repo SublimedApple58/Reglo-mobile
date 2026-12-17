@@ -7,7 +7,9 @@ import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
-import { DossierDoneCard, DossierSchoolCard } from '../components/fascicolo/DossierParts';
+import { DossierDoneCard, DossierList, DossierRow, DossierSchoolCard } from '../components/fascicolo/DossierParts';
+import { dossierStepIcon, dossierStepRoute, missingTitle } from '../components/fascicolo/DossierHomeEntry';
+import { homeDossierState } from '../fascicolo/access';
 import { HomeFrame, homeStyles } from './allievoHome/PracticeHome';
 import { Ionicons } from '@expo/vector-icons';
 import { Cascade, CascadeItem, Face, GrowIn, PressableScale, SchoolMark, SectionHeader } from '../components/v2';
@@ -57,9 +59,15 @@ export const AllievoAwaitingScreen: React.FC = () => {
     [dossier],
   );
   const who = school ?? 'La tua autoscuola';
+  // REG-981: via dato col fascicolo incompleto e niente da rifare: protagonista «Iscrizione accettata! Ora completa
+  // il fascicolo», sotto «Ti mancano X» con le voci in righe, il tocco apre dritto la voce. Con una cosa rimandata
+  // resta «Una cosa da sistemare» di sempre (la protagonista è quella).
+  const homeState = useMemo(() => homeDossierState(dossierQuery.data), [dossierQuery.data]);
+  const d981 = homeState && !homeState.redo && fixes.length === 0 && homeState.missing.length > 0 ? homeState : null;
   const many = fixes.length > 1;
-  const header =
-    fixes.length > 0
+  const header = d981
+    ? { title: 'Iscrizione accettata!\nOra completa il fascicolo', line: '' }
+    : fixes.length > 0
       ? { title: many ? 'Alcune cose da sistemare' : 'Una cosa da sistemare', line: `${who} ti chiede di ${many ? 'rifarle' : 'rifarla'}.` }
       : approved
         ? {
@@ -122,19 +130,39 @@ export const AllievoAwaitingScreen: React.FC = () => {
                   <Ionicons name={fixes.length > 0 ? 'alert-circle-outline' : 'time-outline'} size={ab(14)} color={V2.ink2} />
                 )}
                 <Text style={s.cardLabel} numberOfLines={1}>
-                  {school ? `Iscrizione · ${school}` : 'Iscrizione'}
+                  {d981 ? school ?? 'Iscrizione' : school ? `Iscrizione · ${school}` : 'Iscrizione'}
                 </Text>
               </View>
               <Text style={s.cardTitle} numberOfLines={2}>
                 {header.title}
               </Text>
             </View>
-            <Image source={fixes.length > 0 ? FIX_ART : VITA_ART.edificio} style={s.cardArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+            <Image source={d981 ? VITA_ART.iscrizione : fixes.length > 0 ? FIX_ART : VITA_ART.edificio} style={s.cardArt} resizeMode="contain" accessibilityIgnoresInvertColors />
           </View>
-          <Text style={[homeStyles.note, s.note]}>{header.line}</Text>
+          {header.line ? <Text style={[homeStyles.note, s.note]}>{header.line}</Text> : null}
         </CascadeItem>
         {/* Fascicolo (da completare o completato): card condizionale (Tiziano 16/12/2026), niente skeleton; se
             arriva dopo il resto cresce in 250 ms ed entra in dissolvenza (`GrowIn`), il margine sta dentro. */}
+        {d981 ? (
+          <CascadeItem index={1} style={homeStyles.section}>
+            <SectionHeader title={missingTitle(d981.missing.length)} />
+            <View style={homeStyles.pad}>
+              <DossierList>
+                {d981.missing.map((m) => (
+                  <DossierRow
+                    key={m.step}
+                    icon={dossierStepIcon(m.step)}
+                    title={m.label}
+                    value="Da fare"
+                    strong
+                    onPress={() => router.push(dossierStepRoute(m.step) as never)}
+                    testID={`awaiting-missing-${m.step}`}
+                  />
+                ))}
+              </DossierList>
+            </View>
+          </CascadeItem>
+        ) : (
         <CascadeItem index={1}>
           <GrowIn show={!!dossier || !!doneDossier}>
             <View style={s.v2dossier}>
@@ -154,6 +182,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
             </View>
           </GrowIn>
         </CascadeItem>
+        )}
         <CascadeItem index={2} style={homeStyles.section}>
           <SectionHeader title="Il tuo percorso" />
           <View style={homeStyles.pad}>

@@ -14,7 +14,7 @@ chat. Qui solo il mobile.
    cancello con la revoca (`enrollmentOpening`), lettura del fascicolo che non fa più entrare su errore, push e
    elenco notifiche (`fascicolo_revoked`, `incomplete`), test puri.
 3. Interfaccia definitiva: home Pratica/Teoria/In attesa dal contratto, schermata di blocco nel percorso
-   (nota o motivo, più voci, guide), motivo della segreteria nel passo aperto dalla home; via tutto l'ANTEPRIMA.
+   (nota o motivo, più voci, guide), motivo della segreteria nel passo aperto dalla home; via tutto l'ANTEPRIMA. ✅
 4. Verifica sul simulatore (backend reg-981 in locale se possibile, altrimenti mock), catture affiancate alla
    tavola approvata, doc (`docs/features/`), commit locale.
 
@@ -57,17 +57,43 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   senza cache; push `fascicolo_revoked` + `fascicolo_approved` in `DossierRedoPush` (rilegge, il cancello porta a home
   o blocco; via a app aperta su altra tab → home); inbox: kind nuovo, testi del contratto, tocco → home;
   `?supports=…,fascicolo_revoked`. Test `tests/dossier/access.test.ts` (13) + `test:dossier`/`test:home` verdi, tsc pulito.
-- **Prossimo passo**: fase 3. `EnrollmentFlow` scena `waiting` + `pausedState` → `DossierPausedScreen` (guide prossime
-  da `useAppointments`, in sola lettura: dal percorso non si aprono le schede delle tab); home Pratica/Teoria/In attesa
-  da `homeDossierState(useMyDossier)` (via l'`if (dossier && dossierToFix.length)` che sostituiva la home con la
-  `WaitingRoom`); motivo nel passo aperto dalla home (`RedoReason` oggi legge solo `flow.notice`); poi togliere
-  `anteprima981.ts`, la rotta `home/anteprima-981.tsx` e la sua `Stack.Screen`, e ogni riga ANTEPRIMA-981.
+- **Commit fase 2**: `1eeeb1f` (locale su `feat/ui-v2-maplibre`, non pushato).
+- **Fatto (17/12 16:30, fase 3)**: il Mac si è riavviato alle 15:47 e `/tmp` è stato svuotato (tavola e script persi).
+  Prima di togliere l'anteprima: stato ANTEPRIMA salvato nel ref locale `refs/hiro/anteprima-981` (mai in un ramo) e
+  7 catture d'anteprima rigenerate in `/tmp/hiro-anteprime/reg-981/anteprima/`. Codice definitivo:
+  - home Pratica (`AllievoHomeScreen`), Teoria e In attesa da `homeDossierState(useMyDossier().data)`; tolta la
+    sostituzione della home con la `WaitingRoom` «fix»; In attesa con una cosa rimandata = «Una cosa da sistemare» di sempre;
+  - `outstandingOf` in `access.ts`: server senza `outstanding` → lo si ricava dalle voci (test nuovo, 14 in access);
+  - `DossierPausedScreen` su `PausedState`, legge da sé guide (`studentHistoryParams(user.id)`, chiave della tab Guide),
+    «Esci» col conferma, pull-to-refresh; `LessonRow` senza `onAction` = sola lettura; in `EnrollmentFlow` la scena
+    `waiting` mostra il blocco se `pausedState` c'è (CTA = tutte le voci in fila, riga = quella voce;
+    `startPausedRun`), `enrollmentOpening` riceve davvero `revoked`;
+  - motivo fuori dal percorso: `src/fascicolo/redoNotice.tsx` (`StepRedoNotice` nelle rotte foto/documento/permesso/
+    tessera/certificato, `useRedoNotice` in `DossierStepShell` e nei passi);
+  - via tutto ANTEPRIMA-981 (file, rotta, `Stack.Screen`, righe in 4 schermate).
+  Verifica con mock locale `src/fascicolo/mock981.ts` (FORZATURA LOCALE, non committato, import tolto da `_layout`):
+  catture affiancate in `/tmp/hiro-anteprime/reg-981/finale/` (1:1 tranne i chevron delle guide nel blocco). Visto
+  anche: CTA del blocco → passo foto col motivo; via di nuovo → festa «Ci siamo»; «Rifai la foto» dalla home → passo
+  col motivo. Su staging l'allieva Martina risulta oggi `pending_review` (non per REG-981: il backend non è su staging).
+- **Prossimo passo**: fase 4 = doc `docs/features/` (fascicolo, flusso-unico, notifications) + `impact-map`, una prova
+  Android se c'è un emulatore libero, commit locale; niente push né OTA (esce con la build nativa). Script catture in
+  `/tmp/hiro-anteprime/reg-981/` (`shot.sh <anteprima|-> <mock|-> <out> [url]`, `tap.sh`, `pair.py`, `solo.py`):
+  per riusare i mock rimettere in `app/_layout.tsx` `import '../src/fascicolo/mock981'; // FORZATURA LOCALE MOCK-981`.
+- **NON committare mai**: CLAUDE.md (modifiche altrui), `app/dev/*`, `src/utils/onboarding.ts` (FORZATURA LOCALE),
+  `src/fascicolo/mock981.ts`, piani 003/005, `p1*.png`.
 - **Residuo noto (fase 2)**: telefono nuovo, niente cache e niente rete per oltre 8 s → si entra (non si sa niente).
-- **Aperto**: il passo aperto dal tocco (foto) non mostra ancora il motivo della segreteria in testa: da aggiungere
-  nel codice definitivo.
+- **Da girare al backend**: l'esempio del contratto ha `reasons: ["face_not_visible"]`, il server vero manda
+  `{code,label}`; l'app gestisce entrambi.
 - **Decisioni**: tocco = push al passo (foto/scanner/firma non stanno in un foglio; la card non si allarga nel
   dettaglio, quindi niente zoom). Revoca = timbro del fascicolo, mai lucchetto/avviso (non deve sembrare un errore).
   Guide già prenotate nella revoca: restano (CONFERMATO dal contratto 17/12), in sola lettura; niente «senti la segreteria».
-- **File toccati (anteprima, non da committare così)**: `src/fascicolo/anteprima981.ts`, `homeModel.ts`,
-  `PracticeHome.tsx`, `AllievoHomeScreen.tsx`, `AllievoTheoryHomeScreen.tsx`, `AllievoAwaitingScreen.tsx`,
-  `RoleHomeScreen.tsx`, `DossierHomeEntry.tsx`, `DossierPausedScreen.tsx`, rotta `home/anteprima-981.tsx`.
+  Nella schermata di blocco le righe guida sono SENZA chevron e senza tocco (dal percorso /iscrizione non si aprono le
+  schede delle tab: l'AuthGate riporterebbe indietro); piccola differenza dalla cattura 7, da dire a Tiziano.
+  Blocco senza voci da fare (tutto in verifica o col genitore) = «In attesa di conferma» di sempre, e al via torna la
+  festa «Ci siamo». Backend in locale NO: la migrazione `20261218010000_reg981_dossier_revoke` andrebbe su un DB condiviso.
+  In attesa (fase AWAITING) la tab bar vera ha solo «Home»: l'anteprima mostrava tutte le tab perché forzava la schermata.
+- **File toccati (fase 3)**: `src/fascicolo/access.ts`, `src/fascicolo/redoNotice.tsx` (nuovo),
+  `src/screens/enrollment/DossierPausedScreen.tsx` (nuovo), `EnrollmentFlow.tsx`, `AllievoHomeScreen.tsx`,
+  `AllievoTheoryHomeScreen.tsx`, `AllievoAwaitingScreen.tsx`, `allievoHome/PracticeHome.tsx`, `DossierHomeEntry.tsx`,
+  `steps/DossierStepShell.tsx`, `steps/{ExtraDocument,IdentityDocument,MedicalCertificate,Signature}Step.tsx`, rotte
+  `home/fascicolo-{foto,documento,permesso,tessera,certificato}.tsx`, `tests/dossier/access.test.ts`.

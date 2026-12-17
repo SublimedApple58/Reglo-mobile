@@ -7,7 +7,8 @@ import { queryKeys } from '../../hooks/queries/queryKeys';
 import { regloApi } from '../../services/regloApi';
 import { V2_FONT } from '../../theme/fonts';
 import { V2 } from '../../theme/v2';
-import { useDossierExit, useDossierFlow } from '../dossierFlow';
+import { useDossierExit } from '../dossierFlow';
+import { useRedoNotice } from '../redoNotice';
 import { DossierStep, DossierStepShell, RedoReason, useStepDirection } from './DossierStepShell';
 
 type Point = { x: number; y: number };
@@ -34,7 +35,7 @@ export function SignatureStep() {
   const direction = useStepDirection();
   const exit = useDossierExit();
   const saved = user?.signatureUrl ?? null;
-  const redo = Boolean(useDossierFlow()?.notice);
+  const redo = Boolean(useRedoNotice());
 
   // La firma salvata si vede finché non si tocca «Cancella» (o non si firma).
   const [showSaved, setShowSaved] = useState(Boolean(saved) && !redo);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dossierAccess, homeDossierState, homeStateOf, pausedState, stepOfItem } from '../../src/fascicolo/access';
+import { dossierAccess, homeDossierState, homeStateOf, outstandingOf, pausedState, stepOfItem } from '../../src/fascicolo/access';
 import { enrollmentOpening } from '../../src/fascicolo/enrollment';
 import { fixSentence, dossierFixes, reasonLabel } from '../../src/fascicolo/redo';
 import { dossierSlot } from '../../src/screens/allievoHome/homeModel';
@@ -137,4 +137,30 @@ test('motivi solo-codice: la frase dal dizionario dell’app, per voce; codice s
   assert.equal(reasonLabel('photo', 'boh'), '');
   const [fix] = dossierFixes([], [{ ...PHOTO, reasons: ['face_not_visible', 'boh'] }]);
   assert.equal(fixSentence(fix), 'Il viso non si vede bene.');
+});
+
+test('server senza `outstanding`: cosa resta si ricava dalle voci (rimandate fuori dalle mancanti, in verifica escluse)', () => {
+  const { redo: _r, ...photoRedo } = { ...PHOTO, redo: null };
+  const legacy: StudentDossierPayload = {
+    enabled: true,
+    done: 5,
+    total: 8,
+    complete: false,
+    gate: 'approved',
+    items: [
+      { key: 'photo_signature', title: 'Foto e firma', state: 'todo', detail: null, value: null, fields: ['photo'], issues: [], redo: [photoRedo] },
+      { key: 'medical_certificate', title: 'Certificato medico', state: 'todo', detail: null, value: null, fields: ['medicalCertificate'], issues: [] },
+      { key: 'residence', title: 'Residenza', state: 'review', detail: null, value: null, fields: [], issues: [] },
+      { key: 'guardian', title: 'Genitore', state: 'waiting', detail: null, value: null, fields: [], issues: [] },
+    ],
+  };
+  assert.ok(legacy.enabled);
+  const o = outstandingOf(legacy);
+  assert.deepEqual(o.todo, [{ key: 'medical_certificate', title: 'Certificato medico', field: 'medicalCertificate' }]);
+  assert.deepEqual(o.redo.map((r) => r.key), ['photo_signature']);
+  assert.deepEqual(o.waiting, [{ key: 'guardian', title: 'Genitore' }]);
+  assert.deepEqual(homeDossierState(legacy), {
+    redo: { step: 'photo', title: 'Rifai la foto', reason: 'Lo sfondo non è chiaro' },
+    missing: [{ step: 'medical', label: 'Certificato medico' }],
+  });
 });

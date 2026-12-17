@@ -12,7 +12,8 @@ import { queryKeys } from '../../hooks/queries/queryKeys';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { ab } from '../../theme/v2';
-import { useDossierExit, useDossierFlow } from '../dossierFlow';
+import { useDossierExit } from '../dossierFlow';
+import { useRedoNotice } from '../redoNotice';
 import {
   EMPTY_EXTRA,
   PERMIT_KEY,
@@ -95,7 +96,7 @@ export function ExtraDocumentStep({ requirement }: { /** `residence_permit` oppu
   const direction = useStepDirection();
   const exit = useDossierExit();
   // Rimandato dalla segreteria: «Salva» solo con qualcosa di nuovo.
-  const redo = Boolean(useDossierFlow()?.notice);
+  const redo = Boolean(useRedoNotice());
   const details = extraAsksDetails(requirement);
 
   const documents = useQuery({

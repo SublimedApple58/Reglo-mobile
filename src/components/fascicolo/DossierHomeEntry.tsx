@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, type ImageSourcePropType } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { RowCard } from '../v2';
+import { RowCard, type LineIconName } from '../v2';
 import { useSession } from '../../context/SessionContext';
 import { studentProgress } from '../../fascicolo/doneMoment';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
@@ -173,6 +173,9 @@ const STEP_ROUTE: Record<string, string> = {
 };
 export const dossierStepRoute = (step: string) => STEP_ROUTE[step] ?? '/(tabs)/home/fascicolo';
 export const dossierStepArt = (step: string) => FIX_STEP_ART[step as EnrollStepKey] ?? VITA_ART.tessera;
+/** L'icona a linea della voce nelle righe del fascicolo (anteprime REG-981: certificato, casa, macchina foto). */
+export const dossierStepIcon = (step: string): LineIconName =>
+  step === 'medical' ? 'medical' : step === 'residence' ? 'home' : step === 'photo' || step === 'signature' ? 'camera' : 'document';
 /** «Ti mancano 2 cose» / «Ti manca 1 cosa». */
 export const missingTitle = (n: number) => (n === 1 ? 'Ti manca 1 cosa' : `Ti mancano ${n} cose`);
 

@@ -9,6 +9,10 @@ import {
 import { useRouter } from "expo-router";
 import { useStudentPhase } from "../hooks/useStudentPhase";
 import { useMyDossier } from "../hooks/queries/useMyDossier";
+import { homeDossierState } from "../fascicolo/access";
+import { DossierHomeBlock, dossierStepRoute } from "../components/fascicolo/DossierHomeEntry";
+import { dossierSlot } from "./allievoHome/homeModel";
+import { Hero, redoHeroText } from "./allievoHome/PracticeHome";
 import { useDoneMoment } from "../fascicolo/useDoneMoment";
 import {
   useChaptersSchede,
@@ -150,7 +154,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   const topics = topicsQ.data;
   const stats = statsQ.data;
-  const loading = !topics || !stats;
+  const loading = !topics || !stats || dossierQuery.isLoading;
 
   // Ciò che si apre dalla Home è già in cache prima del tocco: l'ultimo capitolo (gli altri alla pressione).
   useEffect(() => {
@@ -228,10 +232,28 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     <SkRail w={railSize} h={railSize} r={ab(16)} />
   );
 
+  // REG-981: il fascicolo dopo il via. «Rifai la foto» è la protagonista, ma un esame entro 7 giorni resta sopra
+  // (allora il fascicolo scende a card piccola). Stesse regole della home Pratica (`dossierSlot`).
+  const dossierState = homeDossierState(dossierQuery.data);
+  const dossierSlotNow = dossierSlot(dossierState, examFixed && (daysLeft ?? 99) <= 7);
+  const openStep = (st: string) => router.push(dossierStepRoute(st) as never);
+
   let step = 0;
   return (
     <TabPage refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
       <Cascade fast={!loading} pending={loading}>
+        {dossierSlotNow?.hero === 'redo' && dossierState?.redo ? (
+          <CascadeItem index={step++}>
+            <Hero text={redoHeroText({ kind: 'redo', ...dossierState.redo }, openStep)} />
+          </CascadeItem>
+        ) : null}
+        {dossierSlotNow && dossierState && (dossierSlotNow.card || dossierSlotNow.rows.length) ? (
+          <CascadeItem index={step++} style={[t.dossierBlock, dossierSlotNow.hero ? t.dossierUnderHero : null]}>
+            <View style={homeStyles.pad}>
+              <DossierHomeBlock state={dossierState} slot={dossierSlotNow} onOpen={openStep} />
+            </View>
+          </CascadeItem>
+        ) : dossierSlotNow?.hero ? <View style={t.dossierGap} /> : null}
         {examFixed ? (
           <>
             {/* Esame fissato: la card dell'esame è la protagonista unica. */}
@@ -530,6 +552,10 @@ const TrainTile = memo(function TrainTile({
 });
 
 const t = StyleSheet.create({
+  // REG-981: il blocco del fascicolo (card piccola + righe) sotto «Rifai …» o in cima.
+  dossierBlock: { marginBottom: ab(28) },
+  dossierUnderHero: { marginTop: ab(16) },
+  dossierGap: { height: ab(28) },
   hero: {
     backgroundColor: V2.bg,
     borderRadius: ab(24),

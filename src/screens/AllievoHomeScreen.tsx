@@ -11,7 +11,6 @@ import {
   StyleSheet,
   Text,
   useWindowDimensions,
-  View,
 } from 'react-native';
 import { spacing } from '../theme';
 
@@ -46,15 +45,12 @@ import {
 import { resolveStudentBookingPolicy } from '../utils/studentBookingPolicy';
 import { PracticeHome } from './allievoHome/PracticeHome';
 import { homeModel, type HomeAction, type HomeInput } from './allievoHome/homeModel';
-import { WaitingRoom } from './enrollment/WaitingRoom';
 import { studentHistoryParams } from '../hooks/useStudentHistory';
 import { doneLessonStore } from '../stores/doneLessonStore';
 import { isCompanyManualMode } from '../utils/lessonPayments';
 import { isAwaitingOutcome, isDoneLesson, isExamLesson, isPastLesson, lessonStatus } from '../utils/studentLessons';
-import { enrollmentPlan } from '../fascicolo/enrollment';
-import { useTabBarOverlap } from '../components/tabBarSpace';
-import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
-import { dossierFixes, extraRedos } from '../fascicolo/redo';
+import { dossierStepRoute } from '../components/fascicolo/DossierHomeEntry';
+import { homeDossierState } from '../fascicolo/access';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
 import { examDetailStore } from '../stores/examDetailStore';
@@ -986,7 +982,6 @@ export const AllievoHomeScreen = () => {
   const dossierQuery = useMyDossier();
   // m13: se l'ultima voce si chiude tornando qui, il momento finale.
   useDoneMoment(dossierQuery.data);
-  const dossier = dossierQuery.data?.enabled && !dossierQuery.data.complete ? dossierQuery.data : null;
   const dataReady =
     studentsLoaded &&
     studentDataReady &&
@@ -1584,19 +1579,12 @@ export const AllievoHomeScreen = () => {
   const creditsLeft = bookingOptions?.lessonCredits?.required ? `${bookingOptions.lessonCredits.availableLabel} di credito` : null;
   const creditsTitle = creditsHold?.title ?? 'Crediti finiti';
 
-  // ── Il fascicolo (modulo Gestionale, flusso unico REG-865) ──
-  // Non approvato: l'allievo non arriva qui (cancello di AuthGate). Approvato
-  // con qualcosa da rifare: la Home lascia il posto al momento a tutta pagina
-  // «Rifai …» di reg-966 (`WaitingRoom` stage `fix`), un solo focus e una CTA.
-  // Niente «Completa il tuo fascicolo» in Home (piano 004, Tiziano 14/12).
-  const fixDossier = useFixDossier();
-  // Il momento «Rifai» sta sopra la tab bar di vetro, la CTA resta visibile.
-  const tabOverlap = useTabBarOverlap();
-  const dossierToFix = useMemo(
-    () => (dossier ? dossierFixes(dossier.items, extraRedos(dossier.extraDocuments)) : []),
-    [dossier],
-  );
-  const fixSteps = useMemo(() => (dossier ? enrollmentPlan(dossier.items).steps : []), [dossier]);
+  // ── Il fascicolo (modulo Gestionale) ──
+  // Senza il via l'allievo non arriva qui (cancello di AuthGate). REG-981: col via anche a fascicolo incompleto,
+  // la home resta la home e dice cosa manca o cosa rifare (protagonista «Rifai la foto» se non c'è una guida
+  // vicina, sotto al massimo UNA card del fascicolo e le altre voci in righe). Il tocco apre dritto la voce.
+  const dossierState = useMemo(() => homeDossierState(dossierQuery.data), [dossierQuery.data]);
+  const openDossierStep = useCallback((step: string) => router.push(dossierStepRoute(step) as never), [router]);
 
   // ── «Le tue ultime guide»: lo storico della tab Guide (stessa chiave, stessa cache) ──
   const historyQuery = useAppointments(studentHistoryParams(selectedStudentId));
@@ -1650,6 +1638,7 @@ export const AllievoHomeScreen = () => {
       callName: assignedInstructorPhone ? instructorFirstName : null,
       weekPhrase,
       guideTab: studentPhase === 'PRATICA',
+      dossier: dossierState,
     };
     return homeModel(input);
   }, [
@@ -1657,6 +1646,7 @@ export const AllievoHomeScreen = () => {
     creditsHold, creditsTitle, creditsLeft, unpaid?.big, unpaid?.label, liveOffers, canTakeGroupSeats, groupInvites,
     groupInvitesCount, lastMinute, bookingPolicy, weeklyLimitReached, blockedByExamPriority, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
     weeklyAbsenceDeclared, weeklyAbsenceLoading, assignedInstructorPhone, instructorFirstName, weekPhrase, studentPhase,
+    dossierState,
   ]);
 
   const onAction = useCallback(
@@ -1696,27 +1686,6 @@ export const AllievoHomeScreen = () => {
     [openAnyLessonDetail, openExam, openSlotOffer, manualMode, roadVisible, completedCount, router, creditsTitle, handleDeclareAbsence, callInstructor],
   );
 
-  if (dossier && dossierToFix.length > 0) {
-    const company = companies.find((c) => c.id === activeCompanyId);
-    return (
-      <View style={{ flex: 1, paddingBottom: tabOverlap }}>
-        <WaitingRoom
-          name={selectedStudent?.firstName ?? null}
-          school={company?.name ?? null}
-          schoolLogoUrl={company?.logoUrl ?? null}
-          items={dossier.items}
-          steps={fixSteps}
-          stage="fix"
-          fixes={dossierToFix}
-          onFix={fixDossier}
-          onContinue={fixDossier}
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-        />
-      </View>
-    );
-  }
-
   return (
     <>
       <PracticeHome
@@ -1725,6 +1694,8 @@ export const AllievoHomeScreen = () => {
         onRefresh={handleRefresh}
         onAction={onAction}
         road={{ companyId: activeCompanyId ?? null, visible: roadVisible }}
+        dossier={dossierState}
+        onDossier={openDossierStep}
       />
       <ToastNotice message={toast?.text ?? null} tone={toast?.tone} onHide={() => setToast(null)} />
     </>

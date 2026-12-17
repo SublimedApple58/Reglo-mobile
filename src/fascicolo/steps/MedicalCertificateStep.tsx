@@ -26,7 +26,8 @@ import {
   type MedicalDraft,
 } from '../medicalCertificate';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { useDossierExit, useDossierFlow } from '../dossierFlow';
+import { useDossierExit } from '../dossierFlow';
+import { useRedoNotice } from '../redoNotice';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 import { DashedFrame, RowValue, StepField, StepList, StepRow, StepSelect } from './StepParts';
 
@@ -63,7 +64,7 @@ export function MedicalCertificateStep() {
   const { activeCompanyId } = useSession();
   const direction = useStepDirection();
   const exit = useDossierExit();
-  const redo = Boolean(useDossierFlow()?.notice);
+  const redo = Boolean(useRedoNotice());
 
   const certificate = useQuery({
     queryKey: ['medical-certificate', activeCompanyId],
