@@ -22,6 +22,7 @@ import { AUTOMATIC_MARKER_WIDTH, resolveAgendaColorConfig, type AgendaColorConfi
 import { EXAM_LOOK, NO_SHOW_INK, groupLook, agendaBlockShadow, blockLabel, guideLook, type AgendaLook } from '../../utils/agendaLook';
 import { agendaVehicleLabel, showVehicleOnBlocks } from '../../utils/agendaVehicle';
 import { BLOCK_PRESENTATION, blockKindOf, isExamPlaceholder } from '../../utils/weeklyAgenda';
+import { EventFaces, eventFacesMinHeight, eventPeople, isGroupEmptySeat, type EventPerson } from '../agenda/EventFaces';
 import { BlockTitle } from '../agenda/BlockTitle';
 import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } from '../../utils/agendaLanes';
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
@@ -287,13 +288,16 @@ const SchoolColumn = React.memo(function SchoolColumn({
         const b = box(`e:${a0.id}`);
         if (!b) return null;
         const [sm, em] = spanOf(a0.startsAt, a0.endsAt);
-        const n = appts.filter((a) => !isExamPlaceholder(a)).length;
+        const people = eventPeople(appts, isExamPlaceholder);
+        const n = people.length;
+        // Fase3b A (Tiziano 17/12/2026): titolo, ora, chi va all'esame come volti; nel giorno largo anche i nomi.
         return (
           <EventBlock
             key={`e-${a0.id}`}
             look={EXAM_LOOK}
-            title="Esame"
-            sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${plural(n, 'allievo', 'allievi')}` : `${plural(n, 'allievo', 'allievi')} · ${fmtMin(sm)}`}
+            title={b.big ? 'Esame di guida' : 'Esame'}
+            sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${plural(n, 'allievo', 'allievi')}` : `${fmtMin(sm)} · ${plural(n, 'allievo', 'allievi')}`}
+            people={people}
             top={topOf(sm)}
             height={hOf(sm, em, 22)}
             left={b.left}
@@ -310,13 +314,23 @@ const SchoolColumn = React.memo(function SchoolColumn({
         if (!b) return null;
         const [sm, em] = spanOf(a0.startsAt, a0.endsAt);
         const moto = a0.groupLessonKind === 'moto';
-        const n = appts.filter((a) => !String(a.id).startsWith('gl-empty:')).length;
+        const people = eventPeople(appts, isGroupEmptySeat);
+        const n = people.length;
+        const cap = a0.groupLessonCapacity ?? GROUP_CAPACITY;
+        const free = Math.max(0, cap - n);
+        // Fase3b A (Tiziano 17/12/2026): «Gruppo», l'ora, i volti e i posti liberi come puntini.
         return (
           <EventBlock
             key={`gr-${groupLessonId ?? a0.id}`}
             look={groupLook(appts, colorConfig)}
-            title={moto ? 'Gruppo moto' : 'Guida di gruppo'}
-            sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${n} su ${a0.groupLessonCapacity ?? GROUP_CAPACITY}` : `${n}/${a0.groupLessonCapacity ?? GROUP_CAPACITY} · ${fmtMin(sm)}`}
+            title={b.big ? (moto ? 'Guida di gruppo moto' : 'Guida di gruppo') : moto ? 'Gruppo moto' : 'Gruppo'}
+            sub={
+              b.big
+                ? `${fmtMin(sm)} – ${fmtMin(em)} · ${free ? `${plural(free, 'posto libero', 'posti liberi')} su ${cap}` : 'al completo'}`
+                : `${fmtMin(sm)} · ${n} di ${cap}`
+            }
+            people={people}
+            free={free}
             top={topOf(sm)}
             height={hOf(sm, em, 22)}
             left={b.left}
@@ -472,7 +486,7 @@ const GuideBlock = React.memo(function GuideBlock({
 
 /** Esame e guida di gruppo: tipo a parole, conteggio e ora. */
 const EventBlock = React.memo(function EventBlock({
-  look, title, sub, top, height, left, width, big, onPress,
+  look, title, sub, top, height, left, width, big, onPress, people, free,
 }: {
   look: AgendaLook;
   title: string;
@@ -480,8 +494,13 @@ const EventBlock = React.memo(function EventBlock({
   top: number; height: number; left: number; width: number;
   big: boolean;
   onPress: () => void;
+  /** Chi c'è (gruppo, esame): volti sotto l'ora se il blocco è abbastanza alto (piano 018 fase 6, fase3b A). */
+  people?: EventPerson[];
+  /** Posti liberi del gruppo: puntini dopo i volti. */
+  free?: number;
 }) {
   const oneLine = height < (big ? ONE_LINE_UNDER : 30);
+  const faces = !oneLine && !!people && (people.length > 0 || !!free) && height >= eventFacesMinHeight(big);
   return (
     <Pressable
       onPress={onPress}
@@ -504,6 +523,18 @@ const EventBlock = React.memo(function EventBlock({
         <>
           <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>{title}</Text>
           <Text style={[big ? s.bigSub : s.blkSub, { color: look.sub }]} numberOfLines={1}>{sub}</Text>
+          {faces ? (
+            <EventFaces
+              people={people!}
+              free={free}
+              big={big}
+              width={width - (big ? 16 : 10)}
+              ink={look.text}
+              fill={look.wash}
+              names={big}
+              nameColor={look.sub}
+            />
+          ) : null}
         </>
       )}
     </Pressable>

@@ -729,6 +729,13 @@ segmentato.
 
 ### 2.5bis Pill di filtro — `FilterPills` / `FilterPager`
 
+**Variante «schede coi volti» (`look="tabs"`, piano 018 fase 6, Tiziano 17/12/2026)**: «La mia · Tutti»
+dell'Agenda è come «Alloggi · Esperienze · Servizi» di Airbnb: sopra il volto (il proprio 34; per «Tutti» i
+primi tre della scuola 26 sovrapposti, opzione `faces`), sotto la parola 12 (`medium` grigia `#6A6A6A`, scelta
+`semibold` `#222`), lineetta nera 2 sotto quella scelta; volti delle non scelte al 55 %. Larghe 84, distanza 44,
+centrate. Stesso tocco sul thread della UI e stessa dissolvenza 180 ms delle pill (`FilterMotion`), niente
+cursore che scorre.
+
 Le pill in cima a una pagina che scelgono QUALE elenco vedere: «Prendi · Cedi»
 (Passaguida), «Fatte · In programma» (Guide), «La mia · Tutti» (Agenda). Sono
 **filtri, non tab e non un segmentato** (Tiziano 15/12/2026): alte 40, raggio

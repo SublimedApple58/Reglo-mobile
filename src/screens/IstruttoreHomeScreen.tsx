@@ -863,6 +863,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     () => orderInstructors(scopeInstructors, settings?.agendaInstructorOrder, canSwitchScope ? instructorId : null),
     [scopeInstructors, settings?.agendaInstructorOrder, canSwitchScope, instructorId],
   );
+  // «La mia · Tutti» come schede alla Airbnb coi volti (piano 018 fase 6, fase3b A): il proprio volto; i primi tre della scuola.
+  const scopeTabs = useMemo(() => {
+    const me = instructorId ? scopeDirectory[instructorId] : null;
+    return SCOPE_OPTIONS.map((o) => ({
+      ...o,
+      faces:
+        o.value === 'personal'
+          ? me ? [{ key: instructorId!, userId: me.userId, name: me.name }] : []
+          : schoolInstructors.slice(0, 3).map((i) => ({ key: i.id, userId: i.userId ?? null, name: i.name })),
+    }));
+  }, [instructorId, scopeDirectory, schoolInstructors]);
   // Disponibilità di tutti per la settimana mostrata (giorno della scuola e settimana di un collega).
   const schoolWeekKey = schoolDateKey(mondayOf(selectedDate));
   const schoolMonday = useMemo(() => mondayOf(selectedDate), [schoolWeekKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2694,7 +2705,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
           {/* «La mia · Tutti»: capsule in cima, centrate (tavola 31). */}
           {canSwitchScope && !focusInfo ? (
             <ScopeCapsules
-              options={SCOPE_OPTIONS}
+              look="tabs"
+              options={scopeTabs}
               value={currentScope.kind === 'personal' ? 'personal' : 'all'}
               onChange={(v) => applyScope({ kind: v })}
               testID="agenda-scope"

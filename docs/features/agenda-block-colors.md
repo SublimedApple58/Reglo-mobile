@@ -170,3 +170,10 @@ vale solo per la UI che decidiamo noi e per i dati di esempio delle anteprime.
 
 ## Guide di gruppo (13/12/2026)
 Il blocco della guida di gruppo segue la stessa regola delle guide: colore di «Aspetto agenda» del primo posto (con la durata della guida intera), resa brillante della tavola 34, via `groupLook` in `src/utils/agendaLook.ts`. Verde/ambra (`GROUP_LOOK`, `GROUP_MOTO_LOOK`) restano solo come riserva per un gruppo senza posti.
+
+### Volti nei blocchi di gruppo ed esame (piano 018 fase 6, 17/12/2026, anteprime fase3b A)
+Un componente solo, `EventFaces` (`src/components/agenda/EventFaces.tsx`), in settimana (`WeeklyAgendaView`), giorno di «Tutti» e giorno di «La mia» (`SchoolDayColumns` → `EventBlock`):
+- **Gruppo**: «Gruppo» (giorno largo «Guida di gruppo»), l'ora («15:00 · 2 di 3» nel giorno di «Tutti»; «15:00 – 17:00 · 1 posto libero su 3» / «al completo» nel giorno largo), poi i volti sovrapposti (19, nel giorno largo 26: foto o iniziali nella tinta su bianco velato, anello nel colore del fondo) e i posti liberi come puntini tenui nella tinta (solo nei giorni, non in settimana); nel giorno largo anche i nomi. Niente più icona e «2/4» in testa, se non in colonna stretta.
+- **Esame**: stessa forma, viola fisso (`EXAM_LOOK`): «Esame» / «Esame di guida», «09:00 · 3 allievi», volti di chi va all'esame. I nomi in colonna (`EventStudentNames`) sono stati tolti.
+- I volti compaiono solo se il blocco è alto abbastanza (`eventFacesMinHeight`: in settimana da ~1 h); in colonna stretta (`narrow`) restano icona e numero.
+- Misure del testo: restano quelle comuni dei blocchi (12/600 e 11), non le 15 della tavola del giorno largo (regola del 14/12: giorno e settimana uguali).

@@ -22,6 +22,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { asMotoLessonType, MOTO_LESSON_TYPE_ICON } from '../utils/motoLessonType';
 import * as Haptics from '../utils/haptics';
 import { isExamPlaceholder, BLOCK_PRESENTATION, blockKindOf } from '../utils/weeklyAgenda';
+import { EventFaces, eventFacesMinHeight, eventPeople, isGroupEmptySeat } from './agenda/EventFaces';
 import { BlockTitle } from './agenda/BlockTitle';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../types/regloApi';
 import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
@@ -226,31 +227,6 @@ const EXAM_LOOK = { bg: V2_EXAM.wash, text: V2_EXAM.text, sub: V2_EXAM.sub, glow
 const tintShadow = agendaBlockShadow;
 const GROUP_CAPACITY = 3; // fallback — real capacity comes from the BE row annotation
 
-/**
- * Nomi dei partecipanti nello spazio che avanza sotto il blocco: una guida di
- * gruppo di 3 ore e' alta 168pt e ne usava 30. Si riempie solo quello che
- * avanza davvero — testa (13) + orario (15) + padding (10) = 38pt occupati,
- * poi una riga da 11pt per nome. Se non ci stanno tutti, l'ultima riga dice
- * quanti mancano. In ~39pt di larghezza ci sta un nome di battesimo, quindi e'
- * quello che si mostra.
- */
-const EventStudentNames = ({ names, height, color }: { names: string[]; height: number; color: string }) => {
-  if (!names.length) return null;
-  const slots = Math.floor((height - 40) / 11);
-  if (slots < 1) return null;
-  const shown = names.length <= slots ? names : names.slice(0, Math.max(1, slots - 1));
-  const rest = names.length - shown.length;
-  return (
-    <View style={styles.eventNames}>
-      {shown.map((n, i) => (
-        <Text key={i} style={[styles.eventNameLine, { color }]} numberOfLines={1}>{n}</Text>
-      ))}
-      {rest > 0 ? (
-        <Text style={[styles.eventNameLine, { color, opacity: 0.65 }]} numberOfLines={1}>+{rest}</Text>
-      ) : null}
-    </View>
-  );
-};
 
 const SKELETON_BLOCKS = [
   { col: 0, top: 2.5, h: 1.2 },
@@ -827,9 +803,6 @@ const WeekPage = React.memo(function WeekPage({
             const examInitials = showInstructor ? instructorInitials(a0.instructor?.name ?? (a0.instructorId ? instructorDirectory[a0.instructorId]?.name : null)) : '';
             const examStudents = appts.filter((a) => !isExamPlaceholder(a));
             const examCount = examStudents.length;
-            const examNames = examStudents
-              .map((a) => a.student?.firstName || a.student?.lastName || '')
-              .filter(Boolean);
             // REG-585: l'esame può essere accompagnato da un collega. Il join sta
             // su OGNI riga-allievo → unione, non la prima riga.
             const withNames = sharedWithNames(
@@ -867,7 +840,10 @@ const WeekPage = React.memo(function WeekPage({
                     {pad(start.getHours())}:{pad(start.getMinutes())}
                   </Text>
                 )}
-                {box.narrow ? null : <EventStudentNames names={examNames} height={height - (examInitials ? 14 : 0)} color={EXAM_LOOK.text} />}
+                {/* Fase3b A (Tiziano 17/12/2026): chi va all'esame come volti, al posto dei nomi in colonna. */}
+                {!box.narrow && height >= eventFacesMinHeight(false) + (examInitials ? 14 : 0) ? (
+                  <EventFaces people={eventPeople(appts, isExamPlaceholder)} width={box.width - 10} ink={EXAM_LOOK.text} fill={EXAM_LOOK.bg} />
+                ) : null}
                 </View>
               </Pressable>
             );
@@ -890,10 +866,7 @@ const WeekPage = React.memo(function WeekPage({
             const gl = groupLook(appts, colorConfig);
             const look = { bg: gl.wash, text: gl.text, sub: gl.sub, glow: gl.glow };
             const glMotoType = a0.groupLessonKind === 'moto' ? asMotoLessonType(a0.groupLessonMotoType) : null;
-            const glStudents = appts.filter((a) => !String(a.id).startsWith('gl-empty:'));
-            const glNames = glStudents
-              .map((a) => a.student?.firstName || a.student?.lastName || '')
-              .filter(Boolean);
+            const glStudents = appts.filter((a) => !isGroupEmptySeat(a));
             // REG-585: guida di gruppo portata insieme a un collega.
             const withNames = sharedWithNames(
               { instructorId: a0.instructorId ?? null, instructorName: a0.instructor?.name ?? null, coInstructors: unionCoInstructors(appts) },
@@ -920,12 +893,13 @@ const WeekPage = React.memo(function WeekPage({
                       size={12}
                       color={look.text}
                     />
-                  ) : (
+                  ) : box.narrow ? (
                     <Ionicons name="people" size={12} color={look.text} />
-                  )}
+                  ) : null}
                   {box.tiny ? null : (
-                    <Text style={[styles.eventCount, { color: look.text }]} numberOfLines={1}>
-                      {glStudents.length}/{a0.groupLessonCapacity ?? GROUP_CAPACITY}
+                    <Text style={[styles.eventCount, { color: look.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      {/* Fase3b A (Tiziano 17/12/2026): «Gruppo» a parole; il numero solo in colonna stretta. */}
+                      {box.narrow ? `${glStudents.length}/${a0.groupLessonCapacity ?? GROUP_CAPACITY}` : 'Gruppo'}
                     </Text>
                   )}
                   <View style={{ flex: 1 }} />
@@ -939,7 +913,9 @@ const WeekPage = React.memo(function WeekPage({
                     {pad(start.getHours())}:{pad(start.getMinutes())}
                   </Text>
                 )}
-                {box.narrow ? null : <EventStudentNames names={glNames} height={height - (glInitials ? 14 : 0)} color={look.text} />}
+                {!box.narrow && height >= eventFacesMinHeight(false) + (glInitials ? 14 : 0) ? (
+                  <EventFaces people={eventPeople(appts, isGroupEmptySeat)} width={box.width - 10} ink={look.text} fill={look.bg} />
+                ) : null}
                 </View>
               </Pressable>
             );
@@ -1324,8 +1300,6 @@ const styles = StyleSheet.create({
   eventHead: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 13 },
   eventCount: { flexShrink: 1, fontSize: 12, lineHeight: 15, fontWeight: '600' },
   eventTime: { fontSize: 11, lineHeight: 14, fontWeight: '400', fontVariant: ['tabular-nums'] },
-  eventNames: { marginTop: 2 },
-  eventNameLine: { fontSize: 11, fontWeight: '400', lineHeight: 14 },
   // Timeless exams — canonical lavender exam card (matches day-detail style).
   // Esami senza orario: una riga-blocco viola sopra la griglia (come la
   // fascia «Esame 19:00-20:00» della web app).

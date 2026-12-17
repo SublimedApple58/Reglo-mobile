@@ -194,9 +194,19 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   (volti + puntini dei posti liberi); blocco esame A (viola coi volti); «La mia / Tutti» in Agenda A (schede alla Airbnb
   coi volti e sottolineatura). Le pill «I miei / Tutti» di Allievi (istr.-titolare e istruttore autonomo) vanno
   allineate alla stessa scelta A.
-- **Prossimo passo**: attendere il via alla fase 6; primo lavoro = scelte fase3b sopra (codice 1:1 dalle tavole in
-  `/tmp/hiro-anteprime/titolare/fase3b/`), poi i resti già in elenco (menu del mese nativo, foglio gruppo v2, «Con chi
-  guidi?» per il titolare puro, menu dell'istruttore al tocco).
+- **Fatto (17/12 22:45, fase 6 parte 1, scelte fase3b)**: `EventFaces` (`src/components/agenda/EventFaces.tsx`) nei
+  blocchi di gruppo ed esame di settimana, giorno «Tutti» e giorno «La mia»; `FilterPills look="tabs"` (opzione
+  `faces`) per «La mia · Tutti» dell'Agenda. Verificato su staging con andrea.romano (istr.-titolare): gruppo del
+  18/12 nelle tre viste, schede nei due stati. Esame: nessun esame su staging, stesso componente (non visto con dati
+  veri). Confronti in `/tmp/hiro-anteprime/titolare/fase6/finale/`. Le pill «I miei / Tutti» di Allievi NON sono
+  ancora allineate: confluiscono nella fase 5b (feedback di Tiziano sotto), dove il filtro di Allievi si ridisegna.
+- **Feedback di Tiziano sulla fase 5 (17/12 sera) = fase 5b, prima del resto della fase 6**: (1) via le sezioni
+  «Guidano (con te) questa settimana», lista unica; (2) istruttore puro: solo allievi nella fase guide (niente
+  patentati né solo teoria); (3) titolare e istr.-titolare vedono tutti con un filtro per stato «full Airbnb» →
+  verificare gli stati reali in codice/API (backend eventuale alla chat web), poi anteprime 2-3 proposte in
+  `/tmp/hiro-anteprime/titolare/fase5b/` e fermarsi.
+- **Prossimo passo**: fase 5b come sopra; poi resti della fase 6 (Giorno↔Settimana con menu nativo, foglio gruppo
+  v2, «Con chi guidi?» per il titolare puro, menu dell'istruttore al tocco).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.

@@ -1,5 +1,5 @@
 import React, { startTransition, useCallback, useEffect, useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -15,6 +15,8 @@ import Animated, {
 import * as Haptics from '../../utils/haptics';
 import { V2, V2_GUTTER } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
+import { UserPhotoCircle } from '../UserPhotoCircle';
+import { initialsOf } from '../../road/format';
 
 /**
  * Pill di FILTRO in cima a una pagina (v2): «Prendi · Cedi» (Passaguida),
@@ -41,7 +43,16 @@ import { V2_FONT } from '../../theme/fonts';
  */
 export const FILTER_FADE = { duration: 180, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
-export type FilterOption<T extends string> = { value: T; label: string; dot?: boolean };
+/** Un volto sopra una scheda (`look="tabs"`): foto, altrimenti le iniziali. */
+export type FilterFace = { key: string; userId: string | null; name: string };
+
+export type FilterOption<T extends string> = {
+  value: T;
+  label: string;
+  dot?: boolean;
+  /** `look="tabs"`: i volti sopra la parola (uno = grande 34, più = piccoli 26 sovrapposti, al massimo 3). */
+  faces?: FilterFace[];
+};
 
 /** Il cambio di pill: da `from` a `to` (indici), `t` da 0 a 1. A riposo `from === to` e `t = 1`. */
 export type FilterMotion = { from: SharedValue<number>; to: SharedValue<number>; t: SharedValue<number> };
@@ -108,7 +119,14 @@ export function FilterPills<T extends string>({
   commit = 'start',
   testID,
   align = 'center',
+  look = 'pills',
 }: {
+  /**
+   * `tabs` (piano 018 fase 6, anteprima fase3b A scelta da Tiziano il 17/12/2026): schede alla Airbnb
+   * («Alloggi · Esperienze · Servizi»): volti sopra, parola 12 sotto, lineetta nera sotto quella scelta.
+   * Stesso tocco e stessa dissolvenza delle pill.
+   */
+  look?: 'pills' | 'tabs';
   options: Array<FilterOption<T>>;
   value: T;
   onChange: (v: T) => void;
@@ -151,6 +169,27 @@ export function FilterPills<T extends string>({
   useEffect(() => {
     if (m.to.value !== index) startFilter(m, index, null);
   }, [index, m]);
+
+  if (look === 'tabs') {
+    return (
+      <View style={t.row} accessibilityRole="tablist" testID={testID}>
+        {options.map((o, i) => (
+          <FaceTab
+            key={o.value}
+            index={i}
+            label={o.label}
+            faces={o.faces ?? []}
+            on={o.value === value}
+            motion={m}
+            onDone={onDone}
+            onPickUI={onPickUI}
+            onPicked={picked}
+            testID={testID ? `${testID}-${o.value}` : undefined}
+          />
+        ))}
+      </View>
+    );
+  }
 
   return (
     <View style={[s.row, align === 'left' && s.rowLeft]} accessibilityRole="tablist" testID={testID}>
@@ -234,6 +273,101 @@ function Pill({
     </GestureDetector>
   );
 }
+
+/** Una scheda coi volti (`look="tabs"`): la parola scelta scura 600, le altre grigie 500 coi volti velati. */
+function FaceTab({
+  index,
+  label,
+  faces,
+  on,
+  motion,
+  onDone,
+  onPickUI,
+  onPicked,
+  testID,
+}: {
+  index: number;
+  label: string;
+  faces: FilterFace[];
+  on: boolean;
+  motion: FilterMotion;
+  onDone: ((i: number) => void) | null;
+  onPickUI?: (i: number) => void;
+  onPicked: (i: number) => void;
+  testID?: string;
+}) {
+  const tap = useMemo(
+    () =>
+      Gesture.Tap().onEnd((_e, ok) => {
+        if (!ok) return;
+        if (!startFilter(motion, index, onDone)) return;
+        if (onPickUI) onPickUI(index);
+        runOnJS(onPicked)(index);
+      }),
+    [index, motion, onDone, onPickUI, onPicked],
+  );
+  const onA11yTap = useCallback(() => {
+    if (startFilter(motion, index, onDone)) onPicked(index);
+  }, [index, motion, onDone, onPicked]);
+  // Parola: due strati (grigia 500 sotto, scura 600 sopra) che si scambiano in dissolvenza: il peso non si anima.
+  const litStyle = useAnimatedStyle(() => ({ opacity: filterLit(motion, index) }));
+  const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - filterLit(motion, index) }));
+  const faceStyle = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * filterLit(motion, index) }));
+  const many = faces.length > 1;
+  const shown = faces.slice(0, 3);
+  const size = many ? 26 : 34;
+  return (
+    <GestureDetector gesture={tap}>
+      <View
+        style={t.tab}
+        accessible
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={label}
+        onAccessibilityTap={onA11yTap}
+        testID={testID}
+        hitSlop={6}
+        collapsable={false}
+      >
+        <Animated.View style={[t.faces, faceStyle]}>
+          {shown.map((f, i) => (
+            <View
+              key={f.key}
+              style={[
+                t.ring,
+                { width: size + 4, height: size + 4, borderRadius: (size + 4) / 2, marginLeft: i === 0 ? 0 : -4 - 4, zIndex: shown.length - i },
+              ]}
+            >
+              <UserPhotoCircle userId={f.userId} size={size}>
+                <View style={[t.face, { width: size, height: size, borderRadius: size / 2 }]}>
+                  <Text style={[t.initials, { fontSize: many ? 9 : 12 }]} numberOfLines={1}>{initialsOf(f.name)}</Text>
+                </View>
+              </UserPhotoCircle>
+            </View>
+          ))}
+        </Animated.View>
+        <View>
+          <Animated.Text style={[t.label, dimStyle]}>{label}</Animated.Text>
+          <Animated.Text style={[t.label, t.labelOn, t.over, litStyle]}>{label}</Animated.Text>
+        </View>
+        <Animated.View pointerEvents="none" style={[t.underline, litStyle]} />
+      </View>
+    </GestureDetector>
+  );
+}
+
+const t = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 44 },
+  tab: { width: 84, alignItems: 'center', gap: 5, paddingBottom: 9 },
+  faces: { height: 38, flexDirection: 'row', alignItems: 'center' },
+  ring: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  face: { backgroundColor: '#EFEFEF', alignItems: 'center', justifyContent: 'center' },
+  initials: { fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -0.2 },
+  label: { fontFamily: V2_FONT.medium, fontSize: 12, lineHeight: 15, color: '#6A6A6A', textAlign: 'center' },
+  labelOn: { fontFamily: V2_FONT.semibold, color: V2.ink },
+  over: { ...StyleSheet.absoluteFillObject },
+  underline: { position: 'absolute', bottom: 0, left: 6, right: 6, height: 2, borderRadius: 1, backgroundColor: V2.ink },
+});
 
 /**
  * Il puntino lime «nuovo» (tavola 82): lime pieno con un filo lime più scuro
