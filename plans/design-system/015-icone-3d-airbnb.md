@@ -82,8 +82,8 @@ Gemini rifiuta dopo circa 15 generazioni al giorno, quindi le fasi 2–4 possono
   stella + stella-hero, lucchetto (vita); capitolo 15 = l'alternativa con le due auto (scelta di Tiziano). Riuso:
   agenda → `quiz3d/calendario`, certificato → `vita/certificato` (warm.tsx, PracticeHome, HomeSections,
   WaitingRoom; design-system tabella concetti). Clessidra: resta la VECCHIA (scelta di Tiziano).
-- **In corso**: busta BIANCA col sigillo rosso, ricolorando la nuova (`altre/out/busta*`) senza rigenerarla; tavola
-  della sola busta a Tiziano. Stella: Tiziano pensa di toglierla (usata come pagellino), per ora resta.
+- **Fatto**: busta BIANCA col sigillo rosso (la nuova ricolorata con `altre/busta_bianca.py`, niente rigenerazione),
+  approvata e in app. Stella: Tiziano pensa di toglierla (usata come pagellino), per ora resta.
 - **Prossimo passo**: finire i capitoli 16–25 (prompt pronti in `/tmp/hiro-anteprime/capitoli/prompt/`), tavole
   vecchia|nuova ogni 5–6. Nell'app NIENTE senza l'ok di Tiziano (cap. 4 colori e 12–15 ancora da guardare). Finiti i
   capitoli: tavola con TUTTE le altre icone 3D (icons3d-ai, stella, stella-hero, lucchetto), ognuna col suo nome, poi
