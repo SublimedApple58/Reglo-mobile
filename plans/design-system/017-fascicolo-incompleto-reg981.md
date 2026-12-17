@@ -75,8 +75,15 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   catture affiancate in `/tmp/hiro-anteprime/reg-981/finale/` (1:1 tranne i chevron delle guide nel blocco). Visto
   anche: CTA del blocco → passo foto col motivo; via di nuovo → festa «Ci siamo»; «Rifai la foto» dalla home → passo
   col motivo. Su staging l'allieva Martina risulta oggi `pending_review` (non per REG-981: il backend non è su staging).
-- **Prossimo passo**: fase 4 = doc `docs/features/` (fascicolo, flusso-unico, notifications) + `impact-map`, una prova
-  Android se c'è un emulatore libero, commit locale; niente push né OTA (esce con la build nativa). Script catture in
+- **Commit fase 3**: `91d998b` (locale, non pushato). Differenze dalla tavola da dire a Tiziano: guide del blocco senza
+  chevron; In attesa con la sola tab «Home» (vero comportamento della fase AWAITING).
+- **Fatto (17/12, fase 4)**: doc REG-981 in `docs/features/flusso-unico.md` (sezione nuova), `fascicolo.md`,
+  `notifications.md` e `docs/impact-map.md` (sezione Flusso unico). Le due differenze dalla tavola (chevron delle guide
+  nel blocco, In attesa con la sola tab «Home») le ha portate Hiro a Tiziano. Commit locale, niente push né OTA.
+- **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
+  quello iOS); prova col backend vero di REG-981 quando è su staging.
+- **Prossimo passo**: nessuno nel piano: REG-981 mobile è finito in locale su `feat/ui-v2-maplibre`, esce con la build
+  nativa (decide Tiziano quando). Script catture in
   `/tmp/hiro-anteprime/reg-981/` (`shot.sh <anteprima|-> <mock|-> <out> [url]`, `tap.sh`, `pair.py`, `solo.py`):
   per riusare i mock rimettere in `app/_layout.tsx` `import '../src/fascicolo/mock981'; // FORZATURA LOCALE MOCK-981`.
 - **NON committare mai**: CLAUDE.md (modifiche altrui), `app/dev/*`, `src/utils/onboarding.ts` (FORZATURA LOCALE),

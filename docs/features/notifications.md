@@ -156,3 +156,10 @@ schermi istruttore. Il kind `proposal` non esiste più (né drawer né handler).
 ## REG-865/866 — notifiche del fascicolo (10/12/2026)
 
 `fascicolo_redo` e `fascicolo_approved`: tipi in `src/types/notifications.ts` (`DossierRedoData`, `DossierApprovedData`), titolo e sottotitolo in `NotificationInboxScreen`, tocco su `fascicolo_redo` → `useFixDossier()` (passi da rifare). La push la ascolta `DossierRedoPush` (`components/fascicolo/DossierHomeEntry.tsx`), non `NotificationOverlay`: rilegge il fascicolo e chiede il recupero dell'elenco dal server. Vedi [flusso-unico.md](flusso-unico.md).
+
+## REG-981 — via a fascicolo incompleto e revoca (17/12/2026)
+
+- `fascicolo_approved` può portare `incomplete: true` (`DossierApprovedData`): in elenco il sottotitolo diventa «Puoi entrare nell'app. Nel fascicolo manca ancora qualcosa: lo trovi in home.».
+- Kind nuovo `fascicolo_revoked` (`DossierRevokedData` in `src/types/notifications.ts`): titolo «Accesso sospeso», sottotitolo «L'autoscuola ha sospeso il tuo accesso: completa il fascicolo per rientrare.». Dichiarato in `supports` di `getNotifications` (`regloApi.ts`).
+- Push: le ascolta `DossierRedoPush` (non `NotificationOverlay`), come gli altri kind del fascicolo: rilegge il fascicolo e l'elenco dal server; il tocco non apre niente di suo, il cancello porta in home o alla schermata di blocco. In elenco il tocco su `fascicolo_approved`/`fascicolo_revoked` rilegge il fascicolo e porta alla home (da lì l'AuthGate decide).
+- Recupero e invio sono del backend (`reglo`, REG-981). Vedi [flusso-unico.md](flusso-unico.md).

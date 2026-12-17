@@ -143,3 +143,6 @@ fine dell'ultimo passo quando ci sono i passi.
 | `src/hooks/queries/useMyDossier.ts` | dati |
 | `app/(tabs)/home/fascicolo/index.tsx`, `[voce].tsx`, `fascicolo-foto.tsx`, `fascicolo-firma.tsx` | rotte (registrate in `app/(tabs)/home/_layout.tsx`) |
 | `assets/vita/certificato*.png` | icona 3D del certificato medico (Gemini 8/12/2026, palette nuova di §0.9) |
+
+## Dopo il via (REG-981, 17/12/2026)
+Il via si dà anche a fascicolo incompleto e si può togliere. In home le card del fascicolo vengono da `homeDossierState` (`src/fascicolo/access.ts`) sul contratto `access`/`outstanding`; la revoca blocca l'app su `DossierPausedScreen`. I passi aperti dalla home mostrano il motivo della segreteria (`src/fascicolo/redoNotice.tsx`). Tutto in [flusso-unico.md](flusso-unico.md#via-a-fascicolo-incompleto-e-revoca-del-via-reg-981-17122026).

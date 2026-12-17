@@ -393,6 +393,7 @@ When `../reglo/` backend changes:
 - **Home allievo** (`AllievoHomeScreen`, `AllievoTheoryHomeScreen`, `AllievoAwaitingScreen`): la card è `DossierHomeEntry` («Il tuo fascicolo» oppure «Da sistemare»).
 - **«Il tuo fascicolo»** (`FascicoloScreen`): voci rimandate in cima e distinte; il tocco apre i passi da rifare.
 - **Backend**: `gestionale` nel codice di invito e nel primo accesso; `redo`, `gate`, `approvedAt` nel fascicolo (REG-865).
+- **REG-981 (via a fascicolo incompleto, revoca)**: `access`/`outstanding` del fascicolo → `src/fascicolo/access.ts` → home Pratica/Teoria/In attesa (`homeDossierState`) e `DossierPausedScreen` dentro `EnrollmentFlow` (`pausedState`). Se il backend cambia la forma di `access`/`outstanding` o dei motivi (`{code,label}` o codici), allineare `regloApi.ts`, `access.ts`, `reasonLabel` in `redo.ts` e `tests/dossier/access.test.ts`. `useMyDossier` tratta come modulo spento solo 404/403: chi cambia la gestione degli errori riapre la porta ai revocati. `DossierPausedScreen` legge le guide con la chiave della tab Guide (`studentHistoryParams`): chi la cambia controlli anche il blocco. Kind `fascicolo_revoked` in inbox, `supports` e `DossierRedoPush`.
 
 ### Profilo allievo (REG-966)
 - → **Fascicolo**: `useMyProfileData` usa le stesse chiavi di cache dei passi (`personal-data`, `student-documents`, `medical-certificate`, `student-contract`); chi cambia quelle letture controlli anche `src/profile/`. La card «I tuoi dati / Documenti» c'è solo se `/api/autoscuole/me/fascicolo` dice modulo acceso.
