@@ -220,7 +220,14 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
 - **Tiziano sul filtro Allievi**: non ha scelto; i filtri sono DUE (fase + «I miei / Tutti» dell'istr.-titolare) →
   ricerca vera su come Airbnb combina più filtri, catture in `/tmp/hiro-anteprime/titolare/fase5b/airbnb/`, 1-2
   combinazioni copiate, tavola Airbnb | Reglo per titolare e istr.-titolare, poi stop.
-- **Prossimo passo**: ricerca Airbnb e tavola del filtro (fase 5b); poi resti della fase 6 (foglio gruppo v2, menu
+- **Fatto (17/12 23:20)**: tolte data/ora della prossima guida dalle righe di Allievi (Tiziano), lista in ordine
+  alfabetico (02b473a). Ricerca Airbnb vera: catture in `/tmp/hiro-anteprime/titolare/fase5b/airbnb/` (newsroom 2025,
+  release host 2024 «Messaggi» con «Host · Non letti · Fase del viaggio ⌄», airbnb.it da telefono: pill rapide + foglio
+  «Filtri» con «Cancella tutto · Mostra oltre 1.000 alloggi»). Tavola `3-due-filtri-come-airbnb.png` (generatore
+  `gen5c.mjs` nello scratchpad): A come Messaggi (una riga: «I miei» interruttore + «In guida ⌄» a tendina col menu
+  nativo; titolare solo la tendina; partenza «In guida») PREFERITA; B come Esplora (schede «I miei · Tutti» coi volti +
+  tondo filtri e foglio «Filtri»). In attesa della scelta.
+- **Prossimo passo**: implementare la variante scelta del filtro (fase 5b); poi resti della fase 6 (foglio gruppo v2, menu
   dell'istruttore al tocco: ora possibile con lo stesso `Menu` SwiftUI, card fuori disponibilità, creazione a pressione
   lunga del titolare puro, ripiego profilo).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
