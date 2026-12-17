@@ -74,6 +74,10 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (ritocchi dopo il piano, 17/12, richiesti da Tiziano, commit locale)**: il pagellino del singolo posto si
+  intitola «Pagellino di <nome>» (`pagellinoOnly.title`); «Annulla guida di gruppo» sparisce a guida finita (`ended`
+  = dopo `endsAt`; resta tra inizio e fine). Decisioni di Tiziano: dati di prova su staging restano per ora; v2 resta
+  sul branch (niente OTA né merge); B3, B4 e `instructorId` nell'invito li fa un altro terminale sul repo web.
 - **Fatto (fase 8, 17/12, tavola C4 APPROVATA da Tiziano, commit locale)**: pagina «Guide di gruppo» dell'allievo.
   - Giri: A/B (card con foto grande / illustrazione) «ingombranti»; C (copertina con gli omini) ok solo per la
     copertina; C2 (slot col filo + selezione e barra fissa) «non pare Airbnb»; C3 (card del riferimento Airbnb

@@ -64,6 +64,8 @@ export type LessonDetailsData = {
    */
   pagellinoOnly?: {
     subtitle: string;
+    /** Titolo del foglio (posto di una guida di gruppo: «Pagellino di Federico»); di default «Pagellino». */
+    title?: string;
     /**
      * REG-830: il foglio non scrive. Parte dai voti in attesa nel foglio
      * «Guida» (`draft`) e con «Fatto» glieli riporta: li salva il suo «Salva».

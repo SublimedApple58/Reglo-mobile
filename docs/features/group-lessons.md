@@ -214,3 +214,7 @@ L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi
 - L'inbox di recupero manda inviti moto anche a chi ha solo la patente B.
 - `{ all: true }` sovrascrive le assenze già segnate.
 - Aggiunta dello staff senza blocco di riga.
+
+### Ritocchi istruttore (17/12/2026, piano 016)
+- Pagellino del singolo posto (azioni del posto → «Pagellino»): titolo «Pagellino di <nome>» (`pagellinoOnly.title` in `lessonDetailsStore`).
+- Foglio guida di gruppo (`manage-group-lesson`): «Annulla guida di gruppo» solo finché la guida non è finita (`endsAt` passato = sparisce).

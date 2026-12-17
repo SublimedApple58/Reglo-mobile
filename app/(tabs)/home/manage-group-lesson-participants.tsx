@@ -434,7 +434,10 @@ export default function ManageGroupLessonParticipantsScreen() {
     lessonPagellinoStore.set({
       lesson: seat,
       isDetailsEditable: true,
-      pagellinoOnly: { subtitle: `${p.studentName ?? 'Allievo'} · guida di gruppo` },
+      pagellinoOnly: {
+        title: p.studentName ? `Pagellino di ${p.studentName.trim().split(/\s+/)[0]}` : 'Pagellino',
+        subtitle: `${p.studentName ?? 'Allievo'} · guida di gruppo`,
+      },
       onSaveDetails: async ({ evaluations }) => {
         if (evaluations === undefined) return true;
         try {

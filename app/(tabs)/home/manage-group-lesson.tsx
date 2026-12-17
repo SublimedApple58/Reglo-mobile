@@ -382,6 +382,8 @@ export default function ManageGroupLessonScreen() {
     : null;
 
   const started = !!lesson && Date.now() >= new Date(lesson.startsAt).getTime();
+  // Guida finita: «Annulla guida di gruppo» non si propone più (il server la accetterebbe, ma non ha senso).
+  const ended = !!lesson?.endsAt && Date.now() >= new Date(lesson.endsAt).getTime();
   const participants = lesson?.participants ?? [];
   const toMark = started ? participants.filter((p) => p.attendance === 'pending').length : 0;
   const timeLabel = lesson ? `${fmtTime(lesson.startsAt)} – ${lesson.endsAt ? fmtTime(lesson.endsAt) : ''}` : '';
@@ -517,7 +519,7 @@ export default function ManageGroupLessonScreen() {
             {isMoto || started ? null : (
               <ListRow key="capienza" icon="people" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron={!readOnly} onPress={ro(openCapacityPicker)} testID="group-lesson-capacity" />
             )}
-            {!readOnly ? (
+            {!readOnly && !ended ? (
               <ListRow key="annulla" icon="trash" label="Annulla guida di gruppo" danger onPress={guard(handleCancel)} testID="group-lesson-cancel" />
             ) : null}
           </ListSection>

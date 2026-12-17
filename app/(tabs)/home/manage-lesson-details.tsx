@@ -839,7 +839,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     >
       {road ? (
         <>
-          <Text style={[s.title, night && n.ink]} accessibilityRole="header">Pagellino</Text>
+          <Text style={[s.title, night && n.ink]} accessibilityRole="header">{data.pagellinoOnly?.title ?? 'Pagellino'}</Text>
           {/* Da Road il sottotitolo dice di chi è il pagellino; dal foglio «Guida» no (12/12). */}
           {data.road && !data.pagellinoOnly ? <Text style={[s.sub, night && n.ink3]}>{road.subtitle}</Text> : null}
           {previousLine ? <Text style={[s.sub, night && n.ink3]}>{previousLine}</Text> : null}
