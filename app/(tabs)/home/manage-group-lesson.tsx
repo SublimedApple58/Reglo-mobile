@@ -400,7 +400,15 @@ export default function ManageGroupLessonScreen() {
     <FormSheet
       testID="manage-group-lesson-sheet"
       busy={busy}
-      cta={startRoad ? <Button label="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" /> : undefined}
+      cta={
+        startRoad ? (
+          <Button label="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" />
+        ) : toMark > 0 && !readOnly ? (
+          // Piano 016 fase 5: guida finita con presenze da segnare = la sola
+          // cosa da fare, CTA nera che apre gli allievi.
+          <Button label="Segna le presenze" onPress={guard(openParticipants)} disabled={busy} testID="group-lesson-mark" />
+        ) : undefined
+      }
     >
       <Text style={s.title} accessibilityRole="header">{isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}</Text>
       {/* Skeleton col sistema unico (piano 013): righe sotto il titolo, riquadro e righe alle stesse quote. */}
@@ -458,10 +466,10 @@ export default function ManageGroupLessonScreen() {
           </CascadeItem>
 
           <CascadeItem index={1} style={s.rows}>
-          <ListSection flush detail>
+          <ListSection flush detail first>
             <ListRow
               key="allievi"
-              icon="people"
+              icon="personCheck"
               label={`Allievi · ${filled} di ${capacity}`}
               subtitle={
                 participants.length ? (
@@ -473,9 +481,8 @@ export default function ManageGroupLessonScreen() {
                         </View>
                       ))}
                     </View>
-                    {toMark > 0 ? (
-                      <Text style={[s.facesTx, s.todo]} numberOfLines={1}>{toMark === 1 ? '1 presenza da segnare' : `${toMark} presenze da segnare`}</Text>
-                    ) : participants.length > 4 ? (
+                    {/* «N presenze da segnare» sta già sotto il titolo: qui solo i volti. */}
+                    {participants.length > 4 ? (
                       <Text style={s.facesTx}>+{participants.length - 4}</Text>
                     ) : null}
                   </View>
@@ -485,13 +492,15 @@ export default function ManageGroupLessonScreen() {
               onPress={readOnly && !isMoto ? undefined : openParticipants}
               testID="group-lesson-participants"
             />
-            {!readOnly ? (
-              <ListRow key="quando" icon="calendar" label="Giorno e ora" subtitle={`${fmtDay(lesson.startsAt)} · ${timeLabel}`} chevron onPress={guard(openSposta)} testID="group-lesson-move" />
+            {/* Giorno e ora stanno già sotto il titolo: la riga è il comando
+                «Sposta», e solo finché la guida non è iniziata. */}
+            {!readOnly && !started ? (
+              <ListRow key="quando" icon="calendar" label="Sposta la guida" subtitle="Giorno, ora e durata per tutti" chevron onPress={guard(openSposta)} testID="group-lesson-move" />
             ) : null}
             {!readOnly || isShared ? (
               <ListRow
                 key="colleghi"
-                icon="people"
+                icon="person"
                 label="Altri istruttori"
                 subtitle={coInstructorsValue}
                 chevron={!readOnly}
@@ -505,8 +514,8 @@ export default function ManageGroupLessonScreen() {
             {vehiclesEnabled && isMoto && motoType ? (
               <ListRow key="tipo" icon="flag" label="Tipo guida moto" subtitle={MOTO_LESSON_TYPE_LABELS[motoType]} />
             ) : null}
-            {isMoto ? null : (
-              <ListRow key="capienza" icon="sliders" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron={!readOnly} onPress={ro(openCapacityPicker)} testID="group-lesson-capacity" />
+            {isMoto || started ? null : (
+              <ListRow key="capienza" icon="people" label="Posti" subtitle={capacity === 1 ? '1 allievo' : `${capacity} allievi`} chevron={!readOnly} onPress={ro(openCapacityPicker)} testID="group-lesson-capacity" />
             )}
             {!readOnly ? (
               <ListRow key="annulla" icon="trash" label="Annulla guida di gruppo" danger onPress={guard(handleCancel)} testID="group-lesson-cancel" />

@@ -11,6 +11,8 @@ import { regloApi } from '../../../src/services/regloApi';
 import type { GroupLesson } from '../../../src/types/regloApi';
 import { Button, Face, FormSheet, PickRow } from '../../../src/components/v2';
 import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
+import { lessonPagellinoStore } from '../../../src/stores/lessonDetailsStore';
+import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
 import { LICENSE_CATEGORY_LABELS } from '../../../src/utils/license';
@@ -144,18 +146,26 @@ export default function ManageGroupLessonParticipantsScreen() {
     [groupLessonId, busy, seed, refreshLocal],
   );
 
-  const markAllPresent = useCallback(() => {
-    if (!groupLessonId || busy) return;
+  // Piano 016 B3: `{ all: true }` sul server segna presenti anche i posti già
+  // «Assente». Qui si segnano solo i posti senza presenza, uno per uno, con
+  // lo stesso endpoint del singolo posto.
+  const markAllPresent = useCallback(async () => {
+    if (!groupLessonId || busy || !lesson) return;
+    const pending = lesson.participants.filter((p) => p.attendance === 'pending');
+    if (!pending.length) return;
     setAllPresentBusy(true);
-    regloApi
-      .markGroupLessonAllPresent(groupLessonId)
-      .then(() => {
-        seed?.onChanged?.();
-        return refreshLocal();
-      })
-      .catch((e) => Alert.alert('Errore', e instanceof Error ? e.message : 'Impossibile aggiornare le presenze.'))
-      .finally(() => setAllPresentBusy(false));
-  }, [groupLessonId, busy, seed, refreshLocal]);
+    try {
+      for (const p of pending) {
+        await regloApi.setGroupLessonSeatOutcome(groupLessonId, p.appointmentId, 'present');
+      }
+    } catch (e) {
+      Alert.alert('Errore', e instanceof Error ? e.message : 'Impossibile aggiornare le presenze.');
+    } finally {
+      seed?.onChanged?.();
+      await refreshLocal();
+      setAllPresentBusy(false);
+    }
+  }, [groupLessonId, busy, lesson, seed, refreshLocal]);
 
   // REG-636 — save a participant's moto (spinner on the chip, then refetch).
   const saveMoto = useCallback(
@@ -390,8 +400,56 @@ export default function ManageGroupLessonParticipantsScreen() {
   };
 
   const started = Date.now() >= new Date(lesson.startsAt).getTime();
-  const showMarkAll = !motoOnly && started && lesson.participants.length > 1 && hasPending;
-  const showAddRow = !motoOnly && openSeats > 0 && !adding;
+  const pendingCount = lesson.participants.filter((p) => p.attendance === 'pending').length;
+  const showMarkAll = !motoOnly && started && hasPending;
+  const onlyPending = lesson.participants.find((p) => p.attendance === 'pending');
+  const markAllLabel =
+    pendingCount === 1 && onlyPending
+      ? `Segna presente ${firstStudentName(onlyPending.studentName)}`
+      : pendingCount === lesson.participants.length
+        ? 'Segna tutti presenti'
+        : `Segna presenti gli altri ${pendingCount}`;
+  // A guida iniziata non si aggiunge né si invita nessuno: i posti sono chiusi.
+  const showAddRow = !motoOnly && !started && openSeats > 0 && !adding;
+  const showInvite = !motoOnly && !started && openSeats > 0;
+
+  // Piano 016 B1: il pagellino del posto fuori da Road. Stesso foglio del
+  // pagellino della guida singola (`lesson-pagellino`), salvato con
+  // `updateAppointmentDetails(seat, { evaluations })`: MAI `sheet: true` sui
+  // posti di gruppo (con una presenza passerebbe dal saldo Stripe).
+  const openPagellino = (p: GroupLesson['participants'][number]) => {
+    if (busy) return;
+    const seat = {
+      id: p.appointmentId,
+      startsAt: lesson.startsAt,
+      endsAt: lesson.endsAt,
+      status: p.attendance === 'present' ? 'completed' : 'scheduled',
+      type: 'guida',
+      types: [],
+      notes: null,
+      groupLessonId: lesson.id,
+      student: null,
+      vehicle: null,
+    } as unknown as AutoscuolaAppointmentWithRelations;
+    lessonPagellinoStore.set({
+      lesson: seat,
+      isDetailsEditable: true,
+      pagellinoOnly: { subtitle: `${p.studentName ?? 'Allievo'} · guida di gruppo` },
+      onSaveDetails: async ({ evaluations }) => {
+        if (evaluations === undefined) return true;
+        try {
+          await regloApi.updateAppointmentDetails(p.appointmentId, { evaluations });
+          seed?.onChanged?.();
+          void refreshLocal();
+          return true;
+        } catch (e) {
+          Alert.alert('Pagellino non salvato', e instanceof Error ? e.message : 'Riprova tra poco.');
+          return false;
+        }
+      },
+    });
+    router.push('/(tabs)/home/lesson-pagellino');
+  };
 
   /**
    * Tocco su un allievo = il foglio d'azione v2 col suo nome (come l'esame):
@@ -408,13 +466,16 @@ export default function ManageGroupLessonParticipantsScreen() {
       actions: [
         ...(started && p.attendance !== 'present' ? [{ key: 'present', label: 'Presente' }] : []),
         ...(started && p.attendance !== 'absent' ? [{ key: 'absent', label: 'Assente' }] : []),
+        ...(started && p.attendance !== 'absent' ? [{ key: 'pagellino', label: 'Pagellino' }] : []),
         ...(isMoto ? [{ key: 'moto', label: 'Cambia moto' }] : []),
         { key: 'nota', label: note ? 'Modifica nota' : 'Aggiungi nota' },
         { key: 'scheda', label: 'Apri scheda allievo' },
-        { key: 'rimuovi', label: 'Rimuovi dalla guida', danger: true },
+        // A guida iniziata il posto non si toglie: si segna «Assente».
+        ...(!started ? [{ key: 'rimuovi', label: 'Rimuovi dalla guida', danger: true }] : []),
       ],
       onPick: (key) => {
         if (key === 'present' || key === 'absent') setOutcome(p.appointmentId, key);
+        else if (key === 'pagellino') openPagellino(p);
         else if (key === 'moto') openMotoPicker(p);
         else if (key === 'nota') openNote(p);
         else if (key === 'scheda') openStudentDetail(p);
@@ -434,18 +495,19 @@ export default function ManageGroupLessonParticipantsScreen() {
       title="Allievi"
       testID="group-participants-sheet"
       cta={
-        !motoOnly && openSeats > 0 ? (
+        showMarkAll ? (
+          // Piano 016 fase 5: a guida finita la cosa da fare è la presenza:
+          // CTA nera nel footer, solo per i posti ancora da segnare (B3).
+          <Button label={markAllLabel} onPress={() => void markAllPresent()} disabled={busy} busy={allPresentBusy} testID="group-participants-all-present" />
+        ) : showInvite ? (
           <Button label="Invita allievi idonei" variant="secondary" onPress={handleInvite} disabled={busy} busy={inviting} testID="group-participants-invite" />
         ) : undefined
       }
     >
-      {showMarkAll ? (
-        <Button label="Segna tutti presenti" variant="secondary" size="medium" onPress={markAllPresent} disabled={busy} busy={allPresentBusy} style={s.markAll} testID="group-participants-all-present" />
-      ) : null}
       {lesson.participants.length === 0 && !adding ? <Text style={s.none}>Nessun allievo</Text> : null}
       {lesson.participants.map((p) => {
         const meta = participantMeta(isMoto, p.licenseCategory, p.vehicleName);
-        const presence = p.attendance === 'present' ? 'Presente' : p.attendance === 'absent' ? 'Assente' : started ? 'Da segnare' : null;
+        const presence = p.attendance === 'present' ? 'Presente' : p.attendance === 'absent' ? 'Assente' : started ? 'Presenza da segnare' : null;
         const saving = outcomeBusy?.startsWith(`${p.appointmentId}:`) || motoBusyId === p.appointmentId;
         return (
           <View key={p.appointmentId} style={removingId === p.studentId ? s.dim : undefined}>
@@ -454,7 +516,7 @@ export default function ManageGroupLessonParticipantsScreen() {
               label={p.studentName ?? 'Allievo'}
               sub={[meta, p.notes?.trim() || null].filter(Boolean).join(' · ') || null}
               trailing={
-                saving ? <LoadingDots color={V2.ink} /> : presence ? <Text style={[s.presence, presence === 'Da segnare' && s.todo]}>{presence}</Text> : <View />
+                saving ? <LoadingDots color={V2.ink} /> : presence ? <Text style={[s.presence, presence === 'Presenza da segnare' && s.todo]}>{presence}</Text> : <View />
               }
               onPress={() => openActions(p)}
               testID={`group-participant-${p.appointmentId}`}
@@ -480,7 +542,6 @@ export default function ManageGroupLessonParticipantsScreen() {
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  markAll: { marginBottom: ab(8) },
   none: { ...V2_TYPE.callout, paddingVertical: ab(8) },
   dim: { opacity: 0.4 },
   presence: { ...V2_TYPE.callout },

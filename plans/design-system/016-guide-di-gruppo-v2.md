@@ -69,6 +69,25 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 5, 17/12 notte)**: istruttore, gestione.
+  - Foglio guida di gruppo (`manage-group-lesson`): niente vuoto sotto Istruttore | Veicolo (`ListSection first`);
+    «Giorno e ora» (doppione del sottotitolo) diventa il comando «Sposta la guida · Giorno, ora e durata per tutti»,
+    solo finché la guida non è iniziata; «Posti» sparisce a guida iniziata; icone distinte (Allievi `personCheck`,
+    Altri istruttori `person`, Posti `people`). Guida finita con presenze da segnare: CTA nera «Segna le presenze»
+    nel footer (apre gli allievi); «N presenze da segnare» resta solo sotto il titolo (non più ripetuto sui volti).
+  - Allievi: «Presenza da segnare» al posto di «Da segnare»; a guida iniziata niente «Aggiungi allievo» né «Invita
+    allievi idonei»; «Segna tutti presenti» diventa la CTA nera del footer e scrive SOLO i posti senza presenza, uno
+    per uno con l'endpoint del singolo posto (B3 aggirato sul mobile): «Segna tutti presenti» / «Segna presenti gli
+    altri N» / «Segna presente Federico».
+  - Azioni del posto: «Pagellino» a guida iniziata e allievo non assente (B1): foglio `lesson-pagellino` in modo
+    `pagellinoOnly` (niente autosave, che resta solo di Road) e «Salva» → `updateAppointmentDetails(seat,
+    { evaluations })`, mai `sheet: true`. «Rimuovi dalla guida» solo prima dell'inizio.
+  - Provato su staging (Autoscuola Reglo, istruttore@reglo.it, gruppo del 15/12): Martina segnata «Assente», poi
+    «Segna presente Federico» → Federico presente e Martina resta assente; pagellino di Federico 4/5 su «Controllo
+    del veicolo» salvato e riletto. Dati di prova rimasti così.
+  - Tavole `fase5-prima-dopo.png` (le tavole tagliano il footer) e `fase5-b1-b3.png` (CTA, esito, pagellino).
+  - Non fatto: il titolo del foglio pagellino del posto è «Pagellino» senza il nome (il sottotitolo in quel modo è
+    nascosto dal componente); «Annulla guida di gruppo» resta anche a guida finita (il server la accetta).
 - **Fatto (fase 4, 17/12 notte)**: istruttore, creazione (`CreateGroupLessonScreen`).
   - Niente vuoto sotto il segmentato (`ListSection first`: prima c'erano 40 di sezione + 12).
   - «Ora» da «Nuovo» di notte: prima delle 7 le 9 dello stesso giorno, dalle 20 le 9 del giorno dopo (prima «02:30»);
@@ -132,10 +151,9 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: fase 5 — istruttore, gestione: foglio `manage-group-lesson` (vuoto sotto Istruttore | Veicolo,
-  «Giorno e ora» doppione, icone, guida finita con presenze da segnare senza protagonista), Allievi («Presenza da
-  segnare», niente aggiunta/inviti a guida passata, «Segna tutti presenti» → solo i posti senza presenza = B3),
-  azioni del posto (pagellino = B1, niente «Rimuovi» a guida passata). Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: fase 6 — giro incrociato dei due ruoli, tavola finale, doc (`docs/features/group-lessons.md`,
+  design system se serve), stato finale: app aperta sulla guida di gruppo dell'allievo (login allievo8), simulatore
+  e Metro accesi. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -173,4 +191,5 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
   `src/screens/allievoHome/homeModel.ts`, `src/components/v2/Skeleton.tsx` (`SkInvite`), `tests/home/homeModel.test.ts`;
   fase 3: `app/(tabs)/home/group-lesson-detail.tsx`, `src/stores/groupLessonStudentStore.ts`,
   `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`;
-  fase 4: `src/screens/CreateGroupLessonScreen.tsx`, `src/components/v2/LineIcon.tsx`.
+  fase 4: `src/screens/CreateGroupLessonScreen.tsx`, `src/components/v2/LineIcon.tsx`;
+  fase 5: `app/(tabs)/home/manage-group-lesson.tsx`, `app/(tabs)/home/manage-group-lesson-participants.tsx`.
