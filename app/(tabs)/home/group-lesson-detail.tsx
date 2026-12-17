@@ -4,7 +4,8 @@ import { useRouter } from 'expo-router';
 
 import { groupLessonStudentStore } from '../../../src/stores/groupLessonStudentStore';
 import { regloApi } from '../../../src/services/regloApi';
-import type { GroupLesson } from '../../../src/types/regloApi';
+import type { AutoscuolaAppointmentWithRelations, GroupLesson } from '../../../src/types/regloApi';
+import { PersonRow, PlaceRow } from '../../../src/components/studentLesson/V2LessonParts';
 import { MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS } from '../../../src/utils/motoLessonType';
 import { Bone, Button, Cascade, CascadeItem, FormSheet, InfoPair, ListRow, ListSection, SkDetailRows, SkInfoPair } from '../../../src/components/v2';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -15,14 +16,38 @@ const hm = (iso: string) => {
   const d = new Date(iso);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-/** «ven 18 dic\n15:00». */
+const dayDiff = (iso: string) => {
+  const a = new Date(iso);
+  a.setHours(0, 0, 0, 0);
+  const b = new Date();
+  b.setHours(0, 0, 0, 0);
+  return Math.round((a.getTime() - b.getTime()) / 86400000);
+};
+/** «Oggi», «Domani», «Tra 3 giorni» (come il foglio della guida singola). */
+const whenWords = (iso: string) => {
+  const diff = dayDiff(iso);
+  if (diff <= 0) return 'Oggi';
+  if (diff === 1) return 'Domani';
+  return `Tra ${diff} giorni`;
+};
+/** «oggi alle 14:30», «domani alle 9:00», «mercoledì alle 14:30». */
+const atWords = (d: Date) => {
+  const diff = dayDiff(d.toISOString());
+  const day = diff <= 0 ? 'oggi' : diff === 1 ? 'domani' : d.toLocaleDateString('it-IT', { weekday: 'long' });
+  return `${day} alle ${hm(d.toISOString())}`;
+};
+
 /**
  * Il posto dell'allievo in una guida di gruppo (condiviso fra home e tab
- * Guide). Tavola 90 (13/12/2026): FormSheet v2 ad altezza adattiva (prima
- * `TALL_SHEET` con la X fatta a mano): testata «Guida di gruppo» / giorno,
- * Inizio | Fine, i posti come pallini anonimi (nessun nome degli altri
- * allievi), poi righe di dettaglio; «Ritira iscrizione» in rosso a contorno
- * nel piede, con la conferma nativa.
+ * Guide). Piano 016 fase 3 (17/12/2026): GEMELLO del foglio della guida
+ * singola (`lesson-detail`): titolo = il giorno, sotto «Guida di gruppo ·
+ * Domani»; Inizio | Fine; l'istruttore col volto e il telefono (`PersonRow`);
+ * i posti come pallini anonimi (nessun nome degli altri allievi: i vuoti si
+ * vedono, la pila `GroupDots` no); mezzo, tipo moto, luogo di ritrovo; la riga
+ * sulla penale come la singola. «Ritira iscrizione» in rosso a contorno nel
+ * piede SOLO prima dell'inizio (B2: dopo il server rifiuta, quindi non si
+ * propone), con la conferma nativa. I dati del posto (`seed.seat`) arrivano
+ * subito; solo posti e mezzo aspettano il dettaglio di gruppo.
  */
 export default function GroupLessonDetailScreen() {
   const router = useRouter();
@@ -31,6 +56,7 @@ export default function GroupLessonDetailScreen() {
   const [lesson, setLesson] = useState<GroupLesson | null>(null);
   const [busy, setBusy] = useState(false);
   const groupLessonId = seed?.groupLessonId ?? null;
+  const seat = seed?.seat ?? null;
 
   const reload = useCallback(async () => {
     if (!groupLessonId) return;
@@ -59,36 +85,47 @@ export default function GroupLessonDetailScreen() {
   }
 
   const ready = !!lesson;
+  const startsAt = seat?.startsAt ?? lesson?.startsAt ?? null;
+  const endsAt = seat?.endsAt ?? lesson?.endsAt ?? null;
   const filled = lesson?.filledSeats ?? 0;
   const capacity = lesson?.capacity ?? 3;
-  // REG-585: se la guida e' condivisa si leggono tutti, non solo il primo.
-  const instructorName =
-    formatInstructorNames(lesson?.instructorName, lesson?.coInstructors) ?? 'Da assegnare';
+  const started = !!startsAt && new Date(startsAt).getTime() <= Date.now();
 
   // Moto group: the student never sees the shared lesson vehicle (there is none
   // — it's a fleet). They see THEIR assigned moto + the shared follow car. The
   // self participant is the only one with a non-empty studentId in the
   // student-facing payload (others are anonymised). The specific moto is known
   // only once assigned, so fall back to a friendly "Da assegnare".
-  const isMoto = lesson?.kind === 'moto';
+  const isMoto = (lesson?.kind ?? (seat?.type === 'moto' ? 'moto' : null)) === 'moto';
   const selfParticipant = lesson?.participants?.find((p) => !!p.studentId) ?? null;
   const motoName = selfParticipant?.vehicleName ?? null;
   const followVehicleName = lesson?.followVehicleName ?? null;
 
-  const vehicleLabel = isMoto ? 'La tua moto' : 'Veicolo';
+  const vehicleLabel = isMoto ? 'La tua moto' : "L'auto della guida";
   // Nessuna moto assegnata (più iscritti che moto) → si alterna con il gruppo.
   const vehicleValue = isMoto ? motoName ?? 'A rotazione con il gruppo' : lesson?.vehicleName ?? null;
-  // Show the vehicle row while loading (most lessons have one), always for moto
-  // groups, and otherwise only if there's actually a vehicle.
-  const showVehicleRow = !ready || isMoto || !!lesson?.vehicleName;
-  const showFollowRow = ready && isMoto && !!followVehicleName;
+  const showFollowRow = isMoto && !!followVehicleName;
 
-  // Late withdrawal warning (shown only in the confirm dialog): a group-lesson
-  // seat is always "da pagare", so a late withdrawal can be charged.
-  const isLate =
-    !!lesson &&
-    seed.cutoffHours > 0 &&
-    Date.now() >= new Date(lesson.startsAt).getTime() - seed.cutoffHours * 60 * 60 * 1000;
+  // L'istruttore: dal posto (volto e telefono); i colleghi che la portano insieme sotto il nome (REG-585).
+  const instructor = seat?.instructor ?? (lesson?.instructorName ? { id: lesson.instructorId ?? '', name: lesson.instructorName } : null);
+  const colleagues = (lesson?.coInstructors ?? []).map((c) => c.name).filter(Boolean);
+  const who = colleagues.length
+    ? `Con ${formatInstructorNames(colleagues[0], colleagues.slice(1).map((name) => ({ id: '', name })))}`
+    : 'Il tuo istruttore';
+
+  // La soglia della penale: quella salvata sul posto (la stessa del server), sennò le ore dell'autoscuola.
+  const cutoff = seat?.penaltyCutoffAt
+    ? new Date(seat.penaltyCutoffAt)
+    : startsAt && seed.cutoffHours > 0
+      ? new Date(new Date(startsAt).getTime() - seed.cutoffHours * 3600000)
+      : null;
+  const isLate = !!cutoff && Date.now() >= cutoff.getTime();
+  const cancelNote =
+    !started && cutoff && Number.isFinite(cutoff.getTime())
+      ? isLate
+        ? 'Se ti ritiri adesso, potrebbe esserti addebitata lo stesso.'
+        : `Puoi ritirarti senza penale fino a ${atWords(cutoff)}.`
+      : null;
 
   const doWithdraw = async () => {
     setBusy(true);
@@ -110,7 +147,7 @@ export default function GroupLessonDetailScreen() {
     Alert.alert(
       'Ritirarti dalla guida di gruppo?',
       isLate
-        ? `Mancano meno di ${seed.cutoffHours} ${seed.cutoffHours === 1 ? 'ora' : 'ore'} alla guida. Se ti ritiri adesso, la guida potrebbe esserti comunque addebitata.`
+        ? 'Se ti ritiri adesso, la guida potrebbe esserti comunque addebitata.'
         : 'Il tuo posto verrà liberato e offerto agli altri allievi.',
       [
         { text: 'Indietro', style: 'cancel' },
@@ -119,18 +156,8 @@ export default function GroupLessonDetailScreen() {
     );
   };
 
-  // Skeleton col sistema unico (piano 013): riquadro Inizio | Fine e righe alle stesse quote.
-  const when = (
-    <CascadeItem index={0} style={s.pair} bones={<SkInfoPair />}>
-      {lesson ? (
-        <InfoPair
-          // Il giorno è già nel sottotitolo del foglio: qui solo l'ora.
-          left={{ title: 'Inizio', value: hm(lesson.startsAt) }}
-          right={{ title: 'Fine', value: lesson.endsAt ? hm(lesson.endsAt) : '—' }}
-        />
-      ) : null}
-    </CascadeItem>
-  );
+  const kindWord = isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo';
+  const subtitle = startsAt ? `${kindWord} · ${started ? 'In corso' : whenWords(startsAt)}` : ' ';
 
   const seats = (
     <View style={s.dots} accessibilityLabel={`${filled} posti su ${capacity} occupati`}>
@@ -140,61 +167,82 @@ export default function GroupLessonDetailScreen() {
     </View>
   );
 
-  return (
-    <Cascade pending={!ready}>
-    <FormSheet
-      testID="group-lesson-sheet"
-      title={isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}
-      subtitle={lesson ? longDay(lesson.startsAt) : ' '}
-      busy={busy}
-      cta={
-        <Button
-          variant="danger"
-          label="Ritira iscrizione"
-          onPress={confirmWithdraw}
-          disabled={!ready}
-          busy={busy}
-          testID="group-withdraw"
-        />
+  const groupRows = (
+    <CascadeItem
+      index={1}
+      bones={
+        <View>
+          <SkDetailRows n={1} />
+          <View style={s.skDots}>
+            {Array.from({ length: ready ? capacity : 3 }, (_, i) => <Bone key={i} w={14} h={14} r={7} />)}
+          </View>
+          <SkDetailRows n={ready ? (isMoto && lesson?.motoLessonType ? 1 : 0) + (vehicleValue ? 1 : 0) + (showFollowRow ? 1 : 0) : 1} />
+        </View>
       }
     >
-      {when}
-      <CascadeItem
-        index={1}
-        bones={
+      {ready ? (
+        <ListSection detail flush first style={s.rows}>
           <View>
-            <SkDetailRows n={1} />
-            <View style={s.skDots}>
-              {Array.from({ length: ready ? capacity : 3 }, (_, i) => <Bone key={i} w={14} h={14} r={7} />)}
-            </View>
-            <SkDetailRows n={ready ? 1 + (isMoto && lesson?.motoLessonType ? 1 : 0) + (showVehicleRow && vehicleValue ? 1 : 0) + (showFollowRow ? 1 : 0) : 2} />
+            <ListRow
+              icon="people"
+              label={`${filled} ${filled === 1 ? 'posto' : 'posti'} su ${capacity} occupati`}
+              subtitle="Gli altri allievi non si vedono"
+            />
+            {seats}
           </View>
+          {isMoto && lesson?.motoLessonType ? (
+            <ListRow
+              icon="flag"
+              label={MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]}
+              subtitle={MOTO_LESSON_TYPE_HINTS[lesson.motoLessonType]}
+            />
+          ) : null}
+          {vehicleValue ? <ListRow icon="car" label={vehicleValue} subtitle={vehicleLabel} /> : null}
+          {showFollowRow ? <ListRow icon="car" label={followVehicleName!} subtitle="Auto al seguito" /> : null}
+        </ListSection>
+      ) : null}
+    </CascadeItem>
+  );
+
+  return (
+    <Cascade pending={!ready}>
+      <FormSheet
+        testID="group-lesson-sheet"
+        title={startsAt ? longDay(startsAt) : kindWord}
+        subtitle={subtitle}
+        busy={busy}
+        cta={
+          started ? undefined : (
+            <Button
+              variant="danger"
+              label="Ritira iscrizione"
+              onPress={confirmWithdraw}
+              disabled={!ready}
+              busy={busy}
+              testID="group-withdraw"
+            />
+          )
         }
       >
-      {ready ? (
+        {startsAt ? (
+          <InfoPair
+            style={s.pair}
+            // Il giorno è già nel titolo del foglio: qui solo l'ora.
+            left={{ title: 'Inizio', value: hm(startsAt) }}
+            right={{ title: 'Fine', value: endsAt ? hm(endsAt) : '—' }}
+          />
+        ) : (
+          <CascadeItem index={0} style={s.pair} bones={<SkInfoPair />} />
+        )}
+        {instructor ? <PersonRow person={instructor as AutoscuolaAppointmentWithRelations['instructor']} subtitle={who} /> : null}
+        {groupRows}
+        {seat ? (
           <ListSection detail flush first style={s.rows}>
-            <View>
-              <ListRow
-                icon="people"
-                label={`${filled} ${filled === 1 ? 'posto' : 'posti'} su ${capacity} occupati`}
-                subtitle="Gli altri allievi non si vedono"
-              />
-              {seats}
-            </View>
-            <ListRow icon="person" label={instructorName} subtitle="Istruttore" />
-            {isMoto && lesson?.motoLessonType ? (
-              <ListRow
-                icon="flag"
-                label={MOTO_LESSON_TYPE_LABELS[lesson.motoLessonType]}
-                subtitle={MOTO_LESSON_TYPE_HINTS[lesson.motoLessonType]}
-              />
-            ) : null}
-            {showVehicleRow && vehicleValue ? <ListRow icon="car" label={vehicleValue} subtitle={vehicleLabel} /> : null}
-            {showFollowRow ? <ListRow icon="car" label={followVehicleName!} subtitle="Auto al seguito" /> : null}
+            <PlaceRow location={seat.location} />
           </ListSection>
-      ) : null}
-      </CascadeItem>
-    </FormSheet>
+        ) : null}
+        {cancelNote ? <Text style={s.note}>{cancelNote}</Text> : null}
+      </FormSheet>
     </Cascade>
   );
 }
@@ -205,6 +253,7 @@ const PAIR = { marginTop: ab(10), marginBottom: ab(6) };
 const s = StyleSheet.create({
   pair: PAIR,
   rows: { marginTop: 0 },
+  note: { ...V2_TYPE.meta, lineHeight: ab(20), marginTop: ab(4), marginBottom: ab(6) },
   // Tavola 90: i pallini sotto la riga, allineati al testo (icona 24 + 16).
   dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginLeft: 24 + ab(16), marginTop: -ab(6), marginBottom: ab(10) },
   dot: { width: 14, height: 14, borderRadius: 7 },

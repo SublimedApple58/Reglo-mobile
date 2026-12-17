@@ -104,6 +104,7 @@ export function useStudentLessonActions({
       if (lesson.groupLessonId) {
         groupLessonStudentStore.set({
           groupLessonId: lesson.groupLessonId,
+          seat: lesson,
           cutoffHours: settings?.penaltyCutoffHoursPreset ?? 0,
           onChanged: () => queryClient.invalidateQueries({ queryKey: ['appointments'] }),
         });

@@ -1,7 +1,7 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -48,6 +48,10 @@ import {
 } from '../utils/studentLessons';
 import { fetchRoadForAppointment, roadForAppointmentKey } from './StudentDoneLessonSheet';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
+import { regloApi } from '../services/regloApi';
+import { invitesLead } from './GroupLessonInvitesScreen';
+
+const PERSONE = require('../../assets/icons3d-ai/persone.png');
 
 /** Il pagellino è la stella (14/12/2026, Tiziano: la cartellina resta solo all'esame). */
 const PAGELLINO = require('../../assets/vita/stella.png');
@@ -381,6 +385,18 @@ export function StudentGuideScreen() {
   // Una guida annullata dal foglio sparisce quando la tab torna a schermo, non dietro il foglio.
   const focused = useIsFocused();
   const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
+  // Piano 016 fase 3: «In programma» dice anche dei posti liberi nelle guide di gruppo (prima nessun accenno).
+  // Il server filtra già opt-in, canale e idoneità: lista vuota = niente riga. Solo i posti prendibili contano.
+  const groupInvites = useQuery({
+    queryKey: ['groupLessonInvites', studentId, 'count'],
+    queryFn: () => regloApi.getGroupLessonInvites(studentId!, 100, true),
+    enabled: !!studentId && settings?.groupLessonsEnabled === true,
+    staleTime: 60_000,
+  });
+  const groupLead = useMemo(() => {
+    const list = (groupInvites.data ?? []).filter((i) => i.bookable !== false);
+    return list.length ? invitesLead(list) : null;
+  }, [groupInvites.data]);
   // Stato vuoto già noto (cache): lo skeleton ha la forma del momento (piano 013).
   const doneEmptyBones = useBonesShape(ready && !past.length);
   const upcomingEmptyBones = useBonesShape(ready && !shownUpcoming.length);
@@ -579,6 +595,18 @@ export function StudentGuideScreen() {
                         testID="guide-upcoming-empty"
                       />
                     )}
+                    {groupLead ? (
+                      <Animated.View entering={FadeIn.duration(200)} style={s.groupRow}>
+                        <RowCard
+                          icon={PERSONE}
+                          tone="suggestion"
+                          title="Guide di gruppo"
+                          subtitle={groupLead}
+                          onPress={() => router.push('/(tabs)/home/group-lesson-invites')}
+                          testID="guide-group-invites"
+                        />
+                      </Animated.View>
+                    ) : null}
                   </View>
                 )}
                 </CascadeItem>
@@ -598,6 +626,7 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.largeTitle },
   // Tavola `guide2.png`: la leva a 250 dal bordo dello schermo, ~80 sotto le pill.
   emptyMoment: { marginTop: ab(80), marginHorizontal: -V2_GUTTER },
+  groupRow: { marginTop: ab(24) },
   pressed: { opacity: 0.6 },
 
   progress: { marginTop: ab(16) },

@@ -1427,6 +1427,7 @@ export const AllievoHomeScreen = () => {
     if (!appt.groupLessonId) return;
     groupLessonStudentStore.set({
       groupLessonId: appt.groupLessonId,
+      seat: appt,
       cutoffHours: settings?.penaltyCutoffHoursPreset ?? 0,
       onChanged: invalidateAllData,
     });

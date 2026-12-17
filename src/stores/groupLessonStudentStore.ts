@@ -1,3 +1,5 @@
+import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
+
 /**
  * Drives the `home/group-lesson-detail` page sheet — the STUDENT-facing view of
  * a group lesson they are enrolled in, with the "Ritira iscrizione" action.
@@ -10,6 +12,12 @@
  */
 export type GroupLessonStudentData = {
   groupLessonId: string;
+  /**
+   * Il posto dell'allievo (la sua guida): istruttore col telefono, luogo di
+   * ritrovo e soglia della penale, come nel foglio della guida singola
+   * (piano 016 fase 3). Il dettaglio di gruppo non li porta.
+   */
+  seat?: AutoscuolaAppointmentWithRelations | null;
   /** Company penalty cutoff (hours). 0 = no late-withdrawal warning. */
   cutoffHours: number;
   /** Called after a successful withdrawal (refresh the home). */

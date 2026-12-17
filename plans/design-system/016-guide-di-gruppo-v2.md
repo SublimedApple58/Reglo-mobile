@@ -69,6 +69,21 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 3, 17/12 notte)**: allievo, guida presa.
+  - Foglio `group-lesson-detail` GEMELLO della singola: titolo = il giorno, sotto «Guida di gruppo · Domani» (moto:
+    «Guida di gruppo moto», iniziata: «In corso»); Inizio | Fine; `PersonRow` col volto e il telefono
+    dell'istruttore (colleghi: «Con …»); posti a pallini anonimi; tipo moto, mezzo («L'auto della guida» / «La tua
+    moto»), luogo `PlaceRow`; riga della penale come la singola («Puoi ritirarti senza penale fino a …»). I dati del
+    posto arrivano dal seed (`groupLessonStudentStore.seat`, nuovo): titolo, orari, istruttore e luogo subito, solo
+    posti e mezzo aspettano il dettaglio di gruppo.
+  - **B2 sistemato**: «Ritira iscrizione» solo prima dell'inizio (dopo il server rifiuta: non si propone).
+  - Tab Guide «In programma»: riga-card suggerimento «Guide di gruppo · 1 guida con posti liberi» (icona `persone`)
+    → pagina dei posti; query `['groupLessonInvites', id, 'count']` (il server filtra opt-in/canale/idoneità), che
+    la pagina dei posti invalida dopo una risposta (e `appointments` se ha preso il posto).
+  - Decisione: i pallini dei posti restano (dicono i posti vuoti, la pila `GroupDots` no); `GroupDots` resta nelle
+    righe e nelle card.
+  - Guida fatta e Road di gruppo lato allievo: già v2 e corretti in fase 1 (nessun intervento).
+  - Tavola `fase3-prima-dopo.png`.
 - **Fatto (fase 2, 17/12 notte)**: pagina «Guide di gruppo» dell'allievo e le sue entrate.
   - Pagina (`GroupLessonInvitesScreen`): sottotitolo che conta le GUIDE («1 guida con posti liberi», prima «1 posto
     che puoi prendere»: `invitesLead`); per ogni guida giorno, orario, poi l'istruttore come l'host di Airbnb
@@ -107,8 +122,8 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: fase 3 — allievo, guida presa: foglio `group-lesson-detail` (giorno nel titolo come la singola,
-  istruttore con volto, luogo, `GroupDots`, niente «Ritira iscrizione» a guida iniziata = B2), riga in tab Guide. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: fase 4 — istruttore: «+» → `create-group-lesson` (vuoto sotto il segmentato, icona auto per la
+  moto, «Ora 02:30» di notte come default), blocco in agenda/Oggi. Login istruttore@reglo.it. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -143,4 +158,6 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     copia la nota della guida sul posto (AV:5690). Da girare al backend, non toccati stanotte (repo in sola lettura).
 - **File toccati**: questo piano; fase 2: `src/screens/GroupLessonInvitesScreen.tsx`,
   `app/(tabs)/home/group-lesson-invites.tsx`, `src/screens/NotificationInboxScreen.tsx`,
-  `src/screens/allievoHome/homeModel.ts`, `src/components/v2/Skeleton.tsx` (`SkInvite`), `tests/home/homeModel.test.ts`.
+  `src/screens/allievoHome/homeModel.ts`, `src/components/v2/Skeleton.tsx` (`SkInvite`), `tests/home/homeModel.test.ts`;
+  fase 3: `app/(tabs)/home/group-lesson-detail.tsx`, `src/stores/groupLessonStudentStore.ts`,
+  `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`.

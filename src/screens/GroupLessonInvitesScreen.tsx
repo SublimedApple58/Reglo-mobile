@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
@@ -75,6 +76,7 @@ const FADE = FadeIn.duration(200).reduceMotion(ReduceMotion.Never);
  */
 export const GroupLessonInvitesScreen = ({ focus = null, focusAt = null }: { focus?: string | null; focusAt?: string | null } = {}) => {
   const { user } = useSession();
+  const queryClient = useQueryClient();
 
   const [students, setStudents] = useState<AutoscuolaStudent[]>([]);
   const [studentsLoaded, setStudentsLoaded] = useState(false);
@@ -138,6 +140,9 @@ export const GroupLessonInvitesScreen = ({ focus = null, focusAt = null }: { foc
       try {
         const res = await regloApi.respondGroupLessonInvite(invite.inviteId, { studentId, response });
         setInvites((prev) => prev.filter((i) => i.inviteId !== invite.inviteId));
+        // La riga di «In programma» e, se l'ha presa, la guida nuova.
+        queryClient.invalidateQueries({ queryKey: ['groupLessonInvites'] });
+        if (response === 'accept') queryClient.invalidateQueries({ queryKey: ['appointments'] });
         setToast({
           text: response === 'accept' && res.accepted ? 'Ci sei! Ti abbiamo iscritto alla guida.' : 'Va bene, non te la riproponiamo.',
           tone: 'success',
@@ -148,7 +153,7 @@ export const GroupLessonInvitesScreen = ({ focus = null, focusAt = null }: { foc
         setPendingId(null);
       }
     },
-    [studentId, pendingId],
+    [studentId, pendingId, queryClient],
   );
 
   const subtitle = loading ? null : invitesLead(invites);
