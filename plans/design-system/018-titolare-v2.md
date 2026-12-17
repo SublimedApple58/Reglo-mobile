@@ -212,8 +212,17 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   ordinata per prossima guida poi alfabetica; istruttore solo PRATICA; filtro A pill (preferita: «In guida · In
   teoria · Patentati · In attesa · Tutti», istr.-titolare con «I miei» in testa), B schede coi glifi, C foglio filtri.
   In attesa della scelta di Tiziano.
-- **Prossimo passo**: implementare la fase 5b con la variante scelta; poi resti della fase 6 (Giorno↔Settimana con menu nativo, foglio gruppo
-  v2, «Con chi guidi?» per il titolare puro, menu dell'istruttore al tocco).
+- **Fatto (17/12 23:05)**: fase 6 parte 1 APPROVATA da Tiziano. Allievi: lista unica per tutti i ruoli (prossima
+  guida poi alfabetico), istruttore solo fase PRATICA (`StudentsTabStudent.phase`); tolti `weekIds`/`weekAllIds`.
+  Agenda: «dicembre ⌄» = menu nativo SwiftUI al TOCCO (`@expo/ui` `Menu`, niente build: ExpoUI già nei binari, come
+  `SFSymbol`), ripiego a mano su Android. «Quale allievo guida?» nel foglio scelta allievo per il titolare puro (non
+  verificato a schermo: serve il login titolare). Verificati su staging con andrea.romano: menu, Giorno, lista Allievi.
+- **Tiziano sul filtro Allievi**: non ha scelto; i filtri sono DUE (fase + «I miei / Tutti» dell'istr.-titolare) →
+  ricerca vera su come Airbnb combina più filtri, catture in `/tmp/hiro-anteprime/titolare/fase5b/airbnb/`, 1-2
+  combinazioni copiate, tavola Airbnb | Reglo per titolare e istr.-titolare, poi stop.
+- **Prossimo passo**: ricerca Airbnb e tavola del filtro (fase 5b); poi resti della fase 6 (foglio gruppo v2, menu
+  dell'istruttore al tocco: ora possibile con lo stesso `Menu` SwiftUI, card fuori disponibilità, creazione a pressione
+  lunga del titolare puro, ripiego profilo).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.

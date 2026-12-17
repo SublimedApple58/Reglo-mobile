@@ -5,6 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 
 import * as Haptics from '../../utils/haptics';
 import { V2 } from '../../theme/v2';
+import { SWIFT_UI, SWIFT_UI_MODIFIERS } from '../SFSymbol';
+
+const { buttonStyle, fixedSize, font, foregroundStyle, kerning, padding } = SWIFT_UI_MODIFIERS ?? ({} as NonNullable<typeof SWIFT_UI_MODIFIERS>);
 
 export type AgendaTitleMenuItem = {
   key: string;
@@ -21,7 +24,66 @@ export type AgendaTitleMenuItem = {
  * Oggi). Non è un cambio di schermata: niente foglio né push, un menu che
  * compare in 160 ms (dissolvenza + leggero ingrandimento dall'angolo).
  */
-export function AgendaTitleMenu({ title, items, testID }: { title: string; items: AgendaTitleMenuItem[]; testID?: string }) {
+export function AgendaTitleMenu(props: { title: string; items: AgendaTitleMenuItem[]; testID?: string }) {
+  if (SWIFT_UI) return <NativeTitleMenu {...props} ui={SWIFT_UI} />;
+  return <HandMenu {...props} />;
+}
+
+/*
+ * Menu nativo al TOCCO (piano 018 fase 6, 17/12/2026): il `Menu` di SwiftUI (`@expo/ui`, modulo già nei binari
+ * dalla 2.1.0, lo stesso di `SFSymbol`) apre il menu di sistema con un tocco solo, come «Mese ⌄» del Calendario
+ * di iOS. Niente `Modal` a mano: chiudersi non tiene più fermo lo schermo (~200 ms). La voce scelta ha la spunta
+ * di sistema (`Toggle` nel menu); «Oggi» sta in una sezione sotto la linea. Il titolo resta Figtree 26/600.
+ */
+function NativeTitleMenu({
+  title,
+  items,
+  testID,
+  ui,
+}: {
+  title: string;
+  items: AgendaTitleMenuItem[];
+  testID?: string;
+  ui: NonNullable<typeof SWIFT_UI>;
+}) {
+  const { Host, Menu, Toggle, Button, Section, HStack, Text: SText, Image } = ui;
+  const groups: AgendaTitleMenuItem[][] = [];
+  for (const it of items) {
+    if (it.separated || !groups.length) groups.push([]);
+    groups[groups.length - 1].push(it);
+  }
+  const renderItem = (it: AgendaTitleMenuItem) =>
+    it.checked != null ? (
+      <Toggle key={it.key} label={it.label} isOn={it.checked} onIsOnChange={() => it.onPress()} />
+    ) : (
+      <Button key={it.key} label={it.label} onPress={it.onPress} />
+    );
+  return (
+    <View style={s.titleRow} testID={testID} accessibilityLabel={`${title}, cambia vista`}>
+      <Host matchContents>
+        <Menu
+          label={
+            <HStack spacing={6} alignment="center">
+              <SText
+                modifiers={[font({ family: 'Figtree-SemiBold', size: 26 }), foregroundStyle(V2.ink), kerning(-0.4), fixedSize()]}
+              >
+                {title.toLowerCase()}
+              </SText>
+              <Image systemName="chevron.down" size={16} color={V2.ink} modifiers={[padding({ top: 3 })]} />
+            </HStack>
+          }
+          modifiers={[buttonStyle('plain')]}
+        >
+          {groups.map((g, i) =>
+            groups.length > 1 ? <Section key={`g${i}`}>{g.map(renderItem)}</Section> : g.map(renderItem),
+          )}
+        </Menu>
+      </Host>
+    </View>
+  );
+}
+
+function HandMenu({ title, items, testID }: { title: string; items: AgendaTitleMenuItem[]; testID?: string }) {
   const ref = useRef<View>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
 

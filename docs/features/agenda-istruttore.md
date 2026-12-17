@@ -39,10 +39,12 @@ stili `hd` in `IstruttoreHomeScreen`):
   15/500; scelta `#383838` col testo bianco e l'ombra, l'altra `#F2F2F2`; il
   colore passa in 160 ms). L'istruttore normale non le vede: solo le sue guide;
 - poi il titolo **«dicembre ⌄»** 26/600 (il mese della settimana mostrata;
-  l'anno solo se non è quello in corso) che apre un menu sotto il titolo
-  (`src/components/agenda/AgendaTitleMenu.tsx`: dissolvenza + leggero
-  ingrandimento in 160 ms, mai spente da «Riduci movimento», voce scelta con la
-  spunta). In «La mia»: **Giorno** e **Settimana** (da Settimana a Giorno si
+  l'anno solo se non è quello in corso) che al TOCCO apre il menu nativo di iOS
+  (`src/components/agenda/AgendaTitleMenu.tsx`, piano 018 fase 6: `Menu` di
+  SwiftUI via `@expo/ui`, modulo già nei binari; voce scelta con la spunta di
+  sistema, «Oggi» in una sezione sotto la linea; titolo in Figtree 26/600 dentro
+  il bottone nativo). Dove SwiftUI non disegna (Android, iOS < 17) resta il menu
+  fatto a mano con dissolvenza + ingrandimento in 160 ms. In «La mia»: **Giorno** e **Settimana** (da Settimana a Giorno si
   apre oggi se la settimana è quella di oggi, se no il giorno scelto), più
   «Oggi» se non si è su oggi. In «Tutti» la vista è sempre Giorno; nella
   settimana di un collega sempre Settimana;
@@ -110,8 +112,8 @@ blocco fantasma attivo, nel focus e per il titolare puro.
     persistita, se c'è.
   - **Misura**: video a 60 fps col bundle di produzione (`expo start --no-dev --minify`). Dal rilascio del dito la
     dissolvenza parte subito, poi i fotogrammi sono regolari a 16 ms.
-  - **Resta da fare**: Giorno ↔ Settimana dal menu del titolo ha ~200 ms fermi, ed è la chiusura del `Modal`
-    fatto a mano di `AgendaTitleMenu`. Si risolve col menu nativo (piano 018, fase 6).
+  - Giorno ↔ Settimana dal menu del titolo: col menu nativo (fase 6) non c'è più la chiusura del `Modal` fatto a
+    mano che teneva fermo lo schermo ~200 ms (resta solo su Android).
 - **Titolare puro**: sempre il giorno della scuola.
 - Il tocco sul nome di una colonna apre la **settimana di quell'istruttore** (questa griglia, filtrata in memoria, con la sua disponibilità). In testata c'è l'indietro tondo, il volto, il nome e «N guide in questa settimana».
 - La vecchia settimana «Tutti gli istruttori» (tutti nella colonna del giorno, iniziali nelle corsie) e il foglio «Quale agenda?» (`home/agenda-scope`) sono stati **tolti**. `agendaLanes` e `home/agenda-slot` («+N») restano, li usano entrambe le griglie.

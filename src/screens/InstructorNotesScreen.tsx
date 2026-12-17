@@ -11,7 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Cascade, CascadeItem } from '../components/v2/reveal';
-import { SkRow, SkRows, SkSectionTitle } from '../components/v2/Skeleton';
+import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyMoment, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
 import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
@@ -57,8 +57,9 @@ type With = { id: string; name: string };
 /**
  * Tab «Allievi» (piano 018 fase 5, anteprime approvate da Tiziano il 17/12/2026): pattern Messaggi di Airbnb
  * per TUTTI i ruoli staff. Titolo grande, tondi grigi in alto, «I miei · Tutti» come pill di filtro (solo in
- * modalità autonoma), l'esame più vicino in evidenza, poi le righe: prima sezione «Guidano (con te) questa
- * settimana», poi «Gli altri». Righe senza frecce e senza fili; in alto a destra la prossima guida; «Con Marco»
+ * modalità autonoma), l'esame più vicino in evidenza, poi UNA lista (fase 5b: chi ha una guida in arrivo per
+ * primo, poi in ordine alfabetico; l'istruttore vede solo chi è in fase guide). Righe senza frecce e senza fili;
+ * in alto a destra la prossima guida; «Con Marco»
  * quando l'allievo guida con un altro istruttore (per il titolare sempre). Il dettaglio è un form sheet
  * (`notes/[studentId]`). Niente pallini, chip né pillole.
  */
@@ -70,7 +71,15 @@ export const InstructorNotesScreen = () => {
   const tab = useStudentsTab();
   const data = tab.data;
   const loading = tab.isPending;
-  const students = data?.students ?? EMPTY;
+  // Testi dello stato vuoto e filtro per ruolo (Tiziano 17/12/2026): il titolare È l'autoscuola.
+  const owner = isOwner(autoscuolaRole);
+  // Istruttore (non titolare): solo chi è nella fase guide, niente patentati, solo teoria o in attesa (piano 018
+  // fase 5b, Tiziano 17/12/2026). Senza fase (cache vecchia) l'allievo resta finché non arriva il dato.
+  const allStudents = data?.students ?? EMPTY;
+  const students = useMemo(
+    () => (owner ? allStudents : allStudents.filter((st) => !st.phase || st.phase === 'PRATICA')),
+    [owner, allStudents],
+  );
   // «I miei / Tutti» e il filtro dipendono dalla modalità autonoma: la si
   // prende subito dalla cache delle impostazioni istruttore (la stessa
   // dell'Agenda), così le pill ci sono già sopra lo skeleton e la lista non
@@ -167,9 +176,6 @@ export const InstructorNotesScreen = () => {
     return { transform: [{ translateY: LIST_TOP + pillsRest.value - scroll }] };
   });
 
-  // Testi dello stato vuoto per ruolo (Tiziano 17/12/2026): il titolare È l'autoscuola.
-  const owner = isOwner(autoscuolaRole);
-
   const common = {
     students,
     instructorId,
@@ -182,8 +188,6 @@ export const InstructorNotesScreen = () => {
     steps: data?.steps ?? NO_STEPS,
     exams: data?.exams ?? NO_DATES,
     remaining: data?.remaining ?? NO_MINUTES,
-    weekIds: data?.weekIds,
-    weekAllIds: data?.weekAllIds,
     withOf: data?.withOf ?? NO_WITH,
     refreshing,
     onRefresh: handleRefresh,
@@ -267,7 +271,7 @@ type Segment = 'mine' | 'all';
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
 
-type Item = { kind: 'head'; key: string; title: string } | { kind: 'st'; key: string; st: StudentEntry };
+type Item = { key: string; st: StudentEntry };
 const fullName = (st: StudentEntry) => `${st.firstName} ${st.lastName}`;
 const byName = (a: StudentEntry, b: StudentEntry) => fullName(a).localeCompare(fullName(b), 'it');
 
@@ -293,8 +297,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   steps,
   exams,
   remaining,
-  weekIds,
-  weekAllIds,
   withOf,
   refreshing,
   onRefresh,
@@ -317,8 +319,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   steps: Record<string, StudentStep>;
   exams: Record<string, string>;
   remaining: Record<string, number>;
-  weekIds: string[] | undefined;
-  weekAllIds: string[] | undefined;
   withOf: Record<string, With>;
   refreshing: boolean;
   onRefresh: () => void;
@@ -327,13 +327,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const visibleStudents = useMemo(
     () => (seg !== 'mine' ? students : students.filter((st) => st.assignedInstructorId === instructorId)),
     [seg, students, instructorId],
-  );
-  // «Con te» quando la lista è la propria (I miei, o istruttore senza modalità autonoma); in «Tutti» e per il
-  // titolare puro chi guida questa settimana con chiunque.
-  const mineView = !!instructorId && seg !== 'all';
-  const weekSet = useMemo(
-    () => new Set((mineView ? weekIds : weekAllIds ?? weekIds) ?? []),
-    [mineView, weekIds, weekAllIds],
   );
 
   // Il prossimo esame fra gli allievi visibili: la card in evidenza.
@@ -347,30 +340,31 @@ const StudentsListBody = React.memo(function StudentsListBody({
   }, [visibleStudents, exams]);
 
   /*
-   * Le righe: senza ricerca, prima «Guidano (con te) questa settimana», poi «Gli altri» (piano 018 fase 5, la
-   * striscia di volti che ripeteva gli stessi allievi è diventata questa sezione). In ricerca: in ordine
-   * alfabetico, senza sezioni (chi cerca vuole un nome).
+   * Una lista sola (piano 018 fase 5b, Tiziano 17/12/2026: via «Guidano (con te) questa settimana» e «Gli
+   * altri»): prima chi ha una guida in arrivo, dalla più vicina (l'ora sta a destra), poi gli altri in ordine
+   * alfabetico. In ricerca: solo alfabetico (chi cerca vuole un nome).
    */
   const items = useMemo<Item[]>(() => {
     if (query) {
       return students
         .filter((st) => fullName(st).toLowerCase().includes(query))
         .sort(byName)
-        .map((st) => ({ kind: 'st', key: st.id, st }));
+        .map((st) => ({ key: st.id, st }));
     }
-    if (searching) return [...visibleStudents].sort(byName).map((st) => ({ kind: 'st', key: st.id, st }));
-    const week = visibleStudents.filter((st) => weekSet.has(st.id));
-    if (!week.length) return visibleStudents.map((st) => ({ kind: 'st', key: st.id, st }));
-    const others = visibleStudents.filter((st) => !weekSet.has(st.id));
-    return [
-      { kind: 'head', key: 'h-week', title: mineView ? 'Guidano con te questa settimana' : 'Guidano questa settimana' },
-      ...week.map((st): Item => ({ kind: 'st', key: st.id, st })),
-      ...(others.length
-        ? [{ kind: 'head', key: 'h-others', title: 'Gli altri' } as Item, ...others.map((st): Item => ({ kind: 'st', key: st.id, st }))]
-        : []),
-    ];
-  }, [query, searching, students, visibleStudents, weekSet, mineView]);
-  const studentCount = useMemo(() => items.filter((it) => it.kind === 'st').length, [items]);
+    if (searching) return [...visibleStudents].sort(byName).map((st) => ({ key: st.id, st }));
+    const nextOf = (st: StudentEntry) => steps[st.id]?.next ?? null;
+    return [...visibleStudents]
+      .sort((a, b) => {
+        const na = nextOf(a);
+        const nb = nextOf(b);
+        if (na && nb) return na < nb ? -1 : na > nb ? 1 : byName(a, b);
+        if (na) return -1;
+        if (nb) return 1;
+        return byName(a, b);
+      })
+      .map((st) => ({ key: st.id, st }));
+  }, [query, searching, students, visibleStudents, steps]);
+  const studentCount = items.length;
 
   // Card condizionale (Tiziano 16/12/2026): niente skeleton. Con la cache c'è già al primo disegno; se arriva
   // dopo (o torna dopo una ricerca) il contenitore cresce in 250 ms e la card entra in dissolvenza (`GrowIn`).
@@ -393,14 +387,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   })();
 
   const renderItem = useCallback(
-    ({ item, index: i }: { item: Item; index: number }) =>
-      item.kind === 'head' ? (
-        <CascadeItem index={2 + i} bones={<SkSectionTitle w={item.key === 'h-week' ? 240 : 90} style={[s.sectionBones, i === 0 && s.sectionFirst]} />}>
-          <Text style={[s.section, i === 0 && s.sectionFirst]} accessibilityRole="header">
-            {item.title}
-          </Text>
-        </CascadeItem>
-      ) : (
+    ({ item, index: i }: { item: Item; index: number }) => (
         <CascadeItem index={2 + i} bones={<SkRow i={i} />}>
           <StudentRow
             st={item.st}
@@ -461,8 +448,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
       ) : null}
       {loading ? (
         <>
-          <CascadeItem index={2} bones={<SkSectionTitle w={240} style={[s.sectionBones, s.sectionFirst]} />} />
-          <CascadeItem index={3} bones={<SkRows n={6} />} />
+          <CascadeItem index={2} bones={<SkRows n={6} />} />
         </>
       ) : null}
     </View>
@@ -612,9 +598,6 @@ const s = StyleSheet.create({
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   examCard: { marginTop: 20 },
   // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
-  section: { ...V2_TYPE.sectionTitle, marginTop: 14, marginBottom: 4 },
-  sectionFirst: { marginTop: 24 },
-  sectionBones: { marginTop: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },
   rowPressed: { opacity: 0.55 },
   rowTexts: { flex: 1, minWidth: 0 },

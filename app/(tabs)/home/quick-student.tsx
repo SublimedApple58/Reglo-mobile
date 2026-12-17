@@ -8,6 +8,7 @@ import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { bookingSheetStore } from '../../../src/stores/bookingSheetStore';
 import { matchesPersonSearch } from '../../../src/utils/peopleSearch';
 import { pathPhrase } from '../../../src/utils/license';
+import { useSession } from '../../../src/context/SessionContext';
 
 type Person = { id: string; name: string; detail: string | null; sortKey: string };
 
@@ -36,6 +37,7 @@ const fmtMin = (m: number) => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
  */
 export default function QuickStudentSheet() {
   const router = useRouter();
+  const { instructorId } = useSession();
   const data = useSyncExternalStore(bookingSheetStore.subscribe, bookingSheetStore.get);
   const [query, setQuery] = useState('');
 
@@ -86,6 +88,8 @@ export default function QuickStudentSheet() {
 
   // Guida di un collega (REG-794): il foglio chiede per lui.
   const colleague = data.columnInstructorName?.trim().split(/\s+/)[0] ?? '';
+  // Titolare puro (piano 018 fase 6): non guida lui, il foglio chiede l'allievo.
+  const title = colleague ? `Con chi guida ${colleague}?` : instructorId ? 'Con chi guidi?' : 'Quale allievo guida?';
 
   const q = query.trim();
   const shown = q ? everyone.filter((p) => matchesPersonSearch(p.name, q)) : everyone;
@@ -107,7 +111,7 @@ export default function QuickStudentSheet() {
 
   return (
     <FormSheet
-      title={colleague ? `Con chi guida ${colleague}?` : 'Con chi guidi?'}
+      title={title}
       subtitle={subtitle}
       testID="quick-student-sheet"
       list={{

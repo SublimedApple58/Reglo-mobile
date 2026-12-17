@@ -25,6 +25,11 @@ function loadSwiftUI(): SwiftUI | null {
 }
 /** SwiftUI di `@expo/ui` se il modulo nativo disegna qui, altrimenti `null`. */
 export const SWIFT_UI = loadSwiftUI();
+/** I modificatori SwiftUI (`@expo/ui/swift-ui/modifiers`), solo quando c'è `SWIFT_UI`. */
+export const SWIFT_UI_MODIFIERS: typeof import('@expo/ui/swift-ui/modifiers') | null = SWIFT_UI
+  ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('@expo/ui/swift-ui/modifiers')
+  : null;
 
 export function SFSymbol({
   name,

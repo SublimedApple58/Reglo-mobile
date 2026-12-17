@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
-import type { AutoscuolaAppointmentWithRelations, AutoscuolaCase } from '../../types/regloApi';
+import type { AutoscuolaAppointmentWithRelations, AutoscuolaCase, AutoscuolaStudentPhase } from '../../types/regloApi';
 import { REQUIRED_DRIVING_MINUTES } from '../../utils/mandatoryLessons';
 import { isCompanyManualMode, isLessonUnpaid, unpaidLessonMinutes } from '../../utils/lessonPayments';
 import { queryKeys, STALE_TIMES } from './queryKeys';
@@ -12,6 +12,8 @@ export type StudentsTabStudent = {
   lastName: string;
   phone?: string | null;
   assignedInstructorId?: string | null;
+  /** Fase del percorso (piano 018 fase 5b): l'istruttore vede solo chi è in PRATICA. Assente nelle cache vecchie. */
+  phase?: AutoscuolaStudentPhase | null;
 };
 /** `total` = guide non annullate (per «Nessuna guida ancora»); obbligo dal server (REG-838). */
 export type StudentsTabInfo = { total: number; doneMinutes: number; requiredMinutes: number };
@@ -32,10 +34,6 @@ export type StudentsTabData = {
   exams: Record<string, string>;
   /** Minuti che mancano all'obbligo (card dell'esame). */
   remaining: Record<string, number>;
-  /** Allievi con una guida mia (non annullata) in questa settimana. */
-  weekIds: string[];
-  /** Allievi con una guida (non annullata, di qualunque istruttore) in questa settimana: «Tutti» e titolare. */
-  weekAllIds?: string[];
   /**
    * Con chi guida l'allievo (piano 018 fase 5, «Con Marco» nella riga): l'istruttore assegnato, altrimenti
    * quello della prossima guida, altrimenti dell'ultima. `name` = nome proprio. Assente nelle cache vecchie.
@@ -43,15 +41,6 @@ export type StudentsTabData = {
   withOf?: Record<string, { id: string; name: string }>;
   autonomousMode: boolean;
 };
-
-/** Lunedì 00:00 → lunedì successivo, ora locale. */
-function weekBounds(now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
-  return { start: start.getTime(), end: end.getTime() };
-}
 
 async function loadStudentsTab(instructorId: string | null): Promise<StudentsTabData> {
   const [bootstrap, appts, instrSettings, cases, companySettings, progress] = await Promise.all([
@@ -78,12 +67,9 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
   const byTime = companySettings?.lessonCreditUnit === 'minutes';
   const prog = progress ?? {};
   const now = Date.now();
-  const { start, end } = weekBounds();
 
   const info: Record<string, StudentsTabInfo> = {};
   const steps: Record<string, StudentsTabStep> = {};
-  const week = new Set<string>();
-  const weekAll = new Set<string>();
   // Nomi degli istruttori: dal bootstrap e dalle guide (prima parola = nome proprio).
   const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] ?? '';
   const names = new Map<string, string>();
@@ -113,8 +99,6 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
     };
     cur.total += 1;
     info[a.studentId] = cur;
-    if (instructorId && a.instructorId === instructorId && t >= start && t < end) week.add(a.studentId);
-    if (t >= start && t < end) weekAll.add(a.studentId);
     if (a.instructorId) {
       const book = t > now ? nextBy : lastBy;
       const cur = book[a.studentId];
@@ -143,13 +127,12 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
       lastName: s.lastName,
       phone: s.phone ?? null,
       assignedInstructorId: s.assignedInstructorId ?? null,
+      phase: s.studentPhase ?? null,
     })),
     info,
     steps,
     exams,
     remaining,
-    weekIds: [...week],
-    weekAllIds: [...weekAll],
     withOf,
     autonomousMode: instrSettings?.autonomousMode ?? false,
   };
