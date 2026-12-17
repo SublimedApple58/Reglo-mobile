@@ -98,7 +98,8 @@ CTA «Vedi la settimana di <solo nome>».
    niente CTA né proposte, solo una schermata BELLA come Airbnb coi testi giusti per il ruolo (il titolare È
    l'autoscuola: mai «quando l'autoscuola ti assegna…»), nessuna card fluttuante, icona 3D solo se ha senso (mai
    l'auto rossa con la L).
-6. **Agenda del titolare, resti**: menu del mese nativo, foglio gruppo v2, fallback profilo mancante, card fuori
+6. **Agenda del titolare, resti**: menu del mese nativo (il `Modal` a mano tiene fermo ~200 ms il cambio Giorno ↔
+   Settimana, misurato in fase 2: vale per TUTTI gli istruttori), foglio gruppo v2, fallback profilo mancante, card fuori
    disponibilità (una casa sola), creazione con pressione lunga del titolare puro (verifica).
 7. **Road e Tu per l'istr.-titolare**: testi per chi è anche titolare, `ClayNavBar` → testata v2 se si tocca.
 8. **Verifica finale** a schermo dei due ruoli, ramo per ramo (regola «ramo intero»), confronto affiancato con le
@@ -121,15 +122,24 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   `~/Developer/reglo/reglo-mobile-worktrees/backup-staging-018/andrea-romano-companymember.json`. **A fine lavoro
   RIMETTERLO**: `update "CompanyMember" set "autoscuolaRole"='INSTRUCTOR' where "companyId"='655e408a-72f4-4595-839b-9b92b1170d9e'
   and "userId"='9df5b176-bf06-4109-ba66-0d804222bcd8'` (in transazione, poi rilettura).
-- **In corso**: fase 2 (Agenda «La mia» ↔ «Tutti» fluida), piano approvato da Tiziano 17/12.
-- **Prossimo passo**: fase 2 in `IstruttoreHomeScreen`: dati per ambito (`personal`/`all`) tenuti entrambi, l'altro
-  ambito precaricato dopo ogni caricamento; viste («pane»: tutti, settimana, giorno, istruttore scelto) in slot con
-  dissolvenza incrociata, quella della scuola e la propria restano montate (ferme quando nascoste); poi video prima/dopo
-  su istr.-titolare (andrea.romano staging), istruttore e titolare.
+- **Fatto (17/12, fase 2)**: Agenda «La mia» ↔ «Tutti» fluida (`IstruttoreHomeScreen`). Dati per ambito
+  (`scopeData.personal/all`, `sliceOfBootstrap`), l'altro ambito precaricato dopo ogni caricamento e ripreso dalla
+  cache all'avvio. Quattro viste (`AgendaPane`) in slot con dissolvenza incrociata; quelle fra cui si passa restano
+  montate e ferme (`PaneBody`); la vista che esce è calcolata nel render; la settimana di un collega tiene il suo
+  istruttore mentre esce. Tolti il calo d'opacità al cambio d'ambito e `timelineFadeSV` (inutilizzato). Provato su
+  staging come istr.-titolare (andrea.romano), titolare (titolare@) e istruttore (istruttore@). Video col bundle di
+  produzione: dissolvenza dal rilascio del dito, fotogrammi regolari a 16 ms. Doc: `agenda-istruttore.md`
+  («Cambio di vista senza scatti»), `giorno-della-scuola.md`. Catture e video in `/tmp/hiro-anteprime/titolare/fase2/`.
+- **Visto in fase 2, va in fase 6**: Giorno ↔ Settimana dal menu del titolo resta fermo ~200 ms per la chiusura del
+  `Modal` a mano di `AgendaTitleMenu` (anche per l'istruttore semplice, già prima) → menu nativo.
+- **In corso**: niente, fase 2 finita, aspetto il via per la fase 3.
+- **Prossimo passo**: fase 3 (barra dell'istr.-titolare senza «Oggi», «+» in barra, contenuti utili di «Oggi» nella
+  vista di oggi dell'Agenda): prima anteprime di dove finisce ogni pezzo di «Oggi» + catture di oggi con la X.
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.
 - **Decisioni**: fix d'emergenza = togliere il «+» e non mostrare le etichette, perché le righe del «More» di sistema e
   la navigazione dentro di esso (react-native-screens) non erano verificabili in fretta; così nessuna voce finisce
   nel «More» e nessuna azione si perde.
-- **File toccati**: `app/(tabs)/_layout.tsx`, `src/screens/IstruttoreHomeScreen.tsx` (fix d'emergenza); questo piano.
+- **File toccati**: `app/(tabs)/_layout.tsx`, `src/screens/IstruttoreHomeScreen.tsx` (fix d'emergenza e fase 2);
+  `docs/features/agenda-istruttore.md`, `docs/features/giorno-della-scuola.md` (fase 2); questo piano.

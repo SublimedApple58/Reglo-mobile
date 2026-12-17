@@ -95,7 +95,23 @@ blocco fantasma attivo, nel focus e per il titolare puro.
 
 ## Quale agenda (REG-794, 26/11/2026)
 
-- **Titolare-istruttore**: segmentato nativo **«La mia · Tutti»** (`NativeSegmented`) sotto il titolo. «La mia» = questa settimana; «Tutti» = il **giorno della scuola** a colonne-istruttore → [giorno-della-scuola.md](giorno-della-scuola.md).
+- **Titolare-istruttore**: pillole **«La mia · Tutti»** (`ScopeCapsules` = `FilterPills`) sopra il titolo. «La mia» = questa settimana; «Tutti» = il **giorno della scuola** a colonne-istruttore → [giorno-della-scuola.md](giorno-della-scuola.md).
+- **Cambio di vista senza scatti** (piano 018 fase 2, 17/12/2026). Le viste sono quattro (`AgendaPane`):
+  `school` («Tutti»), `week` (la propria settimana), `myday` (il proprio giorno) e `focus` (la settimana di un
+  collega). Ognuna sta nel suo slot (`AgendaViewSlot`). Al cambio la nuova entra sopra da opacità 0 a 1: 180 ms
+  per ambito e collega, 220 ms per Giorno ↔ Settimana. La vecchia resta piena sotto e poi si nasconde. La vista
+  che esce si calcola nel render (`paneTrack`), mai in un effetto.
+  - **Viste montate**: le viste fra cui si passa restano montate e ferme quando non sono attive (`PaneBody`, che
+    non si ridisegna). Restano montate Settimana e Giorno per l'istruttore, più «Tutti» per l'istruttore-titolare.
+    Si montano dopo il primo disegno; ognuna tiene scroll e settimana. Il collega non resta montato.
+  - **Dati per ambito**: `scopeData.personal` e `scopeData.all` (`sliceOfBootstrap`), così ogni vista mostra
+    sempre i suoi e mai quelli dell'altro ambito in attesa della rete. Dopo ogni caricamento l'istruttore-titolare
+    precarica l'altro ambito, con la stessa finestra e la stessa forza. All'avvio lo riprende dalla cache
+    persistita, se c'è.
+  - **Misura**: video a 60 fps col bundle di produzione (`expo start --no-dev --minify`). Dal rilascio del dito la
+    dissolvenza parte subito, poi i fotogrammi sono regolari a 16 ms.
+  - **Resta da fare**: Giorno ↔ Settimana dal menu del titolo ha ~200 ms fermi, ed è la chiusura del `Modal`
+    fatto a mano di `AgendaTitleMenu`. Si risolve col menu nativo (piano 018, fase 6).
 - **Titolare puro**: sempre il giorno della scuola.
 - Il tocco sul nome di una colonna apre la **settimana di quell'istruttore** (questa griglia, filtrata in memoria, con la sua disponibilità). In testata c'è l'indietro tondo, il volto, il nome e «N guide in questa settimana».
 - La vecchia settimana «Tutti gli istruttori» (tutti nella colonna del giorno, iniziali nelle corsie) e il foglio «Quale agenda?» (`home/agenda-scope`) sono stati **tolti**. `agendaLanes` e `home/agenda-slot` («+N») restano, li usano entrambe le griglie.

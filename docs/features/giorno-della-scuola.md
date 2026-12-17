@@ -14,7 +14,7 @@ porterà «Oggi» e le tab nuove del titolare.
 | Ruolo | Agenda |
 |---|---|
 | Titolare puro (`OWNER`, `TitolareHomeScreen` = `ownerMode`) | sempre il giorno della scuola; tocco su un nome → la settimana di quell'istruttore |
-| Titolare-istruttore (`INSTRUCTOR_OWNER`) | segmentato nativo **«La mia · Tutti»** in testa: «La mia» = la sua settimana di sempre, «Tutti» = il giorno della scuola; il tocco sulla colonna «Tu» torna a «La mia» |
+| Titolare-istruttore (`INSTRUCTOR_OWNER`) | pillole **«La mia · Tutti»** in testa: «La mia» = la sua settimana di sempre, «Tutti» = il giorno della scuola; il tocco sulla colonna «Tu» torna a «La mia». Il cambio è una dissolvenza fra due viste sempre montate, ognuna coi suoi dati (agenda-istruttore.md, «Cambio di vista senza scatti») |
 | Istruttore | invariato: solo la sua settimana |
 
 ## File
@@ -50,7 +50,7 @@ porterà «Oggi» e le tab nuove del titolare.
   - Per un collega il primo foglio della guida chiede «Con chi guida Marta?» invece di «Con chi guidi?» (`bookingSheetStore.columnInstructorName`).
   - Esame: `examSheetStore.instructorId` = colonna (REG-795), il sottotitolo dice «· Marco» per un collega.
 - **Disponibilità**: tinta appena accennata per colonna, dall'hook sopra. Dal 26/11 (rilascio 2) viene da `agenda/availability` di REG-795, identica al web. Il ripiego su `availability/slots`, che non conosce le settimane pubblicate né i luoghi, resta solo per un backend senza la rotta.
-- **Dati**: nessuna chiamata nuova al tocco. Gli impegni sono quelli del bootstrap «Tutti» già caricato (finestra −7/+35 giorni, paginato); cambiare giorno filtra in memoria.
+- **Dati**: nessuna chiamata nuova al tocco. Gli impegni sono quelli del bootstrap «Tutti» già caricato (finestra −7/+35 giorni, paginato); cambiare giorno filtra in memoria. Per l'istruttore-titolare il bootstrap «Tutti» si precarica anche mentre è su «La mia» (`scopeData.all`), così il primo passaggio a «Tutti» è già pieno.
 
 ## Regole / gotcha
 

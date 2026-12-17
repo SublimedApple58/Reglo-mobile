@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Image,
+  InteractionManager,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -168,7 +169,25 @@ const getLessonIdentityKey = (lesson: AutoscuolaAppointmentWithRelations) => {
   ].join(':');
 };
 
-const dedupeAppointments = (items: AutoscuolaAppointmentWithRelations[]) => {
+/**
+ * Il ritaglio di un ambito dal bootstrap dell'Agenda: guide non annullate di quell'istruttore (o di tutti se
+ * `scopeInstructorId` manca) e i suoi blocchi. Stessa regola per il caricamento, la cache e il precaricamento.
+ */
+const sliceOfBootstrap = (
+  bootstrap: { appointments: AutoscuolaAppointmentWithRelations[]; instructorBlocks?: InstructorBlock[] | null },
+  scopeInstructorId: string | undefined,
+): ScopeSlice => ({
+  appointments: dedupeAppointments(
+    bootstrap.appointments.filter(
+      (item) =>
+        (item.status ?? '').toLowerCase() !== 'cancelled' &&
+        (scopeInstructorId ? lessonInvolvesInstructor(item, scopeInstructorId) : true),
+    ),
+  ),
+  blocks: (bootstrap.instructorBlocks ?? []).filter((b) => (scopeInstructorId ? b.instructorId === scopeInstructorId : true)),
+});
+
+function dedupeAppointments(items: AutoscuolaAppointmentWithRelations[]) {
   const map = new Map<string, AutoscuolaAppointmentWithRelations>();
   for (const item of items) {
     const key = getLessonIdentityKey(item);
@@ -349,6 +368,15 @@ const addDays = (date: Date, amount: number) => {
 const CONCLUDED_INSTRUCTOR_CHANGE_DAYS = 30;
 
 const NO_OOB: OutOfAvailabilityAppointment[] = [];
+/** Ambito dei dati dell'Agenda: le proprie guide o quelle di tutta la scuola (piano 018 fase 2). */
+type ScopeKey = 'personal' | 'all';
+type ScopeSlice = { appointments: AutoscuolaAppointmentWithRelations[]; blocks: InstructorBlock[] };
+const NO_APPTS: AutoscuolaAppointmentWithRelations[] = [];
+const NO_BLOCKS: InstructorBlock[] = [];
+const NO_AVAIL: Record<string, Array<{ startMinutes: number; endMinutes: number }>> = {};
+/** Le viste dell'Agenda, ognuna nel suo slot: «Tutti» (giorno a colonne), la propria settimana, il proprio giorno,
+ *  la settimana di un istruttore scelto. */
+type AgendaPane = 'school' | 'week' | 'myday' | 'focus';
 
 export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolean } = {}) => {
   const router = useRouter();
@@ -368,7 +396,16 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // istruttore filtra in memoria — nessuna chiamata al tocco.
   const [focusInstructorId, setFocusInstructorId] = useState<string | null>(null);
   const [scopeInstructors, setScopeInstructors] = useState<AutoscuolaInstructor[]>([]);
-  const [appointments, setAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
+  // Guide e blocchi PER AMBITO (piano 018 fase 2): «La mia» e «Tutti» hanno ciascuno i suoi dati, così al cambio
+  // ogni griglia mostra sempre i propri (mai quelli dell'altro ambito in attesa della rete) e l'altro ambito si
+  // precarica dopo ogni caricamento. `undefined` = quell'ambito non è ancora mai arrivato (skeleton).
+  const [scopeData, setScopeData] = useState<Partial<Record<ScopeKey, ScopeSlice>>>({});
+  const scopeKey: ScopeKey = effectiveInstructorId ? 'personal' : 'all';
+  const appointments = scopeData[scopeKey]?.appointments ?? NO_APPTS;
+  const instructorBlocks = scopeData[scopeKey]?.blocks ?? NO_BLOCKS;
+  const putScope = useCallback((key: ScopeKey, slice: ScopeSlice) => {
+    setScopeData((prev) => ({ ...prev, [key]: slice }));
+  }, []);
   const [featuredAppointments, setFeaturedAppointments] = useState<
     AutoscuolaAppointmentWithRelations[]
   >([]);
@@ -404,7 +441,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const [sheetLesson, setSheetLesson] = useState<AutoscuolaAppointmentWithRelations | null>(null);
   const [clusterDrawerAppts, setClusterDrawerAppts] = useState<AutoscuolaAppointmentWithRelations[] | null>(null);
   const [pendingAction, setPendingAction] = useState<DrawerAction | null>(null);
-  const [instructorBlocks, setInstructorBlocks] = useState<InstructorBlock[]>([]);
   // "Blocca slot" + "Malattia" now live as standalone modal routes
   // (app/(tabs)/home/block-slot.tsx, sick-leave.tsx) driven by their own stores.
   const [defaultLocation, setDefaultLocation] = useState<AutoscuolaLocation | null>(null);
@@ -448,9 +484,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const dayScrollRef = useRef<ScrollView | null>(null);
   const queryClient = useQueryClient();
   const { enabled: roadEnabled } = useRoadEnabled();
-  // Cross-fade applied to the day timeline when a background (stale-while-
-  // revalidate) refresh swaps in fresh BE data over an already-painted day.
-  const timelineFadeSV = useSharedValue(1);
 
   // ── Query hooks for cold-start cache hydration ──
   const bootstrapParams = useMemo(() => {
@@ -487,18 +520,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     setStudents(bootstrap.students);
     setScopeInstructors(bootstrap.instructors ?? []);
     setVehicles(bootstrap.vehicles ?? []);
-    const notCancelled = (item: { status?: string | null }) => (item.status ?? '').toLowerCase() !== 'cancelled';
-    const matchesScope = (item: {
-      instructorId?: string | null;
-      coInstructors?: Array<{ id: string }> | null;
-    }) => (effectiveInstructorId ? lessonInvolvesInstructor(item, effectiveInstructorId) : true);
-    const freshBlocks = (bootstrap.instructorBlocks ?? []).filter(
-      (b) => effectiveInstructorId ? b.instructorId === effectiveInstructorId : true,
-    );
-    setInstructorBlocks(freshBlocks);
-    setAppointments(
-      dedupeAppointments(bootstrap.appointments.filter((item) => matchesScope(item) && notCancelled(item)))
-    );
+    putScope(scopeKey, sliceOfBootstrap(bootstrap, effectiveInstructorId ?? undefined));
+    // L'altro ambito, se la cache persistita ce l'ha già: il primo cambio «La mia» ↔ «Tutti» è pieno da subito.
+    if (canSwitchScope && instructorId) {
+      const otherId = effectiveInstructorId ? undefined : instructorId;
+      const other = queryClient.getQueryData<typeof bootstrap>(
+        queryKeys.agendaBootstrap(activeCompanyId, {
+          ...(otherId ? { instructorId: otherId } : {}),
+          from: loadRange.from,
+          to: loadRange.to,
+          limit: 400,
+        }),
+      );
+      if (other) putScope(otherId ? 'personal' : 'all', sliceOfBootstrap(other, otherId));
+    }
     setInitialLoading(false);
     setRangeLoading(false);
 
@@ -522,7 +557,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         setClusterDurations(cs.settings.bookingSlotDurations);
       }
     }
-  }, [bootstrapCached.data, settingsCached.data, instructorSettingsCached.data, holidaysCached.data, effectiveInstructorId, instructorId]);
+  }, [bootstrapCached.data, settingsCached.data, instructorSettingsCached.data, holidaysCached.data, effectiveInstructorId, instructorId, scopeKey, putScope, canSwitchScope, queryClient, activeCompanyId, loadRange]);
 
 
   const loadData = useCallback(async (opts?: { force?: boolean }): Promise<AutoscuolaAppointmentWithRelations[]> => {
@@ -535,14 +570,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     const force = opts?.force ?? true;
     const requestId = ++loadRequestRef.current;
     setError(null);
-    let shouldShowRangeSkeleton = false;
     try {
       // Fetch the whole rolling window (decoupled from the displayed day).
       const from = new Date(loadRange.from);
       const to = new Date(loadRange.to);
       const rangeKey = `${from.toISOString()}|${to.toISOString()}`;
       if (rangeKeyRef.current !== rangeKey) {
-        shouldShowRangeSkeleton = true;
         setRangeLoading(true);
       }
       rangeKeyRef.current = rangeKey;
@@ -626,36 +659,41 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       } else {
         setClusterDurations(null);
       }
-      const freshBlocks = (agendaBootstrap.instructorBlocks ?? []).filter(
-        (b) => effectiveInstructorId ? b.instructorId === effectiveInstructorId : true,
-      );
+      const slice = sliceOfBootstrap(agendaBootstrap, effectiveInstructorId ?? undefined);
       // Merge wide-range sick_leave blocks with current-range blocks
-      const mergedBlocks = [...freshBlocks];
+      const mergedBlocks = [...slice.blocks];
       for (const sb of wideSickBlocks) {
         if (!mergedBlocks.some((b) => b.id === sb.id)) {
           mergedBlocks.push(sb);
         }
       }
-      setInstructorBlocks(mergedBlocks);
       const notCancelled = (item: { status?: string | null }) => (item.status ?? '').toLowerCase() !== 'cancelled';
       const matchesScope = (item: {
         instructorId?: string | null;
         coInstructors?: Array<{ id: string }> | null;
       }) => (effectiveInstructorId ? lessonInvolvesInstructor(item, effectiveInstructorId) : true);
-      const nextAppointments = dedupeAppointments(
-        agendaBootstrap.appointments.filter((item) => matchesScope(item) && notCancelled(item)),
-      );
       const nextFeaturedAppointments = dedupeAppointments(
         featuredAppointmentsResponse.filter((item) => matchesScope(item) && notCancelled(item)),
       );
-      const mergedAppointments = nextAppointments;
-      setAppointments(mergedAppointments);
+      const mergedAppointments = slice.appointments;
+      putScope(effectiveInstructorId ? 'personal' : 'all', { appointments: mergedAppointments, blocks: mergedBlocks });
       setFeaturedAppointments(nextFeaturedAppointments);
-      // Background revalidation over an already-painted window → gentle cross-fade
-      // to the fresh data (not on a brand-new window load, which shows a skeleton).
-      if (!shouldShowRangeSkeleton) {
-        timelineFadeSV.value = 0.5;
-        timelineFadeSV.value = withTiming(1, { duration: 220 });
+      // Istruttore-titolare: l'altro ambito si precarica subito dopo (stessa finestra, stessa forza), così il cambio
+      // «La mia» ↔ «Tutti» trova la sua griglia già piena. Scartato se nel frattempo parte un altro caricamento.
+      if (canSwitchScope && instructorId) {
+        const otherId = effectiveInstructorId ? undefined : instructorId;
+        const otherParams = { ...(otherId ? { instructorId: otherId } : {}), from: bootstrapParams.from, to: bootstrapParams.to, limit: 400 };
+        queryClient
+          .fetchQuery({
+            queryKey: queryKeys.agendaBootstrap(activeCompanyId, otherParams),
+            queryFn: () => getAgendaBootstrapComplete(otherParams),
+            staleTime: force ? 0 : STALE_TIMES.agendaBootstrap,
+          })
+          .then((other) => {
+            if (requestId !== loadRequestRef.current) return;
+            putScope(otherId ? 'personal' : 'all', sliceOfBootstrap(other, otherId));
+          })
+          .catch(() => undefined);
       }
       return mergedAppointments;
     } catch (err) {
@@ -674,7 +712,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         setRangeLoading(false);
       }
     }
-  }, [loadRange, instructorId, ownerMode, effectiveInstructorId, queryClient, activeCompanyId]);
+  }, [loadRange, instructorId, ownerMode, effectiveInstructorId, queryClient, activeCompanyId, canSwitchScope, putScope]);
 
   // Guide fuori disponibilità in cache persistita (piano 013): la card c'è dal primo fotogramma, coi suoi ossi
   // sopra, invece di arrivare dopo lo skeleton e spingere giù la griglia. Owner → nessun instructorId: l'API dà
@@ -791,10 +829,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       ...unassignedStudents.filter((s) => bookable.has(s.id)).map((s) => toOption(s, true)),
     ];
   }, [bookableStudents, assignedStudents, unassignedStudents, clustersActive]);
-  // SWR: only a true loading state when nothing is loaded yet. Background window
-  // refreshes keep the (week) grid painted instead of flashing a loader.
-  const appointmentsLoading = (initialLoading || rangeLoading) && appointments.length === 0;
-
   // ── Quale agenda (REG-794): La mia · Tutti (giorno della scuola) · un istruttore ──
   const scopeDirectory = useMemo(
     () => Object.fromEntries(scopeInstructors.map((i) => [i.id, { name: i.name, userId: i.userId ?? null, phone: i.phone ?? null }])),
@@ -802,13 +836,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   );
   // Un istruttore che non c'è più (disattivato, altra autoscuola) torna a «Tutti».
   const focusId = focusInstructorId && scopeDirectory[focusInstructorId] ? focusInstructorId : null;
+  // Le guide dell'istruttore scelto (conta della testata «N guide in questa settimana»).
   const gridAppointments = useMemo(
     () => (focusId ? appointments.filter((a) => lessonInvolvesInstructor(a, focusId)) : appointments),
     [appointments, focusId],
-  );
-  const gridBlocks = useMemo(
-    () => (focusId ? instructorBlocks.filter((b) => b.instructorId === focusId) : instructorBlocks),
-    [instructorBlocks, focusId],
   );
   const currentScope: AgendaScope = focusId
     ? { kind: 'instructor', instructorId: focusId }
@@ -830,24 +861,65 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Disponibilità di tutti per la settimana mostrata (giorno della scuola e settimana di un collega).
   const schoolWeekKey = schoolDateKey(mondayOf(selectedDate));
   const schoolMonday = useMemo(() => mondayOf(selectedDate), [schoolWeekKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const schoolAvailability = useSchoolAvailability(showSchoolDay || focusId ? schoolMonday : null);
-  const focusAvailability = useMemo(
-    () => (focusId ? schoolAvailability[focusId] ?? {} : null),
-    [focusId, schoolAvailability],
-  );
-  // Puntino sotto i giorni con qualcosa (guide, esami, gruppi, blocchi) nella striscia del Giorno.
-  const dayStripBusy = useMemo(() => {
+  // ── Le viste dell'Agenda a slot (piano 018 fase 2) ──
+  // Ogni vista ha i SUOI dati: «Tutti» e la settimana di un collega quelli della scuola, la propria settimana e il
+  // proprio giorno i propri. Così, durante la dissolvenza, quella che esce resta com'era.
+  const personalSlice = scopeData.personal;
+  const allSlice = scopeData.all;
+  const personalAppts = personalSlice?.appointments ?? NO_APPTS;
+  const personalBlocks = personalSlice?.blocks ?? NO_BLOCKS;
+  const allAppts = allSlice?.appointments ?? NO_APPTS;
+  const allBlocks = allSlice?.blocks ?? NO_BLOCKS;
+  // Skeleton finché un ambito non è mai arrivato (o la finestra nuova è in caricamento e non c'è niente da mostrare).
+  const sliceLoading = (slice: ScopeSlice | undefined) =>
+    !slice || ((initialLoading || rangeLoading) && slice.appointments.length === 0);
+  const activePane: AgendaPane = showSchoolDay ? 'school' : focusId ? 'focus' : personalView === 'day' ? 'myday' : 'week';
+  // La vista che esce si calcola nel render stesso (non in un effetto): la nuova nasce già a opacità 0 sopra la vecchia.
+  const [paneTrack, setPaneTrack] = useState<{ current: AgendaPane; leaving: AgendaPane | null }>({ current: activePane, leaving: null });
+  if (paneTrack.current !== activePane) setPaneTrack({ current: activePane, leaving: paneTrack.current });
+  const leavingPane = paneTrack.current !== activePane ? paneTrack.current : paneTrack.leaving;
+  const paneSwapDone = useCallback(() => setPaneTrack((t) => (t.leaving ? { ...t, leaving: null } : t)), []);
+  // Le viste fra cui si passa restano montate (ferme quando nascoste), così il cambio è solo una dissolvenza, con lo
+  // scroll e la settimana di prima: la propria Settimana e il proprio Giorno (istruttore), più «Tutti» per
+  // l'istruttore-titolare. Le nascoste si montano dopo il primo disegno (ciò che non si vede si monta dopo, §4.4); la
+  // settimana di un collega no (si apre e si chiude). Montare il Giorno al tocco teneva fermo il menu ~200 ms.
+  const [panesWarm, setPanesWarm] = useState(false);
+  useEffect(() => {
+    if (ownerMode || initialLoading || panesWarm) return;
+    const task = InteractionManager.runAfterInteractions(() => setPanesWarm(true));
+    return () => task.cancel();
+  }, [ownerMode, initialLoading, panesWarm]);
+  const keepPanes = canSwitchScope && panesWarm;
+  const keptPanes: AgendaPane[] = !panesWarm || ownerMode ? [] : canSwitchScope ? ['school', 'week', 'myday'] : ['week', 'myday'];
+  const schoolAvailability = useSchoolAvailability(showSchoolDay || focusId || keepPanes ? schoolMonday : null);
+  // Puntino sotto i giorni con qualcosa (guide, esami, gruppi, blocchi) nella striscia del Giorno: uno per vista.
+  const busyOf = (appts: AutoscuolaAppointmentWithRelations[], blocks: InstructorBlock[]) => {
     const out = new Set<string>();
-    if (!showDay) return out;
-    const appts = showMyDay ? gridAppointments : appointments;
-    const blocks = showMyDay ? gridBlocks : instructorBlocks;
     for (const a of appts) {
       if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
       out.add(schoolDateKey(new Date(a.startsAt)));
     }
     for (const b of blocks) out.add(schoolDateKey(new Date(b.startsAt)));
     return out;
-  }, [showDay, showMyDay, gridAppointments, appointments, gridBlocks, instructorBlocks]);
+  };
+  // La settimana di un collega tiene il suo istruttore anche mentre esce in dissolvenza (focusId è già tornato nullo).
+  const [paneFocusId, setPaneFocusId] = useState<string | null>(focusId);
+  if (focusId && focusId !== paneFocusId) setPaneFocusId(focusId);
+  const shownFocusId = focusId ?? paneFocusId;
+  const focusPaneAppts = useMemo(
+    () => (shownFocusId ? allAppts.filter((a) => lessonInvolvesInstructor(a, shownFocusId)) : NO_APPTS),
+    [allAppts, shownFocusId],
+  );
+  const focusPaneBlocks = useMemo(
+    () => (shownFocusId ? allBlocks.filter((b) => b.instructorId === shownFocusId) : NO_BLOCKS),
+    [allBlocks, shownFocusId],
+  );
+  const focusPaneAvailability = useMemo(
+    () => (shownFocusId ? schoolAvailability[shownFocusId] ?? NO_AVAIL : NO_AVAIL),
+    [shownFocusId, schoolAvailability],
+  );
+  const schoolBusy = useMemo(() => busyOf(allAppts, allBlocks), [allAppts, allBlocks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const myDayBusy = useMemo(() => busyOf(personalAppts, personalBlocks), [personalAppts, personalBlocks]); // eslint-disable-line react-hooks/exhaustive-deps
   // La colonna sola del Giorno: l'istruttore stesso.
   const myDayInstructors = useMemo(() => {
     const id = effectiveInstructorId ?? instructorId;
@@ -859,8 +931,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     () => (myDayInstructors[0] ? { [myDayInstructors[0].id]: weekAvailability } : {}),
     [myDayInstructors, weekAvailability],
   );
-  // Cambio di agenda o di giorno: la griglia si abbassa appena e torna piena
-  // (240 ms, niente salti), mentre i blocchi cambiano sotto.
+  // Cambio di giorno dentro la stessa vista: la griglia si abbassa appena e torna piena (240 ms, niente salti),
+  // mentre i blocchi cambiano sotto.
   const scopeFadeSV = useSharedValue(1);
   const scopeFadeStyle = useAnimatedStyle(() => ({ opacity: scopeFadeSV.value }));
   const fadeGrid = useCallback(() => {
@@ -868,21 +940,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     scopeFadeSV.value = withTiming(1, { duration: 240, easing: SOFT, reduceMotion: ReduceMotion.Never });
   }, [scopeFadeSV]);
   /**
-   * Cambio Giorno ↔ Settimana: dissolvenza INCROCIATA vera (Tiziano 15/12/2026: mai un fotogramma vuoto).
-   * La vista vecchia resta montata e piena sotto (`leavingView`); la nuova si monta sopra a opacità 0 ed entra
-   * in 220 ms (`AgendaViewSlot`); a fine corsa la vecchia si smonta. Solo opacità, niente overshoot.
+   * Cambio di vista («La mia» ↔ «Tutti», Giorno ↔ Settimana, settimana di un collega): dissolvenza INCROCIATA vera
+   * (Tiziano 15/12/2026: mai un fotogramma vuoto). La vista vecchia resta piena sotto (`leavingPane`); la nuova sta
+   * sopra ed entra da 0 a 1 (`AgendaViewSlot`); a fine corsa la vecchia si nasconde (o si smonta se non resta
+   * montata). Solo opacità. I dati dell'ambito nuovo ci sono già (precaricati), quindi nessun salto dopo.
    */
-  const [leavingView, setLeavingView] = useState<'week' | 'day' | null>(null);
-  const swapView = useCallback((apply: () => void) => {
-    setLeavingView(personalView);
-    apply();
-  }, [personalView]);
-  const viewSwapDone = useCallback(() => setLeavingView(null), []);
   const applyScope = useCallback((scope: AgendaScope) => {
-    fadeGrid();
     setFocusInstructorId(scope.kind === 'instructor' ? scope.instructorId : null);
     setCalendarScope(scope.kind === 'personal' ? 'personal' : 'all');
-  }, [fadeGrid]);
+  }, []);
   // Tocco sul nome di una colonna: la settimana di quell'istruttore (la propria = «La mia»).
   const openInstructorWeek = useCallback((id: string) => {
     applyScope(canSwitchScope && id === instructorId ? { kind: 'personal' } : { kind: 'instructor', instructorId: id });
@@ -2385,17 +2451,13 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const openMyDay = () => {
     if (personalView === 'day') return;
     const toToday = mondayOf(selectedDate).getTime() === mondayOf(now).getTime();
-    swapView(() => {
-      // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
-      if (toToday) setSelectedDate(new Date());
-      setPersonalView('day');
-    });
+    // Dalla settimana di oggi si apre oggi; da un'altra settimana il suo lunedì.
+    if (toToday) setSelectedDate(new Date());
+    setPersonalView('day');
   };
   const openMyWeek = () => {
     if (personalView === 'week') return;
-    swapView(() => {
-      setPersonalView('week');
-    });
+    setPersonalView('week');
   };
   const viewItems =
     currentScope.kind === 'personal'
@@ -2429,36 +2491,36 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     return n ? `${n} guid${n === 1 ? 'a' : 'e'} in questa settimana` : 'Nessuna guida in questa settimana';
   })();
 
-  // Il contenuto dell'agenda per una vista (Giorno o Settimana): durante il cambio se ne disegnano due.
-  const renderAgenda = (view: 'week' | 'day') => {
-    const viewShowMyDay = currentScope.kind === 'personal' && view === 'day';
-    const viewShowDay = showSchoolDay || viewShowMyDay;
+  // Il contenuto di una vista dell'Agenda, coi SUOI dati: durante il cambio se ne disegnano due, e quelle che restano
+  // montate nascoste non cambiano mai con l'ambito dell'altra.
+  const renderPane = (pane: AgendaPane) => {
+    const paneShowDay = pane === 'school' || pane === 'myday';
     return (
       <>
         {/* Striscia dei giorni DENTRO la dissolvenza: cambia insieme alla griglia. */}
-        {viewShowDay ? (
+        {paneShowDay ? (
           <View>
             <SchoolDayStrip
               date={selectedDate}
               width={screenWidth}
               holidays={holidays}
-              busy={dayStripBusy}
+              busy={pane === 'school' ? schoolBusy : myDayBusy}
               onSelect={selectSchoolDay}
             />
             {/* Patina anche sui giorni mentre c'è la bozza: il tocco la chiude (come uno spazio vuoto). */}
             <GhostVeil shown={ghostCtaActive} onPress={() => setGhostResetKey((k) => k + 1)} />
           </View>
         ) : null}
-        {showSchoolDay ? (
+        {pane === 'school' ? (
           /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
           <SchoolDayView
             date={selectedDate}
             instructors={schoolInstructors}
-            appointments={appointments}
-            instructorBlocks={instructorBlocks}
+            appointments={allAppts}
+            instructorBlocks={allBlocks}
             availability={schoolAvailability}
             holidays={holidays}
-            loading={appointmentsLoading}
+            loading={sliceLoading(allSlice)}
             refreshing={refreshing}
             onRefresh={handleRefresh}
             onPressAppointment={openLessonDrawer}
@@ -2473,17 +2535,17 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             allowedDurations={bookingDurations}
             onGhostActiveChange={setGhostCtaActive}
           />
-        ) : viewShowMyDay ? (
+        ) : pane === 'myday' ? (
           /* «Giorno · La mia» (v2, tavola 31): la propria colonna a tutta larghezza. */
           <SchoolDayView
             single
             date={selectedDate}
             instructors={myDayInstructors}
-            appointments={gridAppointments}
-            instructorBlocks={gridBlocks}
+            appointments={personalAppts}
+            instructorBlocks={personalBlocks}
             availability={myDayAvailability}
             holidays={holidays}
-            loading={appointmentsLoading}
+            loading={sliceLoading(personalSlice)}
             refreshing={refreshing}
             onRefresh={handleRefresh}
             onPressAppointment={openLessonDrawer}
@@ -2501,18 +2563,18 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         ) : (
           /* «La mia» o la settimana di un istruttore scelto (REG-639/794). */
           <WeeklyAgendaView
-            key={focusId ?? 'mine'}
-            appointments={gridAppointments}
-            instructorBlocks={gridBlocks}
+            key={pane === 'focus' ? shownFocusId ?? 'focus' : 'mine'}
+            appointments={pane === 'focus' ? focusPaneAppts : personalAppts}
+            instructorBlocks={pane === 'focus' ? focusPaneBlocks : personalBlocks}
             holidays={holidays}
             anchorDate={selectedDate}
-            loading={appointmentsLoading}
+            loading={sliceLoading(pane === 'focus' ? allSlice : personalSlice)}
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            myInstructorId={focusId ?? effectiveInstructorId ?? null}
+            myInstructorId={pane === 'focus' ? shownFocusId : instructorId ?? null}
             instructorDirectory={scopeDirectory}
-            ghostInstructorName={focusInfo?.name ?? null}
-            weekAvailabilityByDate={focusAvailability ?? weekAvailability}
+            ghostInstructorName={pane === 'focus' && shownFocusId ? scopeDirectory[shownFocusId]?.name ?? null : null}
+            weekAvailabilityByDate={pane === 'focus' ? focusPaneAvailability : weekAvailability}
             todayTick={todayTick}
             onDateChange={(monday) => {
               // Aggiorna selectedDate solo se cambia settimana (evita loop col sync anchor).
@@ -2623,18 +2685,23 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         </Cascade>
 
         <Animated.View style={[{ flex: 1 }, scopeFadeStyle]}>
-          {(['day', 'week'] as const).map((kind) =>
-            kind === personalView || kind === leavingView ? (
+          {AGENDA_PANES.map((pane) => {
+            const kept = keptPanes.includes(pane);
+            if (pane !== activePane && pane !== leavingPane && !kept) return null;
+            const state = pane === activePane ? 'active' : pane === leavingPane ? 'leaving' : 'hidden';
+            return (
               <AgendaViewSlot
-                key={kind}
-                active={kind === personalView}
-                entering={leavingView !== null && kind === personalView}
-                onEntered={viewSwapDone}
+                key={pane}
+                state={state}
+                entering={leavingPane !== null}
+                // Giorno ↔ Settimana 220 ms come sempre; cambio d'ambito/istruttore 180 ms come i filtri (§2.5bis).
+                duration={(pane === 'week' || pane === 'myday') && (leavingPane === 'week' || leavingPane === 'myday') ? 220 : 180}
+                onEntered={paneSwapDone}
               >
-                {renderAgenda(kind)}
+                <PaneBody frozen={state !== 'active'}>{renderPane(pane)}</PaneBody>
               </AgendaViewSlot>
-            ) : null,
-          )}
+            );
+          })}
         </Animated.View>
       </View>
 
@@ -2852,34 +2919,59 @@ const LARGE_TITLE_H = 64;
 // content for short lists, scrolls beyond this.
 
 
+const AGENDA_PANES: AgendaPane[] = ['school', 'week', 'myday', 'focus'];
+
 /**
- * Una vista dell'agenda nel cambio Giorno ↔ Settimana: quella che arriva sta sopra (fondo pieno) ed entra da
- * opacità 0 a 1 in 220 ms; quella che se ne va resta piena sotto finché l'altra non è arrivata. Mai un
- * fotogramma vuoto, mai due viste mezze trasparenti.
+ * Una vista dell'agenda nel cambio di vista: quella che arriva (`active`) sta sopra (fondo pieno) ed entra da
+ * opacità 0 a 1; quella che se ne va (`leaving`) resta piena sotto finché l'altra non è arrivata; a fine corsa
+ * diventa `hidden` (opacità 0, sotto, senza tocchi) se resta montata. Mai un fotogramma vuoto, mai due viste mezze
+ * trasparenti.
  */
 function AgendaViewSlot({
-  active, entering, onEntered, children,
-}: { active: boolean; entering: boolean; onEntered: () => void; children: React.ReactNode }) {
-  const o = useSharedValue(entering ? 0 : 1);
+  state, entering, duration, onEntered, children,
+}: {
+  state: 'active' | 'leaving' | 'hidden';
+  entering: boolean;
+  duration: number;
+  onEntered: () => void;
+  children: React.ReactNode;
+}) {
+  const o = useSharedValue(state === 'active' && !entering ? 1 : 0);
   useEffect(() => {
-    if (!active) return;
+    if (state === 'hidden') {
+      o.value = 0;
+      return;
+    }
+    if (state !== 'active') return;
     // Già piena (cambio rifatto a metà corsa: torna la vista che stava uscendo): niente da animare.
-    if (o.value >= 1) { if (entering) onEntered(); return; }
-    o.value = withTiming(1, { duration: 220, easing: SOFT, reduceMotion: ReduceMotion.Never }, (done) => {
+    if (o.value >= 1) { onEntered(); return; }
+    o.value = withTiming(1, { duration, easing: SOFT, reduceMotion: ReduceMotion.Never }, (done) => {
       if (done) runOnJS(onEntered)();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [state]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
     <Animated.View
-      pointerEvents={active ? 'auto' : 'none'}
-      style={[StyleSheet.absoluteFill, styles.agendaSlot, { zIndex: active ? 2 : 1 }, style]}
+      pointerEvents={state === 'active' ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, styles.agendaSlot, { zIndex: state === 'active' ? 2 : state === 'leaving' ? 1 : 0 }, style]}
     >
       {children}
     </Animated.View>
   );
 }
+
+/**
+ * Il contenuto di una vista che non è quella attiva (esce in dissolvenza o è nascosta) resta montato ma FERMO: non si
+ * ridisegna (deve restare com'era mentre sfuma, e una griglia che non si vede non costa niente al tocco); torna a
+ * seguire i dati appena ridiventa attiva.
+ */
+const PaneBody = React.memo(
+  function PaneBody({ children }: { frozen: boolean; children: React.ReactNode }) {
+    return <>{children}</>;
+  },
+  (_prev, next) => next.frozen,
+);
 
 const styles = StyleSheet.create({
   agendaSlot: { backgroundColor: V2.bg },
