@@ -1042,10 +1042,9 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
     // Istruttore: niente tab Notifiche (REG-638) → push nello stack Agenda.
     // Allievo (piano 004, 14/12/2026): la tab Notifiche, tranne in attesa e
     // patentato (solo la Home: con la barra nativa una tab nascosta non si apre).
-    // Titolare (REG-794): niente tab Notifiche, la campanella sta in «Oggi».
+    // Titolare: niente tab Notifiche, la campanella sta in testa all'Agenda (piano 018).
     const studentHomeOnly = isStudent && (studentPhase === 'AWAITING' || studentPhase === 'PATENTATO');
-    if (isInstructor || studentHomeOnly) router.push('/(tabs)/home/notifications');
-    else if (isOwner) router.push('/(tabs)/today/notifications');
+    if (isInstructor || isOwner || studentHomeOnly) router.push('/(tabs)/home/notifications');
     else router.navigate('/(tabs)/inbox');
   };
 

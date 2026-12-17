@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   InteractionManager,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -49,9 +50,9 @@ import { groupOutOfAvailability } from '../utils/outOfAvailability';
 import { ScrubBubble } from '../components/BookableBand';
 import { requestRoadCheck } from '../road/entryFlow';
 import WeeklyAgendaView, { type AgendaCreateKind, type AgendaCreateSlot } from '../components/WeeklyAgendaView';
-import { SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as schoolDateKey } from '../components/schoolDay';
+import { InstructorMenuTrigger, SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as schoolDateKey, type InstructorMenuSpec } from '../components/schoolDay';
+import { SchoolStatusLine } from '../components/ownerToday/SchoolStatusLine';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
-import { ownerAgendaRequestStore } from '../stores/ownerAgendaRequestStore';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
 import { BackArrow, Cascade, GrowIn, RowCard } from '../components/v2';
@@ -382,7 +383,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const router = useRouter();
   // REG-638 «T1 piatta»: Disponibilità e Notifiche non sono più tab per l'istruttore,
   // si aprono da orologio e campanella in testa all'Agenda.
-  const headerActions = useInstructorTabs().instructorApp && !ownerMode;
+  // Piano 018: anche il titolare puro ha la campanella (non l'orologio: non ha una disponibilità sua).
+  const headerActions = useInstructorTabs().instructorApp || ownerMode;
   const { instructorId, autoscuolaRole, activeCompanyId } = useSession();
   const { width: screenWidth } = useWindowDimensions();
   const safeInsets = useSafeAreaInsets();
@@ -717,11 +719,14 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Guide fuori disponibilità in cache persistita (piano 013): la card c'è dal primo fotogramma, coi suoi ossi
   // sopra, invece di arrivare dopo lo skeleton e spingere giù la griglia. Owner → nessun instructorId: l'API dà
   // quelle di tutti, stessa chiave di «Oggi» del titolare.
+  // Piano 018 fase 3: in «Tutti» (e sempre per il titolare) quelle di tutta la scuola, in «La mia» solo le
+  // proprie. Prima «Tutti» contava solo le proprie (1 invece di 7). Ogni ambito ha la sua chiave in cache.
   const oobEnabled = !!activeCompanyId && (!!instructorId || ownerMode);
+  const oobInstructorId = ownerMode || calendarScope === 'all' ? null : instructorId ?? null;
   const oobQuery = useQuery({
-    queryKey: instructorId ? ['out-of-availability', activeCompanyId, instructorId] : ['out-of-availability', activeCompanyId],
+    queryKey: oobInstructorId ? ['out-of-availability', activeCompanyId, oobInstructorId] : ['out-of-availability', activeCompanyId],
     queryFn: async () => {
-      const data = await regloApi.getOutOfAvailabilityAppointments(instructorId ?? undefined);
+      const data = await regloApi.getOutOfAvailabilityAppointments(oobInstructorId ?? undefined);
       return Array.isArray(data) ? data : [];
     },
     enabled: oobEnabled,
@@ -2173,34 +2178,33 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     router.push('/(tabs)/home/sick-leave');
   }, [loadData, router, instructorId, scopeDirectory]);
 
-  // «Oggi» → Agenda (REG-794): la richiesta arriva prima o dopo il montaggio;
-  // per un istruttore aspetta che l'elenco degli istruttori sia caricato.
-  const agendaRequest = useSyncExternalStore(ownerAgendaRequestStore.subscribe, ownerAgendaRequestStore.get);
-  // Una richiesta si esegue una volta sola (due presentazioni dello stesso
-  // foglio insieme si annullano a vicenda).
-  const handledRequestRef = useRef<object | null>(null);
-  useEffect(() => {
-    if (!agendaRequest || handledRequestRef.current === agendaRequest) return;
-    if (agendaRequest.kind === 'mine') {
-      handledRequestRef.current = agendaRequest;
-      ownerAgendaRequestStore.clear();
-      setSelectedDate(new Date());
-      if (canSwitchScope) applyScope({ kind: 'personal' });
-      return;
-    }
-    const id = agendaRequest.instructorId;
-    if (!scopeDirectory[id]) {
-      // Istruttore che non c'è (più): la richiesta si lascia cadere.
-      if (scopeInstructors.length) ownerAgendaRequestStore.clear();
-      return;
-    }
-    handledRequestRef.current = agendaRequest;
-    ownerAgendaRequestStore.clear();
-    setSelectedDate(new Date());
-    openInstructorWeek(id);
-    // Il foglio dopo il cambio di tab, non durante.
-    if (agendaRequest.kind === 'sick') setTimeout(() => openSickLeaveFor(id), 450);
-  }, [agendaRequest, scopeDirectory, scopeInstructors.length, canSwitchScope, applyScope, openInstructorWeek, openSickLeaveFor]);
+  // Piano 018 fase 3: il menu dell'istruttore (ex foglio di «Oggi»), tenendo premuta la testata della colonna in
+  // «Tutti» o il nome nella sua settimana. Solo per i titolari; per sé niente «Chiama».
+  const canInstructorMenu = ownerMode || canSwitchScope;
+  const instructorMenu = useCallback((id: string, daySub?: string): InstructorMenuSpec | null => {
+    if (!canInstructorMenu) return null;
+    const who = scopeDirectory[id];
+    if (!who) return null;
+    const me = id === instructorId;
+    const params = me ? undefined : { instructorId: id, name: who.name, phone: who.phone ?? '' };
+    return {
+      title: daySub ? `${me ? 'Tu' : who.name} · ${daySub}` : who.name,
+      actions: [
+        ...(!me && who.phone
+          ? [{ key: 'call', title: 'Chiama', icon: 'phone' as const, onPress: () => { void Linking.openURL(`tel:${who.phone}`); } }]
+          : []),
+        {
+          key: 'availability', title: 'Disponibilità', icon: 'clock' as const,
+          onPress: () => router.push(params ? { pathname: '/(tabs)/home/availability', params } : '/(tabs)/home/availability'),
+        },
+        {
+          key: 'absences', title: 'Assenze', icon: 'calendar.badge.minus' as const,
+          onPress: () => router.push({ pathname: '/(tabs)/home/availability', params: { ...(params ?? {}), focus: 'absences' } }),
+        },
+        { key: 'sick', title: 'Segna malattia', icon: 'thermometer.medium' as const, onPress: () => openSickLeaveFor(id) },
+      ],
+    };
+  }, [canInstructorMenu, scopeDirectory, instructorId, router, openSickLeaveFor]);
 
   const openCreateExam = useCallback(() => {
     examSheetStore.set({
@@ -2337,6 +2341,71 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     () => scopeInstructors.filter((i) => i.status !== 'inactive').map((i) => ({ id: i.id, name: i.name })),
     [scopeInstructors],
   );
+
+  /* ── Piano 018 fase 3: il «+» anche per il titolare puro. Ogni voce è per un istruttore: Guida, Guida di gruppo,
+   * Lezione teorica e Blocca lo chiedono nel loro foglio (riga «Istruttore»); Esame e Malattia, che quella riga
+   * non l'hanno, chiedono prima «Per quale istruttore?». ── */
+  const ownerPickOptions = useMemo(
+    () => (ownerInstructorOptions?.length ? ownerInstructorOptions : colleagueOptions),
+    [ownerInstructorOptions, colleagueOptions],
+  );
+  const pickInstructorThen = useCallback((what: string, then: (id: string, name: string) => void) => {
+    if (!ownerPickOptions.length) {
+      setToast({ text: 'Non ci sono istruttori attivi.', tone: 'info' });
+      return;
+    }
+    optionsPickerStore.set({
+      title: what,
+      hint: 'Per quale istruttore?',
+      look: 'v2',
+      multi: false,
+      selected: [],
+      options: ownerPickOptions.map((o) => ({ value: o.id, label: o.name })),
+      onConfirm: (values) => {
+        const pick = ownerPickOptions.find((o) => o.id === values[0]);
+        // Il foglio successivo dopo la chiusura di questo (due presentazioni insieme si annullano).
+        if (pick) setTimeout(() => then(pick.id, pick.name), 450);
+      },
+    });
+    router.push(optionsPickerPath());
+  }, [ownerPickOptions, router]);
+  const ownerBook = useCallback(() => {
+    seedBookingStore(selectedDate);
+    const seeded = bookingSheetStore.get();
+    if (!seeded) return;
+    bookingSheetStore.set({ ...seeded, canBook: true, instructorId: '', instructorOptions: ownerPickOptions });
+    router.push('/(tabs)/home/new-booking');
+  }, [seedBookingStore, selectedDate, ownerPickOptions, router]);
+  const ownerGroup = useCallback(() => {
+    groupLessonSheetStore.set({
+      initialDate: selectedDate.toISOString(),
+      instructorOptions: ownerPickOptions,
+      onApplied: async () => { await loadData(); },
+      onDone: (message) => { setToast({ text: message, tone: 'success' }); },
+    });
+    router.push('/(tabs)/home/create-group-lesson');
+  }, [selectedDate, ownerPickOptions, loadData, router]);
+  const ownerBlock = useCallback((kind: 'generic' | 'theory') => {
+    seedBlockStore(selectedDate, undefined, undefined, kind);
+    const seeded = blockSheetStore.get();
+    if (!seeded) return;
+    blockSheetStore.set({ ...seeded, instructorOptions: ownerPickOptions });
+    router.push(kind === 'theory' ? '/(tabs)/home/theory-lesson' : '/(tabs)/home/block-slot');
+  }, [seedBlockStore, selectedDate, ownerPickOptions, router]);
+  const ownerExam = useCallback(() => {
+    pickInstructorThen('Esame', (id, name) => {
+      examSheetStore.set({
+        initialDate: selectedDate.toISOString(),
+        instructorId: id,
+        instructorName: name,
+        onDone: (message) => { setToast({ text: message, tone: 'success' }); },
+      });
+      router.push('/(tabs)/home/create-exam');
+    });
+  }, [pickInstructorThen, selectedDate, router]);
+  const ownerSick = useCallback(() => {
+    pickInstructorThen('Malattia', (id) => openSickLeaveFor(id));
+  }, [pickInstructorThen, openSickLeaveFor]);
 
   const handleCreateAt = useCallback((kind: AgendaCreateKind, slot: AgendaCreateSlot) => {
     const { date, startMin, durMin, outsideAvailability } = slot;
@@ -2511,6 +2580,16 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             <GhostVeil shown={ghostCtaActive} onPress={() => setGhostResetKey((k) => k + 1)} />
           </View>
         ) : null}
+        {/* Piano 018 fase 3: lo stato della scuola (ex card di «Oggi») sotto i giorni di «Tutti». */}
+        {pane === 'school' ? (
+          <SchoolStatusLine
+            date={selectedDate}
+            instructors={schoolInstructors}
+            appointments={allAppts}
+            blocks={allBlocks}
+            availability={schoolAvailability}
+          />
+        ) : null}
         {pane === 'school' ? (
           /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
           <SchoolDayView
@@ -2528,6 +2607,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             onPressGroupLesson={openGroupLessonFromGrid}
             onPressBlock={handlePressBlock}
             onPressInstructor={openInstructorWeek}
+            instructorMenu={canInstructorMenu ? instructorMenu : undefined}
             onCreateAt={handleCreateAt}
             createKinds={createKinds}
             carColor={myVehicle?.color ?? null}
@@ -2629,11 +2709,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                 label="Torna a tutti gli istruttori"
                 testID="agenda-focus-back"
               />
-              <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
-              <View style={hd.titles}>
-                <Text style={hd.focusName} numberOfLines={1}>{focusInfo.name}</Text>
-                <Text style={hd.focusSub} numberOfLines={1}>{focusWeekLabel}</Text>
-              </View>
+              {/* Tenendo premuto il nome: il menu dell'istruttore (piano 018). */}
+              <InstructorMenuTrigger
+                menu={instructorMenu(focusId)}
+                style={hd.focusWho}
+                accessibilityLabel={`${focusInfo.name}, ${focusWeekLabel}`}
+                accessibilityHint={canInstructorMenu ? 'Tieni premuto per chiamare, disponibilità, assenze o malattia' : undefined}
+                testID="agenda-focus-who"
+              >
+                <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
+                <View style={hd.titles}>
+                  <Text style={hd.focusName} numberOfLines={1}>{focusInfo.name}</Text>
+                  <Text style={hd.focusSub} numberOfLines={1}>{focusWeekLabel}</Text>
+                </View>
+              </InstructorMenuTrigger>
             </View>
           ) : null}
           <View style={[hd.top, (canSwitchScope || focusInfo) && hd.topAfter]}>
@@ -2650,7 +2739,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               </View>
             ) : headerActions ? (
               <View style={styles.headerActions}>
-                <AvailabilityButton look="v2" />
+                {ownerMode ? null : <AvailabilityButton look="v2" />}
                 <InboxBellButton look="v2" />
               </View>
             ) : null}
@@ -2709,22 +2798,21 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
            e mentre la CTA del blocco fantasma occupa il fondo schermo) ── */}
       {/* Mentre c'è la barra della bozza (o il fuoco) «Nuovo» sparisce in
           dissolvenza e ricompare allo stesso modo: mai due cose flottanti sovrapposte. */}
-      {!ownerMode && (
-        <FabMenu
-          ownPlus={autoscuolaRole === 'INSTRUCTOR_OWNER'}
-          hidden={ghostCtaActive || !!focusId}
-          canBook={canInstructorBook}
-          canGroupLesson={settings?.groupLessonsEnabled === true}
-          myVehicle={myVehicle}
-          disabled={isPending}
-          onBookLesson={openNewBooking}
-          onBlockSlot={openBlockDrawer}
-          onTheoryLesson={openTheoryDrawer}
-          onCreateExam={openCreateExam}
-          onCreateGroupLesson={openCreateGroupLesson}
-          onSickLeave={openSickLeaveDrawer}
-        />
-      )}
+      {/* Piano 018 fase 3: per tutti (anche il titolare puro) su iOS le azioni vanno nel «+» della barra; su
+          Android resta «Nuovo». Il titolare puro crea per un istruttore (le sue voci lo chiedono). */}
+      <FabMenu
+        hidden={ghostCtaActive || !!focusId}
+        canBook={ownerMode || canInstructorBook}
+        canGroupLesson={settings?.groupLessonsEnabled === true}
+        myVehicle={ownerMode ? null : myVehicle}
+        disabled={isPending}
+        onBookLesson={ownerMode ? ownerBook : openNewBooking}
+        onBlockSlot={ownerMode ? () => ownerBlock('generic') : openBlockDrawer}
+        onTheoryLesson={ownerMode ? () => ownerBlock('theory') : openTheoryDrawer}
+        onCreateExam={ownerMode ? ownerExam : openCreateExam}
+        onCreateGroupLesson={ownerMode ? ownerGroup : openCreateGroupLesson}
+        onSickLeave={ownerMode ? ownerSick : openSickLeaveDrawer}
+      />
 
       {/* Screen-level scrub bubble (follows the finger during hold-to-book) */}
       <ScrubBubble />
@@ -2828,11 +2916,8 @@ const FabMenu = ({
   onSickLeave,
   myVehicle,
   hidden = false,
-  ownPlus = false,
 }: {
   hidden?: boolean;
-  /** Titolare-istruttore: il «+» non sta nella tab bar (sarebbero 6 voci), l'Agenda tiene il suo «Nuovo». */
-  ownPlus?: boolean;
   canBook: boolean;
   canGroupLesson: boolean;
   myVehicle: { name: string; color: string | null } | null;
@@ -2885,7 +2970,7 @@ const FabMenu = ({
   }, [seed, router]);
 
   // Con il «+» nella tab bar (iOS) l'Agenda non ha il suo bottone «Nuovo».
-  if (nativeTabPlus && !ownPlus) return null;
+  if (nativeTabPlus) return null;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -4510,6 +4595,7 @@ const hd = StyleSheet.create({
   topAfter: { marginTop: 6 },
   titles: { flex: 1, minWidth: 0 },
   focusBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  focusWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   focusName: { ...V2_TYPE.rowTitle },
   focusSub: { ...V2_TYPE.meta, marginTop: 1 },
   oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },

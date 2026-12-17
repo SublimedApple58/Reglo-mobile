@@ -8,11 +8,11 @@ export const isStudent = (role: string | null | undefined): boolean =>
   role === 'STUDENT';
 
 /**
- * Prima schermata dopo l'avvio o il login: «Oggi» per i titolari (REG-794),
- * la home (Agenda per l'istruttore) per tutti gli altri.
+ * Prima schermata dopo l'avvio o il login: la home per tutti (Agenda per
+ * istruttori e titolari). «Oggi» dei titolari non è più una tab (piano 018).
  */
-export const homeRouteFor = (role: string | null | undefined): '/(tabs)/today' | '/(tabs)/home' =>
-  isOwner(role) ? '/(tabs)/today' : '/(tabs)/home';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const homeRouteFor = (_role?: string | null): '/(tabs)/home' => '/(tabs)/home';
 
 /**
  * REG-821 — ogni ruolo resta nelle sue tab. Le tab fuori ruolo sono nascoste
@@ -25,7 +25,8 @@ export type GuardedTab = 'today' | 'role' | 'drive' | 'notes' | 'more' | 'guide'
 export const tabAllowedFor = (tab: GuardedTab, role: string | null | undefined): boolean => {
   switch (tab) {
     case 'today':
-      return isOwner(role);
+      // Piano 018: «Oggi» non è più di nessuno (si torna all'Agenda).
+      return false;
     case 'role':
     case 'drive':
     case 'notes':

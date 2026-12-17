@@ -92,8 +92,8 @@ CTA «Vedi la settimana di <solo nome>».
    «indietro» Android sull'Agenda. Barre coerenti per tutti: titolare puro (oggi Oggi · Agenda · Allievi · Tu con
    etichette: da allineare o motivare), istruttore. Anteprime prima (dove finisce ogni pezzo di «Oggi», catture di
    oggi con la X).
-4. **Foglio istruttore** (`today/instructor`) in v2 (`FormSheet look="v2"`, righe dettaglio senza card, CTA nera 48,
-   nome intero) e verifica dei suoi rami (disponibilità, eccezioni, assenze, malattia).
+4. ~~**Foglio istruttore** (`today/instructor`) in v2~~ — **CADE** (Tiziano 17/12): le sue funzioni vanno nel menu
+   nativo della testata dell'istruttore in Agenda (fase 3).
 5. **Allievi**: redesign da zero alla Airbnb (testata `TabPage`, ricerca, skeleton). Stato vuoto (Tiziano 17/12):
    niente CTA né proposte, solo una schermata BELLA come Airbnb coi testi giusti per il ruolo (il titolare È
    l'autoscuola: mai «quando l'autoscuola ti assegna…»), nessuna card fluttuante, icona 3D solo se ha senso (mai
@@ -132,9 +132,42 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   («Cambio di vista senza scatti»), `giorno-della-scuola.md`. Catture e video in `/tmp/hiro-anteprime/titolare/fase2/`.
 - **Visto in fase 2, va in fase 6**: Giorno ↔ Settimana dal menu del titolo resta fermo ~200 ms per la chiusura del
   `Modal` a mano di `AgendaTitleMenu` (anche per l'istruttore semplice, già prima) → menu nativo.
-- **In corso**: niente, fase 2 finita, aspetto il via per la fase 3.
-- **Prossimo passo**: fase 3 (barra dell'istr.-titolare senza «Oggi», «+» in barra, contenuti utili di «Oggi» nella
-  vista di oggi dell'Agenda): prima anteprime di dove finisce ogni pezzo di «Oggi» + catture di oggi con la X.
+- **Fatto (17/12 21:05, fase 3, anteprime)**: sei tavole in `/tmp/hiro-anteprime/titolare/fase3/` (1 «Oggi»
+  istr.-titolare con X, 2 Agenda «Tutti» prima/dopo, 3 istruttore dalla testata, 4 barre dei tre ruoli, 5 «Oggi»
+  titolare con X, 6 Agenda titolare prima/dopo); sorgenti HTML in `src/`.
+- **Decisioni di Tiziano sulla fase 3 (17/12 sera)**: (1) approvata per l'istr.-titolare. I componenti che si spostano
+  sono GLI STESSI, mai copie rifatte (es. la card fuori disponibilità è un componente solo in ogni vista e ruolo).
+  (2) Titolare puro: variante A, sole icone + «+»; «Guida» ed «Esame» chiedono per quale istruttore. (3) Testata
+  dell'istruttore col menu nativo (Chiama · Disponibilità · Assenze · Segna malattia): il foglio `today/instructor` va
+  via e **la fase 4 cade**. Fix del conteggio fuori disponibilità (in «Tutti» e per il titolare tutta la scuola, in «La
+  mia» le proprie). (4) Prima di toccarli nel codice, anteprime in `/tmp/hiro-anteprime/titolare/fase3b/`: blocchi
+  delle guide di gruppo in agenda (da ripensare, «anti-Airbnb»), blocco dell'esame, 2-3 alternative alle pill «La mia
+  / Tutti» con pro/contro e la preferita.
+- **Fatto (17/12 21:45, fase 3, anteprime fase3b)**: in `/tmp/hiro-anteprime/titolare/fase3b/` (sorgenti `src/`):
+  `1-guide-di-gruppo.png` (oggi / A «Volti» preferita / B «Solo parole»), `2-esame.png` (oggi / A viola coi volti
+  preferita / B bianco in rilievo), `3-la-mia-tutti.png` (oggi pill / A schede alla Airbnb coi volti e sottolineatura
+  preferita / B nel menu nativo del mese come Calendario iOS / C segmented nativo). NON ancora nel codice: aspettano
+  la scelta di Tiziano.
+- **Fatto (17/12 21:45, fase 3, codice)**: «Oggi» via per tutti (`hiddenTabs`, `today/index` = redirect, `homeRouteFor`
+  → home, `tabAllowedFor('today')` falso, Android `initialRouteName="home"`); sole icone e «+» nativo per i tre ruoli
+  staff (`staffApp`); `FabMenu` anche per il titolare puro con azioni sue (Guida con riga «Istruttore» — aggiunta
+  anche ai «Dettagli» del foglio completo di `BookingForm`, prima c'era solo nel rapido —, Esame e Malattia dopo «Per
+  quale istruttore?», gruppo/teoria/blocco con `instructorOptions`); campanella in testata per i titolari, orologio no
+  per il titolare puro; `SchoolStatusLine` (stesso `todayModel`); `headSub` visibile (`HEAD_H` 72); menu nativo
+  `InstructorMenuTrigger` (`Link.Menu`) su testate e nome nella settimana di un collega: Chiama · Disponibilità ·
+  Assenze · Segna malattia; conteggio fuori disponibilità per ambito (istr.-titolare «La mia» 1, «Tutti» 7); campanella
+  del titolare → `home/notifications`. Tolti `OwnerTodayScreen`, `today/instructor`, `ownerTodayInstructorStore`,
+  `ownerAgendaRequestStore`, `AgendaTodayCard`. Verificato sul simulatore (staging): andrea.romano (istr.-titolare:
+  barra, conteggi 1/7, riga di stato, testate affiancate, menu da testata e da nome, Disponibilità del collega si
+  apre, tocco = settimana), titolare@ (sole icone + «+», campanella, «+» → Esame chiede l'istruttore e apre «Nuovo
+  esame», «+» → Guida con riga Istruttore, menu con Chiama), istruttore@ (nessuna regressione: niente pill, 4 sue,
+  «+» invariato). Niente salvato su staging. Doc: `oggi-titolare.md` (riscritta: dove è finito ogni pezzo), INDEX,
+  impact-map, `agenda-istruttore.md`, `giorno-della-scuola.md`, `tab-bar.md`.
+- **Visto in fase 3, da decidere/fare dopo**: (a) il menu nativo dell'istruttore si apre a PRESSIONE LUNGA
+  (`Link.Menu`); aperto al tocco servirebbe codice nativo (build) → proposto in fase 6 col menu del mese. (b) Per il
+  titolare puro il foglio scelta allievo si chiama ancora «Con chi guidi?» (lui non guida): testo da sistemare in fase 6.
+- **Prossimo passo**: attendere le scelte di Tiziano sulle anteprime fase3b (gruppi, esame, pill) e il via alla fase
+  5 (Allievi); le scelte fase3b si implementano come primo lavoro della fase 6 (resti dell'Agenda).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.
@@ -142,4 +175,10 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   la navigazione dentro di esso (react-native-screens) non erano verificabili in fretta; così nessuna voce finisce
   nel «More» e nessuna azione si perde.
 - **File toccati**: `app/(tabs)/_layout.tsx`, `src/screens/IstruttoreHomeScreen.tsx` (fix d'emergenza e fase 2);
-  `docs/features/agenda-istruttore.md`, `docs/features/giorno-della-scuola.md` (fase 2); questo piano.
+  `docs/features/agenda-istruttore.md`, `docs/features/giorno-della-scuola.md` (fase 2); questo piano. Fase 3:
+  `app/(tabs)/_layout.tsx`, `app/(tabs)/today/{index,_layout}.tsx`, `src/utils/roles.ts`,
+  `src/components/NotificationOverlay.tsx`, `src/components/schoolDay/{InstructorMenu.tsx (nuovo),SchoolDayColumns.tsx,
+  types.ts,index.ts}`, `src/components/ownerToday/SchoolStatusLine.tsx` (nuovo), `src/components/booking/BookingForm.tsx`,
+  `src/screens/{IstruttoreHomeScreen,TitolareHomeScreen}.tsx`; cancellati `OwnerTodayScreen`, `today/instructor`,
+  `ownerTodayInstructorStore`, `ownerAgendaRequestStore`, `AgendaTodayCard`; doc `oggi-titolare.md`, `tab-bar.md`,
+  `agenda-istruttore.md`, `giorno-della-scuola.md`, `INDEX.md`, `impact-map.md`.

@@ -54,6 +54,8 @@ porterà «Oggi» e le tab nuove del titolare.
 
 ## Regole / gotcha
 
-- Il titolare puro **agisce come sul web** dal rilascio 2: fogli guida, esame e gruppo senza `readOnly`, blocchi tappabili. Lo permette l'audit dei permessi di REG-795 (`reglo/docs/features/owner-mobile-agenda.md`). Non ha il FAB «+»: crea dal fantasma.
-- Il FAB «+» (titolare-istruttore) crea per sé; non c'è nella settimana di un collega.
+- Il titolare puro **agisce come sul web** dal rilascio 2: fogli guida, esame e gruppo senza `readOnly`, blocchi tappabili. Lo permette l'audit dei permessi di REG-795 (`reglo/docs/features/owner-mobile-agenda.md`). Dal piano 018 (17/12/2026) ha anche il «+» della barra: crea scegliendo l'istruttore (dal fantasma resta la colonna toccata).
+- Il «+» del titolare-istruttore crea per sé; non c'è nella settimana di un collega.
+- **Testate delle colonne** (piano 018): `HEAD_H` 72, volto, nome 14 e sotto lo stato del giorno 13 grigio (`headSub`, es. «Libero», «3 guide»). Tocco = settimana dell'istruttore; pressione lunga = menu nativo (`InstructorMenuTrigger`, prop `instructorMenu`). Lo stile della testata passa fisso: dentro il `Link` lo `Slot` rifiuta stili a funzione e array (con lo stile a funzione le testate finivano impilate a sinistra).
+- **Riga di stato** (piano 018): `SchoolStatusLine` fra la striscia dei giorni e le testate, al posto della card di «Oggi».
 - `WeeklyAgendaView` non mostra più più istruttori insieme: `showInstructor` resta come prop ma la schermata non la accende.

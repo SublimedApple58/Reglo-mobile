@@ -102,9 +102,9 @@ export default function TabsLayout() {
   // Students in TEORIA: quiz central, no swaps.
   // REG-786: la tab Note dell'allievo è diventata «Come stai andando» nella tab Guide.
   const showNotesTab = showRoleTab;
-  // REG-794 (rilascio 2): titolare e titolare-istruttore hanno «Oggi» per
-  // prima tab; via le tab Istruttore e Notifiche (la campanella è in testa a
-  // «Oggi»); Altro e Impostazioni stanno in «Tu», come per l'istruttore.
+  // REG-794, piano 018: titolare e titolare-istruttore come l'istruttore:
+  // Agenda · Allievi · Tu (più Road se c'è) e il «+»; niente tab Istruttore,
+  // Notifiche né Oggi (campanella in testa all'Agenda).
   const ownerApp = isOwnerRole(autoscuolaRole);
   // «Tu»: istruttori (Ore di guida) e titolari (veicoli, luoghi, impostazioni).
   const showMoreTab = isInstructor || isInstructorOwner || ownerApp;
@@ -140,7 +140,10 @@ export default function TabsLayout() {
   // filter reliably (expo-router descriptors don't update reactively).
   const hiddenTabs = React.useMemo(() => {
     const set = new Set<string>();
-    if (!ownerApp) set.add('today');
+    // Piano 018 fase 3 (Tiziano 17/12/2026): «Oggi» non è più una tab per
+    // nessuno; quel che serviva sta nella vista di oggi dell'Agenda. La rotta
+    // resta (fogli Road aperti da lì, link vecchi) ma nascosta.
+    set.add('today');
     // «Istruttore» (titolare) e «Disponibilità» non sono più tab: la parte utile
     // è in «Oggi» e nell'orologio dell'Agenda.
     if (!showRoleTab || instructorApp || ownerApp) set.add('role');
@@ -267,7 +270,7 @@ export default function TabsLayout() {
                     key={name}
                     name={name}
                     unstable_nativeProps={
-                      instructorApp
+                      staffApp
                         ? {
                             tabBarItemAccessibilityLabel: titleFor(name),
                             // Voce del «+» scelta da un'altra tab: si apre quando l'Agenda diventa la tab a schermo.
@@ -279,7 +282,7 @@ export default function TabsLayout() {
                     {/* Immagini a colori originali, non tinte dalla barra (REG-800:
                         con SDK 54 serviva una patch di expo-router, ora è il prop). */}
                     <NativeTabs.Trigger.Icon src={{ default: icon.off, selected: icon.on }} renderingMode="original" />
-                    <NativeTabs.Trigger.Label hidden={instructorApp}>{titleFor(name)}</NativeTabs.Trigger.Label>
+                    <NativeTabs.Trigger.Label hidden={staffApp}>{titleFor(name)}</NativeTabs.Trigger.Label>
                     {name === 'inbox' && unreadCount > 0 ? (
                       <NativeTabs.Trigger.Badge>{unreadCount > 9 ? '9+' : String(unreadCount)}</NativeTabs.Trigger.Badge>
                     ) : null}
@@ -287,12 +290,11 @@ export default function TabsLayout() {
                 );
               })}
               {/* Il «+» staccato a destra (tab di ricerca di iOS 26): apre il menu nativo, mai una schermata. */}
-              {/* Titolare-istruttore: «Oggi» in più = 6 voci e iOS ne mette due nel «More» di sistema (righe
-                  senza testo, «Tu» e il logout irraggiungibili: 17/12/2026). Per lui niente «+» nella barra:
-                  le stesse azioni le dà il «Nuovo» dell'Agenda (`FabMenu`, `ownPlus`). */}
+              {/* Istruttore, titolare-istruttore e titolare (piano 018 fase 3): al massimo 4 voci più il «+»,
+                  mai 6 (iOS ne metterebbe due nel «More» di sistema, senza testo: 17/12/2026). */}
               <NativeTabs.Trigger
                 name="nuovo"
-                hidden={!instructorApp || ownerApp}
+                hidden={!staffApp}
                 role="search"
                 unstable_nativeProps={{ tabBarItemTestID: TAB_PLUS_ID, tabBarItemAccessibilityLabel: 'Nuovo' }}
               >
@@ -302,7 +304,7 @@ export default function TabsLayout() {
               </NativeTabs.Trigger>
             </NativeTabs>
             {instructorApp ? <NativeRoadMiniBar /> : null}
-            {instructorApp && !ownerApp ? <TabPlusMenu /> : null}
+            {staffApp ? <TabPlusMenu /> : null}
           </View>
           {overlay}
         </TabSceneContext.Provider>
@@ -314,8 +316,8 @@ export default function TabsLayout() {
     <QuizProvider>
     <TabSceneContext.Provider value={sceneInfo}>
       <Tabs
-        // I titolari partono da «Oggi», tutti gli altri dalla home/Agenda.
-        initialRouteName={ownerApp ? 'today' : 'home'}
+        // Tutti partono dalla home (Agenda per lo staff): «Oggi» non c'è più (piano 018).
+        initialRouteName="home"
         // REG-821: «indietro» di Android torna alla tab d'avvio del ruolo e da
         // lì esce dall'app. Il default (`firstRoute`) portava alla prima voce
         // dichiarata, cioè «Oggi» del titolare, anche l'allievo e l'istruttore.
@@ -344,7 +346,7 @@ export default function TabsLayout() {
           };
         }}
       >
-        <Tabs.Screen name="today" options={{ href: ownerApp ? '/(tabs)/today' : null, title: 'Oggi' }} />
+        <Tabs.Screen name="today" options={{ href: null, title: 'Oggi' }} />
         <Tabs.Screen name="home" options={{ title: instructorApp || ownerApp ? 'Agenda' : 'Home' }} />
         <Tabs.Screen name="guide" options={{ href: showGuideTab ? '/(tabs)/guide' : null, title: 'Guide' }} />
         <Tabs.Screen name="swaps" options={{ href: showSwapsTab ? '/(tabs)/swaps' : null, title: 'Passaguida' }} />

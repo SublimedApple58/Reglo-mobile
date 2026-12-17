@@ -963,6 +963,18 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
       ) : null}
 
       <ListSection title="Dettagli" flush detail style={s.v2Section}>
+        {/* Piano 018 fase 3: il titolare dal «+» sceglie qui per quale istruttore (come nel foglio rapido). */}
+        {pickInstructor ? (
+          <ListRow
+            icon="person"
+            label="Istruttore"
+            subtitle={instructorOptions.find((i) => i.id === instructorId)?.name ?? 'Da scegliere'}
+            subtitleTodo={!instructorOptions.some((i) => i.id === instructorId)}
+            chevron
+            onPress={guard(openInstructor)}
+            testID="booking-instructor"
+          />
+        ) : null}
         <ListRow icon="pin" label="Luogo" subtitle={locationRequired ? 'Da scegliere' : locationValue} subtitleTodo={locationRequired} chevron onPress={guard(openLocationPicker)} />
         {vehiclesEnabled && studentId ? (
           <ListRow icon="car" label="Veicolo" subtitle={vehicleValue ?? 'Da scegliere'} subtitleTodo={!vehicleValue} chevron disabled={!eligibleVehicles.length} onPress={guard(openVehicle)} />

@@ -177,10 +177,22 @@ per il foglio «Veicoli» delle moto. Blocchi con `testID` `agenda-lesson-<id>`.
 
 - Il titolare puro (`ownerMode`) dal 26/11 (REG-794 rilascio 2) agisce sulle
   guide come sul web: fogli senza `readOnly`, blocchi tappabili, Sposta,
-  Scambia, Elimina, presenza. Niente FAB: crea dal fantasma, per la colonna
-  toccata o scegliendo l'istruttore. Le richieste di «Oggi» (settimana di un
-  istruttore, «La mia», malattia) arrivano da `ownerAgendaRequestStore`
-  ([oggi-titolare.md](oggi-titolare.md)).
+  Scambia, Elimina, presenza. Crea dal fantasma (colonna toccata) o dal «+»
+  della barra (piano 018, 17/12/2026: stesso `FabMenu` dell'istruttore con le
+  azioni del titolare: «Guida» con la riga «Istruttore» da scegliere, «Esame»
+  e «Malattia» dopo «Per quale istruttore?», gruppo/teoria/blocco con la loro
+  riga Istruttore). «Oggi» non c'è più: riga di stato della scuola sotto i
+  giorni (`SchoolStatusLine`), campanella in testata, menu nativo
+  sull'istruttore ([oggi-titolare.md](oggi-titolare.md)).
+- **Guide fuori disponibilità** (piano 018): una card sola per tutti; conta
+  tutta la scuola per il titolare e in «Tutti», solo le proprie in «La mia»
+  (prima l'istr.-titolare vedeva 7 anche in «La mia» invece di 1).
+- **Menu sull'istruttore** (piano 018): tenendo premuta la testata di una
+  colonna di «Tutti» o il nome nella settimana di un collega si apre il menu
+  nativo «Nome · stato» con Chiama (se c'è il telefono, non per sé),
+  Disponibilità, Assenze, Segna malattia. Solo titolari (`ownerMode ||
+  canSwitchScope`). Il menu nativo si apre a pressione lunga: aprirlo al tocco
+  richiede codice nativo (build), proposto per la fase 6.
 - Il colore dei blocchi passa SOLO da `agendaLook` (non duplicare la logica
   nella griglia).
 - **Colori = «Aspetto agenda»**: i blocchi usano **esattamente il colore scelto in «Aspetto agenda»** dall'autoscuola (anche blu/azzurro), a fondo pastello pieno — decisione di Tiziano del 29/10 («i colori devono rispettare i setting Aspetto agenda»). La regola `NEUTRAL_BLUE` provata la notte del 28/10 è stata eliminata.

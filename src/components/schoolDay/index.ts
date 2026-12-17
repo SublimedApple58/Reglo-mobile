@@ -7,3 +7,5 @@ export { SchoolDayColumns as SchoolDayView } from './SchoolDayColumns';
 export { SchoolDayStrip } from './SchoolDayStrip';
 export { orderInstructors, buildSchoolDay, mondayOf, toDateKey } from './schoolDayModel';
 export type { SchoolDayViewProps, SchoolInstructor, SchoolAvailability, AvailWindow } from './types';
+export { InstructorMenuTrigger } from './InstructorMenu';
+export type { InstructorMenuSpec, InstructorMenuAction } from './InstructorMenu';

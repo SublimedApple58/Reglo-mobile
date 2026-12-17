@@ -27,6 +27,7 @@ import { instructorShortName, layoutLanes, type LaneItem, type LaneOverflow } fr
 import { agendaSlotSheetStore } from '../../stores/agendaSlotSheetStore';
 import { useTabBarOverlap } from '../tabBarSpace';
 import { Face } from '../v2/Face';
+import { InstructorMenuTrigger, type InstructorMenuSpec } from './InstructorMenu';
 import { StripeFill, PAUSE_EDGE } from '../agenda/StripeFill';
 import { formatLessonType, resolveAppointmentTypes } from '../../utils/lessonTypes';
 import { SkeletonPulse } from '../v2/Skeleton';
@@ -81,7 +82,7 @@ const EDGE_BLEED = 12;
 const RIGHT_PAD = 18;
 /** Colonna minima di «Tutti»: tre istruttori in vista su un telefono da 390. */
 const MIN_COL_W = 104;
-const HEAD_H = 56;
+const HEAD_H = 72;
 const TOP_PAD = 12;
 const GRID_H = (LAST_HOUR - FIRST_HOUR) * ROW_H;
 /** Sotto questa altezza il blocco grande sta su una riga sola. */
@@ -112,31 +113,38 @@ const lessonTypesLabel = (a: AutoscuolaAppointmentWithRelations) =>
 /*  Testata di una colonna: volto, nome, guide del giorno              */
 /* ------------------------------------------------------------------ */
 
+// Piano 018 fase 3: sotto il nome lo stato del giorno («3 guide», «Malattia»), come nella tavola approvata;
+// tenendo premuto il menu dell'istruttore (Chiama, Disponibilità, Assenze, Segna malattia).
 const InstructorHead = React.memo(function InstructorHead({
   ins,
   left,
   width,
   sub,
   onPress,
+  menu,
 }: {
   ins: SchoolInstructor;
   left: number;
   width: number;
   sub: string;
   onPress: (id: string) => void;
+  menu?: InstructorMenuSpec | null;
 }) {
   const label = ins.isMe ? 'Tu' : instructorShortName(ins.name);
   return (
-    <Pressable
+    <InstructorMenuTrigger
+      menu={menu}
       onPress={() => onPress(ins.id)}
-      style={({ pressed }) => [s.head, { left, width }, pressed && { opacity: 0.55 }]}
+      style={[s.head, { left, width }]}
       accessibilityRole="button"
       accessibilityLabel={`${ins.isMe ? 'La tua settimana' : `Settimana di ${ins.name}`}, ${sub}`}
+      accessibilityHint={menu ? 'Tieni premuto per chiamare, disponibilità, assenze o malattia' : undefined}
       testID={`school-head-${ins.id}`}
     >
       <Face userId={ins.userId} name={ins.name} size={28} />
       <Text style={s.headName} numberOfLines={1}>{label}</Text>
-    </Pressable>
+      <Text style={s.headSub} numberOfLines={1}>{sub}</Text>
+    </InstructorMenuTrigger>
   );
 });
 
@@ -521,6 +529,7 @@ export function SchoolDayColumns({
   onPressGroupLesson,
   onPressBlock,
   onPressInstructor,
+  instructorMenu,
   onCreateAt,
   createKinds,
   carColor,
@@ -698,7 +707,15 @@ export function SchoolDayColumns({
           <View style={s.headClip}>
             <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>
               {instructors.map((ins, i) => (
-                <InstructorHead key={ins.id} ins={ins} left={i * COL_W} width={COL_W} sub={headSub(dayOf(ins.id))} onPress={onPressInstructor} />
+                <InstructorHead
+                  key={ins.id}
+                  ins={ins}
+                  left={i * COL_W}
+                  width={COL_W}
+                  sub={headSub(dayOf(ins.id))}
+                  onPress={onPressInstructor}
+                  menu={instructorMenu?.(ins.id, headSub(dayOf(ins.id)))}
+                />
               ))}
             </Animated.View>
           </View>
@@ -852,7 +869,9 @@ const s = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
   },
-  headName: { fontSize: 12, lineHeight: 15, fontWeight: '600', color: V2.ink, marginTop: 3 },
+  // Tavola 2 della fase 3 (approvata): nome 14/500, stato 13 grigio.
+  headName: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: V2.ink, marginTop: 3 },
+  headSub: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
   gutter: { width: GUTTER_W, backgroundColor: '#FFFFFF' },
   // «08» 10/400 grigio come in Settimana, allineato a destra, centrato sulla riga dell'ora.
   hour: {

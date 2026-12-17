@@ -1,5 +1,6 @@
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
 import type { AgendaCreateKind, AgendaCreateSlot } from '../agenda/ghost';
+import type { InstructorMenuSpec } from './InstructorMenu';
 
 /**
  * Giorno della scuola (REG-794): l'agenda «Tutti» del titolare e del
@@ -42,6 +43,11 @@ export type SchoolDayViewProps = {
   onPressBlock?: (block: InstructorBlock) => void;
   /** Tocco sul nome di un istruttore: la sua settimana. */
   onPressInstructor: (instructorId: string) => void;
+  /**
+   * Piano 018: il menu dell'istruttore tenendo premuta la testata (titolari).
+   * Riceve lo stato del giorno già a parole. Assente o `null` = niente menu.
+   */
+  instructorMenu?: (instructorId: string, daySub: string) => InstructorMenuSpec | null;
   /** Creazione dal fantasma: la colonna dice per quale istruttore. */
   onCreateAt?: (kind: AgendaCreateKind, slot: AgendaCreateSlot) => void;
   createKinds: AgendaCreateKind[];

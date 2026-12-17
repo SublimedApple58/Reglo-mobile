@@ -6,11 +6,9 @@ import { sheetScreenListeners } from '../../../src/utils/sheetHaptics';
 import { FORM_SHEET } from '../../../src/utils/sheetPresentation';
 
 /**
- * Tab «Oggi» del titolare e del titolare-istruttore (REG-794, rilascio 2).
- * Notifiche dalla campanella e «Disponibilità di …» come push (swipe indietro
- * nativo); il foglio istruttore, i fogli della disponibilità (giorno, eccezione,
- * malattia e ferie, date, orari, luoghi) e le guide fuori disponibilità sono
- * form sheet di questo stack. La settimana passa all'Agenda.
+ * Ex tab «Oggi» del titolare (REG-794). Dal piano 018 (17/12/2026) non è più
+ * nella barra di nessuno: la radice rimanda all'Agenda; lo stack resta per i
+ * fogli (Road, disponibilità) che qualche percorso apre ancora da qui.
  */
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -26,7 +24,6 @@ export default function TodayLayout() {
       <Stack screenListeners={sheetScreenListeners} screenOptions={stackOptions}>
         <Stack.Screen name="index" />
         <Stack.Screen name="notifications" />
-        <Stack.Screen name="instructor" options={FORM_SHEET} />
         <Stack.Screen name="availability" />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />
         <Stack.Screen name="publish-day" options={FORM_SHEET} />
