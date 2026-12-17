@@ -88,8 +88,15 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   riconosce `STUDENT_APP_BLOCKED` in `code`/`message` e avvisa `onAppBlocked`; `DossierRedoPush` rilegge il fascicolo
   → AuthGate → blocco. Catture affiancate (approvata | ora) in `/tmp/hiro-anteprime/reg-981/finale/pair-bloccata-{con,senza}-nota.png`.
 - **Approvato (17/12, via Hiro)**: Tiziano ha approvato «ha bloccato l'app» (commit `32e42a2`).
-- **In sospeso**: il codice d'errore esatto del server (lo gira Hiro): cambiare solo `STUDENT_APP_BLOCKED` in
-  `src/services/apiClient.ts` (e il campo, se non è `code`/`message`).
+- **Fatto (17/12, codice vero)**: contratto §6 → `{ success: false, code: "APP_BLOCKED", message }` su prenotazione,
+  slot/giorni prenotabili, posti liberati, scambi, guide di gruppo. Logica pura in `src/services/appBlocked.ts`:
+  `APP_BLOCKED` letto SOLO da `code`; mai sulle chiamate del fascicolo e dei documenti (`DOSSIER_PATHS`:
+  `/api/autoscuole/me/fascicolo`, `/api/students/me/*`, `/api/documents/*`), così la rilettura non va in loop; al massimo
+  un avviso ogni 5 s. Tolto `STUDENT_APP_BLOCKED`. Test `tests/dossier/app-blocked.test.ts` (4); `test:dossier` 82,
+  `test:home` 15, tsc pulito.
+- **Da provare quando il backend REG-981 è su staging**: un APP_BLOCKED vero (es. prenotare da build vecchia o con la
+  revoca arrivata a app aperta) → rilettura del fascicolo → schermata di blocco; il `message` è ancora da far decidere
+  a Tiziano (è testo del server).
 - **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
   quello iOS); prova col backend vero di REG-981 quando è su staging.
 - **Prossimo passo**: nessuno nel piano: REG-981 mobile è finito in locale su `feat/ui-v2-maplibre`, esce con la build

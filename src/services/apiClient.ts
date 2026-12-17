@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { ApiError, ApiResponse, ApiSuccess } from '../types/regloApi';
+import { createAppBlockedGate, isAppBlockedResponse } from './appBlocked';
 
 const DEFAULT_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://app.reglo.it/api';
 // When pointing at a Vercel protection-gated deployment (e.g. staging), every
@@ -109,24 +110,14 @@ const notifyCompanyMaintenance = () => {
 
 /* ── REG-981: app bloccata dalla segreteria («Blocca app») ── */
 
-/**
- * Codice con cui il server rifiuta prenotazioni e altre azioni nuove a chi ha l'app bloccata.
- * DA CONFERMARE: il codice esatto arriva col contratto aggiornato di REG-981 (si legge in `code` o `message`).
- */
-export const STUDENT_APP_BLOCKED = 'STUDENT_APP_BLOCKED';
-
+// Codice `APP_BLOCKED` letto da `code`, chiamate del fascicolo escluse, un avviso ogni 5 s: `appBlocked.ts`.
 const appBlockedListeners = new Set<AuthEventListener>();
+const appBlockedGate = createAppBlockedGate();
 
 /** Una richiesta è stata respinta perché l'app dell'allievo è bloccata: chi ascolta rilegge il fascicolo. */
 export const onAppBlocked = (listener: AuthEventListener) => {
   appBlockedListeners.add(listener);
   return () => { appBlockedListeners.delete(listener); };
-};
-
-const isAppBlockedPayload = (json: unknown) => {
-  if (!json || typeof json !== 'object') return false;
-  const { code, message } = json as { code?: unknown; message?: unknown };
-  return code === STUDENT_APP_BLOCKED || message === STUDENT_APP_BLOCKED;
 };
 
 const buildUrl = (baseUrl: string, path: string) => {
@@ -263,7 +254,7 @@ export const createApiClient = (baseUrl = DEFAULT_BASE_URL) => {
       notifyCompanyMaintenance();
     }
 
-    if (isAppBlockedPayload(json)) {
+    if (isAppBlockedResponse(path, json) && appBlockedGate(Date.now())) {
       appBlockedListeners.forEach((fn) => fn());
     }
 
