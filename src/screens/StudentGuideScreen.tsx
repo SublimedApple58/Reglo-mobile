@@ -1,7 +1,7 @@
 import { formatDrivingTime } from '../utils/date';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -48,10 +48,9 @@ import {
 } from '../utils/studentLessons';
 import { fetchRoadForAppointment, roadForAppointmentKey } from './StudentDoneLessonSheet';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
-import { regloApi } from '../services/regloApi';
-import { invitesLead } from './GroupLessonInvitesScreen';
-
 const PERSONE = require('../../assets/icons3d-ai/persone.png');
+const MOTO_ART = require('../../assets/icons3d-ai/moto.png');
+
 
 /** Il pagellino è la stella (14/12/2026, Tiziano: la cartellina resta solo all'esame). */
 const PAGELLINO = require('../../assets/vita/stella.png');
@@ -180,7 +179,10 @@ const DoneRow = memo(function DoneRow({
       segments={road!.mode === 'group' ? road!.segments : undefined}
       under={road!.mode === 'group' && road!.outing?.mine.length ? road!.outing.track : undefined}
     />
-  ) : waitingRoad ? null : (
+  ) : waitingRoad ? null : isGroup ? (
+    // Piano 016 fase 7: la guida di gruppo senza percorso ha le sue persone (moto: la moto), non la zona.
+    <Image source={type === 'Guida di gruppo moto' ? MOTO_ART : PERSONE} style={s.groupArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+  ) : (
     <ZoneTile />
   );
   const inner = (
@@ -271,13 +273,28 @@ const UpcomingCard = memo(function UpcomingCard({
   const d = new Date(lesson.startsAt);
   const who = firstName(lesson.instructor?.name);
   const group = !!lesson.groupLessonId;
+  const day = `${weekdayWord(lesson.startsAt)} ${d.getDate()} ${monthLong(lesson.startsAt)}`;
+  // Piano 016 fase 7: la guida di gruppo si riconosce a colpo d'occhio come su Airbnb un'esperienza da una casa:
+  // miniatura sua (le persone; il gruppo moto la moto) al posto della data e il titolo che dice cosa è; il giorno
+  // scende nel sottotitolo. Le singole restano con la data in tessera e il giorno come titolo.
+  const type = lessonTypeWord(lesson);
   const sub = swapAsked
     ? `${timeRangeWords(lesson)} · in attesa di un compagno`
-    : [timeRangeWords(lesson), group ? (who ? `di gruppo con ${who}` : 'di gruppo') : who ? `con ${who}` : 'istruttore da assegnare'].join(' · ');
+    : group
+      ? [day, timeRangeWords(lesson)].join(' · ')
+      : [timeRangeWords(lesson), who ? `con ${who}` : 'istruttore da assegnare'].join(' · ');
   return (
     <RowCard
-      thumb={<DateTile iso={lesson.startsAt} next={next} />}
-      title={`${weekdayWord(lesson.startsAt)} ${d.getDate()} ${monthLong(lesson.startsAt)}`}
+      thumb={
+        group ? (
+          <View style={s.groupThumb}>
+            <Image source={type === 'Guida di gruppo moto' ? MOTO_ART : PERSONE} style={s.groupArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+          </View>
+        ) : (
+          <DateTile iso={lesson.startsAt} next={next} />
+        )
+      }
+      title={group ? (who ? `${type} con ${who}` : type) : day}
       subtitle={sub}
       onPress={() => onPress(lesson)}
       style={s.upCard}
@@ -385,18 +402,6 @@ export function StudentGuideScreen() {
   // Una guida annullata dal foglio sparisce quando la tab torna a schermo, non dietro il foglio.
   const focused = useIsFocused();
   const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
-  // Piano 016 fase 3: «In programma» dice anche dei posti liberi nelle guide di gruppo (prima nessun accenno).
-  // Il server filtra già opt-in, canale e idoneità: lista vuota = niente riga. Solo i posti prendibili contano.
-  const groupInvites = useQuery({
-    queryKey: ['groupLessonInvites', studentId, 'count'],
-    queryFn: () => regloApi.getGroupLessonInvites(studentId!, 100, true),
-    enabled: !!studentId && settings?.groupLessonsEnabled === true,
-    staleTime: 60_000,
-  });
-  const groupLead = useMemo(() => {
-    const list = (groupInvites.data ?? []).filter((i) => i.bookable !== false);
-    return list.length ? invitesLead(list) : null;
-  }, [groupInvites.data]);
   // Stato vuoto già noto (cache): lo skeleton ha la forma del momento (piano 013).
   const doneEmptyBones = useBonesShape(ready && !past.length);
   const upcomingEmptyBones = useBonesShape(ready && !shownUpcoming.length);
@@ -595,18 +600,6 @@ export function StudentGuideScreen() {
                         testID="guide-upcoming-empty"
                       />
                     )}
-                    {groupLead ? (
-                      <Animated.View entering={FadeIn.duration(200)} style={s.groupRow}>
-                        <RowCard
-                          icon={PERSONE}
-                          tone="suggestion"
-                          title="Guide di gruppo"
-                          subtitle={groupLead}
-                          onPress={() => router.push('/(tabs)/home/group-lesson-invites')}
-                          testID="guide-group-invites"
-                        />
-                      </Animated.View>
-                    ) : null}
                   </View>
                 )}
                 </CascadeItem>
@@ -621,12 +614,13 @@ export function StudentGuideScreen() {
 }
 
 const s = StyleSheet.create({
+  groupArt: { width: '66%', height: '66%' },
+  groupThumb: { flex: 1, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: V2.bg },
   head: { paddingHorizontal: V2_GUTTER, paddingTop: ab(10) },
   title: { ...V2_TYPE.largeTitle },
   // Tavola `guide2.png`: la leva a 250 dal bordo dello schermo, ~80 sotto le pill.
   emptyMoment: { marginTop: ab(80), marginHorizontal: -V2_GUTTER },
-  groupRow: { marginTop: ab(24) },
   pressed: { opacity: 0.6 },
 
   progress: { marginTop: ab(16) },

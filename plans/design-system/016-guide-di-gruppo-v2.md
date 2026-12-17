@@ -25,6 +25,9 @@ Fine lavoro: simulatore e Metro ACCESI, app aperta sulla guida di gruppo lato al
    (presenza, pagellino, nota, moto, rimuovi), Road di gruppo, opt-in dal dettaglio allievo.
 6. Verifica incrociata dei due ruoli sul simulatore, tavole prima|dopo, docs (`docs/features/group-lessons.md`,
    design-system), stato finale (app aperta sulla guida di gruppo dell'allievo), riepilogo.
+7. (Riaperta 17/12 mattina, feedback di Tiziano lato allievo) La guida di gruppo si riconosce a colpo d'occhio
+   ovunque anche quando non è la prossima; illustrazione della card dei posti liberi a misura Airbnb; via la card
+   «Guide di gruppo» da Guide › In programma (In programma = solo le guide prese).
 
 ## Inventario ad albero (fase 1) — nodo → cosa si apre e come
 
@@ -69,6 +72,24 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 7, 17/12 mattina, approvata da Tiziano «molto meglio», commit locale)**:
+  - Home (`PracticeHome`): `LessonMedia` mostra per la guida di gruppo l'illustrazione «persone» (gruppo moto: la
+    moto) al posto della foto dell'istruttore, quindi in tutte le tessere e righe della Home (Prossime guide, ultime
+    guide, riga singola, guida fatta); etichetta bianca sulla foto «Di gruppo» / «Di gruppo · moto» / «Prossima · di
+    gruppo»; via il «· g…» troncato sotto. Card principale con la guida di gruppo come prossima: le persone (o la
+    moto) invece dell'auto.
+  - Card suggerimento (`PromoCardView`, tutte le Home): illustrazione 90 pt in colonna 96 (prima 56 in 80).
+  - Guide › In programma: card di gruppo con miniatura «persone» al posto della tessera data, titolo «Guida di
+    gruppo con Chiara» (moto: «Guida di gruppo moto…»), sotto «Venerdì 18 dicembre · 10:00 – 12:00». Tolta la
+    card «Guide di gruppo · N guide con posti liberi» e la sua query (l'invito resta in Home e nelle notifiche).
+  - Guide › Fatte: guida di gruppo senza percorso con la miniatura «persone» al posto della zona.
+  - Notifiche: già esplicite nel titolo («Guida di gruppo disponibile / fissata»), nessun intervento. L'allievo non
+    ha un'agenda. Il foglio della guida dice già «Guida di gruppo» sotto il titolo.
+  - Tavole `fase7/home-prima-dopo.png`, `fase7/in-programma-prima-dopo.png`, `fase7/fatte-prima-dopo.png`.
+  - Doc: `docs/features/group-lessons.md` (come appare una guida di gruppo nelle liste dell'allievo).
+  - Chiusura dell'app durante le catture (09:11): SIGSEGV in `XCTAutomationSupport` (lo strato iniettato da
+    Maestro), stessa firma del crash delle 02:16; nessun frame dell'app né errore JS. Preesistente, non legato alle
+    modifiche, solo con Maestro attivo. Accortezza: qualche secondo dopo un hot reload prima del tocco successivo.
 - **Fatto (fase 6, 17/12 notte)**: giro dei due ruoli rifatto (istruttore: creazione, foglio, allievi, presenze,
   pagellino; allievo: home, foglio della guida di gruppo). `tsc` 0 errori, `homeModel.test` 15/15. Doc aggiornata
   in `docs/features/group-lessons.md` («v2, piano 016»); design system invariato (nessun token nuovo, solo l'icona
@@ -157,7 +178,7 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: nessuno nel piano. Tiziano guarda le tavole e decide; poi rilascio (OTA) col suo ok. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: nessuno nel piano (fasi 1–7 fatte). Rilascio (OTA) solo col via di Tiziano. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -197,4 +218,5 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
   `src/screens/AllievoHomeScreen.tsx`, `src/hooks/useStudentLessonActions.ts`, `src/screens/StudentGuideScreen.tsx`;
   fase 4: `src/screens/CreateGroupLessonScreen.tsx`, `src/components/v2/LineIcon.tsx`;
   fase 5: `app/(tabs)/home/manage-group-lesson.tsx`, `app/(tabs)/home/manage-group-lesson-participants.tsx`;
+  fase 7: `src/screens/allievoHome/PracticeHome.tsx`, `src/screens/StudentGuideScreen.tsx`;
   fase 6: `docs/features/group-lessons.md`.

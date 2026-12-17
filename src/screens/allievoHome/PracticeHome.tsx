@@ -468,7 +468,8 @@ function heroText(card: HeroCard): HeroText {
         sub: lessonWho(l, card.swapAsked),
         // L'auto 3D solo se rappresenta il veicolo della guida; altrimenti la
         // foto dell'istruttore o la mappa del punto di partenza.
-        art: moto ? ART.moto : l.vehicle ? car34Art(l.vehicle.color ?? 'bianco') : null,
+        // Piano 016 fase 7: la guida di gruppo ha le sue persone (moto: la moto), mai l'auto della singola.
+        art: moto ? ART.moto : l.groupLessonId ? ART.persone : l.vehicle ? car34Art(l.vehicle.color ?? 'bianco') : null,
         media: l,
         action: { kind: 'lesson', lesson: l },
         testID: 'home-next-lesson',
@@ -578,6 +579,12 @@ const PhotoStack = memo(function PhotoStack({ art, lesson }: { art: ImageSourceP
  */
 const LessonMedia = memo(function LessonMedia({ lesson, size }: { lesson: HomeLesson; size: number }) {
   const photo = useInstructorPhotoUrl(lesson.instructor?.id);
+  // Piano 016 fase 7: la guida di gruppo ha un'immagine sua (le persone; il gruppo moto la moto) al posto della foto
+  // dell'istruttore, ovunque in Home: come Airbnb distingue un'esperienza da una casa, si vede a colpo d'occhio.
+  if (lesson.groupLessonId) {
+    const moto = lesson.groupLessonKind === 'moto' || isMotoLicenseCategory(lesson.vehicle?.licenseCategory);
+    return <Image source={moto ? ART.moto : ART.persone} style={{ width: size * 0.58, height: size * 0.58, marginTop: size * 0.24 }} resizeMode="contain" accessibilityIgnoresInvertColors />;
+  }
   if (photo) {
     return <PhotoImage source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />;
   }
@@ -596,7 +603,8 @@ const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson
   const d = new Date(lesson.startsAt);
   const who = lesson.instructor?.name?.trim().split(/\s+/)[0] ?? null;
   const group = !!lesson.groupLessonId;
-  const sub = [timeRangeWords(lesson), group ? 'di gruppo' : who].filter(Boolean).join(' · ');
+  const moto = group && (lesson.groupLessonKind === 'moto' || isMotoLicenseCategory(lesson.vehicle?.licenseCategory));
+  const sub = [timeRangeWords(lesson), group ? 'guida di gruppo' : who].filter(Boolean).join(' · ');
   return (
     <PressableScale
       onPress={() => onAction({ kind: 'lesson', lesson })}
@@ -608,13 +616,13 @@ const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson
       <View style={c.tile}>
         <LessonMedia lesson={lesson} size={TILE.w} />
         {/* L'etichetta bianca di Airbnb, solo dove dice una cosa vera. */}
-        {next ? <PhotoLabel label="Prossima" /> : null}
+        {group ? <PhotoLabel label={next ? 'Prossima · di gruppo' : moto ? 'Di gruppo · moto' : 'Di gruppo'} /> : next ? <PhotoLabel label="Prossima" /> : null}
       </View>
       <Text style={c.caption} numberOfLines={1}>
         {`${weekdayWord(lesson.startsAt).slice(0, 3)} ${d.getDate()} ${monthShort(lesson.startsAt)}`}
       </Text>
       <Text style={c.line} numberOfLines={1}>
-        {group ? `${timeRangeWords(lesson)} · gruppo` : timeRangeWords(lesson)}
+        {timeRangeWords(lesson)}
       </Text>
     </PressableScale>
   );
@@ -970,8 +978,9 @@ const p = StyleSheet.create({
   },
   body: { flex: 1, maxWidth: ab(190), justifyContent: 'center' },
   title: { fontFamily: V2_FONT.medium, fontSize: ab(15), lineHeight: ab(18), color: V2.ink, letterSpacing: -0.2 },
-  artSlot: { width: ab(80), marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
-  art: { width: ab(56), height: ab(56) },
+  // Piano 016 fase 7: l'illustrazione protagonista come nelle card di Esplora (~90 pt), non un francobollo da 56.
+  artSlot: { width: ab(96), marginLeft: 'auto', alignItems: 'center', justifyContent: 'center' },
+  art: { width: ab(90), height: ab(90) },
   btn: {
     alignSelf: 'flex-start',
     height: ab(27),

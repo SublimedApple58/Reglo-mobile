@@ -179,7 +179,19 @@ L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi
 - Pagina «Guide di gruppo» (`GroupLessonInvitesScreen`): conta le guide, non i posti. L'istruttore è mostrato con il volto.
   - Dalla notifica (`focus`/`at`) la guida cercata va in cima.
   - Se quella guida non c'è più: «La guida di gruppo di … non è più disponibile per te.»
-- Tab Guide: riga «Guide di gruppo» sotto «In programma» quando l'autoscuola ha i gruppi accesi.
+- Tab Guide: ~~riga «Guide di gruppo» sotto «In programma»~~ tolta in fase 7: «In programma» = solo le guide prese;
+  l'invito ai posti liberi sta in Home e nelle notifiche.
+- **Come appare una guida di gruppo nelle liste (fase 7, approvata da Tiziano 17/12)**: si riconosce a colpo d'occhio
+  anche quando non è la prossima, come Airbnb distingue un'esperienza da una casa (niente pillole o eyebrow).
+  - Immagine sua: l'illustrazione 3D «persone» (`assets/icons3d-ai/persone.png`; gruppo moto: `moto.png`) al posto
+    della foto dell'istruttore o della tessera data/zona. In Home passa da `LessonMedia` (`PracticeHome.tsx`), quindi
+    vale per Prossime guide, ultime guide, righe e card principale (dove sostituisce l'auto).
+  - Home, «Prossime guide»: etichetta bianca sulla foto «Di gruppo» / «Di gruppo · moto» / «Prossima · di gruppo».
+  - Guide › In programma (`UpcomingCard` in `StudentGuideScreen`): miniatura «persone», titolo «Guida di gruppo con
+    Nome» (moto: «Guida di gruppo moto…»), sotto «Venerdì 18 dicembre · 10:00 – 12:00». Le singole restano con data.
+  - Guide › Fatte: senza percorso Road la miniatura è «persone»; il titolo dice «Martedì 15 · di gruppo».
+  - Notifiche: già esplicite nel titolo («Guida di gruppo disponibile / fissata»).
+  - Card suggerimento (`PromoCardView`, ogni Home): illustrazione 90 pt in colonna 96, protagonista (prima 56).
 - Foglio della guida di gruppo (`group-lesson-detail`): gemello della guida singola.
   - Titolo col giorno; istruttore, veicolo e luogo presi dal posto (`groupLessonStudentStore.seat`); compagni anonimi.
   - «Ritira iscrizione» solo prima dell'inizio: dopo, il server lo rifiuta.
