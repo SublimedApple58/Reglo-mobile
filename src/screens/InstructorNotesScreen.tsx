@@ -28,38 +28,27 @@ import {
 } from '../hooks/queries/useStudentsTab';
 import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
 import { REQUIRED_DRIVING_MINUTES, drivingHoursRemainingLabel } from '../utils/mandatoryLessons';
-import { formatDrivingTime, formatTime } from '../utils/date';
+import { formatDrivingTime } from '../utils/date';
 
 /** Icona 3D delle persone (l'unica, design-system §1.6): stato vuoto della lista. */
 const PERSONE = require('../../assets/icons3d-ai/persone.png');
 const EMPTY_ART = 132;
 
 const monthsShort = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const daysShort = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 /**
  * «N da pagare» in nero solo da qui in su (Tiziano, 28/10): sotto è grigio
  * normale come il resto della riga, così la lista non è tutta nera.
  */
 const DUE_STRONG_FROM = 3;
 const dayMonth = (iso: string) => `${new Date(iso).getDate()} ${monthsShort[new Date(iso).getMonth()]}`;
-/** Prossima guida in alto a destra, come l'ora di un messaggio: «ven 18 · 15:00» entro la settimana, poi «9 gen · 15:00». */
-function whenLabel(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = (d.getTime() - today.getTime()) / 86400000;
-  const day = days < 7 ? `${daysShort[d.getDay()]} ${d.getDate()}` : dayMonth(iso);
-  return `${day} · ${formatTime(iso)}`;
-}
 
 type With = { id: string; name: string };
 
 /**
  * Tab «Allievi» (piano 018 fase 5, anteprime approvate da Tiziano il 17/12/2026): pattern Messaggi di Airbnb
  * per TUTTI i ruoli staff. Titolo grande, tondi grigi in alto, «I miei · Tutti» come pill di filtro (solo in
- * modalità autonoma), l'esame più vicino in evidenza, poi UNA lista (fase 5b: chi ha una guida in arrivo per
- * primo, poi in ordine alfabetico; l'istruttore vede solo chi è in fase guide). Righe senza frecce e senza fili;
- * in alto a destra la prossima guida; «Con Marco»
+ * modalità autonoma), l'esame più vicino in evidenza, poi UNA lista in ordine alfabetico (fase 5b; l'istruttore
+ * vede solo chi è in fase guide). Righe senza frecce, fili né data a destra; «Con Marco»
  * quando l'allievo guida con un altro istruttore (per il titolare sempre). Il dettaglio è un form sheet
  * (`notes/[studentId]`). Niente pallini, chip né pillole.
  */
@@ -341,29 +330,13 @@ const StudentsListBody = React.memo(function StudentsListBody({
 
   /*
    * Una lista sola (piano 018 fase 5b, Tiziano 17/12/2026: via «Guidano (con te) questa settimana» e «Gli
-   * altri»): prima chi ha una guida in arrivo, dalla più vicina (l'ora sta a destra), poi gli altri in ordine
-   * alfabetico. In ricerca: solo alfabetico (chi cerca vuole un nome).
+   * altri») in ordine alfabetico, come i contatti: tolta l'ora della prossima guida dalla riga (Tiziano
+   * 17/12/2026), un ordine per prossima guida non si leggerebbe più. In ricerca: i nomi che corrispondono.
    */
   const items = useMemo<Item[]>(() => {
-    if (query) {
-      return students
-        .filter((st) => fullName(st).toLowerCase().includes(query))
-        .sort(byName)
-        .map((st) => ({ key: st.id, st }));
-    }
-    if (searching) return [...visibleStudents].sort(byName).map((st) => ({ key: st.id, st }));
-    const nextOf = (st: StudentEntry) => steps[st.id]?.next ?? null;
-    return [...visibleStudents]
-      .sort((a, b) => {
-        const na = nextOf(a);
-        const nb = nextOf(b);
-        if (na && nb) return na < nb ? -1 : na > nb ? 1 : byName(a, b);
-        if (na) return -1;
-        if (nb) return 1;
-        return byName(a, b);
-      })
-      .map((st) => ({ key: st.id, st }));
-  }, [query, searching, students, visibleStudents, steps]);
+    const pool = query ? students.filter((st) => fullName(st).toLowerCase().includes(query)) : visibleStudents;
+    return [...pool].sort(byName).map((st) => ({ key: st.id, st }));
+  }, [query, students, visibleStudents]);
   const studentCount = items.length;
 
   // Card condizionale (Tiziano 16/12/2026): niente skeleton. Con la cache c'è già al primo disegno; se arriva
@@ -542,9 +515,9 @@ function rowSubtitle(
 }
 
 /**
- * Riga allievo (pattern Messaggi di Airbnb, piano 018 fase 5): volto 48, nome 16/400, a destra la prossima
- * guida 13 grigia come l'ora di un messaggio, sotto la riga grigia 14. Niente freccia e niente filo: si tocca
- * per intero. In memo: si ridisegna solo se cambia lei.
+ * Riga allievo (pattern Messaggi di Airbnb, piano 018 fase 5): volto 48, nome 16/400, sotto la riga grigia 14.
+ * Niente data a destra (Tiziano 17/12/2026: «ven 18 · 10:00» tolta da tutte le righe), niente freccia né filo:
+ * si tocca per intero. In memo: si ridisegna solo se cambia lei.
  */
 const StudentRow = React.memo(function StudentRow({
   st,
@@ -572,12 +545,9 @@ const StudentRow = React.memo(function StudentRow({
     >
       <Face userId={st.id} name={name} size={48} />
       <View style={s.rowTexts}>
-        <View style={s.rowTop}>
-          <Text style={s.rowName} numberOfLines={1}>
-            {name}
-          </Text>
-          {step?.next ? <Text style={s.rowWhen}>{whenLabel(step.next)}</Text> : null}
-        </View>
+        <Text style={s.rowName} numberOfLines={1}>
+          {name}
+        </Text>
         <Text style={s.rowSub} numberOfLines={1}>
           {rowSubtitle(info, step, exam, withName)}
         </Text>
@@ -601,9 +571,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },
   rowPressed: { opacity: 0.55 },
   rowTexts: { flex: 1, minWidth: 0 },
-  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  rowName: { ...V2_TYPE.body, flex: 1, minWidth: 0 },
-  rowWhen: { ...V2_TYPE.footnote, fontVariant: ['tabular-nums'] },
+  rowName: { ...V2_TYPE.body },
   rowSub: { ...V2_TYPE.meta, marginTop: 2 },
   rowDue: { color: V2.ink },
   empty: { marginTop: 72 },
