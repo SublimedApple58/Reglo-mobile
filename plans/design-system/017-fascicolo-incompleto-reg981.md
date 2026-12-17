@@ -87,6 +87,7 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
   file/componenti invariati (`DossierPausedScreen`, `pausedState`). Aggancio per le azioni rifiutate: `apiClient`
   riconosce `STUDENT_APP_BLOCKED` in `code`/`message` e avvisa `onAppBlocked`; `DossierRedoPush` rilegge il fascicolo
   → AuthGate → blocco. Catture affiancate (approvata | ora) in `/tmp/hiro-anteprime/reg-981/finale/pair-bloccata-{con,senza}-nota.png`.
+- **Approvato (17/12, via Hiro)**: Tiziano ha approvato «ha bloccato l'app» (commit `32e42a2`).
 - **In sospeso**: il codice d'errore esatto del server (lo gira Hiro): cambiare solo `STUDENT_APP_BLOCKED` in
   `src/services/apiClient.ts` (e il campo, se non è `code`/`message`).
 - **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
