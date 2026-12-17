@@ -171,3 +171,33 @@ L'allievo non sa MAI chi sono gli altri iscritti a una guida di gruppo: né nomi
 - `CreateGroupLessonScreen`: segmentato «Auto | Moto», righe con icona, ora proposta alla mezz'ora successiva.
 - Blocco in agenda: testID `agenda-group-<groupLessonId>`.
 - Colore del blocco (13/12/2026): niente più verde/ambra fissi; `groupLook` usa il colore di «Aspetto agenda» del primo posto (durata della guida intera o patente, con le eccezioni), ricetta brillante della tavola 34. Verde/ambra restano solo come riserva per un gruppo senza posti.
+
+## v2, piano 016 (17/12/2026, `plans/design-system/016-guide-di-gruppo-v2.md`)
+
+**Allievo**
+- Home: la card dei posti liberi ha una sola frase per le due modalità (`groupPromoTitle` in `allievoHome/homeModel.ts`).
+- Pagina «Guide di gruppo» (`GroupLessonInvitesScreen`): conta le guide, non i posti. L'istruttore è mostrato con il volto.
+  - Dalla notifica (`focus`/`at`) la guida cercata va in cima.
+  - Se quella guida non c'è più: «La guida di gruppo di … non è più disponibile per te.»
+- Tab Guide: riga «Guide di gruppo» sotto «In programma» quando l'autoscuola ha i gruppi accesi.
+- Foglio della guida di gruppo (`group-lesson-detail`): gemello della guida singola.
+  - Titolo col giorno; istruttore, veicolo e luogo presi dal posto (`groupLessonStudentStore.seat`); compagni anonimi.
+  - «Ritira iscrizione» solo prima dell'inizio: dopo, il server lo rifiuta.
+
+**Istruttore**
+- Creazione: «Nuovo» di notte propone le 9 invece di un orario notturno; icona `moto` per la riga «Moto».
+- Foglio della guida di gruppo:
+  - «Sposta la guida» e «Posti» solo prima dell'inizio.
+  - Guida finita con presenze da segnare: CTA nera «Segna le presenze».
+- Allievi:
+  - Le presenze mancanti si leggono «Presenza da segnare».
+  - A guida iniziata spariscono «Aggiungi allievo», «Invita allievi idonei» e «Rimuovi dalla guida».
+  - La CTA «Segna tutti presenti» (o «… gli altri N», o «Segna presente Nome») scrive solo i posti senza presenza, uno per uno: il `{ all: true }` del server sovrascriverebbe gli «Assente».
+- Azioni del posto: «Pagellino» si apre in `lesson-pagellino`, modo `pagellinoOnly`.
+  - Si salva con «Salva» tramite `updateAppointmentDetails(seat, { evaluations })`.
+  - Mai `sheet: true` sui posti di gruppo.
+
+**Backend da sistemare (annotato nel piano, non toccato)**
+- L'inbox di recupero manda inviti moto anche a chi ha solo la patente B.
+- `{ all: true }` sovrascrive le assenze già segnate.
+- Aggiunta dello staff senza blocco di riga.
