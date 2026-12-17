@@ -81,17 +81,23 @@ CTA «Vedi la settimana di <solo nome>».
 ## Fasi
 
 1. **Ricognizione** (questo documento). Fatta.
-2. **Fix rotti**: (a) soluzione definitiva della barra dell'istruttore-titolare (il fix d'emergenza toglie il «+»; da
-   decidere se resta così o un'altra via, vedi Decisioni aperte); (b) Agenda «La mia» ↔ «Tutti» fluida: griglie
-   montate e dissolvenza incrociata (`FilterPager`), niente salto della striscia/titolo, dati del nuovo ambito pronti
-   (cache) prima della dissolvenza, mai dati dell'altro ambito a schermo. Prova a video (ffprobe) come §4.4.
-3. **Oggi** (titolare e istr.-titolare): redesign da zero alla Airbnb (Viaggi/«Oggi»): UNA protagonista (lo stato
-   della scuola adesso), niente doppione per l'istr.-titolare (le sue guide dentro la stessa storia), istruttori come
-   lista piatta v2 (non card), testata `TabPage`, skeleton. Anteprime + catture di oggi con la X su ciò che si toglie.
+2. **Agenda «La mia» ↔ «Tutti» fluida** (fix rotto): griglie montate e dissolvenza incrociata, niente salto della
+   striscia/titolo, dati del nuovo ambito pronti (cache) prima della dissolvenza, mai dati dell'altro ambito a
+   schermo. Prova a video (ffprobe) come §4.4, su tutti i ruoli (istruttore, istr.-titolare, titolare).
+3. **Barra dell'istr.-titolare senza «Oggi»** (decisione di Tiziano 17/12): barra = Agenda · Road (se attiva) ·
+   Allievi · Tu · «+» (5 voci, niente «More»); il «+» torna col suo menu nativo (guida, di gruppo, esame, teoria,
+   blocca orario, malattia) e sparisce il «Nuovo» doppione dell'Agenda (`FabMenu ownPlus`). Ciò che di utile c'era in
+   «Oggi» (stato della scuola adesso, guide fuori disponibilità, istruttori e il loro foglio: disponibilità, assenze,
+   malattia, chiama, settimana) va nella vista di oggi dell'Agenda, senza perdere nessuna funzione. Avvio e
+   «indietro» Android sull'Agenda. Barre coerenti per tutti: titolare puro (oggi Oggi · Agenda · Allievi · Tu con
+   etichette: da allineare o motivare), istruttore. Anteprime prima (dove finisce ogni pezzo di «Oggi», catture di
+   oggi con la X).
 4. **Foglio istruttore** (`today/instructor`) in v2 (`FormSheet look="v2"`, righe dettaglio senza card, CTA nera 48,
    nome intero) e verifica dei suoi rami (disponibilità, eccezioni, assenze, malattia).
-5. **Allievi**: redesign da zero alla Airbnb (testata `TabPage`, ricerca, stato vuoto giusto per ruolo: titolare =
-   «aggiungi/iscrivi» se l'app lo consente, altrimenti dove succede; istr.-titolare = i suoi allievi), skeleton.
+5. **Allievi**: redesign da zero alla Airbnb (testata `TabPage`, ricerca, skeleton). Stato vuoto (Tiziano 17/12):
+   niente CTA né proposte, solo una schermata BELLA come Airbnb coi testi giusti per il ruolo (il titolare È
+   l'autoscuola: mai «quando l'autoscuola ti assegna…»), nessuna card fluttuante, icona 3D solo se ha senso (mai
+   l'auto rossa con la L).
 6. **Agenda del titolare, resti**: menu del mese nativo, foglio gruppo v2, fallback profilo mancante, card fuori
    disponibilità (una casa sola), creazione con pressione lunga del titolare puro (verifica).
 7. **Road e Tu per l'istr.-titolare**: testi per chi è anche titolare, `ClayNavBar` → testata v2 se si tocca.
@@ -115,16 +121,14 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   `~/Developer/reglo/reglo-mobile-worktrees/backup-staging-018/andrea-romano-companymember.json`. **A fine lavoro
   RIMETTERLO**: `update "CompanyMember" set "autoscuolaRole"='INSTRUCTOR' where "companyId"='655e408a-72f4-4595-839b-9b92b1170d9e'
   and "userId"='9df5b176-bf06-4109-ba66-0d804222bcd8'` (in transazione, poi rilettura).
-- **In corso**: niente, aspetto l'approvazione del piano (decisioni 1 e 3 da Tiziano).
-- **Prossimo passo**: dopo l'ok, fase 2a (decisione sulla barra) e 2b (Agenda «La mia» ↔ «Tutti»: rendere montate le
-  due viste e la dissolvenza incrociata in `IstruttoreHomeScreen`, misura a video prima/dopo).
-- **Decisioni aperte (di Tiziano)**:
-  1. Barra dell'istr.-titolare: resta senza «+» (con «Nuovo» in Agenda) o si torna al «+» togliendo un'altra voce
-     (es. «Oggi» dentro l'Agenda, o Road nel «+»)? Le etichette restano nascoste?
-  2. Account istr.-titolare per le catture: su staging non ce n'è (su dev sì, `andrea.romano@reglo.it`, ma serve il
-     backend locale). Proposta: promuovere per le prove un istruttore di Autoscuola Reglo su staging a
-     INSTRUCTOR_OWNER e rimetterlo com'era a fine lavoro (scrittura su staging: serve l'ok).
-  3. Allievi vuoto del titolare: cosa proponiamo (iscrivere dall'app esiste? se no, rimando alla web app?).
+- **In corso**: fase 2 (Agenda «La mia» ↔ «Tutti» fluida), piano approvato da Tiziano 17/12.
+- **Prossimo passo**: fase 2 in `IstruttoreHomeScreen`: dati per ambito (`personal`/`all`) tenuti entrambi, l'altro
+  ambito precaricato dopo ogni caricamento; viste («pane»: tutti, settimana, giorno, istruttore scelto) in slot con
+  dissolvenza incrociata, quella della scuola e la propria restano montate (ferme quando nascoste); poi video prima/dopo
+  su istr.-titolare (andrea.romano staging), istruttore e titolare.
+- **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
+  fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
+  (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.
 - **Decisioni**: fix d'emergenza = togliere il «+» e non mostrare le etichette, perché le righe del «More» di sistema e
   la navigazione dentro di esso (react-native-screens) non erano verificabili in fretta; così nessuna voce finisce
   nel «More» e nessuna azione si perde.
