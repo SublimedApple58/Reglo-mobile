@@ -80,6 +80,15 @@ Sotto la protagonista al massimo UNA card del fascicolo (RowCard), il resto in r
 - **Fatto (17/12, fase 4)**: doc REG-981 in `docs/features/flusso-unico.md` (sezione nuova), `fascicolo.md`,
   `notifications.md` e `docs/impact-map.md` (sezione Flusso unico). Le due differenze dalla tavola (chevron delle guide
   nel blocco, In attesa con la sola tab «Home») le ha portate Hiro a Tiziano. Commit locale, niente push né OTA.
+- **Approvato (17/12, via Hiro)**: Tiziano ha approvato le catture finali, comprese le due differenze (guide del
+  blocco senza freccia, In attesa con la sola tab «Home»).
+- **Fatto (17/12, «Blocca app»)**: la revoca si chiama «Blocca app». Nella schermata di blocco «<Autoscuola> ha
+  bloccato l'app» (prima «ha messo l'app in pausa»); titoli e CTA invariati, la push resta «Accesso sospeso»; nomi di
+  file/componenti invariati (`DossierPausedScreen`, `pausedState`). Aggancio per le azioni rifiutate: `apiClient`
+  riconosce `STUDENT_APP_BLOCKED` in `code`/`message` e avvisa `onAppBlocked`; `DossierRedoPush` rilegge il fascicolo
+  → AuthGate → blocco. Catture affiancate (approvata | ora) in `/tmp/hiro-anteprime/reg-981/finale/pair-bloccata-{con,senza}-nota.png`.
+- **In sospeso**: il codice d'errore esatto del server (lo gira Hiro): cambiare solo `STUDENT_APP_BLOCKED` in
+  `src/services/apiClient.ts` (e il campo, se non è `code`/`message`).
 - **Da fare con la build nativa**: prova Android (niente emulatore ora: un solo simulatore alla volta sul Mac, c'è
   quello iOS); prova col backend vero di REG-981 quando è su staging.
 - **Prossimo passo**: nessuno nel piano: REG-981 mobile è finito in locale su `feat/ui-v2-maplibre`, esce con la build

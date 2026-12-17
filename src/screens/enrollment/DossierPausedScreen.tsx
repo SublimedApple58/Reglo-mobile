@@ -17,11 +17,11 @@ import { V2, V2_GUTTER, ab } from '../../theme/v2';
 const LESSONS_SHOWN = 2;
 
 /**
- * REG-981 — il via tolto dalla segreteria (es. documento rimandato e mai rifatto). L'app si ferma sul fascicolo
- * finché non è a posto e non torna il via. Un momento calmo, UNA cosa principale: cosa sistemare (anteprime
+ * REG-981 — «Blocca app»: la segreteria toglie il via (es. documento rimandato e mai rifatto). L'app resta
+ * bloccata sul fascicolo finché non è a posto e non torna il via. Un momento calmo, UNA cosa principale: cosa sistemare (anteprime
  * 7 e 8 approvate da Tiziano il 17/12/2026).
  * - una voce: l'icona È la voce (la polaroid), il titolo dice cosa fare («Rifai la foto e riparti»), la riga
- *   dell'autoscuola (logo) dice chi ha messo in pausa, la riga grigia la nota della segreteria o il motivo;
+ *   dell'autoscuola (logo) dice chi ha bloccato l'app, la riga grigia la nota della segreteria o il motivo;
  *   la CTA fissa fa la cosa. Nessuna lista che la ripete.
  * - più voci: il timbro del fascicolo, «Sistema N cose e riparti», le voci in righe, la CTA apre la prima.
  * Sotto, «Le tue guide»: le guide prenotate restano (contratto REG-981), con le righe di «Prossime guide» della
@@ -77,7 +77,7 @@ export function DossierPausedScreen({
         <MomentBody
           art={one ? dossierStepArt(one.step) : VITA_ART.iscrizione}
           title={state.title}
-          school={company ? { name: company.name, logoUrl: company.logoUrl ?? null, after: ' ha messo l’app in pausa' } : null}
+          school={company ? { name: company.name, logoUrl: company.logoUrl ?? null, after: ' ha bloccato l’app' } : null}
           line={state.line ?? undefined}
           style={s.moment}
         />

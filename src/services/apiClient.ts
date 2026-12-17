@@ -107,6 +107,28 @@ const notifyCompanyMaintenance = () => {
   maintenanceListeners.forEach((fn) => fn());
 };
 
+/* ── REG-981: app bloccata dalla segreteria («Blocca app») ── */
+
+/**
+ * Codice con cui il server rifiuta prenotazioni e altre azioni nuove a chi ha l'app bloccata.
+ * DA CONFERMARE: il codice esatto arriva col contratto aggiornato di REG-981 (si legge in `code` o `message`).
+ */
+export const STUDENT_APP_BLOCKED = 'STUDENT_APP_BLOCKED';
+
+const appBlockedListeners = new Set<AuthEventListener>();
+
+/** Una richiesta è stata respinta perché l'app dell'allievo è bloccata: chi ascolta rilegge il fascicolo. */
+export const onAppBlocked = (listener: AuthEventListener) => {
+  appBlockedListeners.add(listener);
+  return () => { appBlockedListeners.delete(listener); };
+};
+
+const isAppBlockedPayload = (json: unknown) => {
+  if (!json || typeof json !== 'object') return false;
+  const { code, message } = json as { code?: unknown; message?: unknown };
+  return code === STUDENT_APP_BLOCKED || message === STUDENT_APP_BLOCKED;
+};
+
 const buildUrl = (baseUrl: string, path: string) => {
   const trimmedBase = baseUrl.replace(/\/+$/, '');
   const withSlash = path.startsWith('/') ? path : `/${path}`;
@@ -239,6 +261,10 @@ export const createApiClient = (baseUrl = DEFAULT_BASE_URL) => {
 
     if (json && (json as ApiError).message === COMPANY_MAINTENANCE) {
       notifyCompanyMaintenance();
+    }
+
+    if (isAppBlockedPayload(json)) {
+      appBlockedListeners.forEach((fn) => fn());
     }
 
     if (!response.ok) {

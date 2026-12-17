@@ -9,6 +9,7 @@ import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { dossierFixes, extraRedos, fixCta, fixSentence, type DossierFix } from '../../fascicolo/redo';
 import { useContinueDossier } from '../../fascicolo/useContinueDossier';
 import { queryKeys } from '../../hooks/queries/queryKeys';
+import { onAppBlocked } from '../../services/apiClient';
 import { notificationEvents } from '../../services/notificationEvents';
 import { subscribePushIntent } from '../../services/pushNotifications';
 import { VITA_ART } from '../../theme/vitaArt';
@@ -154,6 +155,15 @@ export function DossierRedoPush() {
       if (tapped) void enrollmentStore.start({ userId, offset: 0, fix: true });
     });
   }, [activeCompanyId, queryClient, router, student, userId]);
+  // REG-981 «Blocca app»: il server rifiuta un'azione nuova (prenotazione…) perché l'app è bloccata. Si rilegge
+  // il fascicolo: arriva `access.status: 'revoked'` e l'AuthGate porta alla schermata di blocco. La schermata che
+  // ha fatto la richiesta riceve comunque l'errore (il suo messaggio resta quello del server).
+  useEffect(() => {
+    if (!student) return;
+    return onAppBlocked(() => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+    });
+  }, [activeCompanyId, queryClient, student]);
   return null;
 }
 
