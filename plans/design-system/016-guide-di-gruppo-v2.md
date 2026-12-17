@@ -1,0 +1,122 @@
+# 016 — Guide di gruppo, allievo e istruttore, in design system v2
+
+Richiesta di Tiziano (17/12/2026 notte, via Hiro, in autonomia: le scelte di design le prende Hiro, niente
+approvazioni intermedie). Ripassare e rifare in v2/Airbnb TUTTA l'esperienza delle guide di gruppo sul mobile,
+dai due ruoli. Solo commit locali, MAI push/OTA/prod. Backend `~/Developer/reglo/reglo` solo in lettura.
+
+Regole date: misure Airbnb 1:1, niente pillole decorative, lime solo sulla CTA della barra fissa e mai a contatto
+col nero, CTA `#222` coi tre puntini in caricamento, form sheet adattivo senza grabber con X nuda, freccia indietro
+nuda, skeleton con la stessa impalcatura, animazioni veloci e morbide, gerarchia a 3 livelli con UNA protagonista,
+icone 3D solo dove servono e riusando le esistenti (niente Gemini stanotte). Nessuna funzione sparisce o rallenta.
+Bug funzionali (prenotazione, posti, valutazione): sistemarli e annotarli qui. Robatto: «guide moto» = SEMPRE
+guide di gruppo moto. Anteprime prima|dopo ritagliate in `/tmp/hiro-anteprime/guide-gruppo/` (HIRO_SHOT).
+Fine lavoro: simulatore e Metro ACCESI, app aperta sulla guida di gruppo lato allievo, riepilogo di cosa provare.
+
+## Fasi
+
+1. Dati di prova su staging (guide di gruppo future auto e moto, un allievo iscritto, uno con posti da prendere)
+   e catture «prima» di ogni nodo dell'albero qui sotto, dai due ruoli; bug funzionali verificati sul codice.
+2. Allievo, scoperta e presa del posto: dove e quando gli diciamo delle guide di gruppo (Home, notifica, offerta),
+   pagina dei posti liberi, «Prendi il posto» / «Non mi interessa», guida non prendibile, vuoto.
+3. Allievo, guida presa: card in Home e tab Guide, foglio della guida di gruppo (gemello del foglio guida singola),
+   ritiro con penale, prima/durante (Road) /dopo (guida fatta, pagellino, storico).
+4. Istruttore, creazione e agenda: «+» → nuova guida di gruppo (auto/moto), blocco in agenda e in «Oggi».
+5. Istruttore, gestione: foglio della guida, Allievi (posti, presenze, aggiunta, inviti), azioni per allievo
+   (presenza, pagellino, nota, moto, rimuovi), Road di gruppo, opt-in dal dettaglio allievo.
+6. Verifica incrociata dei due ruoli sul simulatore, tavole prima|dopo, docs (`docs/features/group-lessons.md`,
+   design-system), stato finale (app aperta sulla guida di gruppo dell'allievo), riepilogo.
+
+## Inventario ad albero (fase 1) — nodo → cosa si apre e come
+
+Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.groupLessonsOptIn` (allievo) + canale
+`groupSeats` delle eccezioni di prenotazione + patente/veicolo idonei; `bookingBlocked` → guida visibile ma spenta.
+
+### Allievo
+- **Home pratica** (`PracticeHome` + `homeModel.ts`)
+  - promo «Guida di gruppo <giorno> alle <ora>: N posti liberi» (modo `exceptions`) o «Guide di gruppo: N posti
+    liberi per te» (modo `open`) → PUSH `group-lesson-invites` (pagina-lista: va a tutta pagina, ha il suo scroll).
+  - protagonista «Guida di gruppo · domani» (la prossima guida può essere di gruppo) → FOGLIO `group-lesson-detail`
+    (azione rapida/consultazione: dettaglio corto, si chiude trascinando).
+  - «Le tue guide» (righe successive), «Tutte» → stessa logica.
+- **Notifica `group_lesson_invite`** (banner `NotificationOverlay` + inbox) → PUSH `group-lesson-invites`.
+- **Offerta di posto** (`SlotOfferSheet`) → PUSH `group-lesson-invites` dopo la chiusura.
+- **Posti nelle guide di gruppo** (`GroupLessonInvitesScreen`, PushPage): una guida per blocco (giorno, orario,
+  istruttore, veicolo/moto + tipo birilli/strada, posti liberi), «Non mi interessa» / «Prendi il posto» → toast;
+  non prendibile = spenta con la frase del server; vuoto; pull-to-refresh.
+- **Tab Guide** (`StudentGuideScreen`): riga della guida di gruppo (`GroupCluster` coi compagni anonimi) →
+  FOGLIO `group-lesson-detail`; guida fatta → `guide/lesson` (StudentDoneLessonSheet, coi `GroupDots`/turni Road).
+- **Foglio guida di gruppo** (`group-lesson-detail`, FormSheet): Inizio | Fine, posti occupati (anonimi),
+  istruttore (+ colleghi), tipo moto, moto assegnata o «A rotazione», auto al seguito; «Ritira iscrizione» →
+  conferma nativa con l'avviso della penale.
+- **Durante**: Road dell'allievo (in guida di gruppo vede solo la sua parte).
+- **Dopo**: foglio della guida fatta (percorso/esercizi, i suoi turni, presenza, pagellino dell'istruttore).
+
+### Istruttore / titolare
+- **Agenda** (`WeeklyAgendaView`, blocco `agenda-group-<id>`) e **Oggi** (`AgendaTodayCard`, giorno della scuola)
+  → FOGLIO `manage-group-lesson`.
+- **«+»** (`TabPlusMenu` / `add-action`) → «Guida di gruppo» → FOGLIO `create-group-lesson`
+  (`CreateGroupLessonScreen`: Auto | Moto, giorno, ora, durata, istruttore, veicolo o flotta moto, auto al seguito,
+  tipo moto, posti, allievi, «Apri i posti agli inviti») → picker a foglio (`select-date`, `time-picker`,
+  `select-options`, `select-exam-students`).
+- **Foglio guida di gruppo** (`manage-group-lesson`): titolo, stato, riquadro Istruttore | Veicolo (moto: Moto),
+  «Allievi · n di m» → FOGLIO `manage-group-lesson-participants`; Giorno e ora, Altri istruttori
+  (`manage-co-instructors`), Auto al seguito, Tipo moto, Posti, «Annulla guida di gruppo» (conferma nativa);
+  CTA «Entra in Road» (`road-group-invite`).
+- **Allievi** (`manage-group-lesson-participants`): una riga per allievo con la presenza → foglio d'azione
+  `lesson-actions` (presenza, moto, nota `edit-notes`, scheda allievo, pagellino, rimuovi); «Aggiungi allievo»
+  (picker con ricerca oltre 8), «Invita allievi idonei», «Segna tutti presenti».
+- **Dettaglio allievo** (`StudentNotesDetailScreen`): interruttore «Guide di gruppo» (opt-in).
+
+## Stato
+
+- **Fatto (fase 1)**: ricognizione (docs mobile, codice dei due ruoli, backend), inventario qui sopra.
+  Dati di prova su staging, «Autoscuola Reglo» `655e408a…`, istruttrice Chiara Marino (`istruttore@reglo.it`),
+  tutte create via API come lei (script `gl-seed.sh` / `gl-invite.sh` nello scratchpad della sessione):
+  - `b89acec0…` auto, mar 15/12 15–17, Fiat Panda, 3 posti: allievo8 + allievo9 (passata: presenze e pagellino);
+  - `84e8d5cf…` auto, ven 18/12 10–12, Fiat Panda, 4 posti: allievo8 (Martina Caruso) + allievo9 (la guida presa);
+  - `d82de0e5…` moto birilli, lun 21/12 9–12, Honda CB500F + Yamaha MT-07 + QA A1, 3 posti: allievo5; inviti aperti;
+  - `f79ccc46…` auto, mar 22/12 10–12, Citroën C3, 3 posti: allievo9; inviti aperti (allievo8 la vede).
+  Catture «prima» in `/tmp/hiro-anteprime/guide-gruppo/prima/` (a01–a07 allievo8, i01–i11 istruttrice).
+  Simulatore ora loggato come istruttrice. Maestro: SOLO tocchi a punti (il tocco per testo fa cadere l'app
+  dentro `XCTAutomationSupport`, crash del 17/12 02:16).
+- **Cosa ho visto (da sistemare nelle fasi)**:
+  - Allievo: Home ok (protagonista «Guida di gruppo · domani», riga «Guide di gruppo: 1 posto libero per te»).
+    Pagina posti: «1 posto che puoi prendere» sopra «2 posti liberi su 3» (conta guide, dice posti); blocco
+    senza respiro, testo grigio a 2 livelli. Foglio guida di gruppo: titolo «Guida di gruppo» invece del giorno
+    (la singola ha il giorno), istruttore senza volto né telefono, niente luogo (il posto ha la sede), pallini
+    propri invece di `GroupDots`, «Ritira iscrizione» anche a guida iniziata (B2). Tab Guide «In programma»: nessun
+    accenno ai posti liberi. Guida fatta: ok, niente compagni (giusto).
+  - Notifiche: allievo8 (patente B) ha l'invito alla guida MOTO del 21/12 che poi non trova (B4, inbox di recupero).
+  - Istruttore: foglio guida di gruppo con un vuoto sotto il riquadro Istruttore | Veicolo, «Giorno e ora» che
+    ripete il sottotitolo, stessa icona per Allievi e Altri istruttori; guida finita con «2 presenze da segnare»
+    senza protagonista né CTA. Allievi: «Da segnare» (regola: «Presenza da segnare»), «Invita allievi idonei» e
+    «Aggiungi allievo» anche a guida passata, «Segna tutti presenti» grigio in cima. Azioni del posto: niente
+    pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
+    per la moto, «Ora 02:30» di notte.
+- **In corso**: —
+- **Prossimo passo**: fase 2 — pagina «Guide di gruppo» dell'allievo (`GroupLessonInvitesScreen`) e le sue
+  entrate (Home, notifica): anteprima prima|dopo, poi implementazione. Per vederla: login allievo8 (vedi metodo
+  sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
+  14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
+- **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
+  in `docs/features/group-lessons.md` §v2).
+- **Backend (letto, `reglo/` A = `autoscuole.actions.ts`, AV = `autoscuole-availability.actions.ts`)**: la lista
+  posti dell'allievo (`getGroupLessonInvites`, AV:5966) è vuota se manca l'opt-in, se il canale `group_seat` è
+  chiuso o se `groupLessonsDiscoveryEnabled === false`; `groupLessonsEnabled` blocca solo creazione e agenda.
+  Presa del posto in transazione con `FOR UPDATE` («Posti esauriti.» se piena). Ritiro rifiutato a guida iniziata
+  («La guida è già iniziata.»). Presenze: endpoint di gruppo `attendance` (present → `checked_in`/`completed`,
+  absent → `no_show`). Pagellino: per posto con `PATCH appointments/[seat]` `evaluations` (MAI `sheet:true` sui posti
+  di gruppo: con una presenza passa dal saldo Stripe delle guide singole). Allievo rimosso o guida annullata: il
+  server non avvisa l'allievo.
+- **Bug trovati**:
+  - B1 (mobile, funzione mancante) Fuori da Road l'istruttore non può compilare il pagellino di un allievo di una
+    guida di gruppo: il foglio d'azione del posto non ha la voce. → fase 5, riusando il foglio di Road
+    (`updateAppointmentDetails`, niente `sheet:true`).
+  - B2 (mobile) Il foglio della guida di gruppo dell'allievo propone «Ritira iscrizione» anche a guida iniziata o
+    passata: il server rifiuta. → fase 3 (non si propone ciò che il server non accetta).
+  - B3 (backend, solo annotato) «Segna tutti presenti» (`{all:true}`) sovrascrive anche i posti già «Assente» e
+    non ha limite d'orario (A:12775). → fase 5: sul mobile si segnano solo i posti senza presenza, uno per uno.
+  - B4 (backend, solo annotato) aggiunta dallo staff sui gruppi auto senza blocco di riga (A:12014): una presa
+    contemporanea può superare i posti; l'inbox di recupero manda inviti moto anche a chi non è idoneo; la presa
+    copia la nota della guida sul posto (AV:5690). Da girare al backend, non toccati stanotte (repo in sola lettura).
+- **File toccati**: questo piano.
