@@ -78,6 +78,7 @@ export default function HomeLayout() {
         <Stack.Screen name="exam-students" options={FORM_SHEET} />
         <Stack.Screen name="manage-group-lesson" options={FORM_SHEET} />
         <Stack.Screen name="group-lesson-detail" options={FORM_SHEET} />
+        <Stack.Screen name="group-invite" options={FORM_SHEET} />
         <Stack.Screen name="manage-group-lesson-participants" options={FORM_SHEET} />
         {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
         <Stack.Screen name="student-detail" options={FORM_SHEET} />

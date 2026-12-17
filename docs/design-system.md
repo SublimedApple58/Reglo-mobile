@@ -1422,6 +1422,29 @@ primo che le usa, tutti i dettagli e i fogli seguono la stessa regola.
 
 **Copertina elastica** (REG-661, 30/10, `src/components/clay/StretchyCover.tsx`): per le pagine con mappa o illustrazione in alto (home Road, Punti critici, allievo: Home `home-quartiere`, Guide `guide-strada`; Passaguida non ha copertina dal 30/11/2026). Ricetta in §1.6 «Copertine e auto». Le illustrazioni di copertina riempiono tutto il quadro (niente diorama sul vuoto), colori caldi e verdi sbiaditi, soggetto in basso a sinistra/centro: in alto a destra c'è la campanella. La copertina sta dietro lo scroll; copertina e foglio scorrono insieme; tirando giù la copertina si allarga ancorata in alto (niente vuoto bianco), scorrendo su sale a metà velocità. Con poco contenuto la copertina riempie lo spazio, il foglio arriva alla tab bar e lo scroll si ferma dove finisce il contenuto. Solo transform guidati dallo scroll; cambi di altezza in 220 ms senza rimbalzo.
 
+### 3.7 Scegliere tra più date — card-slot delle Esperienze
+
+**Guide di gruppo con posti liberi** dell'allievo (piano 016 fase 8, approvato da Tiziano il 17/12/2026,
+`GroupLessonInvitesScreen` + `GroupInviteSheet`), copia del riferimento Airbnb «Upcoming availability» delle
+Esperienze, misurato alla stessa scala:
+
+- **Copertina**: l'illustrazione del concetto UNA volta sola, accanto al conto («3 guide con posti liberi», 16
+  grigio; illustrazione 84). Niente riga descrittiva in più; l'illustrazione non si ripete nelle card.
+- **Card**: bianca, **niente filo**, ombra morbida e larga (0 2 12 5% + 0 10 36 8%), raggio 28, contenuto
+  **centrato**, a tutta larghezza in lista (il carosello lasciava mezza pagina vuota): giorno 17/600, orario 16
+  grigio (senza durata), riga dei posti 13/600 nera («Ultimo posto» / «2 posti liberi»), poi la **nuvola di
+  cerchi** (88 pt, posizioni e diametri misurati sul riferimento): volto dell'istruttore 51 (foto o iniziali),
+  posti presi = cerchi grigi pieni anonimi `#DDDDDD` col bordino bianco, posti liberi = cerchi **tratteggiati**
+  vuoti (`#C4C4C4`, 1,5, tratto 2,5). Niente pallini ●◎○, niente istruttore e auto in card, niente bottoni.
+  Componente `SeatCloud` in `src/screens/groupInviteShared.tsx`.
+- **Tocco**: `PressableScale` 0,98 (solo transform, l'ombra non si ricrea), poi **form sheet ad altezza
+  adattiva** col dettaglio. Niente stato selezionato né barra fissa «scegli e conferma» (bocciati da Tiziano).
+  Zoom escluso perché la card ha l'ombra (§4.1).
+- **Foglio**: nuvola in alto, giorno 22/600, orario, posti; istruttore (volto 40) e auto (icona a linea) in righe
+  discrete; footer con la CTA lime «Prendi il posto» e «Non mi interessa» (`Button variant="plain"`). Se non si può
+  prendere, la frase del perché al posto delle CTA. Il foglio si chiude solo sulla risposta del server.
+- **Skeleton** `SkInvite` (copertina + card con le stesse quote).
+
 ---
 
 ## 4. Movimento e caricamento

@@ -28,6 +28,8 @@ Fine lavoro: simulatore e Metro ACCESI, app aperta sulla guida di gruppo lato al
 7. (Riaperta 17/12 mattina, feedback di Tiziano lato allievo) La guida di gruppo si riconosce a colpo d'occhio
    ovunque anche quando non è la prossima; illustrazione della card dei posti liberi a misura Airbnb; via la card
    «Guide di gruppo» da Guide › In programma (In programma = solo le guide prese).
+8. Pagina «Guide di gruppo» (posti liberi) memorabile, stile Esperienze di Airbnb: card protagonista con immagine
+   grande, giorno e orario, istruttore col volto, posti a pallini anonimi, CTA. Prima 1–2 proposte, poi la scelta.
 
 ## Inventario ad albero (fase 1) — nodo → cosa si apre e come
 
@@ -72,6 +74,21 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 8, 17/12, tavola C4 APPROVATA da Tiziano, commit locale)**: pagina «Guide di gruppo» dell'allievo.
+  - Giri: A/B (card con foto grande / illustrazione) «ingombranti»; C (copertina con gli omini) ok solo per la
+    copertina; C2 (slot col filo + selezione e barra fissa) «non pare Airbnb»; C3 (card del riferimento Airbnb
+    «Upcoming availability», misurata alla stessa scala) design approvato; C4 = C3 + tocco che apre il form sheet.
+  - Codice: `GroupLessonInvitesScreen` (copertina, card in memo, `PressableScale`, `openInvite` stabile),
+    `groupInviteShared.tsx` (`SeatCloud`, formati, passaggio invito lista → foglio), `GroupInviteSheet.tsx` + rotta
+    `app/(tabs)/home/group-invite.tsx` (FORM_SHEET), `SkInvite` rifatto. Regola in design-system §3.7.
+  - Foto dell'istruttore: l'invito ha solo il nome, l'id viene da `getInstructors()`. Fix backend consigliato:
+    `instructorId` nell'invito.
+  - Tavole in `/tmp/hiro-anteprime/guide-gruppo/fase8/` (`tavola-c4.png`, `transizione.png`, `card-vs-card.png`).
+  - **Dati di prova fase 8 su staging da togliere** (Autoscuola Reglo, creati come istruttore@reglo.it):
+    `715f34d7…` ven 18/12 15–17 Andrea Romano, Fiat Panda (allievo9 + allievo27 iscritti) — **nascosta ad allievo8
+    da un «Non mi interessa» registrato per errore durante le prove**: da ripulire insieme agli altri;
+    `5f033c7a…` sab 19/12 9–11 Giulia Conti, Ford Fiesta (allievo9); `11d601b3…` mer 23/12 15–17 Luca Ferrari,
+    Peugeot 208 (nessuno). Già annullate: `db1fe3bf…` (Clio), `b61911ba…` (Yaris).
 - **Fatto (fase 7, 17/12 mattina, approvata da Tiziano «molto meglio», commit locale)**:
   - Home (`PracticeHome`): `LessonMedia` mostra per la guida di gruppo l'illustrazione «persone» (gruppo moto: la
     moto) al posto della foto dell'istruttore, quindi in tutte le tessere e righe della Home (Prossime guide, ultime
@@ -178,7 +195,7 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: nessuno nel piano (fasi 1–7 fatte). Rilascio (OTA) solo col via di Tiziano. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: nessuno nel piano (fasi 1–8 fatte): pulizia dei dati di prova su staging (fasi 1 e 8) col via di Tiziano. Rilascio (OTA) solo col via di Tiziano. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
