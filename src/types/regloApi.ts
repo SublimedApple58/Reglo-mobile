@@ -88,8 +88,12 @@ export type StudentDossierRedo = {
   /** La voce rimandata: `photo`, `signature`, `identity`, `residence_permit`, `health_card`, `medical_certificate`. */
   target: string;
   field: string | null;
-  /** I motivi rapidi, già scritti in italiano. Può essere vuota (solo la nota). */
-  reasons: Array<{ code: string; label: string }>;
+  /**
+   * I motivi rapidi. Di solito `{ code, label }` con la frase già in italiano; REG-981: se arriva solo il codice
+   * (stringa, o `label` vuota) la frase la mette l'app (`reasonLabel` in `src/fascicolo/redo.ts`). Può essere vuota
+   * (solo la nota).
+   */
+  reasons: Array<{ code: string; label?: string | null } | string>;
   note: string | null;
   /** La frase pronta («Foto da rifare: il viso non si vede bene. …»). */
   message: string;
@@ -124,7 +128,40 @@ export type StudentDossierPayload =
        * Lista vuota se non ce ne sono; assente sui server precedenti.
        */
       extraDocuments?: StudentDossierExtraDocument[];
+      /** REG-981 — perché il cancello è chiuso o aperto (assente sui server precedenti: lo dice `gate`). */
+      access?: StudentDossierAccess;
+      /** REG-981 — cosa resta da fare dopo il via (assente sui server precedenti). */
+      outstanding?: StudentDossierOutstanding;
     };
+
+/**
+ * REG-981 — il via della segreteria. `waiting_go` = non l'ha mai avuto (cancello chiuso, «In attesa di
+ * conferma»); `inside` = ha il via e usa l'app, anche a fascicolo incompleto; `revoked` = il via gli è stato tolto:
+ * l'app lo ferma sul fascicolo finché non torna. Togliere il via non tocca la fase né le guide prenotate.
+ */
+export type StudentDossierAccess = {
+  status: 'waiting_go' | 'inside' | 'revoked';
+  /** Solo con `revoked`. ISO 8601. */
+  revokedAt: string | null;
+  /** Nome di battesimo di chi ha tolto il via. */
+  revokedBy: string | null;
+  /** Nota facoltativa della segreteria per l'allievo (max 300 caratteri): si mostra nella schermata di blocco. */
+  revokeNote: string | null;
+};
+
+/**
+ * REG-981 — cosa resta del fascicolo, calcolato a ogni lettura. `todo`, `redo` e `waiting` non si sovrappongono;
+ * le voci in verifica (`review`) non ci sono: all'allievo non tocca niente.
+ */
+export type StudentDossierOutstanding = {
+  any: boolean;
+  /** Voci mai completate (non rimandate). `field` = il primo campo da aprire. */
+  todo: Array<{ key: StudentDossierItemKey; title: string; field: string | null }>;
+  /** Voci rimandate dalla segreteria e non ancora rifatte, anche i documenti in più (`other:<chiave>`). */
+  redo: Array<StudentDossierRedo & { key: StudentDossierItemKey | `other:${string}` }>;
+  /** Voci che aspettano altri (oggi solo la firma del genitore): niente da fare per l'allievo. */
+  waiting: Array<{ key: StudentDossierItemKey; title: string }>;
+};
 
 export type StudentDossierExtraDocument = {
   /** `other:<chiave>`: la voce di `GET /api/students/me/documents`. */

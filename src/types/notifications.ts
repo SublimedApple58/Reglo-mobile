@@ -170,11 +170,20 @@ export type DossierRedoData = {
 };
 
 /** REG-866 — la segreteria ha approvato il fascicolo: si entra nella home. */
-export type DossierApprovedData = { companyId?: string | null; approvedAt?: string | null };
+export type DossierApprovedData = {
+  companyId?: string | null;
+  approvedAt?: string | null;
+  /** REG-981: il via a fascicolo incompleto (solo nella push, non nel recupero dell'elenco). */
+  incomplete?: boolean | null;
+};
+
+/** REG-981 — la segreteria ha tolto il via: l'app si ferma sul fascicolo finché non torna. */
+export type DossierRevokedData = { companyId?: string | null; revokedAt?: string | null; note?: string | null };
 
 export type NotificationItem =
   | { kind: 'fascicolo_redo'; id: string; data: DossierRedoData }
   | { kind: 'fascicolo_approved'; id: string; data: DossierApprovedData }
+  | { kind: 'fascicolo_revoked'; id: string; data: DossierRevokedData }
   | { kind: 'waitlist'; id: string; data: AutoscuolaWaitlistOfferWithSlot }
   | { kind: 'group_lesson_invite'; id: string; data: GroupLessonInvite }
   | { kind: 'swap'; id: string; data: AutoscuolaSwapOfferWithDetails }

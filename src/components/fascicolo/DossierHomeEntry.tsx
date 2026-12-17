@@ -1,5 +1,6 @@
-import React, { memo, useCallback, useEffect, useMemo } from 'react';
-import type { ImageSourcePropType } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { View, type ImageSourcePropType } from 'react-native';
+import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { RowCard } from '../v2';
 import { useSession } from '../../context/SessionContext';
@@ -13,7 +14,8 @@ import { subscribePushIntent } from '../../services/pushNotifications';
 import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
-import { CardChevron, DossierHomeCard } from './DossierParts';
+import { CardChevron, DossierHomeCard, DossierList, DossierRow } from './DossierParts';
+import type { DossierHomeState, DossierSlot } from '../../screens/allievoHome/homeModel';
 import type { EnrollStepKey } from '../../fascicolo/enrollment';
 
 /** «Da sistemare»: l'avvertenza, non la campanella (la campanella vuol dire notifica). */
@@ -125,14 +127,25 @@ export function DossierRedoPush() {
   const { user, autoscuolaRole, activeCompanyId, status } = useSession();
   const student = status === 'ready' && isStudent(autoscuolaRole);
   const userId = user?.id;
+  const router = useRouter();
+  // Letti dentro l'ascolto senza riabbonarsi a ogni cambio di rotta.
+  const segmentsNow = useSegments();
+  const segmentsRef = useRef(segmentsNow);
+  segmentsRef.current = segmentsNow;
   useEffect(() => {
     if (!student || !userId) return;
     return subscribePushIntent((intent, _data, tapped) => {
+      const segments = segmentsRef.current as unknown as string[];
       // «Fascicolo approvato» (o il cambio di fase che lo approva): il cancello si rilegge e si entra nella home.
-      if (intent === 'fascicolo_approved' || intent === 'student_phase_change') {
+      // REG-981: anche a fascicolo incompleto (`incomplete: true`): la home dice cosa manca. «Accesso sospeso»
+      // (`fascicolo_revoked`): il cancello si rilegge e l'AuthGate porta alla schermata di blocco. In entrambi i
+      // casi il tocco non apre altro: ci pensa il cancello (home o blocco).
+      if (intent === 'fascicolo_approved' || intent === 'fascicolo_revoked' || intent === 'student_phase_change') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
         // L'elenco notifiche si rilegge dal server: la riga arriva da lì.
-        if (intent === 'fascicolo_approved') notificationEvents.requestRefresh();
+        if (intent !== 'student_phase_change') notificationEvents.requestRefresh();
+        // Già dentro l'app (es. su un'altra tab): il via porta alla home.
+        if (tapped && intent === 'fascicolo_approved' && segments[0] === '(tabs)') router.navigate('/(tabs)/home');
         return;
       }
       if (intent !== 'fascicolo_redo') return;
@@ -140,6 +153,76 @@ export function DossierRedoPush() {
       notificationEvents.requestRefresh();
       if (tapped) void enrollmentStore.start({ userId, offset: 0, fix: true });
     });
-  }, [activeCompanyId, queryClient, student, userId]);
+  }, [activeCompanyId, queryClient, router, student, userId]);
   return null;
+}
+
+// ── REG-981: il fascicolo dopo il via, in home ───────────────────────────────
+
+/** Il passo da aprire dritto dalla home: pagina intera (foto, scanner e firma non stanno in un foglio). */
+const STEP_ROUTE: Record<string, string> = {
+  tax: '/(tabs)/home/fascicolo-tessera',
+  document: '/(tabs)/home/fascicolo-documento',
+  permit: '/(tabs)/home/fascicolo-permesso',
+  residence: '/(tabs)/home/fascicolo-residenza',
+  photo: '/(tabs)/home/fascicolo-foto',
+  signature: '/(tabs)/home/fascicolo-firma',
+  medical: '/(tabs)/home/fascicolo-certificato',
+  guardian: '/(tabs)/home/fascicolo-genitore',
+  contract: '/(tabs)/home/fascicolo-contratto',
+};
+export const dossierStepRoute = (step: string) => STEP_ROUTE[step] ?? '/(tabs)/home/fascicolo';
+export const dossierStepArt = (step: string) => FIX_STEP_ART[step as EnrollStepKey] ?? VITA_ART.tessera;
+/** «Ti mancano 2 cose» / «Ti manca 1 cosa». */
+export const missingTitle = (n: number) => (n === 1 ? 'Ti manca 1 cosa' : `Ti mancano ${n} cose`);
+
+/**
+ * La card piccola del fascicolo sotto la protagonista (al massimo UNA) e, sotto, le altre voci in righe.
+ * «Rifai la foto» = l'icona del passo + il motivo della segreteria fra virgolette; «Ti mancano 2 cose» =
+ * il timbro del fascicolo + i nomi. Il tocco apre dritto la voce.
+ */
+export function DossierHomeBlock({
+  state,
+  slot,
+  onOpen,
+}: {
+  state: DossierHomeState;
+  slot: DossierSlot;
+  onOpen: (step: string) => void;
+}) {
+  const redo = state.redo;
+  return (
+    <View>
+      {slot.card === 'redo' && redo ? (
+        <RowCard
+          icon={dossierStepArt(redo.step)}
+          title={redo.title}
+          subtitle={`«${redo.reason}»`}
+          subtitleLines={1}
+          onPress={() => onOpen(redo.step)}
+          trailing={<CardChevron />}
+          testID="home-dossier-redo"
+        />
+      ) : slot.card === 'missing' && state.missing.length ? (
+        <RowCard
+          icon={VITA_ART.iscrizione}
+          title={missingTitle(state.missing.length)}
+          subtitle={state.missing.map((m) => m.label).join(' · ')}
+          subtitleLines={1}
+          onPress={() => onOpen(state.missing[0].step)}
+          trailing={<CardChevron />}
+          testID="home-dossier-missing"
+        />
+      ) : null}
+      {slot.rows.length ? (
+        <View style={{ marginTop: 8 }}>
+          <DossierList>
+            {slot.rows.map((m) => (
+              <DossierRow key={m.step} icon="document" title={m.label} value="Da fare" strong onPress={() => onOpen(m.step)} />
+            ))}
+          </DossierList>
+        </View>
+      ) : null}
+    </View>
+  );
 }

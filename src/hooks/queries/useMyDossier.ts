@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
+import { RegloApiError } from '../../services/apiClient';
 import type { StudentDossierPayload } from '../../types/regloApi';
 import { isStudent as isStudentRole } from '../../utils/roles';
 import { queryKeys, STALE_TIMES } from './queryKeys';
@@ -19,9 +20,13 @@ export const useMyDossier = (options?: { /** «In attesa di conferma»: si rileg
     queryFn: async () => {
       try {
         return await regloApi.getMyDossier();
-      } catch {
-        // Backend vecchio (404) o errore: come a modulo spento, mai una card rotta.
-        return { enabled: false };
+      } catch (e) {
+        // Backend vecchio senza la route (404) o accesso non da allievo (403): come a modulo spento.
+        if (dossierOff(e)) return { enabled: false };
+        // REG-981: un errore di rete o del server NON vale «modulo spento», se no un allievo col via tolto (o
+        // ancora in attesa) entrerebbe nella home a ogni intoppo. Si lascia l'errore a react-query, che tiene
+        // l'ultimo fascicolo buono (cache persistita) e riprova.
+        throw e;
       }
     },
     enabled: !!activeCompanyId && isStudent,
@@ -38,3 +43,6 @@ export const useEnabledDossier = () => {
   const data = query.data && query.data.enabled ? query.data : null;
   return { dossier: data, loading: query.isLoading, refetch: query.refetch };
 };
+
+/** Le risposte che vogliono dire «niente fascicolo qui» (non un intoppo). */
+export const dossierOff = (e: unknown) => e instanceof RegloApiError && (e.status === 404 || e.status === 403);

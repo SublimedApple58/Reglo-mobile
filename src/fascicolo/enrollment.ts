@@ -182,11 +182,15 @@ export function enrollmentOpening(input: {
   steps: number;
   /** Voci rimandate dalla segreteria. */
   fixes: number;
+  /** REG-981: il via è stato tolto (`access.status === 'revoked'`): si apre sulla schermata di blocco. */
+  revoked?: boolean;
   marker: { fresh?: boolean; quiet?: boolean; fix?: boolean; awaiting?: boolean; paused?: boolean } | null;
 }): EnrollmentOpening {
   const { marker } = input;
   if (!input.enabled) return 'leave';
   if (marker?.fix && input.fixes > 0) return 'fix';
+  // Via tolto: niente benvenuto né «Rieccoti», si sta sulla schermata di blocco (la scena d'attesa la mostra).
+  if (input.pending && input.revoked) return 'waiting';
   if (marker?.fresh && input.steps > 0) return 'welcome';
   if (marker?.quiet && input.steps > 0) return 'steps';
   if (!input.pending) {

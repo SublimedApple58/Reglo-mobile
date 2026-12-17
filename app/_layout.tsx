@@ -255,16 +255,25 @@ const AuthGate = () => {
   // cache, nessun segno) il velo resta finché non arriva, così chi è in attesa
   // non vede la home nemmeno per un attimo. Stesso limite di 1,5 s; dalla
   // seconda apertura il fascicolo è in cache e non si aspetta niente.
+  // REG-981: senza fascicolo in cache, mentre la lettura riprova (rete lenta, server che inciampa) il velo resta
+  // fino a 8 s: un allievo col via tolto non deve vedere la home. Finiti i tentativi senza risposta si entra
+  // (telefono nuovo e niente rete: non si sa niente, meglio l'app che un velo infinito).
+  const [gateTimedOut, setGateTimedOut] = useState(false);
   const [root0] = segments as unknown as string[];
   const waitGate =
     status === 'ready' &&
     student &&
     !needsOnboarding &&
-    ((dossierQuery.data === undefined && !marked && !veilTimedOut) || (enrolling && root0 !== 'iscrizione'));
+    ((dossierQuery.data === undefined && !marked && (dossierQuery.isFetching ? !gateTimedOut : !veilTimedOut)) ||
+      (enrolling && root0 !== 'iscrizione'));
   useEffect(() => {
     if (status !== 'ready') return;
     const t = setTimeout(() => setVeilTimedOut(true), 1500);
-    return () => clearTimeout(t);
+    const g = setTimeout(() => setGateTimedOut(true), 8000);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(g);
+    };
   }, [status]);
 
   const showLoader = status === 'loading' || waitSettings || waitGate;

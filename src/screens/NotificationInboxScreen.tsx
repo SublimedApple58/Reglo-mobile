@@ -4,6 +4,9 @@ import Animated, { Easing, FadeOut, interpolate, interpolateColor, LinearTransit
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSession } from '../context/SessionContext';
+import { queryKeys } from '../hooks/queries/queryKeys';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { notificationEvents } from '../services/notificationEvents';
@@ -75,6 +78,8 @@ const getTitle = (item: PersistedNotification): string => {
       return 'Una cosa da rifare';
     case 'fascicolo_approved':
       return 'Fascicolo approvato';
+    case 'fascicolo_revoked':
+      return 'Accesso sospeso';
     case 'license_path_started':
       return item.data.licenseCategory
         ? `Nuovo percorso: ${pathNoun(String(item.data.licenseCategory))}`
@@ -168,7 +173,12 @@ const getSubtitle = (item: PersistedNotification): string => {
         ? item.data.message.trim()
         : "L'autoscuola ti ha rimandato indietro una voce del fascicolo.";
     case 'fascicolo_approved':
-      return "L'autoscuola ha approvato il tuo fascicolo.";
+      // REG-981: il via a fascicolo incompleto (solo dalla push: nel recupero non c'è).
+      return item.data?.incomplete
+        ? "Puoi entrare nell'app. Nel fascicolo manca ancora qualcosa: lo trovi in home."
+        : "L'autoscuola ha approvato il tuo fascicolo.";
+    case 'fascicolo_revoked':
+      return "L'autoscuola ha sospeso il tuo accesso: completa il fascicolo per rientrare.";
     case 'license_path_started':
       return "L'autoscuola ha avviato il tuo nuovo percorso. Puoi prenotare le guide.";
     case 'student_phase_change':
@@ -440,6 +450,8 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   }, [reload]);
 
   const fixDossier = useFixDossier();
+  const queryClient = useQueryClient();
+  const { activeCompanyId } = useSession();
   const handleTap = useCallback(
     async (item: PersistedNotification) => {
       const updated = storeMarkRead(itemsRef.current, item.id);
@@ -462,6 +474,14 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       // frattempo è stato tutto rifatto il percorso si richiude da solo).
       if (item.kind === 'fascicolo_redo') {
         fixDossier();
+        return;
+      }
+
+      // REG-981: il via (anche a fascicolo incompleto) porta alla home, dove si vede cosa manca; il via tolto
+      // rilegge il fascicolo e il cancello porta alla schermata di blocco.
+      if (item.kind === 'fascicolo_approved' || item.kind === 'fascicolo_revoked') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+        router.navigate('/(tabs)/home');
         return;
       }
 
@@ -496,7 +516,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
         }, 350);
       }
     },
-    [router, updateItems, asTab, fixDossier],
+    [router, updateItems, asTab, fixDossier, queryClient, activeCompanyId],
   );
 
   const handleDismiss = useCallback(

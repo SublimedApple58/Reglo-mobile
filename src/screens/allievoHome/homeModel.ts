@@ -83,7 +83,28 @@ export type HomeInput = {
   weekPhrase: string | null;
   /** «Tutte · N» porta alla tab Guide (c'è solo in pratica). */
   guideTab: boolean;
+  /** REG-981: il fascicolo dopo il via (rimandato dalla segreteria / voci mancanti). null = niente da fare. */
+  dossier?: DossierHomeState | null;
 };
+
+/** REG-981: cosa resta del fascicolo dopo il via. `redo` = la segreteria l'ha rimandato (col motivo); `missing` = voci mai fatte. */
+export type DossierHomeState = {
+  redo: { step: string; title: string; reason: string } | null;
+  missing: { step: string; label: string }[];
+};
+
+/**
+ * REG-981, la scala: 1) appuntamento vicino (guida oggi/domani, esame entro 7 giorni); 2) «Rifai X»;
+ * 3) guida o esame più lontani; 4) «Ti mancano X» (mai sopra una guida); 5) momento vuoto / Prenota.
+ * `hero` = il fascicolo è la protagonista; altrimenti `card` = UNA card piccola subito sotto; `rows` = il resto.
+ */
+export type DossierSlot = { hero: 'redo' | null; card: 'redo' | 'missing' | null; rows: DossierHomeState['missing'] };
+export function dossierSlot(d: DossierHomeState | null | undefined, urgent: boolean): DossierSlot | null {
+  if (!d || (!d.redo && d.missing.length === 0)) return null;
+  if (d.redo && !urgent) return { hero: 'redo', card: d.missing.length ? 'missing' : null, rows: [] };
+  if (d.redo) return { hero: null, card: 'redo', rows: d.missing };
+  return { hero: null, card: 'missing', rows: [] };
+}
 
 export type PrimaryCard =
   | {
@@ -97,6 +118,8 @@ export type PrimaryCard =
       marks: number[];
     }
   | { kind: 'next'; lesson: HomeLesson; meta: string; swapAsked: boolean }
+  /** REG-981: «Rifai la foto» protagonista (nessun appuntamento vicino). */
+  | { kind: 'redo'; title: string; reason: string; step: string }
   | { kind: 'offer'; offer: HomeOffer }
   /** `credits`: la riga «Hai 3 guide di credito.» del momento della Home vuota (null senza crediti contati). */
   | { kind: 'book'; line: string; credits: string | null }
@@ -153,6 +176,8 @@ export type HomeModel = {
   recent: { lessons: HomeLesson[]; total: number };
   /** Livello 2: carosello di suggerimenti (posti, crediti, pausa, gruppi, assenza). */
   promos: HomePromo[];
+  /** REG-981: dove sta il fascicolo (protagonista, card sotto, righe). */
+  dossier: DossierSlot | null;
 };
 
 // ── Formati ──────────────────────────────────────────────────────────────────
@@ -209,8 +234,14 @@ export function homeModel(i: HomeInput): HomeModel {
   const call = i.callName ? { label: `Chiama ${i.callName}`, action: { kind: 'call' } as HomeAction } : null;
 
   // ── Livello 1 ──
+  // REG-981: un appuntamento vicino resta protagonista; senza, «Rifai X» passa davanti alla guida lontana.
+  const nextDays = next ? daysFrom(i.now, next.startsAt) : null;
+  const urgent = (exam != null && examDays != null && examDays <= 7) || (nextDays != null && nextDays <= 1);
+  const slot = dossierSlot(i.dossier, urgent);
   let primary: PrimaryCard;
-  if (exam && examDays != null) {
+  if (slot?.hero === 'redo' && i.dossier?.redo) {
+    primary = { kind: 'redo', ...i.dossier.redo };
+  } else if (exam && examDays != null) {
     const start = new Date(exam.startsAt);
     const span = Math.max(1, start.getTime() - i.now);
     const marks = i.upcoming
@@ -291,7 +322,7 @@ export function homeModel(i: HomeInput): HomeModel {
   // ── Livello 2: i suggerimenti ──
   const promos: HomePromo[] = [];
   const primaryIsOffer = primary.kind === 'offer';
-  if (primary.kind === 'exam' || primary.kind === 'next') {
+  if (primary.kind === 'exam' || primary.kind === 'next' || primary.kind === 'redo') {
     if (paused) promos.push({ key: 'paused', art: i.unpaid ? 'salvadanaio' : 'lucchetto', title: `Prenotazioni in pausa: ${pausedLine.charAt(0).toLowerCase()}${pausedLine.slice(1)}`, cta: null, action: null });
     else if (creditsOut) promos.push({ key: 'credits', art: 'salvadanaio', title: `${creditsOut.title}: ricarica in segreteria e prenoti`, cta: 'Dettagli', action: { kind: 'credits' } });
     // Niente card «Hai ancora N guide di credito: fissa la prossima guida» (Tiziano 17/12/2026: card fluttuante
@@ -349,6 +380,7 @@ export function homeModel(i: HomeInput): HomeModel {
     },
     recent: { lessons: i.done.slice(0, 8), total: i.done.length },
     promos,
+    dossier: slot,
   };
 }
 

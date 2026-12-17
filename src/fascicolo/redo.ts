@@ -45,11 +45,53 @@ export type DossierFix = {
 
 const isOther = (step: string): step is `other:${string}` => /^other:[a-z0-9_]{2,40}$/.test(step);
 
+/**
+ * REG-981 — i motivi rapidi della segreteria, se il server manda solo il codice. Stesse frasi del server
+ * (`reglo/lib/autoscuole/fascicolo/redo.ts`): per voce, perché lo stesso codice (`expired`) si dice diverso.
+ */
+const DOCUMENT_REASONS: Record<string, string> = {
+  unreadable: 'Non si legge',
+  expired: 'La scadenza è passata',
+  back_missing: 'Manca il retro',
+  cut_off: "L'immagine è tagliata",
+  wrong_document: 'È un altro documento',
+};
+const REASONS: Record<string, Record<string, string>> = {
+  photo: {
+    face_not_visible: 'Il viso non si vede bene',
+    background_not_plain: 'Lo sfondo non è chiaro',
+    dark_glasses: 'Occhiali scuri o cappello',
+    blurry: 'La foto è sfocata o scura',
+  },
+  signature: { not_readable: 'La firma non si legge', outside_box: 'La firma esce dal riquadro' },
+  identity: DOCUMENT_REASONS,
+  residence_permit: DOCUMENT_REASONS,
+  health_card: DOCUMENT_REASONS,
+  medical_certificate: {
+    receipt_unreadable: 'La ricevuta non si legge',
+    protocol_mismatch: 'Il protocollo non corrisponde',
+    expired: 'È scaduto',
+    anamnestic_missing: 'Manca il certificato anamnestico',
+  },
+};
+
+/**
+ * La frase di un motivo: quella del server se c'è, altrimenti dal dizionario dell'app. Un codice che l'app non
+ * conosce non si mostra (meglio nessun motivo che un `face_not_visible` a schermo): resta la nota o la frase di riserva.
+ */
+export function reasonLabel(target: string, reason: StudentDossierRedo['reasons'][number]): string {
+  const code = typeof reason === 'string' ? reason : reason.code;
+  const label = typeof reason === 'string' ? null : reason.label?.trim();
+  if (label) return label;
+  const dict = isOther(target) ? DOCUMENT_REASONS : REASONS[target];
+  return dict?.[code] ?? '';
+}
+
 const toFix = (step: EnrollStep, redo: StudentDossierRedo): DossierFix => ({
   step,
   // I documenti in più si chiamano come li ha chiamati l'autoscuola.
   what: isOther(step) ? redo.label?.trim() || 'Il documento' : WHAT[step],
-  reason: redo.reasons.map((r) => r.label.trim()).filter(Boolean).join(' · '),
+  reason: redo.reasons.map((r) => reasonLabel(redo.target, r)).filter(Boolean).join(' · '),
   note: redo.note?.trim() || null,
   requestedBy: redo.requestedBy?.trim() || null,
 });
