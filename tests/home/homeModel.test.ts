@@ -158,7 +158,7 @@ test('P8 eccezioni con posti: compaiono solo i posti liberi veri', () => {
   });
   assert.equal(r.primary.kind, 'none');
   assert.deepEqual(r.promos.map((p) => p.key), ['group', 'last-minute']);
-  assert.match(r.promos[0].title, /1 posto rimasto \(e altre 1\)/);
+  assert.match(r.promos[0].title, /: ultimo posto libero, e un'altra guida$/);
 });
 
 test('percorso non attivato, teoria, patente mancante: momento col motivo, capsula spenta', () => {
@@ -180,7 +180,8 @@ test('gruppi (prenotazione aperta) e assenza: suggerimenti; assenza segnalata se
     absence: { instructor: 'Marco', declared: true, busy: false },
   });
   assert.deepEqual(r.promos.map((p) => p.key), ['groups', 'absence']);
-  assert.equal(r.promos[0].title, 'Guide di gruppo: 2 posti liberi per te');
+  // Conta le guide, non i posti (piano 016 fase 2).
+  assert.equal(r.promos[0].title, 'Guide di gruppo: 2 guide con posti liberi');
   assert.equal(r.promos[1].cta, null);
 });
 

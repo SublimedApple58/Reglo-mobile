@@ -69,6 +69,19 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
 
 ## Stato
 
+- **Fatto (fase 2, 17/12 notte)**: pagina «Guide di gruppo» dell'allievo e le sue entrate.
+  - Pagina (`GroupLessonInvitesScreen`): sottotitolo che conta le GUIDE («1 guida con posti liberi», prima «1 posto
+    che puoi prendere»: `invitesLead`); per ogni guida giorno, orario, poi l'istruttore come l'host di Airbnb
+    (`Face` 40 + «Con Nome» 16 nero, mezzo e tipo moto grigi sotto), posti 16 nero a 16, bottoni invariati.
+    Skeleton `SkInvite` con la stessa impalcatura (volto + righe).
+  - Notifica (inbox): apre la pagina con `focus`=guida e `at`=inizio; quella guida va in cima; se non c'è più
+    (piena, scaduta, non adatta) una riga grigia «La guida di gruppo di lunedì 21 dicembre non è più disponibile per
+    te.» (anche nel vuoto). Copre sul mobile il sintomo di B4.
+  - Home: card «Guide di gruppo» con la stessa frase nei due modi (`groupPromoTitle` in `homeModel.ts`): prima guida
+    con giorno, ora e posti, poi «, e un'altra guida» / «, e altre N guide» (prima «1 posto libero per te» contava
+    le guide). Test `tests/home/homeModel.test.ts` aggiornati (15/15).
+  - Catture: `/tmp/hiro-anteprime/guide-gruppo/dopo/` (a01, a03, a07) e tavola `fase2-prima-dopo.png`.
+  - Simulatore loggato come allievo8.
 - **Fatto (fase 1)**: ricognizione (docs mobile, codice dei due ruoli, backend), inventario qui sopra.
   Dati di prova su staging, «Autoscuola Reglo» `655e408a…`, istruttrice Chiara Marino (`istruttore@reglo.it`),
   tutte create via API come lei (script `gl-seed.sh` / `gl-invite.sh` nello scratchpad della sessione):
@@ -94,8 +107,8 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     pagellino (B1), «Rimuovi dalla guida» anche a guida passata. Creazione: vuoto sotto il segmentato, icona auto
     per la moto, «Ora 02:30» di notte.
 - **In corso**: —
-- **Prossimo passo**: fase 2 — pagina «Guide di gruppo» dell'allievo (`GroupLessonInvitesScreen`) e le sue
-  entrate (Home, notifica): anteprima prima|dopo, poi implementazione. Per vederla: login allievo8 (vedi metodo
+- **Prossimo passo**: fase 3 — allievo, guida presa: foglio `group-lesson-detail` (giorno nel titolo come la singola,
+  istruttore con volto, luogo, `GroupDots`, niente «Ritira iscrizione» a guida iniziata = B2), riga in tab Guide. Per vederla: login allievo8 (vedi metodo
   sopra: `dev/auth?s=login`, email con `inputText`, password con `simctl pbcopy` + pressione lunga + «Paste» a
   14%,37%, «Accedi» a 50%,39%, poi `terminate`+`launch`; appunti svuotati).
 - **Decisioni**: piano nuovo 016 (nessun piano esistente sulle guide di gruppo v2; il v2 parziale del 13–14/12 è
@@ -116,7 +129,18 @@ Gate allievo: `settings.groupLessonsEnabled` (autoscuola) + `CompanyMember.group
     passata: il server rifiuta. → fase 3 (non si propone ciò che il server non accetta).
   - B3 (backend, solo annotato) «Segna tutti presenti» (`{all:true}`) sovrascrive anche i posti già «Assente» e
     non ha limite d'orario (A:12775). → fase 5: sul mobile si segnano solo i posti senza presenza, uno per uno.
+  - B4 — PER TIZIANO (backend, non toccato). **Invito moto a chi ha la patente B**: l'inbox di recupero
+    (`reglo/app/api/autoscuole/notifications/route.ts`, ciclo `glInvites` ~r. 288) controlla la patente solo con
+    `gl.vehicle && !vehicleServesLicense(...)`, ma le guide moto non hanno `vehicle` (hanno la flotta
+    `fleetVehicles`): il filtro salta e allievo8 (B) vede l'invito alla moto del 21/12, che poi la lista
+    (filtrata bene) non mostra. Fix proposto: per `gl.kind === "moto"` includere `fleetVehicles.vehicle` nella query
+    e usare `eligibleForMotoGroup({ fleet, student })` (+ il controllo REG-419 di categoria esatta) come fa l'invio
+    in `autoscuole-availability.actions.ts` ~r. 5309. Stesso controllo del broadcast: salta anche lì se
+    `vehiclesEnabled` è spento (giusto: senza veicoli non si sa). Sul mobile ora la pagina dice «non è più
+    disponibile per te» invece di tacere.
   - B4 (backend, solo annotato) aggiunta dallo staff sui gruppi auto senza blocco di riga (A:12014): una presa
     contemporanea può superare i posti; l'inbox di recupero manda inviti moto anche a chi non è idoneo; la presa
     copia la nota della guida sul posto (AV:5690). Da girare al backend, non toccati stanotte (repo in sola lettura).
-- **File toccati**: questo piano.
+- **File toccati**: questo piano; fase 2: `src/screens/GroupLessonInvitesScreen.tsx`,
+  `app/(tabs)/home/group-lesson-invites.tsx`, `src/screens/NotificationInboxScreen.tsx`,
+  `src/screens/allievoHome/homeModel.ts`, `src/components/v2/Skeleton.tsx` (`SkInvite`), `tests/home/homeModel.test.ts`.

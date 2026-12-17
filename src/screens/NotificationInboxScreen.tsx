@@ -472,8 +472,14 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       }
 
       if (opensGroupLessonInvites(item.kind)) {
-        if (asTab) router.push('/(tabs)/home/group-lesson-invites');
-        else router.replace('/(tabs)/home/group-lesson-invites');
+        // Piano 016 fase 2: la pagina si apre su QUELLA guida (prima in lista), o dice che non c'è più.
+        const d = (item.data ?? {}) as { groupLessonId?: string; startsAt?: string };
+        const target = {
+          pathname: '/(tabs)/home/group-lesson-invites' as const,
+          params: d.groupLessonId ? { focus: d.groupLessonId, at: d.startsAt ?? '' } : {},
+        };
+        if (asTab) router.push(target);
+        else router.replace(target);
         return;
       }
 

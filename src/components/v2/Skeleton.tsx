@@ -381,15 +381,20 @@ export function SkPickRow({ i = 0, leading, sub = true }: { i?: number; leading?
  * Un invito a una guida di gruppo (`GroupLessonInvitesScreen`): 24 sopra e sotto, filo sopra se `divided`, giorno
  * 18/24, orario 16/22 a 2, `details` righe 14/18 (12 sopra, 2 fra loro), posti 16/24 a 4, due bottoni 40 a 16.
  */
-export function SkInvite({ details = 2, divided, actions = true }: { details?: number; divided?: boolean; actions?: boolean }) {
+export function SkInvite({ details = 1, divided, actions = true }: { details?: number; divided?: boolean; actions?: boolean }) {
   return (
     <View style={[{ paddingVertical: ab(24), flexGrow: 1 }, divided && { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: V2.line }]}>
       <SkText w="58%" line={24} h={16} />
       <SkText w="36%" line={22} h={13} style={{ marginTop: ab(2) }} />
-      <View style={{ marginTop: ab(12), gap: ab(2) }}>
-        {Array.from({ length: details }, (_, i) => <SkText key={i} w={i ? '44%' : '52%'} line={18} h={11} />)}
-        <SkText w="30%" line={24} h={13} style={{ marginTop: ab(4) }} />
+      {/* Volto 40 dell'istruttore, «Con …» 16 e le righe grigie del mezzo (piano 016 fase 2). */}
+      <View style={{ marginTop: ab(16), flexDirection: 'row', alignItems: 'center', gap: ab(12) }}>
+        <Bone w={ab(40)} h={ab(40)} r={ab(20)} />
+        <View style={{ flex: 1 }}>
+          <SkText w="56%" line={20} h={13} />
+          {Array.from({ length: details }, (_, i) => <SkText key={i} w={i ? '64%' : '40%'} line={18} h={11} style={{ marginTop: ab(2) }} />)}
+        </View>
       </View>
+      <SkText w="40%" line={24} h={13} style={{ marginTop: ab(16) }} />
       {actions ? (
         <View style={{ flexDirection: 'row', gap: ab(8), marginTop: ab(16) }}>
           <View style={{ flex: 1 }}><Bone w="100%" h={V2_BUTTON_SMALL} r={V2_RADIUS_SMALL} /></View>

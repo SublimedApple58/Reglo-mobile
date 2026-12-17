@@ -307,18 +307,11 @@ export function homeModel(i: HomeInput): HomeModel {
         action: { kind: 'offer', id: o.id },
       });
     }
-    if (i.groups.canTake && i.policyMode === 'exceptions' && i.groups.first) {
-      const g = i.groups.first;
-      const more = (i.groups.count ?? 0) > 1 ? ` (e altre ${(i.groups.count ?? 0) - 1})` : '';
-      promos.push({
-        key: 'group',
-        art: 'persone',
-        title: `${g.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo'} ${shortDay(g.startsAt).toLowerCase()} alle ${hm(g.startsAt)}: ${
-          g.openSeats === 1 ? '1 posto rimasto' : `${g.openSeats} posti liberi`
-        }${more}`,
-        cta: 'Vedi',
-        action: { kind: 'groups' },
-      });
+    // Guide di gruppo (piano 016 fase 2): stessa frase nei due modi, concreta sulla prima guida e coi POSTI
+    // contati sui posti (prima «1 posto libero per te» contava le guide).
+    const groupPromo = i.groups.canTake && (i.policyMode === 'exceptions' || i.policyMode === 'open') ? groupPromoTitle(i.groups) : null;
+    if (groupPromo && i.policyMode === 'exceptions' && i.groups.first) {
+      promos.push({ key: 'group', art: 'persone', title: groupPromo, cta: 'Vedi', action: { kind: 'groups' } });
     }
     if (i.lastMinute && i.lastMinute.count > 0) {
       const first = i.lastMinute.first;
@@ -333,20 +326,8 @@ export function homeModel(i: HomeInput): HomeModel {
         action: { kind: 'lastMinute' },
       });
     }
-    if (i.groups.canTake && i.policyMode === 'open') {
-      const n = i.groups.count;
-      promos.push({
-        key: 'groups',
-        art: 'persone',
-        title:
-          n == null
-            ? 'Guide di gruppo: guida in compagnia di altri allievi'
-            : n > 0
-              ? `Guide di gruppo: ${n} ${n === 1 ? 'posto libero' : 'posti liberi'} per te`
-              : 'Guide di gruppo: nessun posto libero al momento',
-        cta: 'Vedi',
-        action: { kind: 'groups' },
-      });
+    if (groupPromo && i.policyMode === 'open') {
+      promos.push({ key: 'groups', art: 'persone', title: groupPromo, cta: 'Vedi', action: { kind: 'groups' } });
     }
   }
   if (i.absence) {
@@ -369,6 +350,24 @@ export function homeModel(i: HomeInput): HomeModel {
     recent: { lessons: i.done.slice(0, 8), total: i.done.length },
     promos,
   };
+}
+
+/**
+ * La frase della card «Guide di gruppo» in Home: la prima guida col giorno e i suoi posti, poi quante altre.
+ * Senza elenco (prenotazione aperta, numero non ancora arrivato) la frase generica; a «solo eccezioni»
+ * senza guide niente card (null).
+ */
+export function groupPromoTitle(g: HomeInput['groups']): string | null {
+  const f = g.first;
+  if (!f) {
+    if (g.count == null) return 'Guide di gruppo: guida in compagnia di altri allievi';
+    if (g.count === 0) return 'Guide di gruppo: nessun posto libero al momento';
+    return g.count === 1 ? 'Guide di gruppo: 1 guida con posti liberi' : `Guide di gruppo: ${g.count} guide con posti liberi`;
+  }
+  const others = Math.max((g.count ?? 1) - 1, 0);
+  const seats = f.openSeats === 1 ? 'ultimo posto libero' : `${f.openSeats} posti liberi`;
+  const more = others === 0 ? '' : others === 1 ? ", e un'altra guida" : `, e altre ${others} guide`;
+  return `${f.kind === 'moto' ? 'Guida di gruppo moto' : 'Guida di gruppo'} ${shortDay(f.startsAt).toLowerCase()} alle ${hm(f.startsAt)}: ${seats}${more}`;
 }
 
 export function lessonWho(lesson: HomeLesson, swapAsked: boolean): string {
