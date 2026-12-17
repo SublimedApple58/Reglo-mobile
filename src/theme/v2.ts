@@ -47,6 +47,8 @@ export const V2 = {
   inkPressed: '#000000',
   /** Testo di azioni distruttive («Elimina», «Esci»). */
   danger: '#C13515',
+  /** Fondo tenue dell'errore (risposta sbagliata nel quiz), come `--danger-soft` della sala quiz web. */
+  dangerSoft: '#FFF1EE',
   /** COLORE BRAND (oggi il lime #C8F169) — UN SOLO valore in `src/theme/brand.ts` (`BRAND`): cambia quello e
    *  cambia tutta l'app; le tinte qui sotto sono calcolate da lì, mai scritte a mano (Tiziano 14/12/2026).
    *  Solo come RIEMPIMENTO. REGOLA (Tiziano 13/12/2026): il brand non tocca MAI il nero (niente bordi, anelli,

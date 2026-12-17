@@ -163,7 +163,16 @@ tocchi o meno).
 **Badge delle notifiche** (piano 011, 16/12/2026): ogni conteggio di cose da leggere (badge della tab bar, pallino della campanella `InboxBellButton`, conteggio del banner `NotificationOverlay`) è il brand dal token: fondo `V2.brand`, numero 10–11/600 in `V2.onBrand` (mai bianco né nero), anello bianco 1,5 pt intorno (il brand non tocca il nero del glifo), cerchio 18 che si allarga a capsula oltre una cifra, «9+» oltre nove. Mai rosso: il rosso `V2.danger` resta solo per errori e azioni distruttive. Entra ed esce in dissolvenza 220 ms, il numero cambia incrociato 200 ms; segnate come lette, nessuno scatto d’altezza.
 
 **Colore brand = UN solo valore** (Tiziano 14/12/2026): `BRAND` in `src/theme/brand.ts`. Le quattro voci qui sopra (`V2.brand`, `onBrand`, `brandEdge`, `brandSoft`) sono calcolate da lì con `brandTints()` (stessa tinta; più scuro, più chiaro e la tinta scura per il testo sopra, nelle proporzioni del lime), e `withAlpha()` dà la versione trasparente. Nessun componente scrive il lime a mano: badge della tab bar (anche quello nativo), traccia di Road, pallini, CTA «brand», stelle, «oggi» e «adesso» leggono il token. Cambiando `BRAND` cambia tutta l'app (prova del 14/12 con un arancio: `/tmp/hiro-anteprime/colore-brand/`). Restano fuori, perché il colore è dentro un'immagine o non è il marchio: l'illustrazione `assets/icons/chapters/chapter-06.png` (teoria, ha del lime dentro), la palette delle categorie dell'Agenda (`agendaColors.ts`: «Lime» `#84CC16` e le tinte 31–45 min / AM sono scelte dell'utente), i colori delle passate in `roadHistory.ts` e il verde dei parchi nelle mappe (`mapStyle.ts`, `MiniMapBackdrop`). Le icone 3D, le icone della tab bar, la splash e l'icona dell'app non hanno lime.
-| `V2.danger` | `#C13515` | SOLO azioni distruttive («Elimina account», «Rimuovi») |
+| `V2.danger` | `#C13515` | azioni distruttive («Elimina account», «Rimuovi») ed esito sbagliato del quiz (§ colori dell'esito) |
+| `V2.dangerSoft` | `#FFF1EE` | fondo tenue della risposta sbagliata nel quiz (come `--danger-soft` della sala quiz web) |
+
+**Colori dell'esito del quiz** (Tiziano 17/12/2026, `QuizSessionScreen`, costanti in `src/screens/quiz/quizUi.tsx`): gli stessi della sala quiz web (`components/sala-quiz/sala.module.css` di `reglo`), mai un verde generico.
+- **Risposta giusta** (anche quella non scelta, quando hai sbagliato): fondo `V2.brandSoft`, filo 2 e testo `V2.onBrand`. Il lime non tocca il nero (§1.1.0).
+- **Risposta sbagliata**: fondo `V2.dangerSoft`, filo 2 e testo `V2.danger`.
+- **L'altra tessera**: bianca col suo filo grigio, testo `V2.ink3`.
+- **Titolo dell'esito**: «Giusto» in `V2.onBrand`, «Sbagliato» in `V2.danger`; «· N di fila» grigio.
+- **Tessere senza icone**: niente spunta né croce, solo il testo al centro (più pulito; la posizione del testo non cambia).
+- Il colore entra in dissolvenza 200 ms su uno strato a parte col suo testo colorato; scossa sull'errore invariata. In esame la scelta resta il filo nero. La griglia delle schede resta neutra (niente lime sulle superate).
 
 Valori **compilati in nero, vuoti o segnaposto in grigio** («Da aggiungere»).
 Restano le tinte che portano un dato e che sceglie l'autoscuola: colori dei

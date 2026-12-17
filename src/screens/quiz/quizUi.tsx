@@ -177,8 +177,12 @@ export const shortDate = (iso: string | null): string | null => {
   return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 
-/** Colori dell'esito, quelli di Airbnb: verde e rosso pieni solo per l'icona e il filo della tessera. */
-export const QUIZ_RIGHT = '#008A05';
+/**
+ * Colori dell'esito, gli stessi della sala quiz web (Tiziano 17/12/2026): giusta = fondo brand chiaro, filo e testo
+ * brand scuro (mai nero sul lime, mai un verde generico); sbagliata = fondo rosa tenue, filo e testo rosso.
+ * Tutto dai token: il brand da `BRAND`, il rosso da `V2.danger`.
+ */
+export const QUIZ_RIGHT = V2.onBrand;
 export const QUIZ_WRONG = V2.danger;
-export const QUIZ_RIGHT_SOFT = '#F1F8F1';
-export const QUIZ_WRONG_SOFT = '#FFF5F3';
+export const QUIZ_RIGHT_SOFT = V2.brandSoft;
+export const QUIZ_WRONG_SOFT = V2.dangerSoft;

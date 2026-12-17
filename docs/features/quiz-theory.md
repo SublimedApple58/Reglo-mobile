@@ -64,7 +64,7 @@ Rifatti da zero in design system v2, come Airbnb. Le schermate vivono nello stac
   (copertina che riceve lo zoom, numeri, griglia «Schede» a parole, barra fissa in fondo come la prenotazione di
   Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime). Tessera superata → push dei risultati.
 - Domanda (`QuizSessionScreen`, push, niente gesto indietro, X con conferma nativa): si apre subito con lo skeleton e
-  avvia la prova dopo la transizione; tessere Vero/Falso. Allenamento: esito subito (filo verde/rosso, segno, piccolo
+  avvia la prova dopo la transizione; tessere Vero/Falso. Allenamento: esito subito (colori della sala quiz web, design-system §1.1: giusta lime chiaro + testo lime scuro, sbagliata rosa + testo rosso, senza icone; piccolo
   scossone sull'errore, haptic successo/errore, «N di fila»), «Perché?» → form sheet `quiz-hint`. Esame/scheda
   d'esame: scelta modificabile, «Avanti», tempo in alto (rosso nell'ultimo minuto, a 0 consegna). Scheda di capitolo:
   4° errore = fine. Ripresa dalla prima domanda senza risposta. Passaggio fra domande: solo transform/opacity, immagine

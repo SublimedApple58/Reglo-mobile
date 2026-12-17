@@ -385,7 +385,7 @@ const Question = memo(function Question({
                     : 'truth'
                   : answer!.choice === v
                     ? 'wrong'
-                    : 'idle'
+                    : 'muted'
                 : exam && (answer ? answer.choice === v : pending === v)
                   ? 'picked'
                   : 'idle'
@@ -400,9 +400,13 @@ const Question = memo(function Question({
   );
 });
 
-type ChoiceState = 'idle' | 'picked' | 'right' | 'wrong' | 'truth';
+type ChoiceState = 'idle' | 'picked' | 'right' | 'wrong' | 'truth' | 'muted';
 
-/** Tessera Vero/Falso: bordo grigio; scelta = filo nero; esito = verde o rosso pieni (strato a parte, 200 ms). */
+/**
+ * Tessera Vero/Falso: bordo grigio; scelta = filo nero. Esito come la sala quiz web: la giusta (anche se non scelta)
+ * fondo brand chiaro con filo e testo brand scuro; la sbagliata fondo rosa con filo e testo rossi;
+ * l'altra resta bianca col testo grigio. Niente spunta né croce: solo il testo al centro (Tiziano 17/12/2026). Strato a parte che entra in dissolvenza (200 ms) col suo testo colorato.
+ */
 const Choice = memo(function Choice({ value, state, locked, onPress }: { value: boolean; state: ChoiceState; locked: boolean; onPress: (v: boolean) => void }) {
   const on = useSharedValue(state === 'idle' ? 0 : 1);
   const shake = useSharedValue(0);
@@ -415,34 +419,27 @@ const Choice = memo(function Choice({ value, state, locked, onPress }: { value: 
   }, [state, on, shake]);
   const ring = useAnimatedStyle(() => ({ opacity: on.value }));
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const tone = state === 'right' || state === 'truth' ? { borderColor: QUIZ_RIGHT, backgroundColor: state === 'right' ? QUIZ_RIGHT_SOFT : V2.bg } : state === 'wrong' ? { borderColor: QUIZ_WRONG, backgroundColor: QUIZ_WRONG_SOFT } : { borderColor: V2.ink, backgroundColor: V2.bg };
+  const good = state === 'right' || state === 'truth';
+  const tone = good
+    ? { borderColor: QUIZ_RIGHT, backgroundColor: QUIZ_RIGHT_SOFT }
+    : state === 'wrong'
+      ? { borderColor: QUIZ_WRONG, backgroundColor: QUIZ_WRONG_SOFT }
+      : state === 'muted'
+        ? { borderColor: V2.lineStrong, backgroundColor: V2.bg, borderWidth: 1 }
+        : { borderColor: V2.ink, backgroundColor: V2.bg };
+  const ink = good ? QUIZ_RIGHT : state === 'wrong' ? QUIZ_WRONG : state === 'muted' ? V2.ink3 : V2.ink;
   const label = value ? 'Vero' : 'Falso';
   return (
     <Animated.View style={[st.choiceWrap, move]}>
       <PressableScale onPress={() => onPress(value)} disabled={locked} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: state !== 'idle' }} style={st.choice} testID={`quiz-${value ? 'true' : 'false'}`}>
-        <Animated.View pointerEvents="none" style={[st.choiceRing, tone, ring]} />
         <Text style={st.choiceText}>{label}</Text>
-        {state === 'right' || state === 'truth' ? (
-          <Animated.View style={[st.mark, ring]}>
-            <Glyph kind="check" color={QUIZ_RIGHT} />
-          </Animated.View>
-        ) : state === 'wrong' ? (
-          <Animated.View style={[st.mark, ring]}>
-            <Glyph kind="cross" color={QUIZ_WRONG} />
-          </Animated.View>
-        ) : null}
+        <Animated.View pointerEvents="none" style={[st.choiceRing, tone, ring]}>
+          <Text style={[st.choiceText, { color: ink }]}>{label}</Text>
+        </Animated.View>
       </PressableScale>
     </Animated.View>
   );
 });
-
-function Glyph({ kind, color }: { kind: 'check' | 'cross'; color: string }) {
-  return (
-    <Svg width={ab(18)} height={ab(18)} viewBox="0 0 24 24">
-      <Path d={kind === 'check' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6.5 6.5l11 11M17.5 6.5l-11 11'} stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </Svg>
-  );
-}
 
 /** Esito sotto le tessere (allenamento): entra in dissolvenza, una riga e «Perché?». */
 function Outcome({ correct, truth, streak, knockedOut, hint, onHint }: { correct: boolean; truth: boolean; streak: number; knockedOut: boolean; hint: string | null; onHint: () => void }) {
@@ -526,9 +523,8 @@ const st = StyleSheet.create({
   choices: { flexDirection: 'row', gap: ab(12), marginTop: ab(28) },
   choiceWrap: { flex: 1 },
   choice: { height: ab(64), borderRadius: ab(12), borderWidth: 1, borderColor: V2.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  choiceRing: { ...StyleSheet.absoluteFillObject, borderRadius: ab(12), borderWidth: 2, margin: -1 },
+  choiceRing: { ...StyleSheet.absoluteFillObject, borderRadius: ab(12), borderWidth: 2, margin: -1, alignItems: 'center', justifyContent: 'center' },
   choiceText: { ...V2_TYPE.subhead },
-  mark: { position: 'absolute', right: ab(14) },
   outcome: { marginTop: ab(24) },
   outTitle: { ...V2_TYPE.headline },
   outStreak: { fontFamily: V2_FONT.regular, color: V2.ink2 },
