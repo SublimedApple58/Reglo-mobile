@@ -1,11 +1,15 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
+  ReduceMotion,
   SharedValue,
   makeMutable,
+  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -14,7 +18,11 @@ import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyMoment, Face, FilterMenuPill, FilterPills, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
-import { FILTER_PILL, filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
+import { afterFirstFrame, FILTER_PILL, filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
+
+/** Cambio di fase coi dati già in memoria: la lista sfuma via e rientra, ~230 ms in tutto, niente skeleton. */
+const PHASE_OUT = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
+const PHASE_IN = { duration: 140, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
@@ -77,17 +85,14 @@ export const InstructorNotesScreen = () => {
     [owner, allStudents],
   );
   /*
-   * Cambio di fase e di «I miei / Tutti» (principio di Tiziano 18/12/2026): quando un filtro ricarica la lista,
-   * l'ingresso è IDENTICO al primo caricamento della tab, con lo STESSO codice: un nuovo giro (`loadRound`) della
-   * `Cascade` delle liste, che restano MONTATE (niente `key`, niente rimontaggi: «super laggoso», Tiziano
-   * 18/12/2026): ogni riga rimette i suoi ossi e rientra a cascata. Il giro parte dopo il primo fotogramma
-   * dell'animazione delle pill e come aggiornamento non urgente (`startTransition`), mai nello stesso tocco.
-   * Le fasi non hanno chiamate a parte: arrivano tutte con `useStudentsTab` (cache persistita), già divise qui
-   * sotto (`byPhase`). La fase arriva a menu GIÀ chiuso; lo store è sincrono (`useSyncExternalStore` non va in
-   * transizione), per questo la lista legge `shownPhase`, aggiornata insieme al giro dentro `startTransition`.
+   * Cambio di fase e di «I miei / Tutti» (Tiziano 18/12/2026): i dati di ogni filtro sono GIÀ in memoria (tutte le
+   * fasi arrivano con `useStudentsTab`, cache persistita, già divise in `byPhase`), quindi niente skeleton e
+   * niente cascata: lo skeleton c'è solo alla prima apertura senza dati. «I miei / Tutti»: due liste sempre
+   * montate in dissolvenza incrociata (`filterLayer`). Fase: la lista sfuma via (90 ms), si scambiano i dati in
+   * `startTransition` e rientra (140 ms). La fase arriva a menu GIÀ chiuso; lo store è sincrono, per questo la
+   * lista legge `shownPhase`.
    */
   const [shownPhase, setShownPhase] = useState(phase);
-  const [loadRound, setLoadRound] = useState(0);
   // Tutte le fasi già pronte (una passata sola sui dati in cache): il cambio non filtra niente.
   const byPhase = useMemo(() => {
     const out = new Map<StudentsPhaseFilter, StudentEntry[]>();
@@ -178,22 +183,25 @@ export const InstructorNotesScreen = () => {
     },
     [scrollY, ys],
   );
-  // Un filtro che ricarica la lista: nuovo giro sulla lista già montata, dopo il primo fotogramma, non urgente.
-  const nextRound = useCallback((extra?: () => void) => {
-    requestAnimationFrame(() =>
-      startTransition(() => {
-        extra?.();
-        setLoadRound((r) => r + 1);
-      }),
-    );
-  }, []);
+  // Fase: via la lista (thread della UI), dati nuovi non urgenti, poi di nuovo dentro al fotogramma dopo il disegno.
+  const phaseFade = useSharedValue(1);
+  const swapPhase = useCallback((p: StudentsPhaseFilter) => startTransition(() => setShownPhase(p)), []);
   useEffect(() => {
     if (phase === shownPhase) return;
-    nextRound(() => setShownPhase(phase));
-  }, [phase, shownPhase, nextRound]);
+    phaseFade.value = withTiming(0, PHASE_OUT, (done) => {
+      if (done) runOnJS(swapPhase)(phase);
+    });
+  }, [phase, shownPhase, phaseFade, swapPhase]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      phaseFade.value = withTiming(1, PHASE_IN);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [shownPhase, phaseFade]);
+  const phaseFadeStyle = useAnimatedStyle(() => ({ opacity: phaseFade.value }));
   // «I miei / Tutti»: «Tutti» è già montata (a interazioni finite dopo l'apertura); se il tocco arriva prima, si
-  // monta nello stesso aggiornamento non urgente.
-  const mountAll = useCallback(() => nextRound(() => setAllMounted(true)), [nextRound]);
+  // monta dopo il primo fotogramma, non urgente.
+  const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
   const pillsRest = useSharedValue(0);
   const showPills = (useClusters || owner) && !searching;
   const pillsSlot = useMemo(
@@ -267,9 +275,10 @@ export const InstructorNotesScreen = () => {
         }
       />
       <View style={s.stage} collapsable={false}>
-        {/* Le liste nella LORO cascata: a ogni giro di un filtro (`round`) stesso skeleton, stessa impalcatura,
-            stessi tempi della prima apertura, senza rimontare niente. Titolo, pill e tondi restano fermi. */}
-        <Cascade round={loadRound} fast={!loading} pending={rowsPending}>
+        {/* Le liste nella loro cascata: skeleton ed entrata SOLO alla prima apertura senza dati. I filtri non la
+            rifanno (dati già in memoria): dissolvenza e basta. Titolo, pill e tondi restano fermi. */}
+        <Animated.View style={[StyleSheet.absoluteFill, phaseFadeStyle]}>
+        <Cascade fast={!loading} pending={rowsPending}>
         {useClusters ? (
           (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
             <StudentsList
@@ -287,6 +296,7 @@ export const InstructorNotesScreen = () => {
           <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
         )}
         </Cascade>
+        </Animated.View>
         {showPills && owner ? (
           // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">

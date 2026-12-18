@@ -102,10 +102,13 @@ export function filterLayer(m: FilterMotion, i: number) {
   const a = m.from.value;
   const b = m.to.value;
   if (a === b) return i === b ? 1 : 0;
+  // Dissolvenza calma di ~200 ms (Tiziano 18/12/2026): sulla curva della pill `t` = 0,75 a 200 ms, qui è già 1.
+  const t = Math.min(1, m.t.value / LAYER_DONE_AT);
   if (i === Math.min(a, b)) return 1;
-  if (i === Math.max(a, b)) return i === b ? m.t.value : 1 - m.t.value;
+  if (i === Math.max(a, b)) return i === b ? t : 1 - t;
   return 0;
 }
+const LAYER_DONE_AT = 0.75;
 
 /** Avvia il cambio verso `i` (thread della UI o JS). false = era già lì. */
 function startFilter(m: FilterMotion, i: number, onDone: ((i: number) => void) | null) {

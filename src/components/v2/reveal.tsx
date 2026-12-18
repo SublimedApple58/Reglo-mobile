@@ -83,6 +83,11 @@ type CascadeCtx = {
 const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null, round: undefined });
 /** Oltre questo tempo dall'arrivo del contenuto un blocco che si monta (riga di una lista che entra scorrendo) compare subito. */
 const CASCADE_WINDOW_MS = 700;
+/**
+ * A un nuovo giro rifanno ossi ed entrata solo i primi blocchi (quelli sullo schermo): una lista montata può
+ * averne decine, e decine di ossi + animazioni insieme nello stesso aggiornamento fermano i fotogrammi.
+ */
+const ROUND_RESTART_MAX = 14;
 
 /**
  * Entrata a cascata — IL caricamento delle schermate v2 (come Airbnb, video di
@@ -213,9 +218,14 @@ export function CascadeItem({
   const restart = useRef(false);
   if (seenRound.current !== round) {
     seenRound.current = round;
-    lateRef.current = false;
-    done.current = false;
-    restart.current = true;
+    if (index < ROUND_RESTART_MAX) {
+      lateRef.current = false;
+      done.current = false;
+      restart.current = true;
+    } else {
+      // Fuori dallo schermo: nessuna animazione, nessun osso (resta visibile com'è).
+      lateRef.current = true;
+    }
   }
   useLayoutEffect(() => {
     if (!restart.current) return;

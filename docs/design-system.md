@@ -1620,18 +1620,26 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
 3. **Skeleton con la forma vera** (`SkeletonPulse` + `Bone`, blocchi `#F2F2F2`
    che respirano lentamente in opacità), nello stesso posto del contenuto; mai
    uno spinner a pagina o a sezione. Ciò che compare dopo entra con `FadeInView`.
-   **PRINCIPIO (Tiziano, 18/12/2026) — un filtro che ricarica una lista** (fase,
-   «I miei / Tutti», durata…): l'ingresso è IDENTICO al primo caricamento di
-   quella lista, con lo stesso codice, mai una variante a parte: stesso skeleton,
-   stessa impalcatura, stessi tempi, stessa sfumatura verso i dati. Si fa SOLO con
-   un nuovo giro della `Cascade` (`round`) sulla lista GIÀ montata: ogni
-   `CascadeItem`, anche quelli già entrati, rimette i suoi ossi e rientra, senza
-   rimontarsi. MAI una `key` che rimonta la lista (Allievi «super laggoso», Tiziano
-   18/12/2026). Il colore della pill parte nel fotogramma del tocco sul thread
-   della UI; il giro e il cambio dei dati dopo il primo fotogramma, in
-   `startTransition` (`afterFirstFrame` di `Capsules.tsx`); niente lavoro pesante
-   in `onPick`. Se il filtro si sceglie da un menu, prima si chiude il menu, poi
-   parte lo skeleton.
+   **PRINCIPIO (Tiziano, 18/12/2026) — un filtro che cambia una lista** (fase,
+   «I miei / Tutti», durata…). SOSTITUISCE la regola «stesso ingresso del primo
+   caricamento» scritta prima lo stesso giorno, che rifaceva skeleton e cascata a
+   ogni tocco ed era percepita come lag.
+   - **Dati già in memoria** (il caso normale): niente skeleton e niente cascata.
+     Le liste restano montate e si passa dall'una all'altra con una dissolvenza
+     incrociata calma di 150–200 ms, senza salti di altezza (`filterLayer`); per
+     un filtro che cambia i dati della stessa lista (fase di Allievi) la lista
+     sfuma via e rientra (~230 ms).
+   - **Dati che mancano davvero**: stessa dissolvenza verso lo skeleton (identico
+     alla prima apertura), poi lo skeleton sfuma nei dati quando arrivano (nuovo
+     giro della `Cascade`, `round`, solo sui primi blocchi sullo schermo). Mai una
+     `key` che rimonta la lista.
+   - **La transizione della pill non si tocca MAI**: il colore parte sul thread
+     della UI nel fotogramma del tocco; nessun lavoro JS pesante durante
+     l'animazione (fetch, setState del genitore, montaggi, cascata su tutte le
+     righe). Si fa prima (prefetch in sottofondo dei dati di tutti i filtri
+     all'apertura della schermata) o dopo il primo fotogramma, non urgente
+     (`afterFirstFrame` di `Capsules.tsx`); niente lavoro pesante in `onPick`.
+     Se il filtro si sceglie da un menu, prima si chiude il menu.
    **PRINCIPIO (Tiziano, 16/12/2026, piano 013) — lo skeleton di Allievi
    ovunque**: ogni schermata o foglio che carica dati ha lo skeleton con la
    STESSA impalcatura della schermata vera, che c'è dal primo fotogramma, sta
