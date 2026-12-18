@@ -227,7 +227,16 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   `gen5c.mjs` nello scratchpad): A come Messaggi (una riga: «I miei» interruttore + «In guida ⌄» a tendina col menu
   nativo; titolare solo la tendina; partenza «In guida») PREFERITA; B come Esplora (schede «I miei · Tutti» coi volti +
   tondo filtri e foglio «Filtri»). In attesa della scelta.
-- **Prossimo passo**: implementare la variante scelta del filtro (fase 5b); poi resti della fase 6 (foglio gruppo v2, menu
+- **Fatto (18/12 01:30, fase 5b)**: Tiziano ha scelto la B. Istr.-titolare: schede «I miei · Tutti» coi volti (stesso
+  `FilterPills look="tabs"` dell'Agenda); titolare puro: niente schede; istruttore invariato. Tondo dei filtri → form
+  sheet `notes/filters` (`Segmented look="outline"` trascinabile, «Cancella tutto», «Mostra N allievi»); parte da «In
+  guida», puntino solo con un'altra fase, «Cancella tutto» → «In guida», scelta in `studentsFilterStore` (resta
+  tornando sulla sezione). Provato su staging con andrea.romano e titolare@ (puro). Anche il foglio di scelta allievo
+  della «Nuova guida» (`home/select-student`) ora dice «Quale allievo guida?» al titolare puro (verificato a schermo).
+  Tavola anteprima | app in `/tmp/hiro-anteprime/titolare/fase5b/finale/B-anteprima-vs-app.png`. Il simulatore è ora
+  loggato come titolare@. Una volta, alla prima apertura dei Filtri, la lista sotto è passata a «Tutti» da sola: non
+  riprodotto in altri 3 tentativi (anche dopo reload).
+- **Prossimo passo**: ok di Tiziano sulla B nell'app; poi resti della fase 6 (foglio gruppo v2, menu
   dell'istruttore al tocco: ora possibile con lo stesso `Menu` SwiftUI, card fuori disponibilità, creazione a pressione
   lunga del titolare puro, ripiego profilo).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la

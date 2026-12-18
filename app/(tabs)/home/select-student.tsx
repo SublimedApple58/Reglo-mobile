@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { studentPickerStore } from '../../../src/stores/studentPickerStore';
+import { useSession } from '../../../src/context/SessionContext';
 import { EmptyState, Face, FormSheet, PickRow, SearchField } from '../../../src/components/v2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import { pathPhrase } from '../../../src/utils/license';
@@ -20,6 +21,7 @@ const MAX_ROWS = 80;
  */
 export default function SelectStudentScreen() {
   const router = useRouter();
+  const { instructorId } = useSession();
   const data = useSyncExternalStore(studentPickerStore.subscribe, studentPickerStore.get);
   const [query, setQuery] = useState('');
 
@@ -40,7 +42,8 @@ export default function SelectStudentScreen() {
   const hidden = filtered.length - shown.length;
 
   return (
-    <FormSheet title="Con chi guidi?" testID="select-student-sheet">
+    // Il titolare puro non guida (piano 018 fase 6): per lui la domanda è sull'allievo.
+    <FormSheet title={instructorId ? 'Con chi guidi?' : 'Quale allievo guida?'} testID="select-student-sheet">
       <SearchField value={query} onChangeText={setQuery} placeholder="Cerca un allievo" />
       {filtered.length === 0 ? (
         <EmptyState icon={VITA_ART.volante} title="Nessun risultato" text={`Nessun allievo si chiama «${query.trim()}».`} />

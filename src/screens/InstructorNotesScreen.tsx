@@ -1,11 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   SharedValue,
+  Easing,
+  ReduceMotion,
   makeMutable,
+  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -14,8 +18,14 @@ import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyMoment, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
-import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
+import { filterLayer, useFilterMotion, type FilterFace, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
+import {
+  DEFAULT_PHASE_FILTER,
+  inPhase,
+  studentsFilterStore,
+  type StudentsPhaseFilter,
+} from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
@@ -65,9 +75,36 @@ export const InstructorNotesScreen = () => {
   // Istruttore (non titolare): solo chi è nella fase guide, niente patentati, solo teoria o in attesa (piano 018
   // fase 5b, Tiziano 17/12/2026). Senza fase (cache vecchia) l'allievo resta finché non arriva il dato.
   const allStudents = data?.students ?? EMPTY;
-  const students = useMemo(
+  /*
+   * Titolare e istruttore-titolare (variante B, Tiziano 18/12/2026): la fase si sceglie nel foglio «Filtri» e parte
+   * da «In guida»; la scelta vive in `studentsFilterStore`, così tornando sulla sezione resta com'era. La ricerca
+   * guarda tutti (un patentato si trova anche col filtro su «In guida»).
+   */
+  const phase = useSyncExternalStore(studentsFilterStore.subscribe, studentsFilterStore.getPhase);
+  const searchPool = useMemo(
     () => (owner ? allStudents : allStudents.filter((st) => !st.phase || st.phase === 'PRATICA')),
     [owner, allStudents],
+  );
+  /*
+   * Cambio di fase: la lista resta montata; righe e riga che le conta si abbassano in 80 ms, cambiano, risalgono
+   * in 120 ms (titolo, schede e tondi restano fermi). `shownPhase` è la fase delle righe a schermo.
+   */
+  const [shownPhase, setShownPhase] = useState(phase);
+  const rowsFade = useSharedValue(1);
+  useEffect(() => {
+    if (phase === shownPhase) return;
+    // Mai a zero (mai un fotogramma vuoto mentre le righe nuove si disegnano): si abbassano, cambiano, risalgono.
+    rowsFade.value = withTiming(PHASE_DIP, PHASE_OUT, (done) => {
+      if (done) runOnJS(setShownPhase)(phase);
+    });
+  }, [phase, shownPhase, rowsFade]);
+  useEffect(() => {
+    rowsFade.value = withTiming(1, PHASE_IN);
+  }, [shownPhase, rowsFade]);
+  const rowsFadeStyle = useAnimatedStyle(() => ({ opacity: rowsFade.value }));
+  const students = useMemo(
+    () => (owner ? allStudents.filter((st) => inPhase(st.phase, shownPhase)) : searchPool),
+    [owner, allStudents, shownPhase, searchPool],
   );
   // «I miei / Tutti» e il filtro dipendono dalla modalità autonoma: la si
   // prende subito dalla cache delle impostazioni istruttore (la stessa
@@ -113,11 +150,30 @@ export const InstructorNotesScreen = () => {
     setRefreshing(false);
   }, [refetch]);
 
-  const useClusters = autonomousMode && !!instructorId;
+  // Istruttore-titolare: «I miei · Tutti» come schede coi volti, identiche a «La mia · Tutti» dell'Agenda (variante
+  // B). Titolare puro: niente schede. Istruttore: pill «I miei · Tutti» in modalità autonoma, come prima.
+  const ownerTabs = owner && !!instructorId;
+  const useClusters = ownerTabs || (!owner && autonomousMode && !!instructorId);
   const mineCount = useMemo(
     () => students.filter((st) => st.assignedInstructorId === instructorId).length,
     [students, instructorId],
   );
+  // I volti delle schede: il proprio per «I miei», i primi tre della scuola (ordine dell'Agenda) per «Tutti».
+  const instructors = data?.instructors;
+  const tabFaces = useMemo(() => {
+    const toFace = (i: { id: string; name: string; userId: string | null }): FilterFace => ({ key: i.id, userId: i.userId, name: i.name });
+    const me = instructors?.find((i) => i.id === instructorId);
+    return { mine: me ? [toFace(me)] : [], all: (instructors ?? []).slice(0, 3).map(toFace) };
+  }, [instructors, instructorId]);
+
+  // Il tondo dei filtri apre il foglio «Filtri» coi numeri per fase della scheda che si vede.
+  const openFilters = useCallback(() => {
+    const scope = ownerTabs && segment === 'mine' ? allStudents.filter((st) => st.assignedInstructorId === instructorId) : allStudents;
+    const counts: Record<StudentsPhaseFilter, number> = { ALL: scope.length, AWAITING: 0, TEORIA: 0, PRATICA: 0, PATENTATO: 0 };
+    for (const st of scope) counts[st.phase ?? 'PRATICA'] += 1;
+    studentsFilterStore.setSeed({ counts });
+    router.push('/(tabs)/notes/filters' as never);
+  }, [ownerTabs, segment, allStudents, instructorId, router]);
 
   const navigateToStudent = useCallback(
     (student: StudentEntry) => {
@@ -151,13 +207,13 @@ export const InstructorNotesScreen = () => {
     () =>
       showPills ? (
         <View
-          style={s.pillsSlot}
+          style={ownerTabs ? s.tabsSlot : s.pillsSlot}
           onLayout={(e) => {
             pillsRest.value = e.nativeEvent.layout.y;
           }}
         />
       ) : null,
-    [showPills, pillsRest],
+    [showPills, pillsRest, ownerTabs],
   );
   const pillsStyle = useAnimatedStyle(() => {
     const from = ys[motion.from.value].value;
@@ -167,6 +223,9 @@ export const InstructorNotesScreen = () => {
 
   const common = {
     students,
+    searchPool,
+    phase: owner ? shownPhase : null,
+    rowsFadeStyle,
     instructorId,
     owner,
     loading: rowsPending,
@@ -204,9 +263,22 @@ export const InstructorNotesScreen = () => {
         actions={
           <>
             <IconButton icon="search" onPress={() => setSearching(true)} label="Cerca un allievo" testID="students-search-open" />
+            {owner ? (
+              // Puntino solo quando la fase non è quella di partenza («In guida»).
+              <View>
+                <IconButton
+                  icon="options-outline"
+                  onPress={openFilters}
+                  label={phase === DEFAULT_PHASE_FILTER ? 'Filtri' : 'Filtri, fase cambiata'}
+                  testID="students-filters"
+                />
+                {phase !== DEFAULT_PHASE_FILTER ? <View style={s.filterDot} pointerEvents="none" /> : null}
+              </View>
+            ) : null}
             {autonomousMode ? (
+              // Accanto al tondo dei filtri (titolare in modalità autonoma) il gruppo prende il glifo delle persone.
               <IconButton
-                icon="options-outline"
+                icon={owner ? 'people-outline' : 'options-outline'}
                 onPress={() => router.push('/(tabs)/notes/cluster-settings' as never)}
                 label="Il mio gruppo"
                 testID="students-settings"
@@ -232,7 +304,25 @@ export const InstructorNotesScreen = () => {
         ) : (
           <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={null} />
         )}
-        {showPills ? (
+        {showPills && ownerTabs ? (
+          <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
+            <FilterPills<Segment>
+              look="tabs"
+              options={[
+                { value: 'mine', label: 'I miei', faces: tabFaces.mine },
+                { value: 'all', label: 'Tutti', faces: tabFaces.all },
+              ]}
+              value={segment}
+              onChange={setSegment}
+              onPick={mountAll}
+              onPickUI={onPickUI}
+              motion={motion}
+              commit="end"
+              testID="students"
+            />
+            <View style={s.tabsLine} />
+          </Animated.View>
+        ) : showPills ? (
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
             <FilterPills<Segment>
               options={[
@@ -257,8 +347,26 @@ export const InstructorNotesScreen = () => {
 };
 
 type Segment = 'mine' | 'all';
+
+/** Cambio di fase: le righe scendono a 0,3, cambiano e risalgono (insieme 200 ms). */
+const PHASE_DIP = 0.3;
+const PHASE_OUT = { duration: 80, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
+const PHASE_IN = { duration: 120, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+
+/** Le parole della fase: riga che conta («12 allievi in guida») e stato vuoto («Nessun allievo in guida»). */
+const PHASE_WORDS: Record<StudentsPhaseFilter, { one: string; many: string; empty: string }> = {
+  ALL: { one: 'allievo', many: 'allievi', empty: '' },
+  PRATICA: { one: 'allievo in guida', many: 'allievi in guida', empty: 'in guida' },
+  TEORIA: { one: 'allievo in teoria', many: 'allievi in teoria', empty: 'in teoria' },
+  PATENTATO: { one: 'patentato', many: 'patentati', empty: 'patentato' },
+  AWAITING: { one: 'allievo in attesa', many: 'allievi in attesa', empty: 'in attesa' },
+};
+const phaseCountLabel = (n: number, phase: StudentsPhaseFilter) =>
+  `${n} ${n === 1 ? PHASE_WORDS[phase].one : PHASE_WORDS[phase].many}`;
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
+/** Altezza delle schede coi volti di `FilterPills look="tabs"`. */
+const TABS_H = 38 + 5 + 15 + 9;
 
 type Item = { key: string; st: StudentEntry };
 const fullName = (st: StudentEntry) => `${st.firstName} ${st.lastName}`;
@@ -276,6 +384,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
   scrollY,
   pills,
   students,
+  searchPool,
+  phase,
+  rowsFadeStyle,
   instructorId,
   owner,
   loading,
@@ -297,7 +408,13 @@ const StudentsListBody = React.memo(function StudentsListBody({
   y: SharedValue<number>;
   scrollY: SharedValue<number>;
   pills: React.ReactNode;
+  /** Gli allievi della fase scelta (titolare) o della fase guide (istruttore). */
   students: StudentEntry[];
+  /** Dove cerca la ricerca: per il titolare tutti, a prescindere dalla fase. */
+  searchPool: StudentEntry[];
+  /** Fase scelta nei «Filtri» (titolare e istr.-titolare); `null` = niente filtro (istruttore). */
+  phase: StudentsPhaseFilter | null;
+  rowsFadeStyle: React.ComponentProps<typeof Animated.View>['style'];
   instructorId: string | null | undefined;
   owner: boolean;
   loading: boolean;
@@ -334,9 +451,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
    * 17/12/2026), un ordine per prossima guida non si leggerebbe più. In ricerca: i nomi che corrispondono.
    */
   const items = useMemo<Item[]>(() => {
-    const pool = query ? students.filter((st) => fullName(st).toLowerCase().includes(query)) : visibleStudents;
+    const pool = query ? searchPool.filter((st) => fullName(st).toLowerCase().includes(query)) : visibleStudents;
     return [...pool].sort(byName).map((st) => ({ key: st.id, st }));
-  }, [query, students, visibleStudents]);
+  }, [query, searchPool, visibleStudents]);
   const studentCount = items.length;
 
   // Card condizionale (Tiziano 16/12/2026): niente skeleton. Con la cache c'è già al primo disegno; se arriva
@@ -362,17 +479,19 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const renderItem = useCallback(
     ({ item, index: i }: { item: Item; index: number }) => (
         <CascadeItem index={2 + i} bones={<SkRow i={i} />}>
-          <StudentRow
-            st={item.st}
-            info={info[item.st.id]}
-            step={steps[item.st.id]}
-            exam={exams[item.st.id]}
-            withName={withOf[item.st.id] && withOf[item.st.id].id !== instructorId ? withOf[item.st.id].name : null}
-            onOpen={onOpen}
-          />
+          <Animated.View style={rowsFadeStyle}>
+            <StudentRow
+              st={item.st}
+              info={info[item.st.id]}
+              step={steps[item.st.id]}
+              exam={exams[item.st.id]}
+              withName={withOf[item.st.id] && withOf[item.st.id].id !== instructorId ? withOf[item.st.id].name : null}
+              onOpen={onOpen}
+            />
+          </Animated.View>
         </CascadeItem>
       ),
-    [info, steps, exams, withOf, instructorId, onOpen],
+    [info, steps, exams, withOf, instructorId, onOpen, rowsFadeStyle],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -384,8 +503,16 @@ const StudentsListBody = React.memo(function StudentsListBody({
   });
 
   // Stato vuoto (Tiziano 17/12/2026, variante A): persone 3D, titolo, una riga giusta per chi guarda; senza CTA.
+  // C'è qualcuno nella scheda, fase a parte? Se sì e la fase scelta è vuota, lo stato vuoto parla della fase.
+  const scopeHasAnyone = useMemo(
+    () => (seg === 'mine' ? searchPool.some((st) => st.assignedInstructorId === instructorId) : searchPool.length > 0),
+    [seg, searchPool, instructorId],
+  );
   const empty = (() => {
     if (query) return null;
+    if (phase && phase !== 'ALL' && scopeHasAnyone) {
+      return { title: `Nessun allievo ${PHASE_WORDS[phase].empty}`, line: 'Prova a cambiare la fase nei filtri.' };
+    }
     if (seg === 'mine' && owner) {
       return { title: 'Nessun allievo tuo', line: 'Gli allievi della tua autoscuola sono in «Tutti».' };
     }
@@ -403,6 +530,14 @@ const StudentsListBody = React.memo(function StudentsListBody({
         </View>
       )}
       {pills}
+      {/* Cosa si vede, come «Oltre 1.000 alloggi» di Airbnb: posto fisso, il testo cambia in dissolvenza con le righe. */}
+      {phase && !searching ? (
+        <Animated.View style={[s.countLine, rowsFadeStyle]}>
+          <Text style={s.countText} numberOfLines={1}>
+            {loading || studentCount === 0 ? ' ' : phaseCountLabel(studentCount, phase)}
+          </Text>
+        </Animated.View>
+      ) : null}
 
       <CascadeItem index={1}>
         <GrowIn show={examShown}>{examCard}</GrowIn>
@@ -565,7 +700,24 @@ const s = StyleSheet.create({
   // Fondo pieno: la lista sopra, piena, copre quella sotto.
   layer: { backgroundColor: V2.bg },
   pillsSlot: { marginTop: 16, height: 40 },
+  // Schede coi volti (istr.-titolare): 38 volti + 5 + 15 etichetta + 9 sotto (come l'Agenda), poi il filo.
+  tabsSlot: { marginTop: 14, height: TABS_H + StyleSheet.hairlineWidth },
+  tabsLine: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
+  // Puntino del tondo dei filtri (Airbnb Esplora): nero con l'anello bianco, in alto a destra.
+  filterDot: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: V2.ink,
+    borderWidth: 1.5,
+    borderColor: V2.bg,
+  },
+  countLine: { marginTop: 16, alignItems: 'center' },
+  countText: { ...V2_TYPE.rowTitle, textAlign: 'center' },
   examCard: { marginTop: 20 },
   // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },

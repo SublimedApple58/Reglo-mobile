@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
-import { V2, V2_MOTION, V2_SHADOW, V2_TYPE } from '../../theme/v2';
+import { V2, V2_MOTION, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 
 /**
@@ -13,24 +13,33 @@ import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
  * accennata. Trascinabile come quello di iOS (il cursore segue il dito e si
  * posa sulla voce più vicina), tocco diretto, haptic a ogni cambio di voce.
  * Tutto sul thread UI; `onChange` parte al rilascio.
+ *
+ * `look="outline"` (piano 018 fase 5b, foglio «Filtri» di Airbnb, «Tipo di alloggio»): riquadro bianco col bordo
+ * `#DDDDDD` alto 53, cursore = riquadro `#F7F7F7` col bordo nero 2, fili verticali fra le voci (spariti accanto al
+ * cursore), etichette 16/400 nere. Stesso trascinamento e stessi tocchi.
  */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  look = 'track',
   testID,
 }: {
   options: Array<{ value: T; label: string; testID?: string }>;
   /** `null` = niente scelto ancora: binario vuoto, il cursore compare alla prima scelta. */
   value: T | null;
   onChange: (v: T) => void;
+  look?: 'track' | 'outline';
   testID?: string;
 }) {
   // Sopra Road di notte (`SheetNightContext`): binario grigio scuro, cursore grigio, testo chiaro.
   const night = useSheetNight();
+  const outline = look === 'outline';
+  // Margine fra il bordo esterno e il cursore (bordo compreso).
+  const inset = outline ? OUTLINE_INSET : 2;
   const n = options.length;
   const [w, setW] = useState(0);
-  const seg = w > 0 ? (w - 4) / n : 0;
+  const seg = w > 0 ? (w - inset * 2) / n : 0;
   const found = options.findIndex((o) => o.value === value);
   const idx = Math.max(0, found);
   const has = useSharedValue(found >= 0 ? 1 : 0);
@@ -83,7 +92,7 @@ export function Segmented<T extends string>({
     });
 
   const tap = Gesture.Tap().onEnd((e) => {
-    const i = Math.min(n - 1, Math.max(0, Math.floor((e.x - 2) / seg)));
+    const i = Math.min(n - 1, Math.max(0, Math.floor((e.x - inset) / seg)));
     if (i !== last.value) {
       last.value = i;
       x.value = withTiming(i * seg, V2_MOTION.segment);
@@ -93,6 +102,28 @@ export function Segmented<T extends string>({
   });
 
   const thumb = useAnimatedStyle(() => ({ opacity: ready.value * has.value, transform: [{ translateX: x.value }] }));
+
+  if (outline) {
+    return (
+      <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
+        <View style={so.track} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist" testID={testID}>
+          {seg
+            ? options.slice(1).map((o, k) => (
+                <OutlineSep key={o.value} at={k + 1} seg={seg} x={x} has={has} />
+              ))
+            : null}
+          {seg ? <Animated.View style={[so.thumb, { width: seg }, thumb]} /> : null}
+          {options.map((o) => (
+            <View key={o.value} style={s.segItem} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: o.value === value }} testID={o.testID}>
+              <Text style={[so.text, n >= 5 && so.textTight]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </GestureDetector>
+    );
+  }
 
   return (
     <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
@@ -121,6 +152,45 @@ function SegLabel({ label, i, seg, x, has, testID, night }: { label: string; i: 
     </View>
   );
 }
+
+/** Filo verticale fra la voce `at - 1` e `at`: sparisce quando il cursore tocca una delle due. */
+function OutlineSep({ at, seg, x, has }: { at: number; seg: number; x: SharedValue<number>; has: SharedValue<number> }) {
+  const st = useAnimatedStyle(() => {
+    const d = Math.abs(x.value / seg - (at - 0.5));
+    return { opacity: 1 - has.value * (1 - Math.min(1, Math.max(0, d - 0.5) * 2)) };
+  });
+  return <Animated.View style={[so.sep, { left: OUTLINE_INSET - 1 + at * seg }, st]} />;
+}
+
+/** Bordo 1 + 4 di aria fino al cursore (Airbnb, foglio «Filtri»). */
+const OUTLINE_INSET = 5;
+const OUTLINE_H = ab(53);
+
+const so = StyleSheet.create({
+  track: {
+    height: OUTLINE_H,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: V2.lineStrong,
+    backgroundColor: V2.bg,
+    flexDirection: 'row',
+    padding: OUTLINE_INSET - 1,
+  },
+  thumb: {
+    position: 'absolute',
+    top: OUTLINE_INSET - 1,
+    left: OUTLINE_INSET - 1,
+    bottom: OUTLINE_INSET - 1,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: V2.ink,
+    backgroundColor: '#F7F7F7',
+  },
+  sep: { position: 'absolute', top: '22%', bottom: '22%', width: StyleSheet.hairlineWidth * 2, backgroundColor: V2.lineStrong },
+  text: { ...V2_TYPE.body, letterSpacing: -0.2, textAlign: 'center' },
+  // Cinque voci (Airbnb ne mette al massimo quattro): 14, così «Patentati» e «In attesa» respirano.
+  textTight: { fontSize: 14, lineHeight: 18, letterSpacing: -0.3 },
+});
 
 const s = StyleSheet.create({
   track: {

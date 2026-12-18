@@ -35,6 +35,7 @@ import { NoticeHost } from '../src/feedback/notice';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useAutoscuolaSettings } from '../src/hooks/queries/useAutoscuolaSettings';
 import { homeRouteFor, isInstructor, isStudent as isStudentRole } from '../src/utils/roles';
+import { studentsFilterStore } from '../src/stores/studentsFilterStore';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -135,6 +136,8 @@ const AuthGate = () => {
       // stale API calls with invalidated token (crashes on instructor logout)
       queryClient.cancelQueries();
       queryClient.clear();
+      // Il filtro per fase di «Allievi» riparte da «In guida» col prossimo account.
+      studentsFilterStore.reset();
       const allowedAuthLeaves = new Set([
         'login',
         'login-sheet',
