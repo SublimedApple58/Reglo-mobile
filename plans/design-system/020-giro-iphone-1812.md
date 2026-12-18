@@ -51,6 +51,10 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
 - **Prossimo passo**: fase 3 = controllare il guard `dirty` negli altri fogli con `dirty=` (cercare `router.back()`
   dopo un salvataggio senza `useCloseSheet`/`closing`) e in Road; `edit-notes` è già sistemato. Quando il backend ha il
   campo: riprova del roster con il pagellino («Pagellino da compilare» / «Pagellino 4,2»).
+- **Ambiente a fine sessione (18/12 ~18:25)**: simulatore acceso sul foglio «Allievi» della guida di gruppo delle
+  15:00 (andrea.romano, staging); Metro prod acceso (`--no-dev --minify`, API staging, lanciato da una sessione
+  precedente). Fase 2 in commit `3f3cf33`. Il campo `evaluation`/`outcomeBy` lo fa l'altra chat in `reglo`: qui non
+  si tocca il repo web.
 - **Disco**: 4,7 GB liberi il 18/12 sera (prima 8,5): per la build della fase 6/7 ne servono 10-15, liberare prima.
 - **Da sapere**: Reanimated 4.2.1 ha i flag statici `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` e
   `DISABLE_COMMIT_PAUSING_MECHANISM` (nativi, tutta l'app): toglierebbero alla radice la pausa durante i commit React.
