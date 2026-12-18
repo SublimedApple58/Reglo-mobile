@@ -6,6 +6,7 @@ import Animated, {
   SharedValue,
   makeMutable,
   runOnJS,
+  runOnUI,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -22,7 +23,6 @@ import { afterFirstFrame, FILTER_PILL, layerOpacity, useFilterMotion, type Filte
 
 /** Cambio di fase coi dati già in memoria: la lista sfuma via e rientra, ~230 ms in tutto, niente skeleton. */
 // Stessa durata della chiusura del menu Reglo (150 ms): lo scambio delle righe cade a schermo fermo.
-const PHASE_OUT = { duration: 150, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
 const PHASE_IN = { duration: 140, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
@@ -187,11 +187,86 @@ export const InstructorNotesScreen = () => {
    * dall'effetto di layout di quel disegno.
    */
   const phaseFade = useSharedValue(1);
-  // Lo store resta a menu chiuso: anticiparlo (prova a 90 ms) fa cadere il ridisegno dentro la chiusura del menu e
-  // la ferma (73 ms misurati). Così il ridisegno cade a righe trasparenti e menu fermo.
-  const onPhasePickNow = useCallback(() => {
-    phaseFade.value = withTiming(0, PHASE_OUT);
-  }, [phaseFade]);
+  /*
+   * Stato vuoto (Tiziano 18/12/2026): SEMPRE montato, uno strato per fase e per lista, sopra le righe alla sua quota
+   * (niente salti di altezza). Al tocco sulla voce si sa già se la fase scelta è vuota: lo strato giusto entra in
+   * dissolvenza MENTRE le righe escono (incrocio sul thread della UI), senza montaggi né decodifiche.
+   */
+  const emptyO = useMemo(
+    () => ({ mine: PHASE_KEYS.map(() => makeMutable(0)), all: PHASE_KEYS.map(() => makeMutable(0)) }),
+    [],
+  );
+  const emptyFlags = useMemo(() => {
+    const flags = (seg: Segment) =>
+      PHASE_KEYS.map((k) => {
+        const pool = owner ? byPhase.get(k) ?? EMPTY : searchPool;
+        return seg === 'mine' ? !pool.some((st) => st.assignedInstructorId === instructorId) : pool.length === 0;
+      });
+    return { mine: flags('mine'), all: flags('all') };
+  }, [owner, byPhase, searchPool, instructorId]);
+  /*
+   * UN solo passaggio al thread della UI per tutti gli strati (e, al tocco, per l'uscita delle righe): dieci
+   * scritture separate dal thread JS erano dieci passaggi. `fadeTo` = fase da passare allo store a righe trasparenti.
+   */
+  const aimEmpty = useCallback(
+    (k: number, animate: boolean, fadeTo?: StudentsPhaseFilter) => {
+      const om = emptyO.mine;
+      const oa = emptyO.all;
+      const fm = emptyFlags.mine;
+      const fa = emptyFlags.all;
+      const commit = studentsFilterStore.setPhase;
+      runOnUI(() => {
+        'worklet';
+        // Config scritte qui dentro: le costanti di modulo lette da una worklet possono arrivare undefined.
+        const cfg = { duration: 160, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never };
+        for (let i = 0; i < om.length; i++) {
+          const tm = i === k && fm[i] ? 1 : 0;
+          const ta = i === k && fa[i] ? 1 : 0;
+          om[i].value = animate ? withTiming(tm, cfg) : tm;
+          oa[i].value = animate ? withTiming(ta, cfg) : ta;
+        }
+        if (fadeTo !== undefined) {
+          phaseFade.value = withTiming(
+            0,
+            { duration: 110, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never },
+            (done) => {
+              if (done) runOnJS(commit)(fadeTo);
+            },
+          );
+        }
+      })();
+    },
+    [emptyO, emptyFlags, phaseFade],
+  );
+  const shownIdx = owner ? Math.max(0, PHASE_KEYS.indexOf(shownPhase)) : 0;
+  const emptyAimed = useRef(false);
+  React.useLayoutEffect(() => {
+    aimEmpty(shownIdx, emptyAimed.current);
+    emptyAimed.current = true;
+  }, [aimEmpty, shownIdx]);
+  /*
+   * Al tocco: le righe escono (110 ms) e, appena trasparenti, la fase passa allo store: le righe sono riusate per
+   * posizione (`keyOf`), quindi il ridisegno cambia solo testi e cade mentre il menu finisce di sfumare (misurati
+   * ~45 ms fra uscita e rientro, prima ~115). Se la fase nuova mostra le STESSE righe (es. «Tutte le fasi» e «In
+   * guida» coi soli allievi in guida) niente uscita e rientro: cambia solo la pill.
+   */
+  const segmentRef = useRef(segment);
+  segmentRef.current = segment;
+  const onPhasePickNow = useCallback(
+    (v: StudentsPhaseFilter) => {
+      const visible = (p: StudentsPhaseFilter) => {
+        const list = byPhase.get(p) ?? EMPTY;
+        return useClusters && segmentRef.current === 'mine'
+          ? list.filter((st) => st.assignedInstructorId === instructorId)
+          : list;
+      };
+      const a = visible(studentsFilterStore.getPhase());
+      const b = visible(v);
+      const same = a.length === b.length && a.every((st, i) => st.id === b[i].id);
+      aimEmpty(Math.max(0, PHASE_KEYS.indexOf(v)), true, same ? undefined : v);
+    },
+    [aimEmpty, byPhase, useClusters, instructorId],
+  );
   /*
    * La lista dell'altra pill (non si vede) segue la fase a dissolvenza FINITA: durante il cambio si ridisegna solo
    * la lista visibile. Stessi array di `byPhase`, quindi a pill cambiata i memo non ridisegnano niente.
@@ -297,6 +372,7 @@ export const InstructorNotesScreen = () => {
               {...common}
               {...(seg === segment ? null : { students: idleStudents, phase: owner ? idlePhase : null })}
               seg={seg}
+              emptyO={emptyO[seg]}
               index={seg === 'all' ? 1 : 0}
               active={seg === segment}
               motion={motion}
@@ -305,7 +381,7 @@ export const InstructorNotesScreen = () => {
             />
           ))
         ) : (
-          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
+          <StudentsList {...common} seg={null} emptyO={emptyO.all} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
         )}
         </Cascade>
         {showPills && owner ? (
@@ -370,7 +446,6 @@ const OWNER_SCOPE_OPTIONS: Array<{ value: Segment; label: string }> = [
   { value: 'all', label: 'Tutti' },
 ];
 
-/** Cambio di fase: le righe scendono a 0,3, cambiano e risalgono (insieme 200 ms). */
 
 /** Le voci del menu della fase (anteprima A): «Tutte le fasi», linea, poi le fasi; sulla pill la parola corta. */
 const PHASE_OPTIONS: Array<FilterMenuOption<StudentsPhaseFilter>> = [
@@ -388,6 +463,7 @@ const PHASE_EMPTY: Record<StudentsPhaseFilter, string> = {
   PATENTATO: 'patentato',
   AWAITING: 'in attesa',
 };
+const PHASE_KEYS = PHASE_OPTIONS.map((o) => o.value);
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
 
@@ -401,6 +477,7 @@ const byName = (a: StudentEntry, b: StudentEntry) => fullName(a).localeCompare(f
  */
 const StudentsListBody = React.memo(function StudentsListBody({
   seg,
+  emptyO,
   index,
   motion,
   y,
@@ -426,6 +503,8 @@ const StudentsListBody = React.memo(function StudentsListBody({
   onOpen,
 }: {
   seg: Segment | null;
+  /** Opacità degli strati dello stato vuoto, uno per fase (`PHASE_KEYS`; senza fasi solo il primo). */
+  emptyO: SharedValue<number>[];
   index: number;
   motion: FilterMotion;
   y: SharedValue<number>;
@@ -532,17 +611,23 @@ const StudentsListBody = React.memo(function StudentsListBody({
     () => (seg === 'mine' ? searchPool.some((st) => st.assignedInstructorId === instructorId) : searchPool.length > 0),
     [seg, searchPool, instructorId],
   );
-  const empty = (() => {
-    if (query) return null;
-    if (phase && phase !== 'ALL' && scopeHasAnyone) {
-      return { title: `Nessun allievo ${PHASE_EMPTY[phase]}`, line: 'Prova un’altra fase.' };
-    }
-    if (seg === 'mine' && owner) {
-      return { title: 'Nessun allievo tuo', line: 'Tocca «Tutti» per vedere tutti gli allievi della tua autoscuola.' };
-    }
-    if (owner) return { title: 'Ancora nessun allievo', line: 'Quando iscrivi un allievo alla tua autoscuola, lo trovi qui.' };
-    return { title: 'Ancora nessun allievo', line: 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.' };
-  })();
+  // I testi di ogni strato (uno per fase): si scrivono una volta, non al tocco.
+  const emptyTexts = useMemo(
+    () =>
+      (phase ? PHASE_KEYS : [null]).map((p) => {
+        if (p && p !== 'ALL' && scopeHasAnyone) {
+          return { title: `Nessun allievo ${PHASE_EMPTY[p]}`, line: 'Prova un’altra fase.' };
+        }
+        if (seg === 'mine' && owner) {
+          return { title: 'Nessun allievo tuo', line: 'Tocca «Tutti» per vedere tutti gli allievi della tua autoscuola.' };
+        }
+        if (owner) return { title: 'Ancora nessun allievo', line: 'Quando iscrivi un allievo alla tua autoscuola, lo trovi qui.' };
+        return { title: 'Ancora nessun allievo', line: 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.' };
+      }),
+    // `phase` conta solo come «c'è il filtro di fase o no».
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [!!phase, scopeHasAnyone, seg, owner],
+  );
 
   const header = (
     <View>
@@ -559,18 +644,19 @@ const StudentsListBody = React.memo(function StudentsListBody({
         <GrowIn show={examShown}>{examCard}</GrowIn>
       </CascadeItem>
 
-      {loading ? null : studentCount === 0 ? (
-        query ? (
-          // Nessun risultato: solo testo, come la ricerca di Airbnb (un'icona 3D lì non dice niente).
-          <View style={s.noResults}>
-            <Text style={s.noResultsTitle}>Nessun risultato</Text>
-            <Text style={s.noResultsLine}>{`Nessun allievo si chiama «${rawQuery.trim()}».`}</Text>
-          </View>
-        ) : empty ? (
-          <Animated.View style={rowFade}>
-            <EmptyMoment art={PERSONE} artW={EMPTY_ART} artH={EMPTY_ART} title={empty.title} line={empty.line} style={s.empty} />
-          </Animated.View>
-        ) : null
+      {/* Stato vuoto: strati sempre montati a altezza zero (sopra le righe, alla quota di sempre), opacità sul
+          thread della UI (`emptyO`). Spenti in ricerca e sotto lo skeleton. */}
+      <View style={[s.emptyAnchor, loading || query ? s.hidden : null]} pointerEvents="none">
+        {emptyTexts.map((t, k) => (
+          <EmptyLayer key={k} o={emptyO[k]} title={t.title} line={t.line} />
+        ))}
+      </View>
+      {!loading && studentCount === 0 && query ? (
+        // Nessun risultato: solo testo, come la ricerca di Airbnb (un'icona 3D lì non dice niente).
+        <View style={s.noResults}>
+          <Text style={s.noResultsTitle}>Nessun risultato</Text>
+          <Text style={s.noResultsLine}>{`Nessun allievo si chiama «${rawQuery.trim()}».`}</Text>
+        </View>
       ) : null}
       {loading ? (
         <>
@@ -621,6 +707,16 @@ const StudentsList = React.memo(function StudentsList({ active, ...body }: Stude
   );
 });
 
+/** Uno strato dello stato vuoto: sempre montato, opacità dal valore condiviso. */
+const EmptyLayer = React.memo(function EmptyLayer({ o, title, line }: { o: SharedValue<number>; title: string; line: string }) {
+  const fade = useAnimatedStyle(() => ({ opacity: o.value }));
+  return (
+    <Animated.View style={[s.emptyLayer, fade]}>
+      <EmptyMoment art={PERSONE} artW={EMPTY_ART} artH={EMPTY_ART} title={title} line={line} style={s.empty} />
+    </Animated.View>
+  );
+});
+
 const EMPTY: StudentEntry[] = [];
 const NO_ITEMS: Item[] = [];
 const NO_INFO: Record<string, StudentInfo> = {};
@@ -628,7 +724,11 @@ const NO_STEPS: Record<string, StudentStep> = {};
 const NO_DATES: Record<string, string> = {};
 const NO_MINUTES: Record<string, number> = {};
 const NO_WITH: Record<string, With> = {};
-const keyOf = (it: Item) => it.key;
+/*
+ * Chiave per POSIZIONE (Tiziano 18/12/2026, fluidità del cambio fase): cambiando fase le righe già montate si
+ * riusano e cambiano solo i testi, invece di smontare e montare le viste native (era il costo del cambio).
+ */
+const keyOf = (_it: Item, i: number) => `r${i}`;
 
 /** Seconda riga: «Con Marco» · esame · da pagare; se non c'è altro, le ore di guida. */
 function rowSubtitle(
@@ -734,6 +834,9 @@ const s = StyleSheet.create({
   rowSub: { ...V2_TYPE.meta, marginTop: 2 },
   rowDue: { color: V2.ink },
   empty: { marginTop: 72 },
+  emptyAnchor: { height: 0, overflow: 'visible' },
+  emptyLayer: { position: 'absolute', top: 0, left: 0, right: 0 },
+  hidden: { opacity: 0 },
   noResults: { alignItems: 'center', marginTop: 96, paddingHorizontal: 24 },
   noResultsTitle: { fontFamily: V2_FONT.semibold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2, color: V2.ink, textAlign: 'center' },
   noResultsLine: { ...V2_TYPE.meta, lineHeight: 20, textAlign: 'center', marginTop: 8 },

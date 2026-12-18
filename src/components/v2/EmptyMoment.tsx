@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { Button } from './Button';
@@ -41,7 +42,9 @@ export function EmptyMoment({
   const compact = size === 'compact';
   return (
     <View style={[s.root, style]} testID={testID}>
-      <Image source={art} style={{ width: artW, height: artH }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      {/* expo-image in cache memoria+disco, priorità alta: l'icona 3D è già decodificata quando lo stato vuoto entra
+          in dissolvenza (Tiziano 18/12/2026, niente decodifiche al tocco). */}
+      <Image source={art} style={{ width: artW, height: artH }} contentFit="contain" cachePolicy="memory-disk" priority="high" transition={0} accessibilityIgnoresInvertColors />
       <Text style={[s.title, compact && s.titleCompact]} accessibilityRole="header">
         {title}
       </Text>
