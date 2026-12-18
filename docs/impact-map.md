@@ -376,7 +376,8 @@ When `../reglo/` backend changes:
 ## REG-825 — foglio «Guida» unico (2/12/2026)
 - `lessonDetailsStore.guide` è seminato solo da `StudentNotesDetailScreen.openDetails`; lo aprono la riga `LessonHistoryRow` (scheda e «Vedi tutte») e il registro Pagamenti (`studentPaymentsStore.onOpenLesson`). Chi cambia il seed controlli tutti e tre gli ingressi.
 - `manage-lesson-details` ha tre vesti: `road` (solo pagellino), `guide` (foglio «Guida»), nessuna delle due (agenda, «Dettagli guida»). Registrato negli stack `home`, `notes`, `road`.
-- `PresenceSwitch` è usato dal foglio «Guida» e da `manage-group-lesson-participants`.
+- `PresenceSwitch` (solo il tipo `PresenceValue`) è usato dal foglio «Guida» e dal foglio del ragazzo `group-seat`.
+- Piano 020 fase 2 (18/12/2026): `lesson-pagellino` (`LessonDetailsSheet` con `pagellinoOnly.draft/onDone`) e `edit-notes` sono aperti anche da `group-seat`, che li usa in attesa del suo «Salva». `edit-notes` chiude con `useCloseSheet` dopo un `onSave` riuscito (prima `router.back()` con `dirty` ancora vero → «Vuoi uscire senza salvare?»): vale per tutti i suoi chiamanti. `PickRow` ha `subParts` (riga a pezzi, in nero quelli da fare) e `person` (alta 76).
 
 ## REG-850 — lettura dei documenti sul telefono (8/12/2026)
 - `modules/document-scanner` è un modulo nativo locale: serve una build store (nuovo `runtimeVersion`). Il wrapper usa `requireOptionalNativeModule`, quindi sui binari di prima `isDocumentScannerAvailable()` è false e gli OTA non si rompono.

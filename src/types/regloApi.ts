@@ -665,6 +665,15 @@ export type GroupLessonParticipant = {
   /** REG-636 — the license the student pursues (staff, moto groups only). */
   studentLicenseCategory?: string | null;
   studentTransmission?: string | null;
+  /**
+   * Piano 020 fase 2 — pagellino del posto (staff): voci valutate (anche «non
+   * valutabile»), media dei voti, scala. `null` = nessuna riga; assente dai
+   * backend vecchi → la riga del roster non parla del pagellino.
+   */
+  evaluation?: { ratedCount: number; average: number | null; scaleMax: number } | null;
+  /** Chi ha segnato la presenza del posto e quando, come sulla guida singola. Assente dai backend vecchi. */
+  outcomeAt?: string | null;
+  outcomeBy?: { name: string | null } | null;
 };
 
 /** A moto in a group's fleet (kind="moto"). */

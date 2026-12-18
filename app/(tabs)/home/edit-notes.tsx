@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
 
 import { Button, FormSheet } from '../../../src/components/v2';
 import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { notesEditorStore } from '../../../src/stores/notesEditorStore';
 
 /**
@@ -12,11 +12,11 @@ import { notesEditorStore } from '../../../src/stores/notesEditorStore';
  * REG-639 clay). Seed via notesEditorStore.
  */
 export default function EditNotesScreen() {
-  const router = useRouter();
   const data = useSyncExternalStore(notesEditorStore.subscribe, notesEditorStore.get);
 
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [closing, close] = useCloseSheet();
   const { accessoryID, accessory } = useDoneAccessory();
 
   useEffect(() => {
@@ -37,23 +37,29 @@ export default function EditNotesScreen() {
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
+    let ok = false;
     try {
-      const ok = await data.onSave(text);
-      if (ok) router.back();
+      ok = await data.onSave(text);
     } finally {
-      setSaving(false);
+      // Riuscito: `saving` resta vero fino allo smontaggio (il bottone non torna attivo mentre il foglio esce).
+      if (!ok) setSaving(false);
     }
+    // Piano 020 fase 3: `close()` spegne la guardia e chiude DOPO il render;
+    // un `router.back()` diretto trovava `dirty` ancora vero e compariva
+    // «Vuoi uscire senza salvare?» su una nota appena salvata.
+    if (ok) close();
   };
 
   // v2 (12/12/2026): come il foglio «Nota» della guida; «Salva» solo dopo una modifica.
-  const dirty = text !== data.initial;
+  const changed = text !== data.initial;
+  const dirty = changed && !closing;
   return (
     <FormSheet
       testID="edit-notes-sheet"
       dirty={dirty}
       busy={saving}
       scrollProps={{ automaticallyAdjustKeyboardInsets: false }}
-      cta={dirty ? <Button label="Salva" onPress={handleSave} busy={saving} testID="edit-notes-save" /> : undefined}
+      cta={changed ? <Button label="Salva" onPress={handleSave} busy={saving} testID="edit-notes-save" /> : undefined}
     >
       <Text style={s.title} accessibilityRole="header">{data.title}</Text>
       {data.subtitle ? <Text style={s.lead}>{data.subtitle}</Text> : null}

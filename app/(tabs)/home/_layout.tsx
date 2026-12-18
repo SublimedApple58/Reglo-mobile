@@ -80,6 +80,8 @@ export default function HomeLayout() {
         <Stack.Screen name="group-lesson-detail" options={FORM_SHEET} />
         <Stack.Screen name="group-invite" options={FORM_SHEET} />
         <Stack.Screen name="manage-group-lesson-participants" options={FORM_SHEET} />
+        {/* Piano 020: il foglio di un ragazzo della guida di gruppo, sopra il roster. */}
+        <Stack.Screen name="group-seat" options={FORM_SHEET} />
         {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
         <Stack.Screen name="student-detail" options={FORM_SHEET} />
         <Stack.Screen name="new-booking" options={FORM_SHEET} />

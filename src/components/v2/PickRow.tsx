@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { V2_TYPE, ab } from '../../theme/v2';
+import { V2, V2_TYPE, ab } from '../../theme/v2';
 import { Radio } from './Radio';
 import { SkPickRow, SkPickRows } from './Skeleton';
 import { Cascade, CascadeItem } from './reveal';
@@ -15,6 +15,8 @@ import { Cascade, CascadeItem } from './reveal';
 export function PickRow({
   label,
   sub,
+  subParts,
+  person,
   leading,
   on,
   trailing,
@@ -23,16 +25,25 @@ export function PickRow({
 }: {
   label: string;
   sub?: string | null;
+  /**
+   * Riga grigia a pezzi uniti da « · », in nero (regolare) quelli da fare
+   * (roster delle guide di gruppo: «Presente · Pagellino da compilare»). Una
+   * riga sola, coi puntini. Vince su `sub`.
+   */
+  subParts?: ReadonlyArray<{ text: string; todo?: boolean }> | null;
+  /** Lista di persone (design-system §2.1): riga alta 76 invece di 64. */
+  person?: boolean;
   leading?: React.ReactNode;
   on?: boolean;
   trailing?: React.ReactNode;
   onPress: () => void;
   testID?: string;
 }) {
+  const parts = subParts?.length ? subParts : null;
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [s.row, pressed && s.pressed]}
+      style={({ pressed }) => [s.row, person && s.person, pressed && s.pressed]}
       accessibilityRole={trailing ? 'button' : 'radio'}
       accessibilityState={trailing ? undefined : { selected: !!on }}
       accessibilityLabel={label}
@@ -41,7 +52,18 @@ export function PickRow({
       {leading}
       <View style={s.texts}>
         <Text style={s.label} numberOfLines={2}>{label}</Text>
-        {sub ? <Text style={s.sub} numberOfLines={2}>{sub}</Text> : null}
+        {parts ? (
+          <Text style={s.sub} numberOfLines={1}>
+            {parts.map((part, i) => (
+              <Text key={i} style={part.todo ? s.todo : undefined}>
+                {i > 0 ? ' · ' : ''}
+                {part.text}
+              </Text>
+            ))}
+          </Text>
+        ) : sub ? (
+          <Text style={s.sub} numberOfLines={2}>{sub}</Text>
+        ) : null}
       </View>
       {trailing ?? <Radio on={!!on} />}
     </Pressable>
@@ -78,8 +100,10 @@ export function PickList({ loading, leading, n = 3, children }: { loading: boole
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), minHeight: ab(64), paddingVertical: ab(12) },
+  person: { minHeight: ab(76), paddingVertical: ab(14) },
   pressed: { opacity: 0.55 },
   texts: { flex: 1, minWidth: 0 },
   label: { ...V2_TYPE.body },
   sub: { ...V2_TYPE.meta, marginTop: 2 },
+  todo: { color: V2.ink },
 });

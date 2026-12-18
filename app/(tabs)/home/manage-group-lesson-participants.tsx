@@ -1,21 +1,17 @@
 import { LoadingDots } from '../../../src/components/v2/LoadingDots';
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Alert, InteractionManager, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 import { groupLessonParticipantsStore } from '../../../src/stores/groupLessonParticipantsStore';
+import { groupSeatStore } from '../../../src/stores/groupSeatStore';
 import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
-import { notesEditorStore } from '../../../src/stores/notesEditorStore';
 import { regloApi } from '../../../src/services/regloApi';
-import type { GroupLesson } from '../../../src/types/regloApi';
+import type { AppointmentEvaluation, GroupLesson } from '../../../src/types/regloApi';
 import { Button, Face, FormSheet, PickRow } from '../../../src/components/v2';
-import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
-import { lessonPagellinoStore } from '../../../src/stores/lessonDetailsStore';
-import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
-import { V2_FONT } from '../../../src/theme/fonts';
-import { LICENSE_CATEGORY_LABELS } from '../../../src/utils/license';
+import { seatMetaParts } from '../../../src/utils/groupSeat';
 import {
   describeMotoSwap,
   firstStudentName,
@@ -29,21 +25,6 @@ import {
 
 // REG-636 — valore del picker per «A rotazione» (nessuna moto fissa).
 const ROTATION = '__rotation__';
-
-// Patente che l'allievo sta facendo (categoria del veicolo assegnato) + — per i
-// gruppi moto — la moto assegnata. Riga meta sotto il nome nel roster.
-const participantMeta = (
-  isMoto: boolean,
-  licenseCategory?: string | null,
-  vehicleName?: string | null,
-): string | null => {
-  const cat = licenseCategory
-    ? LICENSE_CATEGORY_LABELS[licenseCategory as keyof typeof LICENSE_CATEGORY_LABELS] ?? licenseCategory
-    : null;
-  const license = cat ? `Patente ${cat}` : null;
-  // Gruppo moto senza moto libera al momento dell'iscrizione → "a rotazione".
-  return [license, isMoto ? vehicleName ?? 'Moto a rotazione' : null].filter(Boolean).join(' · ') || null;
-};
 
 const initialsOf = (name: string | null) => {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
@@ -76,19 +57,54 @@ export default function ManageGroupLessonParticipantsScreen() {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
-  // `${appointmentId}:${outcome}` of the seat whose presence is being saved.
-  const [outcomeBusy, setOutcomeBusy] = useState<string | null>(null);
   const [allPresentBusy, setAllPresentBusy] = useState(false);
   // REG-636 — appointmentId of the seat whose moto is being saved.
   const [motoBusyId, setMotoBusyId] = useState<string | null>(null);
+  const motoPickerRef = useRef<((p: GroupLesson['participants'][number]) => void) | null>(null);
   const groupLessonId = seed?.groupLessonId ?? null;
   const motoOnly = seed?.motoOnly === true;
-  const busy = !!removingId || adding || inviting || !!outcomeBusy || allPresentBusy || !!motoBusyId;
+  const busy = !!removingId || adding || inviting || allPresentBusy || !!motoBusyId;
 
   useEffect(() => {
     const next = seed?.lesson;
     if (next) setLesson((prev) => ({ ...next, participants: keepOrder(prev?.participants, next.participants) }));
   }, [seed?.lesson]);
+
+  // Piano 020 fase 2: il pagellino di ogni posto letto in anticipo, a foglio
+  // aperto e fermo (niente fetch al tocco): serve al foglio del ragazzo e, finché
+  // il server non manda `evaluation` sul posto, anche alla riga del roster.
+  const [evals, setEvals] = useState<Record<string, AppointmentEvaluation>>({});
+  const [evalVersion, setEvalVersion] = useState(0);
+  const lessonStarted = lesson ? Date.now() >= new Date(lesson.startsAt).getTime() : false;
+  const seatIds = lesson && lessonStarted && !motoOnly
+    ? lesson.participants.filter((p) => p.attendance !== 'absent' && p.appointmentId).map((p) => p.appointmentId).join(',')
+    : '';
+  useEffect(() => {
+    if (!seatIds) return;
+    let alive = true;
+    const task = InteractionManager.runAfterInteractions(() => {
+      for (const id of seatIds.split(',')) {
+        regloApi
+          .getAppointmentEvaluation(id)
+          .then((res) => {
+            if (alive && res) setEvals((prev) => ({ ...prev, [id]: res }));
+          })
+          .catch(() => undefined);
+      }
+    });
+    return () => {
+      alive = false;
+      task.cancel();
+    };
+  }, [seatIds, evalVersion]);
+
+  // Il posto aperto nel foglio del ragazzo segue la guida riletta (es. moto cambiata).
+  useEffect(() => {
+    const open = groupSeatStore.get();
+    if (!open || !lesson) return;
+    const fresh = lesson.participants.find((p) => p.appointmentId === open.participant.appointmentId);
+    if (fresh && fresh !== open.participant) groupSeatStore.patch({ participant: fresh, lesson });
+  }, [lesson]);
 
   const refreshLocal = useCallback(async () => {
     if (!groupLessonId) return;
@@ -126,24 +142,6 @@ export default function ManageGroupLessonParticipantsScreen() {
         .finally(() => setRemovingId(null));
     },
     [groupLessonId, lesson, busy, seed, refreshLocal],
-  );
-
-  // Presence outcome (present/absent) — no optimistic update: spinner on the
-  // tapped pill, then refetch. Correctable any time, incl. after the lesson.
-  const setOutcome = useCallback(
-    (appointmentId: string, outcome: 'present' | 'absent') => {
-      if (!groupLessonId || busy) return;
-      setOutcomeBusy(`${appointmentId}:${outcome}`);
-      regloApi
-        .setGroupLessonSeatOutcome(groupLessonId, appointmentId, outcome)
-        .then(() => {
-          seed?.onChanged?.();
-          return refreshLocal();
-        })
-        .catch((e) => Alert.alert('Errore', e instanceof Error ? e.message : 'Impossibile aggiornare la presenza.'))
-        .finally(() => setOutcomeBusy(null));
-    },
-    [groupLessonId, busy, seed, refreshLocal],
   );
 
   // Piano 016 B3: `{ all: true }` sul server segna presenti anche i posti già
@@ -365,40 +363,6 @@ export default function ManageGroupLessonParticipantsScreen() {
       .finally(() => setInviting(false));
   };
 
-  // Per-student note: the note lives on the participant's seat appointment, so
-  // we reuse the standard appointment-details update. The student sees it in
-  // their "Le mie note" section.
-  const openNote = (p: GroupLesson['participants'][number]) => {
-    if (busy) return;
-    notesEditorStore.set({
-      title: `Nota per ${firstStudentName(p.studentName)}`,
-      placeholder: 'La vede anche nella sua app',
-      initial: p.notes ?? '',
-      onSave: async (text) => {
-        try {
-          await regloApi.updateAppointmentDetails(p.appointmentId, { notes: text.trim() });
-          seed?.onChanged?.();
-          await refreshLocal();
-          return true;
-        } catch (e) {
-          Alert.alert('Errore', e instanceof Error ? e.message : 'Impossibile salvare la nota.');
-          return false;
-        }
-      },
-    });
-    router.push('/(tabs)/home/edit-notes');
-  };
-
-  // REG-423 — open the student's detail card, same navigation the instructor
-  // already uses from a single lesson (manage-lesson.tsx → student-detail).
-  const openStudentDetail = (p: GroupLesson['participants'][number]) => {
-    if (busy) return;
-    router.push({
-      pathname: '/(tabs)/home/student-detail',
-      params: { studentId: p.studentId, name: p.studentName ?? 'Allievo' },
-    } as never);
-  };
-
   const started = Date.now() >= new Date(lesson.startsAt).getTime();
   const pendingCount = lesson.participants.filter((p) => p.attendance === 'pending').length;
   const showMarkAll = !motoOnly && started && hasPending;
@@ -413,86 +377,49 @@ export default function ManageGroupLessonParticipantsScreen() {
   const showAddRow = !motoOnly && !started && openSeats > 0 && !adding;
   const showInvite = !motoOnly && !started && openSeats > 0;
 
-  // Piano 016 B1: il pagellino del posto fuori da Road. Stesso foglio del
-  // pagellino della guida singola (`lesson-pagellino`), salvato con
-  // `updateAppointmentDetails(seat, { evaluations })`: MAI `sheet: true` sui
-  // posti di gruppo (con una presenza passerebbe dal saldo Stripe).
-  const openPagellino = (p: GroupLesson['participants'][number]) => {
-    if (busy) return;
-    const seat = {
-      id: p.appointmentId,
-      startsAt: lesson.startsAt,
-      endsAt: lesson.endsAt,
-      status: p.attendance === 'present' ? 'completed' : 'scheduled',
-      type: 'guida',
-      types: [],
-      notes: null,
-      groupLessonId: lesson.id,
-      student: null,
-      vehicle: null,
-    } as unknown as AutoscuolaAppointmentWithRelations;
-    lessonPagellinoStore.set({
-      lesson: seat,
-      isDetailsEditable: true,
-      pagellinoOnly: {
-        title: p.studentName ? `Pagellino di ${p.studentName.trim().split(/\s+/)[0]}` : 'Pagellino',
-        subtitle: `${p.studentName ?? 'Allievo'} · guida di gruppo`,
-      },
-      onSaveDetails: async ({ evaluations }) => {
-        if (evaluations === undefined) return true;
-        try {
-          await regloApi.updateAppointmentDetails(p.appointmentId, { evaluations });
-          seed?.onChanged?.();
-          void refreshLocal();
-          return true;
-        } catch (e) {
-          Alert.alert('Pagellino non salvato', e instanceof Error ? e.message : 'Riprova tra poco.');
-          return false;
-        }
-      },
-    });
-    router.push('/(tabs)/home/lesson-pagellino');
-  };
+  // La scelta della moto aperta dal foglio del ragazzo usa sempre la guida più recente.
+  motoPickerRef.current = openMotoPicker;
 
   /**
-   * Tocco su un allievo = il foglio d'azione v2 col suo nome (come l'esame):
-   * presenza (a guida iniziata), moto, nota, scheda, rimuovi. Il titolare in
-   * sola lettura del gruppo moto sceglie solo la moto.
+   * Piano 020 fase 2 (variante A): tocco su un allievo = il foglio del ragazzo
+   * (`group-seat`), sopra il roster: presenza, pagellino, nota, scheda, moto,
+   * rimozione prima della guida; un solo «Salva». Il titolare in sola lettura
+   * del gruppo moto sceglie solo la moto, come prima.
    */
-  const openActions = (p: GroupLesson['participants'][number]) => {
+  const openSeat = (p: GroupLesson['participants'][number]) => {
     if (busy) return;
-    if (motoOnly) { openMotoPicker(p); return; }
-    const note = p.notes?.trim() || null;
-    lessonActionsStore.set({
-      title: p.studentName ?? 'Allievo',
-      lead: null,
-      actions: [
-        ...(started && p.attendance !== 'present' ? [{ key: 'present', label: 'Presente' }] : []),
-        ...(started && p.attendance !== 'absent' ? [{ key: 'absent', label: 'Assente' }] : []),
-        ...(started && p.attendance !== 'absent' ? [{ key: 'pagellino', label: 'Pagellino' }] : []),
-        ...(isMoto ? [{ key: 'moto', label: 'Cambia moto' }] : []),
-        { key: 'nota', label: note ? 'Modifica nota' : 'Aggiungi nota' },
-        { key: 'scheda', label: 'Apri scheda allievo' },
-        // A guida iniziata il posto non si toglie: si segna «Assente».
-        ...(!started ? [{ key: 'rimuovi', label: 'Rimuovi dalla guida', danger: true }] : []),
-      ],
-      onPick: (key) => {
-        if (key === 'present' || key === 'absent') setOutcome(p.appointmentId, key);
-        else if (key === 'pagellino') openPagellino(p);
-        else if (key === 'moto') openMotoPicker(p);
-        else if (key === 'nota') openNote(p);
-        else if (key === 'scheda') openStudentDetail(p);
-        else if (key === 'rimuovi') handleRemove(p.studentId, p.studentName);
+    if (motoOnly) {
+      openMotoPicker(p);
+      return;
+    }
+    groupSeatStore.set({
+      groupLessonId,
+      lesson,
+      participant: p,
+      started,
+      evaluation: evals[p.appointmentId] ?? null,
+      onChanged: async () => {
+        seed?.onChanged?.();
+        setEvalVersion((v) => v + 1);
+        await refreshLocal();
       },
+      onPickMoto: isMoto
+        ? () => {
+            const current = groupSeatStore.get()?.participant ?? p;
+            motoPickerRef.current?.(current);
+          }
+        : undefined,
+      // A guida iniziata il posto non si toglie: si segna «Assente».
+      onRemove: !started ? () => handleRemove(p.studentId, p.studentName) : undefined,
     });
-    router.push('/(tabs)/home/lesson-actions');
+    router.push('/(tabs)/home/group-seat');
   };
 
-  // v2 (fase I, 13/12/2026): come il foglio «Allievi» dell'esame — titolo
-  // centrato, una riga per allievo (volto, nome, patente e moto in grigio, a
-  // destra la presenza; «Da segnare» in nero a guida iniziata), il tocco apre
-  // il foglio d'azione. «Aggiungi allievo» ultima riga, «Invita allievi
-  // idonei» nel footer finché ci sono posti.
+  // v2 (piano 020 fase 2, variante A approvata il 18/12/2026): titolo
+  // centrato, una riga per allievo (volto 48, nome, sotto lo stato in una riga:
+  // presenza · pagellino · nota a guida iniziata, patente · nota prima; in nero
+  // solo ciò che c'è da fare), il tocco apre il foglio del ragazzo. «Aggiungi
+  // allievo» ultima riga, «Invita allievi idonei» nel footer finché ci sono posti.
   return (
     <FormSheet
       title="Allievi"
@@ -509,19 +436,21 @@ export default function ManageGroupLessonParticipantsScreen() {
     >
       {lesson.participants.length === 0 && !adding ? <Text style={s.none}>Nessun allievo</Text> : null}
       {lesson.participants.map((p) => {
-        const meta = participantMeta(isMoto, p.licenseCategory, p.vehicleName);
-        const presence = p.attendance === 'present' ? 'Presente' : p.attendance === 'absent' ? 'Assente' : started ? 'Presenza da segnare' : null;
-        const saving = outcomeBusy?.startsWith(`${p.appointmentId}:`) || motoBusyId === p.appointmentId;
+        // Pagellino solo se il server lo dice (campo `evaluation` del posto):
+        // `null` = nessun voto; assente (backend vecchio) = la riga non ne parla.
+        const evaluation =
+          p.evaluation === undefined ? null : p.evaluation ?? { ratedCount: 0, average: null, scaleMax: 5 };
+        const parts = seatMetaParts({ p, started, isMoto, evaluation });
+        const saving = motoBusyId === p.appointmentId;
         return (
           <View key={p.appointmentId} style={removingId === p.studentId ? s.dim : undefined}>
             <PickRow
+              person
               leading={<Face userId={p.studentId} name={p.studentName ?? 'Allievo'} size={ab(48)} />}
               label={p.studentName ?? 'Allievo'}
-              sub={[meta, p.notes?.trim() || null].filter(Boolean).join(' · ') || null}
-              trailing={
-                saving ? <LoadingDots color={V2.ink} /> : presence ? <Text style={[s.presence, presence === 'Presenza da segnare' && s.todo]}>{presence}</Text> : <View />
-              }
-              onPress={() => openActions(p)}
+              subParts={parts}
+              trailing={saving ? <LoadingDots color={V2.ink} /> : <View />}
+              onPress={() => openSeat(p)}
               testID={`group-participant-${p.appointmentId}`}
             />
           </View>
@@ -547,7 +476,5 @@ const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   none: { ...V2_TYPE.callout, paddingVertical: ab(8) },
   dim: { opacity: 0.4 },
-  presence: { ...V2_TYPE.callout },
-  todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
   plus: { width: ab(48), height: ab(48), borderRadius: ab(24), backgroundColor: V2.fill, alignItems: 'center', justifyContent: 'center' },
 });
