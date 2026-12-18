@@ -179,6 +179,14 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **Fase 9, «prima» (18/12 ~22:05)**: Hiro autorizza a cancellare `ios/build` (fatto; dentro c'era anche il codegen
+  di `pod install`: rigenerato con `pod install`, `Podfile.lock` invariato). Build Release sul simulatore SENZA flag
+  riuscita, installata (sessione rimasta); i prodotti vanno in `~/Library/Developer/Xcode/DerivedData/Reglo-heycd…`
+  (5,3 GB), non in `ios/build`. Metro spento (la Release ha il bundle dentro). Misure (`gap.py`: intervalli solo
+  fra fotogrammi che cambiano lo schermo, 2 giri ciascuna, Maestro a punti): Agenda «Tutti», 4 scorrimenti
+  orizzontali: medio 17,5/17,4 ms, p95 24,5/21,0, >34 ms 2/2 (53-57 ms, ai cambi di verso); pill «La mia · Tutti» ×4:
+  medio 12,0/12,1, max 38/28, >34 1/0; menu fase di Allievi (apri e chiudi ×2): medio 16,5/16,4, max 22/22.
+  **FERMA**: dopo la build il disco è a 6,8 GB, sotto i 9 → niente build con i flag senza l'ok di Hiro.
 - **Fase 9, ricognizione (18/12 ~21:40)**: Reanimated 4.2.1; i flag statici si accendono in `package.json`
   (`"reanimated": { "staticFeatureFlags": { "IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
   "DISABLE_COMMIT_PAUSING_MECHANISM": true } }`), letti da `scripts/reanimated_utils.rb` al `pod install`: servono
