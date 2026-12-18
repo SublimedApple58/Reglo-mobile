@@ -294,7 +294,15 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   capisce; proporre 2 modi chiari (pill a tendina «I miei ⌄» con menu nativo I miei / Tutta la scuola, oppure due
   pill «I miei» «Tutti»), con lo stato «tutti» leggibile a colpo d'occhio; anteprima statica titolare e
   istr.-titolare, niente codice.
-- **Prossimo passo**: le due anteprime sopra, HIRO_SHOT, fermarsi. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
+- **Tiziano (18/12, dopo)**: valuta un menu NOSTRO uguale su iOS e Android al posto di quelli nativi (filtro, «dicembre
+  ⌄», menu istruttore). Ricerca: nessuna cattura pubblica del menu «Fase del viaggio» aperto; documentato solo che il
+  DLS di Airbnb ha ogni componente per iOS, Android e web. Oggi su Android i nostri tre menu sono tre cose diverse
+  (`Modal` a mano, foglio delle opzioni con «Conferma», pressione lunga + foglio).
+- **Fatto (18/12, anteprime)** in `/tmp/hiro-anteprime/titolare/fase6/fascia-e-filtro/`: `agenda-fascia.png` (rif. Airbnb,
+  oggi, A «colonne ariose» preferita, B «in riga», settimana del collega con volto piatto) e `allievi-tutti.png`
+  (rif. Airbnb, proposta 1 «I miei ⌄», proposta 2 «I miei» «Tutti» preferita, titolare, menu Reglo vs nativo su iOS e
+  Android, pro e contro). Sorgenti: `tavola-agenda.html`, `tavola-allievi.html`.
+- **Prossimo passo**: aspettare le scelte di Tiziano sulle due tavole. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
   elemento» (menu al tocco); `HIRO_FASE_FATTA: 6/8`. Il principio «niente righe sotto nomi e titoli» va poi portato
   nel resto dell'app (giro da proporre).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
