@@ -759,12 +759,28 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     }
   }, []);
 
+  const firstLoad = useRef(true);
   useEffect(() => {
     // Initial load: reuse the fresh TanStack cache when present (no double
     // fetch on cold start) and fire out-of-availability in parallel rather
     // than chaining it behind loadData.
     // Le guide fuori disponibilità le carica la loro query (cache persistita).
-    loadData({ force: false });
+    if (firstLoad.current) {
+      firstLoad.current = false;
+      loadData({ force: false });
+      return;
+    }
+    // Cambio d'ambito o di finestra (Tiziano 18/12/2026, scatti su «La mia / Tutti»): i dati dei due ambiti sono
+    // già precaricati; il ricontrollo (più setState in fila su tutta l'Agenda) parte a dissolvenza finita, mai
+    // mentre le viste si incrociano.
+    let task: { cancel: () => void } | null = null;
+    const t = setTimeout(() => {
+      task = InteractionManager.runAfterInteractions(() => loadData({ force: false }));
+    }, 260);
+    return () => {
+      clearTimeout(t);
+      task?.cancel();
+    };
   }, [loadData]);
 
   useEffect(() => {
@@ -2672,6 +2688,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               options={scopeTabs}
               value={currentScope.kind === 'personal' ? 'personal' : 'all'}
               onChange={(v) => applyScope({ kind: v })}
+              // Fluidità (Tiziano 18/12/2026): la scheda anima da sola sul thread della UI (220 ms); il cambio
+              // d'ambito, che ridisegna tutta l'Agenda, arriva a scheda ferma, poi le viste si incrociano.
+              commit="end"
               testID="agenda-scope"
             />
           ) : null}

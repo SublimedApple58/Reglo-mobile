@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -59,7 +59,12 @@ export function Segmented<T extends string>({
   }, [found, idx, seg, x, ready, last, has]);
 
   const tick = () => Haptics.selectionAsync().catch(() => undefined);
-  const commit = (i: number) => onChange(options[i].value);
+  // Fluidità (Tiziano 18/12/2026): il cursore corre da solo sul thread della UI; chi ascolta (che spesso ridisegna o
+  // ricarica il contenuto) lo sa a cursore FERMO, non urgente: mai un ridisegno di React durante la corsa.
+  const commit = (i: number) => {
+    const o = options[i];
+    if (o) startTransition(() => onChange(o.value));
+  };
 
   const pan = Gesture.Pan()
     .activeOffsetX([-6, 6])
@@ -78,17 +83,19 @@ export function Segmented<T extends string>({
     })
     .onEnd(() => {
       const i = Math.round(x.value / seg);
-      x.value = withTiming(i * seg, V2_MOTION.segment);
-      runOnJS(commit)(i);
+      x.value = withTiming(i * seg, V2_MOTION.segment, (done) => {
+        if (done) runOnJS(commit)(i);
+      });
     });
 
   const tap = Gesture.Tap().onEnd((e) => {
     const i = Math.min(n - 1, Math.max(0, Math.floor((e.x - 2) / seg)));
     if (i !== last.value) {
       last.value = i;
-      x.value = withTiming(i * seg, V2_MOTION.segment);
       runOnJS(tick)();
-      runOnJS(commit)(i);
+      x.value = withTiming(i * seg, V2_MOTION.segment, (done) => {
+        if (done) runOnJS(commit)(i);
+      });
     }
   });
 

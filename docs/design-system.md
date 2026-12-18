@@ -1,5 +1,12 @@
 # Reglo Mobile — Design System
 
+> ## ⚠️ PRIORITÀ ASSOLUTA PER OGNI LAVORO DI FRONTEND (web, Aula, mobile) — Tiziano, 18/12/2026
+> In quest'ordine, senza eccezioni, anche nel ritocco più piccolo:
+> 1. **FLUIDITÀ.** Smoothness, zoom dove serve, nessuno scatto e nessun fotogramma fermo. Il tocco anima subito sul thread UI e il contenuto arriva dopo, in dissolvenza (150-200 ms). Le viste restano montate e i dati sono prefetchati. Niente skeleton se i dati ci sono già, e la transizione resta intatta anche quando mancano. Mai rimontaggi con key né cascate su tutte le righe al tocco.
+> 2. **ESPERIENZA UTENTE.** Chiara, nativa, senza attese e senza passaggi inutili.
+> 3. **DESIGN IDENTICO AD AIRBNB.** Si copia 1:1 la schermata Airbnb equivalente quando esiste. Se non esiste, si crea la nostra schermata usando il design system di Airbnb (misure, radius, tipografia, ombre, spazi, transizioni).
+> Prima di dire che un lavoro di UI è pronto, registra ogni transizione toccata col bundle di produzione e controlla i fotogrammi. Gli scatti non li deve mai trovare Tiziano.
+
 > **L'unico riferimento per la UI dell'app** (design system v2, «Airbnb per le
 > autoscuole», dal 12/12/2026; piano `plans/design-system/001-design-system-v2.md`).
 > Leggilo **prima** di scrivere codice UI. Token in `src/theme/v2.ts` e

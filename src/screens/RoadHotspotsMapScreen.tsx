@@ -214,10 +214,29 @@ export default function RoadHotspotsMapScreen() {
     [shown, select, centerOn],
   );
 
-  const changePeriod = useCallback((p: HotspotPeriod) => {
-    setPeriod(p);
-    startTransition(() => setShown(p));
-  }, []);
+  /*
+   * Cambio periodo (Tiziano 18/12/2026, fluidità prima di tutto): i periodi sono già precaricati all'apertura. La
+   * capsula anima da sola sul thread della UI (`ChoiceChips`); la lista sfuma via (90 ms), i dati nuovi arrivano
+   * non urgenti e la lista rientra (140 ms). Lo skeleton solo se quel periodo non c'è davvero.
+   */
+  const listFade = useSharedValue(1);
+  const swapShown = useCallback((p: HotspotPeriod) => startTransition(() => setShown(p)), []);
+  const changePeriod = useCallback(
+    (p: HotspotPeriod) => {
+      setPeriod(p);
+      listFade.value = withTiming(0, { duration: 90, easing: Easing.out(Easing.quad) }, (done) => {
+        if (done) runOnJS(swapShown)(p);
+      });
+    },
+    [listFade, swapShown],
+  );
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      listFade.value = withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [shown, listFade]);
+  const listFadeStyle = useAnimatedStyle(() => ({ opacity: listFade.value }));
 
 
   const title = hotspots
@@ -296,6 +315,7 @@ export default function RoadHotspotsMapScreen() {
           </View>
         </GestureDetector>
         {/* Skeleton col sistema unico (piano 013); cambiando periodo senza dati lo skeleton torna (`round`). */}
+        <Animated.View style={[s.listWrap, listFadeStyle]}>
         <Cascade pending={!hotspots} round={data ? 'dati' : shown}>
         {error && !hotspots ? (
           <Text style={s.muted}>{error}</Text>
@@ -327,6 +347,7 @@ null
           />
         )}
         </Cascade>
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -586,6 +607,7 @@ const HotspotMapRow = React.memo(function HotspotMapRow({
 });
 
 const s = StyleSheet.create({
+  listWrap: { flex: 1 },
   root: { flex: 1, backgroundColor: V2.fill },
   topRight: { position: 'absolute', right: 16, alignItems: 'center' },
   hit: { position: 'absolute', width: HIT, height: HIT, borderRadius: HIT / 2 },

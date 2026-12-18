@@ -20,8 +20,8 @@
  * nel foglio stesso (niente BookingCelebration). Niente optimistic update.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { InteractionManager, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Cascade, CascadeItem, EmptyState, FormSheet, PickRow, Segmented, SkPickDay } from '../components/v2';
@@ -127,58 +127,106 @@ export default function LastMinuteSheet() {
   // `lastMinuteUntil` da adesso: `load` cambia e l'effetto sotto ripartirebbe,
   // riportando il foglio all'elenco (visto su Android, 10/11).
   const booked = useRef(false);
+  // I posti di ogni durata già letti (Tiziano 18/12/2026: cambiare durata coi dati in memoria = niente skeleton).
+  const daysCache = useRef(new Map<number, Day[]>());
+  const fetchDays = useCallback(
+    async (sid: string, minutes: number): Promise<Day[]> => {
+      const dates = dayParam
+        ? [new Date(`${dayParam}T12:00:00`)]
+        : daysUntil(policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil) : new Date(Date.now() + hours * 3_600_000));
+      const results = await Promise.all(
+        dates.map((d) => regloApi.getAvailableSlots({ studentId: sid, date: localDateKey(d), durationMinutes: minutes })),
+      );
+      const now = Date.now();
+      const until = windowMode && policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil).getTime() : Infinity;
+      const next: Day[] = dates
+        .map((d, i) => ({
+          key: localDateKey(d),
+          label: dayWithNumber(d.toISOString()),
+          slots: (results[i] ?? [])
+            .filter((sl) => new Date(sl.startsAt).getTime() > now && new Date(sl.startsAt).getTime() <= until)
+            .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+        }))
+        .filter((d) => d.slots.length);
+      daysCache.current.set(minutes, next);
+      return next;
+    },
+    [dayParam, policy?.lastMinuteUntil, hours, windowMode],
+  );
+  const show = useCallback((next: Day[]) => {
+    setDays(next);
+    setSelected((prev) => {
+      const all = next.flatMap((d) => d.slots);
+      return (prev && all.find((sl) => slotKey(sl) === slotKey(prev))) ?? all[0] ?? null;
+    });
+    setPhase(next.length ? 'list' : 'empty');
+  }, []);
   const load = useCallback(
     async (sid: string, minutes: number) => {
       const id = ++requestId.current;
       try {
-        const dates = dayParam
-          ? [new Date(`${dayParam}T12:00:00`)]
-          : daysUntil(policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil) : new Date(Date.now() + hours * 3_600_000));
-        const results = await Promise.all(
-          dates.map((d) =>
-            regloApi.getAvailableSlots({ studentId: sid, date: localDateKey(d), durationMinutes: minutes }),
-          ),
-        );
+        const next = await fetchDays(sid, minutes);
         if (id !== requestId.current || booked.current) return;
-        const now = Date.now();
-        const until = windowMode && policy?.lastMinuteUntil ? new Date(policy.lastMinuteUntil).getTime() : Infinity;
-        const next: Day[] = dates
-          .map((d, i) => ({
-            key: localDateKey(d),
-            label: dayWithNumber(d.toISOString()),
-            slots: (results[i] ?? [])
-              .filter((sl) => new Date(sl.startsAt).getTime() > now && new Date(sl.startsAt).getTime() <= until)
-              .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-          }))
-          .filter((d) => d.slots.length);
-        setDays(next);
-        setSelected((prev) => {
-          const all = next.flatMap((d) => d.slots);
-          return (prev && all.find((sl) => slotKey(sl) === slotKey(prev))) ?? all[0] ?? null;
-        });
-        setPhase(next.length ? 'list' : 'empty');
+        show(next);
       } catch {
         if (id !== requestId.current || booked.current) return;
         setPhase('error');
       }
     },
-    [dayParam, policy?.lastMinuteUntil, hours, windowMode],
+    [fetchDays, show],
   );
 
   // Aspetta le opzioni (durate, finestra) prima del primo giro.
   const optionsReady = !!options || optionsQuery.isError;
   useEffect(() => {
     if (!studentId || !optionsReady || booked.current) return;
+    const cached = daysCache.current.get(activeDuration);
+    if (cached) {
+      show(cached);
+      return;
+    }
     void load(studentId, activeDuration);
-  }, [studentId, optionsReady, activeDuration, load]);
+  }, [studentId, optionsReady, activeDuration, load, show]);
+  // Prefetch delle altre durate a interazioni finite: cambiare durata di solito non aspetta il server.
+  const prefetched = useRef(false);
+  useEffect(() => {
+    if (prefetched.current || !studentId || phase !== 'list' || durations.length < 2) return;
+    prefetched.current = true;
+    const task = InteractionManager.runAfterInteractions(() => {
+      durations.forEach((d) => {
+        if (!daysCache.current.has(d)) void fetchDays(studentId, d).catch(() => undefined);
+      });
+    });
+    return () => task.cancel();
+  }, [studentId, phase, durations, fetchDays]);
 
-  const changeDuration = useCallback((d: number) => {
-    // Il cursore parte al tocco; l'elenco arriva dopo, in dissolvenza.
+  /*
+   * Cambio durata (Tiziano 18/12/2026, fluidità prima di tutto): il cursore corre da solo sul thread della UI e la
+   * durata arriva a cursore fermo (`Segmented`). L'elenco sfuma via (90 ms), poi, non urgente, i posti già in
+   * memoria (niente skeleton) o, se mancano davvero, lo skeleton; rientra in 140 ms.
+   */
+  const listFade = useSharedValue(1);
+  const listFadeStyle = useAnimatedStyle(() => ({ opacity: listFade.value }));
+  const swapDuration = useCallback((d: number) => {
     React.startTransition(() => {
       setDuration(d);
-      setPhase('loading');
+      if (!daysCache.current.has(d)) setPhase('loading');
     });
   }, []);
+  const changeDuration = useCallback(
+    (d: number) => {
+      listFade.value = withTiming(0, { duration: 90, easing: Easing.out(Easing.quad) }, (done) => {
+        if (done) runOnJS(swapDuration)(d);
+      });
+    },
+    [listFade, swapDuration],
+  );
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      listFade.value = withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [days, phase, listFade]);
 
   // ── Prenota ──
   const book = useCallback(async () => {
@@ -320,7 +368,11 @@ export default function LastMinuteSheet() {
   const header = (
     <Animated.View key={phase === 'loading' || phase === 'list' ? 'list' : phase} entering={SOFT_SWAP_IN}>
       {segmented}
-      {phase === 'loading' ? <CascadeItem index={0} bones={<SkPickDay n={3} />} /> : null}
+      {phase === 'loading' ? (
+        <Animated.View style={listFadeStyle}>
+          <CascadeItem index={0} bones={<SkPickDay n={3} />} />
+        </Animated.View>
+      ) : null}
       {phase === 'empty' ? (
         <View style={s.emptyWrap}>
           <EmptyState
@@ -341,9 +393,9 @@ export default function LastMinuteSheet() {
   );
 
   // Skeleton col sistema unico (piano 013): un giorno di ossi finché si carica, poi ogni giorno entra a cascata
-  // coi suoi ossi alle stesse quote. Al cambio di durata la lista si ricarica sul posto: `round` riparte.
+  // coi suoi ossi alle stesse quote. Al cambio di durata `round` riparte SOLO se quei posti non sono in memoria.
   return (
-    <Cascade pending={phase === 'loading'} round={activeDuration}>
+    <Cascade pending={phase === 'loading'} round={phase === 'loading' ? `d${activeDuration}` : 'dati'}>
     <FormSheet
       title={phase === 'success' ? undefined : title}
       subtitle={subtitle}
@@ -365,6 +417,7 @@ export default function LastMinuteSheet() {
             showLocation={locationMode.mode === 'multi'}
             disabled={booking}
             onSelect={onSelect}
+            fadeStyle={listFadeStyle}
           />
         ),
       }}
@@ -382,6 +435,7 @@ const DaySection = memo(function DaySection({
   showLocation,
   disabled,
   onSelect,
+  fadeStyle,
 }: {
   index: number;
   day: Day;
@@ -389,10 +443,12 @@ const DaySection = memo(function DaySection({
   showLocation: boolean;
   disabled: boolean;
   onSelect: (slot: AvailableSlot) => void;
+  /** Dissolvenza del cambio durata (thread della UI). */
+  fadeStyle: React.ComponentProps<typeof Animated.View>['style'];
 }) {
   return (
     <CascadeItem index={index + 1} bones={<SkPickDay n={day.slots.length} />}>
-    <View pointerEvents={disabled ? 'none' : 'auto'}>
+    <Animated.View style={fadeStyle} pointerEvents={disabled ? 'none' : 'auto'}>
       <Text style={s.dayH}>{day.label}</Text>
       {day.slots.map((slot) => {
         const minutes = Math.round((new Date(slot.endsAt).getTime() - new Date(slot.startsAt).getTime()) / 60_000);
@@ -410,7 +466,7 @@ const DaySection = memo(function DaySection({
           />
         );
       })}
-    </View>
+    </Animated.View>
     </CascadeItem>
   );
 });

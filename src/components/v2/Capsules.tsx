@@ -2,6 +2,7 @@ import React, { startTransition, useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   interpolateColor,
   makeMutable,
   ReduceMotion,
@@ -76,13 +77,25 @@ export function afterFirstFrame(fn: () => void) {
 }
 
 /** Il cambio di pill: da `from` a `to` (indici), `t` da 0 a 1. A riposo `from === to` e `t = 1`. */
-export type FilterMotion = { from: SharedValue<number>; to: SharedValue<number>; t: SharedValue<number> };
+export type FilterMotion = {
+  from: SharedValue<number>;
+  to: SharedValue<number>;
+  t: SharedValue<number>;
+  /** Schede coi volti (`look="tabs"`): transizione veloce `TAB_FADE` invece della curva delle pill. */
+  quick?: boolean;
+};
 
-export function useFilterMotion(index: number): FilterMotion {
+export function useFilterMotion(index: number, quick = false): FilterMotion {
   // Creato una volta: l'indice iniziale vale solo al primo disegno.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => ({ from: makeMutable(index), to: makeMutable(index), t: makeMutable(1) }), []);
+  return useMemo(() => ({ from: makeMutable(index), to: makeMutable(index), t: makeMutable(1), quick }), []);
 }
+
+/**
+ * Schede coi volti dell'Agenda («La mia · Tutti», Tiziano 18/12/2026): transizione veloce di 220 ms, senza la
+ * molla lunga delle pill.
+ */
+export const TAB_FADE = { duration: 220, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
 /** Quanto è accesa la pill `i` (0–1). */
 export function filterLit(m: FilterMotion, i: number) {
@@ -125,7 +138,7 @@ function startFilter(m: FilterMotion, i: number, onDone: ((i: number) => void) |
     m.to.value = i;
     m.t.value = 0;
   }
-  m.t.value = withTiming(1, FILTER_FADE, (done) => {
+  m.t.value = withTiming(1, m.quick ? TAB_FADE : FILTER_FADE, (done) => {
     if (!done) return;
     m.from.value = i;
     if (onDone) runOnJS(onDone)(i);
@@ -170,7 +183,7 @@ export function FilterPills<T extends string>({
   align?: 'center' | 'left' | 'inline';
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
-  const own = useFilterMotion(index);
+  const own = useFilterMotion(index, look === 'tabs');
   const m = motion ?? own;
 
   const commitAt = useCallback(
