@@ -179,6 +179,12 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **Fase 9, ricognizione (18/12 ~21:40)**: Reanimated 4.2.1; i flag statici si accendono in `package.json`
+  (`"reanimated": { "staticFeatureFlags": { "IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
+  "DISABLE_COMMIT_PAUSING_MECHANISM": true } }`), letti da `scripts/reanimated_utils.rb` al `pod install`: servono
+  `pod install` e una build nativa. Disco a 9,3 GB (ios/build = 3,5 GB di Debug simulatore, Pods 488 MB): una build
+  Release (simulatore per la misura A/B, poi iPhone per la fase 11) ne consuma di più e porta sotto i 9 → FERMA in
+  attesa di Hiro (regola: sotto i 9 GB fermarsi, non cancellare niente da soli).
 - **7c CHIUSA davvero (18/12 ~21:40)**: Hiro sceglie A, menu nativo di iOS 26 com'è (la tavola era solo un richiamo);
   stelle approvate. Video col bundle di produzione (mock locale, poi tolto): tocco sui «•••» un solo intervallo da 38
   ms al dito giù, poi menu fitto; menu → pagellino nessun intervallo > 34 ms; le pause da 35-50 ms cadono a schermo
