@@ -168,7 +168,10 @@ export function instanceLessonDetailsStore(shared: LessonDetailsStore): LessonDe
   const listeners = new Set<() => void>();
   const unsub = shared.subscribe(() => {
     const next = shared.get();
-    if (!next || (data && next.lesson.id !== data.lesson.id)) return;
+    // Piano 020 fase 7c: nel pagellino di gruppo di Road il tocco su un altro volto cambia allievo nello STESSO
+    // foglio (`onPickPerson`): la copia lo segue. Ogni altra guida diversa resta fuori (REG-828).
+    const groupSwitch = !!(next && data?.road?.onPickPerson && next.road?.onPickPerson);
+    if (!next || (data && next.lesson.id !== data.lesson.id && !groupSwitch)) return;
     data = next;
     listeners.forEach((fn) => fn());
   });

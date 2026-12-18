@@ -1,6 +1,7 @@
 import { ActionSheetIOS, Alert, Platform } from 'react-native';
 import type { Router } from 'expo-router';
 import type { RoadParticipant } from '../types/regloApi';
+import type { InstructorMenuSpec } from '../components/schoolDay/InstructorMenu';
 import { roadStore } from './roadStore';
 import { roadNightNow, roadAlertStyle } from './night';
 import { openGroupPagellino, participantLesson } from './pagellino';
@@ -39,6 +40,24 @@ export function confirmParticipantLeft(p: RoadParticipant, onDone?: (ok: boolean
     ],
     roadAlertStyle(),
   );
+}
+
+/**
+ * Piano 020 fase 7c (tavola approvata da Tiziano il 18/12/2026): le stesse voci come menu nativo di iOS sulla riga
+ * (`InstructorMenuTrigger`, come il menu degli istruttori in Agenda), con le icone a linea e senza «Annulla»: si
+ * tocca fuori. Su Android il tocco resta `openParticipantMenu`.
+ */
+export function participantMenuSpec(router: Router, p: RoadParticipant, opts: { pagellino: boolean }): InstructorMenuSpec {
+  return {
+    title: '',
+    actions: [
+      ...(opts.pagellino
+        ? [{ key: 'pagellino', title: 'Pagellino', icon: 'star' as const, onPress: () => openParticipantPagellino(router, p, true) }]
+        : []),
+      { key: 'nota', title: 'Nota', icon: 'pencil' as const, onPress: () => openParticipantNotes(router, p) },
+      { key: 'fine', title: 'Ha finito', icon: 'flag' as const, onPress: () => confirmParticipantLeft(p) },
+    ],
+  };
 }
 
 export function openParticipantMenu(router: Router, p: RoadParticipant, opts: { pagellino: boolean }) {

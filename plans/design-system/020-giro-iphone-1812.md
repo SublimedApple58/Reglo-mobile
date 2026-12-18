@@ -179,10 +179,41 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
-- **Prossimo passo**: fase 8 chiusa del tutto (18/12 ~19:25, guard `dirty` aggiunto, `avatarColors.ts` tolto).
-  Ora la 7c: anteprime prima|dopo di Road in corso col metodo descritto sopra (FORZATURA LOCALE mai in commit, mai
-  «Termina», mock tolto a fine catture), `HIRO_SHOT`, senza codice. In attesa dell'ok di Tiziano: fase 10 (WhatsApp,
-  parte mobile + diagnosi backend senza toccare `reglo`). Poi fase 9.
+- **Fase 7c CHIUSA (18/12 ~21:20)**. Dopo la nota sotto: «Chi guida adesso?» di notte e Road ridotta («Guida di
+  gruppo · Giulia alla guida · 30 min») conformi alla tavola. Due correzioni in più trovate nelle prove: (1) nel
+  pagellino di gruppo il tocco su un altro volto non cambiava allievo (bug di prima: la copia dello store del foglio,
+  REG-828, scartava l'aggiornamento con un'altra guida) → `instanceLessonDetailsStore` segue `onPickPerson` e il
+  foglio non si rimonta più (`key` fisso `road-group`); (2) il «G» senza tinta nella testata: `Face` ora disegna
+  sempre `FaceInitial` e mette la foto sopra in dissolvenza (niente skeleton sostituito; vale per tutti i `Face`).
+  Video col bundle di produzione: gruppo max 48 ms (dito giù), menu 167 ms di riconoscimento del menu nativo, poi
+  pulito; pagellino e cambio volto nessun fermo in movimento; nota max 42 ms (tastiera compresa: il 103 ms non si
+  ripete); Chi guida e Aspetto un fotogramma da 75 ms a inizio foglio nativo, con movimento minimo. **Aperto, fuori
+  dalla 7c**: ridurre Road dà ~0,5-0,9 s di bianco e l'Agenda si ricompone a pezzi (velo + tab rimontate, REG-700),
+  da rifare a parte. Confronto: `/tmp/hiro-anteprime/giro-iphone-1812/fase7c/confronto-7c.png` (copia in
+  `~/Developer/reglo/.hiro-backup/020-7c/`). Ripristino fatto: Aspetto su Notte, mock e import tolti (ref
+  `refs/hiro/020-7c-mock-blob`), `reload.js` tolto, reload. Doc: `reglo-road.md`, design-system §2.7.
+- **Fase 7c, implementazione (18/12 ~20:50)**. Fatto:
+  pannello con «Termina» grigio largo 124 (altezza 56 tenuta, «il resto non cambia»); «Il gruppo» con menu nativo
+  senza testata (`participantMenuSpec`, `InstructorMenu` con titolo vuoto) e riga «Pagellino da compilare» /
+  «Pagellino 3,3» (`pagellinoRosterLine`, test 33/33); pagellino da Road con testata «Pagellino», volti 56, media
+  sotto il volto, passo delle voci ~77 (`voiceRoad`), «Salva» spento finché i voti sono quelli dell'apertura
+  (verificato: un voto lo accende, toglierlo lo rispegne); stelle NERE in tutta l'app (`StarRating`, chiare di
+  notte); nota «Nota per Giulia» (`look: 'header'`) con «Salva» fisso spento, riga grigia sotto il campo; fogli di
+  notte con la struttura v2 (`SheetScaffold`); `RoadMiniBar` «Guida di gruppo · Giulia alla guida · N min» ed «Esame»
+  (bug «Guida con Guida»). Fluidità: la nota si legge all'apertura del gruppo (`prefetchRoadNotes`), il fuoco del
+  campo arriva a foglio fermo (`transitionEnd`): il fermo da 220 ms prima del foglio è sparito; resta un fotogramma
+  da 103 ms all'avvio della tastiera nativa (da verificare). Menu → pagellino: nessun fermo durante il movimento.
+  Il riavvio del Mac (20:40) ha svuotato /tmp: tavola recuperata dalla trascrizione (copia in
+  `~/Developer/reglo/.hiro-backup/020-7c/`). Da fare: «Chi guida adesso?» di notte, barra ridotta, video, confronto
+  affiancato, ripristino (aspetto Notte, via mock, `reload.js`), commit. Nota a parte: volto «G» della testata a
+  volte vuoto dopo un reload (fuori dalla 7c, da guardare).
+- **Prossimo passo** (18/12 ~20:00): fasi 8 (`7c5168e`) e 10 parte mobile (`334f147`) chiuse; tavola 7c mandata
+  (`a4c5317`). Se Tiziano approva la tavola 7c: implementarla 1:1 in `app/road/*` (pannello di `app/road/index.tsx`
+  con «Termina» secondario; `app/road/gruppo.tsx` con menu nativo `InstructorMenuTrigger` e riga pagellino;
+  `pagellino`/`note` con testata v2; fogli notte con struttura v2 in `SheetScaffold` night; `RoadMiniBar` con
+  «Guida di gruppo · <nome> alla guida · N min» ed «Esame» negli esami), poi video di ogni transizione col mock in
+  `refs/hiro/020-7c-mock-blob`. Poi fase 9 (flag Reanimated, build nativa: chiedere disco > 10 GB) e fase 11.
+  Diagnosi backend fase 10 da girare all'altra chat (se Hiro non l'ha già fatto).
 - **Ambiente a fine sessione (18/12 ~19:20)**: fasi 6 (`6fff188`) e 8 (`4aaac98`) in commit; simulatore acceso sulla
   pagina Disponibilità di andrea.romano (staging), Metro prod acceso (`--no-dev --minify`, 8081): non spegnerli. Per
   vedere lo spazio di 16 sopra il calendario del foglio eccezione serve un reload via websocket.

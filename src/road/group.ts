@@ -238,11 +238,38 @@ export function pagellinoState(ev: RoadEvaluationSummary | null | undefined): Pa
   };
 }
 
-/** Sotto il volto nel pagellino per allievo: «3 su 6» / «Completo». */
+/** Media dei voti dati («3,3»); null senza voti o con scale diverse (stessa regola del roster, piano 020 fase 4). */
+export function pagellinoAverage(ev: RoadEvaluationSummary | null | undefined): string | null {
+  const voted = (ev?.items ?? []).filter((it) => !it.notApplicable && it.score != null);
+  if (!voted.length || new Set(voted.map((it) => it.scaleMax)).size > 1) return null;
+  const avg = voted.reduce((a, it) => a + (it.score as number), 0) / voted.length;
+  return avg.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+/**
+ * Sotto il volto nel pagellino per allievo (piano 020 fase 7c, tavola approvata il 18/12/2026): la media («3,3»)
+ * quando c'è almeno un voto, niente se è ancora da compilare.
+ */
 export function pagellinoShort(ev: RoadEvaluationSummary | null | undefined): string | null {
   const st = pagellinoState(ev);
-  if (!st) return null;
-  return st.complete ? 'Completo' : `${st.done} su ${st.total}`;
+  if (!st || st.done === 0) return null;
+  return pagellinoAverage(ev);
+}
+
+/**
+ * Seconda riga di «Il gruppo» durante la guida (piano 020 fase 7c): «Pagellino da compilare» in nero (è da fare),
+ * «Pagellino 3,3» in grigio se compilato (o solo «Pagellino» senza media). Pagellino spento, assenti o campo che
+ * il server non manda: niente.
+ */
+export function pagellinoRosterLine(
+  p: Pick<RoadParticipant, 'attendance' | 'evaluation'>,
+  enabled: boolean,
+): { text: string; strong: boolean } | null {
+  if (!enabled || p.attendance === 'absent' || p.evaluation === undefined) return null;
+  const st = pagellinoState(p.evaluation);
+  if (!st || st.done === 0) return { text: 'Pagellino da compilare', strong: true };
+  const avg = pagellinoAverage(p.evaluation);
+  return { text: avg ? `Pagellino ${avg}` : 'Pagellino', strong: false };
 }
 
 /** Seconda riga del riepilogo: pagellino, oppure «Ha finito alle 17:10» per chi è uscito prima. */

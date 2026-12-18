@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useNavigation } from 'expo-router';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, FormSheet } from '../../../src/components/v2';
@@ -6,6 +7,7 @@ import { V2, V2_RADIUS_SMALL, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
 import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { notesEditorStore } from '../../../src/stores/notesEditorStore';
+import { SHEET_NIGHT, useSheetNight } from '../../../src/theme/night';
 
 /**
  * Editor di note generico: il form sheet unico (FORM_SHEET + FormSheet,
@@ -18,10 +20,32 @@ export default function EditNotesScreen() {
   const [saving, setSaving] = useState(false);
   const [closing, close] = useCloseSheet();
   const { accessoryID, accessory } = useDoneAccessory();
+  const night = useSheetNight();
 
   useEffect(() => {
     if (data) setText(data.initial);
   }, [data]);
+
+  // Piano 020 fase 7c: il fuoco (e la tastiera) a foglio arrivato, non al montaggio: con `autoFocus` l'avvio
+  // della presentazione restava fermo ~220 ms (video col bundle di produzione). Ripiego a tempo se l'evento manca.
+  const inputRef = useRef<TextInput>(null);
+  const navigation = useNavigation();
+  useEffect(() => {
+    let done = false;
+    const focus = () => {
+      if (done) return;
+      done = true;
+      inputRef.current?.focus();
+    };
+    const off = navigation.addListener('transitionEnd' as never, (e: { data?: { closing?: boolean } }) => {
+      if (!e?.data?.closing) focus();
+    });
+    const t = setTimeout(focus, 700);
+    return () => {
+      off();
+      clearTimeout(t);
+    };
+  }, [navigation]);
 
   // Clear the seed when the sheet is dismissed.
   useEffect(() => {
@@ -53,31 +77,41 @@ export default function EditNotesScreen() {
   // v2 (12/12/2026): come il foglio «Nota» della guida; «Salva» solo dopo una modifica.
   const changed = text !== data.initial;
   const dirty = changed && !closing;
+  // Piano 020 fase 7c (Road): testata centrata, riga grigia sotto il campo, «Salva» fisso spento senza modifiche.
+  const header = data.look === 'header';
+  // Sopra Road di notte (`SheetNightContext`): stessa struttura, colori chiari sul fondo scuro.
   return (
     <FormSheet
+      title={header ? data.title : undefined}
       testID="edit-notes-sheet"
       dirty={dirty}
       busy={saving}
       scrollProps={{ automaticallyAdjustKeyboardInsets: false }}
-      cta={changed ? <Button label="Salva" onPress={handleSave} busy={saving} testID="edit-notes-save" /> : undefined}
+      cta={
+        header || changed ? (
+          <Button label="Salva" onPress={handleSave} disabled={!changed} busy={saving} testID="edit-notes-save" />
+        ) : undefined
+      }
     >
-      <Text style={s.title} accessibilityRole="header">{data.title}</Text>
-      {data.subtitle ? <Text style={s.lead}>{data.subtitle}</Text> : null}
+      {header ? null : <Text style={s.title} accessibilityRole="header">{data.title}</Text>}
+      {data.subtitle && !header ? <Text style={s.lead}>{data.subtitle}</Text> : null}
       <TextInput
         value={text}
         onChangeText={setText}
         placeholder={data.placeholder ?? 'Aggiungi note operative o osservazioni.'}
-        placeholderTextColor={V2.ink3}
-        selectionColor={V2.ink}
-        cursorColor={V2.ink}
+        placeholderTextColor={night ? SHEET_NIGHT.ink4 : V2.ink3}
+        selectionColor={night ? SHEET_NIGHT.ink : V2.ink}
+        cursorColor={night ? SHEET_NIGHT.ink : V2.ink}
+        keyboardAppearance={night ? 'dark' : 'default'}
         multiline
         editable={!saving}
-        autoFocus
+        ref={inputRef}
         inputAccessoryViewID={accessoryID}
         accessibilityLabel={data.title}
-        style={s.input}
+        style={[s.input, header && s.inputHeader, night && n.input]}
         testID="edit-notes-input"
       />
+      {data.subtitle && header ? <Text style={[s.below, night && n.below]}>{data.subtitle}</Text> : null}
       {accessory}
     </FormSheet>
   );
@@ -100,4 +134,12 @@ const s = StyleSheet.create({
     paddingBottom: ab(14),
     textAlignVertical: 'top',
   },
+  // Tavola 7c: campo alto 124 col filo grigio, subito sotto la testata; la riga grigia a 8 sotto.
+  inputHeader: { marginTop: ab(4), minHeight: ab(124), borderColor: V2.inkOff, borderRadius: 12 },
+  below: { ...V2_TYPE.meta, marginTop: ab(8) },
+});
+
+const n = StyleSheet.create({
+  input: { color: SHEET_NIGHT.ink, borderColor: SHEET_NIGHT.hair },
+  below: { color: SHEET_NIGHT.ink3 },
 });

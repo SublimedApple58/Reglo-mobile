@@ -40,14 +40,16 @@ type StarRatingProps = {
 // Brand palette monocromatica navy: resta il default ovunque. UNICA eccezione,
 // voluta, il pagellino di valutazione (REG-443), che deve essere identico al
 // web — vedi docs/features/evaluation-sheet.md.
-// Lime (Tiziano 13/12/2026): la stella piena è lime con il bordo verde scuro
-// (`V2.onBrand`): il lime da solo sul bianco non si legge (1,3:1). Vuota = solo
-// il contorno verde scuro; l'ultimo voto = lime chiaro col contorno.
-const STAR_COLOR = V2.brand;
-const STAR_EDGE = V2.onBrand;
+// Stelle NERE come Airbnb (Tiziano; piano 020 fase 7c, 18/12/2026: erano lime
+// col bordo verde). Piena = nero morbido, vuota = solo il contorno nero,
+// l'ultimo voto = grigio chiaro col contorno nero. Di notte gli stessi in chiaro.
+const STAR_COLOR = V2.ink;
+const STAR_EDGE = V2.ink;
 /** L'ultimo voto, chiaro, sotto il pieno. */
-const STAR_GHOST = V2.brandSoft;
-const STAR_EMPTY_COLOR = V2.onBrand;
+const STAR_GHOST = V2.lineStrong;
+const STAR_EMPTY_COLOR = V2.ink;
+const STAR_NIGHT = '#F2F2F2';
+const STAR_GHOST_NIGHT = 'rgba(242,242,242,0.24)';
 const STAR_COLOR_GOLD = '#FACC15';
 const STAR_EMPTY_COLOR_GOLD = '#E7E7EC';
 /** R2: oro tenue dell'ultimo voto (stesso valore del web). */
@@ -137,10 +139,10 @@ export const StarRating = ({
   tone = 'navy',
   ghost = null,
 }: StarRatingProps) => {
-  const filledColor = tone === 'gold' ? STAR_COLOR_GOLD : STAR_COLOR;
-  // Ricca 7: nei fogli di Road di notte la stella vuota è un grigio chiaro tenue.
+  // Ricca 7: nei fogli di Road di notte le stelle sono chiare sul fondo scuro.
   const night = useSheetNight();
-  const emptyColor = night ? 'rgba(242,242,242,0.24)' : tone === 'gold' ? STAR_EMPTY_COLOR_GOLD : STAR_EMPTY_COLOR;
+  const filledColor = tone === 'gold' ? STAR_COLOR_GOLD : night ? STAR_NIGHT : STAR_COLOR;
+  const emptyColor = tone === 'gold' ? STAR_EMPTY_COLOR_GOLD : night ? STAR_NIGHT : STAR_EMPTY_COLOR;
   const stars = Array.from({ length: Math.max(1, total) }, (_, i) => i + 1);
   const currentValue = value ?? 0;
   const interactive = !readOnly && !!onChange;
@@ -168,8 +170,8 @@ export const StarRating = ({
           size={size}
           filledColor={filledColor}
           emptyColor={emptyColor}
-          ghostColor={tone === 'gold' ? STAR_GHOST_GOLD : STAR_GHOST}
-          edgeColor={tone === 'gold' || night ? undefined : STAR_EDGE}
+          ghostColor={tone === 'gold' ? STAR_GHOST_GOLD : night ? STAR_GHOST_NIGHT : STAR_GHOST}
+          edgeColor={tone === 'gold' ? undefined : night ? STAR_NIGHT : STAR_EDGE}
           onPress={interactive ? () => handlePress(star) : undefined}
         />
       ))}

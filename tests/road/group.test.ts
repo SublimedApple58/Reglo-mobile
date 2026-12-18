@@ -13,6 +13,7 @@ import {
   hoursMinutes,
   namesLine,
   nextSummaryStep,
+  pagellinoRosterLine,
   pagellinoShort,
   pagellinoState,
   presentLine,
@@ -163,8 +164,16 @@ describe('riepilogo a persone', () => {
     assert.equal(pagellinoState(ev([null, null]))?.label, 'Pagellino da compilare');
     assert.equal(pagellinoState(ev([4, null]))?.label, 'Pagellino: 1 su 2');
     assert.equal(pagellinoState(ev([4, 3]))?.label, 'Pagellino completo');
-    assert.equal(pagellinoShort(ev([4, 3, null, null, null, 2])), '3 su 6');
-    assert.equal(pagellinoShort(ev([4])), 'Completo');
+    assert.equal(pagellinoShort(ev([4, 3, null, null, null, 2])), '3,0');
+    assert.equal(pagellinoShort(ev([4])), '4,0');
+    assert.equal(pagellinoShort(ev([null, null])), null);
+    assert.equal(pagellinoShort(null), null);
+    // Piano 020 fase 7c: seconda riga di «Il gruppo» durante la guida.
+    assert.deepEqual(pagellinoRosterLine(part('a', 'A', { evaluation: null }), true), { text: 'Pagellino da compilare', strong: true });
+    assert.deepEqual(pagellinoRosterLine(part('a', 'A', { evaluation: ev([3, 4, 3]) }), true), { text: 'Pagellino 3,3', strong: false });
+    assert.equal(pagellinoRosterLine(part('a', 'A', { evaluation: ev([3]) }), false), null);
+    assert.equal(pagellinoRosterLine(part('a', 'A'), true), null);
+    assert.equal(pagellinoRosterLine(part('a', 'A', { evaluation: null, attendance: 'absent' }), true), null);
     assert.deepEqual(summarySecondLine(part('a', 'A', { evaluation: ev([null]) }), at(60)), { text: 'Pagellino da compilare', strong: true });
     assert.deepEqual(
       summarySecondLine(part('a', 'A', { evaluation: ev([3]), attendance: 'left', leftAt: at(30) }), at(60)),

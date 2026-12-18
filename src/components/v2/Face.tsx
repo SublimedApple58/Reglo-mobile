@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { UserPhotoCircle } from '../UserPhotoCircle';
+import { FadeImage } from '../FadeImage';
+import { useUserPhotoUrl } from '../../services/userPhotos';
 import { faceInitialOf, faceTintOf } from '../../theme/faceTints';
 import { V2_FONT } from '../../theme/fonts';
 
@@ -39,11 +40,20 @@ export const FaceInitial = React.memo(function FaceInitial({
  */
 export const Face = React.memo(function Face({ userId, name, size = 48 }: { userId: string | null | undefined; name: string; size?: number }) {
   const round = { width: size, height: size, borderRadius: size / 2 };
+  // Piano 020 fase 7c: l'iniziale è un dato già pronto, quindi c'è dal primo fotogramma e resta SEMPRE montata;
+  // la foto, se c'è, entra sopra in dissolvenza. Prima uno skeleton veniva sostituito dall'iniziale e a volte
+  // (dopo un reload) la vista riciclata restava senza la tinta: «G» senza fondo nella testata di Road.
+  const url = useUserPhotoUrl(userId);
+  const [failed, setFailed] = useState<string | null>(null);
+  const photo = url && failed !== url ? url : null;
   return (
     <View style={[round, s.clip]}>
-      <UserPhotoCircle userId={userId} size={size}>
-        <FaceInitial seed={userId} name={name} size={size} />
-      </UserPhotoCircle>
+      <FaceInitial seed={userId} name={name} size={size} />
+      {photo ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <FadeImage source={{ uri: photo }} style={round} skeleton={false} onError={() => setFailed(photo)} />
+        </View>
+      ) : null}
     </View>
   );
 });

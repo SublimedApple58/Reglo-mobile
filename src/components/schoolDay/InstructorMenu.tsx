@@ -52,12 +52,19 @@ function NativeTapMenu({
         }
         modifiers={[buttonStyle('plain')]}
       >
-        <Section title={menu.title}>
-          {primaryLabel && onPress ? <Button label={primaryLabel} systemImage="calendar" onPress={onPress} /> : null}
-          {menu.actions.map((a) => (
+        {menu.title ? (
+          <Section title={menu.title}>
+            {primaryLabel && onPress ? <Button label={primaryLabel} systemImage="calendar" onPress={onPress} /> : null}
+            {menu.actions.map((a) => (
+              <Button key={a.key} label={a.title} systemImage={a.icon} role={a.destructive ? 'destructive' : 'default'} onPress={a.onPress} />
+            ))}
+          </Section>
+        ) : (
+          // Titolo vuoto = solo le voci, senza testata (Road, «Il gruppo»: piano 020 fase 7c).
+          menu.actions.map((a) => (
             <Button key={a.key} label={a.title} systemImage={a.icon} role={a.destructive ? 'destructive' : 'default'} onPress={a.onPress} />
-          ))}
-        </Section>
+          ))
+        )}
       </Menu>
     </Host>
     </View>
@@ -85,7 +92,7 @@ export type InstructorMenuAction = {
 };
 
 export type InstructorMenuSpec = {
-  /** In testa al menu: solo il nome («Marco Bianchi»; niente stato del giorno, Tiziano 18/12/2026). */
+  /** In testa al menu: solo il nome («Marco Bianchi»; niente stato del giorno, Tiziano 18/12/2026). Vuoto = nessuna testata. */
   title: string;
   actions: InstructorMenuAction[];
 };

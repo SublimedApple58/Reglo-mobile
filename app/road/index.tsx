@@ -2591,12 +2591,14 @@ const LivePanel = React.memo(function LivePanel({
           night={night}
           testID="road-segnala"
         />
+        {/* Piano 020 fase 7c (tavola approvata da Tiziano il 18/12/2026): «Termina» secondario grigio pieno su UNA
+            riga, largo fisso; il lime resta solo su «Segnala». L'avviso e il resto non cambiano. */}
         <Button
           variant="secondary"
-          label="Termina guida"
+          label="Termina"
           onPress={onTermina}
           busy={ending}
-          style={[s.btn, { flex: 1 }]}
+          style={[s.btn, s.endPanelBtn, !night && s.endPanelDay]}
           night={night}
           testID="road-termina"
         />
@@ -2787,6 +2789,9 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginTop: 14 },
   // CTA da guida: alte 56 (in auto, a braccio teso), raggio 12 come le CTA Airbnb.
   btn: { height: 56, borderRadius: 12, paddingHorizontal: 12 },
+  endPanelBtn: { width: 124, flexGrow: 0, flexShrink: 0 },
+  // Di giorno il secondario «CTA» del Button è bianco col filo: qui grigio pieno senza filo (tavola 7c).
+  endPanelDay: { backgroundColor: V2.fill, borderWidth: 0 },
 });
 
 /** REG-697: le stesse superfici di notte (solo grigi e nero, testo chiaro non pieno). */

@@ -1066,8 +1066,11 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 
 ### 2.7 Volto e foto profilo — `Face`
 
-Volto piatto: foto (`UserPhotoCircle` → `FadeImage`, cache in memoria e su
-disco) o, senza foto, `FaceInitial` (Tiziano 18/12/2026, «come Airbnb»): UNA
+Volto piatto: `FaceInitial` dal primo fotogramma, SEMPRE montata, e sopra la foto
+in dissolvenza quando c'è (`FadeImage` senza skeleton, cache in memoria e su disco;
+piano 020 fase 7c, 18/12/2026: niente skeleton che poi viene sostituito, lasciava a
+volte il tondo senza tinta). `UserPhotoCircle` (skeleton → foto o iniziali) resta solo
+per i volti legacy. Senza foto, `FaceInitial` (Tiziano 18/12/2026, «come Airbnb»): UNA
 sola iniziale del nome, 40% del diametro, 600, su una tinta TENUE scelta dalla
 persona (`faceTintOf` in `src/theme/faceTints.ts`, FNV-1a sull'id: stesso
 utente = stesso colore in Agenda, roster, Road, profilo, notifiche), iniziale

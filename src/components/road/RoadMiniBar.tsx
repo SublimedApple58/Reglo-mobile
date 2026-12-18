@@ -10,6 +10,7 @@ import { ROAD_FADE_IN, ROAD_FADE_OUT } from '../../road/motion';
 import { formatMinutes } from '../../road/format';
 import { lessonStudentName, useRoadSelector } from '../../road/roadStore';
 import { returnToRoad, useRoadMinimized } from '../../road/miniStore';
+import { currentDriverId, firstNameOf } from '../../road/group';
 
 /** Minuti della guida: bastano 15 s (come il pannello di Road). */
 const TICK_MS = 15_000;
@@ -37,14 +38,27 @@ export const RoadMiniBar = React.memo(function RoadMiniBar() {
   const minimized = useRoadMinimized();
   const phase = useRoadSelector((s) => s.phase);
   const session = useRoadSelector((s) => s.session);
+  // Piano 020 fase 7c: nelle guide di gruppo la barra diceva «Guida con Guida» (il primo nome di «Guida di
+  // gruppo»). Ora: «Guida di gruppo» e sotto chi è alla guida; negli esami «Esame».
+  const driverName = useRoadSelector((s) => {
+    const id = currentDriverId(s.turns);
+    return id ? s.participants.find((p) => p.studentId === id)?.name ?? null : null;
+  });
   if (!minimized || phase !== 'active' || !session) return null;
-  return <Bar startedAt={session.startedAt} name={lessonStudentName(session.lesson)} />;
+  const lesson = session.lesson;
+  const kind: BarKind = session.mode === 'exam' || lesson?.exam ? 'exam' : session.mode === 'group' || lesson?.group ? 'group' : 'single';
+  const title =
+    kind === 'exam' ? 'Esame' : kind === 'group' ? lessonStudentName(lesson) : `Guida con ${firstNameOf(lessonStudentName(lesson))}`;
+  const who = kind === 'group' && driverName ? `${firstNameOf(driverName)} alla guida` : null;
+  return <Bar startedAt={session.startedAt} title={title} who={who} />;
 });
 
-function Bar({ startedAt, name }: { startedAt: string; name: string }) {
+type BarKind = 'single' | 'group' | 'exam';
+
+function Bar({ startedAt, title, who }: { startedAt: string; title: string; who: string | null }) {
   const now = useNow(TICK_MS);
   const elapsedSec = Math.max(0, (now - new Date(startedAt).getTime()) / 1000);
-  const first = name.trim().split(/\s+/)[0] || name;
+  const meta = who ? `${who} · ${formatMinutes(elapsedSec)} min` : `${formatMinutes(elapsedSec)} min`;
   const back = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     returnToRoad();
@@ -55,7 +69,7 @@ function Bar({ startedAt, name }: { startedAt: string; name: string }) {
         onPress={back}
         style={({ pressed }) => [st.card, V2_SHADOW.float, pressed && st.pressed]}
         accessibilityRole="button"
-        accessibilityLabel={`Guida con ${first} in corso da ${formatMinutes(elapsedSec)} minuti. Torna in Road`}
+        accessibilityLabel={`${title}, ${who ? `${who}, ` : ''}in corso da ${formatMinutes(elapsedSec)} minuti. Torna in Road`}
         testID="road-mini-bar"
       >
         <View style={st.thumb}>
@@ -63,10 +77,10 @@ function Bar({ startedAt, name }: { startedAt: string; name: string }) {
         </View>
         <View style={st.text}>
           <Text style={st.title} numberOfLines={1}>
-            Guida con {first}
+            {title}
           </Text>
           <Text style={st.meta} numberOfLines={1}>
-            {formatMinutes(elapsedSec)} min
+            {meta}
           </Text>
         </View>
         <Button label="Torna in Road" size="small" onPress={back} testID="road-mini-back" />

@@ -84,8 +84,10 @@ export async function openRoadNotes(router: Router, lesson: RoadLesson, route: R
   const initial = notes.has(id) ? notes.get(id)! : await loadNotes(lesson);
   const first = lesson.student?.name?.trim().split(/\s+/)[0] ?? null;
   notesEditorStore.set({
-    title: 'Note sulla guida',
+    // Piano 020 fase 7c: «Nota per Giulia» nella testata v2, la riga grigia sotto il campo.
+    title: first ? `Nota per ${first}` : 'Nota sulla guida',
     subtitle: first ? `La vede anche ${first}` : 'La vede anche l’allievo',
+    look: 'header',
     placeholder: 'Cosa ricordare di questa guida',
     initial: initial ?? '',
     onSave: async (text) => {

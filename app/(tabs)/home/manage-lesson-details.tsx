@@ -142,7 +142,10 @@ export function LessonDetailsSheet({ store: shared }: { store: LessonDetailsStor
       store.dispose();
     };
   }, [store]);
-  return <ManageLessonDetails key={data?.lesson?.id ?? 'none'} store={store} />;
+  // Pagellino di gruppo di Road: cambiare allievo non rimonta il foglio (fluidità; i voti del nuovo arrivano da
+  // `lesson.id`, l'autosalvataggio aspetta `evalLoadedFor`). Le altre guide restano col loro `key`.
+  const groupKey = data?.road?.onPickPerson ? 'road-group' : null;
+  return <ManageLessonDetails key={groupKey ?? data?.lesson?.id ?? 'none'} store={store} />;
 }
 
 function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
@@ -187,6 +190,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // gruppo di Road si cambia allievo senza chiudere, e finché i voti del nuovo
   // non arrivano l'autosalvataggio resta spento (niente voti sul posto sbagliato).
   const [evalLoadedFor, setEvalLoadedFor] = useState<string | null>(null);
+  /** Piano 020 fase 7c: firma dei voti all'apertura (di quel posto). Da Road «Salva» resta spento finché non cambia
+   *  un voto, anche se nel frattempo l'autosalvataggio li ha già scritti. */
+  const [openedEvalKey, setOpenedEvalKey] = useState<string | null>(null);
   // Esito (Presente/Assente) — mostrato solo quando data.showEsito (storico
   // allievo): segnare effettuata sblocca la valutazione. Nel flusso home resta
   // nascosto (l'esito è nel foglio padre).
@@ -237,15 +243,15 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
         );
         // Nel pagellino ci sono le voci che questa guida ha già salvato.
         setEvalAdded(rows.map((sc) => sc.itemId));
-        setSavedEvalKey(
-          evalKeyOf(
-            rows.map((sc) => ({
-              itemId: sc.itemId,
-              score: sc.score ?? null,
-              notApplicable: sc.notApplicable === true,
-            })),
-          ),
+        const loadedKey = evalKeyOf(
+          rows.map((sc) => ({
+            itemId: sc.itemId,
+            score: sc.score ?? null,
+            notApplicable: sc.notApplicable === true,
+          })),
         );
+        setSavedEvalKey(loadedKey);
+        setOpenedEvalKey(loadedKey);
         // REG-830: foglio «Pagellino» aperto dal foglio «Guida»: si parte dai
         // voti in attesa lì (non ancora scritti), non da quelli del server.
         const draft = store.get()?.pagellinoOnly?.draft;
@@ -333,6 +339,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const locked = saving || leaving;
   // REG-638: aperto da Reglo Road = solo pagellino, CTA nera.
   const road = data.road ?? (data.pagellinoOnly ? { subtitle: data.pagellinoOnly.subtitle, showStayChip: false } : null);
+  /** Aperto da Road (non dal foglio «Guida»): testata v2 e misure della tavola 7c del piano 020. */
+  const fromRoadSheet = !!data.road;
   // Ricca 7: aperto da Road di notte il foglio è scuro (fuori da Road sempre false).
   const night = useSheetNight();
   const showEsito = data.showEsito === true && !road;
@@ -740,7 +748,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             layout={LAYOUT}
             entering={road ? FadeInDown.duration(240).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never) : undefined}
             exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.Never)}
-            style={s.voice}
+            style={fromRoadSheet ? s.voiceRoad : s.voice}
           >
             <View style={s.voiceTop}>
               <Text style={[s.voiceLabel, night && n.ink]} numberOfLines={2}>
@@ -759,7 +767,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             </View>
             {isNa ? <Text style={[s.voiceSub, night && n.ink3]}>{EVALUATION_NOT_APPLICABLE_LABEL}</Text> : null}
             {isNa && !editable ? null : (
-              <View style={s.voiceStars}>
+              <View style={fromRoadSheet ? s.voiceStarsRoad : s.voiceStars}>
                 <StarRating
                   value={value}
                   ghost={previous[item.id]?.score ?? null}
@@ -818,12 +826,16 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
 
   // Il foglio «Guida» mostra «Salva» solo quando c'è qualcosa da salvare.
   const showCta = road ? true : editable && (!nothingToSave || saving);
+  // Piano 020 fase 7c (tavola approvata da Tiziano il 18/12/2026): da Road testata v2 col titolo centrato
+  // («Pagellino»), niente titolo grande né sottotitolo, e «Salva» spento finché non cambi un voto (REG-830).
+  const roadUnchanged = fromRoadSheet && !saving && (openedEvalKey === null || currentEvalKey === openedEvalKey);
   // Agenda: senza niente da salvare, in fondo «Avvia con Road» se è la guida che Road può avviare ora.
   const startRoad = !showCta && !road ? agenda?.onStartRoad ?? null : null;
 
 
   return (
     <FormSheet
+      title={fromRoadSheet ? 'Pagellino' : undefined}
       testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
       dirty={dirty && !closing}
       busy={saving}
@@ -835,7 +847,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             <Button
               label={data.pagellinoOnly?.onDone ? 'Fatto' : 'Salva'}
               onPress={handleSave}
-              disabled={!editable}
+              disabled={!editable || roadUnchanged}
               busy={saving}
               testID={road ? 'pagellino-save' : 'lesson-details-save'}
             />
@@ -845,14 +857,24 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     >
       {road ? (
         <>
-          <Text style={[s.title, night && n.ink]} accessibilityRole="header">{data.pagellinoOnly?.title ?? 'Pagellino'}</Text>
-          {/* Da Road il sottotitolo dice di chi è il pagellino; dal foglio «Guida» no (12/12). */}
-          {data.road && !data.pagellinoOnly ? <Text style={[s.sub, night && n.ink3]}>{road.subtitle}</Text> : null}
-          {previousLine ? <Text style={[s.sub, night && n.ink3]}>{previousLine}</Text> : null}
-          <View style={s.voices}>
+          {fromRoadSheet ? null : (
+            <Text style={[s.title, night && n.ink]} accessibilityRole="header">{data.pagellinoOnly?.title ?? 'Pagellino'}</Text>
+          )}
+          {/* Guida singola da Road: senza i volti in testa, il grigio dice di chi è il pagellino. */}
+          {fromRoadSheet && !(road.people && road.people.length > 1) ? (
+            <Text style={[s.subTop, night && n.ink3]}>{road.subtitle}</Text>
+          ) : null}
+          {previousLine ? <Text style={[fromRoadSheet ? s.subTop : s.sub, night && n.ink3]}>{previousLine}</Text> : null}
+          <View style={fromRoadSheet ? s.voicesRoad : s.voices}>
             {/* REG-801: pagellino per allievo, si passa da uno all'altro senza chiudere. */}
             {road.people && road.people.length > 1 && road.onPickPerson ? (
-              <GroupWhoRow people={road.people} value={road.personId ?? null} onChange={road.onPickPerson} style={s.who} />
+              <GroupWhoRow
+                people={road.people}
+                value={road.personId ?? null}
+                onChange={road.onPickPerson}
+                style={fromRoadSheet ? s.whoRoad : s.who}
+                faceSize={fromRoadSheet ? 56 : undefined}
+              />
             ) : null}
             {evalItems.length > 0 && (isDetailsEditable || hasSavedScores) ? (
               <Animated.View layout={LAYOUT} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.Never)}>
@@ -1100,12 +1122,20 @@ const s = StyleSheet.create({
   contacts: { flexDirection: 'row', gap: ab(8) },
   who: { marginBottom: ab(8) },
   voices: { marginTop: ab(16) },
+  // Da Road (piano 020 fase 7c): sotto la testata v2, volti subito in cima; il grigio eventuale sta sopra.
+  subTop: { ...V2_TYPE.callout, marginBottom: ab(12) },
+  voicesRoad: { marginTop: ab(4) },
+  whoRoad: { gap: 20, marginBottom: ab(4) },
   // Voci del pagellino: righe senza fili né card (v2).
   voice: { paddingVertical: ab(16) },
   voiceTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: ab(12) },
   voiceLabel: { ...V2_TYPE.rowTitle, flex: 1 },
   voiceScore: { ...V2_TYPE.body, lineHeight: 20, fontVariant: ['tabular-nums'] },
   voiceStars: { marginTop: ab(10) },
+  // Tavola 7c (Road): passo delle voci ~82 come l'anteprima. Il bersaglio della stella resta 44 (7 sopra e sotto
+  // il glifo): 3 + 7 = 10 fra etichetta e stelle, niente aria in fondo oltre ai 7 del bersaglio.
+  voiceRoad: { paddingTop: 14, paddingBottom: 0 },
+  voiceStarsRoad: { marginTop: 3 },
   voiceSub: { ...V2_TYPE.meta, marginTop: ab(6) },
   voiceWord: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(8) },
 });

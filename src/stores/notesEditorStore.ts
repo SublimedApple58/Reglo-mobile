@@ -10,6 +10,11 @@ export type NotesEditorData = {
   subtitle?: string;
   placeholder?: string;
   initial: string;
+  /**
+   * Piano 020 fase 7c (Road): `title` nella testata v2 centrata invece del titolo grande, `subtitle` grigio SOTTO il
+   * campo, «Salva» sempre in fondo e spento finché il testo non cambia.
+   */
+  look?: 'header';
   /** Persist the new text. Return true to close the sheet, false to keep it open. */
   onSave: (text: string) => Promise<boolean>;
 };

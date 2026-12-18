@@ -276,30 +276,31 @@ export function FormSheet({
     // pochi punti). Così non lo trova e decide solo il layout.
     <View style={[fs.sheet, fillSheet && fs.sheetFill, night && fn.bg]} testID={testID} collapsable={false}>
       {/* Testata FISSA e opaca: titolo e X non scorrono mai. */}
-      <View style={[fs.head, look === 'v2' && !night && fs.headV2, night && fn.bg, headerStyle]} onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>
+      <View style={[fs.head, look === 'v2' && fs.headV2, night && fn.bg, headerStyle]} onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>
         {/* v2 (Airbnb): titolo centrato, quindi a sinistra lo stesso spazio della X. */}
-        {leading ?? (look === 'v2' && !night ? <View style={fs.v2Spacer} /> : null)}
+        {/* Piano 020 fase 7c: di notte la STESSA struttura v2 (prima tornava al vecchio aspetto), cambiano solo i colori. */}
+        {leading ?? (look === 'v2' ? <View style={fs.v2Spacer} /> : null)}
         <View style={fs.titles}>
           {typeof title === 'string' ? (
-            <Text style={[fs.title, look === 'v2' && !night && fs.titleV2, night && fn.title]} numberOfLines={2}>{title}</Text>
+            <Text style={[fs.title, look === 'v2' && fs.titleV2, night && fn.title]} numberOfLines={2}>{title}</Text>
           ) : (
             title
           )}
           {typeof subtitle === 'string' ? (
-            <Text style={[fs.subtitle, look === 'v2' && !night && fs.subtitleV2, night && fn.subtitle]} numberOfLines={2}>{subtitle}</Text>
+            <Text style={[fs.subtitle, look === 'v2' && fs.subtitleV2, night && fn.subtitle]} numberOfLines={2}>{subtitle}</Text>
           ) : (
             subtitle
           )}
         </View>
         <SheetCloseButton onPress={close} night={night} />
-        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night && fs.lineV2Color, headLine]} />}
+        {fixedTop ? null : <Animated.View pointerEvents="none" style={[fs.headLine, look === 'v2' && fs.lineV2Color, night && fn.line, headLine]} />}
       </View>
 
       {fixedTop ? (
-        <View style={[fs.fixedTop, look === 'v2' && !night && fs.padV2, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
+        <View style={[fs.fixedTop, look === 'v2' && fs.padV2, night && fn.bg]} onLayout={(e) => setTopH(e.nativeEvent.layout.height)}>
           {fixedTop}
           {/* La linea «contenuto sotto» sta sotto la parte fissa, non sotto il titolo. */}
-          <Animated.View pointerEvents="none" style={[fs.headLine, night && fn.line, look === 'v2' && !night && fs.lineV2Color, headLine]} />
+          <Animated.View pointerEvents="none" style={[fs.headLine, look === 'v2' && fs.lineV2Color, night && fn.line, headLine]} />
         </View>
       ) : null}
 
@@ -310,7 +311,7 @@ export function FormSheet({
           ref={listRef}
           testID="sheet-scroll"
           style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}
-          contentContainerStyle={[fs.body, look === 'v2' && !night && fs.padV2, cta ? null : fs.bodyLast]}
+          contentContainerStyle={[fs.body, look === 'v2' && fs.padV2, cta ? null : fs.bodyLast]}
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -339,7 +340,7 @@ export function FormSheet({
         ref={scrollRef}
         testID="sheet-scroll"
         style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}
-        contentContainerStyle={[fs.body, look === 'v2' && !night && fs.padV2, cta ? null : fs.bodyLast]}
+        contentContainerStyle={[fs.body, look === 'v2' && fs.padV2, cta ? null : fs.bodyLast]}
         // La safe area la gestisce il foglio: iOS non deve aggiungerla sotto.
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
@@ -388,8 +389,8 @@ export function FormSheet({
 
       {/* CTA FISSA nel footer del foglio: bianco, niente fascia grigia (§13.2.1). */}
       {cta ? (
-        <View style={[fs.foot, look === 'v2' && !night && fs.padV2, look === 'v2' && !night && fs.footV2, look === 'v2' && !night && !showFootLine && fs.footBare, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
-          {showFootLine ? <Animated.View pointerEvents="none" style={[fs.footLine, night && fn.line, look === 'v2' && !night ? fs.lineV2 : footLine]} /> : null}
+        <View style={[fs.foot, look === 'v2' && fs.padV2, look === 'v2' && fs.footV2, look === 'v2' && !showFootLine && fs.footBare, night && fn.bg, IS_PAD && { paddingBottom: insets.bottom + PAD_FOOT_GAP }]} testID="sheet-foot" onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
+          {showFootLine ? <Animated.View pointerEvents="none" style={[fs.footLine, look === 'v2' ? fs.lineV2 : footLine, night && fn.line]} /> : null}
           {cta}
         </View>
       ) : null}

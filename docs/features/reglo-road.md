@@ -70,7 +70,7 @@ Anteprime approvate: `/tmp/hiro-anteprime/reg-638/` (mobile-1…7, allievo-1).
    (REG-700)**: il tasto «Riduci» (chevron giù, riga del pannello dopo Note/Pagellino,
    `testID road-minimize`) → `minimizeRoad()` (`src/road/miniStore.ts`) → `RoadController`
    porta all'Agenda e la guida continua (GPS e coda non dipendono dalla schermata). Sopra le voci
-   della tab bar (`AppTabBar`, solo app istruttore) `RoadMiniBar`: «Guida con <Nome>» · «N min» · «Torna in Road» (tutta la barra si tocca → `returnToRoad()`); la
+   della tab bar (`AppTabBar`, solo app istruttore) `RoadMiniBar`: «Guida con <Nome>» · «N min» · «Torna in Road» (gruppo: «Guida di gruppo» · «Giulia alla guida · N min»; esame: «Esame»; piano 020 fase 7c, prima un gruppo diceva «Guida con Guida») (tutta la barra si tocca → `returnToRoad()`); la
    tab bar la misura, quindi le schermate si tengono lo spazio da sole. Anche «Torna in Road»
    della tab Road usa `returnToRoad()`. Vale solo con `phase === 'active'`: chiusura e
    riepilogo tornano a tutto schermo e ogni fase ≠ active spegne il ridotto; dopo un kill si
@@ -699,7 +699,7 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 | Ingresso dall'agenda | `home/manage-group-lesson` | «Entra in Road» in testa alle CTA quando la guida è `roadStore.eligibleGroup`. |
 | Dal vivo, mappa | `app/road/index.tsx` | `GroupTopCard` in alto (apre «Il gruppo»); `LivePanel` di gruppo: gruppo auto = volto e nome di chi guida, «Alla guida · N min», tocco = «Chi guida adesso?»; gruppo moto = titolo del gruppo, tocco = «Il gruppo». Niente tasto Note (sta nel menu dell'allievo). Toast: «Segnato: Stop · Luca». |
 | «Chi guida adesso?» | `app/road/chi-guida.tsx` | `PUT …/driver` all'ora del tocco, poi chiude. «Nessuno alla guida» = cambio o sosta. |
-| «Il gruppo» | `app/road/gruppo.tsx` | «⋯» = foglio azioni di sistema (`src/road/groupMenu.ts`): Pagellino, Nota, Ha finito. Assente o uscito: «È qui». |
+| «Il gruppo» | `app/road/gruppo.tsx` | Dal 18/12/2026 (piano 020 fase 7c) il tocco sulla riga di un presente apre il menu nativo iOS (`InstructorMenuTrigger` + `participantMenuSpec` di `src/road/groupMenu.ts`, senza testata): Pagellino, Nota, Ha finito; su Android resta il foglio azioni di sistema (`openParticipantMenu`). Sotto il nome la riga del pagellino (`pagellinoRosterLine`): «Pagellino da compilare» in nero o «Pagellino 3,3» in grigio. All'apertura legge in anticipo le note dei presenti (`prefetchRoadNotes`). Assente o uscito: «È qui». Pagellino da Road: testata «Pagellino», volti 56 con la media sotto, cambio allievo nello stesso foglio senza rimontarlo (`instanceLessonDetailsStore` segue `onPickPerson`), «Salva» spento finché i voti sono quelli dell'apertura. Nota: «Nota per <Nome>» (`look: 'header'`), «Salva» fisso spento, il fuoco del campo arriva a foglio fermo. |
 | «Segnala» | `app/road/segnala.tsx` | In gruppo, in testa i volti dei presenti (`GroupWhoRow`): già scelto chi guida, altrimenti l'ultimo scelto (`defaultMarkTarget`). Senza allievo non segna. |
 | Dal vivo, piazzale | `src/components/road/YardLive.tsx` | `RoadScreen` sceglie fra mappa e piazzale da `session.surface`. Hero, «Piazzale» + «Fine HH:MM», minuti grandi, una card con gli allievi (moto 3D colorata, modello, conteggi). «Termina guida» bianca. Niente `startRoadTracking`. |
 | Foglio dell'allievo in piazzale | `app/road/piazzale-allievo.tsx` | Moto in testata, segno, 6 esercizi a 3 colonne (`yard:<chiave>`, senza posizione), Pagellino, Nota, «Ha finito». |
@@ -717,7 +717,7 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 - `assets/road/yard/piazzale-hero` (390×260 pt, scontornato: va su bianco e sul nero della notte) = `YARD_HERO_ART`; `YardHero` lo mostra nel Piazzale, nel riepilogo e nel foglio dell'allievo. La scena composta a mano resta solo come ripiego se l'immagine manca.
 - `assets/road/motos34/moto-34-<colore>`: moto di 3/4 ricolorate dalla rossa (7 tinte su 10; argento, azzurro e blu ripiegano): ANCORA PROVVISORIE. `moto34Art(colore, seme)`.
 
-**Limiti noti.** Presenze e cambio turno chiedono la rete (Alert se manca); segnalazioni, pagellino e note restano in coda offline come sempre. Il menu dell'allievo è il foglio azioni di sistema (un menu a comparsa richiederebbe un modulo nativo, quindi una build). Giro della prossima guida e avvisi dei punti critici non ci sono nei gruppi.
+**Limiti noti.** Presenze e cambio turno chiedono la rete (Alert se manca); segnalazioni, pagellino e note restano in coda offline come sempre. Il menu dell'allievo su iOS è il menu nativo (dal 18/12/2026); su Android e sui binari senza SwiftUI resta il foglio azioni di sistema. Ridurre Road passa per un velo e rimonta le tab: l'Agenda si ricompone a pezzi (bianco ~0,5-0,9 s, misurato il 18/12/2026), da rifare a parte. Giro della prossima guida e avvisi dei punti critici non ci sono nei gruppi.
 
 ## REG-827 — Punti critici a tutto schermo: fascia grigia e foglio sotto l'orologio (3/12/2026)
 

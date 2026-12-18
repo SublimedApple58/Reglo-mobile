@@ -113,7 +113,10 @@ export const GroupWhoRow = React.memo(function GroupWhoRow({
   onChange,
   hint,
   style,
+  faceSize,
 }: {
+  /** Diametro dei volti (default 48; pagellino di Road 56, tavola 7c del piano 020). */
+  faceSize?: number;
   people: readonly WhoPerson[];
   value: string | null;
   onChange: (studentId: string) => void;
@@ -143,7 +146,7 @@ export const GroupWhoRow = React.memo(function GroupWhoRow({
           >
             {/* v2: volto piatto; la scelta è un anello nero staccato di 2 (come i volti scelti di Airbnb). */}
             <View style={[s.ring, on && (night ? n.ringOn : s.ringOn)]}>
-              <Face userId={p.studentId} name={p.name} size={ab(48)} />
+              <Face userId={p.studentId} name={p.name} size={faceSize ?? ab(48)} />
             </View>
             <Text style={[s.wpTx, night && n.ink3, on && (night ? n.ink : s.wpOn)]} numberOfLines={1}>
               {firstNameOf(p.name)}
