@@ -1253,6 +1253,26 @@ la versione finta di quella nativa Apple»): non riproporla.
 riquadri; impatto leggero sulle CTA e sui gesti che rilasciano; successo /
 errore sull'esito di un'azione.
 
+### 2.16 Menu nativi — `AgendaTitleMenu` e `InstructorMenuTrigger`
+
+Un menu che compare su un elemento (scegliere la vista, le azioni su una persona) è SEMPRE il menu di sistema di
+iOS, mai un `Modal` fatto a mano: chiudendosi, un `Modal` tiene fermo lo schermo ~200 ms (piano 018, 17/12/2026).
+
+- **Al tocco** = `Menu` di SwiftUI da `@expo/ui` (modulo già nei binari, caricato in `SWIFT_UI` di
+  `src/components/SFSymbol.tsx`, modificatori in `SWIFT_UI_MODIFIERS`): niente build nativa.
+  - `AgendaTitleMenu` (`src/components/agenda/AgendaTitleMenu.tsx`): «dicembre ⌄» dell'Agenda, come «Mese ⌄» del
+    Calendario di iOS. Etichetta in SwiftUI: Figtree 26/600 (`font({ family: 'Figtree-SemiBold' })`, `kerning`), con
+    `fixedSize()` (senza, il testo sparisce) e `chevron.down` 16. Voci scelte = `Toggle` (spunta di sistema), gruppi
+    in `Section` (linea fra i gruppi: prop `separated`), `buttonStyle('plain')`.
+  - `InstructorMenuTrigger` (`src/components/schoolDay/InstructorMenu.tsx`): il menu dell'istruttore (testate delle
+    colonne di «Tutti», nome nella settimana di un collega). L'etichetta è la vista RN di sempre dentro `RNHostView`;
+    in testa il nome in una `Section` col titolo; ciò che faceva il tocco diventa la prima voce (`primaryLabel`).
+- **A pressione lunga** (solo dove il tocco deve fare altro): `Menu` con `onPrimaryAction`, oppure `Link.Menu` di
+  expo-router (il ripiego quando `SWIFT_UI` manca). Dentro `Link asChild` stile fisso e appiattito.
+- **Android**: non c'è il menu di sistema; `AgendaTitleMenu` usa il menu a mano, `InstructorMenuTrigger` il foglio
+  delle opzioni a pressione lunga.
+- Voci: SF Symbols monocromatici, verbo o nome breve («Chiama», «Disponibilità», «Segna malattia»).
+
 ---
 
 ## 3. Pattern per schermata

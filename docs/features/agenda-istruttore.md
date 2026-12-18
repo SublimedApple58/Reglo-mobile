@@ -189,12 +189,14 @@ per il foglio «Veicoli» delle moto. Blocchi con `testID` `agenda-lesson-<id>`.
 - **Guide fuori disponibilità** (piano 018): una card sola per tutti; conta
   tutta la scuola per il titolare e in «Tutti», solo le proprie in «La mia»
   (prima l'istr.-titolare vedeva 7 anche in «La mia» invece di 1).
-- **Menu sull'istruttore** (piano 018): tenendo premuta la testata di una
-  colonna di «Tutti» o il nome nella settimana di un collega si apre il menu
-  nativo «Nome · stato» con Chiama (se c'è il telefono, non per sé),
-  Disponibilità, Assenze, Segna malattia. Solo titolari (`ownerMode ||
-  canSwitchScope`). Il menu nativo si apre a pressione lunga: aprirlo al tocco
-  richiede codice nativo (build), proposto per la fase 6.
+- **Menu sull'istruttore** (piano 018): un TOCCO sulla testata di una colonna
+  di «Tutti» o sul nome nella settimana di un collega apre il menu nativo
+  «Nome · stato» (dal 18/12/2026, fase 6: `Menu` di SwiftUI, niente build;
+  prima a pressione lunga). Voci: «Settimana» (solo dalla testata: è ciò che
+  faceva il tocco), Chiama (se c'è il telefono, non per sé), Disponibilità,
+  Assenze, Segna malattia. Solo titolari (`ownerMode || canSwitchScope`).
+  Android: pressione lunga → foglio delle opzioni. In attesa dell'ok di Tiziano
+  (tavola `/tmp/hiro-anteprime/titolare/fase6/menu-istruttore/`).
 - Il colore dei blocchi passa SOLO da `agendaLook` (non duplicare la logica
   nella griglia).
 - **Colori = «Aspetto agenda»**: i blocchi usano **esattamente il colore scelto in «Aspetto agenda»** dall'autoscuola (anche blu/azzurro), a fondo pastello pieno — decisione di Tiziano del 29/10 («i colori devono rispettare i setting Aspetto agenda»). La regola `NEUTRAL_BLUE` provata la notte del 28/10 è stata eliminata.

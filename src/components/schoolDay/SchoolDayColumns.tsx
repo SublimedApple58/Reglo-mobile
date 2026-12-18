@@ -136,10 +136,12 @@ const InstructorHead = React.memo(function InstructorHead({
     <InstructorMenuTrigger
       menu={menu}
       onPress={() => onPress(ins.id)}
+      // Il nome sta già in testa al menu: la voce resta corta (con «di Marco B.» andava a capo).
+      primaryLabel={ins.isMe ? 'La tua settimana' : 'Settimana'}
       style={[s.head, { left, width }]}
       accessibilityRole="button"
       accessibilityLabel={`${ins.isMe ? 'La tua settimana' : `Settimana di ${ins.name}`}, ${sub}`}
-      accessibilityHint={menu ? 'Tieni premuto per chiamare, disponibilità, assenze o malattia' : undefined}
+      accessibilityHint={menu ? 'Apre il menu: settimana, chiama, disponibilità, assenze o malattia' : undefined}
       testID={`school-head-${ins.id}`}
     >
       <Face userId={ins.userId} name={ins.name} size={28} />

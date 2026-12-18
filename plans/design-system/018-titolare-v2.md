@@ -236,7 +236,15 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   Tavola anteprima | app in `/tmp/hiro-anteprime/titolare/fase5b/finale/B-anteprima-vs-app.png`. Il simulatore è ora
   loggato come titolare@. Una volta, alla prima apertura dei Filtri, la lista sotto è passata a «Tutti» da sola: non
   riprodotto in altri 3 tentativi (anche dopo reload).
-- **Prossimo passo**: ok di Tiziano sulla B nell'app; poi resti della fase 6 (foglio gruppo v2, menu
+- **Fatto (18/12 02:05, fase 6)**: menu dell'istruttore al TOCCO (`InstructorMenuTrigger` → `Menu` di SwiftUI con
+  l'etichetta RN in `RNHostView`, ripiego `Link.Menu`): dalla testata di «Tutti» prima voce «Settimana» (ciò che faceva
+  il tocco), dal nome nella settimana di un collega senza. Provato su staging da titolare@ (menu, «Settimana»,
+  «Disponibilità»). Voce §2.16 «Menu nativi» nel design system (`AgendaTitleMenu` + `InstructorMenuTrigger`). Tavola
+  `/tmp/hiro-anteprime/titolare/fase6/menu-istruttore/menu-istruttore-al-tocco.png`: IN ATTESA dell'ok (cambia il
+  gesto: il tocco non apre più subito la settimana). Se no: `onPrimaryAction` = settimana, menu a pressione lunga.
+  Da allineare dopo l'ok: la riga «Menu nativo su un elemento» del CLAUDE.md della repo (dice ancora pressione lunga).
+- **Prossimo passo**: ok di Tiziano sulla B nell'app e sul menu al tocco; poi resti della fase 6 (foglio gruppo v2,
+  card fuori disponibilità, creazione a pressione lunga del titolare puro, ripiego del profilo) (foglio gruppo v2, menu
   dell'istruttore al tocco: ora possibile con lo stesso `Menu` SwiftUI, card fuori disponibilità, creazione a pressione
   lunga del titolare puro, ripiego profilo).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la

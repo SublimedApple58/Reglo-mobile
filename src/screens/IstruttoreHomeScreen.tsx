@@ -2721,12 +2721,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                 label="Torna a tutti gli istruttori"
                 testID="agenda-focus-back"
               />
-              {/* Tenendo premuto il nome: il menu dell'istruttore (piano 018). */}
+              {/* Tocco sul nome: il menu dell'istruttore (piano 018 fase 6; prima a pressione lunga). */}
               <InstructorMenuTrigger
                 menu={instructorMenu(focusId)}
                 style={hd.focusWho}
                 accessibilityLabel={`${focusInfo.name}, ${focusWeekLabel}`}
-                accessibilityHint={canInstructorMenu ? 'Tieni premuto per chiamare, disponibilità, assenze o malattia' : undefined}
+                accessibilityHint={canInstructorMenu ? 'Apre il menu: chiama, disponibilità, assenze o malattia' : undefined}
                 testID="agenda-focus-who"
               >
                 <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
