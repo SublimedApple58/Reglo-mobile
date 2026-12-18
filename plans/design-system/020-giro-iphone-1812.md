@@ -179,6 +179,10 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **7c CHIUSA davvero (18/12 ~21:40)**: Hiro sceglie A, menu nativo di iOS 26 com'è (la tavola era solo un richiamo);
+  stelle approvate. Video col bundle di produzione (mock locale, poi tolto): tocco sui «•••» un solo intervallo da 38
+  ms al dito giù, poi menu fitto; menu → pagellino nessun intervallo > 34 ms; le pause da 35-50 ms cadono a schermo
+  fermo (differenza 2-5 su 255). Ritocchi in `42d6008`.
 - **Ritocchi 7c chiesti da Hiro (18/12 ~21:35)**. (1) Menu del gruppo: ora si aggancia ai «•••» (bersaglio 44 a
   destra, prima era tutta la riga e il menu usciva in alto a sinistra coprendo la testata): stessa posizione della
   tavola, niente X. RESTA DIVERSO: iOS 26 (simulatore 26.2) disegna il menu nativo con le icone a SINISTRA e senza
