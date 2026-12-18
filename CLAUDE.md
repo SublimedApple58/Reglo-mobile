@@ -101,6 +101,7 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
 - **Lavori a fasi (piani Hiro)**: a fine fase commit locale, `HIRO_FASE_FATTA`, poi ci si ferma e si aspetta il via.
 - **Chiudere un foglio `dirty` dopo un salvataggio riuscito** (18/12/2026): sempre `useCloseSheet` di `SheetScaffold.tsx` (`dirty={changed && !closing}`, poi `close()`), mai `router.back()` diretto, altrimenti compare «Vuoi uscire senza salvare?» su dati già salvati. Rete di sicurezza (fase 3 del piano 020): mentre `busy` il guard non chiede conferma e la X non chiude, quindi passa solo la chiusura del codice. Ma un foglio che rimette `busy` a falso prima di `router.back()` ricade nel bug: per questo si usa sempre `useCloseSheet`.
 - **Web e backend (`reglo`) li segue un'altra chat** (18/12/2026): da qui non si tocca quel repo; se serve un campo nuovo si scrive il contratto (endpoint, nome e tipo, da dove si calcola, file probabile) e l'app lo legge in modo tollerante.
+- **Maestro e campi di testo** (18/12/2026): `eraseText: 1` svuota TUTTO il campo, non un carattere; per ripristinare un valore riscrivilo intero con `inputText`.
 - **Maestro dopo un reload di Metro**: i tocchi possono far cadere l'app (SIGSEGV in `XCTAutomationSupport`, nessun errore nostro): `xcrun simctl launch` e si riprende.
 
 ## Documentation

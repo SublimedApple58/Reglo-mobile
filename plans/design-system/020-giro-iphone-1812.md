@@ -79,6 +79,10 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   «Allievi» e nel foglio del ragazzo (`seatMetaParts` in `src/utils/groupSeat.ts`, `group-seat.tsx`), media con una
   cifra decimale e la virgola, poi riprova sul simulatore (guida di gruppo delle 15:00 di andrea.romano).
 - **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
+- **Ambiente a fine sessione (18/12 ~18:45)**: simulatore iPhone 17 Pro acceso sulla tab «Tu» di andrea.romano
+  (staging, INSTRUCTOR_OWNER); Metro prod acceso da questo worktree (`--no-dev --minify`, porta 8081). Fase 3 in
+  commit `4c1ff75`; dati di staging ripristinati (Federico Rizzo di nuovo «Presente», ora con `outcomeBy` Andrea
+  Romano: utile per la fase 4).
 - **Ambiente a fine sessione (18/12 ~18:25)**: simulatore acceso sul foglio «Allievi» della guida di gruppo delle
   15:00 (andrea.romano, staging); Metro prod acceso (`--no-dev --minify`, API staging, lanciato da una sessione
   precedente). Fase 2 in commit `3f3cf33`. Il campo `evaluation`/`outcomeBy` lo fa l'altra chat in `reglo`: qui non
