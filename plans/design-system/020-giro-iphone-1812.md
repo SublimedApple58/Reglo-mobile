@@ -179,6 +179,17 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **Fase 9 CHIUSA (18/12 ~22:30): flag NON tenuti.** Build Release con i flag (pod install, xcconfig
+  `[...:true]`, incrementale, disco mai sotto 5,4 GB), stesse scene e stessi stati di partenza. Attenzione: il primo
+  giro «Tutti» con i flag era finito su «La mia» (tocco non passato, scorrimenti = cambio settimana fino al 14):
+  scartato e rifatto da «Tutti», giorno 18, verificato sui fotogrammi. Risultati con i flag: «Tutti» medio 17,6/18,0,
+  p95 25,7/33,3, >34 ms 2/3, max 50/57 (senza: 17,5/17,4, p95 24,5/21,0, 2/2, max 57/53); pill 4 giri medio
+  12,4/11,6/10,8/12,0, max 97/32/30/27 (senza: max 38/28; il 97 al passaggio a «Tutti» mentre entra la card); menu
+  fase 16,0/15,6, max 18/23 (senza: 16,5/16,4, max 22/22). Nessun miglioramento chiaro, «Tutti» un filo peggio →
+  flag tolti da `package.json`, `pod install` (xcconfig di nuovo `false`). Poi cancellati i DerivedData del progetto
+  (`Reglo-heycd…`, verificato che fossero di questo worktree) e `ios/build` (prima della build per l'iPhone serve di
+  nuovo `pod install`, che rigenera il codegen), simulatore spento, Metro già spento. **Fase 11 FERMA**: disco a
+  9,4 GB dopo la pulizia (non i 10 richiesti; resto: simulatore 3,9 GB, cache Xcode comuni 1,3 GB, non toccati).
 - **Fase 9, «prima» (18/12 ~22:05)**: Hiro autorizza a cancellare `ios/build` (fatto; dentro c'era anche il codegen
   di `pod install`: rigenerato con `pod install`, `Podfile.lock` invariato). Build Release sul simulatore SENZA flag
   riuscita, installata (sessione rimasta); i prodotti vanno in `~/Library/Developer/Xcode/DerivedData/Reglo-heycd…`
