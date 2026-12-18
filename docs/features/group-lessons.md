@@ -146,6 +146,13 @@ Regole da rispettare in quella vista: **niente testo di tipo** (lo dicono colore
 
 Assegnazione dei colleghi da mobile: foglio `home/manage-co-instructors.tsx` (+ `coInstructorPickerStore`), aperto da `manage-group-lesson.tsx` ("Altri istruttori") e `exam-manage.tsx` ("Altri accompagnatori"). Backend: `reglo/docs/features/group-lessons.md`.
 
+> ⚠️ **Il foglio «Altri istruttori» / «Altri accompagnatori» salva a OGNI tocco**, senza CTA né conferma: ogni casella
+> manda subito `updateGroupLesson({ coInstructorIds })` (o l'equivalente dell'esame), e il backend cancella e ricrea
+> tutte le righe dei co-istruttori (`deleteMany` + `create`, senza date: dopo non si ricostruisce lo stato di prima
+> dal DB). Nelle catture e nelle prove sul simulatore non toccare mai a punti dentro questo foglio. Se si apre per
+> sbaglio, chiudilo con la X e controlla in sola lettura `AutoscuolaGroupLessonInstructor`. Il 18/12/2026 tre tocchi
+> di Maestro hanno aggiunto due co-istruttori a una guida di gruppo su staging (piano 018; rimessi a mano).
+
 ## Moto per partecipante (REG-636, 2026-10-27)
 Nel roster `app/(tabs)/home/manage-group-lesson-participants.tsx` dei gruppi **moto** la moto di ogni allievo è un **chip** tappabile sotto il nome (capsula arancio `#FFF4EA`/`#C2410C` con icona moto, grigia con ↻ se «A rotazione»). La riga meta «Patente · moto» non c'è più nei gruppi moto; la nota si apre dalla matita o dalla sua anteprima. Backend: `setGroupLessonParticipantMoto` (vedi `reglo/docs/features/group-lessons.md`).
 
