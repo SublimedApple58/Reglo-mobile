@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { UserPhotoCircle } from '../UserPhotoCircle';
-import { initialsOf } from '../../road/format';
+import { FaceInitial } from '../v2/Face';
 
 export type EventPerson = { id: string; userId: string | null; name: string };
 
@@ -78,11 +78,7 @@ export const EventFaces = React.memo(function EventFaces({
           ]}
         >
           <UserPhotoCircle userId={p.userId} size={size}>
-            <View style={[s.face, { width: size, height: size, borderRadius: size / 2 }]}>
-              <Text style={[s.initials, { color: ink, fontSize: big ? 10 : 7.5 }]} numberOfLines={1}>
-                {initialsOf(p.name)}
-              </Text>
-            </View>
+            <FaceInitial seed={p.userId} name={p.name} size={size} />
           </UserPhotoCircle>
         </View>
       ))}
@@ -104,7 +100,5 @@ export const EventFaces = React.memo(function EventFaces({
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   ring: { alignItems: 'center', justifyContent: 'center' },
-  face: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.78)' },
-  initials: { fontWeight: '600', letterSpacing: -0.2 },
   names: { flex: 1, minWidth: 0, fontSize: 11, lineHeight: 14, marginLeft: 16 },
 });

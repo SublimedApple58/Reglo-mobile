@@ -16,7 +16,7 @@ import * as Haptics from '../../utils/haptics';
 import { V2, V2_GUTTER } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { UserPhotoCircle } from '../UserPhotoCircle';
-import { initialsOf } from '../../road/format';
+import { FaceInitial } from './Face';
 
 /**
  * Pill di FILTRO in cima a una pagina (v2): «Prendi · Cedi» (Passaguida),
@@ -488,9 +488,7 @@ function FaceTab({
               ]}
             >
               <UserPhotoCircle userId={f.userId} size={size}>
-                <View style={[t.face, { width: size, height: size, borderRadius: size / 2 }]}>
-                  <Text style={[t.initials, { fontSize: many ? 9 : 12 }]} numberOfLines={1}>{initialsOf(f.name)}</Text>
-                </View>
+                <FaceInitial seed={f.userId} name={f.name} size={size} />
               </UserPhotoCircle>
             </View>
           ))}
@@ -510,8 +508,6 @@ const t = StyleSheet.create({
   tab: { width: 84, alignItems: 'center', gap: 5, paddingBottom: 9 },
   faces: { height: 38, flexDirection: 'row', alignItems: 'center' },
   ring: { backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  face: { backgroundColor: '#EFEFEF', alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: V2_FONT.semibold, color: V2.ink, letterSpacing: -0.2 },
   label: { fontFamily: V2_FONT.medium, fontSize: 12, lineHeight: 15, color: '#6A6A6A', textAlign: 'center' },
   labelOn: { fontFamily: V2_FONT.semibold, color: V2.ink },
   over: { ...StyleSheet.absoluteFillObject },

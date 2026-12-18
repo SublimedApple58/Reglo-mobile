@@ -1,10 +1,9 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { CLAY } from '../../theme/clay';
-import { avatarColors } from '../../utils/avatarColors';
+import { FaceInitial } from '../v2/Face';
 import { SELECT_TIMING } from '../../utils/motion';
-import { initialsOf } from '../../road/format';
 import { UserPhotoCircle } from '../UserPhotoCircle';
 
 /**
@@ -75,15 +74,13 @@ const GLOSS_88 = require('../../../assets/clay/avatar-gloss-88.png');
 
 /** Il cerchio: ombra esterna, foto o iniziali, lucentezza fissa sopra. */
 const Face = React.memo(function Face({ userId, name, size }: { userId: string | null | undefined; name: string; size: number }) {
-  const { bg, fg } = avatarColors(userId ?? name);
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={[round, s.face]}>
       <View style={[round, s.clip]}>
+        {/* Piano 020 fase 6: senza foto lo stesso tondo di tutta l'app (`FaceInitial`). */}
         <UserPhotoCircle userId={userId} size={size}>
-          <View style={[round, s.initials, { backgroundColor: bg }]}>
-            <Text style={[s.initialsTx, { fontSize: Math.round(size * 0.3), color: fg }]}>{initialsOf(name)}</Text>
-          </View>
+          <FaceInitial seed={userId} name={name} size={size} />
         </UserPhotoCircle>
       </View>
       <Image source={size > 70 ? GLOSS_88 : GLOSS_64} style={[StyleSheet.absoluteFill, round]} resizeMode="stretch" />
@@ -100,6 +97,4 @@ const s = StyleSheet.create({
     boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 10, spreadDistance: -4, color: 'rgba(17,17,17,0.22)' }],
   },
   clip: { overflow: 'hidden' },
-  initials: { alignItems: 'center', justifyContent: 'center' },
-  initialsTx: { fontWeight: '600', letterSpacing: -0.3 },
 });

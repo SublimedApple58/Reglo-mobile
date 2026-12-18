@@ -1,5 +1,4 @@
-import React, { useMemo, useState } from 'react';
-import { V2 } from '../theme/v2';
+import React, { useState } from 'react';
 import { LoadingDots } from './v2/LoadingDots';
 import {
   Alert,
@@ -15,6 +14,7 @@ import { regloApi } from '../services/regloApi';
 import { invalidateUserPhoto } from '../services/userPhotos';
 import { colors } from '../theme/colors';
 import { FadeImage } from './FadeImage';
+import { FaceInitial } from './v2/Face';
 
 /**
  * Avatar grande centrato con pill "Modifica" (stile Airbnb) per caricare la
@@ -27,13 +27,6 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
   const [uploading, setUploading] = useState(false);
   // Foto che non si carica → iniziali, mai un cerchio vuoto (REG-966).
   const [failed, setFailed] = useState<string | null>(null);
-
-  const initials = useMemo(() => {
-    const source = (user?.name ?? user?.email ?? 'U').trim();
-    const parts = source.split(' ').filter(Boolean);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return source.slice(0, 2).toUpperCase();
-  }, [user?.email, user?.name]);
 
   const uploadPickedImage = async (asset: ImagePicker.ImagePickerAsset) => {
     setUploading(true);
@@ -98,9 +91,8 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
         {user?.photoUrl && failed !== user.photoUrl ? (
           <FadeImage source={{ uri: user.photoUrl }} style={circle} onError={() => setFailed(user.photoUrl ?? null)} />
         ) : (
-          <View style={[circle, s.fallback]}>
-            <Text style={s.initials}>{initials}</Text>
-          </View>
+          // Piano 020 fase 6: lo stesso tondo senza foto di tutta l'app.
+          <FaceInitial seed={user?.id} name={user?.name ?? user?.email ?? null} size={size} />
         )}
         <View style={s.editPill}>
           {uploading ? (
@@ -120,10 +112,6 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
 const s = StyleSheet.create({
   block: { alignItems: 'center', marginTop: 4, marginBottom: 10 },
   wrap: { alignItems: 'center' },
-  fallback: {
-    backgroundColor: '#EBEBEB', alignItems: 'center', justifyContent: 'center',
-  },
-  initials: { fontSize: 36, fontWeight: '600', color: V2.ink, letterSpacing: -0.5 },
   editPill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: '#FFFFFF', borderRadius: 999,

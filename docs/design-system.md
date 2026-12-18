@@ -1067,7 +1067,14 @@ Ogni foglio, anche con liste lunghe, è un **form sheet alto quanto il contenuto
 ### 2.7 Volto e foto profilo — `Face`
 
 Volto piatto: foto (`UserPhotoCircle` → `FadeImage`, cache in memoria e su
-disco) o iniziali `#222` 500 su `#F2F2F2`, niente ombra né colori. Misure: 102
+disco) o, senza foto, `FaceInitial` (Tiziano 18/12/2026, «come Airbnb»): UNA
+sola iniziale del nome, 40% del diametro, 600, su una tinta TENUE scelta dalla
+persona (`faceTintOf` in `src/theme/faceTints.ts`, FNV-1a sull'id: stesso
+utente = stesso colore in Agenda, roster, Road, profilo, notifiche), iniziale
+nella stessa tinta scura; niente blu né rosa, il lime è `brandSoft` col verde
+`onBrand`. È l'UNICO tondo senza foto: lo usano `Face`, `EditableFace`,
+`ProfilePhotoEditor`, le pill dell'Agenda (`Capsules`), i volti nei blocchi
+(`EventFaces`) e il volto clay. Mai iniziali disegnate a mano. Niente ombra. Misure: 102
 nella card protagonista (`HERO_FACE`), 48 nelle liste di persone, 58 nella
 striscia dei volti. **Cambiare la foto** (Airbnb): nella card protagonista il
 tondino lime 32 in basso a destra (§2.8); sui volti grandi da ~200 dei fogli

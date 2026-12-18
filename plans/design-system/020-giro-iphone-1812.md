@@ -89,6 +89,27 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     quando il timer parte e li manda subito al cambio di posto; il foglio accende l'autosalvataggio solo coi voti del
     posto mostrato (`evalLoadedFor`). Verificato con typecheck e `npm run test:road` (33/33); NON provato sul
     simulatore: serve una guida di gruppo Road in corso su staging e voti veri da scrivere.
+  - Fase 7 c (anteprime prima|dopo di Road in corso, mappa e tondi bianchi invariati): IN PAUSA (Hiro 18/12 ~19:05:
+    prima fasi 6 e 8). Metodo pronto per il «prima» senza scrivere su staging: file FORZATURA LOCALE importato in cima
+    a `app/_layout.tsx` che fa restituire a `regloApi.getRoadState` (reale) una `activeSession` di gruppo finta
+    (`mode:'group'`, `surface:'road'`, `lesson.group`, 3 allievi inventati), `getRoadSession` col dettaglio finto
+    (participants, turns, markers, track) e «ok» finti alle scritture (`sendRoadPoints`, `add/update/removeRoadMarker`,
+    `setRoadGroupParticipant`, `setRoadGroupDriver`); il RoadController riprende da solo la guida e apre Road. A fine
+    catture: togliere l'import, rilanciare (senza sessione vera il controller spegne tracking e store). Mai «Termina».
+  - Fase 6. `FaceInitial` (in `src/components/v2/Face.tsx`) + `src/theme/faceTints.ts`: una sola iniziale del nome
+    (40% del diametro, 600, come Airbnb: verificato che Airbnb senza foto mostra la sola iniziale del nome; misure
+    esatte non trovate in catture locali né online, proporzione dal riferimento noto), tinta tenue per persona
+    (FNV-1a sull'id, 7 tinte della variante A: pesca, senape, salvia, lime del marchio con `onBrand`, ambra, oliva,
+    terra; niente blu/rosa: il corallo della tavola è stato sostituito con l'ambra). Usato da `Face`, `EditableFace`
+    (ora con la tinta dell'id, prima `userId=null`), `ProfilePhotoEditor`, `Capsules` (pill Agenda), `EventFaces`
+    (blocchi), `clay/Avatar`. Restano a parte di proposito: `SchoolMark` (autoscuola, non persona), `GroupDots`
+    (segno della guida di gruppo dell'allievo). `src/utils/avatarColors.ts` ora non lo usa più nessuno. Verificato sul
+    simulatore: Agenda (pill «A», «Tutti» A·I·M, blocco gruppo F·A), «Tu» (card «A»), roster (A, F).
+- **Decisioni di Tiziano (18/12 ~19:05)**: fase 6 = avatar senza foto «come Airbnb» 1:1 (una sola iniziale, misura e
+  peso del testo di Airbnb, da verificare sui riferimenti) con colore deterministico per persona nelle tinte TENUI
+  della variante A (niente blu/rosa, lime mai col nero); niente altra anteprima. Fase 8 = variante **B a due passi**
+  (giorni → «Avanti» → disponibilità, fasce, luoghi), «Disponibilità» senza scelta già fatta, «Salva» spento finché
+  non è completa, niente righe di servizio.
 - **Anteprime in attesa dell'ok di Tiziano (18/12 ~18:55)**: fase 6 `/tmp/hiro-anteprime/giro-iphone-1812/fase6/avatar.png`
   (A tinta tenue consigliata, B iniziale piena, C forma); fase 8 `/tmp/hiro-anteprime/giro-iphone-1812/fase8/eccezione.png`
   (oggi con le X; A stessa pagina di «Ogni settimana» consigliata, con «Disponibilità» senza scelta già fatta in

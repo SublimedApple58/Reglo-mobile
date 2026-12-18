@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FadeImage } from '../components/FadeImage';
-import { Face } from '../components/v2/Face';
+import { FaceInitial } from '../components/v2/Face';
 import { LoadingDots } from '../components/v2/LoadingDots';
 import { PressableScale } from '../components/v2';
 import { HERO_BADGE, HERO_FACE } from '../components/v2/ProfileHeroCard';
@@ -12,10 +12,10 @@ import type { UserPublic } from '../types/regloApi';
 import { V2, V2_SHADOW } from '../theme/v2';
 
 /**
- * Il volto della sessione, piatto (§2.7): la foto caricata, o le iniziali `#222`
- * su grigio di `Face`. Niente ombra né iniziali colorate (il vecchio `Avatar`
- * clay le faceva viola). Se l'indirizzo firmato della foto è scaduto, rilegge
- * il profilo una volta.
+ * Il volto della sessione, piatto (§2.7): la foto caricata, o il tondo senza
+ * foto di tutta l'app (`FaceInitial`: una iniziale su tinta tenue della
+ * persona, piano 020 fase 6). Niente ombra. Se l'indirizzo firmato della foto è
+ * scaduto, rilegge il profilo una volta.
  */
 function MyFace({ user, size }: { user: UserPublic | null; size: number }) {
   const { refreshMe } = useSession();
@@ -28,7 +28,8 @@ function MyFace({ user, size }: { user: UserPublic | null; size: number }) {
     void refreshMe().catch(() => undefined);
   }, [failed, refreshMe]);
   const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Account';
-  if (!url || failed === url) return <Face userId={null} name={name} size={size} />;
+  // Senza foto il tondo di tutta l'app, con la tinta del SUO id (piano 020 fase 6).
+  if (!url || failed === url) return <FaceInitial seed={user?.id} name={name} size={size} />;
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={[round, s.photo]}>
