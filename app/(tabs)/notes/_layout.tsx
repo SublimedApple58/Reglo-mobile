@@ -28,8 +28,6 @@ export default function NotesLayout() {
         {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
         <Stack.Screen name="[studentId]" options={FORM_SHEET} />
         <Stack.Screen name="cluster-settings" />
-        {/* «Filtri» di Allievi (piano 018 fase 5b, variante B): fase a segmenti, «Mostra N allievi». */}
-        <Stack.Screen name="filters" options={FORM_SHEET} />
         <Stack.Screen name="time-picker" options={FORM_SHEET} />
         <Stack.Screen name="select-options" options={FORM_SHEET} />
         <Stack.Screen name="student-locations" options={FORM_SHEET} />

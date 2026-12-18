@@ -17,15 +17,10 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { EmptyMoment, Face, FilterPills, GrowIn, IconButton, RowCard } from '../components/v2';
-import { filterLayer, useFilterMotion, type FilterFace, type FilterMotion } from '../components/v2/Capsules';
+import { EmptyMoment, Face, FilterMenuPill, FilterPills, FilterToggle, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
+import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
-import {
-  DEFAULT_PHASE_FILTER,
-  inPhase,
-  studentsFilterStore,
-  type StudentsPhaseFilter,
-} from '../stores/studentsFilterStore';
+import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
 import { useSession } from '../context/SessionContext';
@@ -76,9 +71,9 @@ export const InstructorNotesScreen = () => {
   // fase 5b, Tiziano 17/12/2026). Senza fase (cache vecchia) l'allievo resta finché non arriva il dato.
   const allStudents = data?.students ?? EMPTY;
   /*
-   * Titolare e istruttore-titolare (variante B, Tiziano 18/12/2026): la fase si sceglie nel foglio «Filtri» e parte
-   * da «In guida»; la scelta vive in `studentsFilterStore`, così tornando sulla sezione resta com'era. La ricerca
-   * guarda tutti (un patentato si trova anche col filtro su «In guida»).
+   * Titolare e istruttore-titolare (variante A «come Messaggi di Airbnb», Tiziano 18/12/2026): la fase si sceglie
+   * dalla pill «In guida ⌄» col menu nativo e parte da «In guida»; la scelta vive in `studentsFilterStore`, così
+   * tornando sulla sezione resta com'era. La ricerca guarda tutti (un patentato si trova anche su «In guida»).
    */
   const phase = useSyncExternalStore(studentsFilterStore.subscribe, studentsFilterStore.getPhase);
   const searchPool = useMemo(
@@ -86,8 +81,8 @@ export const InstructorNotesScreen = () => {
     [owner, allStudents],
   );
   /*
-   * Cambio di fase: la lista resta montata; righe e riga che le conta si abbassano in 80 ms, cambiano, risalgono
-   * in 120 ms (titolo, schede e tondi restano fermi). `shownPhase` è la fase delle righe a schermo.
+   * Cambio di fase: la lista resta montata; le righe si abbassano in 80 ms, cambiano, risalgono in 120 ms
+   * (titolo, pill e tondi restano fermi). `shownPhase` è la fase delle righe a schermo.
    */
   const [shownPhase, setShownPhase] = useState(phase);
   const rowsFade = useSharedValue(1);
@@ -150,30 +145,16 @@ export const InstructorNotesScreen = () => {
     setRefreshing(false);
   }, [refetch]);
 
-  // Istruttore-titolare: «I miei · Tutti» come schede coi volti, identiche a «La mia · Tutti» dell'Agenda (variante
-  // B). Titolare puro: niente schede. Istruttore: pill «I miei · Tutti» in modalità autonoma, come prima.
-  const ownerTabs = owner && !!instructorId;
-  const useClusters = ownerTabs || (!owner && autonomousMode && !!instructorId);
+  // Variante A (Tiziano 18/12/2026): istruttore-titolare = pill-interruttore «I miei» (spenta = tutta la scuola)
+  // e accanto la pill della fase; titolare puro = solo la pill della fase. Istruttore: pill «I miei · Tutti» in
+  // modalità autonoma, come prima.
+  const ownerToggle = owner && !!instructorId;
+  const useClusters = ownerToggle || (!owner && autonomousMode && !!instructorId);
   const mineCount = useMemo(
     () => students.filter((st) => st.assignedInstructorId === instructorId).length,
     [students, instructorId],
   );
-  // I volti delle schede: il proprio per «I miei», i primi tre della scuola (ordine dell'Agenda) per «Tutti».
-  const instructors = data?.instructors;
-  const tabFaces = useMemo(() => {
-    const toFace = (i: { id: string; name: string; userId: string | null }): FilterFace => ({ key: i.id, userId: i.userId, name: i.name });
-    const me = instructors?.find((i) => i.id === instructorId);
-    return { mine: me ? [toFace(me)] : [], all: (instructors ?? []).slice(0, 3).map(toFace) };
-  }, [instructors, instructorId]);
-
-  // Il tondo dei filtri apre il foglio «Filtri» coi numeri per fase della scheda che si vede.
-  const openFilters = useCallback(() => {
-    const scope = ownerTabs && segment === 'mine' ? allStudents.filter((st) => st.assignedInstructorId === instructorId) : allStudents;
-    const counts: Record<StudentsPhaseFilter, number> = { ALL: scope.length, AWAITING: 0, TEORIA: 0, PRATICA: 0, PATENTATO: 0 };
-    for (const st of scope) counts[st.phase ?? 'PRATICA'] += 1;
-    studentsFilterStore.setSeed({ counts });
-    router.push('/(tabs)/notes/filters' as never);
-  }, [ownerTabs, segment, allStudents, instructorId, router]);
+  const setMine = useCallback((on: boolean) => setSegment(on ? 'mine' : 'all'), []);
 
   const navigateToStudent = useCallback(
     (student: StudentEntry) => {
@@ -202,18 +183,18 @@ export const InstructorNotesScreen = () => {
   );
   const mountAll = useCallback(() => setAllMounted(true), []);
   const pillsRest = useSharedValue(0);
-  const showPills = useClusters && !searching;
+  const showPills = (useClusters || owner) && !searching;
   const pillsSlot = useMemo(
     () =>
       showPills ? (
         <View
-          style={ownerTabs ? s.tabsSlot : s.pillsSlot}
+          style={s.pillsSlot}
           onLayout={(e) => {
             pillsRest.value = e.nativeEvent.layout.y;
           }}
         />
       ) : null,
-    [showPills, pillsRest, ownerTabs],
+    [showPills, pillsRest],
   );
   const pillsStyle = useAnimatedStyle(() => {
     const from = ys[motion.from.value].value;
@@ -263,22 +244,9 @@ export const InstructorNotesScreen = () => {
         actions={
           <>
             <IconButton icon="search" onPress={() => setSearching(true)} label="Cerca un allievo" testID="students-search-open" />
-            {owner ? (
-              // Puntino solo quando la fase non è quella di partenza («In guida»).
-              <View>
-                <IconButton
-                  icon="options-outline"
-                  onPress={openFilters}
-                  label={phase === DEFAULT_PHASE_FILTER ? 'Filtri' : 'Filtri, fase cambiata'}
-                  testID="students-filters"
-                />
-                {phase !== DEFAULT_PHASE_FILTER ? <View style={s.filterDot} pointerEvents="none" /> : null}
-              </View>
-            ) : null}
             {autonomousMode ? (
-              // Accanto al tondo dei filtri (titolare in modalità autonoma) il gruppo prende il glifo delle persone.
               <IconButton
-                icon={owner ? 'people-outline' : 'options-outline'}
+                icon="options-outline"
                 onPress={() => router.push('/(tabs)/notes/cluster-settings' as never)}
                 label="Il mio gruppo"
                 testID="students-settings"
@@ -302,25 +270,33 @@ export const InstructorNotesScreen = () => {
             />
           ))
         ) : (
-          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={null} />
+          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
         )}
-        {showPills && ownerTabs ? (
+        {showPills && owner ? (
+          // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
-            <FilterPills<Segment>
-              look="tabs"
-              options={[
-                { value: 'mine', label: 'I miei', faces: tabFaces.mine },
-                { value: 'all', label: 'Tutti', faces: tabFaces.all },
-              ]}
-              value={segment}
-              onChange={setSegment}
-              onPick={mountAll}
-              onPickUI={onPickUI}
-              motion={motion}
-              commit="end"
-              testID="students"
-            />
-            <View style={s.tabsLine} />
+            <View style={s.ownerRow}>
+              {ownerToggle ? (
+                <FilterToggle
+                  label="I miei"
+                  on={segment === 'mine'}
+                  onChange={setMine}
+                  onPick={mountAll}
+                  onPickUI={onPickUI}
+                  motion={motion}
+                  commit="end"
+                  testID="students-mine"
+                />
+              ) : null}
+              <FilterMenuPill<StudentsPhaseFilter>
+                options={PHASE_OPTIONS}
+                value={phase}
+                onChange={studentsFilterStore.setPhase}
+                pickerTitle="Fase"
+                pickerPath="/(tabs)/notes/select-options"
+                testID="students-phase"
+              />
+            </View>
           </Animated.View>
         ) : showPills ? (
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
@@ -353,20 +329,24 @@ const PHASE_DIP = 0.3;
 const PHASE_OUT = { duration: 80, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
 const PHASE_IN = { duration: 120, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
-/** Le parole della fase: riga che conta («12 allievi in guida») e stato vuoto («Nessun allievo in guida»). */
-const PHASE_WORDS: Record<StudentsPhaseFilter, { one: string; many: string; empty: string }> = {
-  ALL: { one: 'allievo', many: 'allievi', empty: '' },
-  PRATICA: { one: 'allievo in guida', many: 'allievi in guida', empty: 'in guida' },
-  TEORIA: { one: 'allievo in teoria', many: 'allievi in teoria', empty: 'in teoria' },
-  PATENTATO: { one: 'patentato', many: 'patentati', empty: 'patentato' },
-  AWAITING: { one: 'allievo in attesa', many: 'allievi in attesa', empty: 'in attesa' },
+/** Le voci del menu della fase (anteprima A): «Tutte le fasi», linea, poi le fasi; sulla pill la parola corta. */
+const PHASE_OPTIONS: Array<FilterMenuOption<StudentsPhaseFilter>> = [
+  { value: 'ALL', label: 'Tutte le fasi', separatedAfter: true },
+  { value: 'PRATICA', label: 'In guida' },
+  { value: 'TEORIA', label: 'In teoria' },
+  { value: 'PATENTATO', label: 'Patentati' },
+  { value: 'AWAITING', label: 'In attesa' },
+];
+/** Stato vuoto di una fase senza nessuno («Nessun allievo in guida»). */
+const PHASE_EMPTY: Record<StudentsPhaseFilter, string> = {
+  ALL: '',
+  PRATICA: 'in guida',
+  TEORIA: 'in teoria',
+  PATENTATO: 'patentato',
+  AWAITING: 'in attesa',
 };
-const phaseCountLabel = (n: number, phase: StudentsPhaseFilter) =>
-  `${n} ${n === 1 ? PHASE_WORDS[phase].one : PHASE_WORDS[phase].many}`;
 /** `paddingTop` delle liste: serve anche a mettere le pill alla quota del loro posto. */
 const LIST_TOP = 4;
-/** Altezza delle schede coi volti di `FilterPills look="tabs"`. */
-const TABS_H = 38 + 5 + 15 + 9;
 
 type Item = { key: string; st: StudentEntry };
 const fullName = (st: StudentEntry) => `${st.firstName} ${st.lastName}`;
@@ -511,10 +491,10 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const empty = (() => {
     if (query) return null;
     if (phase && phase !== 'ALL' && scopeHasAnyone) {
-      return { title: `Nessun allievo ${PHASE_WORDS[phase].empty}`, line: 'Prova a cambiare la fase nei filtri.' };
+      return { title: `Nessun allievo ${PHASE_EMPTY[phase]}`, line: 'Prova un’altra fase.' };
     }
     if (seg === 'mine' && owner) {
-      return { title: 'Nessun allievo tuo', line: 'Gli allievi della tua autoscuola sono in «Tutti».' };
+      return { title: 'Nessun allievo tuo', line: 'Spegni «I miei» per vedere tutti gli allievi della tua autoscuola.' };
     }
     if (owner) return { title: 'Ancora nessun allievo', line: 'Quando iscrivi un allievo alla tua autoscuola, lo trovi qui.' };
     return { title: 'Ancora nessun allievo', line: 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.' };
@@ -530,14 +510,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
         </View>
       )}
       {pills}
-      {/* Cosa si vede, come «Oltre 1.000 alloggi» di Airbnb: posto fisso, il testo cambia in dissolvenza con le righe. */}
-      {phase && !searching ? (
-        <Animated.View style={[s.countLine, rowsFadeStyle]}>
-          <Text style={s.countText} numberOfLines={1}>
-            {loading || studentCount === 0 ? ' ' : phaseCountLabel(studentCount, phase)}
-          </Text>
-        </Animated.View>
-      ) : null}
 
       <CascadeItem index={1}>
         <GrowIn show={examShown}>{examCard}</GrowIn>
@@ -700,24 +672,9 @@ const s = StyleSheet.create({
   // Fondo pieno: la lista sopra, piena, copre quella sotto.
   layer: { backgroundColor: V2.bg },
   pillsSlot: { marginTop: 16, height: 40 },
-  // Schede coi volti (istr.-titolare): 38 volti + 5 + 15 etichetta + 9 sotto (come l'Agenda), poi il filo.
-  tabsSlot: { marginTop: 14, height: TABS_H + StyleSheet.hairlineWidth },
-  tabsLine: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
-  // Puntino del tondo dei filtri (Airbnb Esplora): nero con l'anello bianco, in alto a destra.
-  filterDot: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: V2.ink,
-    borderWidth: 1.5,
-    borderColor: V2.bg,
-  },
-  countLine: { marginTop: 16, alignItems: 'center' },
-  countText: { ...V2_TYPE.rowTitle, textAlign: 'center' },
+  // Titolare e istr.-titolare: «I miei» e la pill della fase sulla stessa riga, al margine del titolo.
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: V2_GUTTER },
   examCard: { marginTop: 20 },
   // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },

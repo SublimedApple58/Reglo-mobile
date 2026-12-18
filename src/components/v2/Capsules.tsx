@@ -211,6 +211,94 @@ export function FilterPills<T extends string>({
   );
 }
 
+/**
+ * Pill-INTERRUTTORE (piano 018, Allievi variante A «come Messaggi di Airbnb», Tiziano 18/12/2026): «I miei» accesa
+ * = solo i propri, spenta = tutta la scuola. Stessa pill, stesso tocco sul thread della UI e stessa dissolvenza di
+ * `FilterPills`, con `motion` condiviso: accesa = indice 0, spenta = indice 1 (i contenuti in `FilterPager` restano
+ * «I miei» = 0, «Tutti» = 1).
+ */
+export function FilterToggle({
+  label,
+  on,
+  onChange,
+  onPick,
+  onPickUI,
+  motion,
+  commit = 'start',
+  testID,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  onPick?: (on: boolean) => void;
+  onPickUI?: (i: number) => void;
+  motion?: FilterMotion;
+  commit?: 'start' | 'end';
+  testID?: string;
+}) {
+  const own = useFilterMotion(on ? 0 : 1);
+  const m = motion ?? own;
+  const commitAt = useCallback((i: number) => startTransition(() => onChange(i === 0)), [onChange]);
+  const picked = useCallback(
+    (i: number) => {
+      Haptics.selectionAsync().catch(() => undefined);
+      onPick?.(i === 0);
+      if (commit === 'start') startTransition(() => onChange(i === 0));
+    },
+    [commit, onChange, onPick],
+  );
+  const onDone = commit === 'end' ? commitAt : null;
+  const index = on ? 0 : 1;
+  useEffect(() => {
+    if (m.to.value !== index) startFilter(m, index, null);
+  }, [index, m]);
+
+  const tap = useMemo(
+    () =>
+      Gesture.Tap().onEnd((_e, ok) => {
+        if (!ok) return;
+        const next = m.to.value === 0 ? 1 : 0;
+        if (!startFilter(m, next, onDone)) return;
+        if (onPickUI) onPickUI(next);
+        runOnJS(picked)(next);
+      }),
+    [m, onDone, onPickUI, picked],
+  );
+  const onA11yTap = useCallback(() => {
+    const next = m.to.value === 0 ? 1 : 0;
+    if (startFilter(m, next, onDone)) picked(next);
+  }, [m, onDone, picked]);
+  const dark = useAnimatedStyle(() => ({ opacity: filterLit(m, 0) }));
+  const tx = useAnimatedStyle(() => ({ color: interpolateColor(filterLit(m, 0), [0, 1], [V2.ink, '#FFFFFF']) }));
+  return (
+    <GestureDetector gesture={tap}>
+      <View
+        style={s.cap}
+        accessible
+        accessibilityRole="switch"
+        accessibilityState={{ checked: on }}
+        accessibilityLabel={label}
+        onAccessibilityTap={onA11yTap}
+        testID={testID}
+        hitSlop={4}
+        collapsable={false}
+      >
+        <Animated.View pointerEvents="none" style={[s.dark, dark]} />
+        <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
+      </View>
+    </GestureDetector>
+  );
+}
+
+/** Misure della pill, per chi ne disegna una uguale fuori di qui (`FilterMenuPill`). */
+export const FILTER_PILL = {
+  height: 40,
+  paddingHorizontal: 20,
+  radius: 20,
+  on: '#383838',
+  shadow: [{ offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(0,0,0,0.18)' }],
+} as const;
+
 /** I nomi di prima: Passaguida, Guide e Agenda le chiamavano così. */
 export const Capsules = FilterPills;
 export const ScopeCapsules = FilterPills;

@@ -4,7 +4,6 @@ import { regloApi } from '../../services/regloApi';
 import type { AutoscuolaAppointmentWithRelations, AutoscuolaCase, AutoscuolaStudentPhase } from '../../types/regloApi';
 import { REQUIRED_DRIVING_MINUTES } from '../../utils/mandatoryLessons';
 import { isCompanyManualMode, isLessonUnpaid, unpaidLessonMinutes } from '../../utils/lessonPayments';
-import { orderInstructors } from '../../components/schoolDay/schoolDayModel';
 import { queryKeys, STALE_TIMES } from './queryKeys';
 
 export type StudentsTabStudent = {
@@ -40,11 +39,6 @@ export type StudentsTabData = {
    * quello della prossima guida, altrimenti dell'ultima. `name` = nome proprio. Assente nelle cache vecchie.
    */
   withOf?: Record<string, { id: string; name: string }>;
-  /**
-   * Istruttori attivi nell'ordine dell'Agenda (chi guarda per primo, poi «Aspetto» del web): i volti delle schede
-   * «I miei · Tutti» (piano 018 fase 5b, variante B). Assente nelle cache vecchie.
-   */
-  instructors?: Array<{ id: string; name: string; userId: string | null }>;
   autonomousMode: boolean;
 };
 
@@ -140,9 +134,6 @@ async function loadStudentsTab(instructorId: string | null): Promise<StudentsTab
     exams,
     remaining,
     withOf,
-    instructors: orderInstructors(bootstrap.instructors ?? [], companySettings?.agendaInstructorOrder, instructorId).map(
-      (i) => ({ id: i.id, name: i.name, userId: i.userId ?? null }),
-    ),
     autonomousMode: instrSettings?.autonomousMode ?? false,
   };
 }

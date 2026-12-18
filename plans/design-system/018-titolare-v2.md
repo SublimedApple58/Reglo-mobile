@@ -259,9 +259,19 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
 - **Menu al tocco**: Tiziano non l'ha bocciato, resta com'è (18/12). Bocciata invece la riga di servizio sotto i giorni
   («0 su 7 in guida adesso · oggi 3 guide · 5 h»): da togliere del tutto, per tutti i ruoli, senza sostituti.
   Principio: niente scritte di servizio non indispensabili.
-- **Prossimo passo**: togliere la riga di servizio sotto la striscia dei giorni (`SchoolStatusLine` e simili), commit,
-  cattura ritagliata titolare + istr.-titolare, HIRO_SHOT; poi ok su B di Allievi e chiusura fase 6
-  (`HIRO_FASE_FATTA: 6/8`).
+- **Fatto (18/12, fase 6)**: riga di servizio tolta (1927cd9): via `SchoolStatusLine` e `todayModel` (cartella
+  `ownerToday/`), nessun'altra riga simile sotto le strisce dei giorni (`WeeklyAgendaView` non ne ha).
+- **Allievi: la B è BOCCIATA (Tiziano 18/12), si passa alla A «come Messaggi»**: una riga sola, istr.-titolare
+  «I miei» pill-interruttore (`FilterToggle` in `Capsules.tsx`, accesa = i suoi, spenta = tutta la scuola, stesso
+  `motion` delle due liste) + pill della fase «In guida ⌄» (`src/components/v2/FilterMenuPill.tsx`, `Menu` di
+  SwiftUI al tocco: «Tutte le fasi», linea, In guida · In teoria · Patentati · In attesa; Android foglio delle
+  opzioni); titolare puro solo la pill della fase; istruttore invariato. Tolti: schede coi volti in Allievi, tondo e
+  foglio `notes/filters`, puntino, riga «N allievi in guida», `Segmented look="outline"` (tornato com'era prima di
+  e01692c), `StudentsTabData.instructors`, il seme dello store. Restano: partenza «In guida», lista unica, niente
+  data/ora a destra, istruttore puro solo fase guide, «Quale allievo guida?» nella Nuova guida.
+- **Prossimo passo**: catture affiancate (titolare + istr.-titolare): Agenda senza riga di servizio (ritagliata) e
+  anteprima A | app di Allievi, HIRO_SHOT, fermarsi. Dopo l'ok: CLAUDE.md riga «Menu nativo su un elemento» (menu al
+  tocco, ok implicito di Tiziano: «resta com'è»), `HIRO_FASE_FATTA: 6/8`.
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.

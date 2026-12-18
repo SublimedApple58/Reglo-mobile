@@ -727,12 +727,15 @@ componente, mai a mano. Il segmentato nativo «glass» (`@expo/ui`) è tolto
 (REG-828). Mai chip a griglia per scegliere: righe con spunta, stepper o
 segmentato.
 
-**`look="outline"`** (piano 018, 18/12/2026, foglio «Filtri» di Airbnb, «Tipo di alloggio»): riquadro bianco col
-bordo `#DDDDDD` alto 53 raggio 14, cursore = riquadro `#F7F7F7` col bordo nero 2 raggio 10, fili verticali fra le
-voci che spariscono accanto al cursore, etichette 16/400 nere (14 con cinque voci). Stesso trascinamento, haptic e
-tocco. Si usa nei fogli di filtro (es. «Filtri» di Allievi, `notes/filters`); altrove resta il binario grigio.
-
 ### 2.5bis Pill di filtro — `FilterPills` / `FilterPager`
+
+**Due filtri diversi sulla stessa riga** (piano 018, Allievi, Tiziano 18/12/2026, come Messaggi di Airbnb
+«Host · Non letti · Fase del viaggio ⌄»): quando una lista di persone si filtra per «di chi» e per una
+categoria, niente foglio «Filtri» né schede: UNA riga di pill al margine del titolo. «Di chi» è una
+pill-interruttore (`FilterToggle`: «I miei» accesa `#383838` = solo i propri, spenta grigia = tutti; stesso tocco
+e stessa dissolvenza delle pill, `motion` condiviso con `FilterPager`); la categoria è una pill-tendina
+(`FilterMenuPill`: sempre scura, dice il valore con «⌄», un tocco apre il menu nativo di iOS col `Menu` di
+SwiftUI e la spunta di sistema; Android: foglio delle opzioni). Un tocco per aprire, uno per scegliere.
 
 **Variante «schede coi volti» (`look="tabs"`, piano 018 fase 6, Tiziano 17/12/2026)**: «La mia · Tutti»
 dell'Agenda è come «Alloggi · Esperienze · Servizi» di Airbnb: sopra il volto (il proprio 34; per «Tutti» i
