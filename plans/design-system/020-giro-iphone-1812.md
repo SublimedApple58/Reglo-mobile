@@ -147,6 +147,16 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
+- **Fase 7c, anteprime (18/12 ~19:45, IN ATTESA dell'ok di Tiziano)**: tavola
+  `/tmp/hiro-anteprime/giro-iphone-1812/fase7c/tavola-road-gruppo.png` (catture in `prima/`, «dopo» da `dopo.html`).
+  Proposte: pannello con «Termina» secondario grigio di una riga (oggi va a capo in un riquadro col bordo); «•••» del
+  gruppo = menu nativo (oggi avviso fatto a mano) e riga con «Pagellino da compilare»/«Pagellino 3,3»; pagellino con
+  testata v2 centrata, stelle NERE (oggi verdi), media sotto il volto, «Salva» spento senza modifiche; nota «Nota per
+  Giulia» con «Salva» fisso spento a campo vuoto; di notte i fogli con la stessa struttura v2 del giorno (oggi tornano
+  al titolo 26 a sinistra); **bug**: Road ridotta in un gruppo dice «Guida con Guida» (`RoadMiniBar`,
+  `lessonStudentName`) → «Guida di gruppo · Giulia alla guida · N min». Mock tolto (import e file), salvato nel ref
+  `refs/hiro/020-7c-mock-blob` (`git show refs/hiro/020-7c-mock-blob > src/dev/forzaturaRoad.ts` + import in cima a
+  `app/_layout.tsx`); aspetto di Road rimesso su «Notte» com'era; posizione simulata tolta. Niente scritto su staging.
 - **Prossimo passo**: fase 8 chiusa del tutto (18/12 ~19:25, guard `dirty` aggiunto, `avatarColors.ts` tolto).
   Ora la 7c: anteprime prima|dopo di Road in corso col metodo descritto sopra (FORZATURA LOCALE mai in commit, mai
   «Termina», mock tolto a fine catture), `HIRO_SHOT`, senza codice. In attesa dell'ok di Tiziano: fase 10 (WhatsApp,
