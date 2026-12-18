@@ -52,6 +52,11 @@ export type RegloMenuSpec = {
   selected: string | null;
   /** Arriva a chiusura finita, solo se la voce è diversa da quella scelta. */
   onPick: (value: string) => void;
+  /**
+   * Al TOCCO sulla voce (prima della chiusura), solo se diversa: per far partire SUBITO un'animazione sul thread
+   * della UI (es. la lista che sfuma via) in parallelo alla chiusura. Niente stato React qui dentro.
+   */
+  onPickNow?: (value: string) => void;
   /** Titolo piccolo grigio in testa (facoltativo). */
   title?: string;
   /** Larghezza della card (default 220). */
@@ -210,6 +215,8 @@ export function RegloMenuHost() {
   const pick = useCallback((v: string) => {
     if (!_jsOpen) return;
     Haptics.selectionAsync().catch(() => undefined);
+    const sp = specRef.current;
+    if (sp && v !== sp.selected) sp.onPickNow?.(v);
     closeMenu(v);
   }, []);
 

@@ -34,6 +34,7 @@ export function FilterMenuPill<T extends string>({
   options,
   value,
   onChange,
+  onPickNow,
   pickerTitle,
   pickerPath,
   testID,
@@ -47,6 +48,8 @@ export function FilterMenuPill<T extends string>({
   options: Array<FilterMenuOption<T>>;
   value: T;
   onChange: (v: T) => void;
+  /** Menu Reglo: al tocco sulla voce, prima della chiusura (solo animazioni sul thread della UI, niente stato). */
+  onPickNow?: (v: T) => void;
   /** Titolo del foglio di ripiego (Android). */
   pickerTitle: string;
   /** Rotta del foglio delle opzioni nello stack della tab (es. `/(tabs)/notes/select-options`). */
@@ -70,6 +73,8 @@ export function FilterMenuPill<T extends string>({
   const menuId = useId();
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onPickNowRef = useRef(onPickNow);
+  onPickNowRef.current = onPickNow;
   // Menu Reglo GIÀ MONTATO prima del tocco (invisibile): al tocco solo l'animazione sul thread della UI.
   const prepare = useCallback(() => {
     prepareRegloMenu({
@@ -81,6 +86,10 @@ export function FilterMenuPill<T extends string>({
       onPick: (v) => {
         const o = options.find((x2) => x2.value === v);
         if (o) startTransition(() => onChangeRef.current(o.value));
+      },
+      onPickNow: (v) => {
+        const o = options.find((x2) => x2.value === v);
+        if (o) onPickNowRef.current?.(o.value);
       },
     });
   }, [menuId, options, value, pickerTitle]);

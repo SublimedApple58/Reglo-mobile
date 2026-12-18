@@ -4,6 +4,7 @@ import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyl
 import { Ionicons } from '@expo/vector-icons';
 import { V2, V2_CARD_PAD, V2_RADIUS, V2_RADIUS_SMALL, V2_SHADOW, V2_THUMB, V2_TYPE, ab } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
+import { FadeText } from './FadeText';
 
 /**
  * Riga-card v2 (riferimenti Airbnb di Tiziano, 12/12/2026: «Check-in»,
@@ -96,9 +97,8 @@ export function RowCard({
         </View>
       ) : null}
       <View style={s.text}>
-        <Text style={s.title} numberOfLines={1}>
-          {title}
-        </Text>
+        {/* Titolo che cambia (es. il conteggio al cambio di filtro): dissolvenza, mai un salto (`FadeText`). */}
+        <FadeText text={title} style={s.title} numberOfLines={1} />
         {/* Al massimo 2 righe: titolo + UNA riga (Tiziano 13/12/2026). `lead` (nera) vince su `subtitle`. */}
         {lead || subtitle ? (
           <Text style={[s.subtitle, lead ? s.lead : null]} numberOfLines={lead ? 1 : subtitleLines}>

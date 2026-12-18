@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -21,8 +21,9 @@ import { EmptyMoment, Face, FilterMenuPill, FilterPills, GrowIn, IconButton, Row
 import { afterFirstFrame, FILTER_PILL, layerOpacity, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 
 /** Cambio di fase coi dati già in memoria: la lista sfuma via e rientra, ~230 ms in tutto, niente skeleton. */
-// Incrocio delle liste di fase: `layerOpacity` lo chiude a 3/4 della corsa (~180 ms).
-const PHASE_FADE = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+// Stessa durata della chiusura del menu Reglo (150 ms): lo scambio delle righe cade a schermo fermo.
+const PHASE_OUT = { duration: 150, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
+const PHASE_IN = { duration: 140, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
@@ -88,13 +89,9 @@ export const InstructorNotesScreen = () => {
    * Cambio di fase e di «I miei / Tutti» (Tiziano 18/12/2026): i dati di ogni filtro sono GIÀ in memoria (tutte le
    * fasi arrivano con `useStudentsTab`, cache persistita, già divise in `byPhase`), quindi niente skeleton e
    * niente cascata: lo skeleton c'è solo alla prima apertura senza dati. «I miei / Tutti»: due liste sempre
-   * montate in dissolvenza incrociata (`filterLayer`). Fase: la lista sfuma via (90 ms), si scambiano i dati in
-   * `startTransition` e rientra (140 ms). La fase arriva a menu GIÀ chiuso; lo store è sincrono, per questo la
-   * lista legge `shownPhase`.
+   * montate in dissolvenza incrociata (`layerOpacity`). Fase: vedi `onPhasePickNow` più sotto.
    */
-  const [shownPhase, setShownPhase] = useState(phase);
-  // Le fasi con la loro lista già montata (vedi `phaseMotion` più sotto).
-  const [mountedPhases, setMountedPhases] = useState<StudentsPhaseFilter[]>(() => [phase]);
+  const shownPhase = phase;
   // Tutte le fasi già pronte (una passata sola sui dati in cache): il cambio non filtra niente.
   const byPhase = useMemo(() => {
     const out = new Map<StudentsPhaseFilter, StudentEntry[]>();
@@ -124,16 +121,6 @@ export const InstructorNotesScreen = () => {
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
     return () => h.cancel();
   }, [rowsReady]);
-  // Le liste delle altre fasi (solo titolare): dopo «Tutti», una alla volta a interazioni finite, non urgenti.
-  useEffect(() => {
-    if (!allMounted || !owner) return;
-    const next = PHASE_OPTIONS.find((o) => !mountedPhases.includes(o.value));
-    if (!next) return;
-    const h = InteractionManager.runAfterInteractions(() =>
-      startTransition(() => setMountedPhases((m) => (m.includes(next.value) ? m : [...m, next.value]))),
-    );
-    return () => h.cancel();
-  }, [allMounted, owner, mountedPhases]);
   const rowsPending = loading || !rowsReady;
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -193,32 +180,36 @@ export const InstructorNotesScreen = () => {
     [scrollY, ys],
   );
   /*
-   * Fase = STESSO meccanismo di «I miei / Tutti» (Tiziano 18/12/2026, «quello è il riferimento»): una lista
-   * montata per fase (dati già divisi in `byPhase`), una sopra l'altra in ordine fisso; al cambio parte UN valore
-   * condiviso (`phaseMotion`) sul thread della UI e le liste si incrociano in ~180 ms (`layerOpacity`). Nessuna
-   * lista cambia dati, niente righe ridisegnate né lampi. Le fasi non ancora montate arrivano a interazioni finite
-   * dopo l'apertura (o, se il tocco arriva prima, subito, con la stessa dissolvenza). `shownPhase` (chi prende i
-   * tocchi) arriva a dissolvenza finita.
+   * Fase (Tiziano 18/12/2026): UNA lista per «I miei» e una per «Tutti», niente liste per fase né montaggi in
+   * sottofondo. Al TOCCO sulla voce del menu (`onPickNow`) le righe sfumano via sul thread della UI (150 ms, quanto
+   * la chiusura del menu; titolo e pill fermi). Lo store arriva a menu chiuso, a righe già trasparenti: UN solo
+   * ridisegno (etichetta della pill + lista visibile, misurati 6-25 ms) e le righe nuove rientrano (140 ms)
+   * dall'effetto di layout di quel disegno.
    */
-  const phaseIdx = (p: StudentsPhaseFilter) => Math.max(0, PHASE_OPTIONS.findIndex((o) => o.value === p));
-  const phaseMotion = useFilterMotion(phaseIdx(phase));
-  useEffect(() => {
-    if (phase === shownPhase) return;
-    if (!mountedPhases.includes(phase)) setMountedPhases((m) => [...m, phase]);
-    const i = phaseIdx(phase);
-    const m = phaseMotion;
-    const done = (p: StudentsPhaseFilter) => startTransition(() => setShownPhase(p));
-    m.from.value = m.t.value >= 0.5 ? m.to.value : m.from.value;
-    m.to.value = i;
-    m.t.value = 0;
-    m.t.value = withTiming(1, PHASE_FADE, (fin) => {
-      if (!fin) return;
-      m.from.value = i;
-      runOnJS(done)(phase);
+  const phaseFade = useSharedValue(1);
+  // Lo store resta a menu chiuso: anticiparlo (prova a 90 ms) fa cadere il ridisegno dentro la chiusura del menu e
+  // la ferma (73 ms misurati). Così il ridisegno cade a righe trasparenti e menu fermo.
+  const onPhasePickNow = useCallback(() => {
+    phaseFade.value = withTiming(0, PHASE_OUT);
+  }, [phaseFade]);
+  /*
+   * La lista dell'altra pill (non si vede) segue la fase a dissolvenza FINITA: durante il cambio si ridisegna solo
+   * la lista visibile. Stessi array di `byPhase`, quindi a pill cambiata i memo non ridisegnano niente.
+   */
+  const [idlePhase, setIdlePhase] = useState(phase);
+  const syncIdle = useCallback((p: StudentsPhaseFilter) => startTransition(() => setIdlePhase(p)), []);
+  const firstShown = useRef(true);
+  React.useLayoutEffect(() => {
+    if (firstShown.current) {
+      firstShown.current = false;
+      return;
+    }
+    phaseFade.value = withTiming(1, PHASE_IN, (done) => {
+      if (done) runOnJS(syncIdle)(shownPhase);
     });
-    // `mountedPhases` letto solo per sapere se montare: non deve ripartire l'animazione.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, shownPhase, phaseMotion]);
+  }, [shownPhase, phaseFade, syncIdle]);
+  const idleStudents = owner ? byPhase.get(idlePhase) ?? EMPTY : searchPool;
+  const phaseFadeStyle = useAnimatedStyle(() => ({ opacity: phaseFade.value }));
   // «I miei / Tutti»: «Tutti» è già montata (a interazioni finite dopo l'apertura); se il tocco arriva prima, si
   // monta dopo il primo fotogramma, non urgente.
   const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
@@ -243,7 +234,10 @@ export const InstructorNotesScreen = () => {
   });
 
   const common = {
+    students,
     searchPool,
+    phase: owner ? shownPhase : null,
+    rowFade: phaseFadeStyle,
     instructorId,
     owner,
     loading: rowsPending,
@@ -296,33 +290,23 @@ export const InstructorNotesScreen = () => {
         {/* Le liste nella loro cascata: skeleton ed entrata SOLO alla prima apertura senza dati. I filtri non la
             rifanno (dati già in memoria): dissolvenza e basta. Titolo, pill e tondi restano fermi. */}
         <Cascade fast={!loading} pending={rowsPending}>
-        {(owner ? PHASE_OPTIONS.map((o) => o.value).filter((p) => mountedPhases.includes(p)) : [null]).map((p) => {
-          // Una lista per fase (ordine fisso di `PHASE_OPTIONS`): dati di `byPhase`, sempre gli stessi riferimenti.
-          const list = p ? byPhase.get(p) ?? EMPTY : searchPool;
-          const on = !owner || p === shownPhase;
-          return (
-            <PhaseLayer key={p ?? 'unica'} index={p ? phaseIdx(p) : 0} motion={phaseMotion} active={on}>
-              {useClusters ? (
-                (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
-                  <StudentsList
-                    key={seg}
-                    {...common}
-                    students={list}
-                    phase={p}
-                    seg={seg}
-                    index={seg === 'all' ? 1 : 0}
-                    active={seg === segment}
-                    motion={motion}
-                    y={ys[seg === 'all' ? 1 : 0]}
-                    pills={pillsSlot}
-                  />
-                ))
-              ) : (
-                <StudentsList {...common} students={list} phase={p} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
-              )}
-            </PhaseLayer>
-          );
-        })}
+        {useClusters ? (
+          (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
+            <StudentsList
+              key={seg}
+              {...common}
+              {...(seg === segment ? null : { students: idleStudents, phase: owner ? idlePhase : null })}
+              seg={seg}
+              index={seg === 'all' ? 1 : 0}
+              active={seg === segment}
+              motion={motion}
+              y={ys[seg === 'all' ? 1 : 0]}
+              pills={pillsSlot}
+            />
+          ))
+        ) : (
+          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
+        )}
         </Cascade>
         {showPills && owner ? (
           // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
@@ -347,6 +331,7 @@ export const InstructorNotesScreen = () => {
                 options={PHASE_OPTIONS}
                 value={phase}
                 onChange={studentsFilterStore.setPhase}
+                onPickNow={onPhasePickNow}
                 pickerTitle="Fase"
                 pickerPath="/(tabs)/notes/select-options"
                 menu="reglo"
@@ -420,6 +405,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   motion,
   y,
   scrollY,
+  rowFade,
   pills,
   students,
   searchPool,
@@ -444,6 +430,8 @@ const StudentsListBody = React.memo(function StudentsListBody({
   motion: FilterMotion;
   y: SharedValue<number>;
   scrollY: SharedValue<number>;
+  /** Opacità delle righe al cambio di fase (thread della UI); titolo e pill restano fermi. */
+  rowFade: React.ComponentProps<typeof Animated.View>['style'];
   pills: React.ReactNode;
   /** Gli allievi della fase scelta (titolare) o della fase guide (istruttore). */
   students: StudentEntry[];
@@ -515,6 +503,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const renderItem = useCallback(
     ({ item, index: i }: { item: Item; index: number }) => (
         <CascadeItem index={2 + i} bones={<SkRow i={i} />}>
+          <Animated.View style={rowFade}>
             <StudentRow
               st={item.st}
               info={info[item.st.id]}
@@ -523,9 +512,10 @@ const StudentsListBody = React.memo(function StudentsListBody({
               withName={withOf[item.st.id] && withOf[item.st.id].id !== instructorId ? withOf[item.st.id].name : null}
               onOpen={onOpen}
             />
+          </Animated.View>
         </CascadeItem>
       ),
-    [info, steps, exams, withOf, instructorId, onOpen],
+    [info, steps, exams, withOf, instructorId, onOpen, rowFade],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -577,7 +567,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
             <Text style={s.noResultsLine}>{`Nessun allievo si chiama «${rawQuery.trim()}».`}</Text>
           </View>
         ) : empty ? (
-          <EmptyMoment art={PERSONE} artW={EMPTY_ART} artH={EMPTY_ART} title={empty.title} line={empty.line} style={s.empty} />
+          <Animated.View style={rowFade}>
+            <EmptyMoment art={PERSONE} artW={EMPTY_ART} artH={EMPTY_ART} title={empty.title} line={empty.line} style={s.empty} />
+          </Animated.View>
         ) : null
       ) : null}
       {loading ? (
@@ -625,35 +617,6 @@ const StudentsList = React.memo(function StudentsList({ active, ...body }: Stude
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
       <StudentsListBody {...body} />
-    </Animated.View>
-  );
-});
-
-/**
- * Lo strato di una fase (titolare): opacità dal cambio di fase (`phaseMotion`, thread della UI), stesso schema
- * degli strati di «I miei / Tutti». Solo la fase scelta prende i tocchi.
- */
-const PhaseLayer = React.memo(function PhaseLayer({
-  index,
-  motion,
-  active,
-  children,
-}: {
-  index: number;
-  motion: FilterMotion;
-  active: boolean;
-  children: React.ReactNode;
-}) {
-  const { from, to, t } = motion;
-  const style = useAnimatedStyle(() => ({ opacity: layerOpacity(from.value, to.value, t.value, index) }));
-  return (
-    <Animated.View
-      style={[StyleSheet.absoluteFill, style]}
-      pointerEvents={active ? 'box-none' : 'none'}
-      accessibilityElementsHidden={!active}
-      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
-    >
-      {children}
     </Animated.View>
   );
 });

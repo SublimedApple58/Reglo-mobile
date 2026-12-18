@@ -12,6 +12,7 @@ export { Segmented } from './Segmented';
 export { SkeletonPulse, Bone, SkText, SkSectionTitle, SkFaces, SkRow, SkRows, SkCard, SkHero, SkListSection, SkThumbRow, SkThumbRows, SkThumbSection, SkActionCard, SkNoticeRow, SkListCard, SkDetailRows, SkRowCard, SkPill, SkStatBox, SkCtaRow, SkPickRow, SkPickRows, SkPickDay, SkField, SkInfoPair, SkInvite, SkOfferMoment, SkStatRow, SkBigNumber, SkBars, SkCover, SkToggleRow, SkSegmented, SkSettingRows, SkPhotoGrid, SkStudentAvailability, SkHomePrimary, SkRail, SkGuideDone, SkGuideUpcoming, SkEmptyMoment, useBonesShape, SkRowCards, SkStatSection } from './Skeleton';
 export { Card } from './Card';
 export { RowCard } from './RowCard';
+export { FadeText } from './FadeText';
 export { BackArrow, BACK_ARROW_HIT } from './BackArrow';
 export { ConfettiBurst, Moment, MomentBody, MomentPill, MOMENT_ART, MOMENT_FACE, SchoolLine, SchoolMark } from './Moment';
 export { ENROLL_PHASES, PhaseBars, phaseLabel } from './PhaseBars';
