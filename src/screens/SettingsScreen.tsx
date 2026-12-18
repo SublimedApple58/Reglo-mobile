@@ -11,6 +11,7 @@ import * as Haptics from '../utils/haptics';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
+import { WhatsAppWaitNote } from '../profile/WhatsAppWaitNote';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailability';
 import { useStudentRecap } from '../hooks/useStudentHistory';
@@ -202,7 +203,8 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
                 key="whatsapp"
                 icon="chatDots"
                 label="Avvisi su WhatsApp"
-                toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
+                subtitle={<WhatsAppWaitNote phase={whatsapp.phase} />}
+                toggle={{ value: whatsapp.enabled, busy: whatsapp.busy || whatsapp.phase === 'waiting', onChange: (v) => void whatsapp.change(v) }}
                 testID="profile-whatsapp"
               />
             </ListSection>

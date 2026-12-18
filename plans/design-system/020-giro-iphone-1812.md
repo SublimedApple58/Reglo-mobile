@@ -157,6 +157,28 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   `lessonStudentName`) → «Guida di gruppo · Giulia alla guida · N min». Mock tolto (import e file), salvato nel ref
   `refs/hiro/020-7c-mock-blob` (`git show refs/hiro/020-7c-mock-blob > src/dev/forzaturaRoad.ts` + import in cima a
   `app/_layout.tsx`); aspetto di Road rimesso su «Notte» com'era; posizione simulata tolta. Niente scritto su staging.
+- **Fase 10, WhatsApp (18/12 ~19:55)**. Parte mobile FATTA: dopo l'apertura di WhatsApp `useWhatsAppAlerts` va
+  in attesa (condivisa fra schermate) e al ritorno rilegge ogni 2 s per 45 s; `WhatsAppWaitNote` (con `GrowIn`) dice
+  «In attesa di WhatsApp» coi puntini, poi interruttore acceso + vibrazione di successo; senza conferma «Non è
+  arrivato «START»: tocca e invialo» in nero. Verificato sul simulatore con un mock locale (tolto): attesa → acceso
+  dopo 15 s, e caso a 45 s senza conferma; a riposo la riga è identica a prima. Video: due fermi da 53-60 ms ~6 s dopo
+  il ritorno in primo piano, probabilmente le riletture dell'app al rientro, non della riga (da guardare nel giro
+  finale). **Diagnosi backend (per «Sviluppo Reglo», `reglo` non toccato, letto da `origin/staging`)**:
+  1. *Causa più probabile della prova di Tiziano*: la build sul suo iPhone punta a STAGING. Il numero Telnyx è uno
+     solo e il suo webhook (`app/api/webhooks/whatsapp`) arriva a un ambiente solo (prod): lo START toglie la revoca
+     nel DB di produzione, mai in quello di staging (che non ha un webhook suo, `environments.md` «NOT covered»).
+     Su staging l'interruttore non si riaccende MAI. Verifica: log di prod `[whatsapp-webhook] consenso ripristinato
+     (START)` all'ora della prova, con `utenteTrovato`.
+  2. *Anche in prod*: `findUserByPhone` (`lib/autoscuole/whatsapp-consent.ts`) usa `findFirst` sul telefono. Se più
+     utenti hanno lo stesso numero (account di prova, genitore e figlio, doppio account) START e STOP toccano solo
+     il primo trovato, mentre l'app spegne quello in sessione (`setWhatsAppPreference(userId)`): la revoca resta.
+     Contratto proposto: `recordWhatsAppOptIn`/`OptOut` aggiornano TUTTI gli utenti con quel numero (`updateMany`
+     sulle tre forme), come già fa la revoca di Telnyx che vale per il numero, non per la persona.
+  3. Numeri salvati con spazi o trattini (`333 123 4567`) non sono fra le tre forme cercate: `utenteTrovato: false`
+     e niente cambia. Contratto: confronto sulle sole cifre (o normalizzazione E.164 in anagrafica).
+  Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
+  Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
+  è il modo per revocare e riattivare dall'app.
 - **Prossimo passo**: fase 8 chiusa del tutto (18/12 ~19:25, guard `dirty` aggiunto, `avatarColors.ts` tolto).
   Ora la 7c: anteprime prima|dopo di Road in corso col metodo descritto sopra (FORZATURA LOCALE mai in commit, mai
   «Termina», mock tolto a fine catture), `HIRO_SHOT`, senza codice. In attesa dell'ok di Tiziano: fase 10 (WhatsApp,

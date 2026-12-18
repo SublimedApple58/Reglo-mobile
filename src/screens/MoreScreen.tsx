@@ -8,6 +8,7 @@ import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useStaffSettings } from '../profile/useStaffSettings';
 import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
+import { WhatsAppWaitNote } from '../profile/WhatsAppWaitNote';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
@@ -124,7 +125,8 @@ export const MoreScreen = () => {
               key="whatsapp"
               icon="chatDots"
               label="Avvisi su WhatsApp"
-              toggle={{ value: whatsapp.enabled, busy: whatsapp.busy, onChange: (v) => void whatsapp.change(v) }}
+              subtitle={<WhatsAppWaitNote phase={whatsapp.phase} />}
+              toggle={{ value: whatsapp.enabled, busy: whatsapp.busy || whatsapp.phase === 'waiting', onChange: (v) => void whatsapp.change(v) }}
               testID="more-whatsapp"
             />
           </ListSection>
