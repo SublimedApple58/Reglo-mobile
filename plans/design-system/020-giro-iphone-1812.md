@@ -31,7 +31,7 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     l'interruttore resta spento. Ricognizione (rilettura al ritorno in primo piano? opt-in registrato dal webhook in
     `reglo`?), parte mobile qui (rilettura, stato in attesa chiaro e animato); se il problema è nel backend, solo
     diagnosi e contratto per «Sviluppo Reglo».
-11. **Build Release finale** sull'iPhone 12 di Tiziano (una sola, con i flag se la fase 9 li tiene).
+11. **Build Release finale** sull'iPhone 12 di Tiziano (una sola, con i flag se la fase 9 li tiene). ✅ 18/12, staging.
 
 ## Stato
 - **Fatto**: piano 019 chiuso (`89d63a7`); invito Road di nuovo acceso (tolta la forzatura).
@@ -179,6 +179,22 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **PIANO CHIUSO (18/12 ~23:50): fase 11 fatta.** Prossimo passo: prova di Tiziano sull'iPhone 12 (vedi sotto);
+  niente push, OTA o eas finché non lo chiede. Aperti fuori piano: riduzione di Road senza bianco (REG-700), diagnosi
+  WhatsApp e contratto `outcomeBy` da girare all'altra chat, `WhatsAppAlertsRow.tsx` inutilizzato ma in doc, fermi
+  della fase 10 al rientro in primo piano, `impact-map.md` senza il legame `Face` → schermate.
+- **Fase 11 CHIUSA (18/12 ~23:50)**: via di Hiro sul disco (10 GB, blocco sotto i 4 GB), Tiziano sceglie STAGING.
+  `pod install` (21 s, xcconfig coi flag di Reanimated tutti `false`), `build-guard.sh` riscritto, iPhone 12 UDID
+  `00008101-00091C842E0B001E` (devicectl `5937A09E-…`). Build Release con `.env.development.local`
+  (`https://staging.reglo.it/api`), `--no-bundler`: 0 errori, disco minimo 9,0 GB. Il lancio di Expo si è fermato
+  su «device is locked» (controllo prima dell'installazione): sbloccato il telefono, installata l'app già pronta con
+  `xcrun devicectl device install app <DerivedData>/Release-iphoneos/Reglo.app` e aperta con
+  `xcrun devicectl device process launch … com.tiziano.developer.reglo-mobile`, processo vivo dopo 8 s. Niente
+  rebuild. Disco a fine fase 7,7 GB (sopra i 6): DerivedData `Reglo-heycd…` tenuti (servono per reinstallare).
+  Lezione: con il telefono bloccato `expo run:ios` non installa; a build fatta basta devicectl, senza rifarla.
+  Da provare sul telefono: Agenda «Tutti» (scorrimento con la fila dei volti), pill «La mia · Tutti», menu del gruppo
+  dai «•••» e menu fase di Allievi, pagellino di Road (stelle), foglio guida con «Salva» e chiusura senza avviso,
+  volti senza foto (`FaceInitial`), avvisi WhatsApp al rientro in primo piano.
 - **Fase 9 CHIUSA (18/12 ~22:30): flag NON tenuti.** Build Release con i flag (pod install, xcconfig
   `[...:true]`, incrementale, disco mai sotto 5,4 GB), stesse scene e stessi stati di partenza. Attenzione: il primo
   giro «Tutti» con i flag era finito su «La mia» (tocco non passato, scorrimenti = cambio settimana fino al 14):
