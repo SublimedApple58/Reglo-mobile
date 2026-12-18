@@ -1,4 +1,5 @@
-import React, { useCallback } from 'react';
+import React, { startTransition, useCallback, useEffect, useId, useRef } from 'react';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -8,6 +9,7 @@ import { optionsPickerStore } from '../../stores/optionsPickerStore';
 import { V2_FONT } from '../../theme/fonts';
 import { SWIFT_UI, SWIFT_UI_MODIFIERS } from '../SFSymbol';
 import { FILTER_PILL } from './Capsules';
+import { openRegloMenu, prepareRegloMenu } from './RegloMenu';
 
 const { buttonStyle } = SWIFT_UI_MODIFIERS ?? ({} as NonNullable<typeof SWIFT_UI_MODIFIERS>);
 
@@ -35,7 +37,13 @@ export function FilterMenuPill<T extends string>({
   pickerTitle,
   pickerPath,
   testID,
+  menu = 'native',
 }: {
+  /**
+   * `reglo`: il NOSTRO menu (`RegloMenu`), identico su iOS e Android (Tiziano 18/12/2026, per ora solo Allievi).
+   * `native`: menu di SwiftUI su iOS, foglio delle opzioni su Android.
+   */
+  menu?: 'native' | 'reglo';
   options: Array<FilterMenuOption<T>>;
   value: T;
   onChange: (v: T) => void;
@@ -58,12 +66,52 @@ export function FilterMenuPill<T extends string>({
     [onChange, value],
   );
 
+  const pillRef = useAnimatedRef<View>();
+  const menuId = useId();
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  // Menu Reglo GIÀ MONTATO prima del tocco (invisibile): al tocco solo l'animazione sul thread della UI.
+  const prepare = useCallback(() => {
+    prepareRegloMenu({
+      id: menuId,
+      items: options.map((o) => ({ value: o.value, label: o.label, separatedAfter: o.separatedAfter })),
+      selected: value,
+      label: pickerTitle,
+      width: 200,
+      onPick: (v) => {
+        const o = options.find((x2) => x2.value === v);
+        if (o) startTransition(() => onChangeRef.current(o.value));
+      },
+    });
+  }, [menuId, options, value, pickerTitle]);
+  useEffect(() => {
+    if (menu === 'reglo') prepare();
+  }, [menu, prepare]);
   const pill = (
     <View style={s.cap} pointerEvents="none">
       <Text style={s.tx} numberOfLines={1}>{text}</Text>
       <Ionicons name="chevron-down" size={14} color="#FFFFFF" style={s.chev} />
     </View>
   );
+
+  if (menu === 'reglo') {
+    return (
+      <Pressable
+        // Se un'altra pill aveva preparato il suo menu, si riprepara al dito giù (prima del rilascio).
+        onPressIn={prepare}
+        onPress={() => openRegloMenu(pillRef)}
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`${pickerTitle}: ${text}`}
+        accessibilityHint="Apre il menu"
+        hitSlop={4}
+      >
+        <Animated.View ref={pillRef} collapsable={false}>
+          {pill}
+        </Animated.View>
+      </Pressable>
+    );
+  }
 
   if (SWIFT_UI) {
     const { Host, Menu, Toggle, Section, RNHostView } = SWIFT_UI;

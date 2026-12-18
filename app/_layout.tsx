@@ -32,6 +32,7 @@ import '../src/theme/fonts';
 import { RoadController } from '../src/road/RoadController';
 import { BookingSuccessHost } from '../src/components/BookingSuccessOverlay';
 import { NoticeHost } from '../src/feedback/notice';
+import { RegloMenuHost } from '../src/components/v2/RegloMenu';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useAutoscuolaSettings } from '../src/hooks/queries/useAutoscuolaSettings';
 import { homeRouteFor, isInstructor, isStudent as isStudentRole } from '../src/utils/roles';
@@ -316,6 +317,8 @@ const AuthGate = () => {
           <DossierRedoPush />
           <RoadController />
           <BookingSuccessHost />
+          {/* Il menu Reglo (tendine nostre, uguali su iOS e Android): sopra la schermata, sotto l'Avviso. */}
+          <RegloMenuHost />
           <NoticeHost />
         </>
       ) : null}

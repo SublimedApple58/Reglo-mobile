@@ -120,7 +120,14 @@ export function FilterPills<T extends string>({
   testID,
   align = 'center',
   look = 'pills',
+  off = 'fill',
 }: {
+  /**
+   * Pill NON scelta: `fill` grigia (default), `outline` bianca a contorno come «Non letti» di Airbnb Messaggi
+   * (Allievi proposta 2, Tiziano 18/12/2026). PROVVISORIO: aspetto e animazione si finalizzano sui riferimenti
+   * Airbnb (screenshot + video) che manda Tiziano.
+   */
+  off?: 'fill' | 'outline';
   /**
    * `tabs` (piano 018 fase 6, anteprima fase3b A scelta da Tiziano il 17/12/2026): schede alla Airbnb
    * («Alloggi · Esperienze · Servizi»): volti sopra, parola 12 sotto, lineetta nera sotto quella scelta.
@@ -139,8 +146,11 @@ export function FilterPills<T extends string>({
   /** Quando arriva `onChange`: `end` a dissolvenza finita (contenuti guidati da `motion`), `start` subito. */
   commit?: 'start' | 'end';
   testID?: string;
-  /** `left`: sotto un titolo grande allineato a sinistra, col margine della pagina. */
-  align?: 'center' | 'left';
+  /**
+   * `left`: sotto un titolo grande allineato a sinistra, col margine della pagina. `inline`: dentro una riga
+   * che ha già il suo margine (es. Allievi: «I miei» «Tutti» + la tendina della fase).
+   */
+  align?: 'center' | 'left' | 'inline';
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const own = useFilterMotion(index);
@@ -192,12 +202,17 @@ export function FilterPills<T extends string>({
   }
 
   return (
-    <View style={[s.row, align === 'left' && s.rowLeft]} accessibilityRole="tablist" testID={testID}>
+    <View
+      style={[s.row, align === 'left' && s.rowLeft, align === 'inline' && s.rowInline]}
+      accessibilityRole="tablist"
+      testID={testID}
+    >
       {options.map((o, i) => (
         <Pill
           key={o.value}
           index={i}
           label={o.label}
+          outline={off === 'outline'}
           on={o.value === value}
           motion={m}
           dot={!!o.dot && o.value !== value}
@@ -306,6 +321,7 @@ export const ScopeCapsules = FilterPills;
 function Pill({
   index,
   label,
+  outline,
   on,
   motion,
   dot,
@@ -316,6 +332,7 @@ function Pill({
 }: {
   index: number;
   label: string;
+  outline: boolean;
   on: boolean;
   motion: FilterMotion;
   dot: boolean;
@@ -344,7 +361,7 @@ function Pill({
   return (
     <GestureDetector gesture={tap}>
       <View
-        style={s.cap}
+        style={outline ? s.capOutline : s.cap}
         accessible
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -354,7 +371,8 @@ function Pill({
         hitSlop={4}
         collapsable={false}
       >
-        <Animated.View pointerEvents="none" style={[s.dark, dark]} />
+        {/* A contorno lo strato scuro copre anche il filo (sporge di 1). */}
+        <Animated.View pointerEvents="none" style={[s.dark, outline && s.darkOverEdge, dark]} />
         <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
         {dot ? <NewDot style={s.dot} /> : null}
       </View>
@@ -475,6 +493,7 @@ const SHADOW = [{ offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, colo
 const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   rowLeft: { justifyContent: 'flex-start', paddingHorizontal: V2_GUTTER },
+  rowInline: { justifyContent: 'flex-start', gap: 8 },
   cap: {
     height: 40,
     paddingHorizontal: 20,
@@ -483,8 +502,20 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: V2.fill,
   },
+  // Non scelta a contorno (anteprima proposta 2: bianca, filo #DDDDDD). Provvisoria fino ai riferimenti Airbnb.
+  capOutline: {
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
+  },
   // Lo strato della pill scelta: stessa misura della pill, entra ed esce solo in opacità (ombra compresa).
   dark: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#383838', boxShadow: SHADOW },
+  darkOverEdge: { top: -1, left: -1, right: -1, bottom: -1 },
   tx: { fontFamily: V2_FONT.medium, fontSize: 15, lineHeight: 20, color: V2.ink },
   dot: { position: 'absolute', top: 4, right: 6 },
 });

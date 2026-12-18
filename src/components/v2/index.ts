@@ -51,6 +51,7 @@ export { PickRow, PickList } from './PickRow';
 export { EmptyState } from './EmptyState';
 export { Capsules, FilterPills, FilterToggle, NewDot } from './Capsules';
 export { FilterMenuPill, type FilterMenuOption } from './FilterMenuPill';
+export { openRegloMenu, prepareRegloMenu, RegloMenuHost, type RegloMenuItem, type RegloMenuSpec } from './RegloMenu';
 export { FilterPager, FILTER_PILLS_ROW } from './FilterPager';
 export { HeaderFade, HEADER_FADE } from './HeaderFade';
 export { EvaluationHero, EvaluationRow, SheetHero, evaluationAverage, evaluationHeadline, formatScore, weakestFirst } from './Evaluation';

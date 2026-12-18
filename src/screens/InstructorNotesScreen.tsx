@@ -17,7 +17,7 @@ import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
-import { EmptyMoment, Face, FilterMenuPill, FilterPills, FilterToggle, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
+import { EmptyMoment, Face, FilterMenuPill, FilterPills, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
 import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
@@ -145,16 +145,15 @@ export const InstructorNotesScreen = () => {
     setRefreshing(false);
   }, [refetch]);
 
-  // Variante A (Tiziano 18/12/2026): istruttore-titolare = pill-interruttore «I miei» (spenta = tutta la scuola)
-  // e accanto la pill della fase; titolare puro = solo la pill della fase. Istruttore: pill «I miei · Tutti» in
-  // modalità autonoma, come prima.
+  // Proposta 2 (Tiziano 18/12/2026): istruttore-titolare = pill «I miei» «Tutti» e accanto la tendina della fase
+  // (menu Reglo); titolare puro = solo la tendina della fase. Istruttore: pill «I miei · Tutti» in modalità
+  // autonoma, come prima.
   const ownerToggle = owner && !!instructorId;
   const useClusters = ownerToggle || (!owner && autonomousMode && !!instructorId);
   const mineCount = useMemo(
     () => students.filter((st) => st.assignedInstructorId === instructorId).length,
     [students, instructorId],
   );
-  const setMine = useCallback((on: boolean) => setSegment(on ? 'mine' : 'all'), []);
 
   const navigateToStudent = useCallback(
     (student: StudentEntry) => {
@@ -277,15 +276,20 @@ export const InstructorNotesScreen = () => {
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
             <View style={s.ownerRow}>
               {ownerToggle ? (
-                <FilterToggle
-                  label="I miei"
-                  on={segment === 'mine'}
-                  onChange={setMine}
+                // Proposta 2 (Tiziano 18/12/2026): «I miei» «Tutti» affiancate come «Host · Non letti» di Airbnb
+                // Messaggi, la scelta piena scura, l'altra a contorno. Aspetto e animazione PROVVISORI: si
+                // finalizzano sui riferimenti Airbnb (screenshot + video) in arrivo da Tiziano.
+                <FilterPills<Segment>
+                  options={OWNER_SCOPE_OPTIONS}
+                  value={segment}
+                  onChange={setSegment}
                   onPick={mountAll}
                   onPickUI={onPickUI}
                   motion={motion}
                   commit="end"
-                  testID="students-mine"
+                  align="inline"
+                  off="outline"
+                  testID="students-scope"
                 />
               ) : null}
               <FilterMenuPill<StudentsPhaseFilter>
@@ -294,6 +298,7 @@ export const InstructorNotesScreen = () => {
                 onChange={studentsFilterStore.setPhase}
                 pickerTitle="Fase"
                 pickerPath="/(tabs)/notes/select-options"
+                menu="reglo"
                 testID="students-phase"
               />
             </View>
@@ -323,6 +328,11 @@ export const InstructorNotesScreen = () => {
 };
 
 type Segment = 'mine' | 'all';
+/** Istr.-titolare: le due pill della proposta 2 (senza conteggio, come Airbnb Messaggi). */
+const OWNER_SCOPE_OPTIONS: Array<{ value: Segment; label: string }> = [
+  { value: 'mine', label: 'I miei' },
+  { value: 'all', label: 'Tutti' },
+];
 
 /** Cambio di fase: le righe scendono a 0,3, cambiano e risalgono (insieme 200 ms). */
 const PHASE_DIP = 0.3;
@@ -494,7 +504,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
       return { title: `Nessun allievo ${PHASE_EMPTY[phase]}`, line: 'Prova un’altra fase.' };
     }
     if (seg === 'mine' && owner) {
-      return { title: 'Nessun allievo tuo', line: 'Spegni «I miei» per vedere tutti gli allievi della tua autoscuola.' };
+      return { title: 'Nessun allievo tuo', line: 'Tocca «Tutti» per vedere tutti gli allievi della tua autoscuola.' };
     }
     if (owner) return { title: 'Ancora nessun allievo', line: 'Quando iscrivi un allievo alla tua autoscuola, lo trovi qui.' };
     return { title: 'Ancora nessun allievo', line: 'Quando l’autoscuola ti assegna un allievo, lo trovi qui.' };
