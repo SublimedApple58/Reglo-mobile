@@ -243,10 +243,21 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   `/tmp/hiro-anteprime/titolare/fase6/menu-istruttore/menu-istruttore-al-tocco.png`: IN ATTESA dell'ok (cambia il
   gesto: il tocco non apre più subito la settimana). Se no: `onPrimaryAction` = settimana, menu a pressione lunga.
   Da allineare dopo l'ok: la riga «Menu nativo su un elemento» del CLAUDE.md della repo (dice ancora pressione lunga).
-- **Prossimo passo**: ok di Tiziano sulla B nell'app e sul menu al tocco; poi resti della fase 6 (foglio gruppo v2,
-  card fuori disponibilità, creazione a pressione lunga del titolare puro, ripiego del profilo) (foglio gruppo v2, menu
-  dell'istruttore al tocco: ora possibile con lo stesso `Menu` SwiftUI, card fuori disponibilità, creazione a pressione
-  lunga del titolare puro, ripiego profilo).
+- **Fatto (18/12 02:20, fase 6, tecnico)**:
+  - **Foglio «gruppo» (cluster)**: era codice morto (`clusterDrawerAppts` non veniva mai riempito: nessun tocco lo
+    apriva; i gruppi veri aprono il foglio guida di gruppo, già v2). Tolto: `NativePageSheet` con «N guide
+    contemporanee», il suo stato e due stili orfani.
+  - **Card fuori disponibilità, una casa sola**: già così dopo la fase 3 (una `RowCard` nell'Agenda, un foglio
+    `home/out-of-availability`). Tolta la copia `today/out-of-availability` (riesportava lo stesso foglio, nessuno la apriva).
+  - **Creazione a pressione lunga del titolare puro**: verificata su staging (titolare@): la bozza va nella colonna
+    tenuta premuta, la barra dice di chi è («Ven 18 dic · M…», nome tagliato come prima); «Annulla», niente scritto.
+- **Proposta (design, IN ATTESA dell'ok)**: agenda senza profilo istruttore = `EmptyMoment` a pagina bianca, clessidra
+  3D, «Agenda non ancora pronta» + «Il tuo account non è collegato a un profilo istruttore. Chiedi alla tua autoscuola
+  di collegarlo: poi qui trovi le tue guide.» Tavola `/tmp/hiro-anteprime/titolare/fase6/profilo-mancante/profilo-mancante.png`.
+  Il codice NON è nel ramo: file completo salvato nel ref `refs/hiro/018-profilo-proposta-blob` (blob, da applicare
+  solo al blocco `if (!instructorId && !ownerMode)`, all'import `EmptyMoment`/`ATTESA_ART` e allo stile `hd.noProfile`).
+- **Prossimo passo**: ok di Tiziano su B di Allievi, menu al tocco e profilo mancante; poi chiudere la fase 6
+  (`HIRO_FASE_FATTA: 6/8`) e passare alla 7.
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.

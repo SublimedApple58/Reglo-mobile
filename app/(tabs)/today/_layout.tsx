@@ -33,7 +33,6 @@ export default function TodayLayout() {
         <Stack.Screen name="time-picker" options={FORM_SHEET} />
         <Stack.Screen name="select-options" options={FORM_SHEET} />
         <Stack.Screen name="select-options-long" options={FORM_SHEET} />
-        <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
         <Stack.Screen name="road-invite" options={FORM_SHEET} />
         <Stack.Screen name="road-privacy" options={FORM_SHEET} />
         <Stack.Screen name="road-group-invite" options={FORM_SHEET} />

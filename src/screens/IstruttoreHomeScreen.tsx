@@ -19,7 +19,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../components/Screen';
 import { Card } from '../components/Card';
-import { NativePageSheet } from '../components/NativePageSheet';
 import { manageLessonStore, type ManageLessonData, type ManageLessonDetailsPayload, type ManageLessonVehicle } from '../stores/manageLessonStore';
 import { swapStore } from '../stores/swapStore';
 import { lessonDetailsStore, type LessonDetailsData } from '../stores/lessonDetailsStore';
@@ -441,7 +440,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Ghost-block CTA visible in the weekly grid → hide the FAB underneath it.
   const [ghostCtaActive, setGhostCtaActive] = useState(false);
   const [sheetLesson, setSheetLesson] = useState<AutoscuolaAppointmentWithRelations | null>(null);
-  const [clusterDrawerAppts, setClusterDrawerAppts] = useState<AutoscuolaAppointmentWithRelations[] | null>(null);
   const [pendingAction, setPendingAction] = useState<DrawerAction | null>(null);
   // "Blocca slot" + "Malattia" now live as standalone modal routes
   // (app/(tabs)/home/block-slot.tsx, sick-leave.tsx) driven by their own stores.
@@ -2837,77 +2835,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
 
 
-      {/* ── Cluster details drawer (all-instructors scope) ── */}
-      <NativePageSheet
-        visible={Boolean(clusterDrawerAppts)}
-        onClose={() => setClusterDrawerAppts(null)}
-      >
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0F0F0', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="layers" size={20} color={'#222222'} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#222222' }}>
-                {clusterDrawerAppts?.length ?? 0} guide contemporanee
-              </Text>
-              {clusterDrawerAppts?.[0] ? (
-                <Text style={{ fontSize: 13, color: '#6A6A6A', marginTop: 2 }}>
-                  {formatDay(clusterDrawerAppts[0].startsAt)}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-
-          <View style={{ borderRadius: 14, borderWidth: 1, borderColor: '#DDDDDD', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
-            {clusterDrawerAppts?.map((a, idx) => {
-              const isLast = idx === (clusterDrawerAppts?.length ?? 0) - 1;
-              const studentName = a.student ? `${a.student.firstName ?? ''} ${a.student.lastName ?? ''}`.trim() : 'Allievo';
-              const instrName = a.instructor?.name ?? '';
-              const cfg = timelineStatusConfig(a.status, a.type, { mandatoryLesson: a.mandatoryLesson });
-              return (
-                <Pressable
-                  key={a.id}
-                  onPress={() => { setClusterDrawerAppts(null); setTimeout(() => openLessonDrawer(a), 300); }}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: 12,
-                    borderBottomWidth: isLast ? 0 : 1,
-                    borderBottomColor: '#F2F2F2',
-                    backgroundColor: pressed ? '#F7F7F7' : '#FFFFFF',
-                  })}
-                >
-                  <View style={{ width: 4, height: 36, borderRadius: 2, backgroundColor: cfg.border }} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#222222' }}>
-                        {formatTime(a.startsAt)} {'\u2013'} {formatTime(a.endsAt ?? a.startsAt)}
-                      </Text>
-                      <View style={[styles.timelineStatusBadge, { backgroundColor: cfg.badgeBg }]}>
-                        <Text style={[styles.timelineStatusText, { color: cfg.badgeText, fontSize: 9 }]}>
-                          {cfg.label}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#222222' }} numberOfLines={1}>
-                      {studentName}
-                    </Text>
-                    {instrName ? (
-                      <Text style={{ fontSize: 12, color: '#6A6A6A' }} numberOfLines={1}>
-                        {instrName}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color="#C4C4C4" />
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-      </NativePageSheet>
-
 
     </View>
   );
@@ -4451,17 +4378,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#222222',
     letterSpacing: -0.2,
-  },
-  timelineStatusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  timelineStatusText: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   timelineBlockStudent: {
     fontSize: 14,
