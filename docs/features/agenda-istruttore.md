@@ -183,9 +183,10 @@ per il foglio «Veicoli» delle moto. Blocchi con `testID` `agenda-lesson-<id>`.
   della barra (piano 018, 17/12/2026: stesso `FabMenu` dell'istruttore con le
   azioni del titolare: «Guida» con la riga «Istruttore» da scegliere, «Esame»
   e «Malattia» dopo «Per quale istruttore?», gruppo/teoria/blocco con la loro
-  riga Istruttore). «Oggi» non c'è più: riga di stato della scuola sotto i
-  giorni (`SchoolStatusLine`), campanella in testata, menu nativo
-  sull'istruttore ([oggi-titolare.md](oggi-titolare.md)).
+  riga Istruttore). «Oggi» non c'è più: campanella in testata, menu nativo
+  sull'istruttore ([oggi-titolare.md](oggi-titolare.md)). Sotto la striscia
+  dei giorni nessuna riga di servizio (Tiziano 18/12/2026: tolta «N su M in
+  guida adesso · oggi …», senza sostituti).
 - **Guide fuori disponibilità** (piano 018): una card sola per tutti; conta
   tutta la scuola per il titolare e in «Tutti», solo le proprie in «La mia»
   (prima l'istr.-titolare vedeva 7 anche in «La mia» invece di 1).

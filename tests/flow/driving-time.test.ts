@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 
 import { formatDrivingTime, formatLessonDuration, withDrivingTime } from '../../src/utils/date';
 import { formatDrivingMinutes, fullWeekLine, weekMood } from '../../src/utils/weeklyLimit';
-import { buildSchoolNow, type InstructorToday } from '../../src/components/ownerToday/todayModel';
 
 const NBSP = ' ';
 
@@ -79,30 +78,5 @@ describe('weekMood con le ore', () => {
 
   it('senza minuti la frase è quella di prima', () => {
     assert.equal(weekMood(0, [at(8, 9), at(9, 9)], now), 'Questa settimana guidi 2 volte. Bel ritmo!');
-  });
-});
-
-describe('buildSchoolNow: minuti della giornata', () => {
-  it('somma guide e gruppi, non gli esami', () => {
-    const now = new Date(2026, 11, 7, 12, 0);
-    const item = (kind: 'lesson' | 'group' | 'exam', h: number, min: number) => ({
-      key: `${kind}${h}`,
-      kind,
-      start: new Date(2026, 11, 7, h, 0),
-      end: new Date(2026, 11, 7, h, min),
-      label: kind,
-      absent: false,
-      appointment: {} as never,
-    });
-    const day = {
-      instructor: { id: 'i1', name: 'Marco Rossi' },
-      items: [item('lesson', 9, 59), item('group', 14, 59), item('exam', 16, 59)],
-      current: null,
-      next: null,
-      working: true,
-    } as unknown as InstructorToday;
-    const school = buildSchoolNow([day], now);
-    assert.equal(school.totalLessons, 2);
-    assert.equal(school.totalMinutes, 118);
   });
 });

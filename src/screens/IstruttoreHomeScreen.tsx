@@ -48,7 +48,6 @@ import { ScrubBubble } from '../components/BookableBand';
 import { requestRoadCheck } from '../road/entryFlow';
 import WeeklyAgendaView, { type AgendaCreateKind, type AgendaCreateSlot } from '../components/WeeklyAgendaView';
 import { InstructorMenuTrigger, SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as schoolDateKey, type InstructorMenuSpec } from '../components/schoolDay';
-import { SchoolStatusLine } from '../components/ownerToday/SchoolStatusLine';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
@@ -2592,16 +2591,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             <GhostVeil shown={ghostCtaActive} onPress={() => setGhostResetKey((k) => k + 1)} />
           </View>
         ) : null}
-        {/* Piano 018 fase 3: lo stato della scuola (ex card di «Oggi») sotto i giorni di «Tutti». */}
-        {pane === 'school' ? (
-          <SchoolStatusLine
-            date={selectedDate}
-            instructors={schoolInstructors}
-            appointments={allAppts}
-            blocks={allBlocks}
-            availability={schoolAvailability}
-          />
-        ) : null}
+        {/* Sotto i giorni niente righe di servizio (Tiziano 18/12/2026: via «N su M in guida adesso · oggi …»):
+            subito le testate delle colonne. */}
         {pane === 'school' ? (
           /* «Tutti» (REG-794): il giorno della scuola, una colonna per istruttore. */
           <SchoolDayView

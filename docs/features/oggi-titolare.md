@@ -9,7 +9,7 @@ lì, con gli STESSI componenti (mai copie rifatte).
 
 | Era in «Oggi» | Ora |
 |---|---|
-| Protagonista «N su M in guida adesso», «oggi X guide · Y h, K già fatte», «… è all'esame» | Riga di stato sotto i giorni dell'Agenda «Tutti» (e del titolare puro): `src/components/ownerToday/SchoolStatusLine.tsx`, stesso modello `todayModel` (`buildInstructorsToday`, `buildSchoolNow`). Gli altri giorni: «N guide · X h». |
+| Protagonista «N su M in guida adesso», «oggi X guide · Y h, K già fatte», «… è all'esame» | TOLTO (18/12/2026). Era diventato una riga grigia sotto i giorni dell'Agenda (`SchoolStatusLine` + `todayModel`), che Tiziano ha bocciato: niente scritte di servizio non indispensabili, niente sostituti. Lo stato di ciascuno resta nelle testate delle colonne. |
 | «N guide fuori disponibilità» di tutta la scuola | La card dell'Agenda (un componente solo): in «Tutti» e per il titolare conta tutta la scuola (query `['out-of-availability', company]`), in «La mia» solo le proprie (`[..., instructorId]`). |
 | Righe degli istruttori con lo stato a parole | Testate delle colonne di «Tutti» (`SchoolDayColumns`): nome e, sotto, lo stato del giorno (`headSub`, es. «Libero»). |
 | Foglio istruttore (`today/instructor`): Chiama, Disponibilità, Assenze, Segna malattia, «Vedi la settimana» | Menu nativo sull'istruttore (`src/components/schoolDay/InstructorMenu.tsx`): tenendo premuta la testata della colonna o il nome nella sua settimana. Il tocco apre la settimana. Vedi [giorno-della-scuola.md](giorno-della-scuola.md). |
@@ -32,10 +32,9 @@ teoria e blocca orario hanno la loro riga Istruttore. Vedi [tab-bar.md](tab-bar.
 
 - `app/(tabs)/today/index.tsx` = `<Redirect href="/(tabs)/home" />`; la tab è nascosta (`hiddenTabs`, `href: null` su Android) e `tabAllowedFor('today')` è falso.
 - Lo stack `app/(tabs)/today/` resta per i fogli che qualche percorso apre ancora da lì (Road, disponibilità, notifiche).
-- `src/components/ownerToday/todayModel.ts` (puro) serve alla riga di stato.
 - `homeRouteFor` porta tutti i ruoli staff su `/(tabs)/home`.
 
-Tolti: `OwnerTodayScreen`, `app/(tabs)/today/instructor.tsx`, `ownerTodayInstructorStore`, `ownerAgendaRequestStore`, `AgendaTodayCard`.
+Tolti: `OwnerTodayScreen`, `app/(tabs)/today/instructor.tsx`, `ownerTodayInstructorStore`, `ownerAgendaRequestStore`, `AgendaTodayCard`; dal 18/12/2026 anche `ownerToday/SchoolStatusLine` e `ownerToday/todayModel` (la cartella `ownerToday/` non c'è più).
 
 ## Regole che restano valide
 
