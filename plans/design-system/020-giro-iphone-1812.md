@@ -71,6 +71,20 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     «non valutabili» non contano, scale miste → senza media, nessuna riga → null); `scaleMax` ora `number | null`.
     Verificato sul simulatore (bundle di produzione, staging, senza salvare): Antonio Sala «Presente · Pagellino da
     compilare · Nota», Federico Rizzo «Presente · Pagellino 3,3»; foglio di Federico «3 voci valutate», «3,3/5».
+  - Fase 5. Causa: `sheetScreenListeners` (`src/utils/sheetHaptics.ts`, su tutti gli stack) vibrava a ogni
+    `transitionEnd` con `closing: true`, ma native-stack lo manda (`onDisappear`) anche alla schermata che resta SOTTO
+    un'apertura a pagina intera (push o zoom): il tick arrivava a fine zoom, ~0,5 s dopo il tocco. Ora la schermata
+    coperta (con un'altra rotta sopra) tace; vibra solo chi se ne va. Vale per tutte le aperture con zoom/push
+    dell'app (anche «Ore di guida» dalla card di «Tu», «Guide» dell'allievo). Verificato sul simulatore con un
+    `console.error` temporaneo (tolto): zoom «Tu» → «Ore di guida» = SKIP; foglio «Nome» trascinato giù = TICK.
+    Nessun haptic sull'arrivo dei dati in `manage-lesson-details`, `LessonsOverview`, `Segmented`/`Toggle`/
+    `ClaySegmented` (vibrano solo ai gesti). Nota: chiudere con la X o con «indietro» non ha mai vibrato (la rotta è
+    già tolta quando arriva l'evento): invariato.
+- **Anteprime in attesa dell'ok di Tiziano (18/12 ~18:55)**: fase 6 `/tmp/hiro-anteprime/giro-iphone-1812/fase6/avatar.png`
+  (A tinta tenue consigliata, B iniziale piena, C forma); fase 8 `/tmp/hiro-anteprime/giro-iphone-1812/fase8/eccezione.png`
+  (oggi con le X; A stessa pagina di «Ogni settimana» consigliata, con «Disponibilità» senza scelta già fatta in
+  entrambe le modalità; B a due passi). Difetto di oggi verificato: scelto un giorno, «Salva» salverebbe «Orari
+  diversi 09–18, Tutti i luoghi» nascosto sotto il calendario.
 - **Contratto backend NUOVO per l'altra chat (fase 4, 18/12)**: `outcomeBy`/`outcomeAt` dei posti di gruppo restano
   `null` perché `setGroupLessonSeatOutcome` (reglo `lib/actions/autoscuole.actions.ts` ~r. 12850) aggiorna solo
   `status`; la guida singola invece scrive `outcomeByUserId = membership.userId` e `outcomeAt = now` (~r. 6585). Serve
@@ -86,8 +100,8 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
-- **Prossimo passo**: anteprime delle fasi 6 (avatar senza foto) e 8 (eccezione «Una volta») per Tiziano (HIRO_SHOT);
-  in attesa del suo ok, fase 5 (via l'haptic all'arrivo dei dati del dettaglio guida).
+- **Prossimo passo**: in attesa dell'ok sulle anteprime 6 e 8, fase 7 (Road durante la guida: gruppi allineati alle
+  fasi 2-3, caccia ai bug dei salvataggi, schermate e fogli di Road in corso sul design system v2).
 - **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
 - **Ambiente a fine sessione (18/12 ~18:45)**: simulatore iPhone 17 Pro acceso sulla tab «Tu» di andrea.romano
   (staging, INSTRUCTOR_OWNER); Metro prod acceso da questo worktree (`--no-dev --minify`, porta 8081). Fase 3 in
