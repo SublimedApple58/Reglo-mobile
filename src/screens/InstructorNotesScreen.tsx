@@ -18,11 +18,11 @@ import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyMoment, Face, FilterMenuPill, FilterPills, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
-import { afterFirstFrame, FILTER_PILL, filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
+import { afterFirstFrame, FILTER_PILL, layerOpacity, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 
 /** Cambio di fase coi dati già in memoria: la lista sfuma via e rientra, ~230 ms in tutto, niente skeleton. */
-const PHASE_OUT = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
-const PHASE_IN = { duration: 140, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+// Incrocio delle liste di fase: `layerOpacity` lo chiude a 3/4 della corsa (~180 ms).
+const PHASE_FADE = { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
@@ -93,16 +93,14 @@ export const InstructorNotesScreen = () => {
    * lista legge `shownPhase`.
    */
   const [shownPhase, setShownPhase] = useState(phase);
+  // Le fasi con la loro lista già montata (vedi `phaseMotion` più sotto).
+  const [mountedPhases, setMountedPhases] = useState<StudentsPhaseFilter[]>(() => [phase]);
   // Tutte le fasi già pronte (una passata sola sui dati in cache): il cambio non filtra niente.
   const byPhase = useMemo(() => {
     const out = new Map<StudentsPhaseFilter, StudentEntry[]>();
     for (const o of PHASE_OPTIONS) out.set(o.value, allStudents.filter((st) => inPhase(st.phase, o.value)));
     return out;
   }, [allStudents]);
-  const students = useMemo(
-    () => (owner ? byPhase.get(shownPhase) ?? allStudents.filter((st) => inPhase(st.phase, shownPhase)) : searchPool),
-    [owner, byPhase, allStudents, shownPhase, searchPool],
-  );
   // «I miei / Tutti» e il filtro dipendono dalla modalità autonoma: la si
   // prende subito dalla cache delle impostazioni istruttore (la stessa
   // dell'Agenda), così le pill ci sono già sopra lo skeleton e la lista non
@@ -126,6 +124,16 @@ export const InstructorNotesScreen = () => {
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
     return () => h.cancel();
   }, [rowsReady]);
+  // Le liste delle altre fasi (solo titolare): dopo «Tutti», una alla volta a interazioni finite, non urgenti.
+  useEffect(() => {
+    if (!allMounted || !owner) return;
+    const next = PHASE_OPTIONS.find((o) => !mountedPhases.includes(o.value));
+    if (!next) return;
+    const h = InteractionManager.runAfterInteractions(() =>
+      startTransition(() => setMountedPhases((m) => (m.includes(next.value) ? m : [...m, next.value]))),
+    );
+    return () => h.cancel();
+  }, [allMounted, owner, mountedPhases]);
   const rowsPending = loading || !rowsReady;
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -153,6 +161,7 @@ export const InstructorNotesScreen = () => {
   // autonoma, come prima.
   const ownerToggle = owner && !!instructorId;
   const useClusters = ownerToggle || (!owner && autonomousMode && !!instructorId);
+  const students = owner ? byPhase.get(shownPhase) ?? EMPTY : searchPool;
   const mineCount = useMemo(
     () => students.filter((st) => st.assignedInstructorId === instructorId).length,
     [students, instructorId],
@@ -183,22 +192,33 @@ export const InstructorNotesScreen = () => {
     },
     [scrollY, ys],
   );
-  // Fase: via la lista (thread della UI), dati nuovi non urgenti, poi di nuovo dentro al fotogramma dopo il disegno.
-  const phaseFade = useSharedValue(1);
-  const swapPhase = useCallback((p: StudentsPhaseFilter) => startTransition(() => setShownPhase(p)), []);
+  /*
+   * Fase = STESSO meccanismo di «I miei / Tutti» (Tiziano 18/12/2026, «quello è il riferimento»): una lista
+   * montata per fase (dati già divisi in `byPhase`), una sopra l'altra in ordine fisso; al cambio parte UN valore
+   * condiviso (`phaseMotion`) sul thread della UI e le liste si incrociano in ~180 ms (`layerOpacity`). Nessuna
+   * lista cambia dati, niente righe ridisegnate né lampi. Le fasi non ancora montate arrivano a interazioni finite
+   * dopo l'apertura (o, se il tocco arriva prima, subito, con la stessa dissolvenza). `shownPhase` (chi prende i
+   * tocchi) arriva a dissolvenza finita.
+   */
+  const phaseIdx = (p: StudentsPhaseFilter) => Math.max(0, PHASE_OPTIONS.findIndex((o) => o.value === p));
+  const phaseMotion = useFilterMotion(phaseIdx(phase));
   useEffect(() => {
     if (phase === shownPhase) return;
-    phaseFade.value = withTiming(0, PHASE_OUT, (done) => {
-      if (done) runOnJS(swapPhase)(phase);
+    if (!mountedPhases.includes(phase)) setMountedPhases((m) => [...m, phase]);
+    const i = phaseIdx(phase);
+    const m = phaseMotion;
+    const done = (p: StudentsPhaseFilter) => startTransition(() => setShownPhase(p));
+    m.from.value = m.t.value >= 0.5 ? m.to.value : m.from.value;
+    m.to.value = i;
+    m.t.value = 0;
+    m.t.value = withTiming(1, PHASE_FADE, (fin) => {
+      if (!fin) return;
+      m.from.value = i;
+      runOnJS(done)(phase);
     });
-  }, [phase, shownPhase, phaseFade, swapPhase]);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      phaseFade.value = withTiming(1, PHASE_IN);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [shownPhase, phaseFade]);
-  const phaseFadeStyle = useAnimatedStyle(() => ({ opacity: phaseFade.value }));
+    // `mountedPhases` letto solo per sapere se montare: non deve ripartire l'animazione.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, shownPhase, phaseMotion]);
   // «I miei / Tutti»: «Tutti» è già montata (a interazioni finite dopo l'apertura); se il tocco arriva prima, si
   // monta dopo il primo fotogramma, non urgente.
   const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
@@ -223,9 +243,7 @@ export const InstructorNotesScreen = () => {
   });
 
   const common = {
-    students,
     searchPool,
-    phase: owner ? shownPhase : null,
     instructorId,
     owner,
     loading: rowsPending,
@@ -277,26 +295,35 @@ export const InstructorNotesScreen = () => {
       <View style={s.stage} collapsable={false}>
         {/* Le liste nella loro cascata: skeleton ed entrata SOLO alla prima apertura senza dati. I filtri non la
             rifanno (dati già in memoria): dissolvenza e basta. Titolo, pill e tondi restano fermi. */}
-        <Animated.View style={[StyleSheet.absoluteFill, phaseFadeStyle]}>
         <Cascade fast={!loading} pending={rowsPending}>
-        {useClusters ? (
-          (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
-            <StudentsList
-              key={seg}
-              {...common}
-              seg={seg}
-              index={seg === 'all' ? 1 : 0}
-              active={seg === segment}
-              motion={motion}
-              y={ys[seg === 'all' ? 1 : 0]}
-              pills={pillsSlot}
-            />
-          ))
-        ) : (
-          <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
-        )}
+        {(owner ? PHASE_OPTIONS.map((o) => o.value).filter((p) => mountedPhases.includes(p)) : [null]).map((p) => {
+          // Una lista per fase (ordine fisso di `PHASE_OPTIONS`): dati di `byPhase`, sempre gli stessi riferimenti.
+          const list = p ? byPhase.get(p) ?? EMPTY : searchPool;
+          const on = !owner || p === shownPhase;
+          return (
+            <PhaseLayer key={p ?? 'unica'} index={p ? phaseIdx(p) : 0} motion={phaseMotion} active={on}>
+              {useClusters ? (
+                (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
+                  <StudentsList
+                    key={seg}
+                    {...common}
+                    students={list}
+                    phase={p}
+                    seg={seg}
+                    index={seg === 'all' ? 1 : 0}
+                    active={seg === segment}
+                    motion={motion}
+                    y={ys[seg === 'all' ? 1 : 0]}
+                    pills={pillsSlot}
+                  />
+                ))
+              ) : (
+                <StudentsList {...common} students={list} phase={p} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
+              )}
+            </PhaseLayer>
+          );
+        })}
         </Cascade>
-        </Animated.View>
         {showPills && owner ? (
           // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
@@ -587,7 +614,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
 type StudentsListProps = React.ComponentProps<typeof StudentsListBody> & { active: boolean };
 const StudentsList = React.memo(function StudentsList({ active, ...body }: StudentsListProps) {
   const { index, motion } = body;
-  const layerStyle = useAnimatedStyle(() => ({ opacity: filterLayer(motion, index) }));
+  const { from, to, t } = motion;  // I valori condivisi letti QUI nel corpo (non solo dentro `filterLayer`): così lo stile li segue fotogramma per
+  // fotogramma sul thread della UI e la lista entra in dissolvenza insieme alla pill, dal tocco.
+  const layerStyle = useAnimatedStyle(() => ({ opacity: layerOpacity(from.value, to.value, t.value, index) }));
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, s.layer, layerStyle]}
@@ -596,6 +625,35 @@ const StudentsList = React.memo(function StudentsList({ active, ...body }: Stude
       importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
     >
       <StudentsListBody {...body} />
+    </Animated.View>
+  );
+});
+
+/**
+ * Lo strato di una fase (titolare): opacità dal cambio di fase (`phaseMotion`, thread della UI), stesso schema
+ * degli strati di «I miei / Tutti». Solo la fase scelta prende i tocchi.
+ */
+const PhaseLayer = React.memo(function PhaseLayer({
+  index,
+  motion,
+  active,
+  children,
+}: {
+  index: number;
+  motion: FilterMotion;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const { from, to, t } = motion;
+  const style = useAnimatedStyle(() => ({ opacity: layerOpacity(from.value, to.value, t.value, index) }));
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, style]}
+      pointerEvents={active ? 'box-none' : 'none'}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+    >
+      {children}
     </Animated.View>
   );
 });

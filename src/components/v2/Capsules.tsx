@@ -112,16 +112,24 @@ export function filterLit(m: FilterMotion, i: number) {
  */
 export function filterLayer(m: FilterMotion, i: number) {
   'worklet';
-  const a = m.from.value;
-  const b = m.to.value;
+  return layerOpacity(m.from.value, m.to.value, m.t.value, i);
+}
+/**
+ * Come `filterLayer`, coi valori già letti. Da usare DENTRO `useAnimatedStyle` leggendo `from`/`to`/`t` nel corpo
+ * dello stile (Tiziano 18/12/2026): letti solo in una funzione d'appoggio lo stile non li segue e la lista scatta a
+ * fine pill invece di sfumare insieme a lei.
+ */
+export function layerOpacity(a: number, b: number, k: number, i: number) {
+  'worklet';
   if (a === b) return i === b ? 1 : 0;
   // Dissolvenza calma di ~200 ms (Tiziano 18/12/2026): sulla curva della pill `t` = 0,75 a 200 ms, qui è già 1.
-  const t = Math.min(1, m.t.value / LAYER_DONE_AT);
+  // 0,75 scritto qui dentro: una costante del modulo dichiarata DOPO la worklet arriva sul thread della UI come
+  // `undefined` (opacità NaN, la lista restava ferma fino a fine pill: Tiziano 18/12/2026).
+  const t = Math.min(1, k / 0.75);
   if (i === Math.min(a, b)) return 1;
   if (i === Math.max(a, b)) return i === b ? t : 1 - t;
   return 0;
 }
-const LAYER_DONE_AT = 0.75;
 
 /** Avvia il cambio verso `i` (thread della UI o JS). false = era già lì. */
 function startFilter(m: FilterMotion, i: number, onDone: ((i: number) => void) | null) {

@@ -12,7 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { Easing, FadeIn, runOnJS, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, makeMutable, runOnJS, useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -729,7 +729,26 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     },
     enabled: oobEnabled,
     staleTime: 60 * 1000,
+    // Cambio d'ambito: la card resta col numero di prima finché arriva quello nuovo (niente card che sparisce e
+    // ricompare spostando la griglia, Tiziano 18/12/2026).
+    placeholderData: (prev) => prev,
   });
+  // L'altro ambito precaricato in sottofondo: al cambio «La mia / Tutti» il numero giusto c'è già.
+  useEffect(() => {
+    if (!oobEnabled || ownerMode || !canSwitchScope || !instructorId) return;
+    const otherId = oobInstructorId ? null : instructorId;
+    const task = InteractionManager.runAfterInteractions(() => {
+      void queryClient.prefetchQuery({
+        queryKey: otherId ? ['out-of-availability', activeCompanyId, otherId] : ['out-of-availability', activeCompanyId],
+        queryFn: async () => {
+          const data = await regloApi.getOutOfAvailabilityAppointments(otherId ?? undefined);
+          return Array.isArray(data) ? data : [];
+        },
+        staleTime: 60 * 1000,
+      });
+    });
+    return () => task.cancel();
+  }, [oobEnabled, ownerMode, canSwitchScope, instructorId, oobInstructorId, queryClient, activeCompanyId]);
   const outOfAvailAppointments: OutOfAvailabilityAppointment[] = oobQuery.data ?? NO_OOB;
   const oobPending = oobEnabled && oobQuery.isPending;
   const refetchOob = oobQuery.refetch;
@@ -915,6 +934,33 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     return () => task.cancel();
   }, [ownerMode, initialLoading, panesWarm]);
   const keepPanes = canSwitchScope && panesWarm;
+  /*
+   * «La mia / Tutti» senza fermi (Tiziano 18/12/2026, fluidità prima di tutto): la vista di arrivo è già montata coi
+   * suoi dati (`keptPanes`), quindi l'incrocio parte DAL TOCCO sul thread della UI (`scopePickUI`): la vista di
+   * arrivo va piena SOTTO quella attiva, e quella attiva sfuma via in 180 ms (mai un fotogramma vuoto). Il ridisegno
+   * di React (cambio d'ambito) arriva a scheda ferma e trova le opacità già giuste.
+   */
+  const paneOpacity = useMemo(() => AGENDA_PANES.map(() => makeMutable(0)), []);
+  const activePaneIdx = useSharedValue(0);
+  const personalPaneIdx = useSharedValue(AGENDA_PANES.indexOf('week'));
+  const panesReady = useSharedValue(0);
+  useEffect(() => {
+    activePaneIdx.value = AGENDA_PANES.indexOf(activePane);
+    personalPaneIdx.value = AGENDA_PANES.indexOf(personalView === 'day' ? 'myday' : 'week');
+    panesReady.value = keepPanes ? 1 : 0;
+  }, [activePane, personalView, keepPanes, activePaneIdx, personalPaneIdx, panesReady]);
+  const scopePickUI = useCallback(
+    (i: number) => {
+      'worklet';
+      if (!panesReady.value) return;
+      const cur = activePaneIdx.value;
+      const tgt = i === 1 ? SCHOOL_PANE_IDX : personalPaneIdx.value;
+      if (tgt === cur) return;
+      paneOpacity[tgt].value = 1;
+      paneOpacity[cur].value = withTiming(0, { duration: 180, easing: SOFT, reduceMotion: ReduceMotion.Never });
+    },
+    [panesReady, activePaneIdx, personalPaneIdx, paneOpacity],
+  );
   const keptPanes: AgendaPane[] = !panesWarm || ownerMode ? [] : canSwitchScope ? ['school', 'week', 'myday'] : ['week', 'myday'];
   const schoolAvailability = useSchoolAvailability(showSchoolDay || focusId || keepPanes ? schoolMonday : null);
   // La settimana di un collega tiene il suo istruttore anche mentre esce in dissolvenza (focusId è già tornato nullo).
@@ -2688,8 +2734,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               options={scopeTabs}
               value={currentScope.kind === 'personal' ? 'personal' : 'all'}
               onChange={(v) => applyScope({ kind: v })}
-              // Fluidità (Tiziano 18/12/2026): la scheda anima da sola sul thread della UI (220 ms); il cambio
-              // d'ambito, che ridisegna tutta l'Agenda, arriva a scheda ferma, poi le viste si incrociano.
+              // Fluidità (Tiziano 18/12/2026): scheda (220 ms) e incrocio delle viste partono dal tocco sul thread
+              // della UI; il cambio d'ambito, che ridisegna tutta l'Agenda, arriva a scheda ferma.
+              onPickUI={scopePickUI}
               commit="end"
               testID="agenda-scope"
             />
@@ -2776,6 +2823,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             return (
               <AgendaViewSlot
                 key={pane}
+                o={paneOpacity[AGENDA_PANES.indexOf(pane)]}
                 state={state}
                 entering={leavingPane !== null}
                 // Giorno ↔ Settimana 220 ms come sempre; cambio d'ambito/istruttore 180 ms come i filtri (§2.5bis).
@@ -2929,6 +2977,7 @@ const LARGE_TITLE_H = 64;
 
 
 const AGENDA_PANES: AgendaPane[] = ['school', 'week', 'myday', 'focus'];
+const SCHOOL_PANE_IDX = 0;
 
 /**
  * Una vista dell'agenda nel cambio di vista: quella che arriva (`active`) sta sopra (fondo pieno) ed entra da
@@ -2937,15 +2986,21 @@ const AGENDA_PANES: AgendaPane[] = ['school', 'week', 'myday', 'focus'];
  * trasparenti.
  */
 function AgendaViewSlot({
-  state, entering, duration, onEntered, children,
+  state, entering, duration, onEntered, o, children,
 }: {
   state: 'active' | 'leaving' | 'hidden';
   entering: boolean;
   duration: number;
   onEntered: () => void;
+  /** L'opacità della vista, della schermata: il tocco su «La mia / Tutti» la muove dal thread della UI. */
+  o: SharedValue<number>;
   children: React.ReactNode;
 }) {
-  const o = useSharedValue(state === 'active' && !entering ? 1 : 0);
+  // Al montaggio: piena se è già la vista attiva (senza cambio in corso), altrimenti trasparente.
+  useState(() => {
+    o.value = state === 'active' && !entering ? 1 : 0;
+    return 0;
+  });
   useEffect(() => {
     if (state === 'hidden') {
       o.value = 0;

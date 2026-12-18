@@ -13,7 +13,7 @@ import { V2, ab } from "../../theme/v2";
 import {
   afterFirstFrame,
   FilterPills,
-  filterLayer,
+  layerOpacity,
   useFilterMotion,
   type FilterMotion,
   type FilterOption,
@@ -190,7 +190,9 @@ function Page({
     y.value = e.contentOffset.y;
   });
   // Quella sotto resta piena, quella sopra entra o esce; le altre non si vedono (`filterLayer`).
-  const style = useAnimatedStyle(() => ({ opacity: filterLayer(motion, index) }));
+  // `from`/`to`/`t` letti nel corpo dello stile: così segue la pill fotogramma per fotogramma (`layerOpacity`).
+  const { from, to, t } = motion;
+  const style = useAnimatedStyle(() => ({ opacity: layerOpacity(from.value, to.value, t.value, index) }));
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, s.page, style]}
