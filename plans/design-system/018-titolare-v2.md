@@ -310,8 +310,12 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   (`RegloMenu.tsx`), rifatto dopo «troppo poco smooth»: pre-montato, `measure` sul thread UI, 210/150 ms,
   scelta dopo la chiusura; verificato a 60 fps col bundle di produzione su iOS. Video e fotogrammi in
   `/tmp/hiro-anteprime/titolare/fase6/menu-reglo/`. Android NON provato (nessun emulatore acceso).
-- **Prossimo passo**: riferimenti Airbnb (screenshot + video) da Tiziano → pill «I miei» «Tutti» identiche,
-  animazione compresa; poi prova Android del menu Reglo. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
+- **Fatto (18/12, pomeriggio)**: `4111a16` poi `e3102a5`: un filtro che ricarica una lista (fase, «I miei/Tutti»)
+  rifà l'ingresso del primo caricamento con lo stesso codice (`Cascade` con chiave `loadRound`; `Cascade round`
+  azzerata nel disegno, vale anche per «Posti liberi»). `575d7ff`: pill di filtro identiche ad Airbnb Messaggi
+  (video di Tiziano in `/tmp/hiro-anteprime/pill-airbnb/`): 40, 16 ai lati, testo 13, distanza 8, #222 senza ombra,
+  grigio #F0F0F0, curva a molla 520 ms; tolta la variante a contorno. App lasciata su Allievi con andrea.romano.
+- **Prossimo passo**: giudizio di Tiziano su pill e ingresso; poi prova Android del menu Reglo. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
   elemento» (menu al tocco); `HIRO_FASE_FATTA: 6/8`. Il principio «niente righe sotto nomi e titoli» va poi portato
   nel resto dell'app (giro da proporre).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
