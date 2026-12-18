@@ -1,10 +1,10 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
 import { ScrollableMonthsCalendar } from '../../../src/components/ScrollableMonthsCalendar';
 import { BackArrow, Button, CalendarWeekHeader, FormSheet, ListRow, ListSection, Segmented } from '../../../src/components/v2';
 import RangesEditor from '../../../src/components/RangesEditor';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { useRangeLocations } from '../../../src/hooks/useRangeLocations';
 import { availabilityExceptionStore } from '../../../src/stores/availabilityExceptionStore';
 import { regloApi } from '../../../src/services/regloApi';
@@ -52,7 +52,6 @@ const minutesToDate = (m: number): Date => {
  * eccezione» riga rossa; CTA nera in fondo.
  */
 export default function AvailabilityExceptionScreen() {
-  const router = useRouter();
   const data = useSyncExternalStore(availabilityExceptionStore.subscribe, availabilityExceptionStore.get);
   // REG-705c: luogo della fascia (solo con la disponibilità per luogo accesa).
   const rangeLocations = useRangeLocations();
@@ -84,6 +83,8 @@ export default function AvailabilityExceptionScreen() {
   const [initialKey] = useState(() => JSON.stringify([data?.editIsAbsent ?? false, data?.editRanges ?? []]));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Chiusura dopo «Salva»/«Rimuovi» senza l'avviso «uscire senza salvare?» (CLAUDE.md, piano 020 fase 3).
+  const [closing, close] = useCloseSheet();
 
   const markedSet = useMemo(() => new Set(data?.markedDates ?? []), [data?.markedDates]);
   const selectedSet = useMemo(() => new Set(dates), [dates]);
@@ -148,7 +149,7 @@ export default function AvailabilityExceptionScreen() {
         });
       }
       data.onSaved();
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore nel salvataggio.');
       setSaving(false);
@@ -166,7 +167,7 @@ export default function AvailabilityExceptionScreen() {
         date: data.editDate,
       });
       data.onSaved();
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore nella rimozione.');
       setSaving(false);
@@ -178,6 +179,8 @@ export default function AvailabilityExceptionScreen() {
   // «Salva» solo a eccezione completa: giorni, disponibilità scelta, fasce valide.
   const whenComplete =
     (mode === 'once' ? dates.length > 0 : true) && absent !== null && (absent || rangesValid) && dirty;
+  // Uscita con qualcosa di scelto (giorni o disponibilità; in modifica, un cambio) → avviso nativo.
+  const unsaved = editing ? dirty : dates.length > 0 || onceAbsent !== null;
   const manyDays = mode === 'once' && dates.length > 1;
   const onceDays = mode === 'once' && step === 'days' && !editing;
   const onceDetails = mode === 'once' && step === 'details';
@@ -208,6 +211,7 @@ export default function AvailabilityExceptionScreen() {
       leading={onceDetails && !editing ? <BackArrow place="sheet" onPress={() => { setError(null); setStep('days'); }} /> : undefined}
       contentKey={mode === 'once' ? step : 'recurring'}
       busy={saving}
+      dirty={unsaved && !closing}
       testID="availability-exception-sheet"
       cta={cta}
     >

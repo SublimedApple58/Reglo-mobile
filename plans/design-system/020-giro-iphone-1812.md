@@ -113,8 +113,14 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     `weeklyAbsent`). Modifica di un'eccezione: subito passo 2, senza freccia. Verificato sul simulatore (staging, senza
     salvare): passo 1 → 22 dic → «Avanti» → passo 2 senza scelta e «Salva» spento → «Disponibile» → fasce e «Salva»
     acceso; video col bundle di produzione: indietro e avanti in dissolvenza incrociata col foglio che cambia altezza,
-    nessun buco durante il movimento; un fotogramma fermo da 165 ms alla fine dell'andata, a movimento finito. L'aria
-    fra selettore e calendario (16) è stata aggiunta dopo il video, senza ricaricare l'app: da guardare nel giro finale.
+    nessun buco durante il movimento. **Chiusura (18/12 ~19:25)**: il «fermo da 165 ms» NON è un fermo. Nuovi video
+    (bundle di produzione): andata, ritorno, di nuovo andata e «Disponibile» senza intervalli > 26 ms durante il
+    movimento; dopo l'ultimo fotogramma il foglio è già nella posizione finale e il fotogramma che segue (~230 ms dopo)
+    differisce al massimo di 5 livelli su 255 (rumore del codec): il video non registra uno schermo fermo. Aria di 16
+    sopra il calendario vista a schermo dopo il reload: a posto. **Aggiunto**: il foglio non aveva `dirty` (toccare
+    fuori o la X con un giorno scelto chiudeva e perdeva tutto): ora `dirty` = giorni o disponibilità scelti (in
+    modifica, un cambio) e chiusura dopo «Salva»/«Rimuovi» con `useCloseSheet`. Verificato: con 22 dic scelto la X
+    mostra «Vuoi uscire senza salvare?»; foglio vuoto si chiude senza avviso.
 - **Decisioni di Tiziano (18/12 ~19:05)**: fase 6 = avatar senza foto «come Airbnb» 1:1 (una sola iniziale, misura e
   peso del testo di Airbnb, da verificare sui riferimenti) con colore deterministico per persona nelle tinte TENUI
   della variante A (niente blu/rosa, lime mai col nero); niente altra anteprima. Fase 8 = variante **B a due passi**
@@ -141,8 +147,13 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
-- **Prossimo passo**: fasi 6 e 8 chiuse (18/12 ~19:15). Riprendere la 7c: anteprime prima|dopo di Road in corso col
-  metodo descritto sopra (FORZATURA LOCALE mai in commit), `HIRO_SHOT`, senza codice; poi la fase 9.
+- **Prossimo passo**: fase 8 chiusa del tutto (18/12 ~19:25, guard `dirty` aggiunto, `avatarColors.ts` tolto).
+  Ora la 7c: anteprime prima|dopo di Road in corso col metodo descritto sopra (FORZATURA LOCALE mai in commit, mai
+  «Termina», mock tolto a fine catture), `HIRO_SHOT`, senza codice. In attesa dell'ok di Tiziano: fase 10 (WhatsApp,
+  parte mobile + diagnosi backend senza toccare `reglo`). Poi fase 9.
+- **Ambiente a fine sessione (18/12 ~19:20)**: fasi 6 (`6fff188`) e 8 (`4aaac98`) in commit; simulatore acceso sulla
+  pagina Disponibilità di andrea.romano (staging), Metro prod acceso (`--no-dev --minify`, 8081): non spegnerli. Per
+  vedere lo spazio di 16 sopra il calendario del foglio eccezione serve un reload via websocket.
 - **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
 - **Ambiente a fine sessione (18/12 ~18:45)**: simulatore iPhone 17 Pro acceso sulla tab «Tu» di andrea.romano
   (staging, INSTRUCTOR_OWNER); Metro prod acceso da questo worktree (`--no-dev --minify`, porta 8081). Fase 3 in
