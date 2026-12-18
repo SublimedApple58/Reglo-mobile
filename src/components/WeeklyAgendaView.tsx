@@ -563,9 +563,8 @@ const WeekPage = React.memo(function WeekPage({
 
   return (
     <View style={{ width: pageWidth, height: pageHeight }}>
-      {/* Striscia dei giorni (scorre con la settimana), come la testata del
-          calendario di Airbnb Host: lettera grigia 13, numero 18 nel cerchio
-          da 28 (oggi lime pieno, cifra nera), puntino sotto i giorni con qualcosa. */}
+      {/* Striscia dei giorni (scorre con la settimana), variante A del 18/12/2026 sul calendario
+          di Airbnb Host: lettera 11 grigia, numero 15 nel tondo da 32 (oggi lime), niente puntini. */}
       <View style={styles.dayHeaderRow}>
         {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} /> : null}
         <View style={{ width: GUTTER_W }} />
@@ -573,12 +572,10 @@ const WeekPage = React.memo(function WeekPage({
           const isToday = isSameDay(day, today);
           const isPast = day < today && !isToday;
           const isHoliday = holidayCols.has(idx);
-          const busy = appointmentsByCol[idx].some((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled') || blocksByCol[idx].length > 0;
           return (
             <View key={idx} style={[styles.dayHeaderCell, { width: colW }]}>
               <DayLetter letter={DAY_LABELS[idx]} holiday={isHoliday} />
               <DayNumber n={day.getDate()} selected={isToday} today={isToday} past={isPast} holiday={isHoliday} />
-              {busy ? <View style={styles.dayDot} /> : <View style={styles.dayDotSpace} />}
             </View>
           );
         })}
@@ -1235,10 +1232,8 @@ export default function WeeklyAgendaView({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   // Striscia dei giorni (tavola 31 = testata di Airbnb Host).
-  dayHeaderRow: { flexDirection: 'row', paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
+  dayHeaderRow: { flexDirection: 'row', paddingTop: 18, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
   dayHeaderCell: { alignItems: 'center' },
-  dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
-  dayDotSpace: { height: 10 },
   scrollView: { flex: 1 },
   // Ore «08» 10/400 grigie a destra della colonna, centrate sulla riga (scala della card avviso).
   hourLabel: {

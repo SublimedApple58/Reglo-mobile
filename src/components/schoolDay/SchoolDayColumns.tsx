@@ -34,6 +34,7 @@ import { formatLessonType, resolveAppointmentTypes } from '../../utils/lessonTyp
 import { SkeletonPulse } from '../v2/Skeleton';
 import { useReveal } from '../v2/reveal';
 import { V2 } from '../../theme/v2';
+import { V2_FONT } from '../../theme/fonts';
 import {
   GhostBlock, GhostVeil,
   GridBookableWindow,
@@ -83,8 +84,8 @@ const EDGE_BLEED = 12;
 const RIGHT_PAD = 18;
 /** Colonna minima di «Tutti»: tre istruttori in vista su un telefono da 390. */
 const MIN_COL_W = 104;
-/** Testata: 6 sopra, volto 28, 3, nome 18, 7 sotto (solo volto e nome, 18/12/2026). */
-const HEAD_H = 62;
+/** Testata, variante A «colonne ariose» (Tiziano 18/12/2026): 12 sopra, volto 28, 6, nome 16, 12 sotto. */
+const HEAD_H = 74;
 const TOP_PAD = 12;
 const GRID_H = (LAST_HOUR - FIRST_HOUR) * ROW_H;
 /** Sotto questa altezza il blocco grande sta su una riga sola. */
@@ -891,11 +892,11 @@ const s = StyleSheet.create({
     top: 0,
     height: HEAD_H,
     alignItems: 'center',
-    paddingTop: 6,
+    paddingTop: 12,
     paddingHorizontal: 4,
   },
-  // Nome 14/500 (tavola 2 della fase 3), niente riga di stato sotto (18/12/2026).
-  headName: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: V2.ink, marginTop: 3 },
+  // Nome 12/500 (variante A, misure di Airbnb: era 14 e stretto), niente riga di stato sotto (18/12/2026).
+  headName: { fontFamily: V2_FONT.medium, fontSize: 12, lineHeight: 16, color: V2.ink, marginTop: 6 },
   gutter: { width: GUTTER_W, backgroundColor: '#FFFFFF' },
   // «08» 10/400 grigio come in Settimana, allineato a destra, centrato sulla riga dell'ora.
   hour: {

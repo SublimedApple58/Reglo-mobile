@@ -50,8 +50,8 @@ import WeeklyAgendaView, { type AgendaCreateKind, type AgendaCreateSlot } from '
 import { InstructorMenuTrigger, SchoolDayStrip, SchoolDayView, mondayOf, orderInstructors, toDateKey as schoolDateKey, type InstructorMenuSpec } from '../components/schoolDay';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
-import { Avatar } from '../components/clay';
-import { BackArrow, Cascade, EmptyMoment, GrowIn, RowCard } from '../components/v2';
+import { V2_FONT } from '../theme/fonts';
+import { BackArrow, Cascade, EmptyMoment, Face, GrowIn, RowCard } from '../components/v2';
 
 // La clessidra dell'attesa (stessa icona della sala d'attesa dell'iscrizione: un concetto, un'icona).
 const ATTESA_ART = require('../../assets/icons3d-ai/clessidra.png');
@@ -901,16 +901,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const keepPanes = canSwitchScope && panesWarm;
   const keptPanes: AgendaPane[] = !panesWarm || ownerMode ? [] : canSwitchScope ? ['school', 'week', 'myday'] : ['week', 'myday'];
   const schoolAvailability = useSchoolAvailability(showSchoolDay || focusId || keepPanes ? schoolMonday : null);
-  // Puntino sotto i giorni con qualcosa (guide, esami, gruppi, blocchi) nella striscia del Giorno: uno per vista.
-  const busyOf = (appts: AutoscuolaAppointmentWithRelations[], blocks: InstructorBlock[]) => {
-    const out = new Set<string>();
-    for (const a of appts) {
-      if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
-      out.add(schoolDateKey(new Date(a.startsAt)));
-    }
-    for (const b of blocks) out.add(schoolDateKey(new Date(b.startsAt)));
-    return out;
-  };
   // La settimana di un collega tiene il suo istruttore anche mentre esce in dissolvenza (focusId è già tornato nullo).
   const [paneFocusId, setPaneFocusId] = useState<string | null>(focusId);
   if (focusId && focusId !== paneFocusId) setPaneFocusId(focusId);
@@ -927,8 +917,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     () => (shownFocusId ? schoolAvailability[shownFocusId] ?? NO_AVAIL : NO_AVAIL),
     [shownFocusId, schoolAvailability],
   );
-  const schoolBusy = useMemo(() => busyOf(allAppts, allBlocks), [allAppts, allBlocks]); // eslint-disable-line react-hooks/exhaustive-deps
-  const myDayBusy = useMemo(() => busyOf(personalAppts, personalBlocks), [personalAppts, personalBlocks]); // eslint-disable-line react-hooks/exhaustive-deps
   // La colonna sola del Giorno: l'istruttore stesso.
   const myDayInstructors = useMemo(() => {
     const id = effectiveInstructorId ?? instructorId;
@@ -2566,7 +2554,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               date={selectedDate}
               width={screenWidth}
               holidays={holidays}
-              busy={pane === 'school' ? schoolBusy : myDayBusy}
+              // Variante A (18/12/2026): in «Tutti» niente filo fra i giorni e le testate, solo sotto i nomi.
+              divider={pane !== 'school'}
               onSelect={selectSchoolDay}
             />
             {/* Patina anche sui giorni mentre c'è la bozza: il tocco la chiude (come uno spazio vuoto). */}
@@ -2703,7 +2692,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                 accessibilityHint={canInstructorMenu ? 'Apre il menu: chiama, disponibilità, assenze o malattia' : undefined}
                 testID="agenda-focus-who"
               >
-                <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
+                {/* Volto piatto v2 (Tiziano 18/12/2026: niente avatar clay in rilievo, come gli avatar di Airbnb). */}
+                <Face userId={focusInfo.userId} name={focusInfo.name} size={32} />
                 {/* Solo il nome (Tiziano 18/12/2026: via «N guide in questa settimana»). */}
                 <View style={hd.titles}>
                   <Text style={hd.focusName} numberOfLines={1}>{focusInfo.name}</Text>
@@ -4488,7 +4478,8 @@ const hd = StyleSheet.create({
   titles: { flex: 1, minWidth: 0 },
   focusBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   focusWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  focusName: { ...V2_TYPE.rowTitle },
+  // Anteprima A: nome 16/500 accanto al volto piatto da 32.
+  focusName: { fontFamily: V2_FONT.medium, fontSize: 16, lineHeight: 20, color: V2.ink, letterSpacing: -0.2 },
   oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },
   // Stato vuoto a pagina bianca, centrato un filo sopra il mezzo (come gli stati vuoti di Allievi e Guide).
   noProfile: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', paddingBottom: 80 },

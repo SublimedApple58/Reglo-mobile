@@ -24,11 +24,12 @@ export function DayNumber({ n, selected, today, past, holiday }: {
 }
 
 const s = StyleSheet.create({
-  // Scala della card avviso (14/13): lettera 10, numero 14.
-  letter: { fontSize: 10, lineHeight: 13, fontWeight: '400', color: V2.ink2 },
-  circle: { width: 26, height: 26, borderRadius: 13, marginTop: 6, alignItems: 'center', justifyContent: 'center' },
+  // Variante A della fascia «giorni + istruttori» (Tiziano 18/12/2026, misure del calendario dell'Host di Airbnb):
+  // lettera 11 grigia, 8 di aria, numero 15/500 nel tondo da 32. Niente puntini sotto (via ovunque).
+  letter: { fontSize: 11, lineHeight: 14, fontWeight: '400', color: V2.ink2, letterSpacing: 0.2 },
+  circle: { width: 32, height: 32, borderRadius: 16, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   circleOn: { backgroundColor: V2.brand },
-  num: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
+  num: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: V2.ink, fontVariant: ['tabular-nums'] },
   numOn: { color: V2.onBrand, fontWeight: '600' },
   past: { color: V2.ink2 },
   strike: { color: '#B0B0B0', textDecorationLine: 'line-through' },

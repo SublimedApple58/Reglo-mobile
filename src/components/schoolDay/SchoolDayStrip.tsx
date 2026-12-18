@@ -15,10 +15,9 @@ import { DayLetter, DayNumber } from '../agenda/DayNumber';
 import { mondayOf, toDateKey } from './schoolDayModel';
 
 /**
- * Striscia della settimana della vista Giorno (v2, 13/12/2026, tavola fase6/31
- * sul calendario di Airbnb Host): lettera 13 grigia, numero 18/500 nel cerchio
- * da 28 (il giorno scelto nero col numero bianco), passati grigi, festivi
- * barrati, puntino da 4 sotto i giorni con qualcosa, filo sotto. Niente
+ * Striscia della settimana della vista Giorno (variante A, Tiziano 18/12/2026, sul calendario
+ * di Airbnb Host): lettera 11 grigia, numero 15/500 nel tondo da 32 (scelto lime), passati
+ * grigi, festivi barrati, NIENTE puntini. Filo sotto solo fuori da «Tutti». Niente
  * intestazione a parole: il mese sta nel titolo «mese ⌄», «Oggi» nel suo menu.
  * Si scorre di settimana in settimana col dito; il tocco su un giorno lo apre
  * (nessuna chiamata: i dati della finestra sono già in memoria).
@@ -39,7 +38,6 @@ const WeekCells = React.memo(function WeekCells({
   selectedKey,
   todayKey,
   holidays,
-  busy,
   onSelect,
 }: {
   monday: Date;
@@ -47,7 +45,6 @@ const WeekCells = React.memo(function WeekCells({
   selectedKey: string;
   todayKey: string;
   holidays: Set<string>;
-  busy: Set<string>;
   onSelect: (d: Date) => void;
 }) {
   return (
@@ -71,7 +68,6 @@ const WeekCells = React.memo(function WeekCells({
           >
             <DayLetter letter={letter} holiday={holiday} />
             <DayNumber n={day.getDate()} selected={on} today={key === todayKey} past={past} holiday={holiday} />
-            {busy.has(key) ? <View style={s.dot} /> : <View style={s.dotSpace} />}
           </Pressable>
         );
       })}
@@ -83,15 +79,15 @@ export function SchoolDayStrip({
   date,
   width,
   holidays,
-  busy = EMPTY,
+  divider = true,
   onSelect,
 }: {
   date: Date;
   /** Larghezza della schermata. */
   width: number;
   holidays: Set<string>;
-  /** Giorni (YYYY-MM-DD) con guide, esami o blocchi: il puntino sotto. */
-  busy?: Set<string>;
+  /** Filo sotto i giorni. In «Tutti» no: il filo sta sotto i nomi degli istruttori (variante A). */
+  divider?: boolean;
   onSelect: (d: Date) => void;
 }) {
   const pageW = width;
@@ -132,17 +128,17 @@ export function SchoolDayStrip({
 
   const selectedKey = toDateKey(date);
   const renderItem = useCallback(({ item }: { item: Date }) => (
-    <WeekCells monday={item} width={pageW} selectedKey={selectedKey} todayKey={todayKey} holidays={holidays} busy={busy} onSelect={select} />
-  ), [pageW, selectedKey, todayKey, holidays, busy, select]);
+    <WeekCells monday={item} width={pageW} selectedKey={selectedKey} todayKey={todayKey} holidays={holidays} onSelect={select} />
+  ), [pageW, selectedKey, todayKey, holidays, select]);
 
   return (
-    <View style={s.wrap} testID="agenda-day-strip">
+    <View style={[s.wrap, divider ? s.divider : s.noDivider]} testID="agenda-day-strip">
       <FlatList
         ref={listRef}
         data={pages}
         keyExtractor={(d) => String(d.getTime())}
         renderItem={renderItem}
-        extraData={[selectedKey, busy]}
+        extraData={selectedKey}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -160,13 +156,12 @@ export function SchoolDayStrip({
   );
 }
 
-const EMPTY = new Set<string>();
-
 const s = StyleSheet.create({
-  wrap: { paddingTop: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: '#EBEBEB' },
+  // Variante A (Tiziano 18/12/2026): 18 sopra le lettere, 12 sotto i numeri.
+  wrap: { paddingTop: 18, paddingBottom: 12 },
+  divider: { borderBottomWidth: 1, borderBottomColor: V2.line },
+  noDivider: { borderBottomWidth: 1, borderBottomColor: 'transparent' },
   week: { flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center' },
   pressed: { opacity: 0.55 },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: V2.ink, marginTop: 6 },
-  dotSpace: { height: 10 },
 });

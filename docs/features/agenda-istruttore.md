@@ -65,9 +65,14 @@ tab la safe area in basso comprende già la barra (83), quindi
 blocco fantasma attivo, nel focus e per il titolare puro.
 
 **Settimana** (`WeeklyAgendaView`, v2):
-- striscia dei giorni: lettera 13 grigia, numero 18/500 nel cerchio da 28 (oggi
-  nero col numero bianco), passati grigi, festivi barrati, puntino da 4 sotto i
-  giorni con guide o blocchi, filo `#EBEBEB` sotto. Nessuna intestazione
+- striscia dei giorni (variante A, Tiziano 18/12/2026, misure del calendario
+  dell'Host di Airbnb; `DayLetter`/`DayNumber` comuni a Giorno e Settimana):
+  18 sopra, lettera 11 grigia, 8, numero 15/500 nel tondo da 32 (oggi lime con
+  la cifra verde scuro), 12 sotto; passati grigi, festivi barrati; NESSUN
+  puntino sotto i giorni (tolti ovunque); filo `#EBEBEB` sotto (in «Tutti» il
+  filo sta solo sotto i nomi, `SchoolDayStrip divider={false}`). Nella
+  settimana di un collega in testa il volto piatto v2 `Face` 32 (mai l'`Avatar`
+  clay con ombra) e il nome 16/500. Nessuna intestazione
   «26 – 31 ott» né link «Oggi» (stanno nel titolo e nel suo menu);
 - un'ora alta 48, colonna delle ore 44 con «08» 12/600 nero allineato a destra;
 - colonne bianche separate da un filo `#F2F2F2`, righe delle ore `#EBEBEB`;
