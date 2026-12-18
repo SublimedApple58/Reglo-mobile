@@ -732,7 +732,7 @@ segmentato.
 **Due filtri diversi sulla stessa riga** (piano 018, Allievi, Tiziano 18/12/2026, come Messaggi di Airbnb
 «Host · Non letti · Fase del viaggio ⌄»): quando una lista di persone si filtra per «di chi» e per una
 categoria, niente foglio «Filtri» né schede: UNA riga di pill al margine del titolo. «Di chi» è una
-pill-interruttore (`FilterToggle`: «I miei» accesa `#383838` = solo i propri, spenta grigia = tutti; stesso tocco
+pill-interruttore (`FilterToggle`: «I miei» accesa nera = solo i propri, spenta grigia = tutti; stesso tocco
 e stessa dissolvenza delle pill, `motion` condiviso con `FilterPager`); la categoria è una pill-tendina
 (`FilterMenuPill`: sempre scura, dice il valore con «⌄», un tocco apre il menu nativo di iOS col `Menu` di
 SwiftUI e la spunta di sistema; Android: foglio delle opzioni). Un tocco per aprire, uno per scegliere.
@@ -746,17 +746,25 @@ cursore che scorre.
 
 Le pill in cima a una pagina che scelgono QUALE elenco vedere: «Prendi · Cedi»
 (Passaguida), «Fatte · In programma» (Guide), «La mia · Tutti» (Agenda). Sono
-**filtri, non tab e non un segmentato** (Tiziano 15/12/2026): alte 40, raggio
-20, distanza 12, testo 15 `medium`; quella scelta `#383838` col testo bianco e
-l'ombra, le altre `#F2F2F2` (mai lime; puntino lime `NewDot` solo sulla NON
-scelta). File: `src/components/v2/Capsules.tsx` (`FilterPills`, alias
-`Capsules`/`ScopeCapsules`) e `src/components/v2/FilterPager.tsx`.
+**filtri, non tab e non un segmentato** (Tiziano 15/12/2026). **Identiche alle
+pill di Airbnb Messaggi** (video di Tiziano 18/12/2026, misurato fotogramma per
+fotogramma; `FILTER_PILL`): alte 40, raggio pieno, 16 ai lati, testo 13 `medium`
+(stessa larghezza di parola di Airbnb), distanza 8; quella scelta nera `#222` col
+testo bianco, le altre grigie `#F0F0F0` col testo `#222`; **niente ombra, niente
+contorno, niente scala al tocco** (mai lime; puntino lime `NewDot` solo sulla NON
+scelta). La pill-tendina (`FilterMenuPill`) ha le stesse misure. File:
+`src/components/v2/Capsules.tsx` (`FilterPills`, alias `Capsules`/`ScopeCapsules`)
+e `src/components/v2/FilterPager.tsx`.
 
 - **Solo tocco**: niente cursore che scorre, niente trascinamento (il
   trascinamento resta del `Segmented` col binario grigio, §2.5, che non
   cambia). Haptic leggero al tocco.
-- **La pill cambia colore in dissolvenza** (180 ms, `Easing.out(cubic)`): ogni
-  pill ha uno strato scuro con l'ombra, della sua stessa misura, che entra o
+- **La pill cambia colore come su Airbnb** (`FILTER_FADE`): la vecchia schiarisce
+  mentre la nuova scurisce, INSIEME, e si incrociano a metà; curva di una molla
+  smorzata critica (ω ≈ 13,5 rad/s: 39 % a 100 ms, 75 % a 200, 91 % a 300, 97 %
+  a 400, ferma a 520 ms), fatta con `withTiming` + easing della molla per avere
+  una fine certa. I «180 ms» citati sotto sono la durata di prima. Ogni
+  pill ha uno strato scuro, della sua stessa misura, che entra o
   esce solo in opacità (mai un'ombra su una vista che cambia misura). La
   dissolvenza parte dal tocco sul thread della UI; `onChange` arriva dopo come
   aggiornamento non urgente (`startTransition`). Niente stato «premuto» di React

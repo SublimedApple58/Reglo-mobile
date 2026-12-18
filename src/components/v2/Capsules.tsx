@@ -2,7 +2,6 @@ import React, { startTransition, useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  Easing,
   interpolateColor,
   makeMutable,
   ReduceMotion,
@@ -21,16 +20,16 @@ import { initialsOf } from '../../road/format';
 /**
  * Pill di FILTRO in cima a una pagina (v2): «Prendi · Cedi» (Passaguida),
  * «Fatte · In programma» (Guide), «I miei · Tutti» (Allievi), «La mia · Tutti»
- * (Agenda). Le misure sono quelle delle «Today · Upcoming» della schermata Oggi
- * di Airbnb Host: alte 40, distanza 12, quella scelta #383838 con l'ombra (mai
- * lime), le altre grigio chiaro.
+ * (Agenda). Misure, colori e transizione IDENTICI alle pill di Airbnb Messaggi
+ * (video di Tiziano 18/12/2026, `FILTER_PILL` e `FILTER_FADE`): scelta nera
+ * #222 (mai lime), le altre grigio chiaro, niente ombra.
  *
  * Sono filtri, NON tab (Tiziano 15/12/2026): niente cursore che scorre e niente
  * trascinamento, solo il tocco.
  *
  * Fluidità (Tiziano 16/12/2026, «per niente fluido» → cambio di approccio): il
  * tocco è un gesto sul thread della UI (`Gesture.Tap`), che avvia da sé la
- * dissolvenza (180 ms) di UN valore condiviso, `FilterMotion.t` (da quale pill a
+ * dissolvenza (`FILTER_FADE`) di UN valore condiviso, `FilterMotion.t` (da quale pill a
  * quale si va: `from`/`to`). Da quel valore discendono il colore delle pill e
  * l'opacità dei contenuti (`FilterPager`, Allievi): il JS non serve per partire e
  * nessun ridisegno di React cade durante la corsa (su iOS Reanimated 4 manda gli
@@ -41,7 +40,20 @@ import { initialsOf } from '../../road/format';
  *
  * `dot`: il puntino lime «c'è qualcosa di nuovo», solo sulla pill NON scelta.
  */
-export const FILTER_FADE = { duration: 180, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
+/*
+ * Transizione misurata sul video di Airbnb Messaggi (Tiziano 18/12/2026, 60 fps): al tocco le due pill si
+ * scambiano il colore INSIEME (la vecchia schiarisce mentre la nuova scurisce, si incrociano a metà), niente
+ * scala, niente ombra. La curva è una molla smorzata critica (ω ≈ 13,5 rad/s): 39 % a 100 ms, 75 % a 200 ms,
+ * 91 % a 300 ms, 97 % a 400 ms; ferma a ~520 ms. Qui la stessa curva come `withTiming` (ha una fine certa per
+ * `commit="end"`).
+ */
+const AIRBNB_SPRING_END = 7; // ω·t a fine corsa (13,5 rad/s × 0,52 s)
+const airbnbSpring = (x: number) => {
+  'worklet';
+  const k = AIRBNB_SPRING_END * x;
+  return (1 - (1 + k) * Math.exp(-k)) / (1 - (1 + AIRBNB_SPRING_END) * Math.exp(-AIRBNB_SPRING_END));
+};
+export const FILTER_FADE = { duration: 520, easing: airbnbSpring, reduceMotion: ReduceMotion.Never } as const;
 
 /** Un volto sopra una scheda (`look="tabs"`): foto, altrimenti le iniziali. */
 export type FilterFace = { key: string; userId: string | null; name: string };
@@ -120,14 +132,7 @@ export function FilterPills<T extends string>({
   testID,
   align = 'center',
   look = 'pills',
-  off = 'fill',
 }: {
-  /**
-   * Pill NON scelta: `fill` grigia (default), `outline` bianca a contorno come «Non letti» di Airbnb Messaggi
-   * (Allievi proposta 2, Tiziano 18/12/2026). PROVVISORIO: aspetto e animazione si finalizzano sui riferimenti
-   * Airbnb (screenshot + video) che manda Tiziano.
-   */
-  off?: 'fill' | 'outline';
   /**
    * `tabs` (piano 018 fase 6, anteprima fase3b A scelta da Tiziano il 17/12/2026): schede alla Airbnb
    * («Alloggi · Esperienze · Servizi»): volti sopra, parola 12 sotto, lineetta nera sotto quella scelta.
@@ -212,7 +217,6 @@ export function FilterPills<T extends string>({
           key={o.value}
           index={i}
           label={o.label}
-          outline={off === 'outline'}
           on={o.value === value}
           motion={m}
           dot={!!o.dot && o.value !== value}
@@ -305,13 +309,21 @@ export function FilterToggle({
   );
 }
 
-/** Misure della pill, per chi ne disegna una uguale fuori di qui (`FilterMenuPill`). */
+/**
+ * Misure della pill, prese sul video delle pill di Airbnb Messaggi (Tiziano 18/12/2026; iPhone largo 402 pt,
+ * margine 24): alta 40, raggio pieno, 16 ai lati, testo Figtree 500 13 (stessa larghezza di parola), 8 fra una
+ * pill e l'altra. Scelta = nero #222 col testo bianco; non scelta = grigio #F0F0F0 col testo #222. Niente ombra,
+ * niente contorno. Le usa anche chi ne disegna una uguale fuori di qui (`FilterMenuPill`).
+ */
 export const FILTER_PILL = {
   height: 40,
-  paddingHorizontal: 20,
+  paddingHorizontal: 16,
   radius: 20,
-  on: '#383838',
-  shadow: [{ offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(0,0,0,0.18)' }],
+  gap: 8,
+  on: V2.ink,
+  off: '#F0F0F0',
+  fontSize: 13,
+  lineHeight: 18,
 } as const;
 
 /** I nomi di prima: Passaguida, Guide e Agenda le chiamavano così. */
@@ -321,7 +333,6 @@ export const ScopeCapsules = FilterPills;
 function Pill({
   index,
   label,
-  outline,
   on,
   motion,
   dot,
@@ -332,7 +343,6 @@ function Pill({
 }: {
   index: number;
   label: string;
-  outline: boolean;
   on: boolean;
   motion: FilterMotion;
   dot: boolean;
@@ -361,7 +371,7 @@ function Pill({
   return (
     <GestureDetector gesture={tap}>
       <View
-        style={outline ? s.capOutline : s.cap}
+        style={s.cap}
         accessible
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -371,8 +381,7 @@ function Pill({
         hitSlop={4}
         collapsable={false}
       >
-        {/* A contorno lo strato scuro copre anche il filo (sporge di 1). */}
-        <Animated.View pointerEvents="none" style={[s.dark, outline && s.darkOverEdge, dark]} />
+        <Animated.View pointerEvents="none" style={[s.dark, dark]} />
         <Animated.Text style={[s.tx, tx]}>{label}</Animated.Text>
         {dot ? <NewDot style={s.dot} /> : null}
       </View>
@@ -488,35 +497,21 @@ export function NewDot({ style }: { style?: object }) {
   );
 }
 
-const SHADOW = [{ offsetX: 0, offsetY: 2, blurRadius: 6, spreadDistance: 0, color: 'rgba(0,0,0,0.18)' }];
-
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: FILTER_PILL.gap },
   rowLeft: { justifyContent: 'flex-start', paddingHorizontal: V2_GUTTER },
-  rowInline: { justifyContent: 'flex-start', gap: 8 },
+  rowInline: { justifyContent: 'flex-start' },
   cap: {
-    height: 40,
-    paddingHorizontal: 20,
-    borderRadius: 20,
+    height: FILTER_PILL.height,
+    paddingHorizontal: FILTER_PILL.paddingHorizontal,
+    borderRadius: FILTER_PILL.radius,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: V2.fill,
+    backgroundColor: FILTER_PILL.off,
   },
-  // Non scelta a contorno (anteprima proposta 2: bianca, filo #DDDDDD). Provvisoria fino ai riferimenti Airbnb.
-  capOutline: {
-    height: 40,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-  },
-  // Lo strato della pill scelta: stessa misura della pill, entra ed esce solo in opacità (ombra compresa).
-  dark: { ...StyleSheet.absoluteFillObject, borderRadius: 20, backgroundColor: '#383838', boxShadow: SHADOW },
-  darkOverEdge: { top: -1, left: -1, right: -1, bottom: -1 },
-  tx: { fontFamily: V2_FONT.medium, fontSize: 15, lineHeight: 20, color: V2.ink },
+  // Lo strato della pill scelta: stessa misura della pill, entra ed esce solo in opacità (come Airbnb, senza ombra).
+  dark: { ...StyleSheet.absoluteFillObject, borderRadius: FILTER_PILL.radius, backgroundColor: FILTER_PILL.on },
+  tx: { fontFamily: V2_FONT.medium, fontSize: FILTER_PILL.fontSize, lineHeight: FILTER_PILL.lineHeight, color: V2.ink },
   dot: { position: 'absolute', top: 4, right: 6 },
 });
 

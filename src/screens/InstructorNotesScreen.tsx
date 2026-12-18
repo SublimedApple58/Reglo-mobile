@@ -14,7 +14,7 @@ import { Cascade, CascadeItem } from '../components/v2/reveal';
 import { SkRow, SkRows } from '../components/v2/Skeleton';
 import { ClayNavBar, useLargeTitleScroll } from '../components/ClayLargeTitle';
 import { EmptyMoment, Face, FilterMenuPill, FilterPills, GrowIn, IconButton, RowCard, type FilterMenuOption } from '../components/v2';
-import { filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
+import { FILTER_PILL, filterLayer, useFilterMotion, type FilterMotion } from '../components/v2/Capsules';
 import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
 import { inPhase, studentsFilterStore, type StudentsPhaseFilter } from '../stores/studentsFilterStore';
 import { V2_FONT } from '../theme/fonts';
@@ -291,9 +291,8 @@ export const InstructorNotesScreen = () => {
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
             <View style={s.ownerRow}>
               {ownerToggle ? (
-                // Proposta 2 (Tiziano 18/12/2026): «I miei» «Tutti» affiancate come «Host · Non letti» di Airbnb
-                // Messaggi, la scelta piena scura, l'altra a contorno. Aspetto e animazione PROVVISORI: si
-                // finalizzano sui riferimenti Airbnb (screenshot + video) in arrivo da Tiziano.
+                // Proposta 2 (Tiziano 18/12/2026): «I miei» «Tutti» affiancate come le pill di Airbnb Messaggi,
+                // con misure, colori e transizione misurati sul video di Tiziano (`FilterPills`).
                 <FilterPills<Segment>
                   options={OWNER_SCOPE_OPTIONS}
                   value={segment}
@@ -303,7 +302,6 @@ export const InstructorNotesScreen = () => {
                   motion={motion}
                   commit="end"
                   align="inline"
-                  off="outline"
                   testID="students-scope"
                 />
               ) : null}
@@ -692,7 +690,7 @@ const s = StyleSheet.create({
   pillsSlot: { marginTop: 16, height: 40 },
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   // Titolare e istr.-titolare: «I miei» e la pill della fase sulla stessa riga, al margine del titolo.
-  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: V2_GUTTER },
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: FILTER_PILL.gap, paddingHorizontal: V2_GUTTER },
   // Anteprima A: 20 di aria fra le pill e la prima riga (misurato sul confronto anteprima | app, 18/12/2026).
   ownerPillsSlot: { marginTop: 16, height: 40, marginBottom: 20 },
   examCard: { marginTop: 20 },

@@ -33,7 +33,7 @@ import { HeaderFade } from "./HeaderFade";
  *   condiviso (`FilterMotion`): da lui il colore delle pill e l'opacità delle
  *   pagine. Le pagine stanno in ordine fisso, fondo pieno: durante il cambio
  *   quella sotto resta piena e quella sopra entra o esce in dissolvenza
- *   (180 ms). Niente fotogrammi vuoti, niente `zIndex` animato, e ciò che è
+ *   (la curva delle pill di Airbnb, `FILTER_FADE`). Niente fotogrammi vuoti, niente `zIndex` animato, e ciò che è
  *   uguale nelle due (titolo) non si schiarisce a metà.
  *   React (`onChange`, chi prende i tocchi) arriva a dissolvenza finita, mai
  *   durante (un commit a metà ferma i fotogrammi di Reanimated su iOS).
