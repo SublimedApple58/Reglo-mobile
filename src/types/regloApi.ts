@@ -666,11 +666,14 @@ export type GroupLessonParticipant = {
   studentLicenseCategory?: string | null;
   studentTransmission?: string | null;
   /**
-   * Piano 020 fase 2 — pagellino del posto (staff): voci valutate (anche «non
-   * valutabile»), media dei voti, scala. `null` = nessuna riga; assente dai
-   * backend vecchi → la riga del roster non parla del pagellino.
+   * Piano 020 fase 4 (reglo `0d35efd1`) — pagellino del posto, solo allo staff:
+   * `ratedCount` = voci con un voto (le «non valutabili» non contano), `average`
+   * NON arrotondata (l'app mostra una cifra decimale con la virgola),
+   * `average`/`scaleMax` null con scale miste o senza voti (= compilato senza
+   * media). `null` = da compilare (nessuna riga), e anche per allievo/posti
+   * anonimi; assente dai backend vecchi → la riga del roster non ne parla.
    */
-  evaluation?: { ratedCount: number; average: number | null; scaleMax: number } | null;
+  evaluation?: { ratedCount: number; average: number | null; scaleMax: number | null } | null;
   /** Chi ha segnato la presenza del posto e quando, come sulla guida singola. Assente dai backend vecchi. */
   outcomeAt?: string | null;
   outcomeBy?: { name: string | null } | null;

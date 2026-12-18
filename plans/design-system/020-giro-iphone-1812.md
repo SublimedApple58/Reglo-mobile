@@ -65,6 +65,17 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     pagellino 3,3/5 resta, il server cambia solo lo stato) e su `profile-edit` (cognome + «x», poi ripristinato): si
     chiudono senza avviso, chiusura max 42 ms; con modifiche non salvate la X mostra ancora l'avviso («Esci», niente
     scritto). Dati di staging come prima.
+  - Fase 4. Roster e foglio del ragazzo leggono il contratto del server (reglo `0d35efd1`): `seatMetaParts` legge
+    `p.evaluation` (`null` = «Pagellino da compilare» in nero, riepilogo = «Pagellino 3,3» o «Pagellino» se compilato
+    senza media, campo assente = niente); `summarizeEvaluation` rifà la regola di `evaluationSummary` del server (le
+    «non valutabili» non contano, scale miste → senza media, nessuna riga → null); `scaleMax` ora `number | null`.
+    Verificato sul simulatore (bundle di produzione, staging, senza salvare): Antonio Sala «Presente · Pagellino da
+    compilare · Nota», Federico Rizzo «Presente · Pagellino 3,3»; foglio di Federico «3 voci valutate», «3,3/5».
+- **Contratto backend NUOVO per l'altra chat (fase 4, 18/12)**: `outcomeBy`/`outcomeAt` dei posti di gruppo restano
+  `null` perché `setGroupLessonSeatOutcome` (reglo `lib/actions/autoscuole.actions.ts` ~r. 12850) aggiorna solo
+  `status`; la guida singola invece scrive `outcomeByUserId = membership.userId` e `outcomeAt = now` (~r. 6585). Serve
+  lo stesso lì (e in «Segna tutti presenti», se passa da un'altra azione), quando l'esito cambia. L'app già lo legge:
+  sotto «Presenza» comparirà «Andrea R. · data» senza altre modifiche.
 - **Contratto backend chiesto all'altra chat (18/12)**: `GET /api/autoscuole/group-lessons/[id]`, su ogni
   `participants[]` `evaluation: { ratedCount, average, scaleMax } | null` (da `AutoscuolaAppointmentEvaluation` del
   posto) e `outcomeBy: { name } | null` + `outcomeAt` (come la guida singola). L'app li legge in modo tollerante.
@@ -75,9 +86,8 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
-- **Prossimo passo**: fase 4 = leggere `evaluation`/`outcomeBy`/`outcomeAt` (online su staging) nella lista
-  «Allievi» e nel foglio del ragazzo (`seatMetaParts` in `src/utils/groupSeat.ts`, `group-seat.tsx`), media con una
-  cifra decimale e la virgola, poi riprova sul simulatore (guida di gruppo delle 15:00 di andrea.romano).
+- **Prossimo passo**: anteprime delle fasi 6 (avatar senza foto) e 8 (eccezione «Una volta») per Tiziano (HIRO_SHOT);
+  in attesa del suo ok, fase 5 (via l'haptic all'arrivo dei dati del dettaglio guida).
 - **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
 - **Ambiente a fine sessione (18/12 ~18:45)**: simulatore iPhone 17 Pro acceso sulla tab «Tu» di andrea.romano
   (staging, INSTRUCTOR_OWNER); Metro prod acceso da questo worktree (`--no-dev --minify`, porta 8081). Fase 3 in

@@ -112,13 +112,20 @@ export default function GroupSeatScreen() {
   // La riga resta montata anche con «Assente» (niente salti d'altezza del foglio
   // mentre il selettore scorre): per chi è assente dice che non si compila e non si tocca.
   const absent = presence === 'absent';
-  const pagellinoTodo = !absent && (!summary || summary.ratedCount === 0);
+  // `summary` null = da compilare; `ratedCount` 0 = compilato con sole voci
+  // «non valutabili»; media con una cifra decimale e la virgola (fase 4).
+  const pagellinoTodo = !absent && !summary;
   const pagellinoSub = absent
     ? 'Non serve, è assente'
-    : pagellinoTodo
+    : !summary
       ? 'Da compilare'
-      : `${summary!.ratedCount} ${summary!.ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`;
-  const pagellinoAside = !absent && summary?.average != null ? `${formatAverage(summary.average)}/${summary.scaleMax}` : null;
+      : summary.ratedCount === 0
+        ? 'Nessuna voce valutabile'
+        : `${summary.ratedCount} ${summary.ratedCount === 1 ? 'voce valutata' : 'voci valutate'}`;
+  const pagellinoAside =
+    !absent && summary?.average != null && summary.scaleMax != null
+      ? `${formatAverage(summary.average)}/${summary.scaleMax}`
+      : null;
 
   // Chi ha segnato la presenza e quando (REG-830), solo sulla presenza salvata.
   const presenceBy =

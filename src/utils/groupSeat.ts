@@ -6,21 +6,33 @@ import { LICENSE_CATEGORY_LABELS } from './license';
  * («Presente · Pagellino 4,2 · Nota») e per il foglio del ragazzo.
  */
 
-export type SeatEvaluationSummary = { ratedCount: number; average: number | null; scaleMax: number };
+/**
+ * Riepilogo del pagellino di un posto, stesso contratto del server
+ * (`evaluation` di `GET /api/autoscuole/group-lessons/[id]`, reglo `0d35efd1`):
+ * `ratedCount` = voci con un voto (le «non valutabili» non contano), `average`
+ * non arrotondata, `average`/`scaleMax` null con scale miste o senza voti.
+ * `null` (non questo tipo) = pagellino da compilare.
+ */
+export type SeatEvaluationSummary = { ratedCount: number; average: number | null; scaleMax: number | null };
 
-/** Lo stesso conto del foglio della guida singola: voci valutate (anche «non valutabile»), media dei voti. */
+/**
+ * Il conto del server (`evaluationSummary` di reglo) sui voti in attesa del
+ * foglio: niente righe → null (da compilare); solo «non valutabile» →
+ * compilato senza media.
+ */
 export function summarizeEvaluation(
   scores: ReadonlyArray<{ itemId: string; score: number | null; notApplicable?: boolean }>,
   scaleOf: (itemId: string) => number | undefined,
-): SeatEvaluationSummary {
-  const rated = scores.filter((r) => r.notApplicable || r.score != null);
-  const voted = rated.filter((r) => !r.notApplicable && r.score != null).map((r) => r.score as number);
-  const scaleMax = Math.max(5, ...rated.map((r) => scaleOf(r.itemId) ?? 5));
-  return {
-    ratedCount: rated.length,
-    average: voted.length ? voted.reduce((a, b) => a + b, 0) / voted.length : null,
-    scaleMax,
-  };
+): SeatEvaluationSummary | null {
+  const rows = scores.filter((r) => r.notApplicable || r.score != null);
+  if (!rows.length) return null;
+  const voted = rows.filter((r) => !r.notApplicable && r.score != null);
+  if (!voted.length) return { ratedCount: 0, average: null, scaleMax: null };
+  const scales = new Set(voted.map((r) => scaleOf(r.itemId) ?? 5));
+  const average = voted.reduce((a, r) => a + (r.score as number), 0) / voted.length;
+  return scales.size > 1
+    ? { ratedCount: voted.length, average: null, scaleMax: null }
+    : { ratedCount: voted.length, average, scaleMax: [...scales][0] };
 }
 
 /** «4,2» (una cifra decimale, virgola italiana). */
@@ -41,16 +53,18 @@ export type MetaPart = { text: string; todo?: boolean };
 /**
  * La riga sotto il nome nel roster (variante A approvata il 18/12/2026):
  * guida iniziata → presenza, pagellino, nota; prima → patente (e moto), nota.
- * In nero solo ciò che c'è da fare. Il pagellino compare solo se il server
- * (o la lettura anticipata) lo dice, e mai per chi è assente.
+ * In nero solo ciò che c'è da fare. Pagellino dal campo `evaluation` del
+ * posto: `null` = «Pagellino da compilare», riepilogo = «Pagellino 4,2» (o
+ * solo «Pagellino» se compilato senza media), campo assente (backend vecchio)
+ * = la riga non ne parla. Mai per chi è assente.
  */
 export function seatMetaParts(args: {
   p: GroupLessonParticipant;
   started: boolean;
   isMoto: boolean;
-  evaluation: SeatEvaluationSummary | null | undefined;
 }): MetaPart[] {
-  const { p, started, isMoto, evaluation } = args;
+  const { p, started, isMoto } = args;
+  const evaluation = p.evaluation;
   const parts: MetaPart[] = [];
   if (started) {
     if (p.attendance === 'present') parts.push({ text: 'Presente' });
@@ -60,8 +74,8 @@ export function seatMetaParts(args: {
       const moto = p.vehicleName ?? null;
       if (moto) parts.push({ text: moto });
     }
-    if (p.attendance !== 'absent' && evaluation) {
-      if (evaluation.ratedCount === 0) parts.push({ text: 'Pagellino da compilare', todo: true });
+    if (p.attendance !== 'absent' && evaluation !== undefined) {
+      if (evaluation === null) parts.push({ text: 'Pagellino da compilare', todo: true });
       else parts.push({ text: evaluation.average != null ? `Pagellino ${formatAverage(evaluation.average)}` : 'Pagellino' });
     }
   } else {

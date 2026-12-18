@@ -71,8 +71,8 @@ export default function ManageGroupLessonParticipantsScreen() {
   }, [seed?.lesson]);
 
   // Piano 020 fase 2: il pagellino di ogni posto letto in anticipo, a foglio
-  // aperto e fermo (niente fetch al tocco): serve al foglio del ragazzo e, finché
-  // il server non manda `evaluation` sul posto, anche alla riga del roster.
+  // aperto e fermo (niente fetch al tocco): serve al foglio del ragazzo (voci e
+  // voti); la riga del roster legge il riepilogo `evaluation` del server.
   const [evals, setEvals] = useState<Record<string, AppointmentEvaluation>>({});
   const [evalVersion, setEvalVersion] = useState(0);
   const lessonStarted = lesson ? Date.now() >= new Date(lesson.startsAt).getTime() : false;
@@ -436,11 +436,9 @@ export default function ManageGroupLessonParticipantsScreen() {
     >
       {lesson.participants.length === 0 && !adding ? <Text style={s.none}>Nessun allievo</Text> : null}
       {lesson.participants.map((p) => {
-        // Pagellino solo se il server lo dice (campo `evaluation` del posto):
-        // `null` = nessun voto; assente (backend vecchio) = la riga non ne parla.
-        const evaluation =
-          p.evaluation === undefined ? null : p.evaluation ?? { ratedCount: 0, average: null, scaleMax: 5 };
-        const parts = seatMetaParts({ p, started, isMoto, evaluation });
+        // Pagellino dal campo `evaluation` del posto (fase 4): `null` = da
+        // compilare; assente (backend vecchio) = la riga non ne parla.
+        const parts = seatMetaParts({ p, started, isMoto });
         const saving = motoBusyId === p.appointmentId;
         return (
           <View key={p.appointmentId} style={removingId === p.studentId ? s.dim : undefined}>
