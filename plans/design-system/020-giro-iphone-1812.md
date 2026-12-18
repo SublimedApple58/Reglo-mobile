@@ -80,11 +80,21 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     Nessun haptic sull'arrivo dei dati in `manage-lesson-details`, `LessonsOverview`, `Segmented`/`Toggle`/
     `ClaySegmented` (vibrano solo ai gesti). Nota: chiudere con la X o con «indietro» non ha mai vibrato (la rotta è
     già tolta quando arriva l'evento): invariato.
+  - Fase 7 a+b. Road riusa i fogli già sistemati: nota = `edit-notes` (scrive, poi `useCloseSheet`), pagellino =
+    `manage-lesson-details` variante `road` (fase 3). L'unico foglio di Road con `dirty` è `RoadGiroSheet` (fase 3);
+    segnalazioni (`RoadMarkerSheetV2`), piazzale, sposta, chi guida non hanno modifiche in attesa e salvano in coda.
+    **Bug trovato e corretto**: pagellino di gruppo in Road, cambio di allievo dai volti in testa entro 0,7 s
+    dall'ultimo voto → il timer di `useEvaluationAutosave` partiva con l'id del NUOVO allievo e i voti del precedente
+    (voti sulla guida sbagliata), oppure la lettura del nuovo cancellava l'ultimo voto. Ora l'hook fissa posto e voti
+    quando il timer parte e li manda subito al cambio di posto; il foglio accende l'autosalvataggio solo coi voti del
+    posto mostrato (`evalLoadedFor`). Verificato con typecheck e `npm run test:road` (33/33); NON provato sul
+    simulatore: serve una guida di gruppo Road in corso su staging e voti veri da scrivere.
 - **Anteprime in attesa dell'ok di Tiziano (18/12 ~18:55)**: fase 6 `/tmp/hiro-anteprime/giro-iphone-1812/fase6/avatar.png`
   (A tinta tenue consigliata, B iniziale piena, C forma); fase 8 `/tmp/hiro-anteprime/giro-iphone-1812/fase8/eccezione.png`
   (oggi con le X; A stessa pagina di «Ogni settimana» consigliata, con «Disponibilità» senza scelta già fatta in
   entrambe le modalità; B a due passi). Difetto di oggi verificato: scelto un giorno, «Salva» salverebbe «Orari
-  diversi 09–18, Tutti i luoghi» nascosto sotto il calendario.
+  diversi 09–18, Tutti i luoghi» nascosto sotto il calendario. **Se passa la A** (Hiro 18/12): togliere la riga
+  «Scegli i giorni e la disponibilità» sopra «Salva» (niente righe di servizio): basta il bottone spento.
 - **Contratto backend NUOVO per l'altra chat (fase 4, 18/12)**: `outcomeBy`/`outcomeAt` dei posti di gruppo restano
   `null` perché `setGroupLessonSeatOutcome` (reglo `lib/actions/autoscuole.actions.ts` ~r. 12850) aggiorna solo
   `status`; la guida singola invece scrive `outcomeByUserId = membership.userId` e `outcomeAt = now` (~r. 6585). Serve

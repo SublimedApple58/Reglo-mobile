@@ -41,6 +41,13 @@ export function useEvaluationAutosave(opts: {
   latest.current = opts;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedOnce = useRef(false);
+  /**
+   * Piano 020 fase 7: i voti in attesa si fissano col LORO posto quando il timer
+   * parte. Nel pagellino di gruppo di Road si cambia allievo dai volti in testa:
+   * prima il timer partiva con l'id del nuovo allievo e i voti del precedente
+   * (voti sulla guida sbagliata), oppure la lettura del nuovo li cancellava.
+   */
+  const armed = useRef<{ appointmentId: string; currentKey: string; payload: EvaluationPayload; fromRoad: boolean } | null>(null);
 
   const flush = useRef(async (): Promise<void> => {
     if (timer.current) {
@@ -48,8 +55,14 @@ export function useEvaluationAutosave(opts: {
       timer.current = null;
     }
     const o = latest.current;
-    if (!o.enabled || !o.appointmentId || o.currentKey === o.savedKey) return;
-    const { appointmentId, currentKey, payload, fromRoad } = o;
+    const snap =
+      armed.current ??
+      (o.enabled && o.appointmentId && o.currentKey !== o.savedKey
+        ? { appointmentId: o.appointmentId, currentKey: o.currentKey, payload: o.payload, fromRoad: o.fromRoad }
+        : null);
+    armed.current = null;
+    if (!snap) return;
+    const { appointmentId, currentKey, payload, fromRoad } = snap;
     try {
       await regloApi.updateAppointmentDetails(appointmentId, { evaluations: payload });
     } catch (err) {
@@ -57,14 +70,22 @@ export function useEvaluationAutosave(opts: {
       await queueLessonPatch(appointmentId, 'evaluations', { evaluations: payload });
     }
     savedOnce.current = true;
-    latest.current.onSaved(currentKey);
+    // La firma «salvata» si sposta solo se il foglio guarda ancora quel posto.
+    if (latest.current.appointmentId === appointmentId) latest.current.onSaved(currentKey);
   }).current;
 
   useEffect(() => {
-    if (!opts.enabled || opts.currentKey === opts.savedKey) return;
+    if (!opts.enabled || !opts.appointmentId || opts.currentKey === opts.savedKey) return;
     if (timer.current) clearTimeout(timer.current);
+    armed.current = { appointmentId: opts.appointmentId, currentKey: opts.currentKey, payload: opts.payload, fromRoad: opts.fromRoad };
     timer.current = setTimeout(() => void flush(), DEBOUNCE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.enabled, opts.currentKey, opts.savedKey, flush]);
+
+  // Cambio di posto (allievo) con voti in attesa: partono subito, col posto giusto.
+  useEffect(() => {
+    if (armed.current && armed.current.appointmentId !== opts.appointmentId) void flush();
+  }, [opts.appointmentId, flush]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -86,6 +107,7 @@ export function useEvaluationAutosave(opts: {
     cancelPending: () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
+      armed.current = null;
     },
   };
 }

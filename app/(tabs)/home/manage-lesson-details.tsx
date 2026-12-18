@@ -183,7 +183,10 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
    *  (in sola lettura se non è più modificabile) per la consultazione. */
   const [hasSavedScores, setHasSavedScores] = useState(false);
   /** Pagellino letto dal server: prima non si salva niente in automatico. */
-  const [evalLoaded, setEvalLoaded] = useState(false);
+  // Id del posto i cui voti sono nel foglio (piano 020 fase 7): nel pagellino di
+  // gruppo di Road si cambia allievo senza chiudere, e finché i voti del nuovo
+  // non arrivano l'autosalvataggio resta spento (niente voti sul posto sbagliato).
+  const [evalLoadedFor, setEvalLoadedFor] = useState<string | null>(null);
   // Esito (Presente/Assente) — mostrato solo quando data.showEsito (storico
   // allievo): segnare effettuata sblocca la valutazione. Nel flusso home resta
   // nascosto (l'esito è nel foglio padre).
@@ -261,7 +264,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             ),
           );
         }
-        setEvalLoaded(true);
+        setEvalLoadedFor(id);
       } catch {
         // Il pagellino non deve impedire di salvare tipo/voto/note: se la
         // chiamata fallisce la sezione semplicemente non compare.
@@ -303,7 +306,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   );
   // REG-830: il pagellino si salva da solo SOLO da Road (a fine guida, anche
   // senza rete). Nel foglio «Guida» resta in attesa e parte con «Salva».
-  const evalAutosave = !!lesson && !!data?.isDetailsEditable && evalLoaded && !saving && fromRoad;
+  const evalAutosave = !!lesson && !!data?.isDetailsEditable && evalLoadedFor === lesson.id && !saving && fromRoad;
   const autosave = useEvaluationAutosave({
     appointmentId: lesson?.id ?? null,
     enabled: evalAutosave,
