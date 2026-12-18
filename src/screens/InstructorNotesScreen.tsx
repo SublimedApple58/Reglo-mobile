@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   SharedValue,
@@ -78,11 +78,13 @@ export const InstructorNotesScreen = () => {
   );
   /*
    * Cambio di fase e di «I miei / Tutti» (principio di Tiziano 18/12/2026): quando un filtro ricarica la lista,
-   * l'ingresso è IDENTICO al primo caricamento della tab, con lo STESSO codice: si riparte dal giro `loadRound`
-   * (la `Cascade` delle liste si rimonta con lo skeleton della prima apertura), le righe arrivano al fotogramma
-   * dopo (`rowsReady`), poi gli ossi sfumano in 200 ms mentre le righe entrano a cascata. Le fasi non hanno
-   * chiamate a parte: arrivano tutte con `useStudentsTab` (cache persistita), già divise qui sotto (`byPhase`).
-   * La fase arriva a menu GIÀ chiuso (il menu Reglo la passa a fine chiusura): prima il menu, poi lo skeleton.
+   * l'ingresso è IDENTICO al primo caricamento della tab, con lo STESSO codice: un nuovo giro (`loadRound`) della
+   * `Cascade` delle liste, che restano MONTATE (niente `key`, niente rimontaggi: «super laggoso», Tiziano
+   * 18/12/2026): ogni riga rimette i suoi ossi e rientra a cascata. Il giro parte dopo il primo fotogramma
+   * dell'animazione delle pill e come aggiornamento non urgente (`startTransition`), mai nello stesso tocco.
+   * Le fasi non hanno chiamate a parte: arrivano tutte con `useStudentsTab` (cache persistita), già divise qui
+   * sotto (`byPhase`). La fase arriva a menu GIÀ chiuso; lo store è sincrono (`useSyncExternalStore` non va in
+   * transizione), per questo la lista legge `shownPhase`, aggiornata insieme al giro dentro `startTransition`.
    */
   const [shownPhase, setShownPhase] = useState(phase);
   const [loadRound, setLoadRound] = useState(0);
@@ -109,11 +111,11 @@ export const InstructorNotesScreen = () => {
    */
   const [rowsReady, setRowsReady] = useState(false);
   const [allMounted, setAllMounted] = useState(false);
-  // Primo disegno leggero (skeleton), righe al fotogramma dopo: all'apertura E a ogni giro di un filtro.
+  // Primo disegno leggero (skeleton), righe al fotogramma dopo: solo all'apertura (i filtri non svuotano la lista).
   useEffect(() => {
     const id = requestAnimationFrame(() => setRowsReady(true));
     return () => cancelAnimationFrame(id);
-  }, [loadRound]);
+  }, []);
   useEffect(() => {
     if (!rowsReady) return;
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
@@ -176,23 +178,22 @@ export const InstructorNotesScreen = () => {
     },
     [scrollY, ys],
   );
-  // Un filtro che ricarica la lista: nuovo giro, cioè lo stesso ingresso della prima apertura (liste in cima).
-  const newRound = useCallback(() => {
-    ys[0].value = 0;
-    ys[1].value = 0;
-    scrollY.value = 0;
-    setRowsReady(false);
-    setLoadRound((r) => r + 1);
-  }, [ys, scrollY]);
+  // Un filtro che ricarica la lista: nuovo giro sulla lista già montata, dopo il primo fotogramma, non urgente.
+  const nextRound = useCallback((extra?: () => void) => {
+    requestAnimationFrame(() =>
+      startTransition(() => {
+        extra?.();
+        setLoadRound((r) => r + 1);
+      }),
+    );
+  }, []);
   useEffect(() => {
     if (phase === shownPhase) return;
-    setShownPhase(phase);
-    newRound();
-  }, [phase, shownPhase, newRound]);
-  const mountAll = useCallback(() => {
-    setAllMounted(true);
-    newRound();
-  }, [newRound]);
+    nextRound(() => setShownPhase(phase));
+  }, [phase, shownPhase, nextRound]);
+  // «I miei / Tutti»: «Tutti» è già montata (a interazioni finite dopo l'apertura); se il tocco arriva prima, si
+  // monta nello stesso aggiornamento non urgente.
+  const mountAll = useCallback(() => nextRound(() => setAllMounted(true)), [nextRound]);
   const pillsRest = useSharedValue(0);
   const showPills = (useClusters || owner) && !searching;
   const pillsSlot = useMemo(
@@ -266,9 +267,9 @@ export const InstructorNotesScreen = () => {
         }
       />
       <View style={s.stage} collapsable={false}>
-        {/* Le liste nella LORO cascata, rimontata a ogni giro di un filtro: stesso skeleton, stessa impalcatura,
-            stessi tempi della prima apertura. Titolo, pill e tondi restano fermi. */}
-        <Cascade key={loadRound} fast={!loading} pending={rowsPending}>
+        {/* Le liste nella LORO cascata: a ogni giro di un filtro (`round`) stesso skeleton, stessa impalcatura,
+            stessi tempi della prima apertura, senza rimontare niente. Titolo, pill e tondi restano fermi. */}
+        <Cascade round={loadRound} fast={!loading} pending={rowsPending}>
         {useClusters ? (
           (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
             <StudentsList

@@ -66,6 +66,15 @@ export type FilterOption<T extends string> = {
   faces?: FilterFace[];
 };
 
+/**
+ * Regola di fluidità delle pill (Tiziano 18/12/2026, «super laggoso»): il colore parte sul thread della UI nel
+ * fotogramma del tocco; ciò che React deve ridisegnare (la lista, lo stato) arriva DOPO il primo fotogramma
+ * dell'animazione e come aggiornamento non urgente. Chi riceve `onPick` non fa lavoro pesante lì dentro.
+ */
+export function afterFirstFrame(fn: () => void) {
+  requestAnimationFrame(() => startTransition(fn));
+}
+
 /** Il cambio di pill: da `from` a `to` (indici), `t` da 0 a 1. A riposo `from === to` e `t = 1`. */
 export type FilterMotion = { from: SharedValue<number>; to: SharedValue<number>; t: SharedValue<number> };
 
@@ -174,7 +183,8 @@ export function FilterPills<T extends string>({
       if (!o) return;
       Haptics.selectionAsync().catch(() => undefined);
       onPick?.(o.value);
-      if (commit === 'start') startTransition(() => onChange(o.value));
+      // Mai un ridisegno di React nello stesso fotogramma del tocco: dopo il primo fotogramma, non urgente.
+      if (commit === 'start') afterFirstFrame(() => onChange(o.value));
     },
     [commit, onChange, onPick, options],
   );
@@ -262,7 +272,7 @@ export function FilterToggle({
     (i: number) => {
       Haptics.selectionAsync().catch(() => undefined);
       onPick?.(i === 0);
-      if (commit === 'start') startTransition(() => onChange(i === 0));
+      if (commit === 'start') afterFirstFrame(() => onChange(i === 0));
     },
     [commit, onChange, onPick],
   );

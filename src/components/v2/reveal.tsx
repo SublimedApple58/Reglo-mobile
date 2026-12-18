@@ -77,8 +77,10 @@ type CascadeCtx = {
   skeleton: boolean;
   /** Opacità degli ossi: respiro lento finché si aspetta, poi 1 → 0 in 200 ms. Una sola per la schermata. */
   bones: ReturnType<typeof useAnimatedStyle> | null;
+  /** Giro corrente: quando cambia, anche i blocchi GIÀ montati rifanno ossi + entrata (senza rimontarsi). */
+  round: string | number | undefined;
 };
-const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null });
+const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null, round: undefined });
 /** Oltre questo tempo dall'arrivo del contenuto un blocco che si monta (riga di una lista che entra scorrendo) compare subito. */
 const CASCADE_WINDOW_MS = 700;
 
@@ -166,8 +168,8 @@ export function Cascade({
   });
   const bones = useAnimatedStyle(() => ({ opacity: out.value * pulse.value }));
   const value = useMemo(
-    () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null }),
-    [startedAt, skeleton, bones],
+    () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null, round }),
+    [startedAt, skeleton, bones, round],
   );
   return <CascadeContext.Provider value={value}>{children}</CascadeContext.Provider>;
 }
@@ -196,11 +198,32 @@ export function CascadeItem({
    */
   bones?: React.ReactNode;
 }) {
-  const { fast, ready, startedAt, skeleton, bones: bonesStyle } = useContext(CascadeContext);
+  const { fast, ready, startedAt, skeleton, bones: bonesStyle, round } = useContext(CascadeContext);
   // Montato a cascata già finita (riga che entra scorrendo): subito visibile.
-  const [late] = useState(() => startedAt !== null && Date.now() - startedAt > CASCADE_WINDOW_MS);
-  const p = useSharedValue(late ? 1 : 0);
-  const done = useRef(late);
+  const lateRef = useRef<boolean | null>(null);
+  if (lateRef.current === null) lateRef.current = startedAt !== null && Date.now() - startedAt > CASCADE_WINDOW_MS;
+  const p = useSharedValue(lateRef.current ? 1 : 0);
+  const done = useRef(lateRef.current);
+  /*
+   * Nuovo giro della `Cascade` (un filtro sulla lista già montata, Tiziano 18/12/2026): il blocco rifà ossi ed
+   * entrata come al primo caricamento SENZA rimontarsi. Si azzera nel disegno; l'opacità torna a 0 prima che il
+   * fotogramma si veda (`useLayoutEffect`), poi riparte quando la cascata è di nuovo pronta.
+   */
+  const seenRound = useRef(round);
+  const restart = useRef(false);
+  if (seenRound.current !== round) {
+    seenRound.current = round;
+    lateRef.current = false;
+    done.current = false;
+    restart.current = true;
+  }
+  useLayoutEffect(() => {
+    if (!restart.current) return;
+    restart.current = false;
+    cancelAnimation(p);
+    p.value = 0;
+  });
+  const late = lateRef.current;
   const from = fast ? V2_CASCADE.scaleFast : V2_CASCADE.scale;
   useEffect(() => {
     if (!ready || done.current) return;

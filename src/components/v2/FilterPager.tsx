@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { V2, ab } from "../../theme/v2";
 import {
+  afterFirstFrame,
   FilterPills,
   filterLayer,
   useFilterMotion,
@@ -85,7 +86,8 @@ export function FilterPager<T extends string>({
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
     return () => h.cancel();
   }, []);
-  const mountAll = useCallback(() => setAllMounted(true), []);
+  // Tocco prima che le altre pagine siano montate: si montano dopo il primo fotogramma, mai nel tocco.
+  const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
   // Dove stanno le pill a scroll 0 (sotto il titolo): lo misura il posto nella pagina.
   const rest = useMemo(() => makeMutable(ab(10) + 36 + ab(6)), []);
 

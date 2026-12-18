@@ -1623,11 +1623,15 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    **PRINCIPIO (Tiziano, 18/12/2026) — un filtro che ricarica una lista** (fase,
    «I miei / Tutti», durata…): l'ingresso è IDENTICO al primo caricamento di
    quella lista, con lo stesso codice, mai una variante a parte: stesso skeleton,
-   stessa impalcatura, stessi tempi, stessa sfumatura verso i dati. Si fa con un
-   nuovo giro della `Cascade` (`round`, che si azzera durante il disegno: i blocchi
-   montati nel giro nuovo hanno skeleton e cascata) oppure rimontando la `Cascade`
-   della lista con una chiave (Allievi, `loadRound`). Se il filtro si sceglie da un
-   menu, prima si chiude il menu, poi parte lo skeleton.
+   stessa impalcatura, stessi tempi, stessa sfumatura verso i dati. Si fa SOLO con
+   un nuovo giro della `Cascade` (`round`) sulla lista GIÀ montata: ogni
+   `CascadeItem`, anche quelli già entrati, rimette i suoi ossi e rientra, senza
+   rimontarsi. MAI una `key` che rimonta la lista (Allievi «super laggoso», Tiziano
+   18/12/2026). Il colore della pill parte nel fotogramma del tocco sul thread
+   della UI; il giro e il cambio dei dati dopo il primo fotogramma, in
+   `startTransition` (`afterFirstFrame` di `Capsules.tsx`); niente lavoro pesante
+   in `onPick`. Se il filtro si sceglie da un menu, prima si chiude il menu, poi
+   parte lo skeleton.
    **PRINCIPIO (Tiziano, 16/12/2026, piano 013) — lo skeleton di Allievi
    ovunque**: ogni schermata o foglio che carica dati ha lo skeleton con la
    STESSA impalcatura della schermata vera, che c'è dal primo fotogramma, sta
