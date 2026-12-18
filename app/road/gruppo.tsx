@@ -118,7 +118,16 @@ const PersonRow = React.memo(function PersonRow({
   const trailing = busy ? (
     <LoadingDots color={ink} />
   ) : present ? (
-    <Ionicons name="ellipsis-horizontal" size={20} color={ink} />
+    // Tavola 7c: il menu nativo si aggancia ai «•••» (a destra), non a tutta la riga.
+    <InstructorMenuTrigger
+      menu={menu}
+      onPress={() => onMore(p)}
+      style={s.menuBox}
+      accessibilityLabel={`${p.name}, azioni`}
+      testID={`road-group-menu-${p.studentId}`}
+    >
+      <Ionicons name="ellipsis-horizontal" size={20} color={ink} />
+    </InstructorMenuTrigger>
   ) : (
     <Pressable
       onPress={() => onHere(p)}
@@ -131,7 +140,7 @@ const PersonRow = React.memo(function PersonRow({
       <Text style={[s.act, { color: ink }]}>È qui</Text>
     </Pressable>
   );
-  const row = (
+  return (
     <GroupRowV2
       person={p}
       title={p.name}
@@ -145,22 +154,11 @@ const PersonRow = React.memo(function PersonRow({
       testID={`road-group-person-${p.studentId}`}
     />
   );
-  if (!present || busy) return row;
-  return (
-    <InstructorMenuTrigger
-      menu={menu}
-      onPress={() => onMore(p)}
-      style={s.menuBox}
-      accessibilityLabel={`${p.name}, azioni`}
-      testID={`road-group-menu-${p.studentId}`}
-    >
-      {row}
-    </InstructorMenuTrigger>
-  );
 });
 
 const s = StyleSheet.create({
-  menuBox: { alignSelf: 'stretch' },
+  // Bersaglio 44 attorno ai puntini; -12 a destra tiene il glifo al margine come prima.
+  menuBox: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   note: { ...V2_TYPE.meta, marginTop: 16 },
   act: { ...V2_TYPE.rowTitle, textDecorationLine: 'underline' },
 });

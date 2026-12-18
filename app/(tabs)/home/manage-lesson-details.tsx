@@ -58,6 +58,12 @@ import { SHEET_NIGHT, useSheetNight } from '../../../src/theme/night';
  * senza rimbalzo invece di saltarci.
  */
 const LAYOUT = SOFT_LAYOUT;
+/**
+ * Pagellino da Road (tavola 7c approvata, misurata a schermo alla stessa scala): glifo 28, bersagli 44 con 4 d'aria,
+ * per ogni scala; la fila rientra di 5 (`voiceStarsRoad`) perché la prima stella cada dove sta nella tavola.
+ */
+const ROAD_STAR_SIZE = 28;
+const ROAD_STAR_GAP = 4;
 
 /** Firma stabile di un pagellino, per confrontare "prima" e "dopo". */
 const evalKeyOf = (
@@ -772,7 +778,9 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                   value={value}
                   ghost={previous[item.id]?.score ?? null}
                   total={item.scaleMax}
-                  size={starSizeForScale(item.scaleMax)}
+                  // Tavola 7c (Road): misure di `ROAD_STAR_SIZE`/`ROAD_STAR_GAP`, prese dall'anteprima approvata.
+                  size={fromRoadSheet ? ROAD_STAR_SIZE : starSizeForScale(item.scaleMax)}
+                  gap={fromRoadSheet ? ROAD_STAR_GAP : undefined}
                   onChange={
                     editable
                       ? (next) => {
@@ -1135,7 +1143,7 @@ const s = StyleSheet.create({
   // Tavola 7c (Road): passo delle voci ~82 come l'anteprima. Il bersaglio della stella resta 44 (7 sopra e sotto
   // il glifo): 3 + 7 = 10 fra etichetta e stelle, niente aria in fondo oltre ai 7 del bersaglio.
   voiceRoad: { paddingTop: 14, paddingBottom: 0 },
-  voiceStarsRoad: { marginTop: 3 },
+  voiceStarsRoad: { marginTop: 3, marginLeft: -5 },
   voiceSub: { ...V2_TYPE.meta, marginTop: ab(6) },
   voiceWord: { ...V2_TYPE.meta, color: V2.ink, marginTop: ab(8) },
 });

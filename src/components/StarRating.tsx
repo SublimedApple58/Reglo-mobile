@@ -17,6 +17,8 @@ type StarRatingProps = {
   value: number | null;
   onChange?: (rating: number) => void;
   size?: number;
+  /** Aria fra i bersagli da 44 (sovrascrive quella di default; Road, tavola 7c: 2 → passo 46). */
+  gap?: number;
   readOnly?: boolean;
   /**
    * Quante stelline mostrare. Default 5 (valutazione complessiva della guida).
@@ -134,6 +136,7 @@ export const StarRating = ({
   value,
   onChange,
   size = 24,
+  gap: gapProp,
   readOnly = false,
   total = 5,
   tone = 'navy',
@@ -158,7 +161,7 @@ export const StarRating = ({
   );
 
   // Stelle grandi (inserimento del voto): aria fra una e l'altra come Airbnb (38 pt a passo 67).
-  const gap = size >= 30 ? Math.round(size * 0.35) : 0;
+  const gap = gapProp ?? (size >= 30 ? Math.round(size * 0.35) : 0);
   return (
     <View style={[styles.container, gap ? { gap } : null]}>
       {stars.map((star) => (

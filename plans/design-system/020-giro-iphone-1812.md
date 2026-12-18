@@ -179,6 +179,25 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Perché c'è l'interruttore: Meta chiede l'opt-in esplicito per i messaggi di servizio e di rispettare lo STOP;
   Telnyx blocca il numero dopo uno STOP finché la persona non scrive START (nessuna API lo toglie). L'interruttore
   è il modo per revocare e riattivare dall'app.
+- **Ritocchi 7c chiesti da Hiro (18/12 ~21:35)**. (1) Menu del gruppo: ora si aggancia ai «•••» (bersaglio 44 a
+  destra, prima era tutta la riga e il menu usciva in alto a sinistra coprendo la testata): stessa posizione della
+  tavola, niente X. RESTA DIVERSO: iOS 26 (simulatore 26.2) disegna il menu nativo con le icone a SINISTRA e senza
+  fili fra le voci; la tavola (disegnata a mano) le ha a destra. Un menu nativo con le icone a destra su iOS 26 non
+  si ottiene: serve la scelta (tenere il nativo così, oppure un menu fatto a mano identico alla tavola, contro la
+  regola «menu nativi» e con il rischio di fermo alla chiusura). (2) Stelle del pagellino da Road misurate alla
+  stessa scala della tavola: glifo 28, passo 48 (a schermo 34 px su 298 come la tavola, il pagellino di Road è
+  disegnato al 96%), fila rientrata di 5; 18×17 px contro 18×17 della tavola. Confronto:
+  `/tmp/hiro-anteprime/giro-iphone-1812/fase7c/confronto-7c-fix.png` (copia in `.hiro-backup/020-7c/`). Video del
+  tocco sui «•••» col bundle di produzione: da fare dopo la scelta sul menu (mock già tolto). Road di nuovo su Notte.
+- **Disco (Hiro 18/12 ~21:30)**: 10 GB liberi; fase 9 senza chiedere a Tiziano: flag provati nella build Release,
+  tenuti solo se più fluido a video; prima della build controllare spazio e uptime, sotto 9 GB fermarsi.
+- **Prossimo passo (18/12 ~21:25)**: fase 7c in commit `87ea870` (HIRO_FASE_FATTA 7/11). Fase 9 (flag Reanimated
+  `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` / `DISABLE_COMMIT_PAUSING_MECHANISM`, build nativa): serve la scelta di
+  Tiziano. Fase 11 (build Release sull'iPhone 12): disco a 5,2 GB, sotto i 10 → ferma finché Tiziano non libera
+  spazio (non cancellare niente da soli). Lavoro a parte da proporre: riduzione di Road senza bianco (tab tenute
+  montate sotto Road, oggi velo + rimontaggio, REG-700). Ancora aperti dalla nota precedente: diagnosi WhatsApp da
+  girare all'altra chat, `WhatsAppAlertsRow.tsx` inutilizzato ma in doc, fermi della fase 10 al rientro in primo
+  piano, contratto `setGroupLessonSeatOutcome` (outcomeBy), `impact-map.md` senza il legame `Face` → schermate.
 - **Fase 7c CHIUSA (18/12 ~21:20)**. Dopo la nota sotto: «Chi guida adesso?» di notte e Road ridotta («Guida di
   gruppo · Giulia alla guida · 30 min») conformi alla tavola. Due correzioni in più trovate nelle prove: (1) nel
   pagellino di gruppo il tocco su un altro volto non cambiava allievo (bug di prima: la copia dello store del foglio,
