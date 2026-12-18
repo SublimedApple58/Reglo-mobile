@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
 import { Button, FormSheet, ListRow, ListSection, TextField, Toggle } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { locationFormStore } from '../../../src/stores/locationFormStore';
 import { locationHasMaps, openLocationInMaps } from '../../../src/screens/LocationsScreen';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -26,7 +26,6 @@ const uuid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slic
  * compare alla prima modifica valida.
  */
 export default function LocationFormScreen() {
-  const router = useRouter();
   const data = useSyncExternalStore(locationFormStore.subscribe, locationFormStore.get);
   const initialValue = data?.initial ?? null;
 
@@ -47,6 +46,7 @@ export default function LocationFormScreen() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [closing, close] = useCloseSheet();
   const [error, setError] = useState<string | null>(null);
   const sessionTokenRef = useRef<string>(uuid());
 
@@ -147,7 +147,7 @@ export default function LocationFormScreen() {
           setSaving(true);
           try {
             await onDelete();
-            router.back();
+            close();
           } catch (err) {
             setError(err instanceof Error ? err.message : 'Eliminazione non riuscita.');
             setSaving(false);
@@ -170,7 +170,7 @@ export default function LocationFormScreen() {
         longitude: isPrecise ? longitude : null,
         placeId: isPrecise ? placeId : null,
       });
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore di salvataggio.');
       setSaving(false);
@@ -184,7 +184,7 @@ export default function LocationFormScreen() {
       title={initialValue ? initialValue.name : 'Nuovo luogo'}
       testID="location-form-sheet"
       busy={saving}
-      dirty={changed && !saving}
+      dirty={changed && !closing}
       cta={
         (changed && canSubmit) || saving ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>

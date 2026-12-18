@@ -11,14 +11,27 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
    Prima anteprime HIRO_SHOT e via di Tiziano, poi codice.
 3. **Bug «Salva» → «uscire senza salvare?»**: il guard di uscita non scatta dopo un salvataggio riuscito; controllo su
    tutti i fogli con `dirty` (18 file) e su Road.
-4. **Avatar senza foto**: 2-3 proposte in anteprima (HIRO_SHOT) da far approvare; poi UN componente in tutta l'app
+4. **Pagellino nella lista «Allievi» della guida di gruppo** (contratto backend online su staging, reglo `0d35efd1`):
+   `evaluation`/`outcomeBy`/`outcomeAt` letti in modo tollerante; media non arrotondata dal server → una cifra
+   decimale con la virgola; `{ratedCount:0, average:null, scaleMax:null}` = compilato senza media; `null` = da
+   compilare. Riprova sul simulatore (per vedere `outcomeBy` serve una presenza segnata di nuovo).
+5. **Niente vibrazione all'apertura del dettaglio guida** (Tiziano 18/12 18:32): togliere l'haptic che parte all'arrivo
+   dei dati dopo lo zoom (Guide, istruttore/titolare) e nei casi analoghi; l'haptic resta solo sui gesti dell'utente.
+6. **Avatar senza foto**: 2-3 proposte in anteprima (HIRO_SHOT) da far approvare; poi UN componente in tutta l'app
    (foto con expo-image + dissolvenza, altrimenti avatar deterministico per persona).
-5. **Road durante la guida**: guide di gruppo allineate a 2-3 e verificate; caccia ai bug dei salvataggi; schermate e
+7. **Road durante la guida**: guide di gruppo allineate a 2-3 e verificate; caccia ai bug dei salvataggi; schermate e
    fogli di Road in corso sul design system v2 (i tondi bianchi con ombra sulla mappa restano).
-6. **Prova dei flag nativi di Reanimated** (scelta di Tiziano, 18/12): `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` e
+8. **Disponibilità, eccezione «Una volta»** (Tiziano 18/12 18:26): flusso lineare come «Ogni settimana» (data/e, poi
+   sempre disponibile/indisponibile, fascia, luoghi; «Salva» solo a eccezione completa). Prima ricognizione e
+   anteprime da far approvare, poi codice 1:1.
+9. **Prova dei flag nativi di Reanimated** (scelta di Tiziano, 18/12): `IOS_SYNCHRONOUSLY_UPDATE_UI_PROPS` e
    `DISABLE_COMMIT_PAUSING_MECHANISM`. Misura a video prima e dopo (bundle di produzione) su Agenda «Tutti», menu fase
    di Allievi e pill di filtro; si tengono solo se migliorano senza rompere nulla, altrimenti si tolgono.
-7. **Build Release finale** sull'iPhone 12 di Tiziano (una sola, con i flag se la fase 6 li tiene).
+10. **Avvisi su WhatsApp dell'allievo** (Tiziano 18/12 18:33, ULTIMA prima della build): riattivato e mandato START,
+    l'interruttore resta spento. Ricognizione (rilettura al ritorno in primo piano? opt-in registrato dal webhook in
+    `reglo`?), parte mobile qui (rilettura, stato in attesa chiaro e animato); se il problema è nel backend, solo
+    diagnosi e contratto per «Sviluppo Reglo».
+11. **Build Release finale** sull'iPhone 12 di Tiziano (una sola, con i flag se la fase 9 li tiene).
 
 ## Stato
 - **Fatto**: piano 019 chiuso (`89d63a7`); invito Road di nuovo acceso (tolta la forzatura).
@@ -37,20 +50,35 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     nota in attesa senza avviso, pagellino con «Fatto». Video: cambio presenza 54 fotogrammi, max 35 ms (prima della
     correzione la riga Pagellino spariva e il foglio saltava con un fermo di 270 ms: ora resta montata); chiusura max
     42 ms; apertura con un fermo iniziale di 110 ms del form sheet nativo (il roster di oggi ne ha 210: è del
-    meccanismo comune, non del foglio nuovo). Confronto con l'anteprima: `fase2/confronto.png`.
+    meccanismo comune, non del foglio nuovo). Confronto con l'anteprima: `fase2/confronto.png`. Design approvato da
+    Tiziano (variante A).
+  - Fase 3. Guard di `FormSheet` (`useSheetDismissGuard`): mentre `busy` non chiede conferma (chiusura del codice a
+    salvataggio riuscito) e la X non chiude. `useCloseSheet` in tutti i fogli con `dirty=` che chiudevano con
+    `router.back()` dopo il salvataggio: `agenda-settings` (bug sicuro: `router.back()` subito dopo il salvataggio
+    lanciato), `manage-lesson-details` (`dirty` senza `!saving`: Salva, «Fatto» del pagellino, Elimina definitivamente),
+    `extras`, `limits`, `group-students` (lo `saving` tornava falso prima di chiudere: dipendeva dai tempi),
+    `exam-notes`, `location-form` (anche Elimina), `maintenance`, `vehicle-form`, `booking-rules`, `profile-edit`,
+    `StudentLocationsSheet`, `RoadGiroSheet` (aveva già la sua copia a mano dello stesso meccanismo). Già a posto:
+    `edit-notes`, `group-seat`, `availability-mode`, `booking-exceptions`, `OptionsPickerSheetV2`. Road: l'unico foglio
+    con `dirty` è `RoadGiroSheet`; il pagellino di Road è `manage-lesson-details`. Verificato sul simulatore (bundle di
+    produzione, staging): «Salva» premuto davvero su `group-seat` (Federico Rizzo → Assente, poi di nuovo Presente; il
+    pagellino 3,3/5 resta, il server cambia solo lo stato) e su `profile-edit` (cognome + «x», poi ripristinato): si
+    chiudono senza avviso, chiusura max 42 ms; con modifiche non salvate la X mostra ancora l'avviso («Esci», niente
+    scritto). Dati di staging come prima.
 - **Contratto backend chiesto all'altra chat (18/12)**: `GET /api/autoscuole/group-lessons/[id]`, su ogni
   `participants[]` `evaluation: { ratedCount, average, scaleMax } | null` (da `AutoscuolaAppointmentEvaluation` del
   posto) e `outcomeBy: { name } | null` + `outcomeAt` (come la guida singola). L'app li legge in modo tollerante.
-- **In corso**: niente (fase 2 chiusa lato app; il pagellino nel roster comparirà col campo del server).
-  Ricognizione: oggi la riga dice solo la presenza (grigia) e mette la nota nella riga della patente; il tocco apre
+- **In corso**: niente (fase 3 chiusa).
+- **Ricognizione fase 2 (storica)**: oggi la riga dice solo la presenza (grigia) e mette la nota nella riga della patente; il tocco apre
   `lesson-actions` (bottoni outline senza stato); il pagellino del posto è `LessonDetailsSheet` (`lesson-pagellino`,
   legge da sé il voto con `getAppointmentEvaluation`); presenza scritta subito (`setGroupLessonSeatOutcome`), nota e
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
-- **Prossimo passo**: fase 3 = controllare il guard `dirty` negli altri fogli con `dirty=` (cercare `router.back()`
-  dopo un salvataggio senza `useCloseSheet`/`closing`) e in Road; `edit-notes` è già sistemato. Quando il backend ha il
-  campo: riprova del roster con il pagellino («Pagellino da compilare» / «Pagellino 4,2»).
+- **Prossimo passo**: fase 4 = leggere `evaluation`/`outcomeBy`/`outcomeAt` (online su staging) nella lista
+  «Allievi» e nel foglio del ragazzo (`seatMetaParts` in `src/utils/groupSeat.ts`, `group-seat.tsx`), media con una
+  cifra decimale e la virgola, poi riprova sul simulatore (guida di gruppo delle 15:00 di andrea.romano).
+- **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
 - **Ambiente a fine sessione (18/12 ~18:25)**: simulatore acceso sul foglio «Allievi» della guida di gruppo delle
   15:00 (andrea.romano, staging); Metro prod acceso (`--no-dev --minify`, API staging, lanciato da una sessione
   precedente). Fase 2 in commit `3f3cf33`. Il campo `evaluation`/`outcomeBy` lo fa l'altra chat in `reglo`: qui non
@@ -71,3 +99,7 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   Fase 2: `app/(tabs)/home/group-seat.tsx` (nuovo), `manage-group-lesson-participants.tsx`, `edit-notes.tsx`,
   `home/_layout.tsx`, `src/stores/groupSeatStore.ts` (nuovo), `src/utils/groupSeat.ts` (nuovo),
   `src/components/v2/PickRow.tsx`, `src/types/regloApi.ts`, `docs/features/group-lessons.md`, `docs/impact-map.md`.
+  Fase 3: `src/components/SheetScaffold.tsx`, `src/components/StudentLocationsSheet.tsx`, `src/screens/RoadGiroSheet.tsx`,
+  `app/(tabs)/home/{exam-notes,manage-lesson-details}.tsx`,
+  `app/(tabs)/more/{agenda-settings,location-form,maintenance,vehicle-form}.tsx`,
+  `app/(tabs)/notes/{booking-rules,extras,group-students,limits}.tsx`, `app/(tabs)/settings/profile-edit.tsx`, `CLAUDE.md`.

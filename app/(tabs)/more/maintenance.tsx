@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
-
 import { Button, FormSheet, Radio, TextField } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -34,7 +33,7 @@ const normalize = (value: string) =>
  * (azione che non si annulla, §2.6) compare solo col nome scritto giusto.
  */
 export default function MaintenanceSheet() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const { companies, activeCompanyId, refreshMe } = useSession();
   const companyName = companies.find((item) => item.id === activeCompanyId)?.name ?? '';
   const [scope, setScope] = useState<MaintenanceScope>('OWNER_ONLY');
@@ -43,9 +42,9 @@ export default function MaintenanceSheet() {
   const [error, setError] = useState<string | null>(null);
 
   const confirmed = normalize(companyName).length > 0 && normalize(typed) === normalize(companyName);
-  // Legato a `!saving` (regola di FormSheet): dopo la conferma il foglio si
-  // chiude senza la domanda «Vuoi uscire senza salvare?».
-  const dirty = !saving && (typed.length > 0 || scope !== 'OWNER_ONLY');
+  // Chiusura con `useCloseSheet` (regola di FormSheet): dopo la conferma il
+  // foglio si chiude senza la domanda «Vuoi uscire senza salvare?».
+  const dirty = !closing && (typed.length > 0 || scope !== 'OWNER_ONLY');
 
   const handleConfirm = async () => {
     if (!confirmed || saving) return;
@@ -55,7 +54,7 @@ export default function MaintenanceSheet() {
       await regloApi.activateMaintenance({ scope, confirmName: typed });
       // Prima si chiude il foglio, poi la sessione passa alla schermata di
       // manutenzione (che smonta tutta l'app, foglio compreso).
-      router.back();
+      close();
       setTimeout(() => {
         refreshMe().catch(() => undefined);
       }, 350);

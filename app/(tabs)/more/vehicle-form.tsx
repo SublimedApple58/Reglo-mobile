@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'r
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import {
   Bone,
   Button,
@@ -156,6 +157,7 @@ export default function VehicleFormScreen() {
   const [end, setEnd] = useState(buildTime(18, 0));
   const [availabilityLoading, setAvailabilityLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [closing, close] = useCloseSheet();
   const [error, setError] = useState<string | null>(null);
 
   // ── Load current availability (edit mode) ──
@@ -227,7 +229,7 @@ export default function VehicleFormScreen() {
         transmission,
       });
       await data?.onChanged();
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore salvando il veicolo.');
       setSaving(false);
@@ -302,7 +304,7 @@ export default function VehicleFormScreen() {
       }
 
       await data?.onChanged();
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Errore salvando il veicolo.');
       setSaving(false);
@@ -317,7 +319,7 @@ export default function VehicleFormScreen() {
     <FormSheet
       testID="vehicle-form-sheet"
       busy={saving}
-      dirty={changed && !saving}
+      dirty={changed && !closing}
       cta={
         (isEdit ? changed : name.trim().length > 0) || saving ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>

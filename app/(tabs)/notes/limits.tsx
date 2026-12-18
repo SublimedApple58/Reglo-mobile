@@ -1,8 +1,8 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Button, FormSheet, StepperRow, ToggleRow, ValueRow } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 import {
@@ -25,7 +25,7 @@ const WEEKLY_MAX = 14;
  * salvataggio riuscito.
  */
 export default function LimitsScreen() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const data = useSyncExternalStore(clusterSettingsStore.subscribe, clusterSettingsStore.get);
   const cd = data?.companyDefaults;
   const initial = () => {
@@ -63,13 +63,13 @@ export default function LimitsScreen() {
       restrictedTimeStart: d.start,
       restrictedTimeEnd: d.end,
     });
-    if (ok) router.back();
+    if (ok) close();
   };
 
   return (
     <FormSheet
       busy={data.saving}
-      dirty={changed && !data.saving}
+      dirty={changed && !closing}
       testID="limits-sheet"
       cta={
         changed || data.saving ? (

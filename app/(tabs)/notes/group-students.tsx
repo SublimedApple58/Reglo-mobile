@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 
 import { Button, Checkbox, Face, FormSheet, SearchField } from '../../../src/components/v2';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -19,7 +19,7 @@ import { isQualification } from '../../../src/utils/licensePaths';
  * subito il gruppo e chiude solo a salvataggio riuscito.
  */
 export default function GroupStudentsScreen() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const data = useSyncExternalStore(groupStudentsStore.subscribe, groupStudentsStore.get);
 
   const [selected, setSelected] = useState<string[]>(data?.assignedIds ?? []);
@@ -52,14 +52,15 @@ export default function GroupStudentsScreen() {
     if (busy) return;
     setBusy(true);
     const ok = await data.onConfirm(selected);
-    setBusy(false);
-    if (ok) router.back();
+    // Riuscito: `busy` resta vero fino allo smontaggio (niente doppio tocco).
+    if (ok) close();
+    else setBusy(false);
   };
 
   return (
     <FormSheet
       busy={busy}
-      dirty={changed && !busy}
+      dirty={changed && !closing}
       testID="group-students-sheet"
       cta={
         changed || busy ? (

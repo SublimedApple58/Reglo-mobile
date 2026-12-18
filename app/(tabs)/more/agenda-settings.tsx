@@ -1,8 +1,8 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
 import { Button, FormSheet, Segmented } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { instructorSettingsStore } from '../../../src/stores/instructorSettingsStore';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 
@@ -25,13 +25,13 @@ const withCurrent = (presets: readonly number[], current: string) => {
  * selettore v2 sotto il loro titolo di sezione, «Salva» alla prima modifica.
  */
 export default function AgendaSettingsScreen() {
-  const router = useRouter();
   const data = useSyncExternalStore(instructorSettingsStore.subscribe, instructorSettingsStore.get);
   // Bozza del foglio: la pagina Tu cambia solo a «Salva» riuscito, uscire
   // senza salvare non lascia niente (prima la riga mostrava il valore scelto).
   const [availabilityWeeks, setAvailabilityWeeks] = useState(() => data?.availabilityWeeks ?? '');
   const [studentReminderMinutes, setStudentReminderMinutes] = useState(() => data?.studentReminderMinutes ?? '');
   const [instructorReminderMinutes, setInstructorReminderMinutes] = useState(() => data?.instructorReminderMinutes ?? '');
+  const [closing, close] = useCloseSheet();
   if (!data) return <View style={s.empty} />;
 
   const { savingSettings, onSaveOwnerSettings } = data;
@@ -44,13 +44,13 @@ export default function AgendaSettingsScreen() {
   return (
     <FormSheet
       testID="agenda-settings-sheet"
-      dirty={changed && !savingSettings}
+      dirty={changed && !savingSettings && !closing}
       cta={
         changed || savingSettings ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
             <Button
               label="Salva"
-              onPress={() => { onSaveOwnerSettings(draft); router.back(); }}
+              onPress={() => { onSaveOwnerSettings(draft); close(); }}
               busy={savingSettings}
               testID="agenda-settings-save"
             />

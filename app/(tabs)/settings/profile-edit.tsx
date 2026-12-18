@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Button, FormSheet, TextField } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { useSession } from '../../../src/context/SessionContext';
 import { regloApi } from '../../../src/services/regloApi';
@@ -18,7 +19,7 @@ import { regloApi } from '../../../src/services/regloApi';
  * «Salva» compare alla prima modifica (mai grigio spento).
  */
 export default function ProfileEditScreen() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const { campo } = useLocalSearchParams<{ campo?: string }>();
   const isName = campo === 'nome';
   const { user, refreshMe } = useSession();
@@ -51,7 +52,7 @@ export default function ProfileEditScreen() {
         isName ? { firstName: first.trim(), lastName: last.trim() } : { phone: phone.trim() },
       );
       await refreshMe();
-      router.back();
+      close();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Non siamo riusciti a salvare. Riprova.');
       setSaving(false);
@@ -61,7 +62,7 @@ export default function ProfileEditScreen() {
   return (
     <FormSheet
       busy={saving}
-      dirty={dirty && !saving}
+      dirty={dirty && !closing}
       testID="profile-edit-sheet"
       cta={
         dirty || saving ? (

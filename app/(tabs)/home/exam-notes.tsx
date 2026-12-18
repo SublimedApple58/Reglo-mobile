@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { Button, FormSheet, TextField } from '../../../src/components/v2';
 import { useDoneAccessory } from '../../../src/components/KeyboardDoneAccessory';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 
 /**
@@ -17,6 +18,7 @@ export default function ExamNotesScreen() {
   const { accessoryID, accessory } = useDoneAccessory();
   const [text, setText] = useState(data?.notes ?? '');
   const [saving, setSaving] = useState(false);
+  const [closing, close] = useCloseSheet();
 
   useEffect(() => () => { examNotesSheetStore.clear(); }, []);
 
@@ -29,7 +31,7 @@ export default function ExamNotesScreen() {
     setSaving(true);
     try {
       await data.onConfirm(text.trim() || null);
-      router.back();
+      close();
     } catch (err) {
       Alert.alert('Errore', err instanceof Error ? err.message : 'Impossibile salvare le note.');
       setSaving(false);
@@ -43,7 +45,7 @@ export default function ExamNotesScreen() {
       title="Nota"
       onClose={() => router.back()}
       busy={saving}
-      dirty={dirty && !saving}
+      dirty={dirty && !closing}
       testID="exam-notes-sheet"
       cta={<Button label="Salva" busy={saving} disabled={!dirty} onPress={save} testID="exam-notes-save" />}
     >

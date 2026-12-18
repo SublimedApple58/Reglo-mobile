@@ -25,6 +25,7 @@ import type { EvaluationItem } from '../../../src/types/regloApi';
 import { isMotoLicenseCategory } from '../../../src/utils/license';
 import { Button, FormSheet, IconButton, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
 import { RoadPlanRow } from '../../../src/components/road/RoadPlanCard';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { useRoadForAppointment } from '../../../src/road/roadAppointmentQuery';
 import { openRoadPercorso } from '../../../src/road/openRoadPercorso';
 import type { Router } from 'expo-router';
@@ -155,6 +156,8 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   // Spinner/lock del salvataggio gestito in locale: questo foglio ha uno store
   // dedicato, non vede più il pendingAction live del flusso home.
   const [saving, setSaving] = useState(false);
+  // Chiusure dopo un salvataggio riuscito: `dirty` spento prima di chiudere.
+  const [closing, close] = useCloseSheet();
 
   const [types, setTypes] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
@@ -381,7 +384,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       // REG-842: guida segnata «Presente» = guida chiusa bene (recensione alla 10ª).
       if (instructorId && input.status === 'checked_in') void storeReview.instructorLessonClosed(lesson.id);
       // `saving` resta vero fino allo smontaggio (vedi `handleSave`).
-      router.back();
+      close();
     } catch (e) {
       setSaving(false);
       const payload = e instanceof RegloApiError ? (e.payload as { code?: string; instructorName?: string | null; saved?: string[] } | null) : null;
@@ -407,7 +410,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
     if (data.pagellinoOnly?.onDone) {
       data.pagellinoOnly.onDone({ scores, legacyNa });
       setLeaving(true);
-      router.back();
+      close();
       return;
     }
     if (guide) {
@@ -445,7 +448,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
       // compariva «Vuoi uscire senza salvare?» su un pagellino già salvato.
       if (!ok) setSaving(false);
     }
-    if (ok) router.back();
+    if (ok) close();
   };
 
   // Modifiche non salvate (tipo, note, esito, pagellino): chiudendo il foglio
@@ -664,7 +667,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             try {
               await regloApi.permanentlyCancelAppointment(lesson.id);
               void guide?.onChanged?.();
-              router.back();
+              close();
             } catch (e) {
               setSaving(false);
               // La cancellazione spesso passa anche se la chiamata scade: chi ha aperto rilegge.
@@ -819,7 +822,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   return (
     <FormSheet
       testID={road ? 'road-pagellino-sheet' : 'lesson-details-sheet'}
-      dirty={dirty}
+      dirty={dirty && !closing}
       busy={saving}
       cta={
         startRoad ? (

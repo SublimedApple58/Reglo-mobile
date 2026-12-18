@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Button, FormSheet, ToggleRow, ValueRow } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
 import { optionsPickerStore } from '../../../src/stores/optionsPickerStore';
 import { bookingExceptionsDraftStore } from '../../../src/stores/bookingExceptionsDraftStore';
@@ -123,6 +124,7 @@ export default function BookingRulesScreen() {
   // Fotografia della bozza appena seminata: «Salva» solo se qualcosa cambia.
   const [seedSig, setSeedSig] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [closing, close] = useCloseSheet();
   const [error, setError] = useState<string | null>(null);
   const seeded = useRef(false);
   // Dopo il picker, «Solo eccezioni» apre il sotto-foglio al ritorno del focus.
@@ -369,7 +371,7 @@ export default function BookingRulesScreen() {
       setAppBookingActorsByPath(res.appBookingActorsByPath ?? undefined);
       data.apply({ bookingSlotDurations: durations, roundedHoursOnly: rounded, instructorBookingMode: bookingMode });
       if (cache) cache = { ...cache, settings: { ...cache.settings, ...res } };
-      router.back();
+      close();
     } catch {
       setError('Non siamo riusciti a salvare. Riprova.');
     } finally {
@@ -390,7 +392,7 @@ export default function BookingRulesScreen() {
   return (
     <FormSheet
       busy={saving}
-      dirty={changed && !saving}
+      dirty={changed && !closing}
       testID="booking-rules-sheet"
       cta={
         changed || saving ? (

@@ -4,6 +4,7 @@ import { ExpandableText } from '../components/road/ExpandableText';
 import { Animated as RNAnimated, InteractionManager, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useCloseSheet } from '../components/SheetScaffold';
 import * as Haptics from 'expo-haptics';
 
 import type { RoadHotspot, RoadPlanStop, RoadStudentHotspot } from '../types/regloApi';
@@ -128,14 +129,10 @@ export default function RoadGiroSheet() {
   const stops = draft ?? baseOrdered;
   // Dopo un salvataggio riuscito la bozza resta a schermo (niente salto alla
   // lista di prima) ma non conta più come modifica: il foglio si chiude da sé.
-  const [closing, setClosing] = useState(false);
+  // `useCloseSheet`: la chiusura parte DOPO il render con `dirty` falso (con
+  // router.back() diretto chiedeva «Vuoi uscire senza salvare?» su un giro già salvato).
+  const [closing, close] = useCloseSheet();
   const dirty = draft !== null && !closing;
-  // La chiusura parte DOPO il render con `dirty` falso: chiamando router.back()
-  // nello stesso giro di setState, il blocco «modifiche non salvate» era ancora
-  // attivo e chiedeva «Vuoi uscire senza salvare?» su un giro già salvato.
-  useEffect(() => {
-    if (closing) router.back();
-  }, [closing, router]);
   const [step, setStep] = useState<'edit' | 'add'>('edit');
   const [busy, setBusy] = useState<'save' | 'reset' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -214,7 +211,7 @@ export default function RoadGiroSheet() {
     try {
       await savePlanOverride(sel.appointmentId, { stops: draft, minutes: minutes ?? plan?.minutes ?? 0 });
       setOn(true);
-      setClosing(true);
+      close();
     } catch {
       setBusy(null);
       setError('Non sono riuscito a salvare il giro. Controlla la connessione e riprova.');

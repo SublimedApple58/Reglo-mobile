@@ -1,8 +1,8 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { Button, FormSheet, ToggleRow } from '../../../src/components/v2';
+import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { clusterSettingsStore } from '../../../src/stores/clusterSettingsStore';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
 
@@ -12,7 +12,7 @@ import { V2_TYPE, ab } from '../../../src/theme/v2';
  * alla prima modifica e solo il salvataggio riuscito cambia «Il mio gruppo».
  */
 export default function ExtrasScreen() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const data = useSyncExternalStore(clusterSettingsStore.subscribe, clusterSettingsStore.get);
   const cd = data?.companyDefaults;
   const [swap, setSwap] = useState(() => data?.swapEnabled ?? cd?.swapEnabled ?? false);
@@ -28,13 +28,13 @@ export default function ExtrasScreen() {
   const changed = swap !== base.swap || cancel !== base.cancel || absence !== base.absence;
   const save = async () => {
     const ok = await data.onSave({ swapEnabled: swap, studentCancellationEnabled: cancel, weeklyAbsenceEnabled: absence });
-    if (ok) router.back();
+    if (ok) close();
   };
 
   return (
     <FormSheet
       busy={data.saving}
-      dirty={changed && !data.saving}
+      dirty={changed && !closing}
       testID="extras-sheet"
       cta={
         changed || data.saving ? (

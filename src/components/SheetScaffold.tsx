@@ -145,7 +145,10 @@ export function FormSheet({
   const closeFn = onClose ?? (() => router.back());
   const release = useSheetDismissGuard({ busy, dirty, onGesture: closeOnGesture ? closeFn : undefined });
   // La X di un foglio con `closeOnGesture` non deve rientrare nel gesto.
+  // Durante il salvataggio la X non chiude (il guard lascia passare le
+  // chiusure mentre `busy`, solo quelle del codice devono arrivarci).
   const close = () => {
+    if (busy) return;
     release();
     closeFn();
   };
@@ -433,7 +436,8 @@ export function SheetCloseButton({ onPress, night = false }: { onPress: () => vo
  * `FormSheet` e da chi presenta un foglio senza `FormSheet`.
  * - `busy`: il gesto è spento (`gestureEnabled: false` sulla route); le chiusure
  *   via codice (`router.back()` dopo il salvataggio) passano.
- * - `dirty`: ogni chiusura (gesto, X, codice) chiede conferma nativa.
+ * - `dirty`: ogni chiusura (gesto, X, codice) chiede conferma nativa, tranne
+ *   mentre `busy` (la chiusura del codice a salvataggio riuscito passa).
  * - `onGesture`: il gesto non chiude da sé, chiama questa funzione (una volta).
  */
 export function useSheetDismissGuard({
@@ -456,8 +460,12 @@ export function useSheetDismissGuard({
   }, [busy, navigation]);
 
   const intercept = !!onGesture && !released;
-  usePreventRemove(!!dirty || intercept, ({ data }) => {
-    if (dirty) {
+  // Durante il salvataggio (`busy`) gesto e X sono spenti: l'unica chiusura
+  // possibile è quella del codice a salvataggio riuscito, che deve passare
+  // senza «Vuoi uscire senza salvare?» anche se `dirty` è ancora vero.
+  const confirm = !!dirty && !busy;
+  usePreventRemove(confirm || intercept, ({ data }) => {
+    if (confirm) {
       Alert.alert('Vuoi uscire senza salvare?', 'Le modifiche andranno perse.', [
         { text: 'Resta', style: 'cancel' },
         { text: 'Esci', style: 'destructive', onPress: () => navigation.dispatch(data.action) },

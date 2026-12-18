@@ -929,9 +929,11 @@ Cosa fa da solo, sempre uguale:
   linea `#EBEBEB` sempre visibile. Niente eyebrow sopra il titolo;
 - **chiusura col gesto** (`useSheetDismissGuard`, anche esportato per i fogli
   fuori da `FormSheet`): trascinare giù / toccare fuori chiude; con `busy` il
-  gesto è spento (le chiusure via codice passano); con `dirty` ogni chiusura
-  (gesto, X, codice) chiede «Vuoi uscire senza salvare?» (Resta / Esci) — dopo
-  un salvataggio riuscito `dirty` deve essere già false (legarlo a `!saving`);
+  gesto e la X sono spenti e la chiusura via codice passa senza conferma; con
+  `dirty` (e non `busy`) ogni chiusura (gesto, X, codice) chiede «Vuoi uscire
+  senza salvare?» (Resta / Esci). Dopo un salvataggio riuscito si chiude SEMPRE
+  con `useCloseSheet` (`dirty={changed && !closing}`, poi `close()`), mai con
+  `router.back()` diretto (18/12/2026);
   con `closeOnGesture` il gesto esegue `onClose` (uscite con effetti). I fogli
   più alti dello schermo scorrono e UIKit non passa il trascinamento al
   foglio dal centro: trascinando dalla testata chiudono nativamente; tirati

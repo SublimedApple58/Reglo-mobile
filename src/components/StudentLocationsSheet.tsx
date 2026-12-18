@@ -2,7 +2,7 @@ import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useCloseSheet } from './SheetScaffold';
 
 import { studentLocationsStore } from '../stores/studentLocationsStore';
 import { Button, Checkbox, FormSheet } from './v2';
@@ -19,7 +19,7 @@ import { V2, V2_TYPE, ab } from '../theme/v2';
  * in fondo, grigia); righe come i filtri di Airbnb con la casella v2 a destra.
  */
 export function StudentLocationsSheet() {
-  const router = useRouter();
+  const [closing, close] = useCloseSheet();
   const data = useSyncExternalStore(studentLocationsStore.subscribe, studentLocationsStore.get);
 
   const [picked, setPicked] = useState<string[]>(data?.selectedIds ?? []);
@@ -56,10 +56,9 @@ export function StudentLocationsSheet() {
     setSaving(true);
     try {
       await data.onSave({ locationIds: picked, primaryId: picked.length ? primary : null });
-      // Riuscito: `saving` resta vero fino allo smontaggio, così `dirty` (legato
-      // a `!saving`, regola di FormSheet) è già falso quando il foglio si chiude
-      // e non compare «Vuoi uscire senza salvare?» su luoghi già salvati (REG-814).
-      router.back();
+      // Riuscito: `useCloseSheet` spegne `dirty` prima di chiudere, così non
+      // compare «Vuoi uscire senza salvare?» su luoghi già salvati (REG-814).
+      close();
     } catch {
       // L'errore lo mostra chi salva; il foglio resta aperto con le scelte.
       setSaving(false);
@@ -72,7 +71,7 @@ export function StudentLocationsSheet() {
     <FormSheet
       testID="student-locations-sheet"
       busy={saving}
-      dirty={dirty && !saving}
+      dirty={dirty && !closing}
       cta={
         dirty ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
