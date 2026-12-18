@@ -269,9 +269,24 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   foglio `notes/filters`, puntino, riga «N allievi in guida», `Segmented look="outline"` (tornato com'era prima di
   e01692c), `StudentsTabData.instructors`, il seme dello store. Restano: partenza «In guida», lista unica, niente
   data/ora a destra, istruttore puro solo fase guide, «Quale allievo guida?» nella Nuova guida.
-- **Prossimo passo**: catture affiancate (titolare + istr.-titolare): Agenda senza riga di servizio (ritagliata) e
-  anteprima A | app di Allievi, HIRO_SHOT, fermarsi. Dopo l'ok: CLAUDE.md riga «Menu nativo su un elemento» (menu al
-  tocco, ok implicito di Tiziano: «resta com'è»), `HIRO_FASE_FATTA: 6/8`.
+- **Fatto (18/12, fase 6)**: Allievi A nel codice (b71bc58); spazio fra le pill e la prima riga come l'anteprima
+  (`ownerPillsSlot`, 20 sotto).
+- **Tiziano (18/12, arrabbiato): solo volto e nome**. Principio per TUTTA l'app: niente righe di stato o di servizio
+  sotto nomi, titoli e intestazioni se non indispensabili. **Fatto** nell'Agenda (giorno, settimana, settimana di un
+  collega; titolare e istr.-titolare): testate delle colonne senza «1 guida»/«Libero»/«Malattia»/«Ferie» (`headSub`
+  tolto, `HEAD_H` 72 → 62); settimana di un collega senza «N guide in questa settimana» (`focusWeekLabel`,
+  `gridAppointments`, `hd.focusSub` tolti); titolo del menu al tocco solo il nome (`instructorMenu(id)` senza `daySub`).
+  La settimana e il giorno «La mia» non avevano altre righe del genere. Catture e tavole in
+  `/tmp/hiro-anteprime/titolare/fase6/riga-e-allievi-a/` (`agenda-solo-nome.png`, `A-anteprima-vs-app.png`).
+- **Incidente staging (18/12 ~10:41, da sistemare con l'ok)**: durante le catture tre tocchi a punti sono finiti nel
+  foglio «Altri istruttori» (salva a ogni tocco) della guida di gruppo `715f34d7-b822-4752-8571-488a5d9b4e00` (oggi
+  15:00, di Andrea Romano): aggiunti come co-istruttori Istruttore Prova e Luca Ferrari (prima c'era quasi certamente
+  solo Giulia Conti). Il foglio manda solo `coInstructorIds`; nessuna notifica né messaggio registrati. Il blocco ora
+  dice «2 di 4» (prima «2 di 3»): `capacity` letto 4, da capire se c'entra. Niente ancora rimesso. Dopo l'incidente:
+  catture prima di OGNI tocco.
+- **Prossimo passo**: HIRO_SHOT delle due tavole e fermarsi. Dopo l'ok: rimettere i co-istruttori del gruppo (solo
+  Giulia Conti) se Tiziano dà il via; CLAUDE.md riga «Menu nativo su un elemento» (menu al tocco); `HIRO_FASE_FATTA: 6/8`.
+  Il principio «niente righe sotto nomi e titoli» va poi portato nel resto dell'app (giro da proporre).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
   fase 2 (stessi file ma punti diversi: prima la 2, poi la 3). (2) account istr.-titolare temporaneo su staging: ok
   (fatto, vedi sopra). (3) Allievi vuoto: niente CTA, solo bello e coi testi giusti → fase 5.

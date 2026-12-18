@@ -85,7 +85,7 @@ export type InstructorMenuAction = {
 };
 
 export type InstructorMenuSpec = {
-  /** In testa al menu: nome e stato del giorno («Marco Bianchi · 3 guide»). */
+  /** In testa al menu: solo il nome («Marco Bianchi»; niente stato del giorno, Tiziano 18/12/2026). */
   title: string;
   actions: InstructorMenuAction[];
 };

@@ -83,7 +83,8 @@ const EDGE_BLEED = 12;
 const RIGHT_PAD = 18;
 /** Colonna minima di «Tutti»: tre istruttori in vista su un telefono da 390. */
 const MIN_COL_W = 104;
-const HEAD_H = 72;
+/** Testata: 6 sopra, volto 28, 3, nome 18, 7 sotto (solo volto e nome, 18/12/2026). */
+const HEAD_H = 62;
 const TOP_PAD = 12;
 const GRID_H = (LAST_HOUR - FIRST_HOUR) * ROW_H;
 /** Sotto questa altezza il blocco grande sta su una riga sola. */
@@ -111,23 +112,22 @@ const lessonTypesLabel = (a: AutoscuolaAppointmentWithRelations) =>
     .join(', ');
 
 /* ------------------------------------------------------------------ */
-/*  Testata di una colonna: volto, nome, guide del giorno              */
+/*  Testata di una colonna: volto e nome                               */
 /* ------------------------------------------------------------------ */
 
-// Piano 018 fase 3: sotto il nome lo stato del giorno («3 guide», «Malattia»), come nella tavola approvata;
-// tenendo premuto il menu dell'istruttore (Chiama, Disponibilità, Assenze, Segna malattia).
+// Solo volto e nome (Tiziano 18/12/2026: via «1 guida», «Libero», «Malattia» sotto il nome; malattia e ferie si
+// vedono già come blocco tratteggiato nella colonna). Il tocco apre il menu dell'istruttore (Settimana, Chiama,
+// Disponibilità, Assenze, Segna malattia).
 const InstructorHead = React.memo(function InstructorHead({
   ins,
   left,
   width,
-  sub,
   onPress,
   menu,
 }: {
   ins: SchoolInstructor;
   left: number;
   width: number;
-  sub: string;
   onPress: (id: string) => void;
   menu?: InstructorMenuSpec | null;
 }) {
@@ -140,22 +140,15 @@ const InstructorHead = React.memo(function InstructorHead({
       primaryLabel={ins.isMe ? 'La tua settimana' : 'Settimana'}
       style={[s.head, { left, width }]}
       accessibilityRole="button"
-      accessibilityLabel={`${ins.isMe ? 'La tua settimana' : `Settimana di ${ins.name}`}, ${sub}`}
+      accessibilityLabel={ins.isMe ? 'La tua settimana' : `Settimana di ${ins.name}`}
       accessibilityHint={menu ? 'Apre il menu: settimana, chiama, disponibilità, assenze o malattia' : undefined}
       testID={`school-head-${ins.id}`}
     >
       <Face userId={ins.userId} name={ins.name} size={28} />
       <Text style={s.headName} numberOfLines={1}>{label}</Text>
-      <Text style={s.headSub} numberOfLines={1}>{sub}</Text>
     </InstructorMenuTrigger>
   );
 });
-
-const headSub = (day: InstructorDay) => {
-  if (day.absence === 'sick') return 'Malattia';
-  if (day.absence === 'holiday') return 'Ferie';
-  return day.lessonCount ? plural(day.lessonCount, 'guida', 'guide') : 'Libero';
-};
 
 /* ------------------------------------------------------------------ */
 /*  Una colonna: disponibilità e impegni di un istruttore              */
@@ -745,9 +738,8 @@ export function SchoolDayColumns({
                   ins={ins}
                   left={i * COL_W}
                   width={COL_W}
-                  sub={headSub(dayOf(ins.id))}
                   onPress={onPressInstructor}
-                  menu={instructorMenu?.(ins.id, headSub(dayOf(ins.id)))}
+                  menu={instructorMenu?.(ins.id)}
                 />
               ))}
             </Animated.View>
@@ -902,9 +894,8 @@ const s = StyleSheet.create({
     paddingTop: 6,
     paddingHorizontal: 4,
   },
-  // Tavola 2 della fase 3 (approvata): nome 14/500, stato 13 grigio.
+  // Nome 14/500 (tavola 2 della fase 3), niente riga di stato sotto (18/12/2026).
   headName: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: V2.ink, marginTop: 3 },
-  headSub: { fontSize: 13, lineHeight: 16, fontWeight: '400', color: V2.ink2 },
   gutter: { width: GUTTER_W, backgroundColor: '#FFFFFF' },
   // «08» 10/400 grigio come in Settimana, allineato a destra, centrato sulla riga dell'ora.
   hour: {

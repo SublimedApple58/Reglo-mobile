@@ -188,13 +188,13 @@ export const InstructorNotesScreen = () => {
     () =>
       showPills ? (
         <View
-          style={s.pillsSlot}
+          style={owner ? s.ownerPillsSlot : s.pillsSlot}
           onLayout={(e) => {
             pillsRest.value = e.nativeEvent.layout.y;
           }}
         />
       ) : null,
-    [showPills, pillsRest],
+    [showPills, pillsRest, owner],
   );
   const pillsStyle = useAnimatedStyle(() => {
     const from = ys[motion.from.value].value;
@@ -675,6 +675,8 @@ const s = StyleSheet.create({
   pillsLayer: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 5 },
   // Titolare e istr.-titolare: «I miei» e la pill della fase sulla stessa riga, al margine del titolo.
   ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: V2_GUTTER },
+  // Anteprima A: 20 di aria fra le pill e la prima riga (misurato sul confronto anteprima | app, 18/12/2026).
+  ownerPillsSlot: { marginTop: 16, height: 40, marginBottom: 20 },
   examCard: { marginTop: 20 },
   // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },

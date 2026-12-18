@@ -44,10 +44,10 @@ export type SchoolDayViewProps = {
   /** Tocco sul nome di un istruttore: la sua settimana. */
   onPressInstructor: (instructorId: string) => void;
   /**
-   * Piano 018: il menu dell'istruttore tenendo premuta la testata (titolari).
-   * Riceve lo stato del giorno già a parole. Assente o `null` = niente menu.
+   * Piano 018: il menu dell'istruttore al tocco sulla testata (titolari), col solo nome in testa.
+   * Assente o `null` = niente menu.
    */
-  instructorMenu?: (instructorId: string, daySub: string) => InstructorMenuSpec | null;
+  instructorMenu?: (instructorId: string) => InstructorMenuSpec | null;
   /** Creazione dal fantasma: la colonna dice per quale istruttore. */
   onCreateAt?: (kind: AgendaCreateKind, slot: AgendaCreateSlot) => void;
   createKinds: AgendaCreateKind[];

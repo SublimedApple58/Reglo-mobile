@@ -39,7 +39,7 @@ porterà «Oggi» e le tab nuove del titolare.
   - Gruppi verde e ambra: «Guida di gruppo», posti e ora.
   - Blocchi tratteggiati: «Pausa», «Malattia» ecc.
   - Sovrapposizioni dello stesso istruttore: corsie (`layoutLanes`, minimo 40 pt) e «+N» → `home/agenda-slot`.
-- **Testata colonna**: volto, «Sara B.» o «Tu», «9 guide», «Nessuna guida», «Malattia» o «Ferie». Il tocco apre la settimana di quell'istruttore: testata con indietro, volto, nome e «N guide in questa settimana». La settimana usa `WeeklyAgendaView` filtrata in memoria, con la disponibilità di quell'istruttore.
+- **Testata colonna**: solo volto e «Sara B.» o «Tu» (dal 18/12/2026 niente riga sotto il nome: via «9 guide», «Libero», «Malattia», «Ferie»; malattia e ferie restano come blocco tratteggiato nella colonna). Il tocco apre il menu, da cui la settimana di quell'istruttore: testata con indietro, volto e nome. La settimana usa `WeeklyAgendaView` filtrata in memoria, con la disponibilità di quell'istruttore.
 - **Linea dell'ora** nera su tutte le colonne, con l'ora nella colonna delle ore. All'apertura e a ogni cambio di giorno lo scorrimento va un'ora prima di adesso (oggi) o alla prima guida.
 - **Esami senza orario** e **festivo**: una riga di testo sopra le colonne.
 - **Creazione**: il fantasma crea **per l'istruttore della colonna**.
@@ -56,6 +56,6 @@ porterà «Oggi» e le tab nuove del titolare.
 
 - Il titolare puro **agisce come sul web** dal rilascio 2: fogli guida, esame e gruppo senza `readOnly`, blocchi tappabili. Lo permette l'audit dei permessi di REG-795 (`reglo/docs/features/owner-mobile-agenda.md`). Dal piano 018 (17/12/2026) ha anche il «+» della barra: crea scegliendo l'istruttore (dal fantasma resta la colonna toccata).
 - Il «+» del titolare-istruttore crea per sé; non c'è nella settimana di un collega.
-- **Testate delle colonne** (piano 018): `HEAD_H` 72, volto, nome 14 e sotto lo stato del giorno 13 grigio (`headSub`, es. «Libero», «3 guide»). Tocco = menu nativo (`InstructorMenuTrigger`, prop `instructorMenu`, `Menu` di SwiftUI dal 18/12/2026) con prima voce «Settimana» (la settimana dell'istruttore, ciò che faceva il tocco prima). Nel ripiego `Link.Menu` (senza SwiftUI) restano tocco = settimana e pressione lunga = menu; lì lo stile della testata passa fisso: dentro il `Link` lo `Slot` rifiuta stili a funzione e array.
+- **Testate delle colonne** (piano 018): `HEAD_H` 62, volto 28 e nome 14, nient'altro (Tiziano 18/12/2026). Tocco = menu nativo (`InstructorMenuTrigger`, prop `instructorMenu`, `Menu` di SwiftUI dal 18/12/2026) col solo nome in testa e prima voce «Settimana» (la settimana dell'istruttore, ciò che faceva il tocco prima). Nel ripiego `Link.Menu` (senza SwiftUI) restano tocco = settimana e pressione lunga = menu; lì lo stile della testata passa fisso: dentro il `Link` lo `Slot` rifiuta stili a funzione e array.
 - **Niente righe di servizio sotto i giorni** (Tiziano 18/12/2026): la `SchoolStatusLine` («N su M in guida adesso · oggi N guide · X h») è stata tolta senza sostituti; sotto la striscia vengono subito le testate. Principio: niente scritte di servizio non indispensabili.
 - `WeeklyAgendaView` non mostra più più istruttori insieme: `showInstructor` resta come prop ma la schermata non la accende.

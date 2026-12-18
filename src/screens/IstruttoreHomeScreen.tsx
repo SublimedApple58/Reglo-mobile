@@ -839,11 +839,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   );
   // Un istruttore che non c'è più (disattivato, altra autoscuola) torna a «Tutti».
   const focusId = focusInstructorId && scopeDirectory[focusInstructorId] ? focusInstructorId : null;
-  // Le guide dell'istruttore scelto (conta della testata «N guide in questa settimana»).
-  const gridAppointments = useMemo(
-    () => (focusId ? appointments.filter((a) => lessonInvolvesInstructor(a, focusId)) : appointments),
-    [appointments, focusId],
-  );
   const currentScope: AgendaScope = focusId
     ? { kind: 'instructor', instructorId: focusId }
     : effectiveInstructorId
@@ -2190,14 +2185,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // Piano 018 fase 3: il menu dell'istruttore (ex foglio di «Oggi»), tenendo premuta la testata della colonna in
   // «Tutti» o il nome nella sua settimana. Solo per i titolari; per sé niente «Chiama».
   const canInstructorMenu = ownerMode || canSwitchScope;
-  const instructorMenu = useCallback((id: string, daySub?: string): InstructorMenuSpec | null => {
+  // In testa al menu solo il nome (Tiziano 18/12/2026: niente «· Libero» o «· 3 guide»).
+  const instructorMenu = useCallback((id: string): InstructorMenuSpec | null => {
     if (!canInstructorMenu) return null;
     const who = scopeDirectory[id];
     if (!who) return null;
     const me = id === instructorId;
     const params = me ? undefined : { instructorId: id, name: who.name, phone: who.phone ?? '' };
     return {
-      title: daySub ? `${me ? 'Tu' : who.name} · ${daySub}` : who.name,
+      title: who.name,
       actions: [
         ...(!me && who.phone
           ? [{ key: 'call', title: 'Chiama', icon: 'phone' as const, onPress: () => { void Linking.openURL(`tel:${who.phone}`); } }]
@@ -2554,22 +2550,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       ? [{ key: 'today', label: 'Oggi', separated: true, onPress: () => (showDay ? selectSchoolDay(new Date()) : setTodayTick((n) => n + 1)) }]
       : []),
   ];
-  // Settimana di un istruttore scelto (REG-794): volto, nome e quante guide.
+  // Settimana di un istruttore scelto (REG-794): volto e nome.
   const focusInfo = focusId ? scopeDirectory[focusId] ?? null : null;
-  const focusWeekLabel = (() => {
-    if (!focusId) return '';
-    const from = mondayOf(selectedDate).getTime();
-    const to = from + 7 * 86400000;
-    const seen = new Set<string>();
-    for (const a of gridAppointments) {
-      const t = new Date(a.startsAt).getTime();
-      if (t < from || t >= to || a.type === 'esame') continue;
-      if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
-      seen.add(a.groupLessonId ?? a.id);
-    }
-    const n = seen.size;
-    return n ? `${n} guid${n === 1 ? 'a' : 'e'} in questa settimana` : 'Nessuna guida in questa settimana';
-  })();
 
   // Il contenuto di una vista dell'Agenda, coi SUOI dati: durante il cambio se ne disegnano due, e quelle che restano
   // montate nascoste non cambiano mai con l'ambito dell'altra.
@@ -2717,14 +2699,14 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               <InstructorMenuTrigger
                 menu={instructorMenu(focusId)}
                 style={hd.focusWho}
-                accessibilityLabel={`${focusInfo.name}, ${focusWeekLabel}`}
+                accessibilityLabel={focusInfo.name}
                 accessibilityHint={canInstructorMenu ? 'Apre il menu: chiama, disponibilità, assenze o malattia' : undefined}
                 testID="agenda-focus-who"
               >
                 <Avatar userId={focusInfo.userId} name={focusInfo.name} size={32} />
+                {/* Solo il nome (Tiziano 18/12/2026: via «N guide in questa settimana»). */}
                 <View style={hd.titles}>
                   <Text style={hd.focusName} numberOfLines={1}>{focusInfo.name}</Text>
-                  <Text style={hd.focusSub} numberOfLines={1}>{focusWeekLabel}</Text>
                 </View>
               </InstructorMenuTrigger>
             </View>
@@ -4507,7 +4489,6 @@ const hd = StyleSheet.create({
   focusBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   focusWho: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   focusName: { ...V2_TYPE.rowTitle },
-  focusSub: { ...V2_TYPE.meta, marginTop: 1 },
   oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },
   // Stato vuoto a pagina bianca, centrato un filo sopra il mezzo (come gli stati vuoti di Allievi e Guide).
   noProfile: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', paddingBottom: 80 },

@@ -115,7 +115,7 @@ blocco fantasma attivo, nel focus e per il titolare puro.
   - Giorno ↔ Settimana dal menu del titolo: col menu nativo (fase 6) non c'è più la chiusura del `Modal` fatto a
     mano che teneva fermo lo schermo ~200 ms (resta solo su Android).
 - **Titolare puro**: sempre il giorno della scuola.
-- Il tocco sul nome di una colonna apre la **settimana di quell'istruttore** (questa griglia, filtrata in memoria, con la sua disponibilità). In testata c'è l'indietro tondo, il volto, il nome e «N guide in questa settimana».
+- Il tocco sul nome di una colonna apre la **settimana di quell'istruttore** (questa griglia, filtrata in memoria, con la sua disponibilità). In testata c'è l'indietro, il volto e il nome (dal 18/12/2026 niente «N guide in questa settimana» sotto: Tiziano, niente righe di servizio sotto nomi e intestazioni).
 - La vecchia settimana «Tutti gli istruttori» (tutti nella colonna del giorno, iniziali nelle corsie) e il foglio «Quale agenda?» (`home/agenda-scope`) sono stati **tolti**. `agendaLanes` e `home/agenda-slot` («+N») restano, li usano entrambe le griglie.
 - Il fantasma vive in `src/components/agenda/ghost.tsx`, condiviso col giorno della scuola. Nella settimana di un collega crea per quel collega.
 - **Mai guide mancanti** (09/11): il server dà al massimo `limit` (400) impegni per richiesta; `getAgendaBootstrapComplete` (`src/services/agendaBootstrapPaged.ts`) chiede le pagine successive finché una pagina non torna piena (max 15 pagine).
