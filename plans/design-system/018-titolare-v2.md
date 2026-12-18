@@ -302,7 +302,16 @@ Ogni fase di UI: anteprima prima (frontend-design + ui-ux-pro-max), ok di Tizian
   oggi, A «colonne ariose» preferita, B «in riga», settimana del collega con volto piatto) e `allievi-tutti.png`
   (rif. Airbnb, proposta 1 «I miei ⌄», proposta 2 «I miei» «Tutti» preferita, titolare, menu Reglo vs nativo su iOS e
   Android, pro e contro). Sorgenti: `tavola-agenda.html`, `tavola-allievi.html`.
-- **Prossimo passo**: aspettare le scelte di Tiziano sulle due tavole. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
+- **Scelte di Tiziano (18/12)**: fascia A (campanella invariata), Allievi proposta 2, menu Reglo custom solo sulla
+  fase degli Allievi («dicembre ⌄» e menu istruttore restano nativi).
+- **Fatto (18/12)**: `02f5966` fascia A (striscia senza puntini 11/15 nel tondo 32, testate 74 con nome 12, filo solo
+  sotto i nomi in «Tutti», volto piatto `Face` nella settimana del collega). `8e368e5` Allievi: pill «I miei»
+  «Tutti» (`FilterPills align="inline" off="outline"`, aspetto/animazione PROVVISORI) + menu Reglo
+  (`RegloMenu.tsx`), rifatto dopo «troppo poco smooth»: pre-montato, `measure` sul thread UI, 210/150 ms,
+  scelta dopo la chiusura; verificato a 60 fps col bundle di produzione su iOS. Video e fotogrammi in
+  `/tmp/hiro-anteprime/titolare/fase6/menu-reglo/`. Android NON provato (nessun emulatore acceso).
+- **Prossimo passo**: riferimenti Airbnb (screenshot + video) da Tiziano → pill «I miei» «Tutti» identiche,
+  animazione compresa; poi prova Android del menu Reglo. Dopo l'ok: codice; CLAUDE.md riga «Menu nativo su un
   elemento» (menu al tocco); `HIRO_FASE_FATTA: 6/8`. Il principio «niente righe sotto nomi e titoli» va poi portato
   nel resto dell'app (giro da proporre).
 - **Decisioni di Tiziano (17/12)**: (1) barra dell'istr.-titolare: si toglie «Oggi», torna il «+» → fase 3, dopo la
