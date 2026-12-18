@@ -17,8 +17,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Screen } from '../components/Screen';
-import { Card } from '../components/Card';
 import { manageLessonStore, type ManageLessonData, type ManageLessonDetailsPayload, type ManageLessonVehicle } from '../stores/manageLessonStore';
 import { swapStore } from '../stores/swapStore';
 import { lessonDetailsStore, type LessonDetailsData } from '../stores/lessonDetailsStore';
@@ -54,7 +52,10 @@ import { SchoolStatusLine } from '../components/ownerToday/SchoolStatusLine';
 import { useSchoolAvailability } from '../hooks/queries/useSchoolAvailability';
 import type { BookingSuggestion } from '../stores/bookingSheetStore';
 import { Avatar } from '../components/clay';
-import { BackArrow, Cascade, GrowIn, RowCard } from '../components/v2';
+import { BackArrow, Cascade, EmptyMoment, GrowIn, RowCard } from '../components/v2';
+
+// La clessidra dell'attesa (stessa icona della sala d'attesa dell'iscrizione: un concetto, un'icona).
+const ATTESA_ART = require('../../assets/icons3d-ai/clessidra.png');
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
@@ -2502,18 +2503,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     });
   }, [openExamManage]);
 
+  // Piano 018 fase 6 (ok di Tiziano 18/12/2026): account senza profilo istruttore = stato vuoto v2 a pagina
+  // bianca (`EmptyMoment`, clessidra 3D), al posto di `Screen` + `Card` vecchi.
   if (!instructorId && !ownerMode) {
     return (
-      <Screen>
+      <View style={hd.noProfile}>
         <StatusBar style="dark" />
-        <View style={styles.emptyState}>
-          <Card title="Profilo istruttore mancante">
-            <Text style={styles.emptyText}>
-              Il tuo account non e ancora collegato a un profilo istruttore.
-            </Text>
-          </Card>
-        </View>
-      </Screen>
+        <EmptyMoment
+          art={ATTESA_ART}
+          artW={83}
+          artH={132}
+          title="Agenda non ancora pronta"
+          line="Il tuo account non è collegato a un profilo istruttore. Chiedi alla tua autoscuola di collegarlo: poi qui trovi le tue guide."
+        />
+      </View>
     );
   }
 
@@ -4013,18 +4016,6 @@ const styles = StyleSheet.create({
     color: '#222222',
   },
 
-  emptyState: {
-    flex: 1,
-    padding: spacing.lg,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: spacing.xxl * 2,
-    gap: spacing.md,
-  },
-  emptyText: {
-    ...typography.body,
-    color: colors.textMuted,
-  },
   actionHint: {
     ...typography.caption,
     color: colors.textMuted,
@@ -4527,4 +4518,6 @@ const hd = StyleSheet.create({
   focusName: { ...V2_TYPE.rowTitle },
   focusSub: { ...V2_TYPE.meta, marginTop: 1 },
   oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },
+  // Stato vuoto a pagina bianca, centrato un filo sopra il mezzo (come gli stati vuoti di Allievi e Guide).
+  noProfile: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', paddingBottom: 80 },
 });
