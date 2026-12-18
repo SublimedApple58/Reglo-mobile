@@ -2,14 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore 
 import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   SharedValue,
-  Easing,
-  ReduceMotion,
   makeMutable,
-  runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -81,30 +77,15 @@ export const InstructorNotesScreen = () => {
     [owner, allStudents],
   );
   /*
-   * Cambio di fase (Tiziano 18/12/2026, «quando scegli una fase non ancora caricata c'è lag»). Le fasi NON hanno
-   * chiamate a parte: arrivano tutte con `useStudentsTab` (cache persistita), già divise per fase qui sotto
-   * (`byPhase`). Il costo era il disegno delle righe nuove, con la lista vecchia ferma a metà opacità intanto.
-   * Ora, sul thread della UI, appena arriva la fase (a menu già chiuso): le righe passano SUBITO al loro skeleton
-   * (`SkRow` sotto ogni riga, sistema unico) in 90 ms; poi si disegnano le righe nuove, che nascono sopra i loro
-   * ossi; al fotogramma dopo il disegno gli ossi sfumano nei dati in 200 ms. Mai la lista vecchia ferma.
+   * Cambio di fase e di «I miei / Tutti» (principio di Tiziano 18/12/2026): quando un filtro ricarica la lista,
+   * l'ingresso è IDENTICO al primo caricamento della tab, con lo STESSO codice: si riparte dal giro `loadRound`
+   * (la `Cascade` delle liste si rimonta con lo skeleton della prima apertura), le righe arrivano al fotogramma
+   * dopo (`rowsReady`), poi gli ossi sfumano in 200 ms mentre le righe entrano a cascata. Le fasi non hanno
+   * chiamate a parte: arrivano tutte con `useStudentsTab` (cache persistita), già divise qui sotto (`byPhase`).
+   * La fase arriva a menu GIÀ chiuso (il menu Reglo la passa a fine chiusura): prima il menu, poi lo skeleton.
    */
   const [shownPhase, setShownPhase] = useState(phase);
-  const rowsFade = useSharedValue(1);
-  useEffect(() => {
-    if (phase === shownPhase) return;
-    rowsFade.value = withTiming(0, PHASE_TO_BONES, (done) => {
-      if (done) runOnJS(setShownPhase)(phase);
-    });
-  }, [phase, shownPhase, rowsFade]);
-  useEffect(() => {
-    // Righe nuove disegnate: dal fotogramma dopo, ossi → dati.
-    const id = requestAnimationFrame(() => {
-      rowsFade.value = withTiming(1, PHASE_TO_DATA);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [shownPhase, rowsFade]);
-  const rowsFadeStyle = useAnimatedStyle(() => ({ opacity: rowsFade.value }));
-  const bonesFadeStyle = useAnimatedStyle(() => ({ opacity: 1 - rowsFade.value }));
+  const [loadRound, setLoadRound] = useState(0);
   // Tutte le fasi già pronte (una passata sola sui dati in cache): il cambio non filtra niente.
   const byPhase = useMemo(() => {
     const out = new Map<StudentsPhaseFilter, StudentEntry[]>();
@@ -128,10 +109,11 @@ export const InstructorNotesScreen = () => {
    */
   const [rowsReady, setRowsReady] = useState(false);
   const [allMounted, setAllMounted] = useState(false);
+  // Primo disegno leggero (skeleton), righe al fotogramma dopo: all'apertura E a ogni giro di un filtro.
   useEffect(() => {
     const id = requestAnimationFrame(() => setRowsReady(true));
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [loadRound]);
   useEffect(() => {
     if (!rowsReady) return;
     const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
@@ -194,7 +176,23 @@ export const InstructorNotesScreen = () => {
     },
     [scrollY, ys],
   );
-  const mountAll = useCallback(() => setAllMounted(true), []);
+  // Un filtro che ricarica la lista: nuovo giro, cioè lo stesso ingresso della prima apertura (liste in cima).
+  const newRound = useCallback(() => {
+    ys[0].value = 0;
+    ys[1].value = 0;
+    scrollY.value = 0;
+    setRowsReady(false);
+    setLoadRound((r) => r + 1);
+  }, [ys, scrollY]);
+  useEffect(() => {
+    if (phase === shownPhase) return;
+    setShownPhase(phase);
+    newRound();
+  }, [phase, shownPhase, newRound]);
+  const mountAll = useCallback(() => {
+    setAllMounted(true);
+    newRound();
+  }, [newRound]);
   const pillsRest = useSharedValue(0);
   const showPills = (useClusters || owner) && !searching;
   const pillsSlot = useMemo(
@@ -219,8 +217,6 @@ export const InstructorNotesScreen = () => {
     students,
     searchPool,
     phase: owner ? shownPhase : null,
-    rowsFadeStyle,
-    bonesFadeStyle,
     instructorId,
     owner,
     loading: rowsPending,
@@ -270,6 +266,9 @@ export const InstructorNotesScreen = () => {
         }
       />
       <View style={s.stage} collapsable={false}>
+        {/* Le liste nella LORO cascata, rimontata a ogni giro di un filtro: stesso skeleton, stessa impalcatura,
+            stessi tempi della prima apertura. Titolo, pill e tondi restano fermi. */}
+        <Cascade key={loadRound} fast={!loading} pending={rowsPending}>
         {useClusters ? (
           (allMounted || segment === 'all' ? (['mine', 'all'] as const) : (['mine'] as const)).map((seg) => (
             <StudentsList
@@ -286,6 +285,7 @@ export const InstructorNotesScreen = () => {
         ) : (
           <StudentsList {...common} seg={null} index={0} active motion={motion} y={ys[0]} pills={pillsSlot} />
         )}
+        </Cascade>
         {showPills && owner ? (
           // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
           <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
@@ -350,8 +350,6 @@ const OWNER_SCOPE_OPTIONS: Array<{ value: Segment; label: string }> = [
 ];
 
 /** Cambio di fase: le righe scendono a 0,3, cambiano e risalgono (insieme 200 ms). */
-const PHASE_TO_BONES = { duration: 90, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
-const PHASE_TO_DATA = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never } as const;
 
 /** Le voci del menu della fase (anteprima A): «Tutte le fasi», linea, poi le fasi; sulla pill la parola corta. */
 const PHASE_OPTIONS: Array<FilterMenuOption<StudentsPhaseFilter>> = [
@@ -390,8 +388,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   students,
   searchPool,
   phase,
-  rowsFadeStyle,
-  bonesFadeStyle,
   instructorId,
   owner,
   loading,
@@ -419,9 +415,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   searchPool: StudentEntry[];
   /** Fase scelta nei «Filtri» (titolare e istr.-titolare); `null` = niente filtro (istruttore). */
   phase: StudentsPhaseFilter | null;
-  rowsFadeStyle: React.ComponentProps<typeof Animated.View>['style'];
-  /** L'inverso: lo skeleton sotto ogni riga, visibile mentre la fase cambia. */
-  bonesFadeStyle: React.ComponentProps<typeof Animated.View>['style'];
   instructorId: string | null | undefined;
   owner: boolean;
   loading: boolean;
@@ -486,11 +479,6 @@ const StudentsListBody = React.memo(function StudentsListBody({
   const renderItem = useCallback(
     ({ item, index: i }: { item: Item; index: number }) => (
         <CascadeItem index={2 + i} bones={<SkRow i={i} />}>
-          {/* Cambio di fase: lo skeleton della riga sta già sotto, sale mentre la riga sfuma (thread della UI). */}
-          <Animated.View pointerEvents="none" style={[s.rowBones, bonesFadeStyle]}>
-            <SkRow i={i} />
-          </Animated.View>
-          <Animated.View style={rowsFadeStyle}>
             <StudentRow
               st={item.st}
               info={info[item.st.id]}
@@ -499,10 +487,9 @@ const StudentsListBody = React.memo(function StudentsListBody({
               withName={withOf[item.st.id] && withOf[item.st.id].id !== instructorId ? withOf[item.st.id].name : null}
               onOpen={onOpen}
             />
-          </Animated.View>
         </CascadeItem>
       ),
-    [info, steps, exams, withOf, instructorId, onOpen, rowsFadeStyle, bonesFadeStyle],
+    [info, steps, exams, withOf, instructorId, onOpen],
   );
 
   const onScroll = useAnimatedScrollHandler({
@@ -712,7 +699,6 @@ const s = StyleSheet.create({
   // Il titolo di sezione sta 28 sotto il testo della riga prima (14 li mette già la riga).
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 76, paddingVertical: 14 },
   rowPressed: { opacity: 0.55 },
-  rowBones: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   rowTexts: { flex: 1, minWidth: 0 },
   rowName: { ...V2_TYPE.body },
   rowSub: { ...V2_TYPE.meta, marginTop: 2 },

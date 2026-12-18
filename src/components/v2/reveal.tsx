@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, ReduceMotion, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -139,18 +139,31 @@ export function Cascade({
       runOnJS(setSkeleton)(false);
     });
   }, [startedAt, out, pulse]);
-  const lastRound = useRef(round);
-  useEffect(() => {
-    if (lastRound.current === round) return;
-    lastRound.current = round;
+  /*
+   * Nuovo giro (un filtro che ricarica la lista sul posto): l'ingresso deve essere IDENTICO al primo caricamento
+   * (principio di Tiziano 18/12/2026). Lo stato si azzera DURANTE il disegno, non in un effetto dopo: altrimenti i
+   * blocchi con gli ossi montati in questo stesso disegno vedevano ancora il vecchio `startedAt`, si credevano
+   * «arrivati tardi» e comparivano senza skeleton né cascata (era così in «Posti liberi» al cambio di durata).
+   */
+  const [seenRound, setSeenRound] = useState(round);
+  const roundChanged = seenRound !== round;
+  if (roundChanged) {
+    setSeenRound(round);
+    setSkeleton(true);
+    setStartedAt(null);
+  }
+  const resetBones = useRef(false);
+  if (roundChanged) resetBones.current = true;
+  // Ossi di nuovo pieni e col respiro PRIMA che il fotogramma si disegni.
+  useLayoutEffect(() => {
+    if (!resetBones.current) return;
+    resetBones.current = false;
     const t = { duration: 700, reduceMotion: ReduceMotion.Never };
     cancelAnimation(out);
     out.value = 1;
     pulse.value = 1;
     pulse.value = withRepeat(withSequence(withTiming(0.55, t), withTiming(1, t)), -1, false, undefined, ReduceMotion.Never);
-    setSkeleton(true);
-    setStartedAt(null);
-  }, [round, out, pulse]);
+  });
   const bones = useAnimatedStyle(() => ({ opacity: out.value * pulse.value }));
   const value = useMemo(
     () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null }),
