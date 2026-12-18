@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { ScrollableMonthsCalendar } from '../../../src/components/ScrollableMonthsCalendar';
-import { Button, CalendarWeekHeader, FormSheet, ListRow, ListSection, Segmented } from '../../../src/components/v2';
+import { BackArrow, Button, CalendarWeekHeader, FormSheet, ListRow, ListSection, Segmented } from '../../../src/components/v2';
 import RangesEditor from '../../../src/components/RangesEditor';
 import { useRangeLocations } from '../../../src/hooks/useRangeLocations';
 import { availabilityExceptionStore } from '../../../src/stores/availabilityExceptionStore';
@@ -43,9 +43,13 @@ const minutesToDate = (m: number): Date => {
 /**
  * Eccezione alla disponibilità (giorno libero o orari speciali) — v2 (fase
  * Agenda-M, 13/12/2026): titolo centrato accanto alla X; Una volta /
- * Ricorrente e Non disponibile / Orari diversi = `Segmented`; il calendario
- * si apre sotto la riga «Giorni» (uno o più, REG-794); le fasce sono
- * righe v2; «Rimuovi eccezione» riga rossa; CTA nera in fondo.
+ * Ricorrente = `Segmented`. «Una volta» a due passi (piano 020 fase 8,
+ * variante B): 1) calendario a tutto foglio (uno o più giorni, REG-794) con
+ * «Avanti», spento senza giorni; 2) in testata i giorni e la freccia indietro,
+ * «Non disponibile / Disponibile» SENZA scelta iniziale, fasce e luoghi solo con
+ * «Disponibile»; «Salva» spento finché l'eccezione non è completa, nessuna riga
+ * di servizio. La modifica di un'eccezione parte dal passo 2. «Rimuovi
+ * eccezione» riga rossa; CTA nera in fondo.
  */
 export default function AvailabilityExceptionScreen() {
   const router = useRouter();
@@ -56,11 +60,19 @@ export default function AvailabilityExceptionScreen() {
   const editing = !!data?.editDate;
 
   const [mode, setMode] = useState<'once' | 'recurring'>('once');
+  // Piano 020 fase 8 (variante B scelta da Tiziano il 18/12/2026): «Una volta» a
+  // due passi, prima i giorni («Avanti»), poi disponibilità, fasce e luoghi.
+  const [step, setStep] = useState<'days' | 'details'>(editing ? 'details' : 'days');
   // REG-794: una nuova eccezione «una volta» vale per uno o più giorni insieme (come sul web).
   const [dates, setDates] = useState<string[]>(data?.editDate ? [data.editDate] : []);
   const [weekday, setWeekday] = useState(1);
   const [weeks, setWeeks] = useState(4);
-  const [absent, setAbsent] = useState<boolean>(data?.editIsAbsent ?? false);
+  // «Una volta»: nessuna scelta già fatta, si sceglie sempre (in modifica, quella salvata).
+  // «Ogni settimana» resta com'era (Tiziano: «va bene»): parte da «Orari diversi».
+  const [onceAbsent, setOnceAbsent] = useState<boolean | null>(editing ? data?.editIsAbsent ?? false : null);
+  const [weeklyAbsent, setWeeklyAbsent] = useState(false);
+  const absent = mode === 'once' ? onceAbsent : weeklyAbsent;
+  const setAbsent = (v: boolean) => (mode === 'once' ? setOnceAbsent(v) : setWeeklyAbsent(v));
   const [ranges, setRanges] = useState<TimeRange[]>(
     // Ignore sentinel [{0,0}] (unavailable) ranges → seed a sensible default so
     // switching to "Disponibile" doesn't show 00:00–00:00.
@@ -72,8 +84,6 @@ export default function AvailabilityExceptionScreen() {
   const [initialKey] = useState(() => JSON.stringify([data?.editIsAbsent ?? false, data?.editRanges ?? []]));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Calendario aperto finché non c'è una data (nuova eccezione «una volta»).
-  const [calendarOpen, setCalendarOpen] = useState(!editing);
 
   const markedSet = useMemo(() => new Set(data?.markedDates ?? []), [data?.markedDates]);
   const selectedSet = useMemo(() => new Set(dates), [dates]);
@@ -100,6 +110,7 @@ export default function AvailabilityExceptionScreen() {
       setError('Seleziona una data.');
       return false;
     }
+    if (absent === null) return false;
     if (!absent) {
       for (let i = 0; i < ranges.length; i++) {
         if (ranges[i].endMinutes <= ranges[i].startMinutes) {
@@ -163,13 +174,17 @@ export default function AvailabilityExceptionScreen() {
   };
 
   const dirty = !editing || JSON.stringify([absent, absent ? data.editRanges ?? [] : ranges]) !== initialKey;
-  const whenComplete = (mode === 'once' ? dates.length > 0 : true) && dirty;
+  const rangesValid = ranges.every((r) => r.endMinutes > r.startMinutes);
+  // «Salva» solo a eccezione completa: giorni, disponibilità scelta, fasce valide.
+  const whenComplete =
+    (mode === 'once' ? dates.length > 0 : true) && absent !== null && (absent || rangesValid) && dirty;
   const manyDays = mode === 'once' && dates.length > 1;
-  const daysText = dates.length
-    ? `${dates.map(formatShort).join(', ')}${dates.length > 1 ? ` · ${dates.length} giorni` : ''}`
-    : 'Seleziona uno o più giorni';
+  const onceDays = mode === 'once' && step === 'days' && !editing;
+  const onceDetails = mode === 'once' && step === 'details';
 
-  const cta = (
+  const cta = onceDays ? (
+    <Button label="Avanti" onPress={() => { setError(null); setStep('details'); }} disabled={!dates.length} testID="availability-exception-next" />
+  ) : (
     <View>
       {error ? <Text style={s.error}>{error}</Text> : null}
       <Button
@@ -182,85 +197,80 @@ export default function AvailabilityExceptionScreen() {
     </View>
   );
 
+  // Passo 2 di «Una volta»: in testata i giorni scelti, la freccia torna ai giorni.
+  const detailsTitle = editing ? 'Eccezione' : dates.length > 1 ? `${dates.length} giorni` : dates[0] ? formatShort(dates[0]) : '';
+  const detailsSubtitle = editing && data.editDate ? formatShort(data.editDate) : dates.length > 1 ? dates.map(formatShort).join(', ') : undefined;
+
   return (
     <FormSheet
-      title={editing ? 'Eccezione' : 'Nuova eccezione'}
-      subtitle={editing && data.editDate ? formatShort(data.editDate) : undefined}
+      title={onceDetails ? detailsTitle : 'Nuova eccezione'}
+      subtitle={onceDetails ? detailsSubtitle : undefined}
+      leading={onceDetails && !editing ? <BackArrow place="sheet" onPress={() => { setError(null); setStep('days'); }} /> : undefined}
+      contentKey={mode === 'once' ? step : 'recurring'}
+      busy={saving}
       testID="availability-exception-sheet"
       cta={cta}
     >
-      {!editing ? (
-        <>
-          <Segmented
-            options={[
-              { value: 'once', label: 'Una volta' },
-              { value: 'recurring', label: 'Ogni settimana' },
-            ]}
-            value={mode}
-            onChange={(v) => { setMode(v); setError(null); }}
-            testID="availability-exception-mode"
-          />
+      {!onceDetails ? (
+        <Segmented
+          options={[
+            { value: 'once', label: 'Una volta' },
+            { value: 'recurring', label: 'Ogni settimana' },
+          ]}
+          value={mode}
+          onChange={(v) => { setMode(v); setError(null); }}
+          testID="availability-exception-mode"
+        />
+      ) : null}
 
-          {mode === 'once' ? (
-            <Animated.View key="once" entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-              <ListSection flush detail style={s.after}>
-                <ListRow
-                  key="day"
-                  icon="calendar"
-                  label={dates.length > 1 ? 'Giorni' : 'Giorno'}
-                  subtitle={daysText}
-                  subtitleTodo={!dates.length}
-                  chevron={!calendarOpen}
-                  onPress={() => setCalendarOpen((o) => !o)}
-                  testID="availability-exception-day"
-                />
-              </ListSection>
-              {calendarOpen ? (
-                <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.calendar}>
-                  <CalendarWeekHeader />
-                  <ScrollableMonthsCalendar
-                    selectedDate={null}
-                    selectedDates={selectedSet}
-                    onSelectDate={toggleDate}
-                    markedDates={markedSet}
-                    monthsCount={12}
-                    hideWeekHeader
-                  />
-                </Animated.View>
-              ) : null}
-            </Animated.View>
-          ) : (
-            <Animated.View key="recurring" entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT}>
-              <Text style={s.label}>Giorno</Text>
-              <Segmented
-                options={WEEK_DAYS.map((d) => ({ value: String(d.value), label: d.label }))}
-                value={String(weekday)}
-                onChange={(v) => setWeekday(Number(v))}
-                testID="availability-exception-weekday"
-              />
-              <Text style={s.label}>Per quante settimane</Text>
-              <Segmented
-                options={WEEK_OPTIONS.map((w) => ({ value: String(w), label: `${w} sett.` }))}
-                value={String(weeks)}
-                onChange={(v) => setWeeks(Number(v))}
-                testID="availability-exception-weeks"
-              />
-            </Animated.View>
-          )}
+      {onceDays ? (
+        <View style={s.calendar}>
+          <CalendarWeekHeader />
+          <ScrollableMonthsCalendar
+            selectedDate={null}
+            selectedDates={selectedSet}
+            onSelectDate={toggleDate}
+            markedDates={markedSet}
+            monthsCount={12}
+            hideWeekHeader
+          />
+        </View>
+      ) : null}
+
+      {mode === 'recurring' ? (
+        <>
+          <Text style={s.label}>Giorno</Text>
+          <Segmented
+            options={WEEK_DAYS.map((d) => ({ value: String(d.value), label: d.label }))}
+            value={String(weekday)}
+            onChange={(v) => setWeekday(Number(v))}
+            testID="availability-exception-weekday"
+          />
+          <Text style={s.label}>Per quante settimane</Text>
+          <Segmented
+            options={WEEK_OPTIONS.map((w) => ({ value: String(w), label: `${w} sett.` }))}
+            value={String(weeks)}
+            onChange={(v) => setWeeks(Number(v))}
+            testID="availability-exception-weeks"
+          />
         </>
       ) : null}
 
-      <Text style={[s.label, editing && s.labelFirst]}>Disponibilità</Text>
-      <Segmented
-        options={[
-          { value: 'absent', label: 'Non disponibile' },
-          { value: 'hours', label: 'Orari diversi' },
-        ]}
-        value={absent ? 'absent' : 'hours'}
-        onChange={(v) => setAbsent(v === 'absent')}
-        testID="availability-exception-availability"
-      />
-      {!absent ? (
+      {onceDays ? null : (
+        <>
+          <Text style={[s.label, onceDetails && s.labelFirst]}>Disponibilità</Text>
+          <Segmented
+            options={[
+              { value: 'absent', label: 'Non disponibile' },
+              { value: 'hours', label: mode === 'once' ? 'Disponibile' : 'Orari diversi' },
+            ]}
+            value={absent === null ? null : absent ? 'absent' : 'hours'}
+            onChange={(v) => setAbsent(v === 'absent')}
+            testID="availability-exception-availability"
+          />
+        </>
+      )}
+      {!onceDays && absent === false ? (
         <Animated.View entering={SOFT_SWAP_IN} exiting={SOFT_SWAP_OUT} style={s.ranges}>
           <RangesEditor
             ranges={ranges}
@@ -307,7 +317,7 @@ export default function AvailabilityExceptionScreen() {
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   after: { marginTop: ab(8) },
-  calendar: { marginTop: ab(4) },
+  calendar: { marginTop: ab(16) },
   label: { ...V2_TYPE.rowTitle, marginTop: V2_SECTION_GAP, marginBottom: ab(12) },
   labelFirst: { marginTop: ab(8) },
   ranges: { marginTop: ab(8) },

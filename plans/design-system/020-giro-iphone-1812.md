@@ -105,6 +105,16 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
     (blocchi), `clay/Avatar`. Restano a parte di proposito: `SchoolMark` (autoscuola, non persona), `GroupDots`
     (segno della guida di gruppo dell'allievo). `src/utils/avatarColors.ts` ora non lo usa più nessuno. Verificato sul
     simulatore: Agenda (pill «A», «Tutti» A·I·M, blocco gruppo F·A), «Tu» (card «A»), roster (A, F).
+  - Fase 8. `app/(tabs)/role/availability-exception.tsx` con la variante B: `step` days/details; passo 1 calendario a
+    tutto foglio + «Avanti» (spento senza giorni); passo 2 testata con la data («Mar 22 dic») o «N giorni» + elenco, e
+    `BackArrow`; «Non disponibile / Disponibile» parte senza scelta (`onceAbsent` null; in modifica quella salvata);
+    fasce/luoghi solo con «Disponibile»; «Salva» spento finché non sono completi giorni, scelta e fasce valide; nessuna
+    riga di servizio. «Ogni settimana» invariata (pagina unica, «Orari diversi» già scelto, stato a parte
+    `weeklyAbsent`). Modifica di un'eccezione: subito passo 2, senza freccia. Verificato sul simulatore (staging, senza
+    salvare): passo 1 → 22 dic → «Avanti» → passo 2 senza scelta e «Salva» spento → «Disponibile» → fasce e «Salva»
+    acceso; video col bundle di produzione: indietro e avanti in dissolvenza incrociata col foglio che cambia altezza,
+    nessun buco durante il movimento; un fotogramma fermo da 165 ms alla fine dell'andata, a movimento finito. L'aria
+    fra selettore e calendario (16) è stata aggiunta dopo il video, senza ricaricare l'app: da guardare nel giro finale.
 - **Decisioni di Tiziano (18/12 ~19:05)**: fase 6 = avatar senza foto «come Airbnb» 1:1 (una sola iniziale, misura e
   peso del testo di Airbnb, da verificare sui riferimenti) con colore deterministico per persona nelle tinte TENUI
   della variante A (niente blu/rosa, lime mai col nero); niente altra anteprima. Fase 8 = variante **B a due passi**
@@ -131,8 +141,8 @@ v2). Tutti i ruoli (allievo, istruttore, titolare, istruttore-titolare). Commit 
   pagellino salvati dai loro fogli. **Serve un campo dal server** (`reglo`, `getGroupLesson` in
   `lib/actions/autoscuole.actions.ts` ~r. 12500): per ogni partecipante pagellino compilato sì/no (e media), oggi
   assente → la fase 2 diventa full-stack (piccola, additiva, ramo web dedicato).
-- **Prossimo passo**: in attesa dell'ok sulle anteprime 6 e 8, fase 7 (Road durante la guida: gruppi allineati alle
-  fasi 2-3, caccia ai bug dei salvataggi, schermate e fogli di Road in corso sul design system v2).
+- **Prossimo passo**: fasi 6 e 8 chiuse (18/12 ~19:15). Riprendere la 7c: anteprime prima|dopo di Road in corso col
+  metodo descritto sopra (FORZATURA LOCALE mai in commit), `HIRO_SHOT`, senza codice; poi la fase 9.
 - **Disco 18/12 ~18:40**: 3,8-6 GB liberi. Niente file grossi, registrazioni cancellate appena lette.
 - **Ambiente a fine sessione (18/12 ~18:45)**: simulatore iPhone 17 Pro acceso sulla tab «Tu» di andrea.romano
   (staging, INSTRUCTOR_OWNER); Metro prod acceso da questo worktree (`--no-dev --minify`, porta 8081). Fase 3 in
