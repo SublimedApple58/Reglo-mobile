@@ -605,20 +605,59 @@ export function SchoolDayColumns({
   useEffect(() => { colWSV.value = COL_W; }, [COL_W, colWSV]);
   const lastCol = useSharedValue(0);
   const [firstCol, setFirstCol] = useState(0);
+  const inView = Math.ceil((width - GUTTER_W) / COL_W) + 1;
+  /*
+   * Fluidità (Tiziano 18/12/2026, iPhone 12: «la riga degli avatar scatta»): durante lo scorrimento niente lavoro
+   * React se non serve. Con poche colonne (tutte già montate) lo scroll non tocca lo stato; con tante, solo il
+   * cambio della finestra di colonne, mai la fila dei volti (memo, menu calcolati una volta sola).
+   */
+  const allMounted = n <= inView + 1;
+  const allMountedSV = useSharedValue(allMounted);
+  useEffect(() => { allMountedSV.value = allMounted; }, [allMounted, allMountedSV]);
+  /*
+   * La finestra di colonne montate si aggiorna SOLO a scorrimento finito: un ridisegno React durante lo scroll mette
+   * in pausa gli aggiornamenti di Reanimated e la fila dei volti (tradotta da `scrollX`) restava ferma 2-4 fotogrammi
+   * e poi saltava (misurato a video, 18/12). Per questo la finestra è larga una schermata in più per lato.
+   */
+  const settle = (x: number) => {
+    'worklet';
+    if (allMountedSV.value) return;
+    const c = Math.max(0, Math.floor(x / colWSV.value));
+    if (c !== lastCol.value) {
+      lastCol.value = c;
+      runOnJS(setFirstCol)(c);
+    }
+  };
   const onHScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       scrollX.value = e.contentOffset.x;
-      const c = Math.max(0, Math.floor(e.contentOffset.x / colWSV.value));
-      if (c !== lastCol.value) {
-        lastCol.value = c;
-        runOnJS(setFirstCol)(c);
-      }
+    },
+    onMomentumEnd: (e) => {
+      settle(e.contentOffset.x);
+    },
+    onEndDrag: (e) => {
+      // Senza slancio (dito fermo prima di alzarsi) non arriva `onMomentumEnd`.
+      if (Math.abs(e.velocity?.x ?? 0) < 0.05) settle(e.contentOffset.x);
     },
   });
   const headTrack = useAnimatedStyle(() => ({ transform: [{ translateX: -scrollX.value }] }));
-  const inView = Math.ceil((width - GUTTER_W) / COL_W) + 1;
-  const fromCol = Math.max(0, firstCol - 1);
-  const toCol = Math.min(n - 1, firstCol + inView);
+  const fromCol = allMounted ? 0 : Math.max(0, firstCol - inView);
+  const toCol = allMounted ? n - 1 : Math.min(n - 1, firstCol + 2 * inView);
+  // La fila dei volti: menu (oggetti nuovi a ogni chiamata) calcolati una volta per elenco, fila in memo.
+  const heads = useMemo(
+    () =>
+      instructors.map((ins, i) => (
+        <InstructorHead
+          key={ins.id}
+          ins={ins}
+          left={i * COL_W}
+          width={COL_W}
+          onPress={onPressInstructor}
+          menu={instructorMenu?.(ins.id)}
+        />
+      )),
+    [instructors, COL_W, onPressInstructor, instructorMenu],
+  );
   const visible = useMemo(() => {
     const list: number[] = [];
     for (let i = fromCol; i <= toCol; i++) list.push(i);
@@ -732,18 +771,7 @@ export function SchoolDayColumns({
         <View style={s.headRow}>
           {canBook ? <GhostVeil shown={ghost.ghostOn} onPress={ghost.dismiss} style={{ zIndex: 5 }} /> : null}
           <View style={s.headClip}>
-            <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>
-              {instructors.map((ins, i) => (
-                <InstructorHead
-                  key={ins.id}
-                  ins={ins}
-                  left={i * COL_W}
-                  width={COL_W}
-                  onPress={onPressInstructor}
-                  menu={instructorMenu?.(ins.id)}
-                />
-              ))}
-            </Animated.View>
+            <Animated.View style={[{ width: n * COL_W, height: HEAD_H }, headTrack]}>{heads}</Animated.View>
           </View>
         </View>
       )}
