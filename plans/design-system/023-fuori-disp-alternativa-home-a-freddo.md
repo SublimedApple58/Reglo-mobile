@@ -34,8 +34,13 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
     all'Agenda piena, nessun giro in più.
   - Fase 4, proposta (L): tavola HTML a 390 pt (Oggi | elenco | foglio della scelta) in `/tmp/hiro-anteprime/023/`
     e copia in `~/Developer/reglo/.hiro-backup/023/`. Non committata, in attesa di Tiziano.
-- **In corso**: —
-- **Prossimo passo**: scelta di Tiziano sulla proposta (L); con l'ok, implementarla al posto della (D).
+  - Fase 5 (aggiunta 19/12, ok di Tiziano alla L), `eb0fc21`: elenco per giorno con istruttore della guida
+    quando non è di chi guarda (titolare: sempre), foglio «Guida da decidere» (`out-of-availability-decide`),
+    «Mantieni tutte» (approvazioni a blocchi di 5, poi giorni chiusi a cascata 60 ms e foglio), «Sposta» col
+    foglio «Sposta guida» del piano 022 A (gruppo: durata e avviso agli iscritti), «Cancella» con conferma
+    nativa. Controllo sul simulatore con dati finti in memoria (mock tolto prima del commit).
+- **In corso**: build Release locale sull'iPhone 12 (staging) con M e L.
+- **Prossimo passo**: installata la build, dirlo a Hiro.
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
