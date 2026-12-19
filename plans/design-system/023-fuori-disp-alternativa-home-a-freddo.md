@@ -42,8 +42,14 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
   - Build Release (staging) con M e L installata sull'iPhone 12 il 19/12 alle 9:12 (bundle delle 9:11) con
     `devicectl`: `expo run:ios` si è fermato di nuovo su «Connecting to: iPhone». App aperta.
   - 19/12: design della L (Guide fuori disponibilità) APPROVATO da Tiziano.
+  - 19/12, feedback M («ombre che si sistemano dopo le card»), `9b78d1e`: la causa era che le card con ombra
+    entravano con la scala della Cascade (transform sul contenitore con ombra) e dentro `GrowIn`/`SmoothSwap`,
+    che in corsa ritagliavano (`overflow: hidden`) e liberavano l'ombra solo a fine corsa. Ora la Cascade delle
+    tre Home è `fadeOnly`, il ritaglio ha 32 pt d'aria e il primo contenuto di `SmoothSwap` non fa la corsa.
+    Build Release compilata alle 9:42 (xcodebuild, DerivedData); iPhone 12 «unavailable», quindi non installata.
 - **In corso**: —
-- **Prossimo passo**: fermo in attesa del feedback di Tiziano sulle Home a freddo (M) dopo la prova sul telefono.
+- **Prossimo passo**: telefono sbloccato e in wifi → `devicectl device install app` del Reglo.app già
+  compilato, poi launch.
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
