@@ -110,9 +110,17 @@ Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di
 ## Stato
 - **Fatto**: analisi e anteprime (19/12/2026), APPROVATE da Tiziano (board-1 e board-2); contratto della fase 3
   scritto (sopra), lo gira Hiro alla chat web.
+- **Fase 1 fatta** (19/12/2026): apertura riscritta. La capsula si misura sul thread UI dentro `runOnUI`
+  (`measure`), parte nello stesso giro; si muovono solo translate, scale (fondo dall'angolo in alto a sinistra) e
+  opacità (ombra → filo, pagina che si sbianca, scritta «Cerca un tema» → campo «Cerca temi, segnali, domande»);
+  molla smorzata 300 ms; focus e copertura della tab bar a fine corsa; nessun `setState` all'apertura (pannello
+  fuori schermo da chiuso); righe senza `entering`, una sola dissolvenza; X nuda per cancellare. Verificato sul
+  simulatore col bundle di produzione: apre e chiude tre volte di fila; cattura in
+  `/tmp/hiro-anteprime/ricerca-teoria/catture/fase1-aperta.png`.
 - **In corso**: niente.
-- **Prossimo passo**: Fase 1 (fluidità dell'apertura) in `src/components/theory/TopicSearch.tsx`, 1:1 con board-1.
+- **Prossimo passo**: Fase 2, motore locale in `src/features/theorySearch/` (normalizzazione, parole vuote, radici,
+  errori) con test, poi gruppi Argomenti / Temi + «Mostra tutti» come board-2.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
   La risposta giusta si vede subito nei risultati («Vero · …», Tiziano 19/12). La ricerca NON si spegne durante
   l'Aula dal vivo (in aula non si usa il resto dell'app, Tiziano 19/12).
-- **File toccati**: solo questo piano.
+- **File toccati**: `src/components/theory/TopicSearch.tsx`, `src/screens/TopicListScreen.tsx`, questo piano.

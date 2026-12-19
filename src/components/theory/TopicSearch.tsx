@@ -1,6 +1,19 @@
 import React, { forwardRef, memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Image, Keyboard, StyleSheet, Text, TextInput, View, useWindowDimensions, type ListRenderItem } from 'react-native';
-import Animated, { Easing, FadeIn, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { BackHandler, FlatList, Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type ListRenderItem } from 'react-native';
+import Animated, {
+  Easing,
+  interpolate,
+  measure,
+  runOnJS,
+  runOnUI,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+  type AnimatedRef,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,17 +28,19 @@ import { TheoryFigure } from './TheoryFigure';
 import { useTheoryPrefetch } from '../../hooks/queries/useTheory';
 
 /*
- * Ricerca dei 229 temi (piano 025, sì di Tiziano 19/12/2026), come «Dove vuoi andare?» di Airbnb: la pillola nella
- * pagina «Tutti gli argomenti» si ESPANDE a tutto schermo sul thread UI (il fondo bianco cresce dal rettangolo della
- * pillola, il campo sale in cima, la tastiera sale insieme), poi i risultati entrano in dissolvenza. Tutto resta
- * montato; filtrare costa poco (indice normalizzato una volta) e corre dietro alla digitazione (`useDeferredValue`).
+ * Ricerca della teoria (piano 027, tavola board-1 approvata da Tiziano il 19/12/2026), come «Dove vuoi andare?» di
+ * Airbnb. Al tocco la capsula parte nello stesso fotogramma: la sua posizione si misura sul thread UI (`measure`),
+ * niente andata e ritorno con JS. Si muovono solo transform e opacità: la capsula sale al suo posto (translate), il suo
+ * fondo si stringe alla barra (scale dall'angolo in alto a sinistra), l'ombra lascia il posto al filo nero, la pagina
+ * sotto si sbianca. Il campo prende il focus a fine corsa (la tastiera non ruba fotogrammi) e solo allora la tab bar
+ * si copre (quel render tocca tutto il layout delle tab). Niente `setState` all'apertura; la lista, già montata,
+ * entra con una sola dissolvenza.
  */
 
 const PILL_H = ab(56);
 const FIELD_H = ab(48);
-const OPEN = { duration: 340, easing: Easing.bezier(0.2, 0.9, 0.25, 1) };
-const CLOSE = { duration: 280, easing: Easing.bezier(0.3, 0, 0.2, 1) };
-const PLACEHOLDER = 'Cerca un tema';
+const PILL_LABEL = 'Cerca un tema';
+const PLACEHOLDER = 'Cerca temi, segnali, domande';
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Entry = {
@@ -94,38 +109,49 @@ function search(index: Entry[], query: string): Entry[] {
   return scored.slice(0, 40).map((x) => x.e);
 }
 
-export type TopicSearchHandle = { open: (from: Rect) => void };
-
-/** La pillola «Cerca un tema» (bianca con l'ombra morbida, come quella di Airbnb). */
-export const TopicSearchPill = memo(
-  forwardRef<View, { onPress: () => void }>(function TopicSearchPill({ onPress }, ref) {
-    return (
-      <PressableScale onPress={onPress} accessibilityRole="search" accessibilityLabel={PLACEHOLDER} testID="theory-search-pill">
-        <View ref={ref} collapsable={false} style={s.pill}>
-          <Ionicons name="search" size={ab(20)} color={V2.ink} />
-          <Text style={s.pillText}>{PLACEHOLDER}</Text>
-        </View>
-      </PressableScale>
-    );
-  }),
-);
+export type TopicSearchHandle = { open: () => void };
 
 /**
- * Il pannello della ricerca, sempre montato sopra la pagina (invisibile e senza tocchi finché è chiuso).
- * `open(rect)` lo apre dal rettangolo della pillola in coordinate di finestra.
+ * La capsula «Cerca un tema» (bianca con l'ombra morbida, come quella di Airbnb). Mentre la ricerca è aperta resta
+ * nascosta: al suo posto vola la copia del pannello, così non si vedono due capsule.
  */
-export const TopicSearchOverlay = forwardRef<TopicSearchHandle, { overview: TheoryOverview | null }>(function TopicSearchOverlay(
-  { overview },
-  ref,
-) {
+export const TopicSearchPill = memo(function TopicSearchPill({
+  pillRef,
+  progress,
+  onPress,
+}: {
+  pillRef: AnimatedRef<Animated.View>;
+  progress: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const hide = useAnimatedStyle(() => ({ opacity: progress.value > 0 ? 0 : 1 }));
+  return (
+    <PressableScale onPress={onPress} accessibilityRole="search" accessibilityLabel={PILL_LABEL} testID="theory-search-pill">
+      <Animated.View ref={pillRef} collapsable={false} style={[s.pill, hide]}>
+        <Ionicons name="search" size={ab(20)} color={V2.ink} />
+        <Text style={s.pillText}>{PILL_LABEL}</Text>
+      </Animated.View>
+    </PressableScale>
+  );
+});
+
+/**
+ * Il pannello della ricerca, sempre montato sopra la pagina. Da chiuso è trasparente e fuori schermo (niente tocchi
+ * rubati alla pagina), senza stato React: lo guida solo `progress` (0 chiuso → 1 aperto), condiviso con la capsula.
+ */
+export const TopicSearchOverlay = forwardRef<
+  TopicSearchHandle,
+  { overview: TheoryOverview | null; pillRef: AnimatedRef<Animated.View>; progress: SharedValue<number> }
+>(function TopicSearchOverlay({ overview, pillRef, progress: p }, ref) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width: W, height: H } = useWindowDimensions();
+  const { width: W } = useWindowDimensions();
   const inputRef = useRef<TextInput>(null);
-  const [open, setOpen] = useState(false);
+  const openRef = useRef(false);
+  const [covered, setCovered] = useState(false);
   const [query, setQuery] = useState('');
   const deferred = useDeferredValue(query);
-  useTabBarCover(open);
+  useTabBarCover(covered);
 
   const index = useMemo(() => (overview ? buildIndex(overview) : []), [overview]);
   const results = useMemo(() => search(index, deferred), [index, deferred]);
@@ -133,69 +159,111 @@ export const TopicSearchOverlay = forwardRef<TopicSearchHandle, { overview: Theo
   const typing = deferred.trim().length > 0;
   const data = typing ? results : resume;
 
-  // Geometria: p 0 → 1 porta pillola → pagina intera; r = risultati (entrano a pannello aperto).
-  const p = useSharedValue(0);
+  // Geometria finale della barra; la capsula di partenza arriva da `measure` sul thread UI.
   const r = useSharedValue(0);
   const from = useSharedValue<Rect>({ x: V2_GUTTER, y: 200, w: W - V2_GUTTER * 2, h: PILL_H });
   const fieldTop = insets.top + ab(8);
   const fieldLeft = ab(60);
+  const fieldW = W - fieldLeft - V2_GUTTER;
   // Copie locali per le worklet: una costante di modulo può arrivare vuota sul thread UI.
   const fieldH = FIELD_H;
-  const gutter = V2_GUTTER;
+  const barRadius = ab(12);
+  const away = W * 2;
+
+  // A fine corsa: focus (la tastiera sale adesso) e tab bar coperta (render del layout delle tab, a capsula ferma).
+  const arrived = useCallback(() => {
+    if (!openRef.current) return;
+    inputRef.current?.focus();
+    setCovered(true);
+  }, []);
+  const gone = useCallback(() => {
+    if (!openRef.current) setCovered(false);
+  }, []);
 
   const close = useCallback(() => {
+    if (!openRef.current) return;
+    openRef.current = false;
     Keyboard.dismiss();
     r.value = withTiming(0, { duration: 120 });
-    p.value = withDelay(60, withTiming(0, CLOSE, (done) => done && runOnJS(setOpen)(false)));
-  }, [p, r]);
+    p.value = withDelay(
+      60,
+      withTiming(0, { duration: 280, easing: Easing.bezier(0.3, 0, 0.2, 1) }, (done) => {
+        if (done) runOnJS(gone)();
+      }),
+    );
+  }, [p, r, gone]);
 
   useImperativeHandle(
     ref,
     () => ({
-      open: (rect: Rect) => {
-        from.value = rect;
-        setOpen(true);
-        // Il tocco anima SUBITO; la tastiera sale insieme al campo.
-        p.value = withTiming(1, OPEN);
-        r.value = withDelay(220, withTiming(1, { duration: 200 }));
-        requestAnimationFrame(() => inputRef.current?.focus());
+      open: () => {
+        if (openRef.current) return;
+        openRef.current = true;
+        runOnUI(() => {
+          'worklet';
+          const m = measure(pillRef);
+          if (m) from.value = { x: m.pageX, y: m.pageY, w: m.width, h: m.height };
+          // Molla smorzata: arriva senza rimbalzo.
+          p.value = withSpring(1, { duration: 300, dampingRatio: 1 }, (done) => {
+            if (done) runOnJS(arrived)();
+          });
+          r.value = withDelay(200, withTiming(1, { duration: 180 }));
+        })();
       },
     }),
-    [from, p, r],
+    [from, p, r, pillRef, arrived],
   );
 
   useEffect(() => {
-    if (!open) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!openRef.current) return false;
       close();
       return true;
     });
     return () => sub.remove();
-  }, [open, close]);
+  }, [close]);
 
-  const sheet = useAnimatedStyle(() => {
+  const backdrop = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, p.value)),
+    transform: [{ translateX: p.value > 0 ? 0 : away }],
+  }));
+  // Il pannello della capsula: sta già alla misura della barra e parte spostato sulla capsula.
+  const capsule = useAnimatedStyle(() => {
     const f = from.value;
     return {
-      left: interpolate(p.value, [0, 1], [f.x, 0]),
-      top: interpolate(p.value, [0, 1], [f.y, 0]),
-      width: interpolate(p.value, [0, 1], [f.w, W]),
-      height: interpolate(p.value, [0, 1], [f.h, H]),
-      borderRadius: interpolate(p.value, [0, 1], [f.h / 2, 0]),
       opacity: p.value > 0 ? 1 : 0,
+      transform: [
+        { translateX: p.value > 0 ? interpolate(p.value, [0, 1], [f.x - fieldLeft, 0]) : away },
+        { translateY: interpolate(p.value, [0, 1], [f.y - fieldTop, 0]) },
+      ],
     };
   });
-  const field = useAnimatedStyle(() => {
+  // Il fondo: dalla capsula (56, tutta larga) alla barra (48), scalato dall'angolo in alto a sinistra.
+  const surface = useAnimatedStyle(() => {
     const f = from.value;
-    return {
-      left: interpolate(p.value, [0, 1], [f.x, fieldLeft]),
-      top: interpolate(p.value, [0, 1], [f.y + (f.h - fieldH) / 2, fieldTop]),
-      width: interpolate(p.value, [0, 1], [f.w, W - fieldLeft - gutter]),
-      opacity: p.value > 0 ? 1 : 0,
-    };
+    const sx0 = f.w / fieldW;
+    const sy0 = f.h / fieldH;
+    return { transform: [{ scaleX: interpolate(p.value, [0, 1], [sx0, 1]) }, { scaleY: interpolate(p.value, [0, 1], [sy0, 1]) }] };
   });
-  const ring = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.5, 1], [0, 1], 'clamp') }));
-  const back = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.55, 1], [0, 1], 'clamp') }));
-  const list = useAnimatedStyle(() => ({ opacity: r.value }));
+  // Raggio dei tre strati, diviso per la scala verticale: sullo schermo resta mezzo pillola all'inizio, 12 alla fine.
+  const radius = useAnimatedStyle(() => {
+    const f = from.value;
+    return { borderRadius: interpolate(p.value, [0, 1], [f.h / 2 / (f.h / fieldH), barRadius]) };
+  });
+  const shadowStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.3, 0.9], [1, 0], 'clamp') }));
+  const ringStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.5, 1], [0, 1], 'clamp') }));
+  // Icona e scritta restano centrate sul fondo che si stringe.
+  const content = useAnimatedStyle(() => {
+    const f = from.value;
+    return { transform: [{ translateY: interpolate(p.value, [0, 1], [(f.h - fieldH) / 2, 0]) }] };
+  });
+  const labelStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.45, 0.85], [1, 0], 'clamp') }));
+  const inputStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.6, 1], [0, 1], 'clamp') }));
+  const back = useAnimatedStyle(() => ({
+    opacity: interpolate(p.value, [0.55, 1], [0, 1], 'clamp'),
+    transform: [{ translateX: p.value > 0 ? 0 : away }],
+  }));
+  const list = useAnimatedStyle(() => ({ opacity: r.value, transform: [{ translateX: p.value > 0 ? 0 : away }] }));
 
   const onPick = useCallback(
     (e: Entry) => {
@@ -204,12 +272,16 @@ export const TopicSearchOverlay = forwardRef<TopicSearchHandle, { overview: Theo
     },
     [router],
   );
+  const clear = useCallback(() => {
+    setQuery('');
+    inputRef.current?.focus();
+  }, []);
   const renderItem = useCallback<ListRenderItem<Entry>>(({ item }) => <ResultRow entry={item} onPick={onPick} />, [onPick]);
 
   return (
-    <View pointerEvents={open ? 'box-none' : 'none'} style={StyleSheet.absoluteFill}>
-      <Animated.View style={[s.sheet, sheet]} />
-      <Animated.View style={[s.results, { top: fieldTop + FIELD_H + ab(16) }, list]} pointerEvents={open ? 'auto' : 'none'}>
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <Animated.View style={[s.backdrop, backdrop]} />
+      <Animated.View style={[s.results, { top: fieldTop + FIELD_H + ab(16) }, list]}>
         <FlatList
           data={data}
           keyExtractor={keyOf}
@@ -222,22 +294,39 @@ export const TopicSearchOverlay = forwardRef<TopicSearchHandle, { overview: Theo
           initialNumToRender={12}
         />
       </Animated.View>
-      <Animated.View style={[s.field, field]}>
-        <Ionicons name="search" size={ab(20)} color={V2.ink} />
-        <TextInput
-          ref={inputRef}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={PLACEHOLDER}
-          placeholderTextColor={V2.ink2}
-          style={s.input}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          clearButtonMode="while-editing"
-          testID="theory-search-input"
-        />
-        <Animated.View pointerEvents="none" style={[s.ring, ring]} />
+      <Animated.View style={[s.capsule, { top: fieldTop, left: fieldLeft, width: fieldW }, capsule]}>
+        <Animated.View pointerEvents="none" style={[s.surface, surface]}>
+          <Animated.View style={[s.surfaceShadow, radius, shadowStyle]} />
+          <Animated.View style={[s.fill, radius]} />
+          <Animated.View style={[s.ring, radius, ringStyle]} />
+        </Animated.View>
+        <Animated.View style={[s.content, content]}>
+          <Ionicons name="search" size={ab(20)} color={V2.ink} />
+          <View style={s.inputBox}>
+            <Animated.Text pointerEvents="none" style={[s.pillText, s.label, labelStyle]} numberOfLines={1}>
+              {PILL_LABEL}
+            </Animated.Text>
+            <Animated.View style={[s.inputWrap, inputStyle]}>
+              <TextInput
+                ref={inputRef}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={PLACEHOLDER}
+                placeholderTextColor={V2.ink2}
+                style={s.input}
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                testID="theory-search-input"
+              />
+            </Animated.View>
+          </View>
+          {query.length > 0 ? (
+            <Pressable onPress={clear} hitSlop={ab(8)} accessibilityRole="button" accessibilityLabel="Cancella" style={s.clear}>
+              <Ionicons name="close" size={ab(18)} color={V2.ink} />
+            </Pressable>
+          ) : null}
+        </Animated.View>
       </Animated.View>
       <Animated.View style={[s.back, { top: fieldTop + (FIELD_H - ab(44)) / 2 }, back]}>
         <BackArrow onPress={close} testID="theory-search-back" />
@@ -252,41 +341,43 @@ const ResultRow = memo(function ResultRow({ entry, onPick }: { entry: Entry; onP
   const line = `${entry.chapterTitle} · ${entry.questionCount === 1 ? '1 domanda' : `${entry.questionCount} domande`}`;
   const prefetch = useTheoryPrefetch();
   return (
-    <Animated.View entering={FadeIn.duration(180)}>
-      <PressableScale
-        onPressIn={() => prefetch({ kind: 'topic', chapter: entry.chapter, slug: entry.slug })}
-        onPress={() => onPick(entry)} accessibilityRole="button" accessibilityLabel={`${entry.title}, ${line}`} style={s.row}>
-        <View style={s.thumb}>
-          {entry.media ? (
-            <TheoryFigure media={entry.media} size={ab(44)} />
-          ) : (
-            <Image source={chapterArt(entry.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />
-          )}
-        </View>
-        <View style={s.rowText}>
-          <Text style={s.rowTitle} numberOfLines={2}>
-            {entry.title}
-          </Text>
-          <Text style={s.rowLine} numberOfLines={2}>
-            {line}
-          </Text>
-        </View>
-      </PressableScale>
-    </Animated.View>
+    <PressableScale
+      onPressIn={() => prefetch({ kind: 'topic', chapter: entry.chapter, slug: entry.slug })}
+      onPress={() => onPick(entry)}
+      accessibilityRole="button"
+      accessibilityLabel={`${entry.title}, ${line}`}
+      style={s.row}
+    >
+      <View style={s.thumb}>
+        {entry.media ? (
+          <TheoryFigure media={entry.media} size={ab(44)} />
+        ) : (
+          <Image source={chapterArt(entry.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+        )}
+      </View>
+      <View style={s.rowText}>
+        <Text style={s.rowTitle} numberOfLines={2}>
+          {entry.title}
+        </Text>
+        <Text style={s.rowLine} numberOfLines={2}>
+          {line}
+        </Text>
+      </View>
+    </PressableScale>
   );
 });
 
 /** Stato vuoto: nessun risultato (con un aiuto) oppure, a campo vuoto e niente da riprendere, l'invito. */
 function SearchEmpty({ query, typing }: { query: string; typing: boolean }) {
   return (
-    <Animated.View key={typing ? 'none' : 'hint'} entering={FadeIn.duration(180)} style={s.empty}>
-      <Text style={s.emptyTitle}>{typing ? `Nessun tema per «${query}»` : 'Cosa vuoi studiare?'}</Text>
+    <View style={s.empty}>
+      <Text style={s.emptyTitle}>{typing ? `Nessun risultato per «${query}»` : 'Cosa vuoi studiare?'}</Text>
       <Text style={s.emptyLine}>
         {typing
           ? 'Controlla come l’hai scritto o prova con una parola sola, come «sorpasso» o «precedenza».'
-          : 'Scrivi una parola: cerchi fra tutti i temi della teoria, dai segnali alle norme.'}
+          : 'Scrivi una parola o una frase: cerchi fra argomenti, temi e domande.'}
       </Text>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -301,23 +392,31 @@ const s = StyleSheet.create({
     paddingHorizontal: ab(18),
     ...V2_SHADOW.float,
   },
-  // Stesso testo del segnaposto del campo: all'apertura pillola e campo coincidono, niente cambio di scritta.
+  // Stesso testo della capsula sulla pagina: all'apertura le due coincidono, niente cambio di scritta.
   pillText: { ...V2_TYPE.body, lineHeight: undefined, color: V2.ink2 },
-  sheet: { position: 'absolute', backgroundColor: V2.bg, zIndex: 1 },
-  field: {
-    position: 'absolute',
-    zIndex: 3,
-    height: FIELD_H,
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.bg, zIndex: 1 },
+  capsule: { position: 'absolute', zIndex: 3, height: FIELD_H },
+  surface: { ...StyleSheet.absoluteFillObject, transformOrigin: 'left top' },
+  // Ombra, fondo bianco e filo come strati a sé: cambia solo la loro opacità (il fondo resta pieno).
+  surfaceShadow: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.bg, ...V2_SHADOW.float },
+  fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.bg },
+  ring: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: V2.ink },
+  content: {
+    ...StyleSheet.absoluteFillObject,
     flexDirection: 'row',
     alignItems: 'center',
     gap: ab(12),
-    paddingHorizontal: ab(18),
+    paddingLeft: ab(18),
+    paddingRight: ab(14),
   },
+  inputBox: { flex: 1, height: FIELD_H, justifyContent: 'center' },
+  label: { position: 'absolute', left: 0, right: 0 },
+  inputWrap: { ...StyleSheet.absoluteFillObject },
   input: { flex: 1, height: FIELD_H, fontFamily: V2_FONT.regular, fontSize: ab(16), letterSpacing: -0.2, color: V2.ink, padding: 0 },
-  ring: { ...StyleSheet.absoluteFillObject, borderRadius: ab(12), borderWidth: 2, borderColor: V2.ink },
+  clear: { width: ab(28), height: ab(28), alignItems: 'center', justifyContent: 'center' },
   back: { position: 'absolute', left: ab(12), zIndex: 3 },
   results: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: V2_GUTTER, zIndex: 2 },
-  kicker: { ...V2_TYPE.sectionTitle, marginTop: ab(8), marginBottom: ab(4) },
+  kicker: { ...V2_TYPE.sectionTitle, marginTop: ab(4), marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
   thumb: {
     width: ab(64),

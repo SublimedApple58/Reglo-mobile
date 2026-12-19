@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedRef, useSharedValue } from 'react-native-reanimated';
 import { Bone, Cascade, CascadeItem, GrowIn, PushPage, SkText, StatBox } from '../components/v2';
 import { V2_GUTTER, ab } from '../theme/v2';
 import { useChaptersSchede, useQuizPrefetch } from '../hooks/queries/useQuiz';
@@ -53,13 +54,12 @@ export function TopicListScreen() {
     </View>
   );
 
-  // Piano 025: ricerca dei temi (pillola che si espande a tutto schermo).
+  // Piano 027: la ricerca (capsula che sale a barra). La capsula si misura sul thread UI dentro `open`.
   const overview = useTheoryOverview().data;
-  const pillRef = useRef<View>(null);
+  const pillRef = useAnimatedRef<Animated.View>();
+  const searchProgress = useSharedValue(0);
   const searchRef = useRef<TopicSearchHandle>(null);
-  const openSearch = useCallback(() => {
-    pillRef.current?.measureInWindow((x, y, w, h) => searchRef.current?.open({ x, y, w, h }));
-  }, []);
+  const openSearch = useCallback(() => searchRef.current?.open(), []);
 
   return (
     <View style={s.root}>
@@ -72,7 +72,7 @@ export function TopicListScreen() {
     >
       {/* Impalcatura: c'è sempre, anche prima dell'elenco dei temi (sennò entrerebbe spingendo giù la griglia). */}
       <View style={s.search}>
-        <TopicSearchPill ref={pillRef} onPress={openSearch} />
+        <TopicSearchPill pillRef={pillRef} progress={searchProgress} onPress={openSearch} />
       </View>
       <Cascade fast={!loading} pending={loading} still>
         {/*
@@ -95,7 +95,7 @@ export function TopicListScreen() {
         </CascadeItem>
       </Cascade>
     </PushPage>
-    <TopicSearchOverlay ref={searchRef} overview={overview} />
+    <TopicSearchOverlay ref={searchRef} overview={overview} pillRef={pillRef} progress={searchProgress} />
     </View>
   );
 }
