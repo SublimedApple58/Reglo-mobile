@@ -100,6 +100,8 @@ export const QuizSessionScreen = () => {
   // «Ripassa il tema»: il tema di ogni domanda arriva con la risposta del server (piano 025 §2.6).
   const [topics, setTopics] = useState<Record<number, QuizTheoryTopicRef>>({});
   const [pending, setPending] = useState<boolean | null>(null); // esame: scelta non ancora confermata
+  // «Avanti» toccato sulla domanda corrente: la barra avanza ora, non alla risposta (Tiziano 19/12/2026).
+  const [stepped, setStepped] = useState(false);
   const [streak, setStreak] = useState(0);
   const [finishing, setFinishing] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
@@ -182,6 +184,7 @@ export const QuizSessionScreen = () => {
     (i: number) => {
       setIndex(i);
       setPending(null);
+      setStepped(false);
       scrollRef.current?.scrollTo({ y: 0, animated: false });
       x.value = ab(28);
       x.value = withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) });
@@ -250,6 +253,7 @@ export const QuizSessionScreen = () => {
       if (pending === null) return;
       done = submit(pending) ?? answers;
     }
+    setStepped(true);
     if (knockedOut) return finish();
     const i = nextIndex(done);
     if (i === -1) finish();
@@ -296,6 +300,9 @@ export const QuizSessionScreen = () => {
   const rightLabel = !s ? null : mm ? mm : s.mode === 'SCHEDA' ? (wrong === 1 ? '1 errore' : `${wrong} errori`) : answeredCount ? `${Math.round((right / answeredCount) * 100)}% giuste` : null;
   const lastOne = !!s && nextIndex({ ...answers, [index]: answer ?? { choice: true, correct: true } }) === -1;
   const canNext = exam ? pending !== null : !!answer;
+  // Barra: la risposta data alla domanda corrente conta solo dopo «Avanti» (in tutte le modalità; nell'esame la
+  // risposta si registra già su «Avanti»). Stesso `withTiming` sul thread UI di prima.
+  const passedCount = answeredCount - (answer && !stepped ? 1 : 0);
 
   const stepLabel = s ? `${Math.min(answeredCount + (answer ? 0 : 1), total)} di ${total}` : null;
   // Prova vuota (es. «Ripassa gli errori» senza errori da ripassare): prima restava sullo skeleton per sempre.
@@ -372,7 +379,7 @@ export const QuizSessionScreen = () => {
 
       {!failed && !empty ? (
         <View style={[st.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
-          <Progress value={total ? answeredCount / total : 0} />
+          <Progress value={total ? passedCount / total : 0} />
           <View style={st.footRow}>
             <CascadeItem index={2} style={st.footHintBox}>
               <Text style={st.footHint} numberOfLines={1}>
