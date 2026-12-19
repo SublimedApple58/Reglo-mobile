@@ -383,106 +383,153 @@ export function useGhostPage({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Free segment = hold-and-scrub bookable surface                     */
+/*  Free time = hold-and-scrub bookable surface                        */
 /* ------------------------------------------------------------------ */
 
-type GridBookableProps = {
+// Any free time is bookable — free = the day minus guides/blocks, NOT the availability. Press-and-hold (220ms)
+// births a GHOST BLOCK under the finger and drags it live — vertically in 15-min steps, horizontally across
+// columns. Release places it (resize knobs + bottom CTA appear). A quick tap places a ghost at the tapped slot —
+// or glides the current one there (REG-671). The surface itself stays invisible.
+/**
+ * Segmento libero che contiene `min` nelle fasce di una colonna (flat [s0,e0,…]): [inizio, fine] o null.
+ * Senza fasce note per nessuna colonna (`known` falso, prima del primo calcolo) vale tutta la giornata.
+ */
+function freeSegAt(min: number, free: number[] | undefined, known: boolean, dayMin: number, dayMax: number): [number, number] | null {
+  'worklet';
+  if (!known) return [dayMin, dayMax];
+  if (!free) return null;
+  for (let i = 0; i + 1 < free.length; i += 2) {
+    if (min >= free[i] && min < free[i + 1]) return [free[i], free[i + 1]];
+  }
+  return null;
+}
+
+type GridBookableSurfaceProps = {
   geo: GhostGeometry;
   page: GhostPage;
-  top: number; height: number; left: number; width: number;
-  /** This free segment's bounds (minutes from midnight), to map e.y → time. */
-  windowStart: number; windowEnd: number;
-  colIdx: number;
-  /** Default lesson duration (an allowed value) used when a block is born. */
+  /** Colonne coperte (dalla 0): nel giorno della scuola tutti gli istruttori, nella settimana i 6 giorni. */
+  cols: number;
+  /** Altezza della griglia (dal primo minuto `geo.dayMin`). */
+  height: number;
+  /** Durata di default (un valore consentito) con cui nasce la bozza. */
   defaultDur: number;
 };
 
-// Any free time is bookable — the surface spans a free segment (the day minus
-// guides/blocks), NOT the availability. Press-and-hold (220ms) births a GHOST
-// BLOCK (1h) under the finger and drags it live — vertically in 15-min steps,
-// horizontally across columns. Release places it (resize knobs + bottom CTA
-// appear). A quick tap places a ghost at the tapped slot — or glides the
-// current one there (REG-671). The surface itself stays invisible.
-export const GridBookableWindow = React.memo(function GridBookableWindow({
-  geo, page, top, height, left, width, windowStart, windowEnd, colIdx, defaultDur,
-}: GridBookableProps) {
+/**
+ * UNA superficie di tocco per tutta la griglia (piano 021 fase 2, 19/12/2026). Prima c'era un `GridBookableWindow`
+ * per ogni spazio libero di ogni colonna: 50-150 `GestureDetector`, ognuno coi suoi gesti ricreati a ogni disegno,
+ * e il primo passaggio a «Tutti» teneva fermo il thread JS ~4 s (misurato in Release). Qui colonna e minuto si
+ * ricavano dal punto toccato e lo spazio libero da `gFree` (già sul thread UI): stesso comportamento — pressione
+ * (220 ms) = bozza sotto il dito da trascinare, tocco = bozza nello spazio toccato — con un solo gesto, creato una
+ * volta. Le guide e i blocchi stanno sopra (zIndex 3) e prendono i loro tocchi; dove non c'è spazio libero il
+ * gesto non fa niente.
+ */
+export const GridBookableSurface = React.memo(function GridBookableSurface({
+  geo, page, cols, height, defaultDur,
+}: GridBookableSurfaceProps) {
   const { gCol, gStart, gDur, gLive, gFree, ghostOn, arm, step, place, tapCreate } = page;
   const baseStart = useSharedValue(0);
   const baseCol = useSharedValue(0);
-  const { rowH, dayMin, dayMax, stride, maxCol } = geo;
-  const pxPerStep = rowH / 4;
+  const armed = useSharedValue(0);
+  const { rowH, dayMin, dayMax, stride } = geo;
+  const maxCol = Math.max(0, Math.min(geo.maxCol, cols - 1));
 
-  const pan = Gesture.Pan()
-    .activateAfterLongPress(220)
-    .onStart((e) => {
-      const frac = Math.max(0, Math.min(1, e.y / Math.max(height, 1)));
-      const centerMin = windowStart + Math.round((frac * (windowEnd - windowStart)) / STEP) * STEP;
-      // Birth a default-duration block centered on the finger, kept INSIDE this
-      // free segment so it never overlaps the adjacent guide/block.
-      let dur = defaultDur;
-      let start = Math.round((centerMin - dur / 2) / STEP) * STEP;
-      if (windowEnd - windowStart < dur) {
-        start = windowStart; dur = windowEnd - windowStart;
-      } else {
-        start = Math.max(windowStart, Math.min(windowEnd - dur, start));
-      }
-      gCol.value = colIdx; gStart.value = start; gDur.value = dur;
-      gLive.value = withTiming(1, { duration: 140 });
-      baseStart.value = start; baseCol.value = colIdx;
-      runOnJS(arm)(colIdx, start, dur);
-    })
-    .onUpdate((e) => {
-      const steps = Math.round(e.translationY / pxPerStep);
-      const cols = Math.round(e.translationX / stride);
-      const col = Math.max(0, Math.min(maxCol, baseCol.value + cols));
-      let start = baseStart.value + steps * STEP;
-      start = Math.max(dayMin, Math.min(dayMax - gDur.value, start));
-      // Keep the ghost inside a free segment — never let it overlap a block.
-      const free = gFree.value[col] ?? [];
-      if (free.length) {
-        const cs = clampStartToFree(start, gDur.value, free);
-        if (cs < 0) return; // no free slot in this column fits → don't move there
-        start = cs;
-      }
-      if (col !== gCol.value || start !== gStart.value) {
-        gCol.value = col; gStart.value = start;
-        runOnJS(step)(start, gDur.value);
-      }
-    })
-    .onEnd(() => {
-      gLive.value = withTiming(0, { duration: 180 });
-      runOnJS(place)(gCol.value, gStart.value, gDur.value);
-    })
-    .onFinalize((_e, success) => {
-      // Gesture cancelled mid-drag (system interruption): settle the ghost
-      // where it is instead of leaving it in the live/CTA-less limbo.
-      if (!success && gLive.value > 0) {
+  const gesture = useMemo(() => {
+    const pxPerStep = rowH / 4;
+    const colAt = (x: number) => {
+      'worklet';
+      return Math.max(0, Math.min(maxCol, Math.floor(x / stride)));
+    };
+    const minAt = (y: number) => {
+      'worklet';
+      return dayMin + (Math.max(0, y) / rowH) * 60;
+    };
+
+    const pan = Gesture.Pan()
+      .activateAfterLongPress(220)
+      .onStart((e) => {
+        const col = colAt(e.x);
+        const at = minAt(e.y);
+        const seg = freeSegAt(at, gFree.value[col], gFree.value.length > 0, dayMin, dayMax);
+        if (!seg) { armed.value = 0; return; }
+        const windowStart = seg[0];
+        const windowEnd = seg[1];
+        const centerMin = Math.round(at / STEP) * STEP;
+        // La bozza nasce centrata sul dito, DENTRO lo spazio libero (mai sopra la guida accanto).
+        let dur = defaultDur;
+        let start = Math.round((centerMin - dur / 2) / STEP) * STEP;
+        if (windowEnd - windowStart < dur) {
+          start = windowStart; dur = windowEnd - windowStart;
+        } else {
+          start = Math.max(windowStart, Math.min(windowEnd - dur, start));
+        }
+        armed.value = 1;
+        gCol.value = col; gStart.value = start; gDur.value = dur;
+        gLive.value = withTiming(1, { duration: 140 });
+        baseStart.value = start; baseCol.value = col;
+        runOnJS(arm)(col, start, dur);
+      })
+      .onUpdate((e) => {
+        if (!armed.value) return;
+        const steps = Math.round(e.translationY / pxPerStep);
+        const dc = Math.round(e.translationX / stride);
+        const col = Math.max(0, Math.min(maxCol, baseCol.value + dc));
+        let start = baseStart.value + steps * STEP;
+        start = Math.max(dayMin, Math.min(dayMax - gDur.value, start));
+        // La bozza resta in uno spazio libero: mai sopra una guida o un blocco.
+        const free = gFree.value[col] ?? [];
+        if (free.length) {
+          const cs = clampStartToFree(start, gDur.value, free);
+          if (cs < 0) return; // nessuno spazio di questa colonna la contiene: non ci va
+          start = cs;
+        }
+        if (col !== gCol.value || start !== gStart.value) {
+          gCol.value = col; gStart.value = start;
+          runOnJS(step)(start, gDur.value);
+        }
+      })
+      .onEnd(() => {
+        if (!armed.value) return;
+        armed.value = 0;
         gLive.value = withTiming(0, { duration: 180 });
         runOnJS(place)(gCol.value, gStart.value, gDur.value);
-      }
-    });
+      })
+      .onFinalize((_e, success) => {
+        // Gesto interrotto a metà (sistema): la bozza si posa dov'è, mai a metà fra viva e posata.
+        if (!success && armed.value && gLive.value > 0) {
+          armed.value = 0;
+          gLive.value = withTiming(0, { duration: 180 });
+          runOnJS(place)(gCol.value, gStart.value, gDur.value);
+        }
+      });
 
-  const tap = Gesture.Tap()
-    .maxDuration(250)
-    .onEnd((e) => {
-      const frac = Math.max(0, Math.min(1, e.y / Math.max(height, 1)));
-      const localMin = windowStart + Math.floor((frac * (windowEnd - windowStart)) / STEP) * STEP;
-      // Birth INSIDE this free segment so it never overlaps the adjacent block.
-      // A ghost already on the grid keeps its length and glides here.
-      let dur = ghostOn ? gDur.value : defaultDur;
-      let start = localMin;
-      if (windowEnd - windowStart < dur) {
-        start = windowStart; dur = windowEnd - windowStart;
-      } else {
-        start = Math.max(windowStart, Math.min(windowEnd - dur, localMin));
-      }
-      runOnJS(tapCreate)(colIdx, start, dur);
-    });
+    const tap = Gesture.Tap()
+      .maxDuration(250)
+      .onEnd((e) => {
+        const col = colAt(e.x);
+        const at = minAt(e.y);
+        const seg = freeSegAt(at, gFree.value[col], gFree.value.length > 0, dayMin, dayMax);
+        if (!seg) return;
+        const windowStart = seg[0];
+        const windowEnd = seg[1];
+        const localMin = Math.floor(at / STEP) * STEP;
+        // Dentro lo spazio libero; una bozza già a schermo tiene la sua durata e scivola qui.
+        let dur = ghostOn ? gDur.value : defaultDur;
+        let start = localMin;
+        if (windowEnd - windowStart < dur) {
+          start = windowStart; dur = windowEnd - windowStart;
+        } else {
+          start = Math.max(windowStart, Math.min(windowEnd - dur, localMin));
+        }
+        runOnJS(tapCreate)(col, start, dur);
+      });
 
-  const gesture = Gesture.Exclusive(pan, tap);
+    return Gesture.Exclusive(pan, tap);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rowH, dayMin, dayMax, stride, maxCol, defaultDur, ghostOn, arm, step, place, tapCreate]);
 
   return (
-    <View style={{ position: 'absolute', top, height, left, width, zIndex: 2 }}>
+    <View style={{ position: 'absolute', top: 0, height, left: geo.x0, width: stride * (maxCol + 1), zIndex: 2 }}>
       <GestureDetector gesture={gesture}>
         <Animated.View style={s.bookSurface} />
       </GestureDetector>

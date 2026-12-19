@@ -170,6 +170,21 @@ const getLessonIdentityKey = (lesson: AutoscuolaAppointmentWithRelations) => {
 };
 
 /**
+ * Elenco istruttori che arriva a ogni caricamento: se è uguale a quello che c'è (stessi campi che l'Agenda usa) si
+ * tiene il VECCHIO array. Un array nuovo ridisegnava colonne, volti e gli 8 menu nativi delle testate a ogni
+ * caricamento e a ogni «La mia / Tutti» (piano 021 fase 2, fermi del thread JS misurati in Release).
+ */
+const keepInstructors = (next: AutoscuolaInstructor[]) => (prev: AutoscuolaInstructor[]) =>
+  prev.length === next.length &&
+  prev.every((p, i) => {
+    const n = next[i];
+    return p.id === n.id && p.name === n.name && p.userId === n.userId && p.phone === n.phone &&
+      p.status === n.status && p.autonomousMode === n.autonomousMode;
+  })
+    ? prev
+    : next;
+
+/**
  * Il ritaglio di un ambito dal bootstrap dell'Agenda: guide non annullate di quell'istruttore (o di tutti se
  * `scopeInstructorId` manca) e i suoi blocchi. Stessa regola per il caricamento, la cache e il precaricamento.
  */
@@ -404,9 +419,15 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const scopeKey: ScopeKey = effectiveInstructorId ? 'personal' : 'all';
   const appointments = scopeData[scopeKey]?.appointments ?? NO_APPTS;
   const instructorBlocks = scopeData[scopeKey]?.blocks ?? NO_BLOCKS;
+  // Ambiti di cui è arrivata la finestra intera: da lì la sola «settimana a schermo» (caricamento a scalare) non
+  // li tocca più.
+  const loadedScopesRef = useRef(new Set<ScopeKey>());
   const putScope = useCallback((key: ScopeKey, slice: ScopeSlice) => {
+    loadedScopesRef.current.add(key);
     setScopeData((prev) => ({ ...prev, [key]: slice }));
   }, []);
+  // Il giorno a schermo per `loadData`, senza farla cambiare (e ricaricare) a ogni giorno toccato.
+  const selectedDateRef = useRef(new Date());
   const [featuredAppointments, setFeaturedAppointments] = useState<
     AutoscuolaAppointmentWithRelations[]
   >([]);
@@ -462,6 +483,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const rangeKeyRef = useRef<string | null>(null);
   const loadRequestRef = useRef(0);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
+  selectedDateRef.current = selectedDate;
   // «Oggi» del menu del titolo: la settimana torna su oggi.
   const [todayTick, setTodayTick] = useState(0);
   const selectedWeekKey = useMemo(() => {
@@ -518,7 +540,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
 
     setSettings(settingsData);
     setStudents(bootstrap.students);
-    setScopeInstructors(bootstrap.instructors ?? []);
+    setScopeInstructors(keepInstructors(bootstrap.instructors ?? []));
     setVehicles(bootstrap.vehicles ?? []);
     putScope(scopeKey, sliceOfBootstrap(bootstrap, effectiveInstructorId ?? undefined));
     // L'altro ambito, se la cache persistita ce l'ha già: il primo cambio «La mia» ↔ «Tutti» è pieno da subito.
@@ -594,6 +616,44 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         to: to.toISOString(),
         limit: 400,
       };
+      /*
+       * Caricamento a scalare (piano 021 fase 2, Tiziano 18/12/2026: «Tutti» restava ~3 s ferma al primo passaggio).
+       * 1) Ogni ambito che non ha ancora niente riceve SUBITO la settimana a schermo (una chiamata piccola), così la
+       *    griglia si riempie prima; 2) la finestra intera (le settimane vicine) arriva dopo e la sostituisce;
+       * 3) per l'istruttore-titolare l'altro ambito parte ADESSO, in parallelo, non più in coda a «La mia» e alle
+       *    altre quattro chiamate: al primo tocco su «Tutti» i dati ci sono già o stanno arrivando.
+       */
+      const otherId = canSwitchScope && instructorId ? (effectiveInstructorId ? undefined : instructorId) : null;
+      const weekFrom = mondayOf(selectedDateRef.current);
+      const weekTo = addDays(weekFrom, 7);
+      const weekFirst = (scopeId: string | undefined) => {
+        const key: ScopeKey = scopeId ? 'personal' : 'all';
+        if (loadedScopesRef.current.has(key)) return;
+        regloApi
+          .getAgendaBootstrap({ ...(scopeId ? { instructorId: scopeId } : {}), from: weekFrom.toISOString(), to: weekTo.toISOString(), limit: 400 })
+          .then((week) => {
+            if (loadedScopesRef.current.has(key)) return; // la finestra intera è già arrivata: vince lei
+            setScopeInstructors(keepInstructors(week.instructors ?? []));
+            setScopeData((prev) => (prev[key] ? prev : { ...prev, [key]: sliceOfBootstrap(week, scopeId) }));
+          })
+          .catch(() => undefined);
+      };
+      weekFirst(effectiveInstructorId ?? undefined);
+      if (otherId !== null) {
+        weekFirst(otherId);
+        const otherParams = { ...(otherId ? { instructorId: otherId } : {}), from: bootstrapParams.from, to: bootstrapParams.to, limit: 400 };
+        queryClient
+          .fetchQuery({
+            queryKey: queryKeys.agendaBootstrap(activeCompanyId, otherParams),
+            queryFn: () => getAgendaBootstrapComplete(otherParams),
+            staleTime: force ? 0 : STALE_TIMES.agendaBootstrap,
+          })
+          .then((other) => {
+            if (requestId !== loadRequestRef.current) return;
+            putScope(otherId ? 'personal' : 'all', sliceOfBootstrap(other, otherId));
+          })
+          .catch(() => undefined);
+      }
       const [
         agendaBootstrap,
         featuredAppointmentsResponse,
@@ -646,7 +706,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       }
       setSettings(settingsResponse);
       setStudents(agendaBootstrap.students);
-      setScopeInstructors(agendaBootstrap.instructors ?? []);
+      setScopeInstructors(keepInstructors(agendaBootstrap.instructors ?? []));
       setVehicles(agendaBootstrap.vehicles);
       const currentInstructor = agendaBootstrap.instructors?.find(
         (inst) => inst.id === instructorId,
@@ -678,23 +738,6 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       const mergedAppointments = slice.appointments;
       putScope(effectiveInstructorId ? 'personal' : 'all', { appointments: mergedAppointments, blocks: mergedBlocks });
       setFeaturedAppointments(nextFeaturedAppointments);
-      // Istruttore-titolare: l'altro ambito si precarica subito dopo (stessa finestra, stessa forza), così il cambio
-      // «La mia» ↔ «Tutti» trova la sua griglia già piena. Scartato se nel frattempo parte un altro caricamento.
-      if (canSwitchScope && instructorId) {
-        const otherId = effectiveInstructorId ? undefined : instructorId;
-        const otherParams = { ...(otherId ? { instructorId: otherId } : {}), from: bootstrapParams.from, to: bootstrapParams.to, limit: 400 };
-        queryClient
-          .fetchQuery({
-            queryKey: queryKeys.agendaBootstrap(activeCompanyId, otherParams),
-            queryFn: () => getAgendaBootstrapComplete(otherParams),
-            staleTime: force ? 0 : STALE_TIMES.agendaBootstrap,
-          })
-          .then((other) => {
-            if (requestId !== loadRequestRef.current) return;
-            putScope(otherId ? 'personal' : 'all', sliceOfBootstrap(other, otherId));
-          })
-          .catch(() => undefined);
-      }
       return mergedAppointments;
     } catch (err) {
       if (requestId !== loadRequestRef.current) {
@@ -887,9 +930,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const showMyDay = currentScope.kind === 'personal' && personalView === 'day';
   const showDay = showSchoolDay || showMyDay;
   // Colonne del giorno della scuola: «Tu» per primo, poi l'ordine scelto sul web.
+  // L'ordine arriva coi settings, un array nuovo a ogni caricamento: conta il contenuto. Con lo stesso contenuto
+  // resta lo STESSO elenco, sennò testate (8 menu nativi) e colonne si ridisegnavano a ogni caricamento (piano 021).
+  const instructorOrderKey = (settings?.agendaInstructorOrder ?? []).join(',');
   const schoolInstructors = useMemo(
-    () => orderInstructors(scopeInstructors, settings?.agendaInstructorOrder, canSwitchScope ? instructorId : null),
-    [scopeInstructors, settings?.agendaInstructorOrder, canSwitchScope, instructorId],
+    () => orderInstructors(scopeInstructors, instructorOrderKey ? instructorOrderKey.split(',') : [], canSwitchScope ? instructorId : null),
+    [scopeInstructors, instructorOrderKey, canSwitchScope, instructorId],
   );
   // «La mia · Tutti» come schede alla Airbnb coi volti (piano 018 fase 6, fase3b A): il proprio volto; i primi tre della scuola.
   const scopeTabs = useMemo(() => {
@@ -2221,16 +2267,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   }, [selectedDate, effectiveInstructorId, instructorId, loadData, router]);
 
   // Malattia o ferie per un istruttore scelto (da «Oggi» del titolare, REG-794).
+  // `loadData` cambia a ogni «La mia / Tutti»: letto da un ref, così il menu delle testate (che dipende da qui) resta
+  // lo stesso e gli 8 menu nativi non si ridisegnano al tocco (piano 021 fase 2).
+  const loadDataRef = useRef(loadData);
+  loadDataRef.current = loadData;
   const openSickLeaveFor = useCallback((forInstructorId: string) => {
     sickLeaveSheetStore.set({
       initialDate: new Date().toISOString(),
       instructorId: forInstructorId,
       forInstructorName: forInstructorId !== instructorId ? scopeDirectory[forInstructorId]?.name ?? '' : null,
-      onApplied: async () => { await loadData(); },
+      onApplied: async () => { await loadDataRef.current(); },
       onDone: (message) => { setToast({ text: message, tone: 'success' }); },
     });
     router.push('/(tabs)/home/sick-leave');
-  }, [loadData, router, instructorId, scopeDirectory]);
+  }, [router, instructorId, scopeDirectory]);
 
   // Piano 018 fase 3: il menu dell'istruttore (ex foglio di «Oggi»), tenendo premuta la testata della colonna in
   // «Tutti» o il nome nella sua settimana. Solo per i titolari; per sé niente «Chiama».

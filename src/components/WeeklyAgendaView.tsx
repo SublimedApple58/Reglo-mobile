@@ -44,7 +44,7 @@ import { useRouter } from 'expo-router';
 import {
   ALL_CREATE_KINDS,
   GhostBlock, GhostVeil,
-  GridBookableWindow,
+  GridBookableSurface,
   fmtLongDay,
   fmtMin,
   freeSegments,
@@ -59,6 +59,7 @@ import {
 } from './agenda/ghost';
 import { layoutLanes, instructorInitials, instructorShortName, type LaneItem, type LaneOverflow } from '../utils/agendaLanes';
 import { agendaSlotSheetStore } from '../stores/agendaSlotSheetStore';
+import { useStableCallback } from '../hooks/useStableCallback';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -675,22 +676,11 @@ const WeekPage = React.memo(function WeekPage({
           </View>
         ))}
 
-        {/* Bookable free segments — invisible press-and-hold ghost surfaces */}
-        {canBook && bookableByCol.map(({ segments }, colIdx) =>
-          segments.map(([sMin, eMin], si) => {
-            const top = ((sMin - FIRST_HOUR * 60) / 60) * ROW_H;
-            const height = ((eMin - sMin) / 60) * ROW_H;
-            return (
-              <GridBookableWindow
-                key={`bk-${colIdx}-${si}`}
-                geo={geo} page={ghost}
-                top={top} height={height} left={colX(colIdx) + 2} width={colW - 4}
-                windowStart={sMin} windowEnd={eMin}
-                colIdx={colIdx} defaultDur={defaultDur}
-              />
-            );
-          }),
-        )}
+        {/* Una sola superficie di tocco invisibile per i 6 giorni: pressione = bozza da trascinare, tocco = bozza;
+            gli spazi liberi li legge da `gFree` (piano 021 fase 2: prima una superficie per spazio libero). */}
+        {canBook ? (
+          <GridBookableSurface geo={geo} page={ghost} cols={6} height={gridHeight} defaultDur={defaultDur} />
+        ) : null}
 
         {/* Skeleton v2: blocchi grigio tenue che respirano, dove di solito ci sono guide */}
         {reveal.skeleton ? (
@@ -1051,18 +1041,23 @@ const WeekPage = React.memo(function WeekPage({
 /*  Component — horizontal week carousel                               */
 /* ------------------------------------------------------------------ */
 
+// Valori di default FISSI: un `[]` o un `new Set()` nuovi a ogni disegno rompevano il memo delle pagine (piano 021).
+const NO_BLOCKS_DEFAULT: InstructorBlock[] = [];
+const NO_HOLIDAYS_DEFAULT: Set<string> = new Set();
+const NO_WEEK_AVAIL_DEFAULT: Record<string, Array<{ startMinutes: number; endMinutes: number }>> = {};
+
 export default function WeeklyAgendaView({
   appointments,
-  instructorBlocks = [],
-  holidays = new Set(),
+  instructorBlocks = NO_BLOCKS_DEFAULT,
+  holidays = NO_HOLIDAYS_DEFAULT,
   anchorDate,
   readOnly = false,
-  onPressAppointment,
-  onPressExam,
-  onPressGroupLesson,
-  onPressBlock,
+  onPressAppointment: onPressAppointmentRaw,
+  onPressExam: onPressExamRaw,
+  onPressGroupLesson: onPressGroupLessonRaw,
+  onPressBlock: onPressBlockRaw,
   myInstructorId,
-  onCreateAt,
+  onCreateAt: onCreateAtRaw,
   createKinds = ALL_CREATE_KINDS,
   carColor,
   ghostIgnoresEvents = false,
@@ -1071,14 +1066,23 @@ export default function WeeklyAgendaView({
   instructorDirectory = EMPTY_DIRECTORY,
   ghostInstructorName = null,
   allowedDurations,
-  onGhostActiveChange,
+  onGhostActiveChange: onGhostActiveChangeRaw,
   onDateChange,
   todayTick = 0,
   loading = false,
-  weekAvailabilityByDate = {},
+  weekAvailabilityByDate = NO_WEEK_AVAIL_DEFAULT,
   refreshing = false,
-  onRefresh,
+  onRefresh: onRefreshRaw,
 }: WeeklyAgendaViewProps) {
+  // Gestori a identità fissa (piano 021 fase 2): la schermata li ricrea a ogni disegno e ogni ridisegno della
+  // schermata ridisegnava tutte le settimane montate della lista.
+  const onPressAppointment = useStableCallback(onPressAppointmentRaw);
+  const onPressExam = useStableCallback(onPressExamRaw);
+  const onPressGroupLesson = useStableCallback(onPressGroupLessonRaw);
+  const onPressBlock = useStableCallback(onPressBlockRaw);
+  const onCreateAt = useStableCallback(onCreateAtRaw);
+  const onGhostActiveChange = useStableCallback(onGhostActiveChangeRaw);
+  const onRefresh = useStableCallback(onRefreshRaw);
   const { width: screenWidth } = useWindowDimensions();
   const pageWidth = screenWidth;
   // La tab bar in vetro sta sopra l'agenda: la CTA del blocco fantasma va sopra la barra.

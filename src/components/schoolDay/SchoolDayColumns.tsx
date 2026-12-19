@@ -37,7 +37,7 @@ import { V2 } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import {
   GhostBlock, GhostVeil,
-  GridBookableWindow,
+  GridBookableSurface,
   fmtLongDay,
   fmtMin,
   freeSegments,
@@ -50,6 +50,7 @@ import {
 } from '../agenda/ghost';
 import { buildSchoolDay, emptyInstructorDay, minutesOf, toDateKey, type InstructorDay } from './schoolDayModel';
 import type { AvailWindow, SchoolDayViewProps, SchoolInstructor } from './types';
+import { useStableCallback } from '../../hooks/useStableCallback';
 
 /**
  * Vista Giorno dell'Agenda (v2, 13/12/2026, tavola fase6/31 sul calendario di
@@ -550,21 +551,31 @@ export function SchoolDayColumns({
   holidays,
   loading,
   refreshing,
-  onRefresh,
-  onPressAppointment,
-  onPressExam,
-  onPressGroupLesson,
-  onPressBlock,
-  onPressInstructor,
+  onRefresh: onRefreshRaw,
+  onPressAppointment: onPressAppointmentRaw,
+  onPressExam: onPressExamRaw,
+  onPressGroupLesson: onPressGroupLessonRaw,
+  onPressBlock: onPressBlockRaw,
+  onPressInstructor: onPressInstructorRaw,
   instructorMenu,
-  onCreateAt,
+  onCreateAt: onCreateAtRaw,
   createKinds,
   carColor,
   ghostResetKey,
   allowedDurations,
-  onGhostActiveChange,
+  onGhostActiveChange: onGhostActiveChangeRaw,
   single = false,
 }: SchoolDayViewProps) {
+  // Gestori a identità fissa (piano 021 fase 2): la schermata li ricrea a ogni disegno e rompevano il memo di
+  // colonne, testate e blocchi; ora un ridisegno della schermata non ridisegna la griglia.
+  const onRefresh = useStableCallback(onRefreshRaw);
+  const onPressAppointment = useStableCallback(onPressAppointmentRaw);
+  const onPressExam = useStableCallback(onPressExamRaw);
+  const onPressGroupLesson = useStableCallback(onPressGroupLessonRaw);
+  const onPressBlock = useStableCallback(onPressBlockRaw);
+  const onPressInstructor = useStableCallback(onPressInstructorRaw);
+  const onCreateAt = useStableCallback(onCreateAtRaw);
+  const onGhostActiveChange = useStableCallback(onGhostActiveChangeRaw);
   const { width } = useWindowDimensions();
   const barOverlap = useTabBarOverlap();
   // Fase 4 «zero spinner»: skeleton v2 solo se non c'è ancora niente, poi i
@@ -835,21 +846,10 @@ export function SchoolDayColumns({
                   <View key={h} pointerEvents="none" style={[s.hline, { top: yOf(h * 60) }]} />
                 ))}
 
-                {canBook && visible.map((i) => freeByCol[i]?.map(([sm, em]) => (
-                  <GridBookableWindow
-                    key={`bk-${instructors[i].id}-${sm}`}
-                    geo={geo}
-                    page={ghost}
-                    top={yOf(sm)}
-                    height={yOf(em) - yOf(sm)}
-                    left={i * COL_W + (single ? 0 : 2)}
-                    width={COL_W - (single ? 0 : 4)}
-                    windowStart={sm}
-                    windowEnd={em}
-                    colIdx={i}
-                    defaultDur={defaultDur}
-                  />
-                )))}
+                {/* Una sola superficie di tocco per tutte le colonne (spazi liberi da `gFree`, piano 021 fase 2). */}
+                {canBook ? (
+                  <GridBookableSurface geo={geo} page={ghost} cols={n} height={GRID_H} defaultDur={defaultDur} />
+                ) : null}
 
                 {/* Skeleton v2 (fase 4): blocchi grigio tenue che respirano */}
                 {reveal.skeleton ? (

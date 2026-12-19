@@ -14,14 +14,21 @@ toccata si verifica a fotogrammi col bundle di produzione.
 2. **(punto 1) Agenda «Tutti» sempre navigabile mentre carica**: capire perché il primo passaggio blocca ~3 s e
    perché è lento; prima la settimana visibile, poi le vicine a scalare; blocchi guida in dissolvenza morbida e
    veloce. Misura a video prima e dopo.
-3. **(punto 4) Allievi, ricerca**: comparsa della barra di ricerca veloce e morbida (nativa iOS / Airbnb), barra
+3. **(punto 8) Splash nativa nuova e passaggio senza salti**: all'apertura c'è ancora la splash vecchia invece di
+   quella decisa nel piano 007 fase 8 (logo Reglo grigio piccolo, 70 pt, su bianco: `assets/splash/
+   reglo-splash-airbnb.png`, già in `app.json` → `expo-splash-screen`; commit `050a041`, `a8e1ade`). Causa trovata il
+   19/12: `ios/` è ignorato da git e generato il 13/12, quindi `SplashScreenLogo.imageset` ha le immagini vecchie e la
+   build le incorpora. Si rigenera la splash nativa (iOS e Android) dall'asset deciso, si verifica che sia identica
+   al primo fotogramma del caricamento in JS e che il passaggio splash → prima schermata non abbia salti (video a
+   fotogrammi). Serve una build nativa per vederla: niente OTA.
+4. **(punto 4) Allievi, ricerca**: comparsa della barra di ricerca veloce e morbida (nativa iOS / Airbnb), barra
    rifatta con spazi e divider dell'header al posto giusto. Istruttore e titolare-istruttore. Anteprima, poi codice.
-4. **(punto 2) Agenda, guide di gruppo**: via il simbolo a graffetta in alto a destra dei blocchi.
-5. **(punto 7) Auto 3D**: la vecchia icona dell'auto sostituita ovunque con quella nuova già rigenerata (grep di
+5. **(punto 2) Agenda, guide di gruppo**: via il simbolo a graffetta in alto a destra dei blocchi.
+6. **(punto 7) Auto 3D**: la vecchia icona dell'auto sostituita ovunque con quella nuova già rigenerata (grep di
    tutti gli usi).
-6. **(punto 6) Profilo allievo «Tu»**: categoria di patente e istruttore assegnato in righe discrete stile Airbnb.
+7. **(punto 6) Profilo allievo «Tu»**: categoria di patente e istruttore assegnato in righe discrete stile Airbnb.
    Prima una riga di piano (fonte dati, API, più categorie / nessun istruttore).
-7. **(punto 3) Icone 3D di Road**: riuso di quelle nuove della web app e di Teoria/Quiz; tavola HIRO_SHOT con il nome
+8. **(punto 3) Icone 3D di Road**: riuso di quelle nuove della web app e di Teoria/Quiz; tavola HIRO_SHOT con il nome
    di quelle da rigenerare e STOP per l'ok di Hiro; poi Gemini (metodo §1.6, `usa_il_mac` a controllo completo, una
    chat nuova per icona), ritaglio trasparente e sostituzione.
 
@@ -41,11 +48,38 @@ toccata si verifica a fotogrammi col bundle di produzione.
     cutoff spento, `bookingMinStartDate` nullo, fascia ristretta spenta, `bookingBlocked` falso).
     Rimedi possibili (scritture su staging, NON fatti: decide Hiro): riportare l'`activeCompanyId` dell'allievo su
     Autoscuola Reglo (come per le prove Passaguida, poi uscire e rientrare), oppure dare una disponibilità a
-    Istruttore E2E in Reglo E2E. Sospetto da verificare: chi ha spostato l'allievo su Reglo E2E (smoke E2E della CI
-    con `E2E_COMPANY_ID`?).
+    Istruttore E2E in Reglo E2E.
+  - **Rimedio applicato (19/12 ~00:30, decisione di Tiziano via Hiro)**: UNA scrittura su staging, `User.activeCompanyId`
+    di `ba6a688d-c22d-467e-a218-9112dca72555` da Reglo E2E (`2a8fb04d…`) ad Autoscuola Reglo
+    (`655e408a-72f4-4595-839b-9b92b1170d9e`), in transazione con guardia sul valore vecchio e su 1 riga; host
+    `rapid-firefly` controllato prima, riletto dopo. Nient'altro toccato. Sull'app l'allievo deve uscire e rientrare
+    (o ricaricare) perché la sessione prenda l'autoscuola nuova.
+  - **Chi lo rispostava** (sola lettura di `reglo` `origin/staging`): NON la CI. Lo smoke E2E (`.github/workflows/
+    web-tests.yml`) ha `E2E_COMPANY_ID` = Autoscuola Reglo e sceglie l'autoscuola con l'header `x-reglo-company-id`
+    senza cambiare quella attiva (`playwright.config.ts`). Il colpevole è `scripts/seed-e2e.ts` (`pnpm
+    seed:e2e:staging`): a ogni esecuzione fa `user.update({ activeCompanyId: company.id })` su Reglo E2E per tutti e
+    tre gli utenti E2E (titolare, istruttore@, allievo@). Se qualcuno lo rilancia su staging l'allievo torna a non
+    vedere giorni prenotabili. Da girare all'altra chat (`reglo`): lo script non dovrebbe cambiare l'autoscuola
+    attiva di utenti già in un'altra autoscuola.
+  - **Fase 2 CHIUSA (19/12 ~01:15)**. Causa: non la rete (su staging «Tutti» = 32 guide in 0,5-1,7 s) ma il thread
+    JS fermo 3-4 s a partire dall'arrivo dei dati di «La mia», col tocco su «Tutti» in coda (misurato in Release
+    sul simulatore). I colpevoli: una superficie di tocco del fantasma per ogni spazio libero (`GridBookableWindow`,
+    fino a 150 `GestureDetector` ricreati a ogni disegno), e identità instabili (elenco istruttori, ordine,
+    `loadData` nel menu, gestori) che ridisegnavano gli 8 menu SwiftUI delle testate e tutte le colonne.
+    Correzione: `GridBookableSurface` (una per griglia), `keepInstructors`, `instructorOrderKey`, `loadDataRef`,
+    `useStableCallback`. Caricamento: settimana a schermo per prima (`weekFirst`), finestra intera dopo; l'altro
+    ambito parte subito in parallelo. Video di verifica (bundle di produzione, avvio a freddo): «Tutti» al tocco
+    già pieno e scorrevole, i gesti di Maestro passano a ~1 s l'uno (prima aspettavano 3-6 s il thread JS). Nota:
+    a fine video il simulatore ha riavviato SpringBoard col carico del Mac a 26 (nessun crash di Reglo).
 - **In corso**: niente.
-- **Prossimo passo**: fase 2 (agenda «Tutti» del titolare): ricognizione di `SchoolDayColumns` / query della vista
-  «Tutti» (quante settimane chiede, quale endpoint, cosa blocca lo scroll), video del primo passaggio «La mia» →
-  «Tutti» col bundle di produzione, poi il piano della correzione.
-- **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 4, 2, 7, 6, 3). Fase 1: nessuna scrittura sui dati.
-- **File toccati**: solo questo piano.
+- **Prossimo passo**: fase 3 (splash): rigenerare la splash nativa iOS/Android dall'asset deciso
+  (`assets/splash/reglo-splash-airbnb.png`, 70 pt, fondo bianco) — `npx expo prebuild` mirato o i soli asset di
+  `SplashScreenLogo.imageset` + Android `drawable*/splashscreen_logo` — e controllare che il primo fotogramma JS
+  sia identico (niente salti). Serve una build nativa per vederla (Hiro decide soglie disco/carico).
+- **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
+  splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la
+  sola scrittura dell'`activeCompanyId` decisa da Tiziano. Dal 19/12 (Hiro): a fine fase si passa da soli alla
+  successiva senza aspettare il via, TRANNE quando servono anteprime di design (HIRO_SHOT) o la tavola delle icone.
+- **File toccati**: questo piano; fase 2: `src/components/agenda/ghost.tsx`, `src/components/schoolDay/
+  SchoolDayColumns.tsx`, `src/components/WeeklyAgendaView.tsx`, `src/screens/IstruttoreHomeScreen.tsx`,
+  `src/hooks/useStableCallback.ts` (nuovo), `docs/features/giorno-della-scuola.md`.
