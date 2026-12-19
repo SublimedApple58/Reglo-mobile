@@ -23,7 +23,7 @@ import { cachedRoadEvaluation } from '../../../src/road/offlineLesson';
 import { roadQueue } from '../../../src/road/queue';
 import type { EvaluationItem } from '../../../src/types/regloApi';
 import { isMotoLicenseCategory } from '../../../src/utils/license';
-import { Button, FormSheet, IconButton, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
+import { Button, FormSheet, GrowIn, IconButton, InfoPair, ListRow, ListSection, RowCard, Segmented } from '../../../src/components/v2';
 import { RoadPlanRow } from '../../../src/components/road/RoadPlanCard';
 import { useCloseSheet } from '../../../src/components/SheetScaffold';
 import { useRoadForAppointment } from '../../../src/road/roadAppointmentQuery';
@@ -1048,9 +1048,10 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 testID="guide-payment"
               />
             ) : null}
-            {hasPagellino ? (
+            {/* Piano 022 C: le voci del pagellino arrivano dopo l'apertura; la riga apre il suo spazio con GrowIn
+                (dissolvenza, chi sta sotto scende con lei), mai di colpo. */}
+            <GrowIn key="pagellino" show={hasPagellino}>
               <ListRow
-                key="pagellino"
                 icon="chart"
                 label="Pagellino"
                 subtitle={
@@ -1064,7 +1065,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 onPress={openPagellino}
                 testID="guide-pagellino-row"
               />
-            ) : null}
+            </GrowIn>
             {exam ? (
               <ListRow
                 key="esito"

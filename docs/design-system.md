@@ -1745,6 +1745,23 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    usa più per niente: le poche schermate vecchie che lo tengono come
    caricamento di pagina (quiz, scambi, crea esame…) passano a skeleton quando
    si rifanno.
+7. **Fogli di dettaglio, standard unico per tutti i ruoli** (piano 022 C,
+   19/12/2026; modello: il foglio della guida di gruppo dell'allievo,
+   `home/group-lesson-detail`). Il foglio si apre già con l'impalcatura
+   definitiva e non cambia più altezza:
+   - `<Cascade pending={!dati}>` e un `CascadeItem` per blocco, SEMPRE montato,
+     con `bones` e il contenuto vero come figlio solo quando c'è. Mai
+     `!dati ? <CascadeItem bones/> : <>…</>`: smontare lo skeleton e montare
+     blocchi nuovi che partono da opacità 0 dà un fotogramma bianco.
+   - Lo skeleton si calcola dal seed che il foglio ha già (passata o futura,
+     moto o auto, ruolo, sola lettura): stesse righe, stessa CTA in fondo del
+     foglio vero. La CTA che dipende da dati in arrivo sta nel footer dal primo
+     fotogramma, spenta finché il dato non c'è.
+   - Dati dalla cache della lista o da un prefetch avviato al tocco, prima della
+     navigazione (una sola richiesta, condivisa col foglio); alla riapertura il
+     dato in memoria è subito a schermo e si aggiorna in silenzio.
+   - Una riga che dipende da una seconda chiamata (es. il pagellino) entra con
+     `GrowIn` (spazio che si apre e dissolvenza), mai di colpo.
 
 ### 4.4 Fluidità e prestazioni (regola permanente, Tiziano 29/10/2026)
 
