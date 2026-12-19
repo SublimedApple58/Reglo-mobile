@@ -1,5 +1,6 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  FlatList,
   Image,
   StyleSheet,
   Text,
@@ -184,6 +185,16 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     () => (topics ? studyOrder(topics, last) : []),
     [topics, last],
   );
+  // Piano 024: l'ultimo argomento cambia solo a dettaglio aperto (Home coperta). Il carosello torna all'inizio
+  // senza animazione, così al ritorno lo zoom si chiude sulla card al suo posto nuovo (prima), in vista.
+  const railRef = useRef<FlatList<QuizChapterSchedeProgress>>(null);
+  const lastId = last?.id ?? null;
+  const seenLast = useRef(lastId);
+  useEffect(() => {
+    if (seenLast.current === lastId) return;
+    seenLast.current = lastId;
+    railRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [lastId, study]);
 
   const correctRate = useMemo(() => {
     if (!stats) return 0;
@@ -216,6 +227,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
         arrowLabel="Tutti gli argomenti"
       />
       <Carousel
+        listRef={railRef}
         data={study}
         keyExtractor={(c) => c.id}
         renderItem={({ item }) => (

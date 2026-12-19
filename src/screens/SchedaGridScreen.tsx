@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ListRow } from '../components/v2';
 import { ab } from '../theme/v2';
 import { useChapterSchede, useChaptersSchede } from '../hooks/queries/useQuiz';
@@ -21,9 +21,25 @@ export function SchedaGridScreen() {
   const fromList = useChaptersSchede().data?.find((c) => c.id === chapterId);
   const chapter = q.data?.chapter ?? (fromList ? { id: fromList.id, chapterNumber: fromList.chapterNumber, description: fromList.description } : null);
 
+  /*
+   * Piano 024 (bug del carosello): l'argomento aperto diventa il primo della Home SOLO a pagina aperta del tutto
+   * (`transitionEnd`), quando il carosello è coperto. Salvato al montaggio, la card schizzava al primo posto
+   * durante lo zoom d'apertura. La Home, coperta, riporta il carosello all'inizio: lo zoom di ritorno trova la
+   * card al suo posto nuovo, in vista.
+   */
+  const navigation = useNavigation();
+  const [opened, setOpened] = useState(false);
   useEffect(() => {
-    if (chapter) saveLastTopic({ id: chapter.id, chapterNumber: chapter.chapterNumber, description: chapter.description });
-  }, [chapter?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const nav = navigation as unknown as {
+      addListener: (e: string, cb: (ev: { data?: { closing?: boolean } }) => void) => () => void;
+    };
+    return nav.addListener('transitionEnd', (ev) => {
+      if (!ev.data?.closing) setOpened(true);
+    });
+  }, [navigation]);
+  useEffect(() => {
+    if (opened && chapter) saveLastTopic({ id: chapter.id, chapterNumber: chapter.chapterNumber, description: chapter.description });
+  }, [opened, chapter?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = q.data?.schede.length ?? fromList?.totalSchede ?? null;
   return (

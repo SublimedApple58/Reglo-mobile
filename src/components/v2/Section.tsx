@@ -31,15 +31,19 @@ export function Carousel<T>({
   size = 'large',
   keyExtractor,
   renderItem,
+  listRef,
 }: {
   data: readonly T[];
   size?: keyof typeof V2_CAROUSEL;
   keyExtractor: (item: T) => string;
   renderItem: ListRenderItem<T>;
+  /** Per riportarlo all'inizio da fuori (es. riordino fatto mentre la Home è coperta, piano 024). */
+  listRef?: React.Ref<FlatList<T>>;
 }) {
   const w = V2_CAROUSEL[size].w;
   return (
     <FlatList
+      ref={listRef}
       horizontal
       data={data as T[]}
       keyExtractor={keyExtractor}
