@@ -41,8 +41,9 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
     nativa. Controllo sul simulatore con dati finti in memoria (mock tolto prima del commit).
   - Build Release (staging) con M e L installata sull'iPhone 12 il 19/12 alle 9:12 (bundle delle 9:11) con
     `devicectl`: `expo run:ios` si è fermato di nuovo su «Connecting to: iPhone». App aperta.
+  - 19/12: design della L (Guide fuori disponibilità) APPROVATO da Tiziano.
 - **In corso**: —
-- **Prossimo passo**: prova di Tiziano sul telefono.
+- **Prossimo passo**: fermo in attesa del feedback di Tiziano sulle Home a freddo (M) dopo la prova sul telefono.
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
