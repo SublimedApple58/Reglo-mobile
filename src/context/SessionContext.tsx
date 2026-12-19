@@ -282,12 +282,16 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
       // REG-966: l'utente di `/me` porta la foto (prima si teneva solo
       // l'onboarding e il profilo restava col cerchio vuoto fino alla rilettura).
       let user = payload.user;
+      // Piano 025: le company del login/registrazione (`buildMobileAuthPayload`) non portano i moduli
+      // (`aulaEnabled`): valgono quelle di `/me`, come all'avvio, sennò «In aula» manca fino al riavvio.
+      let companies = payload.companies;
       if (isStudent(role)) {
         onboarding = await regloApi
           .me()
           .then((me) => {
             lastMeAt.current = Date.now();
             if (me.user) user = { ...payload.user, ...me.user };
+            if (me.companies?.length) companies = me.companies;
             return resolveOnboarding(me, role);
           })
           // Senza `/me` vale la regola del vecchio PhoneGate (solo il cellulare).
@@ -295,7 +299,7 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
       }
       setAuthenticated({
         user,
-        companies: payload.companies,
+        companies,
         activeCompanyId: payload.activeCompanyId,
         autoscuolaRole: payload.autoscuolaRole ?? null,
         instructorId: payload.instructorId ?? null,
