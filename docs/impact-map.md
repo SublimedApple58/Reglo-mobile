@@ -165,7 +165,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Booking Flow**: exam is a special appointment type
 - → **Settings**: reads cluster config for student grouping
 - → **Backend**: `createExam()`, `getStudents()`, `getInstructorSettings()`
-- → **Pronto per l'esame**: il picker (`select-exam-students`) differenzia i pronti (badge + anello + ordine); flag non vincolante
+- → **Pronto per l'esame**: il picker (`select-exam-students`) differenzia i pronti (testo «Pronto per l'esame»; l'ordine non cambia più con la scelta, piano 022 E); flag non vincolante
 
 ### Esito esame (REG-513)
 - → **Foglio esame istruttore** (`home/exam-manage`): pastiglia sulla riga + "Registra esito" nel menu •••. Non chiede il numero di patente (lo inserisce il web).

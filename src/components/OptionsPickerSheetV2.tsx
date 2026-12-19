@@ -7,6 +7,7 @@ import { useCloseSheet } from './SheetScaffold';
 import type { OptionsPickerData } from '../stores/optionsPickerStore';
 import { Button, Checkbox, Face, FormSheet, Radio, SearchField } from './v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
+import * as Haptics from '../utils/haptics';
 
 /**
  * v2 (12/12/2026) del picker di opzioni (`select-options`), come le scelte
@@ -33,6 +34,7 @@ export function OptionsPickerSheetV2({ data, forceSearch = false }: { data: Opti
       router.back();
       return;
     }
+    Haptics.selectionAsync().catch(() => {});
     setPicked((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
   };
 
