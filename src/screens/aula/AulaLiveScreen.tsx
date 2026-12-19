@@ -1,12 +1,32 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type ImageSourcePropType,
+  type LayoutChangeEvent,
+} from 'react-native';
+import Animated, {
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bone, Button, CloseX, SkText, SkeletonPulse } from '../../components/v2';
+import { Bone, Button, CloseX, ConfettiBurst, SkText, SkeletonPulse } from '../../components/v2';
+import { FaceInitial } from '../../components/v2/Face';
 import { Icon3D } from '../../components/clay/Icon3D';
 import { TheoryFigure } from '../../components/theory/TheoryFigure';
 import { useTabBarCover } from '../../components/sheetPresence';
@@ -15,25 +35,29 @@ import { useQuizInvalidate } from '../../hooks/queries/useQuiz';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import * as Haptics from '../../utils/haptics';
-import { QUIZ_ART, QUIZ_RIGHT, QUIZ_WRONG } from '../quiz/quizUi';
-import { QuizChoice, type ChoiceState } from '../quiz/QuizChoice';
+import { QUIZ_ART, QUIZ_COVER_BG } from '../quiz/quizUi';
+import { QuizChoice } from '../quiz/QuizChoice';
 import { aulaErrorCopy, cleanAulaCode, type AulaErrorAction, type AulaErrorArt } from '../../aula/aulaCode';
 import { useAulaLive } from '../../aula/useAulaLive';
 import type { AulaLiveQuestion, AulaLiveSnapshot } from '../../types/regloApi';
 
 /**
- * Quiz in aula dal vivo (piano 025 §2.9, tavole 7–9 approvate). Pagina a tutto schermo spinta sopra le tab, niente
- * gesto indietro (la X chiede «Vuoi uscire dal quiz?»), schermo sempre acceso. UN componente che passa da uno stato
- * all'altro senza cambiare pagina: ogni stato è uno strato che, visto una volta, resta montato; il passaggio è una
- * dissolvenza incrociata di 200 ms sul thread UI (mai rimontaggi).
+ * Quiz in aula dal vivo. Pagina a tutto schermo spinta sopra le tab, niente gesto indietro (la X chiede «Vuoi uscire
+ * dal quiz?»), schermo sempre acceso. UN componente che passa da uno stato all'altro senza cambiare pagina: ogni
+ * stato è uno strato che, visto una volta, resta montato; il passaggio è una dissolvenza incrociata di 200 ms sul
+ * thread UI (mai rimontaggi).
+ *
+ * Una alla volta = il «Telecomando» (piano 026, tavola A approvata da Tiziano il 19/12/2026): il telefono è il
+ * pulsante. In alto la barra delle domande; la domanda arriva dal basso con una molla smorzata (0,95 → 1) e un haptic
+ * leggero; due tasti grandi nel pollice; sopra, i volti della classe e quanti hanno già risposto. Al tocco (haptic
+ * deciso) il tasto scelto si allarga a tutto il pannello nero, l'altro sfuma, e la barra della classe (lime) si
+ * riempie a ogni risposta. Alla svelata il pannello diventa verde tenue o rosa con «Giusta!» / «Sbagliata» e quante
+ * giuste in classe. Tutto con transform/opacità/colori sul thread UI: un nuovo conteggio cambia solo testi e la barra.
  *
  * - Attesa (LOBBY): icona dell'aula, «Ci sei, Sofia», la riga, «12 in classe».
- * - Una alla volta (LIVE): «Domanda 3 di 20», testo, figura, le tessere Vero/Falso della domanda del quiz. Toccata:
- *   filo nero e «Risposta inviata. Guarda lo schermo.», le tessere si fermano. Svelata: colori della sala quiz,
- *   «Giusta!» / «Sbagliata» / «Non hai risposto», haptic. Domanda nuova: la pagina scorre come nel quiz.
- * - Tutte insieme (EXAM): l'elenco delle domande con le tessere (si cambiano finché il quiz è aperto), sotto
- *   «12 di 20 risposte».
- * - Fine: trofeo o piantina, «14 di 20», «Guarda la classifica sullo schermo.»; in EXAM la correzione.
+ * - Tutte insieme (EXAM): l'elenco delle domande con le tessere, sotto «12 di 20 risposte».
+ * - Fine: la posizione è il protagonista (trofeo, «3°», «su 18 in classe»), giuste/sbagliate/senza risposta, i primi
+ *   tre con te evidenziato; coriandoli se sei sul podio. In EXAM sotto c'è la correzione.
  * - Errori (codice scaduto, quiz finito, altra autoscuola, app bloccata, rete…): il momento dell'aula spento col
  *   titolo e la riga di `aulaErrorCopy` e UNA azione (un altro codice, «Riprova», il fascicolo o «Fatto»).
  */
@@ -50,6 +74,9 @@ type Kind = 'bones' | 'lobby' | 'live' | 'exam' | 'end' | 'examEnd' | 'closed' |
 const KINDS: Kind[] = ['bones', 'lobby', 'live', 'exam', 'end', 'examEnd', 'closed', 'error'];
 
 const ENTRA_HREF = '/(tabs)/home/aula-entra' as Href;
+
+/** Molla smorzata (rapporto 1): arriva senza rimbalzo visibile. Si usa solo dal thread JS. */
+const SETTLE = { duration: 420, dampingRatio: 1 };
 
 function kindOf(phase: string, snap: AulaLiveSnapshot | null): Kind {
   if (phase === 'closed') return 'closed';
@@ -70,9 +97,9 @@ function kindOf(phase: string, snap: AulaLiveSnapshot | null): Kind {
   }
 }
 
-/** Come «Com'è andata»: trofeo se gli errori stanno nel 10% (la soglia dell'esame), piantina se no. */
-const endArt = (score: number, total: number): ImageSourcePropType =>
-  total > 0 && total - score <= Math.floor(total * 0.1) ? QUIZ_ART.passed : QUIZ_ART.failed;
+/** Come «Com'è andata»: trofeo se gli errori stanno nel 10% (la soglia dell'esame) o sei sul podio, piantina se no. */
+const endArt = (score: number, total: number, place: number | null): ImageSourcePropType =>
+  (place != null && place <= 3) || (total > 0 && total - score <= Math.floor(total * 0.1)) ? QUIZ_ART.passed : QUIZ_ART.failed;
 
 const vf = (v: boolean) => (v ? 'Vero' : 'Falso');
 
@@ -138,6 +165,9 @@ export default function AulaLiveScreen() {
 
   const footBottom = { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) + ab(8) };
   const top = insets.top;
+  // Tavola A: il telecomando finisce 8 sopra la barra di casa (42 dal bordo su un iPhone con la barra).
+  const bottom = Math.max(insets.bottom, ab(16)) + ab(8) - reserve;
+  const done = useCallback(() => router.back(), [router]);
 
   return (
     <View style={s.root} testID="aula-live">
@@ -147,10 +177,10 @@ export default function AulaLiveScreen() {
           <Layer key={k} on={k === kind}>
             {k === 'bones' ? <LobbyBones top={top} /> : null}
             {k === 'lobby' && snap ? <Lobby top={top} name={live.name} count={snap.participantCount} /> : null}
-            {k === 'live' && snap ? <LiveQuestion top={top} snap={snap} answer={live.answer} /> : null}
+            {k === 'live' && snap ? <LiveQuestion top={top} bottom={bottom} snap={snap} name={live.name} answer={live.answer} /> : null}
             {k === 'exam' && snap ? <ExamList top={top} snap={snap} answer={live.answer} footBottom={footBottom} /> : null}
-            {k === 'end' && snap ? <LiveEnd top={top} snap={snap} name={live.name} onDone={() => router.back()} footBottom={footBottom} /> : null}
-            {k === 'examEnd' && snap ? <ExamEnd top={top} snap={snap} onDone={() => router.back()} footBottom={footBottom} /> : null}
+            {k === 'end' && snap ? <LiveEnd top={top} snap={snap} name={live.name} onDone={done} footBottom={footBottom} /> : null}
+            {k === 'examEnd' && snap ? <ExamEnd top={top} snap={snap} name={live.name} onDone={done} footBottom={footBottom} /> : null}
             {(k === 'closed' || k === 'error') && shown ? (
               <Closed
                 top={top}
@@ -189,7 +219,7 @@ function Layer({ on, children }: { on: boolean; children: React.ReactNode }) {
   );
 }
 
-/** Testata 52 sotto l'ora: il titolo centrato (la X sta sopra, ferma). */
+/** Testata 48 sotto l'ora (la X sta sopra, ferma). */
 function Head({ top, title }: { top: number; title?: string }) {
   return (
     <View style={[s.head, { marginTop: top }]}>
@@ -198,6 +228,37 @@ function Head({ top, title }: { top: number; title?: string }) {
           {title}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** Volto della classe col bordo bianco (tavola A: 30 col filo bianco di 2, sovrapposti di 8). */
+const Ring = memo(function Ring({ name, size = ab(30), style }: { name: string; size?: number; style?: object }) {
+  const edge = ab(2);
+  return (
+    <View style={[s.ring, { width: size, height: size, borderRadius: size / 2, padding: edge }, style]}>
+      <FaceInitial seed={name} name={name} size={size - edge * 2} />
+    </View>
+  );
+});
+
+/** Barra piena per `f` (0…1) con le sole trasformazioni: il riempimento scorre dentro il binario. */
+function FillBar({ f, width, height, color, instantKey }: { f: number; width: number; height: number; color: string; instantKey?: string | null }) {
+  const v = useSharedValue(f);
+  const lastKey = useRef(instantKey);
+  useEffect(() => {
+    if (lastKey.current !== instantKey) {
+      lastKey.current = instantKey;
+      v.value = f;
+      return;
+    }
+    v.value = withTiming(f, { duration: 400 });
+  }, [f, instantKey, v]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -(1 - v.value) * width }] }));
+  const r = height / 2;
+  return (
+    <View style={{ width, height, borderRadius: r, backgroundColor: V2.line, overflow: 'hidden' }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: r, backgroundColor: color }, style]} />
     </View>
   );
 }
@@ -235,65 +296,103 @@ function LobbyBones({ top }: { top: number }) {
   );
 }
 
-// ── Una alla volta ─────────────────────────────────────────────────────────────
+// ── Una alla volta: il telecomando ─────────────────────────────────────────────
 
 type LiveView = { q: AulaLiveQuestion; index: number; total: number };
-const SLIDE = ab(24);
+type Panel = 'pending' | 'right' | 'wrong' | 'none';
+/** Il pannello: nero in attesa, poi verde tenue / rosa / grigio alla svelata (il lime non tocca mai il nero). */
+const PANEL: Record<Panel, { bg: string; ink: string; sub: string }> = {
+  pending: { bg: V2.ink, ink: '#FFFFFF', sub: '#E6E6E6' },
+  right: { bg: V2.brandSoft, ink: V2.onBrand, sub: V2.onBrand },
+  wrong: { bg: V2.dangerSoft, ink: V2.danger, sub: V2.danger },
+  none: { bg: '#F2F2F2', ink: V2.ink, sub: V2.ink2 },
+};
+const PAD_H = ab(228);
+const PAD_GAP = ab(12);
+const KEY_EDGE = '#DDDDDD';
+const TITLE = ab(34);
+const TITLE_SMALL = ab(28) / TITLE;
+const TITLE_LIFT = -ab(15);
+const SUB_DROP = ab(25);
 
 const LiveQuestion = memo(function LiveQuestion({
   top,
+  bottom,
   snap,
+  name,
   answer,
 }: {
   top: number;
+  bottom: number;
   snap: AulaLiveSnapshot;
+  name: string | null;
   answer: (v: boolean, qid?: string) => Promise<void>;
 }) {
+  const { width: winW } = useWindowDimensions();
+  const padW = winW - V2_GUTTER * 2;
   const q = snap.question;
   const index = snap.currentIndex ?? 0;
-  // La domanda mostrata cambia a pagina invisibile: esce a sinistra, entra da destra (come il quiz, solo transform e
-  // opacità). La figura della domanda dopo non si conosce prima: entra in dissolvenza dalla cache su disco.
+
+  // La domanda mostrata cambia a pagina invisibile: la vecchia sfuma (140 ms), la nuova arriva dal basso con la molla.
   const [shown, setShown] = useState<LiveView | null>(q ? { q, index, total: snap.totalQuestions } : null);
-  const x = useSharedValue(0);
-  const o = useSharedValue(1);
+  const o = useSharedValue(0);
+  const y = useSharedValue(0);
+  const k = useSharedValue(1);
   const swap = useCallback((v: LiveView) => setShown(v), []);
   useEffect(() => {
     if (!q) return;
     if (!shown || shown.q.id === q.id) {
-      if (!shown || shown.q !== q) setShown({ q, index, total: snap.totalQuestions });
+      if (!shown || shown.q !== q || shown.index !== index || shown.total !== snap.totalQuestions) {
+        setShown({ q, index, total: snap.totalQuestions });
+      }
       return;
     }
     const next = { q, index, total: snap.totalQuestions };
-    // Nelle worklet niente funzioni JS (`ab()`): la misura si calcola qui fuori, sennò l'app si chiude.
-    const off = SLIDE;
-    o.value = withTiming(0, { duration: 140 });
-    x.value = withTiming(-off, { duration: 140 }, (done) => {
-      if (!done) return;
-      runOnJS(swap)(next);
-      x.value = off;
-      x.value = withTiming(0, { duration: 220 });
-      o.value = withTiming(1, { duration: 220 });
+    o.value = withTiming(0, { duration: 140 }, (done) => {
+      if (done) runOnJS(swap)(next);
     });
   }, [q, index, snap.totalQuestions]); // eslint-disable-line react-hooks/exhaustive-deps
-  const page = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateX: x.value }] }));
+
+  const current = shown?.q.id ?? null;
+  const arrived = useRef<string | null>(null);
+  const rise = ab(24);
+  useEffect(() => {
+    if (!current || arrived.current === current) return;
+    const first = arrived.current == null;
+    arrived.current = current;
+    o.value = 0;
+    y.value = rise;
+    k.value = 0.95;
+    o.value = withTiming(1, { duration: 200 });
+    y.value = withSpring(0, SETTLE);
+    k.value = withSpring(1, SETTLE);
+    if (!first) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [current, o, y, k, rise]);
+  const page = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: y.value }, { scale: k.value }] }));
 
   const revealed = snap.status === 'QUESTION_REVEALED';
   const you = snap.you && 'answered' in snap.you ? snap.you : null;
-  // La scelta toccata vale subito (il filo nero è la risposta al tocco); il server la conferma.
-  const [mine, setMine] = useState<{ id: string; value: boolean; sent: boolean; failed: boolean } | null>(null);
-  const current = shown?.q.id ?? null;
-  const picked = mine && mine.id === current ? mine.value : you?.answered && you.answer != null ? you.answer : null;
-  const sent = (mine && mine.id === current && mine.sent) || !!you?.answered;
-  const failed = !!mine && mine.id === current && mine.failed;
+  // Il tocco anima subito il tasto; «Risposta registrata» compare solo quando il server l'ha presa.
+  const [mine, setMine] = useState<{ id: string; value: boolean; sent: boolean } | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const serverPick = you?.answered && you.answer != null ? you.answer : null;
+  const picked = mine && mine.id === current ? mine.value : serverPick;
+  const sent = (!!mine && mine.id === current && mine.sent) || serverPick != null;
 
   const onChoose = useCallback(
     (v: boolean) => {
       if (!current) return;
-      void Haptics.selectionAsync();
-      setMine({ id: current, value: v, sent: false, failed: false });
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setFailedId(null);
+      setMine({ id: current, value: v, sent: false });
       answer(v)
         .then(() => setMine((m) => (m && m.id === current ? { ...m, sent: true } : m)))
-        .catch(() => setMine((m) => (m && m.id === current ? { ...m, failed: true } : m)));
+        .catch(() => {
+          // Non presa: il pannello torna ai due tasti e la riga sopra lo dice.
+          setMine((m) => (m && m.id === current ? null : m));
+          setFailedId(current);
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        });
     },
     [answer, current],
   );
@@ -309,63 +408,305 @@ const LiveQuestion = memo(function LiveQuestion({
     else if (outcome === 'wrong') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   }, [outcome, current]);
 
-  const stateOf = (v: boolean): ChoiceState => {
-    if (outcome) {
-      if (v === truth) return picked === v ? 'right' : 'truth';
-      return picked === v ? 'wrong' : 'muted';
+  // Il tasto che diventa pannello: quello scelto; senza risposta, alla svelata, quello giusto.
+  const open: boolean | null = picked ?? (outcome === 'none' ? truth : null);
+  const panel: Panel = outcome ?? 'pending';
+  const counts = snap.reveal?.counts ?? null;
+  const classTotal = counts ? counts.correct + counts.wrong + counts.noAnswer : snap.participantCount;
+  const rightLine = counts ? `${counts.correct} ${counts.correct === 1 ? 'giusta' : 'giuste'} su ${classTotal}` : '';
+  const outcomeTitle = outcome === 'right' ? 'Giusta!' : outcome === 'wrong' ? 'Sbagliata' : outcome === 'none' ? 'Non hai risposto' : '';
+  const outcomeSub =
+    outcome === 'right' ? rightLine : outcome && truth != null ? [`Era ${vf(truth)}`, rightLine].filter(Boolean).join(' · ') : '';
+
+  const answered = Math.max(0, snap.answeredCount ?? 0);
+  const inClass = Math.max(snap.participantCount, answered);
+  const faces = useMemo(() => snap.names.filter((n) => n !== name).slice(0, 4), [snap.names, name]);
+
+  // Domanda in secondo piano mentre si aspetta; torna piena alla svelata (si rilegge con la risposta).
+  const dim = useSharedValue(1);
+  const dimKey = useRef(current);
+  const dimTo = open != null && !outcome ? 0.35 : 1;
+  useEffect(() => {
+    if (dimKey.current !== current) {
+      dimKey.current = current;
+      dim.value = dimTo;
+      return;
     }
-    if (picked == null) return 'idle';
-    return picked === v ? 'picked' : 'muted';
-  };
+    dim.value = withTiming(dimTo, { duration: 200 });
+  }, [dimTo, current, dim]);
+  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
 
   return (
     <View style={s.fill}>
-      <Head top={top} title={shown ? `Domanda ${shown.index + 1} di ${shown.total}` : undefined} />
-      <ScrollView style={s.fill} contentContainerStyle={s.liveScroll} showsVerticalScrollIndicator={false}>
-        {shown ? (
-          <Animated.View style={page}>
-            <Text style={s.question} accessibilityRole="header">
-              {shown.q.text}
-            </Text>
-            {shown.q.media ? (
-              <View style={s.figure}>
-                <TheoryFigure media={shown.q.media} size={ab(150)} />
-              </View>
-            ) : null}
-            <View style={s.choices}>
-              {[true, false].map((v) => (
-                <QuizChoice key={String(v)} value={v} state={stateOf(v)} locked={picked != null || revealed} onPress={onChoose} />
-              ))}
-            </View>
-            {outcome ? (
-              <FadeIn key={`o-${current}`}>
-                <Text style={[s.outcome, { color: outcome === 'right' ? QUIZ_RIGHT : outcome === 'wrong' ? QUIZ_WRONG : V2.ink2 }]}>
-                  {outcome === 'right' ? 'Giusta!' : outcome === 'wrong' ? 'Sbagliata' : 'Non hai risposto'}
-                </Text>
-              </FadeIn>
-            ) : failed ? (
-              <Text style={[s.sent, { color: V2.danger }]}>Risposta non inviata. Tocca di nuovo.</Text>
-            ) : sent ? (
-              <FadeIn key={`s-${current}`}>
-                <Text style={s.sent}>Risposta inviata. Guarda lo schermo.</Text>
-              </FadeIn>
-            ) : null}
+      <LiveHead top={top} index={shown?.index ?? index} total={shown?.total ?? snap.totalQuestions} />
+      {shown ? (
+        <Animated.View style={[s.fill, page]}>
+          <Animated.View style={[s.fill, dimStyle]}>
+            <ScrollView style={s.fill} contentContainerStyle={s.liveScroll} showsVerticalScrollIndicator={false}>
+              <Text style={s.question} accessibilityRole="header">
+                {shown.q.text}
+              </Text>
+              {shown.q.media ? (
+                <View style={s.figure}>
+                  <TheoryFigure media={shown.q.media} size={ab(112)} />
+                </View>
+              ) : null}
+            </ScrollView>
           </Animated.View>
-        ) : null}
-      </ScrollView>
+          <LiveZone
+            qid={current}
+            waiting={open != null}
+            answered={answered}
+            total={inClass}
+            faces={faces}
+            failed={failedId === current}
+            width={padW}
+          />
+          <View style={[s.pad, { height: PAD_H, marginBottom: bottom }]}>
+            {[true, false].map((v) => (
+              <Key
+                key={String(v)}
+                value={v}
+                qid={current}
+                state={open == null ? 'idle' : open === v ? 'open' : 'gone'}
+                panel={panel}
+                title={open === v ? outcomeTitle : ''}
+                sub={open === v ? outcomeSub : ''}
+                sent={open === v && sent && !outcome}
+                locked={picked != null || revealed}
+                keyW={(padW - PAD_GAP) / 2}
+                padW={padW}
+                onChoose={onChoose}
+              />
+            ))}
+          </View>
+        </Animated.View>
+      ) : null}
     </View>
   );
 });
 
-/** Una riga che entra in dissolvenza (220 ms) quando compare. */
-function FadeIn({ children }: { children: React.ReactNode }) {
-  const o = useSharedValue(0);
+/** Testata della domanda: la X (sopra, ferma), la barra delle domande e «3/20» (tavola A). */
+const LiveHead = memo(function LiveHead({ top, index, total }: { top: number; index: number; total: number }) {
+  const [w, setW] = useState(0);
+  const onLayout = useCallback((e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width)), []);
+  const f = total > 0 ? Math.min(1, (index + 1) / total) : 0;
+  return (
+    <View style={[s.liveHead, { marginTop: top }]}>
+      <View style={s.fill} onLayout={onLayout}>
+        {w > 0 ? <FillBar f={f} width={w} height={ab(4)} color={V2.ink} /> : null}
+      </View>
+      <Text style={s.liveNum}>{total > 0 ? `${index + 1}/${total}` : ''}</Text>
+    </View>
+  );
+});
+
+/**
+ * Sopra il telecomando: prima i volti e «9 di 18 hanno già risposto», dopo la risposta il conteggio grande con la
+ * barra della classe. Le due righe restano montate e si scambiano in dissolvenza; un conteggio nuovo cambia solo i
+ * testi e fa scorrere la barra.
+ */
+const LiveZone = memo(function LiveZone({
+  qid,
+  waiting,
+  answered,
+  total,
+  faces,
+  failed,
+  width,
+}: {
+  qid: string | null;
+  waiting: boolean;
+  answered: number;
+  total: number;
+  faces: string[];
+  failed: boolean;
+  width: number;
+}) {
+  const sw = useSharedValue(waiting ? 1 : 0);
+  const lastQ = useRef(qid);
   useEffect(() => {
-    o.value = withTiming(1, { duration: 220 });
-  }, [o]);
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
+    if (lastQ.current !== qid) {
+      lastQ.current = qid;
+      sw.value = waiting ? 1 : 0;
+      return;
+    }
+    sw.value = withTiming(waiting ? 1 : 0, { duration: 200 });
+  }, [waiting, qid, sw]);
+  const facesStyle = useAnimatedStyle(() => ({ opacity: 1 - sw.value }));
+  const meterStyle = useAnimatedStyle(() => ({ opacity: sw.value }));
+  const line = failed
+    ? 'Risposta non inviata. Tocca di nuovo.'
+    : answered > 0
+      ? `${answered} di ${total} ${answered === 1 ? 'ha' : 'hanno'} già risposto`
+      : total === 1
+        ? '1 in classe'
+        : `${total} in classe`;
+  return (
+    <View style={s.zone}>
+      <Animated.View style={[s.facesRow, facesStyle]} pointerEvents="none">
+        {faces.length > 0 && !failed ? (
+          <View style={s.stack}>
+            {faces.map((n, i) => (
+              <Ring key={`${i}-${n}`} name={n} style={i > 0 ? s.stackOver : undefined} />
+            ))}
+          </View>
+        ) : null}
+        <Text style={[s.zoneLine, failed && { color: V2.danger }]} numberOfLines={1}>
+          {line}
+        </Text>
+      </Animated.View>
+      <Animated.View style={[s.meter, meterStyle]} pointerEvents="none">
+        <View style={s.meterRow}>
+          <Text style={s.meterBig}>{`${answered} di ${total}`}</Text>
+          <Text style={s.zoneLine}>{answered === 1 ? 'ha risposto' : 'hanno risposto'}</Text>
+        </View>
+        <View style={s.meterBar}>
+          <FillBar f={total > 0 ? Math.min(1, answered / total) : 0} width={width} height={ab(8)} color={V2.brand} instantKey={qid} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+});
+
+/**
+ * Un tasto del telecomando. Fermo: bianco col filo, «Vero» 28/600. Scelto: si allarga a tutto il pannello (molla
+ * smorzata sul thread UI), diventa nero e la parola cresce a 34; sotto «Risposta registrata». Svelata: il colore
+ * passa al verde tenue / rosa / grigio, la parola lascia il posto a «Giusta!» e alla riga della classe. Il testo è
+ * disegnato a 34 e rimpicciolito da fermo, così resta nitido.
+ */
+const Key = memo(function Key({
+  value,
+  qid,
+  state,
+  panel,
+  title,
+  sub,
+  sent,
+  locked,
+  keyW,
+  padW,
+  onChoose,
+}: {
+  value: boolean;
+  qid: string | null;
+  state: 'idle' | 'open' | 'gone';
+  panel: Panel;
+  title: string;
+  sub: string;
+  sent: boolean;
+  locked: boolean;
+  keyW: number;
+  padW: number;
+  onChoose: (v: boolean) => void;
+}) {
+  const g = useSharedValue(state === 'open' ? 1 : 0);
+  const gone = useSharedValue(state === 'gone' ? 1 : 0);
+  const rev = useSharedValue(title ? 1 : 0);
+  const subO = useSharedValue(sent ? 1 : 0);
+  const bg = useSharedValue(PANEL[panel].bg);
+  const ink = useSharedValue(PANEL[panel].ink);
+  const subC = useSharedValue(PANEL[panel].sub);
+  const press = useSharedValue(1);
+  // Le parole della svelata restano scritte mentre sfumano.
+  const [words, setWords] = useState({ title, sub });
+  if (title && (title !== words.title || sub !== words.sub)) setWords({ title, sub });
+
+  const lastQ = useRef(qid);
+  useEffect(() => {
+    const c = PANEL[panel];
+    if (lastQ.current !== qid) {
+      // Domanda nuova (la pagina è invisibile): tutto torna fermo senza corsa.
+      lastQ.current = qid;
+      g.value = state === 'open' ? 1 : 0;
+      gone.value = state === 'gone' ? 1 : 0;
+      rev.value = title ? 1 : 0;
+      subO.value = sent ? 1 : 0;
+      bg.value = c.bg;
+      ink.value = c.ink;
+      subC.value = c.sub;
+      press.value = 1;
+      return;
+    }
+    g.value = withSpring(state === 'open' ? 1 : 0, SETTLE);
+    gone.value = withTiming(state === 'gone' ? 1 : 0, { duration: 160 });
+    rev.value = withTiming(title ? 1 : 0, { duration: 240 });
+    subO.value = withTiming(sent ? 1 : 0, { duration: 180 });
+    bg.value = withTiming(c.bg, { duration: 240 });
+    ink.value = withTiming(c.ink, { duration: 240 });
+    subC.value = withTiming(c.sub, { duration: 240 });
+  }, [qid, state, panel, title, sent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rest = value ? 0 : keyW + PAD_GAP;
+  const grow = padW - keyW;
+  const box = useAnimatedStyle(() => ({
+    left: rest * (1 - g.value),
+    width: keyW + grow * g.value,
+    opacity: 1 - gone.value,
+    backgroundColor: interpolateColor(g.value, [0, 1], ['#FFFFFF', bg.value]),
+    borderColor: interpolateColor(g.value, [0, 1], [KEY_EDGE, bg.value]),
+    transform: [{ scale: press.value }],
+  }));
+  const small = TITLE_SMALL;
+  const lift = TITLE_LIFT;
+  const label = useAnimatedStyle(() => ({
+    transform: [{ translateY: lift * g.value }, { scale: small + (1 - small) * g.value }],
+  }));
+  const wordA = useAnimatedStyle(() => ({
+    opacity: 1 - rev.value,
+    color: interpolateColor(g.value, [0, 1], [V2.ink, ink.value]),
+  }));
+  const wordB = useAnimatedStyle(() => ({ opacity: rev.value, color: ink.value }));
+  const subA = useAnimatedStyle(() => ({ opacity: subO.value * (1 - rev.value) * g.value, color: subC.value }));
+  const subB = useAnimatedStyle(() => ({ opacity: rev.value * g.value, color: subC.value }));
+
+  const onPressIn = useCallback(() => {
+    if (!locked) press.value = withTiming(0.97, { duration: 90 });
+  }, [locked, press]);
+  const onPressOut = useCallback(() => {
+    press.value = withSpring(1, SETTLE);
+  }, [press]);
+  const onPress = useCallback(() => {
+    if (!locked) onChoose(value);
+  }, [locked, onChoose, value]);
+
+  const word = vf(value);
+  return (
+    <Animated.View style={[s.key, { zIndex: state === 'open' ? 2 : 1 }, box]}>
+      <Pressable
+        style={s.keyHit}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        onPress={onPress}
+        disabled={locked}
+        accessibilityRole="button"
+        accessibilityLabel={state === 'open' && title ? `${title}. ${sub}` : word}
+        accessibilityState={{ disabled: locked, selected: state === 'open' }}
+        testID={`aula-key-${value ? 'true' : 'false'}`}
+      >
+        {/* Le parole stanno su un piano largo quanto il pannello, centrato: allargandosi il tasto non le rimpagina. */}
+        <View style={[s.keyPlane, { width: padW, marginLeft: -padW / 2 }]} pointerEvents="none">
+          <Animated.View style={[s.keyCenter, label]}>
+            <Animated.Text style={[s.keyWord, wordA]} numberOfLines={1}>
+              {word}
+            </Animated.Text>
+            <Animated.Text style={[s.keyWord, s.keyOver, wordB]} numberOfLines={1}>
+              {words.title}
+            </Animated.Text>
+          </Animated.View>
+          <View style={[s.keyCenter, { transform: [{ translateY: SUB_DROP }] }]}>
+            <Animated.Text style={[s.keySub, subA]} numberOfLines={1}>
+              Risposta registrata
+            </Animated.Text>
+            <Animated.Text style={[s.keySub, s.keyOver, subB]} numberOfLines={1}>
+              {words.sub}
+            </Animated.Text>
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+});
 
 // ── Tutte insieme ──────────────────────────────────────────────────────────────
 
@@ -461,6 +802,104 @@ const ExamRow = memo(function ExamRow({
 
 // ── Fine ───────────────────────────────────────────────────────────────────────
 
+type ClassRow = { name: string; score: number; answered: number };
+type Standing = {
+  /** Posizione a pari merito (1 + chi ha fatto di più); null se non sei in classifica. */
+  place: number | null;
+  size: number;
+  right: number;
+  wrong: number;
+  none: number;
+  total: number;
+  /** I primi tre, più te se sei più giù. */
+  top: { place: number; name: string; score: number; me: boolean }[];
+};
+
+function standingOf(rows: ClassRow[], name: string | null, total: number, participants: number, mine?: { score: number; answered: number }): Standing {
+  const placeOf = (score: number) => 1 + rows.filter((r) => r.score > score).length;
+  const meIdx = name ? rows.findIndex((r) => r.name === name) : -1;
+  const me = meIdx >= 0 ? rows[meIdx] : null;
+  const score = mine?.score ?? me?.score ?? 0;
+  const answered = Math.min(total, mine?.answered ?? me?.answered ?? 0);
+  const ordered = [...rows].sort((a, b) => b.score - a.score);
+  const pick = ordered.slice(0, 3);
+  if (me && !pick.includes(me)) pick.push(me);
+  return {
+    place: me ? placeOf(me.score) : null,
+    size: Math.max(rows.length, participants),
+    right: score,
+    wrong: Math.max(0, answered - score),
+    none: Math.max(0, total - answered),
+    total,
+    top: me ? pick.map((r) => ({ place: placeOf(r.score), name: r.name, score: r.score, me: r === me })) : [],
+  };
+}
+
+/** Il momento della fine (tavola A): trofeo e posizione entrano con la molla, poi i numeri e i primi tre. */
+const StandingHero = memo(function StandingHero({ st }: { st: Standing }) {
+  const a = useSharedValue(0);
+  const b = useSharedValue(0);
+  useEffect(() => {
+    a.value = withSpring(1, SETTLE);
+    b.value = withDelay(90, withSpring(1, SETTLE));
+  }, [a, b]);
+  const artStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, a.value * 1.5), transform: [{ scale: 0.8 + 0.2 * a.value }] }));
+  const numStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, b.value * 1.5), transform: [{ scale: 0.8 + 0.2 * b.value }] }));
+  const ranked = st.place != null;
+  return (
+    <View style={s.center}>
+      <Animated.View style={artStyle}>
+        <Icon3D source={endArt(st.right, st.total, st.place)} size={ab(150)} />
+      </Animated.View>
+      <Animated.View style={[s.center, numStyle]}>
+        <Text style={s.rank} accessibilityRole="header">
+          {ranked ? `${st.place}°` : String(st.right)}
+        </Text>
+        <Text style={s.rankSub}>{ranked ? `su ${st.size} in classe` : `giuste su ${st.total}`}</Text>
+      </Animated.View>
+      <View style={s.stat}>
+        <Stat n={st.right} label={st.right === 1 ? 'giusta' : 'giuste'} />
+        <View style={s.statRule} />
+        <Stat n={st.wrong} label={st.wrong === 1 ? 'sbagliata' : 'sbagliate'} />
+        <View style={s.statRule} />
+        <Stat n={st.none} label="senza risposta" />
+      </View>
+      {st.top.length > 0 ? (
+        <View style={s.list}>
+          {st.top.map((r) => (
+            <View key={r.name} style={[s.li, r.me && s.liMe]}>
+              <Text style={s.liN}>{r.place}</Text>
+              <Ring name={r.name} />
+              <Text style={s.liName} numberOfLines={1}>
+                {r.me ? 'Tu' : r.name}
+              </Text>
+              <Text style={s.liScore}>{r.score}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+});
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <View style={s.statCell}>
+      <Text style={s.statN}>{n}</Text>
+      <Text style={s.statL}>{label}</Text>
+    </View>
+  );
+}
+
+/** Sul podio: coriandoli e haptic di festa, una volta. */
+function Podium({ place }: { place: number | null }) {
+  const on = place != null && place <= 3;
+  useEffect(() => {
+    if (on) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [on]);
+  return on ? <ConfettiBurst /> : null;
+}
+
 const LiveEnd = memo(function LiveEnd({
   top,
   snap,
@@ -475,18 +914,19 @@ const LiveEnd = memo(function LiveEnd({
   footBottom: object;
 }) {
   const total = snap.summary?.total ?? snap.totalQuestions;
-  const score = snap.summary?.rows.find((r) => r.name === name)?.score ?? 0;
+  const st = useMemo(
+    () => standingOf(snap.summary?.rows ?? [], name, total, snap.participantCount),
+    [snap.summary, name, total, snap.participantCount],
+  );
   return (
     <View style={s.fill}>
-      <Head top={top} />
-      <View style={s.moment}>
-        <Icon3D source={endArt(score, total)} size={ab(170)} />
-        <Text style={s.momentTitle}>{`${score} di ${total}`}</Text>
-        <Text style={s.momentLine}>Guarda la classifica sullo schermo.</Text>
-      </View>
+      <ScrollView style={s.fill} contentContainerStyle={[s.endScroll, { paddingTop: top + ab(42) }]} showsVerticalScrollIndicator={false}>
+        <StandingHero st={st} />
+      </ScrollView>
       <View style={[s.foot, footBottom]}>
         <Button label="Fatto" onPress={onDone} style={s.wide} testID="aula-done" />
       </View>
+      <Podium place={st.place} />
     </View>
   );
 });
@@ -494,11 +934,13 @@ const LiveEnd = memo(function LiveEnd({
 const ExamEnd = memo(function ExamEnd({
   top,
   snap,
+  name,
   onDone,
   footBottom,
 }: {
   top: number;
   snap: AulaLiveSnapshot;
+  name: string | null;
   onDone: () => void;
   footBottom: object;
 }) {
@@ -506,6 +948,11 @@ const ExamEnd = memo(function ExamEnd({
   const you = snap.you && 'answers' in snap.you ? snap.you : null;
   const total = you?.total ?? questions.length;
   const score = you?.score ?? questions.filter((q) => q.correctAnswer != null && you?.answers[q.id] === q.correctAnswer).length;
+  const answered = questions.filter((q) => you?.answers[q.id] != null).length;
+  const st = useMemo(
+    () => standingOf(snap.examResults?.rows ?? [], name, total, snap.participantCount, { score, answered }),
+    [snap.examResults, name, total, snap.participantCount, score, answered],
+  );
   // Prima le vuote e le sbagliate, poi le giuste (nell'ordine del quiz).
   const rows = useMemo(() => {
     const all = questions.map((q) => {
@@ -527,12 +974,8 @@ const ExamEnd = memo(function ExamEnd({
   }, [questions, you]);
   return (
     <View style={s.fill}>
-      <ScrollView style={s.fill} contentContainerStyle={[s.examEnd, { paddingTop: top + ab(36) }]} showsVerticalScrollIndicator={false}>
-        <View style={s.center}>
-          <Icon3D source={endArt(score, total)} size={ab(130)} />
-          <Text style={[s.momentTitle, s.examEndTitle]}>{`${score} di ${total}`}</Text>
-          <Text style={s.examEndLine}>Le tue risposte giuste. Qui sotto la correzione.</Text>
-        </View>
+      <ScrollView style={s.fill} contentContainerStyle={[s.endScroll, { paddingTop: top + ab(42) }]} showsVerticalScrollIndicator={false}>
+        <StandingHero st={st} />
         <Text style={s.section}>Correzione</Text>
         {rows.map((r, i) => (
           <View key={r.id} style={[s.fixRow, i > 0 && s.examRule]}>
@@ -546,6 +989,7 @@ const ExamEnd = memo(function ExamEnd({
       <View style={[s.foot, footBottom]}>
         <Button label="Fatto" onPress={onDone} style={s.wide} testID="aula-done" />
       </View>
+      <Podium place={st.place} />
     </View>
   );
 });
@@ -593,19 +1037,41 @@ function Closed({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   fill: { flex: 1 },
-  x: { position: 'absolute', left: ab(12), height: ab(52), justifyContent: 'center', zIndex: 10 },
-  head: { height: ab(52), alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(64) },
+  x: { position: 'absolute', left: ab(12), height: ab(48), justifyContent: 'center', zIndex: 10 },
+  head: { height: ab(48), alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(64) },
   headTitle: { ...V2_TYPE.subhead },
-  // Tavola 7: il momento parte 44 sotto la testata (150 dal bordo del telefono), icona 170, titolo 25/600 a 20.
-  moment: { alignItems: 'center', paddingHorizontal: V2_GUTTER, paddingTop: ab(44) },
+  // Tavola 7: il momento parte 48 sotto la testata (150 dal bordo del telefono), icona 170, titolo 25/600 a 20.
+  moment: { alignItems: 'center', paddingHorizontal: V2_GUTTER, paddingTop: ab(48) },
   momentTitle: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(20) },
   momentLine: { ...V2_TYPE.meta, lineHeight: ab(20), textAlign: 'center', marginTop: ab(8), maxWidth: ab(300) },
   count: { color: V2.ink, marginTop: ab(28) },
-  liveScroll: { paddingHorizontal: V2_GUTTER, paddingTop: ab(12), paddingBottom: ab(48) },
+  ring: { backgroundColor: '#FFFFFF' },
+  // Tavola A — testata: barra da 68 a 68 dai bordi, 4 alta, «3/20» 14 grigio a destra.
+  liveHead: { height: ab(48), flexDirection: 'row', alignItems: 'center', paddingLeft: ab(68), paddingRight: V2_GUTTER },
+  liveNum: { ...V2_TYPE.meta, lineHeight: ab(24), marginLeft: ab(14), fontVariant: ['tabular-nums'] },
+  liveScroll: { paddingHorizontal: V2_GUTTER, paddingTop: ab(22), paddingBottom: ab(16) },
   question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
-  figure: { marginTop: ab(20), height: ab(180), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  figure: { marginTop: ab(20), height: ab(150), borderRadius: ab(16), backgroundColor: QUIZ_COVER_BG, alignItems: 'center', justifyContent: 'center' },
+  // Zona dal vivo: i volti 24 sopra il telecomando, il conteggio con la barra 32 sopra.
+  zone: { height: ab(50), marginHorizontal: V2_GUTTER, marginBottom: ab(24) },
+  facesRow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: ab(30), flexDirection: 'row', alignItems: 'center', gap: ab(10) },
+  stack: { flexDirection: 'row' },
+  stackOver: { marginLeft: -ab(8) },
+  zoneLine: { ...V2_TYPE.meta },
+  meter: { position: 'absolute', left: 0, right: 0, bottom: ab(8) },
+  meterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  meterBig: { fontFamily: V2_FONT.semibold, fontSize: ab(20), lineHeight: ab(24), letterSpacing: -0.3, color: V2.ink },
+  meterBar: { marginTop: ab(10) },
+  // Il telecomando: 228 alto, due tasti a raggio 20 col filo #DDD, 12 fra loro.
+  pad: { marginHorizontal: V2_GUTTER },
+  key: { position: 'absolute', top: 0, bottom: 0, borderRadius: ab(20), borderWidth: 1, overflow: 'hidden' },
+  keyHit: { flex: 1 },
+  keyPlane: { position: 'absolute', top: 0, bottom: 0, left: '50%', justifyContent: 'center' },
+  keyCenter: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  keyWord: { fontFamily: V2_FONT.semibold, fontSize: TITLE, lineHeight: ab(40), letterSpacing: -0.6, textAlign: 'center' },
+  keyOver: { position: 'absolute' },
+  keySub: { fontFamily: V2_FONT.regular, fontSize: ab(15), lineHeight: ab(20), textAlign: 'center' },
   choices: { flexDirection: 'row', gap: ab(12), marginTop: ab(20) },
-  outcome: { ...V2_TYPE.headline, marginTop: ab(20) },
   sent: { ...V2_TYPE.callout, marginTop: ab(16) },
   examScroll: { paddingHorizontal: V2_GUTTER, paddingBottom: ab(140) },
   examRow: { paddingVertical: ab(24) },
@@ -613,7 +1079,7 @@ const s = StyleSheet.create({
   kicker: { ...V2_TYPE.meta },
   examTop: { flexDirection: 'row', gap: ab(16), marginTop: ab(6) },
   examText: { flex: 1, fontFamily: V2_FONT.medium, fontSize: ab(17), lineHeight: ab(23), color: V2.ink },
-  thumb: { width: ab(64), height: ab(64), borderRadius: ab(12), backgroundColor: '#F7F6F3', alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: ab(64), height: ab(64), borderRadius: ab(12), backgroundColor: QUIZ_COVER_BG, alignItems: 'center', justifyContent: 'center' },
   examChoices: { marginTop: ab(14) },
   foot: {
     position: 'absolute',
@@ -628,10 +1094,30 @@ const s = StyleSheet.create({
   footTitle: { ...V2_TYPE.subhead },
   footLine: { ...V2_TYPE.meta, marginTop: ab(2) },
   wide: { alignSelf: 'stretch' },
-  examEnd: { paddingHorizontal: V2_GUTTER, paddingBottom: ab(140) },
-  center: { alignItems: 'center' },
-  examEndTitle: { marginTop: ab(16) },
-  examEndLine: { ...V2_TYPE.callout, textAlign: 'center', marginTop: ab(6) },
+  // Fine (tavola A): trofeo 150, «3°» 72/600, «su 18 in classe» 16 grigio, riquadro dei numeri, i primi tre.
+  endScroll: { paddingHorizontal: V2_GUTTER, paddingBottom: ab(140) },
+  center: { alignItems: 'center', alignSelf: 'stretch' },
+  rank: { fontFamily: V2_FONT.semibold, fontSize: ab(72), lineHeight: ab(76), letterSpacing: -2, color: V2.ink, marginTop: ab(6) },
+  rankSub: { fontFamily: V2_FONT.regular, fontSize: ab(16), lineHeight: ab(22), color: V2.ink2, marginTop: ab(2) },
+  stat: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    backgroundColor: '#F7F7F7',
+    borderRadius: ab(18),
+    paddingVertical: ab(18),
+    paddingHorizontal: ab(8),
+    marginTop: ab(24),
+  },
+  statCell: { flex: 1, alignItems: 'center' },
+  statRule: { width: 1, backgroundColor: KEY_EDGE },
+  statN: { fontFamily: V2_FONT.semibold, fontSize: ab(20), lineHeight: ab(24), color: V2.ink },
+  statL: { fontFamily: V2_FONT.regular, fontSize: ab(13), lineHeight: ab(18), color: V2.ink2 },
+  list: { alignSelf: 'stretch', marginTop: ab(22) },
+  li: { flexDirection: 'row', alignItems: 'center', gap: ab(12), height: ab(52), paddingHorizontal: ab(12), borderRadius: ab(12) },
+  liMe: { backgroundColor: '#F7F7F7' },
+  liN: { width: ab(18), fontFamily: V2_FONT.regular, fontSize: ab(15), color: V2.ink2 },
+  liName: { flex: 1, fontFamily: V2_FONT.regular, fontSize: ab(16), color: V2.ink },
+  liScore: { fontFamily: V2_FONT.regular, fontSize: ab(15), color: V2.ink2, fontVariant: ['tabular-nums'] },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(8) },
   fixRow: { paddingVertical: ab(16) },
   fixText: { ...V2_TYPE.body, lineHeight: ab(20) },
