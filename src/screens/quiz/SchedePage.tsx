@@ -5,7 +5,7 @@ import { Link, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrow, Bone, Button, Cascade, CascadeItem, PressableScale, SkStatBox, SkText, StatBox, useZoomGeometry } from '../../components/v2';
+import { BackArrow, Bone, Button, Cascade, CascadeItem, PressableScale, SkStatBox, SkText, StatBox, useReveal, useZoomGeometry } from '../../components/v2';
 import { useTabBarCover } from '../../components/sheetPresence';
 import { useTabPageReserve } from '../../components/tabBarSpace';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
@@ -38,7 +38,8 @@ export function SchedePage({
   /** Quante schede ci saranno, se si sa già (lista degli argomenti in cache): gli ossi della griglia sono tanti così. */
   count?: number | null;
   art: ImageSourcePropType;
-  title: string;
+  /** null = non si sa ancora (capitolo aperto a freddo, lista degli argomenti non in cache): ossi del titolo. */
+  title: string | null;
   line: string | null;
   /** null = in arrivo (skeleton con la forma vera). */
   schede: QuizSchedaSummary[] | null;
@@ -115,10 +116,7 @@ export function SchedePage({
       >
         {QUIZ_ZOOM ? <Link.AppleZoomTarget>{cover}</Link.AppleZoomTarget> : cover}
         <View style={s.body}>
-          <Text style={s.title} accessibilityRole="header">
-            {title}
-          </Text>
-          {line ? <Text style={s.line}>{line}</Text> : null}
+          <TitleBlock title={title} line={line} />
           <>
             <CascadeItem index={0} style={s.stats} bones={<SkStatBox />}>
               <StatBox
@@ -167,8 +165,10 @@ export function SchedePage({
         </CascadeItem>
         <Button
           label={chosen?.status === 'in_progress' ? 'Riprendi' : 'Inizia'}
+          fadeLabel
           variant="brand"
-          disabled={!chosen}
+          // Mentre arrivano le schede resta lime (il tocco non fa niente): spenta e poi accesa lampeggerebbe.
+          disabled={!loading && !chosen}
           onPress={() => chosen && router.push(quizSessionHref(startFor(chosen)))}
           style={s.cta}
           testID="quiz-page-start"
@@ -176,6 +176,32 @@ export function SchedePage({
       </View>
     </View>
     </Cascade>
+  );
+}
+
+/**
+ * Titolo e riga grigia. Senza titolo (capitolo aperto a freddo) ossi della stessa altezza; quando arriva, il testo
+ * entra in 200 ms sopra gli ossi che sfumano (`useReveal`), niente spazio vuoto né comparsa di botto.
+ */
+function TitleBlock({ title, line }: { title: string | null; line: string | null }) {
+  const r = useReveal(title == null);
+  return (
+    <View>
+      {title != null ? (
+        <Animated.View style={r.content}>
+          <Text style={s.title} accessibilityRole="header">
+            {title}
+          </Text>
+          {line ? <Text style={s.line}>{line}</Text> : null}
+        </Animated.View>
+      ) : null}
+      {r.skeleton ? (
+        <Animated.View pointerEvents="none" style={[title != null && StyleSheet.absoluteFill, r.bones]}>
+          <SkText w="70%" line={s.title.lineHeight ?? 30} h={ab(22)} />
+          <SkText w={ab(140)} line={s.line.lineHeight ?? 22} h={ab(13)} style={{ marginTop: ab(6) }} />
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 

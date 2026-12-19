@@ -62,7 +62,7 @@ Rifatti da zero in design system v2, come Airbnb. Le schermate vivono nello stac
   - Icone 3D in stile Airbnb (`QUIZ_ART`, capitoli 1–3; §1.6 del design system).
 - Capitolo (`SchedaGridScreen`) e Simulazione (`ExamSchedeListScreen`): una pagina sola `quiz/SchedePage`
   (copertina che riceve lo zoom, numeri, griglia «Schede» a parole, barra fissa in fondo come la prenotazione di
-  Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime). Tessera superata → push dei risultati.
+  Airbnb: «Scheda N» a sinistra, CTA lime «Inizia/Riprendi» a destra, unico uso del lime; l'etichetta cambia in dissolvenza, `Button fadeLabel`, e mentre arrivano le schede la CTA resta lime). Capitolo aperto a freddo senza la lista degli argomenti in cache: ossi del titolo e della riga grigia, poi il testo in 200 ms (`useReveal`). Tessera superata → push dei risultati.
 - Domanda (`QuizSessionScreen`, push, niente gesto indietro, X con conferma nativa): si apre subito con lo skeleton e
   avvia la prova dopo la transizione; tessere Vero/Falso. Allenamento: esito subito (colori della sala quiz web, design-system §1.1: giusta lime chiaro + testo lime scuro, sbagliata rosa + testo rosso, senza icone; piccolo
   scossone sull'errore, haptic successo/errore, «N di fila»), «Perché?» → form sheet `quiz-hint`. Esame/scheda

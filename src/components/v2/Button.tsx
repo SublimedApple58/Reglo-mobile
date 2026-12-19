@@ -4,6 +4,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { V2, V2_BUTTON_SMALL, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_PRESS_SCALE, V2_RADIUS_SMALL, V2_TYPE } from '../../theme/v2';
 import { PressableScale } from './PressableScale';
 import { LoadingDots } from './LoadingDots';
+import { FadeText } from './FadeText';
 
 /**
  * Bottone v2, piatto, misure di Airbnb (set 3, «Modifica profilo»):
@@ -40,8 +41,11 @@ export function Button({
   style,
   testID,
   night: nightProp,
+  fadeLabel,
 }: {
   label: string;
+  /** L'etichetta cambia in dissolvenza (80 + 80 ms, `FadeText`) invece che di botto («Inizia» → «Riprendi»). */
+  fadeLabel?: boolean;
   /** Glifo prima dell'etichetta (es. WhatsApp), del colore del testo. */
   leading?: React.ReactNode;
   onPress: () => void;
@@ -94,7 +98,13 @@ export function Button({
       style={[box, { backgroundColor: bg }, border, variant === 'plain' && s.plain, size === 'large' && (variant === 'brand' || variant === 'primary') && s.ctaMin, style]}
     >
       {leading ? <View style={[s.leading, { opacity: busy ? 0 : 1 }]}>{leading}</View> : null}
-      <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
+      {fadeLabel ? (
+        <View style={{ opacity: busy ? 0 : 1 }}>
+          <FadeText text={label} style={[size === 'large' ? s.text : s.smallText, { color: fg }, variant === 'plain' && s.plainText]} />
+        </View>
+      ) : (
+        <Text style={[size === 'large' ? s.text : s.smallText, { color: fg, opacity: busy ? 0 : 1 }, variant === 'plain' && s.plainText]}>{label}</Text>
+      )}
       {busy ? (
         <View style={[StyleSheet.absoluteFill, s.dots]} pointerEvents="none">
           <LoadingDots color={fg} />

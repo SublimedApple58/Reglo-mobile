@@ -92,6 +92,9 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
   per ciò che apri (es. «ultimo argomento» primo) si riordina solo a pagina aperta del tutto (`transitionEnd`
   non in chiusura), mentre è coperta, e torna all'inizio senza animazione: lo zoom non punta mai a una card
   che si sposta.
+- **Pagine spinte o a zoom con i dati in cache** (19/12/2026, piano 024): `<Cascade still>`, niente ossi né
+  cascata se il contenuto c'è al primo disegno (design-system §4.3). Un blocco con ossi resta UN `CascadeItem`
+  sempre montato (mai due rami diversi: gli ossi sparirebbero di botto).
 - **Liste di selezione multipla** (Tiziano 19/12/2026): la riga scelta resta al suo posto e cambia solo la spunta
   (transizione veloce, haptic leggero). Niente riordino al tocco (mai «i selezionati in cima») e niente liste
   rimontate.

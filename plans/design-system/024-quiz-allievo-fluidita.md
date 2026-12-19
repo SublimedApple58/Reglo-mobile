@@ -49,18 +49,27 @@ codice giusto + un controllo veloce sul simulatore.
       d'esame» (bottone di `ExamHero` e riga-card) → push (bottone; la miniatura 3D della riga-card non ha le
       proporzioni della copertina); tessere «Allenati», «Da migliorare», «Le ultime prove» → push; scheda
       superata → push dei risultati; «Perché?» e domanda sbagliata → form sheet.
+  - Fase 3 (19/12/2026):
+    - Chiusi i due punti noti: CTA «Inizia» → «Riprendi» in dissolvenza (`Button fadeLabel`, `FadeText` 80+80 ms) e
+      lime anche mentre arrivano le schede (prima spenta → accesa); titolo del capitolo senza cache = ossi di titolo
+      e riga grigia, poi testo in 200 ms sopra gli ossi (`TitleBlock` con `useReveal`), niente più `' '`.
+    - Simulatore iPhone 17 Pro (acceso da me, poi spento; Metro non usato): bundle di produzione (Hermes) puntato a
+      staging, esportato da una copia pulita di `HEAD` + i tre file della fase (la modifica temporanea non mia in
+      `src/utils/onboarding.ts` è rimasta fuori dal bundle). Da allieva in teoria `sofia.teoria@example.test`
+      (staging; l'onboarding disponibilità chiedeva i dati: «Configura in seguito», rinvio scritto su staging).
+      Visti: carosello (2° argomento → zoom → indietro: diventa primo, carosello all'inizio, zoom di ritorno sulla
+      card), Scheda 1 fino a «Vedi com'è andata» (risultato pieno, niente ossi), «Riprendi» dopo l'uscita da una
+      scheda, Simulazione d'esame col push, «Tutti gli argomenti». Su staging restano due sessioni quiz di Sofia
+      (Scheda 1 non superata, Scheda 2 in corso del Cap. 1). Il simulatore ora è collegato come Sofia (prima
+      era un istruttore).
+    - IPA: `.app` dell'IPA del piano 023 (nativo invariato da `b8ec9a8`) con il bundle nuovo, rifirmata
+      (profilo development «*», `ent-noaps.plist`), pubblicata su `reglo-prova-ff6db2a2` a percorso nuovo
+      (`ota-path.txt`; il vecchio spostato in `ota-old/`, risponde 404). HTTPS 200: index `text/html`,
+      manifest `application/xml`, IPA `application/octet-stream` (42,8 MB).
 - **In corso**: —
-- **Prossimo passo**: fase 3 (aspetta il via di Hiro). Da guardare in particolare sul simulatore: l'apertura
-  delle schede d'esame col push (bersaglio `Link.AppleZoomTarget` senza sorgente), lo scatto del carosello, il
-  ritorno dallo zoom dopo il riordino, la fine prova (puntini → risultato pieno). Restano noti e non toccati:
-  titolo del capitolo `' '` senza cache della lista (caso solo a freddo da link diretto); etichetta
-  «Inizia» → «Riprendi» della CTA che cambia senza dissolvenza quando c'è una scheda in corso e i dati arrivano.
-  Fase 3: `uptime` e `df -h /`; liberare solo DerivedData vecchi e build intermedie (MAI
-  `~/Developer/reglo/.hiro-backup/023/`); un simulatore e un Metro, poi spenti; prova veloce del carosello
-  (tocco sul 2° argomento, ritorno) e delle schermate toccate; IPA con lo stesso metodo del piano 023 (profilo
-  development «*», entitlements senza push, `codesign`, zip `Payload/`), deploy su `reglo-prova-ff6db2a2` con
-  percorso casuale nuovo (`ota-site/` in `.hiro-backup/023/`, `ota-path.txt`), verifica HTTPS 200 e content-type,
-  stampa del link.
+- **Prossimo passo**: piano chiuso in locale. Tiziano installa dal link
+  `https://reglo-prova-ff6db2a2.vercel.app/<ota-path.txt>/` e prova. Il progetto Vercel si elimina solo quando lo
+  chiedono. Niente push né rilascio senza richiesta.
 - **Decisioni**: soluzione (a) del brief: è la più semplice (nessuna animazione nuova, lo zoom di ritorno trova
   la card al suo posto nuovo, primo e in vista); la (b) chiederebbe un'animazione di posizione in una FlatList
   orizzontale (layout animation, vietata da §4.4) e farebbe muovere la Home sotto gli occhi.
@@ -70,4 +79,4 @@ codice giusto + un controllo veloce sul simulatore.
   `src/components/v2/Section.tsx`, `src/components/v2/reveal.tsx`, `src/hooks/queries/useQuiz.ts`,
   `src/screens/SchedaGridScreen.tsx`, `src/screens/AllievoTheoryHomeScreen.tsx`, `src/screens/TopicListScreen.tsx`,
   `src/screens/quiz/SchedePage.tsx`, `src/screens/QuizSessionScreen.tsx`, `src/screens/QuizResultsScreen.tsx`,
-  `app/(tabs)/home/quiz-hint.tsx`.
+  `app/(tabs)/home/quiz-hint.tsx`, `src/components/v2/Button.tsx`.

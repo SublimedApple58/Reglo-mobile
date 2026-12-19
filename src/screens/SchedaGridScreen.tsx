@@ -45,7 +45,7 @@ export function SchedaGridScreen() {
   return (
     <SchedePage
       art={chapterArt(chapter?.chapterNumber ?? 0)}
-      title={chapter?.description ?? ' '}
+      title={chapter?.description ?? null}
       line={chapter ? `Capitolo ${chapter.chapterNumber}${n ? ` · ${n} schede` : ''}` : null}
       schede={q.data?.schede ?? null}
       summary={q.data?.summary ?? null}
