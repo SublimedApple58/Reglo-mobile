@@ -1,0 +1,259 @@
+# Piano 025 — Teoria e Reglo Aula nell'app allievo (sezione Quiz)
+
+Worktree `reglo-mobile-worktrees/ui-v2-maplibre`, branch `feat/ui-v2-maplibre`. Tutto entra nell'unica build nativa
+(niente OTA). Solo mobile: il backend lo fa un altro terminale (web `feat/mobile-teoria-aula`), contratto in
+`~/Developer/reglo/plans/quiz/010-teoria-e-aula-in-app.md`. **Fino al contratto nessuna API collegata.**
+
+Fonti studiate (web = `reglo-worktrees/mobile-teoria-aula`, allineato a `origin/main` 4595d583):
+- teoria: `components/sala-quiz/{Schede,Theory,Quiz,Result}.tsx`, `api.ts`, `lib/autoscuole/quiz-theory-*.ts`,
+  `docs/features/{sala-quiz,quiz-theory}.md`, piani quiz 004 e 008;
+- Aula: `components/aula-v2/{LiveCode,LivePhone,LiveConsole}.tsx`, `lib/aula/live-*.ts`, `app/api/aula/live/**`,
+  `docs/features/reglo-aula.md`, piani 006–009;
+- app: `AllievoTheoryHomeScreen`, `TopicListScreen`, `quiz/SchedePage`, `SchedaGridScreen`, `QuizSessionScreen`,
+  `QuizResultsScreen`, `quiz-hint`, `docs/design-system.md` §3 e §4.
+
+## Obiettivo
+
+1. **Teoria consultabile in app**: 25 argomenti, 229 temi, ogni tema con la sua lezione di studio (testi, figure,
+   segnali, «Ricorda», fonti), il quiz del tema e «Ripassa il tema» dentro le correzioni.
+2. **Quiz collettivi di Reglo Aula dall'app**: l'allievo entra con il codice (o il QR) senza scrivere il nome e
+   risponde dal telefono mentre il docente guida la classe dal web.
+
+Priorità: fluidità, poi esperienza, poi design identico ad Airbnb (DS v2 dove Airbnb non ha l'equivalente).
+
+---
+
+## 1. Dove sta la teoria: niente sezioni doppie
+
+Sul web la teoria NON ha una home sua: vive dentro l'argomento, accanto alle schede («Studia | Esercitati»). In app
+si fa lo stesso. **Argomento = capitolo**: una sola pagina per argomento, quella che oggi è il capitolo
+(`SchedePage`), con dentro sia i temi sia le schede.
+
+| Oggi | Dopo | Perché |
+|---|---|---|
+| Carosello «Continua/Comincia a studiare» (card argomento → zoom al capitolo) | uguale; riga grigia «Cap. 18 · 9 temi · 2 di 12 schede» | l'argomento è già l'unità di studio: niente secondo carosello «Teoria» |
+| «Tutti gli argomenti» (griglia 2 colonne → zoom) | uguale, riga grigia con i temi | idem |
+| Pagina capitolo: copertina, numeri, griglia «Schede», «Domande a caso», barra lime «Scheda N · Inizia» | copertina, titolo, numeri, **sezione «Temi»** (carosello di card piatte), poi «Schede», «Domande a caso», barra lime invariata | studiare viene prima delle schede, ma la barra resta l'azione chiave (la prova); i temi sono contenuto da sfogliare |
+| — | **Pagina tema** (lezione) | nuova |
+| — | **Tutti i temi dell'argomento** (freccia della sezione «Temi») | nuova, solo se i temi non stanno in vista |
+| «Perché?» nella domanda e «Da rivedere» nei risultati (form sheet) | + riga «Ripassa il tema · titolo» → foglio con la lezione intera | come la sala quiz web |
+| — | **Quiz del tema** (modalità `TOPIC`) | stessa `QuizSessionScreen` e stessi risultati, nuovo `QuizStart` |
+
+Niente tab «Studia | Esercitati» (sul web c'è perché la pagina è larga e ferma). Sul telefono una pagina sola che
+scorre, come una scheda annuncio di Airbnb, evita un comando in più e tiene il ritorno dallo zoom identico. Da
+confermare con le anteprime: in fase 0 metto accanto anche la variante col segmentato, così si sceglie guardandole.
+
+**Ricerca dei temi** (proposta, da decidere): 229 temi sono tanti. In «Tutti gli argomenti» un campo di ricerca come la
+pillola «Dove vuoi andare?» di Airbnb, che apre la ricerca a tutto schermo con i risultati a righe (tema + argomento) →
+push del tema. I dati ci sono già (`GET /quiz/teoria` porta tutti i titoli). Se Tiziano non la vuole adesso, resta
+fuori senza toccare il resto.
+
+---
+
+## 2. Schermate
+
+### 2.1 Argomento (pagina capitolo rifatta) — pattern Airbnb: **scheda annuncio**
+- Copertina col 3D dell'argomento (riceve lo zoom, come oggi), titolo 26/600, riga grigia «Capitolo 18 · 9 temi».
+- Numeri (`StatBox`) come oggi.
+- **«Temi»**: `SectionHeader` con la freccia (→ tutti i temi) e carosello di **card piatte quadrate** come le
+  card di Esplora/Esperienze: miniatura (figura della lezione su fondo `V2.fill`, o il 3D dell'argomento se il tema
+  non ha figure), titolo 15/500 su due righe, riga grigia 13 «20 domande» / «8 di 20 fatte». L'ultimo tema aperto
+  è il primo visibile (stessa regola del carosello in Home, piano 024: riordino solo a pagina coperta).
+- «Schede», «Domande a caso», barra lime: invariati.
+- Skeleton: la sezione «Temi» ha ossi della stessa forma (card quadrata + due righe), dentro la stessa `Cascade`.
+
+### 2.2 Tema (lezione di studio) — pattern Airbnb: **dettaglio di un'Esperienza**
+Una pagina che scorre in verticale (sul telefono i passi orizzontali del web diventano sezioni):
+- **Copertina** quadrata piatta: la figura principale del tema centrata su `V2.fill` (le GIF ministeriali sono
+  250 px: mai allargate oltre la loro misura, si centrano nel fondo grigio), oppure il 3D dell'argomento. Stesso
+  disegno della miniatura del carosello, così lo zoom regge.
+- Titolo 26/600, riga grigia «Argomento 18 · Tema 3 di 9».
+- **Sezioni** (una per `heading`, separate dal filo come le sezioni dell'annuncio): titolo di sezione 22/600, testo
+  16/400. Il testo prima del primo titolo apre la pagina, senza «Introduzione».
+- **Segnali** (`sign` consecutivi): carosello di card piatte come «Dove dormirai» (figura su fondo grigio, nome sotto
+  su due righe). Tocco → foglio del segnale.
+- **Figure** (`image`): a tutta larghezza su `V2.fill`, raggio 12, didascalia 13 grigia sotto.
+- **Ricorda** (ultimo `heading` «Ricorda» + `bullets`): come «Cose da sapere» di Airbnb, righe numerate senza
+  riquadro colorato (regola: niente card colorate con barretta).
+- **Elenchi** (`bullets` normali): elenco puntato semplice.
+- **Formati vecchi** (`rule`, `quizTrap`, `quizRef`): `rule` = testo + riga «Art. 141 CdS» sottolineata che apre
+  il foglio Fonti su quella citazione; `quizTrap` = paragrafo «Nei quiz: …»; `quizRef` = testo della domanda +
+  «Vero.»/«Falso.» in semibold. Rari, ma vanno tutti disegnati.
+- **Fonti**: riga in fondo «Fonti · CdS artt. 151, 153» con la freccia → foglio Fonti.
+- **Tema successivo**: card piatta in fondo (miniatura + «Tema successivo» + titolo).
+- **Barra fissa in fondo** (pattern prenotazione): a sinistra «20 domande» / «8 di 20 fatte», a destra CTA lime
+  «Fai il quiz».
+- Figure con `FadeImage` (expo-image, cache su disco, chiave stabile per figura, fondo `V2.fill` come segnaposto,
+  dissolvenza 200 ms); le figure del tema si precaricano alla pressione della card.
+
+### 2.3 Foglio del segnale — pattern Airbnb: **foglio di dettaglio adattivo**
+Form sheet adattivo con la X nuda: figura grande su `V2.fill`, nome 22/600, spiegazione 16. Nessuna CTA.
+
+### 2.4 Foglio Fonti — pattern Airbnb: **foglio «Regole della casa»**
+Form sheet che scorre da sé: titolo «Fonti della lezione», riga «Ogni regola viene da qui, parola per parola.»; per
+fonte: titolo 17/600, «Testo in vigore al 3/12/2026» grigio, poi le citazioni (riferimento in semibold, citazione in
+corsivo regolare). Avvisi («testo non ufficiale») in fondo, grigi. Aperto da una citazione: scorre fino a quella.
+
+### 2.5 Tutti i temi dell'argomento — pattern Airbnb: **griglia «Mostra tutti»**
+Push: titolo, griglia 2 colonne delle stesse card quadrate (zoom al tema). Solo se l'argomento ha più temi di quanti
+ne stanno nel carosello; altrimenti la freccia della sezione non c'è.
+
+### 2.6 «Ripassa il tema» — pattern Airbnb: **foglio «Mostra altro» della descrizione**
+- Nella domanda: dentro il foglio «Perché?» (`quiz-hint`) una riga «Ripassa il tema · Abbaglianti» con la freccia.
+- Nei risultati: dentro il foglio della domanda sbagliata, la stessa riga.
+- Apre un **altro form sheet** (da un foglio si apre solo un foglio, §4.1) con la lezione intera in verticale, gli
+  stessi blocchi della pagina tema (segnali → foglio del segnale, Fonti → foglio Fonti), senza barra e senza «Fai il
+  quiz»: si chiude e si torna alla domanda.
+
+### 2.7 Quiz del tema
+Stessa `QuizSessionScreen` (allenamento: esito subito), testata «Quiz del tema», 20 domande. Risultati come oggi, con
+«Rifai il quiz del tema» e «Torna al tema» al posto di «Allenati ancora». Nello storico («Le ultime prove») le sessioni
+`TOPIC` si chiamano «Quiz del tema · titolo», non più «Ripasso».
+
+### 2.8 Entrare in un quiz in aula — pattern Airbnb: **codice di verifica** (form sheet)
+- Due ingressi:
+  1. **QR sullo schermo dell'aula** inquadrato con la fotocamera dell'iPhone: il link `https://app.reglo.it/aula-live/CODICE`
+     apre direttamente l'app sul quiz (universal link, serve la build nativa e il file del dominio sul web). Senza
+     l'app installata resta la pagina web di oggi.
+  2. In app, nella Home teoria, tessera «In aula» dentro «Allenati» (3D da scegliere fra quelli del web, §1.6) →
+     form sheet «Entra in aula»: riga «Lo vedi sullo schermo dell'aula», un campo da 6 caratteri come il codice di
+     Airbnb (maiuscole, spazio dopo il terzo, niente lettere ambigue), CTA nera «Entra» con i tre puntini mentre
+     aspetta; errore sotto il campo («Questo codice non c'è o il quiz è chiuso»).
+- **Niente nome da scrivere**: l'allievo è già collegato, entra col suo nome (serve al backend, §5).
+- Lettore QR dentro l'app: non lo propongo (la fotocamera di sistema lo fa già). Se Tiziano lo vuole: `expo-camera` è
+  già nel progetto, si apre a tutto schermo come le mappe (unica eccezione di §4.1).
+
+### 2.9 Quiz in aula (dal vivo) — DS v2, Airbnb non ha l'equivalente
+Pagina a tutto schermo spinta sopra le tab (push, niente gesto indietro, X con conferma nativa «Esci dal quiz?»),
+schermo sempre acceso (`expo-keep-awake`). Un solo componente che passa da uno stato all'altro **senza cambiare
+pagina**: dissolvenza incrociata 200 ms sul thread UI, mai rimontaggi.
+- **Attesa** (LOBBY): illustrazione 3D, «Ci sei, Sara», «Il quiz parte quando l'istruttore lo avvia. Guarda lo
+  schermo.», «12 in classe» grigio.
+- **Una alla volta** (LIVE): testata «Domanda 3 di 20», testo, figura, tessere Vero/Falso identiche alla domanda di
+  allenamento. Toccata = tessera col filo nero e «Risposta inviata. Guarda lo schermo.» sotto, le tessere si fermano.
+  **Rivelata**: colori della sala quiz (giusta lime chiaro, sbagliata rosa), «Giusta!» / «Sbagliata» / «Non hai
+  risposto», haptic. Domanda nuova: stesso passaggio della `QuizSessionScreen` (solo transform/opacità, figura già
+  decodificata).
+- **Tutte insieme** (EXAM): elenco che scorre di tutte le domande con le tessere, barra in fondo «12 di 30 risposte ·
+  puoi cambiarle finché il quiz è aperto». Risposte modificabili.
+- **Fine**: pagina finale come «Com'è andata» (piantina/trofeo 3D, «14 di 20», riga «Guarda la classifica sullo
+  schermo»); in EXAM sotto la correzione domanda per domanda («Hai risposto Vero · era Falso»), CTA nera «Fatto» →
+  torna alla Home Quiz.
+- **Chiuso** (codice scaduto o quiz finito prima di entrare): momento «Questo quiz è chiuso» + «Scrivi un altro
+  codice» (riapre il foglio).
+- Rete: richiesta dello stato ogni 1,5 s solo con l'app in primo piano; app in background o schermo spento → presenza
+  «lontano» (`AppState`), al ritorno si riprende dallo stato attuale. Figura: si tiene il primo indirizzo per domanda
+  (sul web cambia a ogni richiesta).
+
+---
+
+## 3. Aperture (§4.1: da dove → verso cosa: quale, perché)
+
+| Da dove | Verso cosa | Come | Perché |
+|---|---|---|---|
+| Card argomento (carosello Home, «Tutti gli argomenti») | Argomento | **zoom** (com'è oggi) | foto 3D piatta che diventa la copertina |
+| Card tema (carosello «Temi», griglia «Tutti i temi», «Tema successivo») | Tema | **zoom** sulla miniatura | miniatura piatta = copertina della lezione, stesso disegno; il testo sotto resta e sfuma |
+| Freccia «Temi» | Tutti i temi | **push** | pagina lunga, nessun elemento che la anticipi |
+| Card segnale (nella lezione) | Foglio del segnale | **form sheet** | dettaglio corto, da guardare e chiudere; zoom scartato perché le card sono tante e piccole in un carosello che scorre: il ritorno su una card spostata è a rischio |
+| Riga Fonti / riferimento sotto una regola | Foglio Fonti | **form sheet** | testo di consultazione, si torna dove si era |
+| «Fai il quiz» (barra della lezione) | Domanda | **push** (come le schede) | la prova è a tutto schermo, il tocco non aspetta la rete |
+| «Perché?» / domanda sbagliata dei risultati → «Ripassa il tema» | Lezione nel foglio | **form sheet su form sheet** | si parte da un foglio: da lì solo un foglio; si torna alla domanda |
+| Segnale o Fonti dentro la lezione nel foglio | Foglio del segnale / Fonti | **form sheet** | idem |
+| Risultati del quiz del tema → «Torna al tema» | Tema | **pop** fino al tema | il tema è sotto nello stack: niente pagine doppie |
+| Ricerca (se approvata) → tema | Tema | **push** | riga senza miniatura grande |
+| Tessera «In aula» | Foglio «Entra in aula» | **form sheet** | azione corta: un campo e un bottone |
+| «Entra» nel foglio | Quiz in aula | chiude il foglio e poi **push** dalla Home | dal foglio non si può spingere (la rotta finirebbe sotto il foglio); il foglio si chiude sulla risposta del server, poi la pagina entra |
+| Universal link dal QR | Quiz in aula | **push** sopra la tab Quiz | entra dritto nella classe |
+| Fine quiz in aula → «Fatto» | Home Quiz | **pop** | |
+
+---
+
+## 4. Ruoli
+
+- **Allievo**: tutto il piano, nella sezione Quiz (Home teoria). Visibile come oggi il quiz (fase TEORIA, quiz attivo
+  per l'autoscuola). Tessera «In aula» solo se l'autoscuola ha Reglo Aula attiva (flag dal backend); il link del QR
+  funziona comunque.
+- **Istruttore e titolare**: **niente** in questo piano. Sul web non hanno una pagina «Teoria» (decisione del
+  17/12): la teoria la vedono in Aula, dal computer, e il quiz in aula lo avviano dalla console web. Proposta per
+  dopo, non ora: dall'app istruttore «Avvia un quiz in aula» sul telefono come telecomando. La riscrittura delle
+  lezioni resta solo web.
+- Le lezioni riscritte dall'autoscuola (copia del titolare) arrivano all'allievo da sole: le dà il server.
+
+---
+
+## 5. Cosa serve dal backend (da confrontare col contratto 010)
+
+Teoria (gli endpoint esistono già sotto `/api/autoscuole/quiz/teoria/**` e accettano il Bearer dell'app):
+1. `GET /api/autoscuole/quiz/teoria`: elenco argomenti → temi (id, slug, titolo, ordine, `questionCount`). Per la
+   riga grigia «9 temi» e per la ricerca. Se possibile, anche la miniatura del tema e `progress`, così la ricerca e
+   «Tutti gli argomenti» non chiedono 25 pagine.
+2. `GET /teoria/:numero`: temi con `progress {attemptedCount, correctCount}` e **`coverUrl` con la sua chiave
+   stabile**. Per i temi senza figura (`coverScene`, che sul web è un disegno React) serve **un'immagine** già
+   pronta (PNG), oppure `null` e l'app usa il 3D dell'argomento. Da decidere.
+3. `GET /teoria/:numero/temi/:slug`: blocchi, `quotes`, `sources`, `prev`/`next`, `position`/`topicCount`,
+   `questionCount`, `progress`. Per ogni figura (`image`, `sign`, `quizRef`):
+   - indirizzo **assoluto** (oggi le 9 spie arrivano come `/aula/spie/NNN.png`);
+   - **chiave stabile** per la cache (es. `r2Key`), perché l'indirizzo firmato cambia a ogni richiesta; meglio
+     ancora un indirizzo pubblico che non scade;
+   - il **ritaglio** dei margini bianchi (`figure-trim.json`: `[x,y,w,h,W,H]`) o la figura già ritagliata, e se è
+     composita (segnale con pannello).
+4. `POST /api/autoscuole/quiz/sessions {mode:"TOPIC", topicId}`: stessa risposta delle altre modalità.
+5. Risposta a una domanda e risultato della sessione: `theoryTopic {chapterNumber, slug, title}` sulle domande
+   (per «Ripassa il tema»), come fa la sala quiz. Confermare che gli endpoint dell'app lo mandano.
+6. Statistiche / ultime prove: le sessioni `TOPIC` con `topic {title, chapterNumber, slug}`.
+7. (Facoltativo, da decidere) «Letto»: oggi la lettura non si registra da nessuna parte. Senza, la riga sotto il tema
+   dice solo le domande fatte.
+
+Aula:
+8. **Entrare col proprio account**: `POST /api/aula/live/{code}/join` col Bearer dell'app, senza nome: il server mette
+   il nome dell'account (nome + iniziale del cognome) e lega il partecipante all'utente, così niente «Nome già in
+   uso» e il rientro funziona senza `rejoinToken` (o lo restituisce e l'app lo conserva per codice).
+9. Stato, risposta e presenza (`/state`, `/answer`, `/presence`): vanno bene come sono; servono la forma esatta di
+   `LiveSnapshot` e `you`, e le figure con indirizzo assoluto e chiave stabile per domanda.
+10. Flag `aulaEnabled` dell'autoscuola visibile all'allievo (in `me` o nelle impostazioni).
+11. Universal link: file `apple-app-site-association` (e `assetlinks.json` per Android) su `app.reglo.it` con il
+    percorso `/aula-live/*`. L'app aggiunge `associatedDomains`/intent filter nella build nativa.
+12. (Facoltativo, da decidere) salvare il risultato del quiz in aula nello storico dell'allievo e/o come presenza.
+
+---
+
+## Fasi
+
+1. **Anteprime** in `/tmp/hiro-anteprime/teoria-app/` (HTML a 390 pt, dati veri della teoria presi dai file del
+   repo web): argomento con «Temi» (e la variante col segmentato), tema con tutti i tipi di blocco, foglio segnale,
+   foglio Fonti, «Ripassa il tema» da «Perché?», tutti i temi, ricerca (se la si vuole), foglio «Entra in aula» e i
+   cinque stati del quiz in aula. Più la pagina capitolo di oggi con le X su ciò che cambia. Stop per l'ok.
+2. **Teoria, componenti**: blocchi della lezione, card tema, pagina tema, fogli segnale e Fonti, sezione «Temi» e
+   pagina «Tutti i temi», con dati di prova locali (mai collegati alle API, mai in commit se sono forzature).
+3. **Teoria, dati** (dopo il contratto): tipi e funzioni in `regloApi`, query con cache persistita e prefetch alla
+   pressione, collegamento delle pagine.
+4. **Quiz del tema e «Ripassa il tema»**: `QuizStart` `topic`, testata e risultati, righe nei fogli «Perché?» e «Da
+   rivedere», storico `TOPIC`.
+5. **Aula, schermate**: foglio «Entra in aula», pagina dal vivo con i suoi stati, con stati di prova locali.
+6. **Aula, dati e ingresso dal QR** (dopo il contratto): join col Bearer, stato ogni 1,5 s, presenza con `AppState`,
+   universal link (nativo).
+7. **Prova sul simulatore e documenti**: giro da allieva in teoria su staging (anche un quiz in aula aperto dal web
+   come docente), documenti `docs/features/quiz-theory.md`, nuovo `docs/features/aula-app.md`, INDEX e impact-map.
+
+## Domande per Tiziano (le risolvono le anteprime della fase 1)
+
+- Temi come sezione della pagina argomento (consigliato) o segmentato «Studia | Schede» come sul web?
+- Ricerca dei temi: sì o no?
+- Temi senza figura: immagine pronta dal server o il 3D dell'argomento?
+- Lettore QR dentro l'app, o basta la fotocamera di sistema?
+- Quiz in aula salvato nello storico o presenze: adesso o dopo?
+
+## Stato
+
+- **Fatto**: studio delle schermate web (sala quiz: argomento, lezione a passi, «Ripassa il tema», Fonti; Aula:
+  codice, telefono, console) e delle schermate quiz dell'app; questo piano.
+- **In corso**: —
+- **Prossimo passo**: ok di Hiro/Tiziano al piano, poi fase 1 (anteprime in `/tmp/hiro-anteprime/teoria-app/`).
+  Contratto API: aspettare la segnalazione di Hiro (`~/Developer/reglo/plans/quiz/010-teoria-e-aula-in-app.md`).
+- **Decisioni**:
+  - Niente home «Teoria» separata: la teoria vive nell'argomento come sul web, senza doppioni.
+  - Lezione in verticale a sezioni (non a passi orizzontali): sul telefono scorrere è il gesto nativo e lo zoom resta
+    semplice.
+  - Quiz in aula senza nome da scrivere: l'allievo è collegato.
+  - Fogli da fogli per «Ripassa il tema» (§4.1).
+- **File toccati**: questo piano.
