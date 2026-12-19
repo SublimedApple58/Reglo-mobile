@@ -150,7 +150,9 @@ Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di
   `docs/impact-map.md` (Quiz Teoria). Verifica su staging col bundle di produzione, una reinstallazione:
   «segnali d'obbligo» → argomento, temi e domande tutte di «Segnali di obbligo» (240); «precedneza» → argomenti e temi
   di precedenza. Cattura `/tmp/hiro-anteprime/ricerca-teoria/catture/fase5-segnali-obbligo.png` (copia in
-  `.hiro-backup/027/`). .app originale reinstallata, simulatore spento.
+  `.hiro-backup/027/`). .app originale reinstallata, simulatore spento. Nella prima cattura mancavano lente, X,
+  Figtree semibold e miniature: errore d'installazione (copiato `X/assets` invece di `X/assets/assets` nella
+  `.app`), non del codice; rifatta in cima alla lista con tutto al suo posto.
 - **In corso**: niente.
 - **Prossimo passo**: nessuno nel piano. Push, OTA e build solo su richiesta di Hiro.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
