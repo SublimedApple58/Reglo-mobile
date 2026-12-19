@@ -105,7 +105,7 @@ Le tre viste agenda dell'istruttore (`more/agenda-view.tsx`: `day` / `week` / `g
 | Settimanale | parole per giorno + **sheet del giorno** | `src/components/WeeklyOverview.tsx` + `src/components/DayItinerary.tsx` |
 | Griglia | rettangoli nella griglia oraria | `src/components/WeeklyAgendaView.tsx` |
 
-Allineamento fatto (palette = web app): badge tipo `GRUPPO` / `GRUPPO MOTO` / `ESAME` (pill bordo + fondo tenue + testo in tinta), titoli `#115E59` (gruppo) / `#9A3412` (moto) / `#4C1D95` (esame), gruppo moto `#FFEDD5`, esame in griglia da indaco a **lavanda** (`#F5F0FF` / `#6D28D9`), pallini posto `#0F766E`/`#A7D8CE` (moto `#C2410C`/`#FCD9B8`). Segnale "condivisa": icona catena + `con <collega>` (`src/utils/coInstructors.ts` → `sharedWithNames` + `formatSharedWith`), con i propri panni esclusi via `myInstructorId` (`effectiveInstructorId`, assente per il titolare e per la vista "tutti"). In griglia il nome del collega compare solo se il blocco è alto almeno 52px (una riga da 1h = `ROW_H` 56).
+Allineamento fatto (palette = web app): badge tipo `GRUPPO` / `GRUPPO MOTO` / `ESAME` (pill bordo + fondo tenue + testo in tinta), titoli `#115E59` (gruppo) / `#9A3412` (moto) / `#4C1D95` (esame), gruppo moto `#FFEDD5`, esame in griglia da indaco a **lavanda** (`#F5F0FF` / `#6D28D9`), pallini posto `#0F766E`/`#A7D8CE` (moto `#C2410C`/`#FCD9B8`). Segnale "condivisa": icona catena + `con <collega>` (`src/utils/coInstructors.ts` → `sharedWithNames` + `formatSharedWith`), con i propri panni esclusi via `myInstructorId` (`effectiveInstructorId`, assente per il titolare e per la vista "tutti"). In griglia il nome del collega compare solo se il blocco è alto almeno 52px (una riga da 1h = `ROW_H` 56). **Dal 19/12/2026 (piano 021) i blocchi di gruppo ed esame dell'Agenda NON hanno più la catena in alto a destra** (a Tiziano non piaceva): il collega si vede aprendo il dettaglio.
 
 **Trappole (costate due giri):**
 - `WeeklyOverview.DayWords` contava solo guide ed esami → un giorno di **soli gruppi** si leggeva "Libero tutto il giorno". Ora `groupLessonCount` entra nel conteggio e ha la sua parola teal.
@@ -117,7 +117,7 @@ Allineamento fatto (palette = web app): badge tipo `GRUPPO` / `GRUPPO MOTO` / `E
 
 ```
 ┌────────────┐
-│ 👥 2/3   ⛓ │  icona tipo + conteggio · catena se condivisa
+│ 👥 2/3     │  icona tipo + conteggio (la catena «condivisa» tolta il 19/12/2026)
 │ 09:00      │  orario (height ≥ 40)
 └────────────┘
 ```

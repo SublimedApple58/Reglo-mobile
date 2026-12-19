@@ -32,7 +32,6 @@ import {
   resolveAgendaColorConfig,
   type AgendaColorConfig,
 } from '../utils/agendaColors';
-import { sharedWithNames, unionCoInstructors } from '../utils/coInstructors';
 import { EXAM_LOOK as V2_EXAM, NO_SHOW_INK, agendaBlockShadow, blockLabel, groupLook, guideLook } from '../utils/agendaLook';
 import { V2 } from '../theme/v2';
 import { StripeFill, PAUSE_EDGE } from './agenda/StripeFill';
@@ -790,12 +789,6 @@ const WeekPage = React.memo(function WeekPage({
             const examInitials = showInstructor ? instructorInitials(a0.instructor?.name ?? (a0.instructorId ? instructorDirectory[a0.instructorId]?.name : null)) : '';
             const examStudents = appts.filter((a) => !isExamPlaceholder(a));
             const examCount = examStudents.length;
-            // REG-585: l'esame può essere accompagnato da un collega. Il join sta
-            // su OGNI riga-allievo → unione, non la prima riga.
-            const withNames = sharedWithNames(
-              { instructorId: a0.instructorId ?? null, instructorName: a0.instructor?.name ?? null, coInstructors: unionCoInstructors(appts) },
-              myInstructorId,
-            );
             return (
               <Pressable
                 key={`exam-${colIdx}-${a0.id}`}
@@ -816,8 +809,7 @@ const WeekPage = React.memo(function WeekPage({
                       {box.narrow ? (examCount > 0 ? examCount : '') : 'Esame'}
                     </Text>
                   ) : null}
-                  <View style={{ flex: 1 }} />
-                  {withNames.length ? <Ionicons name="link" size={9} color={EXAM_LOOK.text} /> : null}
+                  {/* Niente catena «con un collega» (piano 021): il collega si vede aprendo l'esame. */}
                 </View>
                 {examInitials ? (
                   <Text style={[styles.laneInitials, box.tiny && styles.laneInitialsTiny, { color: EXAM_LOOK.text, marginTop: 2 }]} numberOfLines={1} ellipsizeMode="clip">{examInitials}</Text>
@@ -854,11 +846,6 @@ const WeekPage = React.memo(function WeekPage({
             const look = { bg: gl.wash, text: gl.text, sub: gl.sub, glow: gl.glow };
             const glMotoType = a0.groupLessonKind === 'moto' ? asMotoLessonType(a0.groupLessonMotoType) : null;
             const glStudents = appts.filter((a) => !isGroupEmptySeat(a));
-            // REG-585: guida di gruppo portata insieme a un collega.
-            const withNames = sharedWithNames(
-              { instructorId: a0.instructorId ?? null, instructorName: a0.instructor?.name ?? null, coInstructors: unionCoInstructors(appts) },
-              myInstructorId,
-            );
             return (
               <Pressable
                 key={`group-${colIdx}-${groupLessonId ?? a0.id}`}
@@ -889,8 +876,8 @@ const WeekPage = React.memo(function WeekPage({
                       {box.narrow ? `${glStudents.length}/${a0.groupLessonCapacity ?? GROUP_CAPACITY}` : 'Gruppo'}
                     </Text>
                   )}
-                  <View style={{ flex: 1 }} />
-                  {withNames.length ? <Ionicons name="link" size={9} color={look.text} /> : null}
+                  {/* Niente catena «con un collega» in alto a destra (Tiziano 19/12/2026, piano 021): il collega
+                      si vede aprendo la guida di gruppo. */}
                 </View>
                 {glInitials ? (
                   <Text style={[styles.laneInitials, box.tiny && styles.laneInitialsTiny, { color: look.text, marginTop: 2 }]} numberOfLines={1} ellipsizeMode="clip">{glInitials}</Text>
