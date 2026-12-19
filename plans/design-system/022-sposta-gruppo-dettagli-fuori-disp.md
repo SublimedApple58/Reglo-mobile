@@ -52,24 +52,14 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
     Rotta di prova in `refs/hiro/022-E-prova`.
 - **In corso**: niente; fase 1b chiusa.
 - **Prossimo passo, al via**: (I) capsula giorno + durata della ricerca allievo che fa un secondo scatto dopo «Cerca».
-- **Prossimo passo, al via**: fase 1b (E).
-  - Trova i fogli di selezione multipla di allievi: esame (`exam-*`), guida di gruppo
-    (`CreateGroupLessonScreen`, `manage-group-lesson-participants`), più `grep` di `sort`/`selectedIds` nei fogli
-    picker.
-  - Togli il riordino al tocco: la lista resta nel suo ordine, cambia solo la spunta (dissolvenza ~150 ms,
-    haptic leggero), righe memo, niente key che rimontano.
-  - Elenca dove l'hai tolto.
-  - Prima/dopo:
-    - rotta di prova FORZATURA `app/(tabs)/home/prova-0xx.tsx`, mai in commit, aperta con
-      `openLink com.tiziano.developer.reglo-mobile://home/prova-0xx`. Semina lo store e fa `router.push` del foglio;
-      niente registrazione in `_layout`.
-    - video col bundle di produzione installato con `swap.sh` nello scratchpad.
-  - Poi la fase 2 (C) e la fase 3 (D).
+- **Metodo catture**: rotta di prova FORZATURA `app/(tabs)/home/prova-0xx.tsx` (mai in commit, salvata in
+  `refs/hiro/…`), aperta con `openLink com.tiziano.developer.reglo-mobile://home/prova-0xx`; semina lo store e fa
+  `router.push` del foglio. Video col bundle di produzione installato con `swap.sh` nello scratchpad. Nelle tavole
+  niente scritte di prova.
 - **Causa del calendario rotto (A)**: in `manage-group-lesson.tsx` `openSposta` incatena tre fogli (giorno → ora →
   durata), aprendo il successivo dentro la callback del precedente. `select-date` chiama `onSelect` e SUBITO dopo
   `router.back()`: il `back` chiude il foglio dell'ora appena aperto, e la catena si spezza al primo tocco.
-- **Prossimo passo**: `RescheduleLessonSheet` generico, cioè `rescheduleStore` con `submit` e `durations`
-  opzionali; `openSposta` passa da lì.
+  Rimedio (fatto): `RescheduleLessonSheet` generico (`rescheduleStore` con `submit` e `durations` opzionali).
 - **Decisioni**: si riusa lo stesso foglio, che riceve un `submit` per il gruppo (`updateGroupLesson`). La durata
   resta una riga del foglio solo per il gruppo, perché il vecchio flusso la permetteva e nessuna funzione deve
   sparire.
