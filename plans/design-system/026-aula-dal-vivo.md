@@ -42,7 +42,24 @@ Perché sembra una webview:
     destra; barra a tacche; tasti del quiz a 72; al tocco la carta si gira (3D) e sul retro la tua risposta grande
     con l'anello della classe; fine = carta-risultato «14 di 20 · Sei 3° su 18» e la classifica in lista.
   - Nessuna delle due usa un conto alla rovescia: il contratto non ha un tempo per domanda.
+  - Fasi 2–4 (499178f, un commit solo: il telecomando È la struttura, i momenti sono le sue animazioni):
+    `AulaLiveScreen` rifatta sulla tavola A — `LiveHead` (barra + «3/20»), domanda e figura, `LiveZone` (volti e
+    «N di M hanno già risposto» ↔ conteggio con barra lime), `Key` (tasto → pannello), `StandingHero` (fine LIVE ed
+    EXAM), `Podium` (coriandoli + haptic). Tolte «Risposta inviata. Guarda lo schermo.», «Giusta!» in testo,
+    «Guarda la classifica sullo schermo.» e la riga sotto il risultato EXAM.
+  - Fase 5: provato sul simulatore iPhone 17 Pro col bundle di produzione (export:embed + Hermes nella copia della
+    .app, perché l'app installata ha il bundle incorporato) e gli stati finti (`refs/hiro/026-aula-mock-blob`) da
+    una rotta temporanea in `(auth)` (FORZATURA LOCALE, tolta). Tocco: animazione continua a 60 fps; giro FLOW01
+    completo senza buchi oltre 50 ms. Catture affiancate alla tavola A in `/tmp/hiro-anteprime/aula-live/026-confronto-*.png`
+    (copie e catture singole in `.hiro-backup/026/catture/`).
+  - Fase 6: `docs/features/aula-app.md` (Telecomando, fine, mock), `docs/impact-map.md` (QuizChoice solo EXAM).
 - **In corso**: niente.
-- **Prossimo passo**: Tiziano sceglie la direzione (o un misto); poi fase 2.
-- **Decisioni**: —
-- **File toccati**: questo piano.
+- **Prossimo passo**: Tiziano guarda le catture; con l'ok, prova sull'iPhone 12 in una build (insieme al fix 9cda1b4).
+- **Decisioni**: direzione A «Telecomando», senza conto alla rovescia (Tiziano, 19/12/2026). Senza risposta, alla
+  svelata si apre in grigio il tasto giusto («Non hai risposto · Era Vero»). La domanda torna piena alla svelata.
+  Trofeo se sei sul podio o le sbagliate sono entro il 10%, sennò piantina. Posizione a pari merito.
+- **Note**: la prima prova ha usato un bundle puntato alla produzione e l'app del simulatore (staging) ha perso la
+  sessione salvata; l'app originale è stata reinstallata (copia in `.hiro-backup/026/sim-app-orig/`), ma il login
+  di staging va rifatto quando serve.
+- **File toccati**: `src/screens/aula/AulaLiveScreen.tsx`, `docs/features/aula-app.md`, `docs/impact-map.md`, questo
+  piano.

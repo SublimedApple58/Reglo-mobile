@@ -28,11 +28,33 @@ segmento dopo `aula-live`, `cover-render` ignorato, codice ripulito da `cleanAul
 ## Pagina dal vivo (`home/aula`, `AulaLiveScreen` + `useAulaLive`)
 - `POST …/aula/live/{code}/join` → stato ogni 1,5 s con `rev` (204 = niente di nuovo, non si ridisegna) solo ad app
   attiva; presenza con `AppState` (`…/presence`); `NOT_JOINED` → rientra; risposta con `…/answer`.
-- Stati, sempre montati in dissolvenza 200 ms (`Layer`): ossi, attesa («Ci sei, Sofia · N in classe»), domanda
-  (tessere `QuizChoice`, le stesse del quiz), svelata (giusta / sbagliata / non risposto, haptic una volta), tutte
-  insieme (EXAM: lista con «X di N risposte»), fine LIVE (trofeo se le sbagliate sono al massimo il 10%,
-  altrimenti piantina), correzione EXAM (si esce con «Fatto», niente X), chiuso, errore. La domanda nuova scorre
-  (−24 → +24).
+- Stati, sempre montati in dissolvenza 200 ms (`Layer`): ossi, attesa («Ci sei, Sofia · N in classe»), una alla
+  volta (LIVE, il «Telecomando» qui sotto), tutte insieme (EXAM: lista con le tessere `QuizChoice` e «X di N
+  risposte»), fine, correzione EXAM (si esce con «Fatto», niente X), chiuso, errore.
+- **Telecomando** (piano 026, tavola A approvata da Tiziano il 19/12/2026; copia in
+  `~/Developer/reglo/.hiro-backup/026/`): testata con la X, la barra delle domande (`FillBar`, nera) e «3/20»;
+  la domanda (22/600) con la figura su fondo caldo 150; sopra il telecomando i volti della classe (`Ring` =
+  `FaceInitial` col filo bianco, dai `names` senza te) e «9 di 18 hanno già risposto» (`answeredCount` /
+  `participantCount`); due tasti da 228 (`Key`, raggio 20, filo #DDD).
+  - Domanda nuova: la vecchia sfuma (140 ms), la nuova arriva dal basso con la molla smorzata `SETTLE`
+    (`dampingRatio: 1`, 0,95 → 1, +24 → 0) e haptic leggero.
+  - Tocco: haptic medio, il tasto scelto si allarga a tutto il pannello (left/width animati sul thread UI, niente
+    ombre), diventa nero, la parola passa da 28 a 34 (disegnata a 34 e rimpicciolita, resta nitida), l'altro
+    sfuma; la domanda scende a 0,35; i volti lasciano il posto a «14 di 18 · hanno risposto» con la barra lime
+    della classe che scorre a ogni stato (solo `translateX`). «Risposta registrata» compare quando il server l'ha
+    presa; se la rifiuta il pannello torna ai due tasti e la riga dice «Risposta non inviata. Tocca di nuovo.».
+  - Svelata: il pannello passa a verde tenue (`brandSoft`/`onBrand`) «Giusta!», rosa (`dangerSoft`/`danger`)
+    «Sbagliata» o grigio «Non hai risposto» (si apre il tasto giusto), sotto «Era Vero · 12 giuste su 18»
+    (`reveal.counts`); la domanda torna piena; haptic una volta.
+- **Fine** (LIVE e EXAM, `StandingHero`): trofeo (podio o sbagliate entro il 10%) o piantina, la posizione 72/600
+  «3°» a pari merito da `summary.rows` (EXAM: `examResults.rows`) e «su 18 in classe», il riquadro giuste /
+  sbagliate / senza risposta, i primi tre con te evidenziato («Tu», più la tua riga se sei più giù); entrano con la
+  molla; sul podio coriandoli (`ConfettiBurst`) e haptic di successo. Senza classifica: «14 · giuste su 20». In EXAM
+  sotto c'è la «Correzione».
+- Niente conto alla rovescia: il contratto non ha un tempo per domanda (servirebbe un campo nuovo dal backend).
+- Stati finti per le catture (FORZATURA LOCALE, mai in commit): `git show refs/hiro/026-aula-mock-blob >
+  src/dev/forzaturaAula.ts` + import in cima a `app/_layout.tsx` (classe di 18, conteggi, svelate, classifica;
+  codici LOBBY1, QOPEN3, QRIGHT, QWRONG, QNONE, EXAM20, ENDLIV, ENDEXM, FLOW01, CLOSED).
 - A quiz finito `useQuizInvalidate()`: lo storico rilegge le statistiche.
 - `useKeepAwake` (lo schermo non si spegne), `useTabBarCover`, niente gesto indietro; la X chiede conferma
   mentre il quiz è in corso.
@@ -75,7 +97,7 @@ Le non risposte restano «senza risposta» (sul web contano come errori): scelta
 | `src/aula/pendingAulaLink.ts` | link di sistema in attesa della sessione |
 | `app/+native-intent.tsx`, `app/_layout.tsx` (AuthGate) | universal link |
 | `src/stores/aulaStore.ts` | passaggio del join dal foglio alla pagina |
-| `src/screens/quiz/QuizChoice.tsx` | tessere Vero/Falso condivise col quiz |
+| `src/screens/quiz/QuizChoice.tsx` | tessere Vero/Falso condivise col quiz (in aula solo nella lista EXAM) |
 | `src/components/InstructorQrScanner.tsx` | scanner condiviso con «Associa istruttore» |
 | `src/utils/hasCameraModule.ts` | fotocamera presente nel binario |
 | `src/types/regloApi.ts`, `src/services/regloApi.ts` | `AulaLiveSnapshot`, `AulaJoinResult`, `aulaJoin/State/Answer/Presence` |
