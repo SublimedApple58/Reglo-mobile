@@ -39,6 +39,11 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
    **Ordine di lavoro (Tiziano 19/12): (E), (I), (J), (F), (G) proposta, (H), (C), (D).**
 2. (C) Pattern unico di caricamento dei fogli di dettaglio, applicato a tutti i fogli che non lo usano, con l'elenco
    dei fogli toccati e i video.
+2b. (K) Foglio della guida di gruppo PASSATA (Tiziano 19/12 notte), subito dopo (C): a freddo lo skeleton resta
+   troppo, poi il foglio diventa BIANCO per ~mezzo secondo, cambia altezza e solo dopo compare il contenuto. Deve
+   aprirsi con l'impalcatura definitiva (skeleton = foglio vero), poi dissolvenza diretta ai dati: niente
+   fotogramma bianco, niente cambio di altezza, attesa minima (dati dalla lista / prefetch, niente fetch in serie).
+   Cercare lo smontaggio o il secondo stato di caricamento che dà il vuoto bianco. Prima|dopo a freddo.
 3. (D) «Guide fuori disponibilità»: analisi, rifacimento, video, HIRO_SHOT.
 
 ## Stato

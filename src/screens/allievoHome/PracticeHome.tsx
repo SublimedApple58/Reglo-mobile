@@ -34,7 +34,8 @@ import { RouteArt } from '../../components/studentLesson/RouteThumb';
 import { fetchRoadForAppointment, roadForAppointmentKey } from '../StudentDoneLessonSheet';
 import { formatKm } from '../../road/format';
 import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '../../utils/studentLessons';
-import { Cascade, CascadeItem, EmptyMoment, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkEmptyMoment, SkHomePrimary, SkRail, useBonesShape } from '../../components/v2';
+import { Cascade, CascadeItem, EmptyMoment, GrowIn, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkEmptyMoment, SkHomePrimary, SkRail, SmoothSwap, useBonesShape } from '../../components/v2';
+import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { DossierHomeBlock, dossierStepArt } from '../../components/fascicolo/DossierHomeEntry';
 import { car34Art } from '../../road/markerArt';
@@ -167,8 +168,10 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
   // Livello 2, i suggerimenti: chiamata nel punto in cui compaiono, così la cascata resta in ordine.
   const renderPromos = () =>
     model ? (
-      model.promos.length ? (
-        <CascadeItem index={step++} style={s.promos}>
+      // Piano 022 H: i suggerimenti che arrivano o se ne vanno (posti liberi, crediti) aprono e chiudono lo spazio.
+      <CascadeItem index={step++}>
+        <GrowIn show={model.promos.length > 0}>
+          <View style={s.promos}>
           <FlatList
             horizontal
             data={model.promos}
@@ -182,8 +185,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             decelerationRate="fast"
             removeClippedSubviews={false}
           />
-        </CascadeItem>
-      ) : null
+          </View>
+        </GrowIn>
+      </CascadeItem>
     ) : null;
   return (
     <HomeFrame
@@ -212,6 +216,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
               )
             }
           >
+            {/* Piano 022 H: momento ↔ card e prossima guida che cambia si scambiano in dissolvenza, l'altezza va
+                alla nuova misura e chi sta sotto scivola con lei. */}
+            <SmoothSwap swapKey={primaryKey(model, moment)}>
             {moment ? (
               <EmptyMoment
                 art={moment.art}
@@ -229,6 +236,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             ) : model && model.primary.kind === 'redo' && onDossier ? (
               <Hero text={redoHeroText(model.primary, onDossier)} />
             ) : null}
+            </SmoothSwap>
           </CascadeItem>
 
           {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}
@@ -242,30 +250,27 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
 
           {model ? (
             <>
-              {model.later.lessons.length ? (
-                <CascadeItem index={step++} style={s.section} bones={model.later.lessons.length > 1 ? <SkRail n={Math.min(3, model.later.lessons.length)} w={TILE.w} h={TILE.h} /> : null}>
-                  <SectionHeader
-                    title="Prossime guide"
-                    onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
-                    arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
-                  />
-                  {model.later.lessons.length === 1 ? (
-                    <LessonRow lesson={model.later.lessons[0]} next={model.later.nextId === model.later.lessons[0].id} onAction={onAction} />
-                  ) : (
-                  <FlatList
-                    horizontal
-                    data={model.later.lessons}
-                    keyExtractor={(l) => l.id}
-                    renderItem={({ item }) => <LessonTile lesson={item} next={model.later.nextId === item.id} onAction={onAction} />}
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={s.rail}
-                    ItemSeparatorComponent={Gap}
-                    snapToInterval={TILE.w + V2_GAP}
-                    decelerationRate="fast"
-                  />
-                  )}
-                </CascadeItem>
-              ) : null}
+              {/* Piano 022 H: la sezione resta montata; arriva o se ne va con GrowIn (spazio che si apre, dissolvenza),
+                  la riga singola diventa fila (e viceversa) con SmoothSwap, una tessera nuova entra al suo posto mentre
+                  le altre scivolano (`itemLayoutAnimation`). */}
+              <CascadeItem index={step++} bones={model.later.lessons.length > 1 ? <SkRail n={Math.min(3, model.later.lessons.length)} w={TILE.w} h={TILE.h} /> : null}>
+                <GrowIn show={model.later.lessons.length > 0}>
+                  <View style={s.section}>
+                    <SectionHeader
+                      title="Prossime guide"
+                      onPress={model.later.all ? () => onAction({ kind: 'allLessons' }) : undefined}
+                      arrowLabel={`Tutte le guide in programma, ${model.later.total}`}
+                    />
+                    <SmoothSwap swapKey={model.later.lessons.length === 1 ? 'row' : 'rail'}>
+                      {model.later.lessons.length === 1 ? (
+                        <LessonRow lesson={model.later.lessons[0]} next={model.later.nextId === model.later.lessons[0].id} onAction={onAction} />
+                      ) : (
+                        <LessonRail lessons={model.later.lessons} nextId={model.later.nextId} onAction={onAction} />
+                      )}
+                    </SmoothSwap>
+                  </View>
+                </GrowIn>
+              </CascadeItem>
 
               {moment ? null : renderPromos()}
 
@@ -627,6 +632,47 @@ const LessonMedia = memo(function LessonMedia({ lesson, size }: { lesson: HomeLe
     </>
   );
 });
+
+/**
+ * Piano 022 H: la fila delle prossime guide. Una tessera nuova (guida appena presa) entra appena più piccola che
+ * cresce e si accende (`rowEnter`), le altre le fanno spazio scivolando (`itemLayoutAnimation`); una che se ne va
+ * si spegne. Al primo disegno niente entrate: le tessere sono già al loro posto.
+ */
+const LessonRail = memo(function LessonRail({ lessons, nextId, onAction }: { lessons: HomeLesson[]; nextId: string | null; onAction: (a: HomeAction) => void }) {
+  const seen = useRef<Set<string> | null>(null);
+  const fresh = seen.current ? new Set(lessons.filter((l) => !seen.current!.has(l.id)).map((l) => l.id)) : new Set<string>();
+  useEffect(() => {
+    seen.current = new Set(lessons.map((l) => l.id));
+  }, [lessons]);
+  return (
+    <Animated.FlatList
+      horizontal
+      data={lessons}
+      keyExtractor={(l) => l.id}
+      renderItem={({ item }) => (
+        <Animated.View entering={fresh.has(item.id) ? rowEnter : undefined} exiting={rowExit}>
+          <LessonTile lesson={item} next={nextId === item.id} onAction={onAction} />
+        </Animated.View>
+      )}
+      itemLayoutAnimation={HOME_MOVE}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={s.rail}
+      ItemSeparatorComponent={Gap}
+      snapToInterval={TILE.w + V2_GAP}
+      decelerationRate="fast"
+    />
+  );
+});
+
+/** Chi è la card protagonista: cambia quando cambia cosa racconta (momento, prossima guida, esame…). */
+function primaryKey(model: HomeModel | null, moment: MomentSpec | null) {
+  if (!model) return 'none';
+  if (moment) return `moment:${moment.testID}`;
+  const p = model.primary;
+  if (p.kind === 'next') return `next:${p.lesson.id}`;
+  if (p.kind === 'offer') return `offer:${p.offer.id ?? ''}`;
+  return p.kind;
+}
 
 const LessonTile = memo(function LessonTile({ lesson, next, onAction }: { lesson: HomeLesson; next: boolean; onAction: (a: HomeAction) => void }) {
   const d = new Date(lesson.startsAt);
