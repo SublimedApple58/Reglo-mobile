@@ -78,14 +78,36 @@ toccata si verifica a fotogrammi col bundle di produzione.
   `app.json` a ogni build, quindi è già giusto. Lato JS niente da cambiare: `src/utils/splash.ts` tiene la splash
   sopra finché l'app è disegnata e sfuma 250 ms; il velo `LoadingScreen` usa lo stesso PNG a 70 pt. Nessun file
   tracciato da git cambiato (ios/ è ignorato).
-- **Prossimo passo**: build Release per il simulatore (o per l'iPhone di Tiziano) col via di Hiro: disco libero
-  13 GB (la soglia indicata è 10-15 GB), carico ~15. Poi un video dell'avvio a freddo: splash → prima schermata,
-  fotogrammi senza salti (logo stesso punto e misura del velo). Nota per chi fa build da un'altra cartella
+- **Fase 3: verifica rimandata (Hiro 19/12)**: niente build adesso. UNA sola build Release sull'iPhone di Tiziano a
+  fine piano; lì si verificano splash e avvio a freddo (splash → prima schermata senza salti). Nota in CLAUDE.md
+  (commit `0c92d23`).
+- **Fase 5 CHIUSA (19/12, `0185230`)**: la «graffetta» era l'icona `link` (catena «portata con un collega»,
+  REG-585) in alto a destra dei blocchi di gruppo E di esame in `WeeklyAgendaView`: tolta da entrambi (stessa
+  regola). Il collega resta nel dettaglio aperto. `group-lessons.md` aggiornato.
+- **Fase 6 BLOCCATA (19/12)**: l'auto 3D «nuova già rigenerata» non esiste da nessuna parte (tutti i rami e
+  worktree di reglo-mobile: `auto-34-*` identici, md5 `3e63c964…`, ultima modifica REG-793; web app
+  `public/images/road/cars` = stesse copie; ~/Downloads e backup: solo i riferimenti `~/Downloads/reglo-icone-hr/
+  ref-auto-34-rosso.png` del piano 011 fase 10, mai fatta). L'auto in uso è `car34Art`/`carTopArt`
+  (`src/road/markerArt.ts`, 10 tinte × 3/4 e dall'alto), stile «clay» con la L; la moto nuova
+  (`icons3d-ai/moto`) è realistica Airbnb. Serve: il file da Tiziano, oppure il via a rigenerarla su Gemini (rossa,
+  poi le tinte come §1.6 punto 4), che si può fare insieme alla fase 8 (tavola icone Road).
+- **Fasi 4 e 7: anteprima pronta** `/tmp/hiro-anteprime/prova-iphone-1812/anteprime-4-7.png` (copia in
+  `.hiro-backup/021/`). Fase 4: causa nel codice (`ClayNavBar` in `src/components/ClayLargeTitle.tsx`: barre
+  scambiate con `key` + FadeIn/FadeOut di montaggio, filo a opacità piena di colpo, campo 48 in barra 56, pill
+  tolte di colpo in `InstructorNotesScreen`); proposta: barre sempre montate, campo 40 che nasce dalla lente in
+  220 ms, filo solo quando la lista passa sotto, titolo e pill chiusi con GrowIn. Fase 7: dati già nell'app
+  (`useMyPhase` → `licenseCategory`/`transmission`; `useBookingOptions` → `assignedInstructorName`), una sola
+  categoria (quella in corso), righe nascoste se il dato manca; varianti A (righe sotto la card, consigliata) e B
+  (in testa a «La tua iscrizione»).
+- **Prossimo passo**: STOP per l'ok di Hiro/Tiziano sulle anteprime 4 e 7 (e sulla scelta A/B) e per la decisione
+  sull'auto (fase 6). Poi codice 4 → 7, video a fotogrammi della ricerca col bundle di produzione. Nota per chi fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
   splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la
   sola scrittura dell'`activeCompanyId` decisa da Tiziano. Dal 19/12 (Hiro): a fine fase si passa da soli alla
   successiva senza aspettare il via, TRANNE quando servono anteprime di design (HIRO_SHOT) o la tavola delle icone.
+  19/12: le fasi senza anteprima (5, 6) si fanno prima delle due con anteprima (4, 7), così le anteprime arrivano
+  insieme e lo stop è uno solo.
 - **File toccati**: questo piano; fase 2: `src/components/agenda/ghost.tsx`, `src/components/schoolDay/
   SchoolDayColumns.tsx`, `src/components/WeeklyAgendaView.tsx`, `src/screens/IstruttoreHomeScreen.tsx`,
   `src/hooks/useStableCallback.ts` (nuovo), `docs/features/giorno-della-scuola.md`.
