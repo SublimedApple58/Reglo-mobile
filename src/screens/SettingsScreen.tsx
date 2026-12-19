@@ -1,13 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 // eslint-disable-next-line @typescript-eslint/no-deprecated -- expo-clipboard non è nel binario: il Clipboard di RN è OTA-safe.
-import { Clipboard, StyleSheet, Text, View } from 'react-native';
+import { Clipboard, StyleSheet, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Cascade, CascadeItem, GrowIn, LineIcon, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat, type LineIconName } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
-import { isMotoLicenseCategory } from '../utils/license';
 import { formatQuizCode, useMyQuizCode } from '../hooks/queries/useQuiz';
 import * as Haptics from '../utils/haptics';
 import { EditableFace } from '../profile/EditableFace';
@@ -19,8 +18,9 @@ import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailabil
 import { useStudentRecap } from '../hooks/useStudentHistory';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useSession } from '../context/SessionContext';
-import { V2, V2_GUTTER, V2_TYPE } from '../theme/v2';
+import { V2, V2_GUTTER } from '../theme/v2';
 import { formatDrivingTime } from '../utils/date';
+import { isMotoLicenseCategory } from '../utils/license';
 import { isStudent } from '../utils/roles';
 import { DEFAULT_BANDS, payloadRanges, summaryText } from '../utils/studentAvailability';
 
@@ -65,22 +65,30 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   // REG-786: in pratica le guide stanno nella tab Guide; qui la riga resta per le altre fasi.
   const { phase, licenseCategory, transmission, needsLicensePath } = useStudentPhase();
   const practice = phase === 'PRATICA';
-  // Piano 021 fase 7 (variante A, Tiziano 19/12/2026): patente in corso e istruttore assegnato, due righe calme
-  // sotto la card come «Il mio lavoro / Vivo a» del profilo Airbnb. Dati già in cache (fase, booking-options della
-  // Home): nessuna chiamata nuova. Solo la categoria in corso; una riga senza dato non c'è.
+  // Piano 022 (F, approvata da Tiziano 19/12/2026): patente in corso e istruttore assegnato sono due righe normali in
+  // cima a «La tua iscrizione», nello stesso stile delle altre (sola lettura, niente chevron). Dati già in cache
+  // (fase, booking-options della Home): nessuna chiamata nuova. Solo la categoria in corso; un dato che manca non ha
+  // la sua riga.
   const bookingOptions = useBookingOptions(awaiting ? null : user?.id ?? null).data;
-  const licenseLine =
+  const licenseValue =
     licenseCategory && !needsLicensePath
-      ? `Patente ${licenseCategory}${
+      ? `${licenseCategory}${
           !isMotoLicenseCategory(licenseCategory) && (transmission === 'manual' || transmission === 'automatic')
             ? transmission === 'manual'
-              ? ' · cambio manuale'
-              : ' · cambio automatico'
+              ? ', cambio manuale'
+              : ', cambio automatico'
             : ''
         }`
       : null;
-  const instructorName = bookingOptions?.assignedInstructorName?.trim() || null;
-  const instructorLine = instructorName ? `Il tuo istruttore è ${instructorName}` : null;
+  const instructorName = awaiting ? null : bookingOptions?.assignedInstructorName?.trim() || null;
+  const aboutRows = [
+    ...(licenseValue
+      ? [<ListRow key="patente" icon="license" label="Patente" value={licenseValue} noChevron testID="profile-license" />]
+      : []),
+    ...(instructorName
+      ? [<ListRow key="istruttore" icon="person" label="Istruttore" value={instructorName} noChevron testID="profile-instructor" />]
+      : []),
+  ];
   const showLessonsRow = !awaiting && !practice;
   const recapQ = useStudentRecap(!awaiting && practice ? user?.id ?? null : null);
 
@@ -160,19 +168,20 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
               statsLabel="Le tue guide"
               testID="profile-hero"
             />
-            <GrowIn show={!!licenseLine}>
-              <AboutLine icon="license" text={licenseLine} first testID="profile-license" />
-            </GrowIn>
-            <GrowIn show={!!instructorLine}>
-              <AboutLine icon="person" text={instructorLine} first={!licenseLine} testID="profile-instructor" />
-            </GrowIn>
           </CascadeItem>
+          {/* Senza modulo Gestionale la sezione esiste solo per patente e istruttore. */}
+          {!profileData.gestionale && !profileData.deciding && aboutRows.length ? (
+            <CascadeItem index={1} bones={<SkListSection rows={aboutRows.map(() => 1 as const)} />}>
+              <ListSection title="La tua iscrizione">{aboutRows}</ListSection>
+            </CascadeItem>
+          ) : null}
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
           {profileData.gestionale ? (
-            <CascadeItem index={1} bones={<SkListSection rows={[2, 2]} />}>
+            <CascadeItem index={1} bones={<SkListSection rows={[...aboutRows.map(() => 1 as const), 2, 2]} />}>
               <ListSection title="La tua iscrizione">
+                {aboutRows}
                 <ListRow
                   key="dati"
                   icon="clipboard"
@@ -294,24 +303,8 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   );
 };
 
-/** Riga «chi sei» sotto la card (Airbnb: icona a linea 24 + una riga 16/400, niente filo, niente chevron). */
-function AboutLine({ icon, text, first, testID }: { icon: LineIconName; text: string | null; first?: boolean; testID?: string }) {
-  return (
-    <View style={[s.about, first && s.aboutFirst]} testID={testID}>
-      <LineIcon name={icon} />
-      <Text style={s.aboutText} numberOfLines={1}>
-        {text}
-      </Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
-  // Margine DENTRO la riga (GrowIn misura l'altezza del contenuto).
-  about: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 12 },
-  aboutFirst: { paddingTop: 24 },
-  aboutText: { ...V2_TYPE.body, flex: 1 },
   heroBones: { marginHorizontal: V2_GUTTER, marginBottom: 8 },
   error: { fontSize: 14, lineHeight: 20, color: V2.danger, marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

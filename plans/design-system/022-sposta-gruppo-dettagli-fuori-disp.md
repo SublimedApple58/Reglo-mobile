@@ -81,7 +81,14 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
     copie in `.hiro-backup/022/`. Rotta di prova (archivio notifiche locale con righe finte, `?svuota=1` lo
     rimette vuoto) in `refs/hiro/022-J-prova`; archivio del simulatore già rimesso vuoto.
     **Design APPROVATO da Tiziano (19/12/2026).**
-- **In corso**: fase 1c (F), in attesa della scelta di Tiziano. Correzione di Hiro: la (F) è il «Profilo»
+- **(F) APPROVATA e committata (19/12 notte)**: Tiziano ha bocciato le righe con icona dentro/sotto la card e ha
+  approvato sul simulatore la PROPOSTA 2: «Patente · B, cambio manuale» e «Istruttore · Chiara Marino» come righe
+  normali (`ListRow` sola lettura, `noChevron`) in cima a «La tua iscrizione»; senza Gestionale la sezione esiste
+  solo per queste due. Card coi numeri di prima. Proposta 1 (B/Chiara come numeri della card) solo in cattura.
+  Catture: `/tmp/hiro-anteprime/profilo-allievo/`, copie in `.hiro-backup/022/`.
+- **Notte 19/12, autonomia** (Hiro): dopo F si fanno G (implementata, non solo proposta), H, C, D; un commit per
+  punto, prima|dopo in `/tmp/hiro-anteprime/notte-1912/`; dubbi = strada più ragionevole, annotata qui.
+- **Storico F**: in attesa della scelta di Tiziano. Correzione di Hiro: la (F) è il «Profilo»
   dell'APP ALLIEVO (`SettingsScreen.tsx`), non il foglio dell'istruttore (modifiche lì annullate, niente commit).
   Scoperta: questo ramo ha GIÀ patente e istruttore subito sotto la card (piano 021 fase 7, variante A, `5b82b42`,
   righe `AboutLine` in `GrowIn`, mai viste su un account allievo). Se Tiziano li vede in fondo, probabilmente la
