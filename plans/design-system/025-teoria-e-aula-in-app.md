@@ -285,9 +285,13 @@ Aula:
   Storico: «Quiz del tema» col titolo del tema nella riga grigia (nel titolo si tagliava). Provato su staging col
   bundle Release (20 domande su «Curve pericolose», fogli impilati, pop al tema coi progressi aggiornati da 3 a 23
   su 103). Catture `fase4-*` in `/tmp/hiro-anteprime/teoria-app/` e `.hiro-backup/025/`.
-- **In corso**: niente (fase 4 chiusa).
-- **Prossimo passo**: modifica di Tiziano alla barra di avanzamento del quiz (si muove su «Avanti», non alla
-  risposta), poi fase 5 col via (Aula, schermate) e fase 6 con lo scanner QR.
+  Dopo la fase 4 (commit a9b433b): barra di avanzamento del quiz che avanza su «Avanti» (`passedCount`: la risposta
+  alla domanda corrente conta solo dopo «Avanti»), tutte le modalità; provata in esercitazione (cattura
+  `barra-avanti.png`).
+- **In corso**: niente (fase 4 chiusa, barra fatta).
+- **Prossimo passo**: fase 5 col via di Hiro (Aula, schermate: foglio «Entra in aula» con anche la scansione del QR
+  tramite `InstructorQrScanner`, pagina dal vivo coi suoi stati), poi fase 6 (dati, errori per `code`, storico
+  AULA, universal link quando arrivano i path del B2).
 - **Aperto**: una lezione che il server rifiuta (slug sbagliato, `APP_BLOCKED`) resta sugli ossi: lo stato d'errore
   curato va con la fase 6 (errori per `code`).
 - **Decisioni**:
