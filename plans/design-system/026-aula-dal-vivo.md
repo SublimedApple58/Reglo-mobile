@@ -54,16 +54,14 @@ Perché sembra una webview:
     (copie e catture singole in `.hiro-backup/026/catture/`).
   - Fase 6: `docs/features/aula-app.md` (Telecomando, fine, mock), `docs/impact-map.md` (QuizChoice solo EXAM).
   - Correzioni di Tiziano (19/12/2026, sera): prima di rispondere non si vede quanti hanno risposto (via volti e
-    «9 di 18 hanno già risposto»); dopo la risposta e alla svelata il conteggio è SEMPRE la fila dei volti che si
-    riempie dal vivo (via «14 di 18 / hanno risposto» e la barra lime), col numero piccolo «14/18» accanto.
-    Catture nuove in `/tmp/hiro-anteprime/aula-live/026b-*.png` (copie in `.hiro-backup/026/catture-b/`).
-  - **Contratto chiesto al backend** (altra chat): in `lib/aula/live-public.ts`, a `QUESTION_OPEN`, aggiungere
-    `answeredNames: string[]` = i `name` dei partecipanti presenti in `getAnswers(code, question.id)`, in ordine
-    di risposta (o, se l'ordine non c'è, alfabetico). L'app lo legge già (`AulaLiveSnapshot.answeredNames?`);
-    finché manca mostra il numero giusto di volti presi dalla classe in ordine: il conteggio è vero, i volti no.
+    «9 di 18 hanno già risposto»). Provata una fila di volti al posto della barra (ab37417, catture 026b);
+    confrontate le due, Tiziano sceglie la BARRA: dopo la risposta e alla svelata «14 di 18 · hanno risposto» con
+    la barra lime. Alla svelata il numero viene da `reveal.counts` (il server non manda `answeredCount`).
+    Nessun campo nuovo dal backend. Catture in `/tmp/hiro-anteprime/aula-live/026c-domanda-attesa-svelate.png`
+    (copie in `.hiro-backup/026/catture-c/`).
 - **In corso**: niente.
-- **Prossimo passo**: Tiziano guarda le catture 026b; con l'ok, prova sull'iPhone 12 in una build (insieme al fix
-  9cda1b4). Il backend aggiunge `answeredNames` se Tiziano lo vuole.
+- **Prossimo passo**: Tiziano guarda la tavola 026c; con l'ok, prova sull'iPhone 12 in una build (insieme al fix
+  9cda1b4).
 - **Decisioni**: direzione A «Telecomando», senza conto alla rovescia (Tiziano, 19/12/2026). Senza risposta, alla
   svelata si apre in grigio il tasto giusto («Non hai risposto · Era Vero»). La domanda torna piena alla svelata.
   Trofeo se sei sul podio o le sbagliate sono entro il 10%, sennò piantina. Posizione a pari merito.

@@ -34,19 +34,16 @@ segmento dopo `aula-live`, `cover-render` ignorato, codice ripulito da `cleanAul
 - **Telecomando** (piano 026, tavola A approvata da Tiziano il 19/12/2026; copia in
   `~/Developer/reglo/.hiro-backup/026/`): testata con la X, la barra delle domande (`FillBar`, nera) e «3/20»;
   la domanda (22/600) con la figura su fondo caldo 150; due tasti da 228 (`Key`, raggio 20, filo #DDD). Prima di
-  rispondere NON si vede chi ha già risposto (Tiziano, 19/12/2026): sopra i tasti niente.
-  - Dopo la risposta e alla svelata (`LiveZone`): la fila dei volti di chi ha risposto (`Ring` = `FaceInitial` col
-    filo bianco, passo 22), tu per primo, che si riempie dal vivo; ogni posto (`Seat`) resta montato e il volto
-    nuovo entra con opacità e scala 0,9 → 1 sul thread UI; accanto, piccolo, «14/18», che segue l'ultimo volto con
-    un transform. I volti che non ci stanno li conta il numero. Niente barra né righe di servizio.
-  - Chi ha risposto: alla svelata i nomi veri (`reveal.results`); prima `answeredNames` (campo nuovo chiesto al
-    backend, in ordine di risposta) e, finché manca, il numero giusto di volti da `answeredCount` presi dalla classe
-    in ordine alfabetico (il conteggio è vero, i volti no).
+  rispondere NON si vede quanti hanno già risposto (Tiziano, 19/12/2026): sopra i tasti niente.
+  - Dopo la risposta e alla svelata (`LiveZone`): «14 di 18 · hanno risposto» con la barra lime della classe
+    (`FillBar`, solo `translateX`), che entra in dissolvenza e scorre a ogni stato. A domanda aperta il numero è
+    `answeredCount` (tu conti appena tocchi); alla svelata il server non lo manda: giuste + sbagliate di
+    `reveal.counts`. Tiziano ha provato anche una fila di volti al posto della barra e ha scelto la barra.
   - Domanda nuova: la vecchia sfuma (140 ms), la nuova arriva dal basso con la molla smorzata `SETTLE`
     (`dampingRatio: 1`, 0,95 → 1, +24 → 0) e haptic leggero.
   - Tocco: haptic medio, il tasto scelto si allarga a tutto il pannello (left/width animati sul thread UI, niente
     ombre), diventa nero, la parola passa da 28 a 34 (disegnata a 34 e rimpicciolita, resta nitida), l'altro
-    sfuma; la domanda scende a 0,35; compare la fila dei volti. «Risposta registrata» compare quando il server l'ha
+    sfuma; la domanda scende a 0,35; compare il conteggio con la barra. «Risposta registrata» compare quando il server l'ha
     presa; se la rifiuta il pannello torna ai due tasti e la riga dice «Risposta non inviata. Tocca di nuovo.».
   - Svelata: il pannello passa a verde tenue (`brandSoft`/`onBrand`) «Giusta!», rosa (`dangerSoft`/`danger`)
     «Sbagliata» o grigio «Non hai risposto» (si apre il tasto giusto), sotto «Era Vero · 12 giuste su 18»

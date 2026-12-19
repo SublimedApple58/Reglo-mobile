@@ -418,20 +418,10 @@ const LiveQuestion = memo(function LiveQuestion({
   const outcomeSub =
     outcome === 'right' ? rightLine : outcome && truth != null ? [`Era ${vf(truth)}`, rightLine].filter(Boolean).join(' · ') : '';
 
-  // Chi ha risposto: alla svelata i nomi veri (`reveal.results`); prima `answeredNames` se il server li manda,
-  // altrimenti il numero giusto di volti (tu per primo, poi la classe in ordine).
-  const inClass = Math.max(snap.participantCount, snap.answeredCount ?? 0, snap.names.length);
-  const answeredNames = useMemo(() => {
-    if (snap.reveal) {
-      const done = snap.reveal.results.filter((r) => r.answered).map((r) => r.name);
-      return name && done.includes(name) ? [name, ...done.filter((x) => x !== name)] : done;
-    }
-    // Prima della tua risposta la fila non si vede: resta vuota, così quando compare tu sei il primo.
-    if (picked == null) return [];
-    if (snap.answeredNames) return name ? [name, ...snap.answeredNames.filter((x) => x !== name)] : snap.answeredNames;
-    const n = Math.max(1, snap.answeredCount ?? 0);
-    return [...(name ? [name] : []), ...snap.names.filter((x) => x !== name)].slice(0, n);
-  }, [snap.reveal, snap.answeredNames, snap.answeredCount, snap.names, name, picked]);
+  // Quanti hanno risposto: a domanda aperta `answeredCount`; alla svelata il server non lo manda più, valgono
+  // `reveal.counts` (giuste + sbagliate). Tu conti già appena hai toccato.
+  const answered = counts ? counts.correct + counts.wrong : Math.max(snap.answeredCount ?? 0, picked != null ? 1 : 0);
+  const inClass = Math.max(classTotal, answered);
 
   // Domanda in secondo piano mentre si aspetta; torna piena alla svelata (si rilegge con la risposta).
   const dim = useSharedValue(1);
@@ -464,7 +454,7 @@ const LiveQuestion = memo(function LiveQuestion({
               ) : null}
             </ScrollView>
           </Animated.View>
-          <LiveZone qid={current} waiting={open != null} names={answeredNames} total={inClass} failed={failedId === current} width={padW} />
+          <LiveZone qid={current} waiting={open != null} answered={answered} total={inClass} failed={failedId === current} width={padW} />
           <View style={[s.pad, { height: PAD_H, marginBottom: bottom }]}>
             {[true, false].map((v) => (
               <Key
@@ -504,27 +494,23 @@ const LiveHead = memo(function LiveHead({ top, index, total }: { top: number; in
   );
 });
 
-const FACE = ab(30);
-const FACE_STEP = ab(22);
-const COUNT_W = ab(48);
-
 /**
- * Sopra il telecomando (Tiziano 19/12/2026). Prima di rispondere: niente (non si vede chi ha già risposto); solo
- * l'errore se la risposta non è passata. Dopo la risposta e alla svelata: la fila dei volti di chi ha risposto, che
- * si riempie dal vivo; accanto, piccolo, «14/18». La fila ha un posto fisso per ogni compagno (`Seat`, mai
- * rimontato): un volto nuovo entra nel suo posto in dissolvenza con la scala 0,9 → 1 sul thread UI.
+ * Sopra il telecomando (Tiziano 19/12/2026, scelta fra barra e fila di volti: la barra). Prima di rispondere:
+ * niente (non si vede quanti hanno già risposto); solo l'errore se la risposta non è passata. Dopo la risposta e
+ * alla svelata: «14 di 18 · hanno risposto» con la barra lime della classe, che entra in dissolvenza e scorre a ogni
+ * stato (solo `translateX`); un conteggio nuovo cambia solo il testo e la barra.
  */
 const LiveZone = memo(function LiveZone({
   qid,
   waiting,
-  names,
+  answered,
   total,
   failed,
   width,
 }: {
   qid: string | null;
   waiting: boolean;
-  names: string[];
+  answered: number;
   total: number;
   failed: boolean;
   width: number;
@@ -539,72 +525,26 @@ const LiveZone = memo(function LiveZone({
     }
     sw.value = withTiming(waiting ? 1 : 0, { duration: 200 });
   }, [waiting, qid, sw]);
-  const rowStyle = useAnimatedStyle(() => ({ opacity: sw.value }));
-
-  // L'ordine della fila resta quello d'arrivo: un nome già seduto non cambia posto; domanda nuova = fila vuota.
-  const order = useRef<{ qid: string | null; list: string[] }>({ qid, list: [] });
-  if (order.current.qid !== qid) order.current = { qid, list: [] };
-  const seated = order.current.list;
-  const still = new Set(names);
-  const kept = seated.filter((n) => still.has(n));
-  const fresh = names.filter((n) => !kept.includes(n));
-  if (kept.length !== seated.length || fresh.length > 0) order.current.list = [...kept, ...fresh];
-  const list = order.current.list;
-
-  // Posti al passo della tavola (22): quanti ce ne stanno; chi resta fuori lo dice il numero accanto.
-  const step = FACE_STEP;
-  const shown = Math.max(1, Math.min(Math.max(1, total), Math.floor((width - COUNT_W - FACE) / step) + 1));
-  const filled = Math.min(list.length, shown);
-  // Il numero segue l'ultimo volto: scorre con un transform (niente layout), subito a domanda nuova.
-  const countX = useSharedValue(filled > 0 ? FACE + step * (filled - 1) : 0);
-  const countTo = filled > 0 ? FACE + step * (filled - 1) : 0;
-  const countQ = useRef(qid);
-  useEffect(() => {
-    const same = countQ.current === qid;
-    countQ.current = qid;
-    // Mentre la fila è nascosta il numero si mette a posto senza corsa.
-    countX.value = same && sw.value > 0 ? withTiming(countTo, { duration: 220 }) : countTo;
-  }, [countTo, qid, countX, sw]);
-  const countStyle = useAnimatedStyle(() => ({ transform: [{ translateX: countX.value }] }));
+  const meterStyle = useAnimatedStyle(() => ({ opacity: sw.value }));
   return (
     <View style={s.zone}>
       {failed ? (
-        <View style={s.facesRow} pointerEvents="none">
+        <View style={s.failRow} pointerEvents="none">
           <Text style={[s.zoneLine, { color: V2.danger }]} numberOfLines={1}>
             Risposta non inviata. Tocca di nuovo.
           </Text>
         </View>
       ) : null}
-      <Animated.View style={[s.facesRow, rowStyle]} pointerEvents="none" accessible accessibilityLabel={`${list.length} di ${total} hanno risposto`}>
-        {Array.from({ length: shown }, (_, i) => (
-          <Seat key={i} left={i * step} name={list[i] ?? null} qid={qid} />
-        ))}
-        <Animated.Text style={[s.faceCount, countStyle]}>{`${list.length}/${total}`}</Animated.Text>
+      <Animated.View style={[s.meter, meterStyle]} pointerEvents="none">
+        <View style={s.meterRow}>
+          <Text style={s.meterBig}>{`${answered} di ${total}`}</Text>
+          <Text style={s.zoneLine}>{answered === 1 ? 'ha risposto' : 'hanno risposto'}</Text>
+        </View>
+        <View style={s.meterBar}>
+          <FillBar f={total > 0 ? Math.min(1, answered / total) : 0} width={width} height={ab(8)} color={V2.brand} instantKey={qid} />
+        </View>
       </Animated.View>
     </View>
-  );
-});
-
-/** Un posto della fila: vuoto finché nessuno ci siede; il volto nuovo entra (opacità 0 → 1, scala 0,9 → 1). */
-const Seat = memo(function Seat({ left, name, qid }: { left: number; name: string | null; qid: string | null }) {
-  const on = useSharedValue(name ? 1 : 0);
-  const [who, setWho] = useState(name);
-  if (name && name !== who) setWho(name);
-  const lastQ = useRef(qid);
-  useEffect(() => {
-    if (lastQ.current !== qid) {
-      // Domanda nuova (pagina invisibile): il posto si svuota senza corsa.
-      lastQ.current = qid;
-      on.value = name ? 1 : 0;
-      return;
-    }
-    on.value = withTiming(name ? 1 : 0, { duration: 220 });
-  }, [name, qid, on]);
-  const style = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scale: 0.9 + 0.1 * on.value }] }));
-  return (
-    <Animated.View style={[s.seat, { left }, style]}>
-      {who ? <Ring name={who} /> : null}
-    </Animated.View>
   );
 });
 
@@ -1091,12 +1031,14 @@ const s = StyleSheet.create({
   liveScroll: { paddingHorizontal: V2_GUTTER, paddingTop: ab(22), paddingBottom: ab(16) },
   question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
   figure: { marginTop: ab(20), height: ab(150), borderRadius: ab(16), backgroundColor: QUIZ_COVER_BG, alignItems: 'center', justifyContent: 'center' },
-  // Zona dal vivo: la fila dei volti 24 sopra il telecomando (tavola A), accanto il numero piccolo.
+  // Zona dal vivo (tavola A): il conteggio con la barra 32 sopra il telecomando; l'errore 24 sopra.
   zone: { height: ab(50), marginHorizontal: V2_GUTTER, marginBottom: ab(24) },
-  facesRow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: ab(30), flexDirection: 'row', alignItems: 'center', gap: ab(10) },
-  seat: { position: 'absolute', top: 0 },
+  failRow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: ab(30), flexDirection: 'row', alignItems: 'center' },
   zoneLine: { ...V2_TYPE.meta },
-  faceCount: { ...V2_TYPE.footnote, position: 'absolute', left: ab(10), fontVariant: ['tabular-nums'] },
+  meter: { position: 'absolute', left: 0, right: 0, bottom: ab(8) },
+  meterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  meterBig: { fontFamily: V2_FONT.semibold, fontSize: ab(20), lineHeight: ab(24), letterSpacing: -0.3, color: V2.ink, fontVariant: ['tabular-nums'] },
+  meterBar: { marginTop: ab(10) },
   // Il telecomando: 228 alto, due tasti a raggio 20 col filo #DDD, 12 fra loro.
   pad: { marginHorizontal: V2_GUTTER },
   key: { position: 'absolute', top: 0, bottom: 0, borderRadius: ab(20), borderWidth: 1, overflow: 'hidden' },
