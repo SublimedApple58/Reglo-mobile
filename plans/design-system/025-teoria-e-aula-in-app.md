@@ -334,9 +334,18 @@ Aula:
   Fase 7 (19/12): documenti. Nuovo `docs/features/aula-app.md`; `quiz-theory.md` (teoria in app, link all'Aula);
   `docs/INDEX.md`; `docs/impact-map.md` (Quiz Teoria, Associazione istruttore, sezione Reglo Aula); tabella «Un
   concetto = una sola icona» di `docs/design-system.md` (clessidra, barriera, icona dell'Aula).
+  Build di prova (19/12, sera): Release locale di PRODUZIONE (`app.reglo.it/api`), compilata con `xcodebuild` senza
+  installare, poi installata con `devicectl` sull'iPhone 12 (5937A09E…). Associated Domains attivato a mano sull'App
+  ID; il Mac non ha account in Xcode, quindi firma manuale col profilo Development «Reglo mobile dev Aula» (UUID
+  5f7c56a0…, scade il 19/12/2027, certificato Apple Development BBF2D478…) solo nella Release del target. Dopo
+  l'installazione `project.pbxproj` è tornato com'era (Automatic, copia in `.hiro-backup/025/`). Bundle senza
+  «staging» né «FORZATURA»: i 30 file locali di `app/dev` e `src/dev` sono stati parcheggiati in
+  `.hiro-backup/025/parcheggio-build/` durante la build e rimessi identici (md5). Entitlement firmato:
+  `applinks:app.reglo.it`; AASA di app.reglo.it con appID `9Q22XT467J.com.tiziano.developer.reglo-mobile`.
+  Allievo per la prova: tiziano@prova.ig (Autoscuola Reglo, fase Teoria, posto quiz, Aula accesa).
 - **In corso**: niente: piano chiuso (7/7).
-- **Prossimo passo**: build nativa sull'iPhone di Tiziano (quando lo dice Hiro): universal link dalla fotocamera e
-  scansione vera del QR.
+- **Prossimo passo**: Tiziano prova sull'iPhone 12 il QR dell'Aula aperto dalla fotocamera di sistema e lo scanner
+  dentro Quiz → «In aula».
 - **Aperto**:
   - L'universal link vero (fotocamera di sistema → app) si prova solo con una build nativa nuova: il binario sul
     simulatore non ha l'entitlement (provato il percorso dello schema dell'app, che passa dallo stesso
@@ -378,9 +387,11 @@ Aula:
   - Tiziano 19/12, dopo la fase 4: nel quiz la barra di avanzamento si muove al tocco di «Avanti» (passaggio alla
     domanda dopo), non alla risposta, in tutte le modalità; animazione veloce e morbida sul thread UI. Lo
     `scrollToEnd` dopo la risposta resta com'era.
-  - Prossima build da provare (Hiro 19/12, non adesso): Tiziano è a casa, si installa direttamente sul suo iPhone 16
-    Pro con `xcrun devicectl device install app --device A73F7565-21BC-55B2-B0A8-C74D1DB15372 <Reglo.app>`, senza
-    link. Prima `xcrun devicectl list devices` deve dirlo «available».
+  - Build di prova (Hiro 19/12, CORRETTO): telefono = iPhone 12 (`devicectl` 5937A09E-4B07-513B-8691-21CEE0716E09,
+    UDID hardware per `expo run:ios --device` 00008101-00091C842E0B001E), NON il 16 Pro. Build Release locale di
+    PRODUZIONE (app.reglo.it, scelta di Tiziano), prova con un allievo di «Autoscuola Reglo». Installazione diretta
+    con `xcrun devicectl device install app --device 5937A09E-… <Reglo.app>`, senza link. Prima `xcrun devicectl list
+    devices` deve dirlo «available».
   - Tiziano 19/12 sulle tavole: temi dietro il SELETTORE «Studia | Schede» (segmentato vero col binario grigio,
     trascinabile, indicatore sul thread UI, contenuto in dissolvenza 150–200 ms, viste montate, niente salti
     d'altezza); ricerca dei 229 temi SÌ (barra stile Airbnb, apertura morbida, risultati in dissolvenza, stato
