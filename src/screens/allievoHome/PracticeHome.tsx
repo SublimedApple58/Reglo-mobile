@@ -199,7 +199,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             finché il modello non c'è e SOPRA il contenuto in cache finché la tab non è a fuoco; poi dissolvenza. */}
         {/* Piano 023 M: solo opacità (card con l'ombra: l'ombra definitiva sfuma con la card, come Airbnb). */}
         <Cascade fast={!!model} pending={!model} fadeOnly>
+          {/* Piano 023 M: la card protagonista entra col «pop» di Airbnb (scala, rotazione e molla misurate). */}
           <CascadeItem
+            pop
             index={step++}
             bones={
               momentBones ? (
@@ -219,6 +221,10 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
           >
             {/* Piano 022 H: momento ↔ card e prossima guida che cambia si scambiano in dissolvenza, l'altezza va
                 alla nuova misura e chi sta sotto scivola con lei. */}
+            {/* Piano 023 M: senza modello niente contenuto, così gli ossi stanno NEL FLUSSO con la misura della card
+                (prima `SmoothSwap` vuoto contava come contenuto: ossi sopra un blocco alto 0 e la card, arrivando,
+                spingeva giù la fila). */}
+            {model ? (
             <SmoothSwap swapKey={primaryKey(model, moment)}>
             {moment ? (
               <EmptyMoment
@@ -238,6 +244,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
               <Hero text={redoHeroText(model.primary, onDossier)} />
             ) : null}
             </SmoothSwap>
+            ) : null}
           </CascadeItem>
 
           {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}

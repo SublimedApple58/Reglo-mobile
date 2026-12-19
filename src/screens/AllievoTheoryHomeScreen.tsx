@@ -244,7 +244,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
       {/* Piano 023 M: solo opacità (card con l'ombra: l'ombra definitiva sfuma con la card, come Airbnb). */}
       <Cascade fast={!loading} pending={loading} fadeOnly>
         {dossierSlotNow?.hero === 'redo' && dossierState?.redo ? (
-          <CascadeItem index={step++}>
+          <CascadeItem pop index={step++}>
             <Hero text={redoHeroText({ kind: 'redo', ...dossierState.redo }, openStep)} />
           </CascadeItem>
         ) : null}
@@ -257,8 +257,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
         ) : dossierSlotNow?.hero ? <View style={t.dossierGap} /> : null}
         {examFixed ? (
           <>
-            {/* Esame fissato: la card dell'esame è la protagonista unica. */}
+            {/* Esame fissato: la card dell'esame è la protagonista unica (entra col «pop» di Airbnb, piano 023 M). */}
             <CascadeItem
+              pop
               index={step++}
               bones={
                 <View style={homeStyles.pad}>

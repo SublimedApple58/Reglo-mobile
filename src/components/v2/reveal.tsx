@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, ReduceMotion, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, ReduceMotion, runOnJS, SharedValue, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { V2_CASCADE, V2_MOTION } from '../../theme/v2';
 
 /**
@@ -192,14 +192,26 @@ export function useCascade() {
   return useContext(CascadeContext);
 }
 
+/** «Pop» di Airbnb (vedi `CascadeItem.pop`): scala e rotazione di partenza misurate sul video. */
+const POP_FROM = 0.72;
+const POP_ROT = -4;
+
 export function CascadeItem({
   index,
   children,
   style,
   onLayout,
   bones,
+  pop = false,
 }: {
   index: number;
+  /**
+   * Entrata della card protagonista come Airbnb («Continua la ricerca», video a 60 fps misurato il 19/12/2026,
+   * piano 023 M): parte a 0,72 e ruotata di −4°, sale con una molla sottosmorzata (ζ ≈ 0,52, ωn ≈ 9 rad/s:
+   * passa 1 a ~280 ms, picco 1,04 e +0,5° a ~410 ms, ferma a ~750 ms) mentre l'opacità va a 1 in 250 ms ease-out.
+   * Trasforma questo contenitore (senza ombra): l'ombra della card dentro scala e ruota con lei, non si taglia.
+   */
+  pop?: boolean;
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onLayout?: React.ComponentProps<typeof Animated.View>['onLayout'];
@@ -216,6 +228,8 @@ export function CascadeItem({
   const lateRef = useRef<boolean | null>(null);
   if (lateRef.current === null) lateRef.current = startedAt !== null && Date.now() - startedAt > CASCADE_WINDOW_MS;
   const p = useSharedValue(lateRef.current ? 1 : 0);
+  // Molla del «pop» (solo con `pop`): 0 → 1 con rimbalzo, guida scala e rotazione.
+  const q = useSharedValue(lateRef.current ? 1 : 0);
   const done = useRef(lateRef.current);
   /*
    * Nuovo giro della `Cascade` (un filtro sulla lista già montata, Tiziano 18/12/2026): il blocco rifà ossi ed
@@ -239,7 +253,9 @@ export function CascadeItem({
     if (!restart.current) return;
     restart.current = false;
     cancelAnimation(p);
+    cancelAnimation(q);
     p.value = 0;
+    q.value = 0;
   });
   const late = lateRef.current;
   const from = fadeOnly ? 1 : fast ? V2_CASCADE.scaleFast : V2_CASCADE.scale;
@@ -247,14 +263,31 @@ export function CascadeItem({
     if (!ready || done.current) return;
     done.current = true;
     const step = Math.min(index, V2_CASCADE.maxSteps);
-    p.value = withDelay(step * (fast ? V2_CASCADE.staggerFast : V2_CASCADE.stagger), withTiming(1, fast ? V2_MOTION.enterFast : V2_MOTION.enter));
+    const wait = step * (fast ? V2_CASCADE.staggerFast : V2_CASCADE.stagger);
+    if (pop) {
+      p.value = withDelay(wait, withTiming(1, { duration: 250, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.Never }));
+      // k = ωn² ≈ 80, c = 2ζωn ≈ 9,3 (massa 1): stessa curva del video di Airbnb.
+      q.value = withDelay(
+        wait,
+        withSpring(1, { mass: 1, stiffness: 80, damping: 9.3, reduceMotion: ReduceMotion.Never }),
+      );
+      return;
+    }
+    p.value = withDelay(wait, withTiming(1, fast ? V2_MOTION.enterFast : V2_MOTION.enter));
     // L'indice conta solo alla partenza.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
   // `fadeOnly`: niente transform sul contenitore (l'ombra delle card dentro non si tocca mai).
-  const a = useAnimatedStyle(() =>
-    from === 1 ? { opacity: p.value } : { opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] },
-  );
+  const a = useAnimatedStyle(() => {
+    if (pop) {
+      const k = q.value;
+      return {
+        opacity: p.value,
+        transform: [{ scale: POP_FROM + (1 - POP_FROM) * k }, { rotate: `${POP_ROT * (1 - k)}deg` }],
+      };
+    }
+    return from === 1 ? { opacity: p.value } : { opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] };
+  });
   const showBones = bones != null && skeleton && bonesStyle != null && !late;
   if (bones === undefined) {
     return (
