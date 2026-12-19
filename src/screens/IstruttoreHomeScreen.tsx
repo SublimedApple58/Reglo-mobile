@@ -62,7 +62,7 @@ import { VITA_ART } from '../theme/vitaArt';
 import { primaryCtaShadow } from '../components/GradientCTA';
 import { blockKindOf } from '../utils/weeklyAgenda';
 import { examManageStore } from '../stores/examManageStore';
-import { groupLessonManageStore } from '../stores/groupLessonManageStore';
+import { fetchGroupLesson, groupLessonManageStore } from '../stores/groupLessonManageStore';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
 import { regloApi } from '../services/regloApi';
 import {
@@ -1108,12 +1108,31 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       // vs the normal "Gestisci guida" (which opens from local data). Seed with
       // empty picker lists and push now; the lists fill in a beat later from a
       // background fetch (the screen reads them reactively from the store).
+      // Piano 022 K: la richiesta parte adesso (una sola, condivisa col foglio) e la forma del foglio viene dai
+      // posti che l'Agenda ha già: skeleton = foglio vero, niente cambi d'altezza all'arrivo dei dati.
+      void fetchGroupLesson(groupLessonId, true).catch(() => null);
+      const seats = appointments.filter(
+        (a) => a.groupLessonId === groupLessonId && normalizeStatus(a.status) !== 'cancelled',
+      );
+      const first = seats[0];
+      const hint = first
+        ? {
+            startsAt: first.startsAt,
+            endsAt: first.endsAt ?? null,
+            moto: first.groupLessonKind === 'moto',
+            toMark:
+              Date.now() >= new Date(first.startsAt).getTime()
+                ? seats.filter((a) => !['completed', 'checked_in', 'no_show'].includes(normalizeStatus(a.status))).length
+                : 0,
+          }
+        : null;
       groupLessonManageStore.set({
         groupLessonId,
         instructors: [],
         vehicles: [],
         vehiclesEnabled,
         onChanged: () => { loadData(); },
+        hint,
       });
       router.push('/(tabs)/home/manage-group-lesson');
       void (async () => {
@@ -1132,7 +1151,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         });
       })();
     },
-    [loadData, router, settings?.vehiclesEnabled],
+    [appointments, loadData, router, settings?.vehiclesEnabled],
   );
 
   // Dalla griglia arriva solo l'id del gruppo.

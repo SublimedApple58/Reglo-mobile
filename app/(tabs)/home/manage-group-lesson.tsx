@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { groupLessonManageStore } from '../../../src/stores/groupLessonManageStore';
+import { cachedGroupLesson, fetchGroupLesson, groupLessonManageStore } from '../../../src/stores/groupLessonManageStore';
 import { groupLessonParticipantsStore } from '../../../src/stores/groupLessonParticipantsStore';
 import { instructorPickerStore } from '../../../src/stores/instructorPickerStore';
 import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
@@ -40,30 +40,32 @@ export default function ManageGroupLessonScreen() {
   const router = useRouter();
   const seed = useSyncExternalStore(groupLessonManageStore.subscribe, groupLessonManageStore.get);
 
-  const [lesson, setLesson] = useState<GroupLesson | null>(null);
-  const [, setLoading] = useState(true);
+  // Piano 022 K: la guida già vista è subito a schermo (cache in memoria); la richiesta l'ha fatta partire l'Agenda
+  // al tocco, il primo caricamento la aspetta invece di farne un'altra.
+  const [lesson, setLesson] = useState<GroupLesson | null>(() => (seed?.groupLessonId ? cachedGroupLesson(seed.groupLessonId) : null));
   const [busy, setBusy] = useState(false);
   const groupLessonId = seed?.groupLessonId ?? null;
   const roadEligibleGroup = useRoadSelector((st) => st.eligibleGroup);
   const roadPhase = useRoadSelector((st) => st.phase);
 
-  const reload = useCallback(async () => {
-    if (!groupLessonId) return;
-    try {
-      const res = await regloApi.getGroupLesson(groupLessonId);
-      setLesson(res ?? null);
-    } catch {
-      // keep whatever is on screen
-    } finally {
-      setLoading(false);
-    }
-  }, [groupLessonId]);
+  const load = useCallback(
+    async (fresh: boolean) => {
+      if (!groupLessonId) return;
+      try {
+        const res = await fetchGroupLesson(groupLessonId, fresh);
+        if (res) setLesson(res);
+      } catch {
+        // keep whatever is on screen
+      }
+    },
+    [groupLessonId],
+  );
+  const reload = useCallback(() => load(true), [load]);
 
   // Initial load.
   useEffect(() => {
-    setLoading(true);
-    reload();
-  }, [reload]);
+    void load(false);
+  }, [load]);
 
   // Re-load when returning from a stacked sheet (picker / roster) in case it changed something.
   const firstFocus = useRef(true);
@@ -354,11 +356,22 @@ export default function ManageGroupLessonScreen() {
       }
     : null;
 
-  const started = !!lesson && Date.now() >= new Date(lesson.startsAt).getTime();
+  // Piano 022 K: prima dei dati valgono gli orari e i posti che l'Agenda ha già (`hint`).
+  const hint = seed.hint ?? null;
+  const startsAtIso = lesson?.startsAt ?? hint?.startsAt ?? null;
+  const endsAtIso = lesson ? lesson.endsAt : hint?.endsAt ?? null;
+  const started = !!startsAtIso && Date.now() >= new Date(startsAtIso).getTime();
   // Guida finita: «Annulla guida di gruppo» non si propone più (il server la accetterebbe, ma non ha senso).
-  const ended = !!lesson?.endsAt && Date.now() >= new Date(lesson.endsAt).getTime();
+  const ended = !!endsAtIso && Date.now() >= new Date(endsAtIso).getTime();
   const participants = lesson?.participants ?? [];
-  const toMark = started ? participants.filter((p) => p.attendance === 'pending').length : 0;
+  const toMark = !started ? 0 : lesson ? participants.filter((p) => p.attendance === 'pending').length : hint?.toMark ?? 0;
+  const motoShape = lesson ? isMoto : hint?.moto === true;
+  // Righe dello skeleton = righe del foglio vero (sotto «Allievi», che ha i volti).
+  const boneRows =
+    (!readOnly && !started ? 1 : 0) +
+    (!readOnly ? 1 : 0) +
+    (vehiclesEnabled && motoShape ? 2 : 0) +
+    (!motoShape && !started ? 1 : 0);
   const timeLabel = lesson ? `${fmtTime(lesson.startsAt)} – ${lesson.endsAt ? fmtTime(lesson.endsAt) : ''}` : '';
   const ro = (fn: () => void) => (readOnly ? undefined : guard(fn));
 
@@ -380,26 +393,27 @@ export default function ManageGroupLessonScreen() {
           <Button label="Entra in Road" onPress={startRoad} disabled={busy} testID="group-lesson-road" />
         ) : toMark > 0 && !readOnly ? (
           // Piano 016 fase 5: guida finita con presenze da segnare = la sola
-          // cosa da fare, CTA nera che apre gli allievi.
-          <Button label="Segna le presenze" onPress={guard(openParticipants)} disabled={busy} testID="group-lesson-mark" />
+          // cosa da fare, CTA nera che apre gli allievi. Piano 022 K: c'è dal primo fotogramma (dai posti
+          // dell'Agenda), spenta finché la guida non è caricata.
+          <Button label="Segna le presenze" onPress={guard(openParticipants)} disabled={busy || !lesson} testID="group-lesson-mark" />
         ) : undefined
       }
     >
       <Text style={s.title} accessibilityRole="header">{isMoto ? 'Guida di gruppo moto' : 'Guida di gruppo'}</Text>
       {/* Skeleton col sistema unico (piano 013): righe sotto il titolo, riquadro e righe alle stesse quote. */}
       <Cascade pending={!lesson}>
-      {!lesson ? (
-        <CascadeItem index={0} bones={<>
-          <SkText w="64%" line={22} h={13} style={{ marginTop: ab(4) }} />
-          <SkText w="40%" line={22} h={13} style={{ marginTop: ab(12) }} />
-          <SkInfoPair top={ab(24)} />
-          <SkDetailRows n={1} top={ab(12)} subGap={ab(6)} subLine={FACE + 4} />
-          <SkDetailRows n={3} />
-          <SkDetailRows n={1} lines={1} />
-        </>} />
-      ) : (
-        <>
-          <CascadeItem index={0}>
+      {/* Piano 022 K: i blocchi restano SEMPRE montati (ossi sopra, contenuto quando c'è): smontare lo
+          skeleton e montare blocchi nuovi da opacità 0 dava il fotogramma bianco; le righe degli ossi sono
+          quelle del foglio vero, passato o futuro (`boneRows`), così l'altezza non cambia. */}
+          <CascadeItem
+            index={0}
+            bones={<>
+              <SkText w="64%" line={22} h={13} style={{ marginTop: ab(4) }} />
+              <SkText w="40%" line={22} h={13} style={{ marginTop: ab(12) }} />
+              <SkInfoPair top={ab(24)} />
+            </>}
+          >
+          {lesson ? (<>
           <Text style={s.sub}>{`${fmtDay(lesson.startsAt)} · ${timeLabel} · ${formatDrivingTime(durationMin)}`}</Text>
           <Text style={s.state}>
             {started ? 'Finita' : 'In programma'}
@@ -438,9 +452,19 @@ export default function ManageGroupLessonScreen() {
                   }
             }
           />
+          </>) : null}
           </CascadeItem>
 
-          <CascadeItem index={1} style={s.rows}>
+          <CascadeItem
+            index={1}
+            style={s.rows}
+            bones={<>
+              <SkDetailRows n={1} top={0} subGap={ab(6)} subLine={FACE + 4} />
+              {boneRows ? <SkDetailRows n={boneRows} /> : null}
+              {!readOnly && !ended ? <SkDetailRows n={1} lines={1} /> : null}
+            </>}
+          >
+          {lesson ? (
           <ListSection flush detail first>
             <ListRow
               key="allievi"
@@ -496,9 +520,8 @@ export default function ManageGroupLessonScreen() {
               <ListRow key="annulla" icon="trash" label="Annulla guida di gruppo" danger onPress={guard(handleCancel)} testID="group-lesson-cancel" />
             ) : null}
           </ListSection>
+          ) : null}
           </CascadeItem>
-        </>
-      )}
       </Cascade>
     </FormSheet>
   );
