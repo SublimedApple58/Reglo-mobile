@@ -231,7 +231,8 @@ Aula:
    rivedere», storico `TOPIC`.
 5. **Aula, schermate**: foglio «Entra in aula», pagina dal vivo con i suoi stati, con stati di prova locali.
 6. **Aula, dati e ingresso dal QR** (dopo il contratto): join col Bearer, stato ogni 1,5 s, presenza con `AppState`,
-   universal link (nativo).
+   stati d'errore per `code`, storico «Quiz in aula» (`mode: "AULA"` in `recentSessions`, Hiro 19/12); universal
+   link (nativo) quando c'è il B2 del backend.
 7. **Prova sul simulatore e documenti**: giro da allieva in teoria su staging (anche un quiz in aula aperto dal web
    come docente), documenti `docs/features/quiz-theory.md`, nuovo `docs/features/aula-app.md`, INDEX e impact-map.
 
@@ -252,14 +253,41 @@ Aula:
   dal repo). Varianti affiancate: temi come sezione o segmentato (tavola 1), ricerca sì/no (tavola 5), tema senza
   figura col 3D dell'argomento (tavola 4). Niente anteprime per lettore QR (fotocamera di sistema) e storico Aula
   (dopo), come deciso.
-- **In corso**: —
-- **Prossimo passo**: scelte di Tiziano sulle tavole (sezione o segmentato, ricerca sì/no, 3D per i temi senza
-  figura) e ritocchi; poi copia delle tavole approvate in `~/Developer/reglo/.hiro-backup/025/` e fase 2.
-  Contratto API: aspettare la segnalazione di Hiro (`~/Developer/reglo/plans/quiz/010-teoria-e-aula-in-app.md`).
+  Fase 2 (19/12): blocchi della lezione (`TheoryBlocks`: testo, elenchi, «Ricorda», regole con rimando alle fonti,
+  «Nei quiz», figure, fila dei segnali, domande vere/false), `TheoryFigure` col ritaglio, card tema e griglia
+  (`TopicCard`, `TopicGrid`), pagina tema `TheoryTopicScreen` (zoom dalla card, testata che entra al passaggio del
+  titolo, Fonti, tema successivo, barra «Quiz del tema»), fogli segnale e Fonti (FormSheet, Fonti col fuoco sulla
+  citazione), pagina argomento col selettore «Studia | Schede» (`Segmented` + `StudyPager`: viste montate,
+  dissolvenza 180 ms, altezza minima = la più alta), ricerca dei 229 temi in «Tutti gli argomenti» (`TopicSearch`:
+  pillola che si espande a tutto schermo sul thread UI, «Da riprendere», risultati in dissolvenza, stato vuoto).
+  Dati di prova locali in `src/screens/teoria/sample/` letti da `useTheory.ts` (lezione completa solo per «Curve
+  pericolose»). Provato sul simulatore col bundle di produzione; catture in `/tmp/hiro-anteprime/teoria-app/`
+  (`argomenti`, `cerca-*`, `capitolo-*`, `lezione`).
+- **In corso**: niente (fase 2 chiusa, si aspetta il via per la fase 3).
+- **Prossimo passo**: fase 3. Contratto pronto (Hiro 19/12, sezione C di
+  `reglo-worktrees/mobile-teoria-aula/plans/quiz/010-teoria-e-aula-in-app.md`, backend già in produzione): funzioni
+  `/api/autoscuole/quiz/teoria/**` in `regloApi`, query con cache persistita al posto di `useTheory.ts` a campione,
+  prefetch alla pressione della card; poi via la cartella `sample/`. «Fai il quiz» oggi non fa niente: si collega in
+  fase 4.
 - **Decisioni**:
+  - Tiziano 19/12 sulle tavole: temi dietro il SELETTORE «Studia | Schede» (segmentato vero col binario grigio,
+    trascinabile, indicatore sul thread UI, contenuto in dissolvenza 150–200 ms, viste montate, niente salti
+    d'altezza); ricerca dei 229 temi SÌ (barra stile Airbnb, apertura morbida, risultati in dissolvenza, stato
+    vuoto curato); lezione, fogli e quiz in Aula approvati. Tavole copiate in `~/Developer/reglo/.hiro-backup/025/`.
+  - Niente verifiche a fotogrammi: codice giusto e controllo veloce sul simulatore.
+  - Hiro 19/12, CAMBIO: lo storico dell'Aula NON è più rimandato. A fine quiz `/quiz/stats` ha in `recentSessions`
+    una voce `mode: "AULA"` (passed null, correctCount, wrongCount, totalQuestions, topic, vuote in skippedCount),
+    apribile con `/quiz/sessions/[id]`, etichetta «Quiz in aula», non conta nelle simulazioni d'esame (va nella
+    fase 6). Aula: errori per `code` (403 APP_BLOCKED su tutte e quattro le route, OTHER_COMPANY, 404, 401) con
+    stati curati; `rev` nello snapshot e 204 se non cambia niente. Universal link (B2) non ancora: codice o QR.
+  - Nelle worklet di Reanimated niente funzioni JS normali (`ab()`): calcolate fuori, sennò l'app si chiude
+    (SIGABRT sul thread UI, nessun errore JS nel log).
   - Niente home «Teoria» separata: la teoria vive nell'argomento come sul web, senza doppioni.
   - Lezione in verticale a sezioni (non a passi orizzontali): sul telefono scorrere è il gesto nativo e lo zoom resta
     semplice.
   - Quiz in aula senza nome da scrivere: l'allievo è collegato.
   - Fogli da fogli per «Ripassa il tema» (§4.1).
-- **File toccati**: questo piano.
+- **File toccati**: questo piano; `src/types/regloApi.ts` (tipi teoria); `src/components/theory/*`;
+  `src/screens/teoria/*` (+ `sample/`); `src/hooks/queries/useTheory.ts`; `src/stores/theorySheetStore.ts`;
+  `src/screens/quiz/{QuizZoomCard.tsx,quizNav.ts,SchedePage.tsx}`; `src/screens/{SchedaGridScreen,TopicListScreen}.tsx`;
+  `app/(tabs)/home/{_layout,teoria-tema,teoria-segnale,teoria-fonti}.tsx`.

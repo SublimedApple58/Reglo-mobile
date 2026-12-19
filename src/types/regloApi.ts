@@ -2832,3 +2832,105 @@ export type StudentDocumentPatch = Partial<{
   readData: unknown;
   confirm: boolean;
 }>;
+
+/*
+ * ── Teoria (piano 025; contratto del backend `reglo/plans/quiz/010-teoria-e-aula-in-app.md` §C) ──
+ * Forme del server per la lezione di un tema. Le figure si disegnano SEMPRE da `media` (`imageUrl` è del web).
+ */
+
+/** Figura pronta per l'app: URL assoluto e pubblico che non scade, chiave stabile, ritaglio del bianco. */
+export type TheoryFigureMedia = {
+  url: string;
+  /** Percorso senza host («quiz/images/550.gif»): chiave della cache. */
+  key: string;
+  /** Riquadro utile [x, y, w, h, W, H] in px dell'originale (W×H = immagine intera); null = già piena. */
+  crop: [number, number, number, number, number, number] | null;
+  /** Il disegno occupa meno del 60% del quadro (segnale col pannello, figure A/B): va mostrato più grande. */
+  composite: boolean;
+};
+
+export type TheorySourceQuote = { sourceId: string; ref: string; quote: string };
+
+export type TheoryBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'text'; text: string }
+  | { type: 'bullets'; items: string[] }
+  | { type: 'rule'; text: string; source: TheorySourceQuote }
+  /** «Attenzione nei quiz»: il tranello frequente. */
+  | { type: 'quizTrap'; text: string }
+  | { type: 'image'; r2Key: string; caption?: string; media: TheoryFigureMedia | null }
+  | {
+      type: 'sign';
+      r2Key: string;
+      name: string;
+      explanation?: string;
+      /** Citazione «fig. II.1» del Regolamento (non l'immagine). */
+      figure?: { sourceId: string; ref: string };
+      media: TheoryFigureMedia | null;
+    }
+  | {
+      type: 'quizRef';
+      questionId: string;
+      question: { id: string; questionText: string; media: TheoryFigureMedia | null; correctAnswer: boolean } | null;
+    };
+
+export type TheorySource = {
+  id: string;
+  title: string;
+  ref: string;
+  url: string | null;
+  /** YYYY-MM-DD */
+  vigenteAl: string | null;
+  notice: string | null;
+};
+
+export type TheoryProgress = { attemptedCount: number; correctCount: number };
+
+export type TheoryTopicPage = {
+  id: string;
+  slug: string;
+  title: string;
+  /** «company» = lezione riscritta dall'autoscuola. */
+  variant: 'base' | 'company';
+  baseChanged: boolean;
+  updatedAt: string | null;
+  blocks: TheoryBlock[];
+  quotes: TheorySourceQuote[];
+  sources: TheorySource[];
+  /** Cambia solo se cambia il contenuto. */
+  version: string;
+};
+
+/** Un tema nell'elenco (argomento o elenco completo): miniatura sempre come immagine (`coverMedia`). */
+export type TheoryTopicSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  order: number;
+  questionCount: number;
+  customized: boolean;
+  progress: TheoryProgress | null;
+  coverMedia: TheoryFigureMedia | null;
+};
+
+/** `GET /api/autoscuole/quiz/teoria`: tutti gli argomenti con tutti i temi (ricerca, «Studia»). */
+export type TheoryOverview = {
+  id: string;
+  chapterNumber: number;
+  description: string;
+  topics: TheoryTopicSummary[];
+}[];
+
+/** `GET /api/autoscuole/quiz/teoria/[n]/temi/[slug]`. */
+export type TheoryTopicResponse = {
+  chapter: { id: string; chapterNumber: number; description: string };
+  topic: TheoryTopicPage & {
+    order: number;
+    position: number;
+    topicCount: number;
+    questionCount: number;
+    progress: TheoryProgress | null;
+  };
+  prev: { slug: string; title: string } | null;
+  next: { slug: string; title: string } | null;
+};

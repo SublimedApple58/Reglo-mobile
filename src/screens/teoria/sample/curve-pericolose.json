@@ -1,0 +1,311 @@
+{
+ "response": {
+  "chapter": {
+   "id": "sample-ch2",
+   "chapterNumber": 2,
+   "description": "Segnali di pericolo"
+  },
+  "topic": {
+   "id": "sample-curve",
+   "slug": "curve-pericolose",
+   "title": "Curve pericolose",
+   "variant": "base",
+   "baseChanged": false,
+   "updatedAt": null,
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Quattro segnali di pericolo ti avvisano che arriva una curva pericolosa, perché stretta o perché si vede poco: curva a destra, curva a sinistra, doppia curva la prima a destra, doppia curva la prima a sinistra. Di norma li trovi 150 metri prima. Non ti obbligano a svoltare e non te lo vietano: ti dicono come gira la strada, e tu rallenti."
+    },
+    {
+     "type": "sign",
+     "r2Key": "quiz/images/004.gif",
+     "name": "Curva a destra",
+     "explanation": "Ti avvisa di una curva pericolosa verso destra, per com'è fatta la strada o perché si vede poco. Di norma lo trovi 150 metri prima.",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/004.gif",
+      "key": "quiz/images/004.gif",
+      "crop": null,
+      "composite": false
+     }
+    },
+    {
+     "type": "sign",
+     "r2Key": "quiz/images/005.gif",
+     "name": "Curva a sinistra",
+     "explanation": "Ti avvisa di una curva pericolosa verso sinistra, per com'è fatta la strada o perché si vede poco. Di norma lo trovi 150 metri prima.",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/005.gif",
+      "key": "quiz/images/005.gif",
+      "crop": null,
+      "composite": false
+     }
+    },
+    {
+     "type": "sign",
+     "r2Key": "quiz/images/006.gif",
+     "name": "Doppia curva, la prima a destra",
+     "explanation": "Ti avvisa di curve pericolose in successione: la prima gira a destra. Con un pannello sotto annuncia una serie di curve o di tornanti.",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/006.gif",
+      "key": "quiz/images/006.gif",
+      "crop": null,
+      "composite": false
+     }
+    },
+    {
+     "type": "sign",
+     "r2Key": "quiz/images/007.gif",
+     "name": "Doppia curva, la prima a sinistra",
+     "explanation": "Ti avvisa di curve pericolose in successione: la prima gira a sinistra. Con un pannello sotto annuncia una serie di curve o di tornanti.",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/007.gif",
+      "key": "quiz/images/007.gif",
+      "crop": null,
+      "composite": false
+     }
+    },
+    {
+     "type": "heading",
+     "text": "Leggi il disegno"
+    },
+    {
+     "type": "text",
+     "text": "Il disegno è la strada vista dall'alto. Una curva sola piega una volta, a destra o a sinistra. Nella doppia curva conta da che parte gira la PRIMA, quella che incontri subito: se il disegno parte verso destra è «la prima a destra»."
+    },
+    {
+     "type": "text",
+     "text": "Annunciano solo curve e visibilità ridotta: niente salite o discese, incroci, confluenze, strettoie, dossi, fondo sdrucciolevole o deformato, rotatorie, ostacoli, deviazioni per lavori o uscite autostradali."
+    },
+    {
+     "type": "heading",
+     "text": "Tornanti e serie di curve"
+    },
+    {
+     "type": "text",
+     "text": "Per tante curve di fila si usa la doppia curva, scelta in base alla prima, con un pannello sotto. Il pannello TORNANTI annuncia una serie di tornanti; il pannello TORNANTE può stare anche sotto la curva a destra."
+    },
+    {
+     "type": "text",
+     "text": "Il pannello con le frecce ai lati dei chilometri (estesa) dice quanto è lungo il tratto di curve. La sola cifra, senza frecce, dice fra quanto comincia il pericolo, non quanto dura."
+    },
+    {
+     "type": "image",
+     "r2Key": "quiz/images/906.gif",
+     "caption": "Con le frecce: curve per 2,8 km",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/906.gif",
+      "key": "quiz/images/906.gif",
+      "crop": [
+       20,
+       0,
+       209,
+       250,
+       250,
+       250
+      ],
+      "composite": false
+     }
+    },
+    {
+     "type": "image",
+     "r2Key": "quiz/images/905.gif",
+     "caption": "Senza frecce: il pericolo comincia fra 3,8 km",
+     "media": {
+      "url": "https://pub-01e12c93bc1e486f86c3fe5c57321846.r2.dev/quiz/images/905.gif",
+      "key": "quiz/images/905.gif",
+      "crop": [
+       19,
+       0,
+       209,
+       250,
+       250,
+       250
+      ],
+      "composite": false
+     }
+    },
+    {
+     "type": "heading",
+     "text": "Come affronti la curva"
+    },
+    {
+     "type": "text",
+     "text": "Regola la velocità su visibilità, raggio della curva e carico: devi poterti fermare se dopo la curva c'è un ostacolo. Con pioggia o strada bagnata vai ancora più piano, con il ruotino molto piano. Nella doppia curva la prudenza vale per tutte le curve, non solo per la prima."
+    },
+    {
+     "type": "text",
+     "text": "Su una strada a doppio senso con due sole corsie stai il più vicino possibile al margine destro, non alla striscia di mezzo, e guarda chi arriva di fronte. Lì non sorpassi nessuno: né moto, né ciclomotori, né veicoli lentissimi, nemmeno di giorno. In curva non puoi fermarti, sostare né invertire la marcia, e una retromarcia lì è un rischio inutile: chi arriva non ti vede."
+    },
+    {
+     "type": "heading",
+     "text": "Ricorda"
+    },
+    {
+     "type": "bullets",
+     "items": [
+      "Doppia curva: il nome dice da che parte gira la prima curva.",
+      "Frecce ai lati = lunghezza del tratto; cifra senza frecce = distanza dal pericolo.",
+      "Il margine destro obbligato in curva vale sul doppio senso, non sul senso unico.",
+      "Su strada a due corsie e doppio senso, in curva il sorpasso è vietato a tutti."
+     ]
+    }
+   ],
+   "quotes": [
+    {
+     "sourceId": "reg-art-86",
+     "ref": "art. 86 c. 1",
+     "quote": "Per presegnalare una curva pericolosa, per caratteristiche planimetriche o per insufficiente visibilità, deve essere usato uno dei seguenti segnali: a) CURVA A DESTRA (fig. II.4); b) CURVA A SINISTRA (fig. II.5); c) DOPPIA CURVA, LA PRIMA A DESTRA (fig. II.6); d) DOPPIA CURVA, LA PRIMA A SINISTRA (fig. II.7)."
+    },
+    {
+     "sourceId": "reg-art-84",
+     "ref": "art. 84 c. 1",
+     "quote": "I segnali di pericolo hanno forma di triangolo equilatero con un vertice diretto verso l'alto."
+    },
+    {
+     "sourceId": "reg-art-81",
+     "ref": "art. 81 c. 7",
+     "quote": "I segnali di pericolo devono essere installati, di norma, ad una distanza di 150 m dal punto di inizio del pericolo segnalato."
+    },
+    {
+     "sourceId": "reg-art-86",
+     "ref": "art. 86 c. 2",
+     "quote": "Per segnalare una serie di curve pericolose in successione si deve impiegare il segnale c) o d) a seconda dell'andamento della prima curva, aggiungendo il pannello integrativo modello II.2 recante l'indicazione della lunghezza del tratto di strada interessato."
+    },
+    {
+     "sourceId": "reg-art-86",
+     "ref": "art. 86 c. 3",
+     "quote": "Per segnalare una serie di tornanti in successione si deve impiegare il segnale c) o d) a seconda dell'andamento della prima curva, aggiungendo il pannello integrativo modello II.6/p1."
+    },
+    {
+     "sourceId": "reg-art-84",
+     "ref": "art. 84 c. 5",
+     "quote": "Se il segnale è utilizzato per indicare un pericolo esteso su un tratto di strada di lunghezza definita (es.: serie di curve pericolose, carreggiata dissestata, lavori sulla strada, ecc.) quest'ultima deve essere indicata con pannello integrativo ESTESA (modello II.2)."
+    },
+    {
+     "sourceId": "reg-art-84",
+     "ref": "art. 84 c. 3",
+     "quote": "Nei casi in cui non sia possibile rispettare la distanza di posizionamento stabilita dall'articolo 81, comma 7, il segnale deve essere integrato con il pannello modello II.1 indicante la effettiva distanza dal pericolo"
+    },
+    {
+     "sourceId": "cds-art-141",
+     "ref": "art. 141 c. 3",
+     "quote": "il conducente deve regolare la velocità nei tratti di strada a visibilità limitata, nelle curve"
+    },
+    {
+     "sourceId": "cds-art-141",
+     "ref": "art. 141 c. 1",
+     "quote": "È obbligo del conducente regolare la velocità del veicolo in modo che, avuto riguardo alle caratteristiche, allo stato ed al carico del veicolo stesso, alle caratteristiche e alle condizioni della strada e del traffico"
+    },
+    {
+     "sourceId": "cds-art-141",
+     "ref": "art. 141 c. 2",
+     "quote": "Il conducente deve sempre conservare il controllo del proprio veicolo ed essere in grado di compiere tutte le manovre necessarie in condizione di sicurezza, specialmente l'arresto tempestivo del veicolo entro i limiti del suo campo di visibilità e dinanzi a qualsiasi ostacolo prevedibile."
+    },
+    {
+     "sourceId": "cds-art-143",
+     "ref": "art. 143 c. 2 e 3",
+     "quote": "I veicoli sprovvisti di motore e gli animali devono essere tenuti il più vicino possibile al margine destro della carreggiata … La disposizione del comma 2 si applica anche agli altri veicoli quando si incrociano ovvero percorrono una curva o un raccordo convesso, a meno che circolino su strade a due carreggiate separate o su una carreggiata ad almeno due corsie per ogni senso di marcia o su una carreggiata a senso unico di circolazione"
+    },
+    {
+     "sourceId": "cds-art-148",
+     "ref": "art. 148 c. 10",
+     "quote": "È vietato il sorpasso in prossimità o in corrispondenza delle curve o dei dossi e in ogni altro caso di scarsa visibilità; in tali casi il sorpasso è consentito solo quando la strada è a due carreggiate separate o a carreggiata a senso unico o con almeno due corsie con lo stesso senso di marcia e vi sia tracciata apposita segnaletica orizzontale."
+    },
+    {
+     "sourceId": "cds-art-154",
+     "ref": "art. 154 c. 6",
+     "quote": "L'inversione del senso di marcia è vietata in prossimità o in corrispondenza delle intersezioni, delle curve e dei dossi."
+    },
+    {
+     "sourceId": "cds-art-158",
+     "ref": "art. 158 c. 1 lett. c",
+     "quote": "La fermata e la sosta sono vietate: … c) sui dossi e nelle curve"
+    }
+   ],
+   "sources": [
+    {
+     "id": "reg-art-86",
+     "title": "D.P.R. 495/1992 art. 86 — Segnali relativi a curve pericolose",
+     "ref": "D.P.R. 495/1992 art. 86",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1992-12-16;495~art86",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "reg-art-84",
+     "title": "D.P.R. 495/1992 art. 84 — Segnali di pericolo in generale",
+     "ref": "D.P.R. 495/1992 art. 84",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1992-12-16;495~art84",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "reg-art-81",
+     "title": "D.P.R. 495/1992 art. 81 — Installazione dei segnali verticali",
+     "ref": "D.P.R. 495/1992 art. 81",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1992-12-16;495~art81",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "cds-art-141",
+     "title": "D.Lgs. 285/1992 art. 141 — Velocità",
+     "ref": "D.Lgs. 285/1992 art. 141",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1992-04-30;285~art141",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "cds-art-143",
+     "title": "D.Lgs. 285/1992 art. 143 — Posizione dei veicoli sulla carreggiata",
+     "ref": "D.Lgs. 285/1992 art. 143",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1992-04-30;285~art143",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "cds-art-148",
+     "title": "D.Lgs. 285/1992 art. 148 — Sorpasso",
+     "ref": "D.Lgs. 285/1992 art. 148",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1992-04-30;285~art148",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "cds-art-154",
+     "title": "D.Lgs. 285/1992 art. 154 — Cambiamento di direzione o di corsia o altre manovre",
+     "ref": "D.Lgs. 285/1992 art. 154",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1992-04-30;285~art154",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    },
+    {
+     "id": "cds-art-158",
+     "title": "D.Lgs. 285/1992 art. 158 — Divieto di fermata e di sosta dei veicoli",
+     "ref": "D.Lgs. 285/1992 art. 158",
+     "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1992-04-30;285~art158",
+     "vigenteAl": "2026-12-17",
+     "notice": "Testo non ufficiale, fonte Normattiva (www.normattiva.it). Riproduzione gratuita."
+    }
+   ],
+   "version": "sample",
+   "order": 2,
+   "position": 2,
+   "topicCount": 13,
+   "questionCount": 103,
+   "progress": {
+    "attemptedCount": 3,
+    "correctCount": 2
+   }
+  },
+  "prev": {
+   "slug": "strada-deformata-dosso-cunetta",
+   "title": "Strada deformata, dosso e cunetta"
+  },
+  "next": {
+   "slug": "passaggi-a-livello",
+   "title": "Passaggi a livello con e senza barriere"
+  }
+ }
+}

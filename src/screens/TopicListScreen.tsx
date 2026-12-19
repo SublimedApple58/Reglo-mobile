@@ -7,6 +7,8 @@ import type { QuizChapterSchedeProgress } from '../types/regloApi';
 import { QuizZoomCard } from './quiz/QuizZoomCard';
 import { QuizCover, chapterArt } from './quiz/quizUi';
 import { quizChapterHref } from './quiz/quizNav';
+import { useTheoryOverview } from '../hooks/queries/useTheory';
+import { TopicSearchOverlay, TopicSearchPill, type TopicSearchHandle } from '../components/theory/TopicSearch';
 
 const GAP = ab(16);
 
@@ -51,7 +53,16 @@ export function TopicListScreen() {
     </View>
   );
 
+  // Piano 025: ricerca dei temi (pillola che si espande a tutto schermo).
+  const overview = useTheoryOverview().data;
+  const pillRef = useRef<View>(null);
+  const searchRef = useRef<TopicSearchHandle>(null);
+  const openSearch = useCallback(() => {
+    pillRef.current?.measureInWindow((x, y, w, h) => searchRef.current?.open({ x, y, w, h }));
+  }, []);
+
   return (
+    <View style={s.root}>
     <PushPage
       title="Tutti gli argomenti"
       lead={loading ? null : `${totals.done} di ${totals.total} schede fatte`}
@@ -59,6 +70,11 @@ export function TopicListScreen() {
       scrollProps={{ refreshControl: <RefreshControl refreshing={q.isRefetching && !q.isLoading} onRefresh={onRefresh} /> }}
       testID="topic-list"
     >
+      {overview ? (
+        <View style={s.search}>
+          <TopicSearchPill ref={pillRef} onPress={openSearch} />
+        </View>
+      ) : null}
       <Cascade fast={!loading} pending={loading} still>
         {/*
           I numeri ci sono solo dopo la prima scheda. Senza cache non si sa se ci saranno: niente ossi (sparirebbero
@@ -80,6 +96,8 @@ export function TopicListScreen() {
         </CascadeItem>
       </Cascade>
     </PushPage>
+    <TopicSearchOverlay ref={searchRef} overview={overview} />
+    </View>
   );
 }
 
@@ -129,6 +147,8 @@ function GridBones({ w, h }: { w: number; h: number }) {
 }
 
 const s = StyleSheet.create({
+  root: { flex: 1 },
+  search: { paddingTop: ab(24) },
   stats: { paddingTop: ab(24) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: ab(24), marginTop: ab(24) },
 });

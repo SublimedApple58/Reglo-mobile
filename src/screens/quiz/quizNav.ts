@@ -20,5 +20,9 @@ export const quizChapterHref = (chapterId: string): Href =>
 export const QUIZ_EXAM_HREF = '/(tabs)/home/exam-schede' as Href;
 export const QUIZ_TOPICS_HREF = '/(tabs)/home/topic-list' as Href;
 
-export const quizResultHref = (sessionId: string): Href =>
+/** Un tema di teoria (piano 025): il titolo viaggia nel link, così la pagina lo mostra dal primo fotogramma. */
+export const theoryTopicHref = (chapter: number, slug: string, title?: string): Href =>
+  ({ pathname: '/(tabs)/home/teoria-tema', params: { chapter: String(chapter), slug, ...(title ? { title } : {}) } }) as Href;
+
+export const quizResultHref =(sessionId: string): Href =>
   ({ pathname: '/(tabs)/home/quiz-results', params: { sessionId } }) as Href;

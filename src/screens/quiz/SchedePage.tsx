@@ -5,7 +5,10 @@ import { Link, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackArrow, Bone, Button, Cascade, CascadeItem, PressableScale, SkStatBox, SkText, StatBox, useReveal, useZoomGeometry } from '../../components/v2';
+import { BackArrow, Bone, Button, Cascade, CascadeItem, PressableScale, Segmented, SkStatBox, SkText, StatBox, useReveal, useZoomGeometry } from '../../components/v2';
+import { StudyPager } from '../../components/theory/StudyPager';
+import { TopicGrid, TopicGridBones } from '../../components/theory/TopicGrid';
+import type { TheoryTopicSummary } from '../../types/regloApi';
 import { useTabBarCover } from '../../components/sheetPresence';
 import { useTabPageReserve } from '../../components/tabBarSpace';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
@@ -13,6 +16,14 @@ import type { QuizSchedaSummary } from '../../types/regloApi';
 import { useQuizPrefetch } from '../../hooks/queries/useQuiz';
 import { QUIZ_ZOOM, QuizCover, schedaStatus } from './quizUi';
 import { quizResultHref, quizSessionHref, type QuizStart } from './quizNav';
+
+type StudyTab = 'studia' | 'schede';
+const STUDY_TABS: Array<{ value: StudyTab; label: string; testID: string }> = [
+  { value: 'studia', label: 'Studia', testID: 'topic-tab-studia' },
+  { value: 'schede', label: 'Schede', testID: 'topic-tab-schede' },
+];
+/** Ultima vista scelta per argomento (solo in memoria). */
+const LAST_TAB = new Map<string, StudyTab>();
 
 const COLS = 4;
 const GAP = ab(8);
@@ -33,8 +44,14 @@ export function SchedePage({
   questionsLine,
   extra,
   count,
+  study,
   testID,
 }: {
+  /**
+   * Argomento con la teoria (piano 025): selettore «Studia | Schede» sotto il titolo; «Studia» = i temi in griglia.
+   * Senza (schede d'esame) la pagina è quella di sempre.
+   */
+  study?: { chapter: number; topics: TheoryTopicSummary[] | null };
   /** Quante schede ci saranno, se si sa già (lista degli argomenti in cache): gli ossi della griglia sono tanti così. */
   count?: number | null;
   art: ImageSourcePropType;
@@ -101,6 +118,46 @@ export function SchedePage({
     </View>
   );
 
+  // Selettore «Studia | Schede» (piano 025): la scelta resta per argomento finché l'app è aperta.
+  const tabKey = study ? String(study.chapter) : '';
+  const [tab, setTab] = useState<StudyTab>(() => LAST_TAB.get(tabKey) ?? 'studia');
+  const onTab = useCallback(
+    (v: StudyTab) => {
+      LAST_TAB.set(tabKey, v);
+      setTab(v);
+    },
+    [tabKey],
+  );
+
+  const schedeView = (
+    <>
+      <CascadeItem index={0} style={s.stats} bones={<SkStatBox />}>
+        <StatBox
+          items={[
+            { value: `${summary?.passedCount ?? 0}/${summary?.totalSchede ?? 0}`, label: 'superate' },
+            { value: `${schede?.filter((x) => x.status !== 'not_started').length ?? 0}`, label: 'fatte' },
+            { value: `${rate}%`, label: 'risposte giuste' },
+          ]}
+        />
+      </CascadeItem>
+      <CascadeItem index={1} bones={<GridBones tile={tileW} n={count || 12} />}>
+        {schede ? (
+          <>
+            <Text style={s.section} accessibilityRole="header">
+              Schede
+            </Text>
+            <View style={s.grid}>
+              {schede.map((sc) => (
+                <SchedaTile key={sc.id} scheda={sc} w={tileW} selected={chosen?.id === sc.id} onPress={onTile} prefetch={prefetch} />
+              ))}
+            </View>
+          </>
+        ) : null}
+      </CascadeItem>
+      {extra ? <CascadeItem index={2}>{extra}</CascadeItem> : null}
+    </>
+  );
+
   return (
     // Una `Cascade` per tutta la pagina: anche la barra in fondo sfuma dagli ossi al testo insieme alla griglia.
     // `still`: con le schede in cache la pagina entra già piena dentro lo zoom, senza ossi né cascata (piano 024).
@@ -117,32 +174,23 @@ export function SchedePage({
         {QUIZ_ZOOM ? <Link.AppleZoomTarget>{cover}</Link.AppleZoomTarget> : cover}
         <View style={s.body}>
           <TitleBlock title={title} line={line} />
-          <>
-            <CascadeItem index={0} style={s.stats} bones={<SkStatBox />}>
-              <StatBox
-                items={[
-                  { value: `${summary?.passedCount ?? 0}/${summary?.totalSchede ?? 0}`, label: 'superate' },
-                  { value: `${schede?.filter((x) => x.status !== 'not_started').length ?? 0}`, label: 'fatte' },
-                  { value: `${rate}%`, label: 'risposte giuste' },
+          {study ? (
+            <>
+              <View style={s.segment}>
+                <Segmented options={STUDY_TABS} value={tab} onChange={onTab} testID="topic-tabs" />
+              </View>
+              <StudyPager index={tab === 'studia' ? 0 : 1}>
+                {[
+                  <CascadeItem key="studia" index={1} style={s.study} bones={<TopicGridBones n={Math.min(study.topics?.length ?? 4, 4)} />}>
+                    {study.topics ? <TopicGrid chapter={study.chapter} topics={study.topics} /> : null}
+                  </CascadeItem>,
+                  <View key="schede">{schedeView}</View>,
                 ]}
-              />
-            </CascadeItem>
-            <CascadeItem index={1} bones={<GridBones tile={tileW} n={count || 12} />}>
-              {schede ? (
-                <>
-                  <Text style={s.section} accessibilityRole="header">
-                    Schede
-                  </Text>
-                  <View style={s.grid}>
-                    {schede.map((sc) => (
-                      <SchedaTile key={sc.id} scheda={sc} w={tileW} selected={chosen?.id === sc.id} onPress={onTile} prefetch={prefetch} />
-                    ))}
-                  </View>
-                </>
-              ) : null}
-            </CascadeItem>
-            {extra ? <CascadeItem index={2}>{extra}</CascadeItem> : null}
-          </>
+              </StudyPager>
+            </>
+          ) : (
+            schedeView
+          )}
         </View>
       </Animated.ScrollView>
       <Animated.View pointerEvents="none" style={[s.statusBar, { height: insets.top }, statusBar]} />
@@ -277,6 +325,8 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   line: { ...V2_TYPE.callout, marginTop: ab(6) },
   stats: { marginTop: ab(24) },
+  segment: { marginTop: ab(24) },
+  study: { marginTop: ab(24) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(16) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: { borderRadius: ab(12), borderWidth: 1, borderColor: V2.lineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: V2.bg },

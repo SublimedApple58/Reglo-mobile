@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useTheoryChapterTopics } from '../hooks/queries/useTheory';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ListRow } from '../components/v2';
@@ -42,11 +43,16 @@ export function SchedaGridScreen() {
   }, [opened, chapter?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const n = q.data?.schede.length ?? fromList?.totalSchede ?? null;
+  // Piano 025: i temi della teoria dietro «Studia» (scelta di Tiziano, 19/12/2026).
+  const topics = useTheoryChapterTopics(chapter?.chapterNumber);
+  const study = useMemo(() => (chapter ? { chapter: chapter.chapterNumber, topics } : undefined), [chapter?.chapterNumber, topics]); // eslint-disable-line react-hooks/exhaustive-deps
+  const temi = topics?.length ? ` · ${topics.length} temi` : '';
   return (
     <SchedePage
       art={chapterArt(chapter?.chapterNumber ?? 0)}
       title={chapter?.description ?? null}
-      line={chapter ? `Capitolo ${chapter.chapterNumber}${n ? ` · ${n} schede` : ''}` : null}
+      line={chapter ? `Capitolo ${chapter.chapterNumber}${temi}${n ? ` · ${n} schede` : ''}` : null}
+      study={study}
       schede={q.data?.schede ?? null}
       summary={q.data?.summary ?? null}
       questionsLine="30 domande"

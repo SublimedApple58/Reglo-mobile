@@ -148,6 +148,9 @@ export default function HomeLayout() {
         {/* Quiz (piano 014): la spiegazione è un form sheet; la domanda non si chiude col gesto (si esce dalla X,
             con la conferma), così un trascinamento dal bordo non butta via la prova. */}
         <Stack.Screen name="quiz-hint" options={FORM_SHEET} />
+        {/* Teoria (piano 025): la lezione nasce con lo zoom dalla card del tema; segnale e Fonti sono form sheet. */}
+        <Stack.Screen name="teoria-segnale" options={FORM_SHEET} />
+        <Stack.Screen name="teoria-fonti" options={FORM_SHEET} />
         <Stack.Screen name="quiz-session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="swaps" options={{ headerShown: false }} />
         <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />

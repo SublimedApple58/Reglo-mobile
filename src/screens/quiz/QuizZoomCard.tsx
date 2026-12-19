@@ -21,10 +21,16 @@ export const QuizZoomCard = memo(function QuizZoomCard({
   label,
   big,
   rail,
+  titleLines = 1,
+  push,
   onPressIn,
   accessibilityLabel,
   testID,
 }: {
+  /** Righe del titolo (card dei temi della teoria: due, come le Esperienze di Airbnb). */
+  titleLines?: number;
+  /** Spinge sempre una pagina nuova anche verso la stessa rotta (tema → tema successivo). */
+  push?: boolean;
   href: Href;
   /** La copertina alla misura della pagina (`QuizCover`). */
   cover: React.ReactNode;
@@ -62,7 +68,7 @@ export const QuizZoomCard = memo(function QuizZoomCard({
       testID={testID}
     >
       {QUIZ_ZOOM ? <Link.AppleZoom>{photo}</Link.AppleZoom> : photo}
-      <Text style={[big ? s.titleBig : rail ? s.titleRail : s.title]} numberOfLines={1}>
+      <Text style={[big ? s.titleBig : rail ? s.titleRail : s.title]} numberOfLines={titleLines}>
         {title}
       </Text>
       {shown.map((l, i) => (
@@ -74,7 +80,7 @@ export const QuizZoomCard = memo(function QuizZoomCard({
   );
   if (!QUIZ_ZOOM) return body;
   return (
-    <Link href={href} asChild>
+    <Link href={href} asChild push={push}>
       {body}
     </Link>
   );
