@@ -4,9 +4,10 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
-import { Button, FormSheet, InfoPair, ListRow, ListSection } from '../components/v2';
+import { Button, FormSheet, InfoPair, ListRow, ListSection, Segmented } from '../components/v2';
 import { rescheduleStore } from '../stores/rescheduleStore';
 import { regloApi } from '../services/regloApi';
+import { formatDrivingTime } from '../utils/date';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -22,6 +23,10 @@ const timeOnly = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
  * selettore nativo a destra (iOS compatto; Android apre il suo). Niente
  * rotelle che si aprono dentro il foglio. CTA nera «Sposta la guida» solo
  * quando il nuovo orario è valido e diverso.
+ *
+ * Piano 022 (Tiziano 19/12/2026): lo stesso foglio sposta anche la guida di gruppo. Chi lo apre passa
+ * `submit` (tutti gli iscritti insieme), `durations` (riga «Durata» col `Segmented`) e la riga
+ * dell'avviso agli iscritti; il flusso, le misure e le animazioni restano quelli della guida singola.
  */
 export function RescheduleLessonSheet() {
   const router = useRouter();
@@ -35,21 +40,25 @@ export function RescheduleLessonSheet() {
   }, [lesson, originalStart]);
 
   const [next, setNext] = useState<Date | null>(null);
+  const [dur, setDur] = useState(durationMs);
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!originalStart) return;
     setNext(new Date(originalStart));
+    setDur(durationMs);
     setServerError(null);
     setPending(false);
-  }, [originalStart]);
+  }, [originalStart, durationMs]);
 
   if (!data || !lesson || !originalStart || !next) {
     return <View style={s.empty} />;
   }
 
-  const isSame = next.getTime() === originalStart.getTime();
+  const durations = data.durations;
+  const sameTime = next.getTime() === originalStart.getTime();
+  const isSame = sameTime && dur === durationMs;
   const isPast = next.getTime() < Date.now();
   const canSubmit = !isSame && !isPast && !pending;
 
@@ -80,10 +89,11 @@ export function RescheduleLessonSheet() {
     setPending(true);
     setServerError(null);
     try {
-      const res = await regloApi.rescheduleAppointment(lesson.id, {
-        startsAt: next.toISOString(),
-        endsAt: new Date(next.getTime() + durationMs).toISOString(),
-      });
+      const startsAt = next.toISOString();
+      const endsAt = new Date(next.getTime() + dur).toISOString();
+      const res = data.submit
+        ? await data.submit(startsAt, endsAt)
+        : await regloApi.rescheduleAppointment(lesson.id, { startsAt, endsAt });
       const successStart = (res as { startsAt?: string } | undefined)?.startsAt ?? next.toISOString();
       data.onSuccess(successStart);
       router.back();
@@ -122,16 +132,25 @@ export function RescheduleLessonSheet() {
       cta={
         canSubmit || pending ? (
           <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.Never)}>
-            <Button label="Sposta la guida" onPress={handleSubmit} busy={pending} testID="reschedule-lesson-confirm" />
+            <Button label={data.cta ?? 'Sposta la guida'} onPress={handleSubmit} busy={pending} testID="reschedule-lesson-confirm" />
           </Animated.View>
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Sposta guida</Text>
+      <Text style={s.title} accessibilityRole="header">{data.title ?? 'Sposta guida'}</Text>
       <InfoPair
         style={s.pair}
-        left={{ title: 'Adesso', value: dateOnly(originalStart), sub: timeOnly(originalStart) }}
-        right={{ title: 'Nuova', value: isSame ? 'Da scegliere' : dateOnly(next), sub: isSame ? null : timeOnly(next), empty: isSame }}
+        left={{
+          title: 'Adesso',
+          value: dateOnly(originalStart),
+          sub: durations ? `${timeOnly(originalStart)} · ${formatDrivingTime(Math.round(durationMs / 60000))}` : timeOnly(originalStart),
+        }}
+        right={{
+          title: 'Nuova',
+          value: isSame ? 'Da scegliere' : dateOnly(next),
+          sub: isSame ? null : durations ? `${timeOnly(next)} · ${formatDrivingTime(Math.round(dur / 60000))}` : timeOnly(next),
+          empty: isSame,
+        }}
       />
       <ListSection flush first detail style={s.rows}>
         <ListRow
@@ -151,7 +170,19 @@ export function RescheduleLessonSheet() {
           chevron={Platform.OS !== 'ios'}
         />
       </ListSection>
-      {isPast && !isSame ? <Text style={s.error}>Non puoi spostare la guida a un orario passato.</Text> : null}
+      {durations ? (
+        <View style={s.dur}>
+          <Text style={s.durLabel}>Durata</Text>
+          <Segmented
+            options={durations.map((m) => ({ value: String(m), label: formatDrivingTime(m) }))}
+            value={String(Math.round(dur / 60000))}
+            onChange={(v) => { setDur(Number(v) * 60000); setServerError(null); }}
+            testID="reschedule-duration"
+          />
+        </View>
+      ) : null}
+      {data.note ? <Text style={s.note}>{data.note}</Text> : null}
+      {isPast && !sameTime ? <Text style={s.error}>Non puoi spostare la guida a un orario passato.</Text> : null}
       {serverError ? <Text style={s.error}>{serverError}</Text> : null}
     </FormSheet>
   );
@@ -162,5 +193,8 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   pair: { marginTop: ab(24) },
   rows: { marginTop: ab(16) },
+  dur: { marginTop: ab(16), gap: ab(12) },
+  durLabel: { ...V2_TYPE.body },
+  note: { ...V2_TYPE.meta, marginTop: ab(24) },
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(8) },
 });

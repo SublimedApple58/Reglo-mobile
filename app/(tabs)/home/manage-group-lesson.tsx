@@ -6,8 +6,7 @@ import { groupLessonManageStore } from '../../../src/stores/groupLessonManageSto
 import { groupLessonParticipantsStore } from '../../../src/stores/groupLessonParticipantsStore';
 import { instructorPickerStore } from '../../../src/stores/instructorPickerStore';
 import { optionsPickerPath, optionsPickerStore } from '../../../src/stores/optionsPickerStore';
-import { dayPickerStore } from '../../../src/stores/dayPickerStore';
-import { timePickerStore } from '../../../src/stores/timePickerStore';
+import { rescheduleStore } from '../../../src/stores/rescheduleStore';
 import { regloApi } from '../../../src/services/regloApi';
 import { Button, Face, Cascade, CascadeItem, FormSheet, InfoPair, ListRow, ListSection, SkDetailRows, SkInfoPair, SkText } from '../../../src/components/v2';
 import { useRoadSelector } from '../../../src/road/roadStore';
@@ -21,7 +20,8 @@ import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
 import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerStore';
 
-const DURATIONS: { value: string; label: string }[] = [60, 120, 180, 240].map((m) => ({ value: String(m), label: formatDrivingTime(m) }));
+/** Durate proposte nel foglio «Sposta guida» della guida di gruppo (minuti). */
+const DURATIONS = [60, 120, 180, 240];
 
 const durationOf = (startIso: string, endIso: string | null) => {
   if (!endIso) return 180;
@@ -35,11 +35,6 @@ const fmtTime = (iso: string) => { const d = new Date(iso); return `${String(d.g
 /** Volti nella riga «Allievi»: la misura degli ospiti Airbnb (come l'esame). */
 const FACE = ab(30);
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const toDateOnly = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 
 export default function ManageGroupLessonScreen() {
   const router = useRouter();
@@ -299,50 +294,28 @@ export default function ManageGroupLessonScreen() {
     router.push('/(tabs)/home/manage-group-lesson-participants');
   };
 
-  // Sposta: pick date → time → duration → updateGroupLesson (applies to all).
+  /**
+   * Sposta (piano 022, Tiziano 19/12/2026): lo STESSO foglio «Sposta guida» delle guide singole
+   * (`RescheduleLessonSheet`), con la riga «Durata» e l'avviso agli iscritti. Scrive
+   * `updateGroupLesson`, che sposta tutti insieme (posti e iscritti restano, il server li avvisa).
+   * Prima era una catena giorno → ora → durata: `select-date` chiudeva col suo `router.back()` il
+   * foglio dell'ora appena aperto e lo spostamento non arrivava mai in fondo.
+   */
   const openSposta = () => {
     if (!lesson) return;
-    dayPickerStore.set({
-      selectedDate: toDateOnly(lesson.startsAt),
-      markedDates: new Set(),
-      monthsBack: 1,
-      monthsCount: 12,
-      allowPast: false,
-      title: 'Giorno della guida',
-      onSelect: (dateStr) => {
-        // After date, pick the time.
-        const base = new Date(lesson.startsAt);
-        timePickerStore.set({
-          selectedTime: base,
-          onConfirm: (timeDate) => {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const start = new Date(y, m - 1, d, timeDate.getHours(), timeDate.getMinutes(), 0, 0);
-            // Then the duration.
-            optionsPickerStore.set({
-              title: 'Durata',
-              multi: false,
-      look: 'v2',
-              selected: [String(durationOf(lesson.startsAt, lesson.endsAt))],
-              options: DURATIONS,
-              onConfirm: (values) => {
-                const mins = Number(values[0] ?? '180');
-                const end = new Date(start.getTime() + mins * 60 * 1000);
-                run(() =>
-                  regloApi.updateGroupLesson({
-                    groupLessonId,
-                    startsAt: start.toISOString(),
-                    endsAt: end.toISOString(),
-                  }),
-                );
-              },
-            });
-            router.push(optionsPickerPath());
-          },
-        });
-        router.push('/(tabs)/home/time-picker');
+    const n = lesson.participants?.length ?? lesson.filledSeats ?? 0;
+    rescheduleStore.set({
+      lesson: { id: lesson.id, startsAt: lesson.startsAt, endsAt: lesson.endsAt },
+      durations: DURATIONS,
+      note: n === 1 ? 'L’allievo iscritto riceverà un avviso.' : n > 1 ? `I ${n} allievi iscritti riceveranno un avviso.` : undefined,
+      submit: (startsAt, endsAt) => regloApi.updateGroupLesson({ groupLessonId, startsAt, endsAt }),
+      onSuccess: () => {
+        seed?.onChanged?.();
+        void reload();
       },
+      onError: () => undefined,
     });
-    router.push('/(tabs)/home/select-date');
+    router.push('/(tabs)/home/reschedule-lesson');
   };
 
   const handleCancel = () => {
