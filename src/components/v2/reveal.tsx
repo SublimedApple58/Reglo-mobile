@@ -79,8 +79,10 @@ type CascadeCtx = {
   bones: ReturnType<typeof useAnimatedStyle> | null;
   /** Giro corrente: quando cambia, anche i blocchi GIÀ montati rifanno ossi + entrata (senza rimontarsi). */
   round: string | number | undefined;
+  /** Solo opacità, niente scala (contenitori con l'ombra, piano 023 M). */
+  fadeOnly: boolean;
 };
-const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null, round: undefined });
+const CascadeContext = createContext<CascadeCtx>({ fast: false, ready: true, startedAt: null, skeleton: false, bones: null, round: undefined, fadeOnly: false });
 /** Oltre questo tempo dall'arrivo del contenuto un blocco che si monta (riga di una lista che entra scorrendo) compare subito. */
 const CASCADE_WINDOW_MS = 700;
 /**
@@ -112,9 +114,15 @@ export function Cascade({
   fast = false,
   pending = false,
   round,
+  fadeOnly = false,
   children,
 }: {
   fast?: boolean;
+  /**
+   * Piano 023 M (Tiziano 19/12/2026): i blocchi entrano SOLO in opacità, senza scala. Per le pagine con card
+   * ombreggiate (le Home): l'ombra è quella definitiva dal primo fotogramma e sfuma insieme alla card, come Airbnb.
+   */
+  fadeOnly?: boolean;
   pending?: boolean;
   /**
    * Giro del caricamento: quando cambia (es. la durata in «Posti liberi», che ricarica la lista sul posto) lo
@@ -173,8 +181,8 @@ export function Cascade({
   });
   const bones = useAnimatedStyle(() => ({ opacity: out.value * pulse.value }));
   const value = useMemo(
-    () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null, round }),
-    [startedAt, skeleton, bones, round],
+    () => ({ fast: first.current, ready: startedAt !== null, startedAt, skeleton, bones: skeleton ? bones : null, round, fadeOnly }),
+    [startedAt, skeleton, bones, round, fadeOnly],
   );
   return <CascadeContext.Provider value={value}>{children}</CascadeContext.Provider>;
 }
@@ -203,7 +211,7 @@ export function CascadeItem({
    */
   bones?: React.ReactNode;
 }) {
-  const { fast, ready, startedAt, skeleton, bones: bonesStyle, round } = useContext(CascadeContext);
+  const { fast, ready, startedAt, skeleton, bones: bonesStyle, round, fadeOnly } = useContext(CascadeContext);
   // Montato a cascata già finita (riga che entra scorrendo): subito visibile.
   const lateRef = useRef<boolean | null>(null);
   if (lateRef.current === null) lateRef.current = startedAt !== null && Date.now() - startedAt > CASCADE_WINDOW_MS;
@@ -234,7 +242,7 @@ export function CascadeItem({
     p.value = 0;
   });
   const late = lateRef.current;
-  const from = fast ? V2_CASCADE.scaleFast : V2_CASCADE.scale;
+  const from = fadeOnly ? 1 : fast ? V2_CASCADE.scaleFast : V2_CASCADE.scale;
   useEffect(() => {
     if (!ready || done.current) return;
     done.current = true;
@@ -243,7 +251,10 @@ export function CascadeItem({
     // L'indice conta solo alla partenza.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
-  const a = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] }));
+  // `fadeOnly`: niente transform sul contenitore (l'ombra delle card dentro non si tocca mai).
+  const a = useAnimatedStyle(() =>
+    from === 1 ? { opacity: p.value } : { opacity: p.value, transform: [{ scale: from + (1 - from) * p.value }] },
+  );
   const showBones = bones != null && skeleton && bonesStyle != null && !late;
   if (bones === undefined) {
     return (

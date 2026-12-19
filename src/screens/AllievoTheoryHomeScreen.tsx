@@ -241,7 +241,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   let step = 0;
   return (
     <TabPage refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
-      <Cascade fast={!loading} pending={loading}>
+      {/* Piano 023 M: solo opacità (card con l'ombra: l'ombra definitiva sfuma con la card, come Airbnb). */}
+      <Cascade fast={!loading} pending={loading} fadeOnly>
         {dossierSlotNow?.hero === 'redo' && dossierState?.redo ? (
           <CascadeItem index={step++}>
             <Hero text={redoHeroText({ kind: 'redo', ...dossierState.redo }, openStep)} />

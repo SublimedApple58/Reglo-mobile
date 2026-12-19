@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 const N = ReduceMotion.Never;
@@ -47,6 +47,13 @@ export function SmoothSwap({
 
   useEffect(() => {
     if (swapKey === shown.key || fadingTo.current === swapKey) return;
+    // Piano 023 M (Tiziano 19/12/2026, «ombre che si sistemano dopo»): il PRIMO contenuto (la Home che finisce di
+    // caricare) non è uno scambio. Prima partiva la corsa col ritaglio e l'ombra della card restava tagliata
+    // fino a 260 ms dopo la dissolvenza. Ora si mostra subito: l'entrata la fa la `Cascade`, in sola opacità.
+    if (measured.current <= 0) {
+      setShown({ key: swapKey, node: incoming.current });
+      return;
+    }
     fadingTo.current = swapKey;
     waiting.current = true;
     setRunning(true);
@@ -92,19 +99,27 @@ export function SmoothSwap({
   };
 
   // Prima della prima misura nessuna altezza: il contenitore segue il contenuto.
-  const box = useAnimatedStyle(() => (h.value < 0 ? {} : { height: h.value }));
+  const box = useAnimatedStyle(() => (h.value < 0 ? {} : { height: h.value + 2 * SHADOW_ROOM }));
   const fade = useAnimatedStyle(() => ({ opacity: o.value }));
 
   return (
-    <Animated.View style={[style, box, running && s.clip]}>
-      {/* Nel flusso e alla sua misura vera: il contenitore (altezza fissata) lo scopre o lo copre in corsa. */}
-      <Animated.View style={fade} onLayout={onLayout}>
-        {node}
+    <View style={style}>
+      {/* Il ritaglio della corsa ha 32 pt d'aria tutt'intorno (margine negativo + padding: misura nel flusso
+          identica): l'ombra delle card non si taglia mai, nemmeno in corsa (piano 023 M). */}
+      <Animated.View style={[s.room, box, running && s.clip]}>
+        {/* Nel flusso e alla sua misura vera: il contenitore (altezza fissata) lo scopre o lo copre in corsa. */}
+        <Animated.View style={fade} onLayout={onLayout}>
+          {node}
+        </Animated.View>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
+/** Aria per l'ombra delle card v2 (`V2_SHADOW.card`: 6 sotto, sfocatura 24). */
+export const SHADOW_ROOM = 32;
+
 const s = StyleSheet.create({
   clip: { overflow: 'hidden' },
+  room: { margin: -SHADOW_ROOM, padding: SHADOW_ROOM },
 });

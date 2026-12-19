@@ -2798,7 +2798,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       <View style={{ flex: 1, paddingTop: safeInsets.top }}>
         {/* Entrata a cascata v2: card della guida in corso/prossima e avvisi; testata e griglia sono l'impalcatura. */}
         {/* `fast` si legge al primo disegno: conta la cache dell'Agenda, non lo stato (che si riempie dopo). */}
-        <Cascade fast={!!bootstrapCached.data || appointments.length > 0} pending={initialLoading || oobPending}>
+        <Cascade fast={!!bootstrapCached.data || appointments.length > 0} pending={initialLoading || oobPending} fadeOnly>
         <View style={hd.wrap}>
           {/* «La mia · Tutti»: capsule in cima, centrate (tavola 31). */}
           {canSwitchScope && !focusInfo ? (

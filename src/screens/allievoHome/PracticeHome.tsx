@@ -197,7 +197,8 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
     >
         {/* Skeleton (piano 013): la card protagonista e la fila «Prossime guide» con la loro forma, nel flusso
             finché il modello non c'è e SOPRA il contenuto in cache finché la tab non è a fuoco; poi dissolvenza. */}
-        <Cascade fast={!!model} pending={!model}>
+        {/* Piano 023 M: solo opacità (card con l'ombra: l'ombra definitiva sfuma con la card, come Airbnb). */}
+        <Cascade fast={!!model} pending={!model} fadeOnly>
           <CascadeItem
             index={step++}
             bones={

@@ -64,7 +64,7 @@ export function GrowIn({ show, children, style }: { show: boolean; children: Rea
     o.value = withTiming(1, GROW);
   };
 
-  const box = useAnimatedStyle(() => ({ height: h.value }));
+  const box = useAnimatedStyle(() => ({ height: h.value + 2 * ROOM }));
   const fade = useAnimatedStyle(() => ({ opacity: o.value }));
 
   if (phase === 'gone') return null;
@@ -76,16 +76,25 @@ export function GrowIn({ show, children, style }: { show: boolean; children: Rea
     );
   }
   return (
-    <Animated.View style={[style, phase !== 'still' && s.clip, box]}>
-      {/* Il contenuto sta in alto alla sua misura vera: il contenitore lo scopre crescendo. */}
-      <Animated.View style={[s.top, fade]} onLayout={onMeasure}>
-        {last.current}
+    <View style={style}>
+      {/* Piano 023 M (Tiziano 19/12/2026, «ombre che si sistemano dopo»): il ritaglio della corsa ha 32 pt d'aria
+          tutt'intorno (margine negativo + padding, misura nel flusso identica), così l'ombra della card c'è
+          intera dal primo fotogramma e non ricompare a corsa finita. */}
+      <Animated.View style={[s.room, phase !== 'still' && s.clip, box]}>
+        {/* Il contenuto sta in alto alla sua misura vera: il contenitore lo scopre crescendo. */}
+        <Animated.View style={[s.top, fade]} onLayout={onMeasure}>
+          {last.current}
+        </Animated.View>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
+/** Aria per l'ombra delle card v2 (`V2_SHADOW.card`: 6 sotto, sfocatura 24). */
+const ROOM = 32;
+
 const s = StyleSheet.create({
   clip: { overflow: 'hidden' },
-  top: { position: 'absolute', top: 0, left: 0, right: 0 },
+  room: { margin: -ROOM },
+  top: { position: 'absolute', top: ROOM, left: ROOM, right: ROOM },
 });
