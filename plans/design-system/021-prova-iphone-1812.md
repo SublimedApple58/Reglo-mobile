@@ -134,12 +134,23 @@ toccata si verifica a fotogrammi col bundle di produzione.
   - **Auto e moto dall'alto** (mappa): da generare.
   - **Le 10 tinte della 500 di 3/4**: già fatte in locale, con ricolore e senza AI.
   - **Copertina `home-quartiere`**: ha l'auto con la L dentro la scena, si può rimandare.
-- **Prossimo passo**: STOP per l'ok di Hiro e Tiziano sulla tavola, poi:
-  - tinte della 500 in `assets/icons3d-ai/auto-<tinta>` e `car34Art` con una riga per tinta;
-  - gli 8 capitoli copiati in `assets/road/` al posto dei vecchi (stessi nomi, @1x/@2x/@3x);
-  - Gemini per le altre (`usa_il_mac` senza `app`, una chat per icona), poi la tavola delle generate.
+- **Risposta di Tiziano sulla tavola (19/12)**:
+  - riusare gli 8 capitoli, più il capitolo 14 per la svolta;
+  - rigenerare le altre 11: stop, rotonda, pedoni, specchietti, corsia, altro (diversa dal pin, che è l'emblema di
+    Road), bandiera, equilibrio, otto, partenza, copertina del piazzale;
+  - generare la 500 rossa dall'alto (poi le 10 tinte col ricolore) e la moto dall'alto;
+  - la copertina della Home allievo NON si rifà.
 
-  A fine piano la build Release unica sull'iPhone di Tiziano: splash, avvio a freddo e Profilo allievo. Nota per chi
+  Regole per Gemini: `usa_il_mac` a controllo completo, una chat nuova per icona e tab chiusa dopo. Se una
+  generazione è ferma da più di 2 minuti si riprova in una chat nuova. Icone vive, colorate e ricche di dettagli
+  (reference Airbnb §1.6), mai scure né da cartone, niente blu né scritte, PNG trasparente.
+- **Fatto (19/12)**:
+  - `96f0355`: le 10 tinte della 500 di 3/4 (`scripts/auto500-colori.py`, `car34Art` una riga per tinta).
+  - `75e6f0d`: 9 capitoli negli stessi file Road (s-prec, s-dist, f-vel, f-sem, f-par, f-svo, yard-slalom,
+    yard-frenata, exam/hero).
+- **Prossimo passo**: le 13 generazioni su Gemini; i grezzi vanno in `~/Developer/reglo/.hiro-backup/021/gemini/`.
+  Poi ritaglio trasparente e la tavola «vecchia accanto a nuova» con HIRO_SHOT. NON metterle nell'app prima dell'ok.
+  A fine piano, la build Release unica sull'iPhone di Tiziano: splash, avvio a freddo e Profilo allievo. Nota per chi
   fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
