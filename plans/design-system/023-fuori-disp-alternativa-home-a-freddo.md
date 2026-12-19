@@ -48,8 +48,11 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
     tre Home è `fadeOnly`, il ritaglio ha 32 pt d'aria e il primo contenuto di `SmoothSwap` non fa la corsa.
     Build Release compilata alle 9:42 (xcodebuild, DerivedData); iPhone 12 «unavailable», quindi non installata.
 - **In corso**: —
-- **Prossimo passo**: telefono sbloccato e in wifi → `devicectl device install app` del Reglo.app già
-  compilato, poi launch.
+- **Prossimo passo**: Tiziano installa da link (fuori casa). Archivio Release staging (codice `3f3093d`)
+  firmato col profilo development «*» del team (iPhone 12 + iPhone 16 Pro; senza `aps-environment`: niente push),
+  pubblicato con itms-services sul progetto Vercel `reglo-prova-ff6db2a2` a percorso casuale (file e percorso in
+  `~/Developer/reglo/.hiro-backup/023/`). Xcode non ha account collegati: niente profili nuovi né ad hoc.
+  A prova finita: eliminare il progetto Vercel.
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
