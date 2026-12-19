@@ -2877,6 +2877,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
                   appointments: outOfAvailAppointments,
                   onChanged: () => { loadOutOfAvailability(); loadData(); },
                   onOpenGroupLesson: openGroupLessonManage,
+                  // Piano 023 L: le proprie guide dicono «tuo orario»; quelle dei colleghi (e tutte, per il
+                  // titolare puro) mostrano l'istruttore. Stesso `Instructor.name` dell'API delle guide.
+                  viewerName: ownerMode || !instructorId ? null : scopeDirectory[instructorId]?.name ?? null,
                 });
                 router.push('/(tabs)/home/out-of-availability');
               }}

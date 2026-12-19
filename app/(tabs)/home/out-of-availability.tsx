@@ -1,219 +1,282 @@
-import React, { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, ReduceMotion, runOnJS, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import Animated, { Easing, ReduceMotion, runOnJS, withDelay, withTiming } from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
 
-import { outOfAvailStore } from '../../../src/stores/outOfAvailStore';
+import { oobDecideStore, outOfAvailStore } from '../../../src/stores/outOfAvailStore';
 import { regloApi } from '../../../src/services/regloApi';
 import type { OutOfAvailabilityAppointment } from '../../../src/types/regloApi';
-import { groupOutOfAvailability, type OobGroup } from '../../../src/utils/outOfAvailability';
+import {
+  groupOutOfAvailability,
+  oobDayKey,
+  oobDayLabel,
+  oobReasonShort,
+  oobTimeRange,
+  type OobGroup,
+} from '../../../src/utils/outOfAvailability';
 import { Button, FormSheet, PressableScale, useCollapse, type Collapse } from '../../../src/components/v2';
-import { V2, V2_PRESS_SCALE, V2_TYPE, ab } from '../../../src/theme/v2';
+import { OobFaces } from '../../../src/components/OobFaces';
+import { V2, V2_STEP_TITLE, V2_TYPE, ab } from '../../../src/theme/v2';
 import * as Haptics from '../../../src/utils/haptics';
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: 'short' });
-const fmtTime = (iso: string) => { const d = new Date(iso); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
-
-const scopeLabel = (scope: ('instructor' | 'vehicle')[]) =>
-  scope.length > 1 ? 'Entrambi' : scope.includes('instructor') ? 'Istruttore' : 'Veicolo';
-
-/** Piano 022 D: la riga risolta si chiude in 260 ms (stessa corsa delle notifiche), curva morbida senza rimbalzo. */
+/** La riga decisa si chiude in 260 ms (come la D del piano 022), curva morbida senza rimbalzo. */
 const CLOSE = { duration: 260, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.Never } as const;
+/** «Mantieni tutte»: un giorno dopo l'altro, 60 ms fra uno e il successivo. */
+const STAGGER = 60;
 
-type Pending = { key: string; action: 'cancel' | 'approve' } | null;
+type Day = { key: string; label: string; groups: OobGroup[] };
 
 /**
- * Guide fuori disponibilità — v2 (piano 006, rifatto nel piano 022 D): form sheet v2, niente card. Un blocco per
- * guida (o guida di gruppo) separato da un filo, come i blocchi lunghi di Airbnb (§2.6): nome 16/600, giorno e
- * ora 16 nero, righe grigie 14; «Cancella» grigia piena e «Mantieni» nera, alte 40, raggio 12.
+ * Guide fuori disponibilità — piano 023 L (proposta approvata da Tiziano il 19/12/2026, al posto della D del
+ * piano 022). Come Airbnb: un titolo grande che dice quante sono, una riga che spiega, poi le guide raggruppate
+ * per giorno in righe calme (volto, nome, orario e motivo a parole, istruttore quando non è di chi guarda) con la
+ * freccia. La scelta si fa nel foglio della guida (`out-of-availability-decide`): «Mantieni la guida», «Sposta»
+ * (lo stesso foglio «Sposta guida» del piano 022 A), «Cancella la guida». In fondo «Mantieni tutte».
  *
- * Piano 022 D: a scelta fatta (risposta del server, niente optimistic) il blocco si chiude sul thread UI
- * (altezza e opacità a zero, il filo che lo separa se ne va con lui) e solo a spazio chiuso esce dai dati: gli
- * altri salgono insieme, senza salti né rimontaggi. Con l'ultimo il foglio si chiude da sé.
+ * Fluidità: la riga decisa si chiude sul thread della UI (altezza e opacità, `useCollapse`) quando l'elenco torna a
+ * fuoco, e solo a spazio chiuso esce dai dati; se era l'ultima del giorno si chiude il giorno intero (testata
+ * compresa). «Mantieni tutte» chiude i giorni a cascata e poi il foglio.
  */
 export default function OutOfAvailabilityScreen() {
   const router = useRouter();
   const data = useSyncExternalStore(outOfAvailStore.subscribe, outOfAvailStore.get);
-
   const [items, setItems] = useState<OutOfAvailabilityAppointment[]>(data?.appointments ?? []);
-  // A group lesson's participants are ONE entry, not N separate guide.
-  const groups = useMemo(() => groupOutOfAvailability(items), [items]);
-  // Track BOTH the group and which action is running, so the dots show on the
-  // exact button the user pressed (not the sibling).
-  const [pending, setPending] = useState<Pending>(null);
-  // Il blocco che si sta chiudendo (risolto): resta nei dati finché lo spazio non è chiuso.
-  const [closing, setClosing] = useState<string | null>(null);
-  // Le corse dei blocchi, per spegnere il filo del secondo quando si chiude il primo.
-  const collapses = useRef(new Map<string, Collapse>());
-
   useEffect(() => {
     if (data) setItems(data.appointments);
   }, [data]);
 
+  const groups = useMemo(() => groupOutOfAvailability(items), [items]);
+  const days = useMemo<Day[]>(() => {
+    const out: Day[] = [];
+    for (const g of groups) {
+      const k = oobDayKey(g.rep.startsAt);
+      const last = out[out.length - 1];
+      if (last && last.key === k) last.groups.push(g);
+      else out.push({ key: k, label: oobDayLabel(g.rep.startsAt), groups: [g] });
+    }
+    return out;
+  }, [groups]);
+
+  const viewer = data?.viewerName ?? null;
+  const ownOf = useCallback((g: OobGroup) => viewer != null && g.rep.instructorName === viewer, [viewer]);
+
+  // Le corse: una per riga e una per giorno.
+  const rowRuns = useRef(new Map<string, Collapse>()).current;
+  const dayRuns = useRef(new Map<string, Collapse>()).current;
+  const [locked, setLocked] = useState(false);
+  const [keepingAll, setKeepingAll] = useState(false);
+  // Decise nel foglio della scelta: si chiudono quando l'elenco torna a fuoco (foglio sopra già andato via).
+  const decided = useRef<string[]>([]);
+
+  const remove = useCallback((keys: string[]) => {
+    setItems((prev) => {
+      const gone = new Set<string>();
+      for (const g of groupOutOfAvailability(prev)) if (keys.includes(g.key)) g.ids.forEach((id) => gone.add(id));
+      return prev.filter((a) => !gone.has(a.id));
+    });
+    setLocked(false);
+  }, []);
+
+  const collapse = useCallback(
+    (key: string) => {
+      const day = days.find((d) => d.groups.some((g) => g.key === key));
+      // Ultima del giorno: si chiude il giorno, testata compresa (niente testata orfana).
+      const run = day && day.groups.length === 1 ? dayRuns.get(day.key) : rowRuns.get(key);
+      if (!run) {
+        remove([key]);
+        return;
+      }
+      setLocked(true);
+      run.p.value = withTiming(1, CLOSE, (done) => {
+        if (done) runOnJS(remove)([key]);
+      });
+    },
+    [days, dayRuns, rowRuns, remove],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!decided.current.length) return;
+      const keys = decided.current;
+      decided.current = [];
+      // Un attimo perché il foglio della scelta finisca di scendere: la riga si chiude sotto gli occhi.
+      const t = setTimeout(() => keys.forEach(collapse), 120);
+      return () => clearTimeout(t);
+    }, [collapse]),
+  );
+
   if (!data) return <View style={s.empty} />;
 
-  const remove = (group: OobGroup) => {
-    const gone = new Set(group.ids);
-    const next = items.filter((a) => !gone.has(a.id));
-    setClosing(null);
-    setItems(next);
-    if (next.length === 0) router.back();
+  const open = (g: OobGroup) => {
+    if (locked || keepingAll) return;
+    oobDecideStore.set({
+      group: g,
+      own: ownOf(g),
+      last: groups.length === 1,
+      onDecided: (key) => {
+        decided.current.push(key);
+      },
+      onChanged: data.onChanged,
+      onOpenGroupLesson: data.onOpenGroupLesson,
+    });
+    router.push('/(tabs)/home/out-of-availability-decide');
   };
 
-  const runAction = async (group: OobGroup, action: 'cancel' | 'approve') => {
-    if (pending || closing) return;
-    setPending({ key: group.key, action });
-    try {
-      if (action === 'cancel' && group.isGroupLesson && group.groupLessonId) {
-        // Cancel the whole group lesson in one shot (cancels every seat).
-        await regloApi.cancelGroupLesson(group.groupLessonId);
-      } else {
-        // Apply to every seat (single lesson, or "Mantieni" on a group).
-        for (const id of group.ids) {
-          if (action === 'cancel') await regloApi.cancelAppointment(id);
-          else await regloApi.approveAvailabilityOverride(id);
-        }
-      }
-      data.onChanged();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-      // L'ultimo blocco non si chiude: si chiude il foglio, con dentro com'era.
-      if (groups.length === 1) {
-        router.back();
-        return;
-      }
-      setClosing(group.key);
-      const c = collapses.current.get(group.key);
-      if (!c) {
-        remove(group);
-        return;
-      }
-      c.p.value = withTiming(1, CLOSE, (done) => {
-        if (done) runOnJS(remove)(group);
-      });
-    } catch (err) {
-      Alert.alert('Errore', err instanceof Error ? err.message : "Errore durante l'operazione.");
-    } finally {
-      setPending(null);
+  const keepAll = async () => {
+    if (locked || keepingAll) return;
+    setKeepingAll(true);
+    const ids = items.map((a) => a.id);
+    const done = new Set<string>();
+    let failure: unknown = null;
+    // A blocchi di 5 in parallelo: tante guide di più istruttori senza una fila di richieste una dopo l'altra.
+    for (let i = 0; i < ids.length && !failure; i += 5) {
+      await Promise.all(
+        ids.slice(i, i + 5).map((id) =>
+          regloApi
+            .approveAvailabilityOverride(id)
+            .then(() => done.add(id))
+            .catch((e) => {
+              failure = failure ?? e;
+            }),
+        ),
+      );
     }
+    data.onChanged();
+    if (failure) {
+      setItems((prev) => prev.filter((a) => !done.has(a.id)));
+      setKeepingAll(false);
+      Alert.alert('Errore', failure instanceof Error ? failure.message : "Errore durante l'operazione.");
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    // I giorni si chiudono a cascata dall'alto; a corsa finita dell'ultimo, il foglio.
+    const close = () => router.back();
+    days.forEach((d, i) => {
+      const run = dayRuns.get(d.key);
+      if (!run) return;
+      const isLast = i === days.length - 1;
+      run.p.value = withDelay(
+        i * STAGGER,
+        withTiming(1, CLOSE, (fin) => {
+          if (fin && isLast) runOnJS(close)();
+        }),
+      );
+    });
+    if (!days.length) close();
   };
 
+  const n = groups.length;
   return (
-    <FormSheet title="Guide fuori disponibilità" testID="out-of-availability-sheet">
-      {groups.length === 0 ? (
-        <Animated.Text entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)} style={s.none}>
-          Nessuna guida fuori disponibilità.
-        </Animated.Text>
-      ) : (
-        <View>
-          {groups.map((group, index) => (
-            <Block
-              key={group.key}
-              group={group}
-              first={index === 0}
-              // Il filo del secondo blocco si spegne mentre si chiude il primo (lui non ne ha).
-              lineFade={index === 1 && closing === groups[0].key ? collapses.current.get(groups[0].key) ?? null : null}
-              register={collapses.current}
-              pending={pending}
-              locked={pending !== null || closing !== null}
-              onOpenGroupLesson={data.onOpenGroupLesson}
-              onAction={runAction}
-            />
-          ))}
-        </View>
-      )}
+    <FormSheet
+      testID="out-of-availability-sheet"
+      busy={keepingAll}
+      cta={
+        n > 1 ? (
+          <Button label="Mantieni tutte" busy={keepingAll} disabled={locked} onPress={keepAll} testID="oob-keep-all" />
+        ) : undefined
+      }
+    >
+      <Text style={s.big}>{n === 1 ? '1 guida da decidere' : `${n} guide da decidere`}</Text>
+      <Text style={s.sub}>
+        {groups.every(ownOf)
+          ? `${n === 1 ? 'È fuori' : 'Sono fuori'} dal tuo orario o dal veicolo libero. ${n === 1 ? 'Tienila o spostala.' : 'Tienile o spostale.'}`
+          : `${n === 1 ? 'È fuori' : 'Sono fuori'} dall’orario di chi la fa o dal veicolo libero. ${n === 1 ? 'Tienila o spostala.' : 'Tienile o spostale.'}`}
+      </Text>
+      {days.map((d) => (
+        <DayBlock
+          key={d.key}
+          day={d}
+          dayRuns={dayRuns}
+          rowRuns={rowRuns}
+          ownOf={ownOf}
+          disabled={locked || keepingAll}
+          onOpen={open}
+        />
+      ))}
     </FormSheet>
   );
 }
 
-const Block = memo(function Block({
-  group,
-  first,
-  lineFade,
-  register,
-  pending,
-  locked,
-  onOpenGroupLesson,
-  onAction,
+const DayBlock = memo(function DayBlock({
+  day,
+  dayRuns,
+  rowRuns,
+  ownOf,
+  disabled,
+  onOpen,
 }: {
-  group: OobGroup;
-  first: boolean;
-  lineFade: Collapse | null;
-  register: Map<string, Collapse>;
-  pending: Pending;
-  locked: boolean;
-  onOpenGroupLesson?: (groupLessonId: string) => void;
-  onAction: (group: OobGroup, action: 'cancel' | 'approve') => void;
+  day: Day;
+  dayRuns: Map<string, Collapse>;
+  rowRuns: Map<string, Collapse>;
+  ownOf: (g: OobGroup) => boolean;
+  disabled: boolean;
+  onOpen: (g: OobGroup) => void;
 }) {
   const { collapse, style, onLayout } = useCollapse(0);
-  register.set(group.key, collapse);
-  useEffect(() => () => void register.delete(group.key), [register, group.key]);
-  const fade = lineFade?.p;
-  const lineStyle = useAnimatedStyle(() => ({ opacity: fade ? 1 - fade.value : 1 }));
-
-  const apt = group.rep;
-  const rowPending = pending?.key === group.key;
-  const isGroup = group.isGroupLesson;
-  const canOpen = isGroup && !!group.groupLessonId && !!onOpenGroupLesson;
-  const meta = [apt.instructorName, apt.vehicleName].filter(Boolean).join(' · ');
-  const body = (
-    <>
-      <Text style={s.name} numberOfLines={1}>
-        {isGroup ? `Guida di gruppo · ${group.count} alliev${group.count === 1 ? 'o' : 'i'}` : apt.studentName}
-      </Text>
-      <Text style={s.time}>{fmtDay(apt.startsAt)} {'·'} {fmtTime(apt.startsAt)} – {fmtTime(apt.endsAt)}</Text>
-      {meta ? <Text style={s.meta} numberOfLines={1}>{meta}</Text> : null}
-      <Text style={s.meta}>Fuori disponibilità: {scopeLabel(apt.outOfAvailabilityFor).toLowerCase()}</Text>
-    </>
-  );
+  dayRuns.set(day.key, collapse);
+  useEffect(() => () => void dayRuns.delete(day.key), [dayRuns, day.key]);
   return (
     <Animated.View style={style} onLayout={onLayout}>
-      {/* Il filo sta in testa al blocco (tranne il primo): si chiude insieme al blocco che separa. */}
-      {first ? null : <Animated.View style={[s.line, lineStyle]} />}
-      <View style={s.block}>
-        {canOpen ? (
-          <PressableScale
-            scale={V2_PRESS_SCALE.card}
-            onPress={() => { if (!locked && group.groupLessonId) onOpenGroupLesson?.(group.groupLessonId); }}
-            accessibilityRole="button"
-            accessibilityLabel="Apri guida di gruppo"
-          >
-            {body}
-          </PressableScale>
-        ) : body}
-        <View style={s.actions}>
-          <Button
-            label="Cancella"
-            variant="secondary"
-            size="medium"
-            style={s.action}
-            busy={rowPending && pending?.action === 'cancel'}
-            disabled={locked}
-            onPress={() => onAction(group, 'cancel')}
-          />
-          <Button
-            label="Mantieni"
-            size="medium"
-            style={s.action}
-            busy={rowPending && pending?.action === 'approve'}
-            disabled={locked}
-            onPress={() => onAction(group, 'approve')}
-          />
+      <Text style={s.day}>{day.label}</Text>
+      {day.groups.map((g) => (
+        <Row key={g.key} group={g} own={ownOf(g)} runs={rowRuns} disabled={disabled} onOpen={onOpen} />
+      ))}
+    </Animated.View>
+  );
+});
+
+const Row = memo(function Row({
+  group,
+  own,
+  runs,
+  disabled,
+  onOpen,
+}: {
+  group: OobGroup;
+  own: boolean;
+  runs: Map<string, Collapse>;
+  disabled: boolean;
+  onOpen: (g: OobGroup) => void;
+}) {
+  const { collapse, style, onLayout } = useCollapse(0);
+  runs.set(group.key, collapse);
+  useEffect(() => () => void runs.delete(group.key), [runs, group.key]);
+  const a = group.rep;
+  const name = group.isGroupLesson
+    ? `Guida di gruppo · ${group.count} alliev${group.count === 1 ? 'o' : 'i'}`
+    : a.studentName;
+  return (
+    <Animated.View style={style} onLayout={onLayout}>
+      <PressableScale
+        onPress={() => {
+          if (!disabled) onOpen(group);
+        }}
+        style={s.row}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}, ${oobTimeRange(a)}, ${oobReasonShort(a, own)}${own || !a.instructorName ? '' : `, ${a.instructorName}`}`}
+        testID={`oob-row-${a.id}`}
+      >
+        <OobFaces group={group} size={ab(48)} />
+        <View style={s.rowText}>
+          <Text style={s.rowName} numberOfLines={1}>{name}</Text>
+          <Text style={s.rowMeta} numberOfLines={1}>{oobTimeRange(a)} · {oobReasonShort(a, own)}</Text>
+          {/* Titolare e guide dei colleghi: chi la fa, sempre in vista (tante guide di più istruttori). */}
+          {!own && a.instructorName ? <Text style={s.rowMeta} numberOfLines={1}>{a.instructorName}</Text> : null}
         </View>
-      </View>
+        <Ionicons name="chevron-forward" size={ab(18)} color={V2.ink} />
+      </PressableScale>
     </Animated.View>
   );
 });
 
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
-  none: { ...V2_TYPE.callout, textAlign: 'center', paddingVertical: ab(40) },
-  // Blocchi lunghi di Airbnb: filo 1 #EBEBEB fra un blocco e l'altro, aria sopra e sotto.
-  block: { paddingVertical: ab(20) },
-  line: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
-  name: { ...V2_TYPE.rowTitle },
-  time: { ...V2_TYPE.body, marginTop: ab(4) },
-  meta: { ...V2_TYPE.meta, marginTop: ab(2) },
-  actions: { flexDirection: 'row', gap: ab(12), marginTop: ab(16) },
-  action: { flex: 1 },
+  big: { ...V2_TYPE.title, ...V2_STEP_TITLE, marginTop: ab(4) },
+  sub: { ...V2_TYPE.callout, marginTop: ab(8) },
+  day: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(4) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(14) },
+  rowText: { flex: 1, minWidth: 0 },
+  rowName: { ...V2_TYPE.body, lineHeight: 20 },
+  rowMeta: { ...V2_TYPE.meta, marginTop: 2 },
 });

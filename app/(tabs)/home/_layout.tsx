@@ -97,6 +97,8 @@ export default function HomeLayout() {
         <Stack.Screen name="exam-examiners" options={FORM_SHEET} />
         <Stack.Screen name="exam-notes" options={FORM_SHEET} />
         <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
+        {/* Piano 023 L: «Guida da decidere», sopra l'elenco. */}
+        <Stack.Screen name="out-of-availability-decide" options={FORM_SHEET} />
         <Stack.Screen name="select-options" options={FORM_SHEET} />
         <Stack.Screen name="student-locations" options={FORM_SHEET} />
         {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
