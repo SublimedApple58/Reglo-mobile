@@ -7,7 +7,8 @@ import {
   View,
   type ImageSourcePropType,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
+import { useSession } from "../context/SessionContext";
 import { useStudentPhase } from "../hooks/useStudentPhase";
 import { useMyDossier } from "../hooks/queries/useMyDossier";
 import { homeDossierState } from "../fascicolo/access";
@@ -229,6 +230,10 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   const openTopics = useCallback(() => router.push(QUIZ_TOPICS_HREF), [router]);
   const openPractice = useCallback(() => router.push(quizSessionHref({ kind: "practice" })), [router]);
   const openReview = useCallback(() => router.push(quizSessionHref({ kind: "review" })), [router]);
+  // Piano 025 §2.8: «In aula» solo se l'autoscuola ha Reglo Aula accesa (`me.companies[].aulaEnabled`).
+  const { companies, activeCompanyId } = useSession();
+  const aulaEnabled = !!companies.find((c) => c.id === activeCompanyId)?.aulaEnabled;
+  const openAula = useCallback(() => router.push("/(tabs)/home/aula-entra" as Href), [router]);
   const renderChapter = useCallback(
     ({ item }: { item: QuizChapterSchedeProgress }) => (
       <ChapterCard chapter={item} size={railSize} prefetch={prefetch} />
@@ -361,6 +366,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               onPress={openTopics}
               testID="theory-topics"
             />
+            {aulaEnabled ? (
+              <TrainTile art={QUIZ_ART.aula} label="In aula" onPress={openAula} testID="theory-aula" />
+            ) : null}
           </View>
         </CascadeItem>
 

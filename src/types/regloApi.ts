@@ -249,6 +249,8 @@ export type CompanySummary = {
    * Assente sui backend precedenti.
    */
   maintenance?: CompanyMaintenance | null;
+  /** Piano 025: Reglo Aula accesa per l'autoscuola → tessera «In aula» nella Home Quiz (contratto 010 §C). */
+  aulaEnabled?: boolean;
 };
 
 /** REG-773 — `OWNER_ONLY`: solo titolari; `EVERYONE`: anche istruttori e allievi. */
@@ -2959,3 +2961,54 @@ export type TheoryChapterBundle = {
   topics: (TheoryTopicSummary & { page: TheoryTopicPage })[];
   version: string;
 };
+
+/*
+ * ── Reglo Aula dal vivo (piano 025 §2.8–2.9; contratto 010 §C, «AULA — contratto definitivo») ──
+ * Route autenticate `/api/autoscuole/aula/live/[code]/{join,state,answer,presence}`. Errori sempre per `code`.
+ */
+export type AulaLiveStatus = 'LOBBY' | 'QUESTION_OPEN' | 'QUESTION_REVEALED' | 'IN_PROGRESS' | 'REVIEWING' | 'ENDED';
+
+export type AulaLiveQuestion = {
+  id: string;
+  text: string;
+  /** Figura: si disegna SEMPRE da `media` (ritaglio [x, y, w, h, W, H]); `imageUrl`/`imageCrop` sono del web. */
+  media: TheoryFigureMedia | null;
+  imageUrl: string | null;
+  correctAnswer: boolean | null;
+};
+
+/** LIVE: la risposta alla domanda corrente. EXAM: le risposte date (e a correzione fatta esito e punteggio). */
+export type AulaLiveYou =
+  | { answered: boolean; answer: boolean | null; correct: boolean | null }
+  | { answers: Record<string, boolean>; perQuestion?: Record<string, boolean>; score?: number; total?: number };
+
+export type AulaLiveSnapshot = {
+  code: string;
+  title: string | null;
+  /** Impronta opaca: si rimanda in `?rev=`, mai confrontata in altro modo. */
+  rev: string;
+  status: AulaLiveStatus;
+  mode: 'LIVE' | 'EXAM';
+  names: string[];
+  participantCount: number;
+  totalQuestions: number;
+  /** LIVE: indice della domanda corrente (da 0). */
+  currentIndex: number | null;
+  answeredCount: number | null;
+  question: AulaLiveQuestion | null;
+  questions: AulaLiveQuestion[] | null;
+  reveal: {
+    counts: { correct: number; wrong: number; noAnswer: number };
+    results: { name: string; answered: boolean; answer: boolean | null; correct: boolean | null }[];
+  } | null;
+  summary: {
+    total: number;
+    accuracy: number | null;
+    rows: { name: string; score: number; answered: number }[];
+  } | null;
+  examResults: { total: number; rows: { name: string; score: number; answered: number }[] } | null;
+  you: AulaLiveYou | null;
+};
+
+/** `POST …/join`: il nome con cui l'allievo è in classe («Sofia R.») e lo stato attuale. */
+export type AulaJoinResult = { name: string; snapshot: AulaLiveSnapshot };

@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, InteractionManager, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,8 +19,9 @@ import { useQuizInvalidate, useQuizPrefetch } from '../hooks/queries/useQuiz';
 import { useTheoryPrefetch } from '../hooks/queries/useTheory';
 import { ReviewTopicRow } from '../components/theory/ReviewTopicRow';
 import type { QuizQuestionWithAnswer, QuizSessionMode, QuizTheoryTopicRef } from '../types/regloApi';
-import { QUIZ_ART, QUIZ_RIGHT, QUIZ_RIGHT_SOFT, QUIZ_WRONG, QUIZ_WRONG_SOFT, modeLabel } from './quiz/quizUi';
+import { QUIZ_ART, QUIZ_RIGHT, QUIZ_WRONG, modeLabel } from './quiz/quizUi';
 import { quizResultHref, type QuizStart } from './quiz/quizNav';
+import { QuizChoice } from './quiz/QuizChoice';
 
 /**
  * La domanda (piano 014), rifatta sul modello dei passi della recensione di Airbnb: in alto la X e «3 di 30», in
@@ -446,7 +447,7 @@ const Question = memo(function Question({
       </Text>
       <View style={st.choices}>
         {[true, false].map((v) => (
-          <Choice
+          <QuizChoice
             key={String(v)}
             value={v}
             state={
@@ -471,47 +472,6 @@ const Question = memo(function Question({
         <Outcome correct={answer!.correct} truth={q.correctAnswer} streak={streak} knockedOut={knockedOut} hint={q.hint?.title ?? null} onHint={onHint} topic={topic} />
       ) : null}
     </View>
-  );
-});
-
-type ChoiceState = 'idle' | 'picked' | 'right' | 'wrong' | 'truth' | 'muted';
-
-/**
- * Tessera Vero/Falso: bordo grigio; scelta = filo nero. Esito come la sala quiz web: la giusta (anche se non scelta)
- * fondo brand chiaro con filo e testo brand scuro; la sbagliata fondo rosa con filo e testo rossi;
- * l'altra resta bianca col testo grigio. Niente spunta né croce: solo il testo al centro (Tiziano 17/12/2026). Strato a parte che entra in dissolvenza (200 ms) col suo testo colorato.
- */
-const Choice = memo(function Choice({ value, state, locked, onPress }: { value: boolean; state: ChoiceState; locked: boolean; onPress: (v: boolean) => void }) {
-  const on = useSharedValue(state === 'idle' ? 0 : 1);
-  const shake = useSharedValue(0);
-  useEffect(() => {
-    // Tornando «idle» (domanda nuova, pagina ancora invisibile) si spegne subito: niente filo che sfuma dopo.
-    on.value = state === 'idle' ? 0 : withTiming(1, { duration: 200 });
-    if (state === 'wrong') {
-      shake.value = withSequence(withTiming(-5, { duration: 45 }), withTiming(5, { duration: 70 }), withTiming(-3, { duration: 60 }), withTiming(0, { duration: 55 }));
-    }
-  }, [state, on, shake]);
-  const ring = useAnimatedStyle(() => ({ opacity: on.value }));
-  const move = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const good = state === 'right' || state === 'truth';
-  const tone = good
-    ? { borderColor: QUIZ_RIGHT, backgroundColor: QUIZ_RIGHT_SOFT }
-    : state === 'wrong'
-      ? { borderColor: QUIZ_WRONG, backgroundColor: QUIZ_WRONG_SOFT }
-      : state === 'muted'
-        ? { borderColor: V2.lineStrong, backgroundColor: V2.bg, borderWidth: 1 }
-        : { borderColor: V2.ink, backgroundColor: V2.bg };
-  const ink = good ? QUIZ_RIGHT : state === 'wrong' ? QUIZ_WRONG : state === 'muted' ? V2.ink3 : V2.ink;
-  const label = value ? 'Vero' : 'Falso';
-  return (
-    <Animated.View style={[st.choiceWrap, move]}>
-      <PressableScale onPress={() => onPress(value)} disabled={locked} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: state !== 'idle' }} style={st.choice} testID={`quiz-${value ? 'true' : 'false'}`}>
-        <Text style={st.choiceText}>{label}</Text>
-        <Animated.View pointerEvents="none" style={[st.choiceRing, tone, ring]}>
-          <Text style={[st.choiceText, { color: ink }]}>{label}</Text>
-        </Animated.View>
-      </PressableScale>
-    </Animated.View>
   );
 });
 
@@ -617,9 +577,6 @@ const st = StyleSheet.create({
   question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
   choices: { flexDirection: 'row', gap: ab(12), marginTop: ab(28) },
   choiceWrap: { flex: 1 },
-  choice: { height: ab(64), borderRadius: ab(12), borderWidth: 1, borderColor: V2.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  choiceRing: { ...StyleSheet.absoluteFillObject, borderRadius: ab(12), borderWidth: 2, margin: -1, alignItems: 'center', justifyContent: 'center' },
-  choiceText: { ...V2_TYPE.subhead },
   outcome: { marginTop: ab(24) },
   outTitle: { ...V2_TYPE.headline },
   outStreak: { fontFamily: V2_FONT.regular, color: V2.ink2 },

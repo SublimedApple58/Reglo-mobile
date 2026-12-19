@@ -25,12 +25,16 @@ export function InstructorQrScanner({
   onClose,
   onManual,
   onScanned,
+  hint = 'Inquadra il QR sulla card del tuo istruttore',
 }: {
   paddingTop: number;
   paddingBottom: number;
   onClose: () => void;
   onManual: () => void;
-  onScanned: (data: string) => void;
+  /** Ritorna `false` se il QR non è quello giusto: lo scanner resta aperto e legge il prossimo. */
+  onScanned: (data: string) => void | boolean;
+  /** La riga sotto il riquadro (Reglo Aula, piano 025: «Inquadra il QR sullo schermo dell'aula»). */
+  hint?: string;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
   const lock = useRef(false);
@@ -53,7 +57,7 @@ export function InstructorQrScanner({
           onBarcodeScanned={({ data }) => {
             if (lock.current || !data) return;
             lock.current = true;
-            onScanned(data);
+            if (onScanned(data) === false) lock.current = false;
           }}
         />
       ) : null}
@@ -84,7 +88,7 @@ export function InstructorQrScanner({
           <Text style={s.hint}>
             {denied
               ? 'Per inquadrare il QR consenti a Reglo di usare la fotocamera.'
-              : 'Inquadra il QR sulla card del tuo istruttore'}
+              : hint}
           </Text>
           {denied ? (
             <Pressable onPress={() => void Linking.openSettings()} hitSlop={8}>

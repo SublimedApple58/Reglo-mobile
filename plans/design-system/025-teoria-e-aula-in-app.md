@@ -1,10 +1,12 @@
 # Piano 025 — Teoria e Reglo Aula nell'app allievo (sezione Quiz)
 
 Worktree `reglo-mobile-worktrees/ui-v2-maplibre`, branch `feat/ui-v2-maplibre`. Tutto entra nell'unica build nativa
-(niente OTA). Solo mobile: il backend lo fa un altro terminale (web `feat/mobile-teoria-aula`), contratto in
-`~/Developer/reglo/plans/quiz/010-teoria-e-aula-in-app.md`. **Fino al contratto nessuna API collegata.**
+(niente OTA). Solo mobile: il backend lo fa un altro terminale. Contratto (sezione C) e «B2 — cosa deve mettere
+l'app» in `~/Developer/reglo/reglo/plans/quiz/010-teoria-e-aula-in-app.md` (su `main`; il worktree
+`mobile-teoria-aula` viene rimosso, Hiro 19/12. Se la copia `reglo/` è su un altro ramo:
+`git -C ~/Developer/reglo/reglo show origin/main:plans/quiz/010-teoria-e-aula-in-app.md`).
 
-Fonti studiate (web = `reglo-worktrees/mobile-teoria-aula`, allineato a `origin/main` 4595d583):
+Fonti studiate (web, allora nel worktree `mobile-teoria-aula` allineato a `origin/main` 4595d583):
 - teoria: `components/sala-quiz/{Schede,Theory,Quiz,Result}.tsx`, `api.ts`, `lib/autoscuole/quiz-theory-*.ts`,
   `docs/features/{sala-quiz,quiz-theory}.md`, piani quiz 004 e 008;
 - Aula: `components/aula-v2/{LiveCode,LivePhone,LiveConsole}.tsx`, `lib/aula/live-*.ts`, `app/api/aula/live/**`,
@@ -288,13 +290,40 @@ Aula:
   Dopo la fase 4 (commit a9b433b): barra di avanzamento del quiz che avanza su «Avanti» (`passedCount`: la risposta
   alla domanda corrente conta solo dopo «Avanti»), tutte le modalità; provata in esercitazione (cattura
   `barra-avanti.png`).
-- **In corso**: niente (fase 4 chiusa, barra fatta).
-- **Prossimo passo**: fase 5 col via di Hiro (Aula, schermate: foglio «Entra in aula» con anche la scansione del QR
-  tramite `InstructorQrScanner`, pagina dal vivo coi suoi stati), poi fase 6 (dati, errori per `code`, storico
-  AULA, universal link quando arrivano i path del B2).
+  Fase 5 (19/12): Aula, schermate GIÀ coi dati veri (route in prod e staging). Tessera «In aula» negli «Allenati»
+  della Home quiz (solo con `aulaEnabled` dell'autoscuola). Foglio `aula-entra` (FormSheet: riga, campo unico da 6
+  con spazio dopo il terzo e cursore sempre in fondo, «Entra» fa il join e il foglio si chiude solo sulla risposta,
+  errore sotto il campo per `code`; «Scansiona il QR» se c'è la fotocamera). `aula-qr` = `InstructorQrScanner` così
+  com'è (solo `hint` e «`return false` continua a leggere»), stesso parsing dei link (`src/aula/aulaCode.ts`).
+  Pagina `aula` (`AulaLiveScreen` + `useAulaLive`): join → stato ogni 1,5 s con `rev` (204 non tocca niente) solo ad
+  app attiva, presenza con `AppState`, `NOT_JOINED` → rientra, risposta. Stati: ossi, attesa, domanda (tessere
+  `QuizChoice`, estratte dal quiz e condivise), svelata (giusta/sbagliata/non risposto, haptic una volta), tutte
+  insieme (EXAM, lista con «X di N risposte»), fine LIVE (trofeo o piantina), correzione EXAM, chiuso, errore. Strati
+  visti sempre montati in dissolvenza 200 ms, domanda nuova che scorre (−24 → +24). Provato sul simulatore (Release,
+  staging) con stati finti in memoria (mock nel ref `refs/hiro/025-aula-mock-blob`: `git show <ref> >
+  src/dev/forzaturaAula.ts` + import FORZATURA in cima a `app/_layout.tsx`, codici LOBBY1, QOPEN3, QRIGHT, QWRONG,
+  QNONE, EXAM20, ENDLIV, ENDEXM, FLOW01, CLOSED): nessuna sessione scritta su staging. Catture `fase5-*` in
+  `/tmp/hiro-anteprime/teoria-app/` e `.hiro-backup/025/`.
+- **In corso**: niente (fase 5 chiusa).
+- **Prossimo passo**: fase 6 col via di Hiro: universal link (`associatedDomains`/`intentFilters` in `app.json`,
+  `+native-intent` che porta `/aula-live[/CODICE]` al foglio o alla pagina, `ios/` rigenerata con prebuild), prova
+  con una sessione vera su staging (serve il via di Hiro per crearla dal web), storico «Quiz in aula» (`mode:
+  "AULA"`), stati d'errore curati anche per la lezione rifiutata (ossi fermi).
 - **Aperto**: una lezione che il server rifiuta (slug sbagliato, `APP_BLOCKED`) resta sugli ossi: lo stato d'errore
   curato va con la fase 6 (errori per `code`).
 - **Decisioni**:
+  - Fase 5: fine LIVE col trofeo se le sbagliate sono al massimo il 10%, altrimenti la piantina (stessa regola
+    dell'esito del quiz); nella correzione EXAM niente X (come la tavola 9, si esce con «Fatto»); tessere a 64 come
+    nel quiz (la tavola diceva 60: stesso componente, stessa misura); nel foglio, oltre alla tavola 7, il secondario
+    «Scansiona il QR» (richiesta di Tiziano); errore del join nel foglio, la pagina parte solo a join riuscito.
+  - Hiro 19/12 (durante la fase 5): gli universal link dell'Aula (B2) sono IN PRODUZIONE, `app.reglo.it` serve già
+    AASA e assetlinks (sezione «B2 — cosa deve mettere l'app» del piano 010). Da mettere nella build unica (config
+    nativa, niente OTA): iOS `expo.ios.associatedDomains: ["applinks:app.reglo.it"]`; Android `expo.android.intentFilters`
+    con `VIEW`, `autoVerify: true`, categorie `BROWSABLE` + `DEFAULT`, `https`, host `app.reglo.it`, `path: /aula-live` e
+    `pathPrefix` `/aula-live/`, `/en/aula-live/`, `/it/aula-live/`. Codice = ultimo segmento del percorso
+    (`/aula-live/ABC123` → `ABC123`); `/aula-live` senza codice apre «Entra in aula»; `cover-render` si ignora; poi
+    `POST …/aula/live/{code}/join`. Lo STESSO parsing per lo scanner QR in app (`src/aula/aulaCode.ts`). Il
+    collegamento del link (fase 6) va con `+native-intent` e `ios/` rigenerata (CLAUDE.md, `expo prebuild`).
   - Hiro 19/12 (via alla fase 4): per la fase 6 le route dell'Aula (`/api/autoscuole/aula/live/[code]/join|state|
     answer|presence`) e lo storico «Quiz in aula» (`recentSessions` con `mode: "AULA"`) sono GIÀ in prod e su staging
     (sezione C del piano 010): non aspettano il backend. Resta in attesa solo il link diretto dal QR (B2, universal
@@ -335,3 +364,7 @@ Aula:
   `src/screens/teoria/*` (`sample/` tolta in fase 3; `TheoryReviewSheet` in fase 4); `src/stores/{theorySheetStore,quizHintStore}.ts`; `src/components/theory/ReviewTopicRow.tsx`; `src/screens/{QuizSessionScreen,QuizResultsScreen,QuizHomeScreen}.tsx`, `src/screens/quiz/quizUi.tsx`; `app/(tabs)/home/{quiz-hint,teoria-ripasso}.tsx`;
   `src/screens/quiz/{QuizZoomCard.tsx,quizNav.ts,SchedePage.tsx}`; `src/screens/{SchedaGridScreen,TopicListScreen}.tsx`;
   `app/(tabs)/home/{_layout,teoria-tema,teoria-segnale,teoria-fonti}.tsx`.
+  Fase 5: `app/(tabs)/home/{aula-entra,aula-qr,aula}.tsx`; `src/aula/{aulaCode,useAulaLive}.ts`;
+  `src/screens/aula/AulaLiveScreen.tsx`; `src/screens/quiz/QuizChoice.tsx`; `src/stores/aulaStore.ts`;
+  `src/utils/hasCameraModule.ts`; `src/components/InstructorQrScanner.tsx`; `src/screens/InstructorLinkScreen.tsx`;
+  `assets/web/3d/aula-quiz-classe-3d.png`; tipi e funzioni Aula in `src/{types,services}/regloApi.ts`.

@@ -11,7 +11,7 @@ import { BackArrow, Bone, Button, CloseX, Face, MOMENT_FACE, Moment, SkeletonPul
 import { regloApi } from '../services/regloApi';
 import { RegloApiError } from '../services/apiClient';
 import type { InstructorLinkPerson } from '../types/regloApi';
-import { requireOptionalNativeModule } from 'expo-modules-core';
+import { hasCameraModule } from '../utils/hasCameraModule';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
@@ -33,14 +33,6 @@ import { V2_FONT } from '../theme/fonts';
  * niente rimbalzi: entrata 0,92 → 1 senza overshoot.
  */
 
-/** true se il binario contiene expo-camera (non richiederlo altrimenti: crash). */
-function hasCameraModule(): boolean {
-  try {
-    return !!requireOptionalNativeModule('ExpoCamera');
-  } catch {
-    return false;
-  }
-}
 
 type Step =
   | { kind: 'loading' }

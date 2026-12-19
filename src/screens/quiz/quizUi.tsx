@@ -28,6 +28,8 @@ export const QUIZ_ART = {
   passed: require('../../../assets/morale/trofeo.png') as ImageSourcePropType,
   /** Prova non superata: si cresce ancora. */
   failed: require('../../../assets/morale/piantina.png') as ImageSourcePropType,
+  /** Reglo Aula (piano 025): il telefono con le tessere del quiz in classe, la stessa icona della web app. */
+  aula: require('../../../assets/web/3d/aula-quiz-classe-3d.png') as ImageSourcePropType,
 };
 const CALENDAR_ART = require('../../../assets/quiz3d/calendario.png') as ImageSourcePropType;
 

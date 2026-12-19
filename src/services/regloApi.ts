@@ -117,6 +117,8 @@ import {
   TheoryChapterBundle,
   TheoryOverview,
   TheoryTopicResponse,
+  AulaJoinResult,
+  AulaLiveSnapshot,
   StartSchedaSessionResult,
   ExamSchedeProgressResponse,
   StartExamSchedaSessionResult,
@@ -1201,6 +1203,24 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<TheoryTopicResponse>(
         `/api/autoscuole/quiz/teoria/${chapterNumber}/temi/${encodeURIComponent(slug)}`,
       ),
+
+    // ── Reglo Aula dal vivo (piano 025, contratto 010 §C) ────────
+    // Il codice si manda pulito (maiuscolo, senza spazi): il server lo normalizza comunque.
+    /** Entra col proprio account (idempotente: rientrare riprende lo stesso posto). */
+    aulaJoin: async (code: string) =>
+      client.request<AulaJoinResult>(`/api/autoscuole/aula/live/${encodeURIComponent(code)}/join`, { method: 'POST' }),
+    /** Lo stato; `null` se `rev` è quello attuale (204). Vale anche come battito di presenza. */
+    aulaState: async (code: string, rev: string | null) =>
+      (await client.request<AulaLiveSnapshot | null>(`/api/autoscuole/aula/live/${encodeURIComponent(code)}/state`, {
+        params: rev ? { rev } : undefined,
+        timeoutMs: 8_000,
+      })) ?? null,
+    /** LIVE: risponde alla domanda aperta (ridarla sovrascrive). EXAM: `questionId` obbligatorio. */
+    aulaAnswer: async (code: string, body: { answer: boolean; questionId?: string }) =>
+      client.request<unknown>(`/api/autoscuole/aula/live/${encodeURIComponent(code)}/answer`, { method: 'POST', body }),
+    /** App in background → `away: true`, di nuovo attiva → `false`. */
+    aulaPresence: async (code: string, away: boolean) =>
+      client.request<unknown>(`/api/autoscuole/aula/live/${encodeURIComponent(code)}/presence`, { method: 'POST', body: { away } }),
 
     // ── Quiz Schede ──────────────────────────────────────────────
     getChaptersWithSchedeProgress: async () =>

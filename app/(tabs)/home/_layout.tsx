@@ -154,6 +154,11 @@ export default function HomeLayout() {
         {/* «Ripassa il tema»: la lezione in un form sheet aperto da «Perché?» / «La domanda» (foglio da foglio). */}
         <Stack.Screen name="teoria-ripasso" options={FORM_SHEET} />
         <Stack.Screen name="quiz-session" options={{ gestureEnabled: false }} />
+        {/* Reglo Aula (piano 025 §3): «Entra in aula» = form sheet; il QR = lo scanner dell'istruttore a tutto
+            schermo; il quiz dal vivo = push senza gesto indietro (si esce dalla X, con la conferma). */}
+        <Stack.Screen name="aula-entra" options={FORM_SHEET} />
+        <Stack.Screen name="aula-qr" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="aula" options={{ gestureEnabled: false }} />
         <Stack.Screen name="swaps" options={{ headerShown: false }} />
         <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />
         <Stack.Screen name="swap-detail" options={FORM_SHEET} />
