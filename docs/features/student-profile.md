@@ -37,6 +37,15 @@ avvisi WhatsApp) stanno dove l'anteprima approvata le prevede. Piano e anteprime
 
 ## Design system v2 (piano 004, 13/12/2026)
 - Profilo = `TabPage` + `ProfileHeroCard` (volto piatto `Face`) + `ListSection`/`ListRow`.
+- **Patente e istruttore sotto la card** (piano 021 fase 7, variante A, Tiziano 19/12/2026): due righe calme
+  come «Il mio lavoro / Vivo a» del profilo Airbnb (`AboutLine` in `SettingsScreen.tsx`).
+  - Ogni riga ha un'icona a linea 24 (`license`, `person`) e una frase 16/400. Niente filo, niente chevron: è sola
+    lettura, la patente e l'istruttore si cambiano dalla segreteria.
+  - Le frasi: «Patente B · cambio manuale» (cambio solo per le non-moto) e «Il tuo istruttore è Chiara Marino».
+  - Dati già in cache, nessuna chiamata nuova. La categoria arriva da `useStudentPhase`, solo quella in corso. Il
+    nome dell'istruttore da `useBookingOptions(user.id).assignedInstructorName`, che non si legge in attesa.
+  - Una riga senza dato non c'è: niente istruttore assegnato, oppure categoria da scegliere (`needsLicensePath`).
+  - Ogni riga entra con `GrowIn`, perché i dati possono arrivare dopo la card.
 - «I tuoi dati», «Documenti», «Disponibilità» = `PushPage`; i dati sono righe
   col filo (voce nera, valore grigio sotto), i documenti miniature piatte a
   raggio 12 col testo a 13 sotto.

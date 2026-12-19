@@ -120,13 +120,13 @@ toccata si verifica a fotogrammi col bundle di produzione.
 
   I file `assets/road/cars/auto-34-*` restano nel repo, non più usati. Doc: design-system §0 e «Auto 3D»,
   `impact-map.md`.
-- **Prossimo passo**: fase 7 variante A. Due righe discrete sotto `ProfileHeroCard` in `SettingsScreen.tsx`
-  (`renderStudentContent`):
-  - «Patente B · cambio manuale» da `useMyPhase`;
-  - «Il tuo istruttore è …» da `useBookingOptions().assignedInstructorName`.
-
-  Righe nascoste se il dato manca. Poi la fase 8: la tavola icone Road (con le tinte e la vista dall'alto della 500)
-  e STOP per HIRO_SHOT. Nota per chi fa build da un'altra cartella
+- **Fase 7 CHIUSA (19/12)**: `AboutLine` in `SettingsScreen.tsx`, due righe sotto la card in `GrowIn`, nascoste
+  senza dato. Typecheck pulito. NON vista sul simulatore: l'account collegato è un istruttore, e passare a un allievo
+  vuole un login (password). Da guardare nella build finale sull'iPhone, oppure con un login allievo se Hiro dà il
+  via. Doc: `student-profile.md`.
+- **Prossimo passo**: fase 8, la tavola delle icone di Road. Dentro: riuso delle icone web e di Teoria/Quiz, l'elenco
+  di quelle da rigenerare, le 10 tinte e la vista dall'alto della 500, le copertine con l'auto vecchia. Poi
+  HIRO_SHOT e STOP. Nota per chi fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
   splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la
