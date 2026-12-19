@@ -428,6 +428,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                   key={r.id}
                   label={modeLabel(r.mode)}
                   subtitle={[
+                    // Quiz del tema: il titolo del tema nella riga grigia, intero (nel titolo della riga si tagliava).
+                    r.mode === "TOPIC" ? r.topic?.title ?? null : null,
                     shortDate(r.completedAt),
                     r.passed === true
                       ? "Superata"

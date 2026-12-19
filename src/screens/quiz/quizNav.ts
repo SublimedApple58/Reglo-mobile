@@ -9,7 +9,9 @@ export type QuizStart =
   | { kind: 'scheda'; schedaId: string; n: number; chapterId: string; chapter: string }
   | { kind: 'practice' }
   | { kind: 'review' }
-  | { kind: 'chapter'; chapterId: string; chapter: string };
+  | { kind: 'chapter'; chapterId: string; chapter: string }
+  /** Quiz del tema (piano 025 §2.7): `chapter` è il numero dell'argomento (stringa, viaggia nei parametri). */
+  | { kind: 'topic'; topicId: string; chapter: string; slug: string; title: string };
 
 export const quizSessionHref = (start: QuizStart): Href =>
   ({ pathname: '/(tabs)/home/quiz-session', params: start as unknown as Record<string, string> }) as Href;
@@ -24,5 +26,9 @@ export const QUIZ_TOPICS_HREF = '/(tabs)/home/topic-list' as Href;
 export const theoryTopicHref = (chapter: number, slug: string, title?: string): Href =>
   ({ pathname: '/(tabs)/home/teoria-tema', params: { chapter: String(chapter), slug, ...(title ? { title } : {}) } }) as Href;
 
-export const quizResultHref =(sessionId: string): Href =>
+export const quizResultHref = (sessionId: string): Href =>
   ({ pathname: '/(tabs)/home/quiz-results', params: { sessionId } }) as Href;
+
+/** «Ripassa il tema» (piano 025 §2.6): la lezione in un form sheet, aperto da un altro foglio. */
+export const theoryReviewHref = (chapter: number, slug: string, title?: string): Href =>
+  ({ pathname: '/(tabs)/home/teoria-ripasso', params: { chapter: String(chapter), slug, ...(title ? { title } : {}) } }) as Href;

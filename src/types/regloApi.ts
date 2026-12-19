@@ -1834,7 +1834,12 @@ export type CompanyBookingDefaults = {
 
 // ── Quiz ─────────────────────────────────────────────────────────────────────
 
-export type QuizSessionMode = 'EXAM' | 'PRACTICE' | 'CHAPTER' | 'REVIEW' | 'SCHEDA' | 'SCHEDA_ESAME';
+export type QuizSessionMode = 'EXAM' | 'PRACTICE' | 'CHAPTER' | 'REVIEW' | 'TOPIC' | 'SCHEDA' | 'SCHEDA_ESAME';
+
+/** Il tema di teoria di una domanda, per «Ripassa il tema» (piano 025, contratto 010 §C). */
+export type QuizTheoryTopicRef = { chapterNumber: number; slug: string; title: string };
+/** Il tema di una sessione `TOPIC` (risultato e storico). */
+export type QuizSessionTopic = { id: string; slug: string; title: string; chapterNumber: number };
 
 export type QuizChapterProgress = {
   id: Uuid;
@@ -1858,11 +1863,15 @@ export type QuizQuestionWithAnswer = QuizQuestion & {
   wrongCount?: number;
   timesAnswered?: number;
   correctRate?: number;
+  /** Solo nelle domande sbagliate del risultato. */
+  theoryTopic?: QuizTheoryTopicRef | null;
 };
 
 export type StartQuizSessionInput = {
   mode: QuizSessionMode;
   chapterId?: Uuid;
+  /** Obbligatorio per `TOPIC`. */
+  topicId?: string;
 };
 
 export type StartQuizSessionResult = {
@@ -1876,6 +1885,7 @@ export type SubmitQuizAnswerResult = {
   isCorrect: boolean;
   correctAnswer: boolean;
   hint: { title: string; descriptionHtml: string } | null;
+  theoryTopic?: QuizTheoryTopicRef | null;
   sessionStatus: 'in_progress' | 'completed' | 'auto_failed';
   correctCount: number;
   wrongCount: number;
@@ -1896,6 +1906,8 @@ export type QuizSessionResult = {
   timeLimitSec: number | null;
   schedaNumber: number | null;
   chapterDescription: string | null;
+  /** Sessioni `TOPIC`: il tema. */
+  topic?: QuizSessionTopic | null;
   chaptersBreakdown: Array<{
     chapterNumber: number;
     description: string;
@@ -1921,6 +1933,8 @@ export type QuizStudentStats = {
     correctCount: number;
     wrongCount: number;
     totalQuestions: number;
+    /** Sessioni `TOPIC`: il tema. */
+    topic?: QuizSessionTopic | null;
   }>;
   weakChapters: Array<{
     chapterNumber: number;

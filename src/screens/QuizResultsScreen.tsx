@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useEffect, useRef } from 'react';
 import { FadeImage } from '../components/FadeImage';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,8 +28,9 @@ import { useQuiz } from '../context/QuizContext';
 import { useQuizResult } from '../hooks/queries/useQuiz';
 import { quizHintStore } from '../stores/quizHintStore';
 import type { QuizQuestionWithAnswer, QuizSessionResult } from '../types/regloApi';
-import { QUIZ_ART, durationWords, modeLabel } from './quiz/quizUi';
-import { quizSessionHref } from './quiz/quizNav';
+import { useTheoryPrefetch } from '../hooks/queries/useTheory';
+import { QUIZ_ART, chapterArt, durationWords, modeLabel } from './quiz/quizUi';
+import { quizSessionHref, theoryTopicHref } from './quiz/quizNav';
 
 /**
  * Com'è andata (piano 014): la pagina finale dei passi di Airbnb. Al centro l'icona 3D (trofeo se superata,
@@ -48,12 +49,18 @@ const titleFor = (r: QuizSessionResult): string => {
   if (r.mode === 'PRACTICE') return 'Esercitazione finita';
   if (r.mode === 'REVIEW') return 'Ripasso finito';
   if (r.mode === 'CHAPTER') return 'Allenamento finito';
+  if (r.mode === 'TOPIC') return 'Quiz del tema finito';
   return 'Prova finita';
 };
 
 const lineFor = (r: QuizSessionResult): string => {
   const what = modeLabel(r.mode, r.schedaNumber);
-  const where = r.mode === 'SCHEDA' && r.chapterDescription ? ` · ${r.chapterDescription}` : '';
+  const where =
+    r.mode === 'SCHEDA' && r.chapterDescription
+      ? ` · ${r.chapterDescription}`
+      : r.mode === 'TOPIC' && r.topic
+        ? ` · ${r.topic.title}`
+        : '';
   const errors = r.wrongCount;
   const verdict =
     r.passed === false
@@ -72,6 +79,8 @@ const lineFor = (r: QuizSessionResult): string => {
 
 export const QuizResultsScreen = () => {
   const router = useRouter();
+  const navigation = useNavigation();
+  const prefetchTheory = useTheoryPrefetch();
   const insets = useSafeAreaInsets();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { clearSession } = useQuiz();
@@ -109,11 +118,32 @@ export const QuizResultsScreen = () => {
         question: w.questionText,
         imageUrl: w.imageUrl,
         correctAnswer: w.correctAnswer,
+        theoryTopic: w.theoryTopic ?? null,
       });
+      // La lezione si scalda mentre il foglio sale: «Ripassa il tema» la apre già piena.
+      if (w.theoryTopic) prefetchTheory({ kind: 'topic', chapter: w.theoryTopic.chapterNumber, slug: w.theoryTopic.slug });
       router.push('/(tabs)/home/quiz-hint');
     },
-    [router],
+    [router, prefetchTheory],
   );
+
+  // Quiz del tema (piano 025 §2.7): rifarlo sostituisce questa pagina; «Torna al tema» è un pop se il tema è proprio
+  // sotto (si arriva dalla lezione), altrimenti (dallo storico) la lezione prende il posto di questa pagina.
+  const topic = r?.mode === 'TOPIC' ? r.topic ?? null : null;
+  const topicBelow = useCallback(() => {
+    const st = navigation.getState();
+    const prev = st?.routes[(st.index ?? 0) - 1] as { name?: string; params?: { slug?: string } } | undefined;
+    return !!topic && prev?.name === 'teoria-tema' && prev.params?.slug === topic.slug;
+  }, [navigation, topic]);
+  const redoTopic = useCallback(() => {
+    if (!topic) return;
+    router.replace(quizSessionHref({ kind: 'topic', topicId: topic.id, chapter: String(topic.chapterNumber), slug: topic.slug, title: topic.title }));
+  }, [router, topic]);
+  const backToTopic = useCallback(() => {
+    if (!topic) return;
+    if (topicBelow()) router.back();
+    else router.replace(theoryTopicHref(topic.chapterNumber, topic.slug, topic.title));
+  }, [router, topic, topicBelow]);
 
   return (
     <View style={s.root} testID="quiz-results">
@@ -177,7 +207,27 @@ export const QuizResultsScreen = () => {
             ) : null}
           </CascadeItem>
 
-          {r ? (
+          {r && topic ? (
+            <CascadeItem index={4} style={s.pad}>
+              <Text style={s.section}>Allenati ancora</Text>
+              <View style={s.cards}>
+                <RowCard
+                  icon={QUIZ_ART.study}
+                  title="Rifai il quiz del tema"
+                  subtitle="Domande nuove sullo stesso tema"
+                  onPress={redoTopic}
+                  testID="quiz-results-redo-topic"
+                />
+                <RowCard
+                  icon={chapterArt(topic.chapterNumber)}
+                  title={topicBelow() ? 'Torna al tema' : 'Apri il tema'}
+                  subtitle={topic.title}
+                  onPress={backToTopic}
+                  testID="quiz-results-topic"
+                />
+              </View>
+            </CascadeItem>
+          ) : r ? (
             <CascadeItem index={4} style={s.pad}>
               <Text style={s.section}>Allenati ancora</Text>
               <View style={s.cards}>

@@ -145,6 +145,8 @@ export const modeLabel = (mode: QuizSessionMode, n?: number | null): string => {
       return 'Ripasso degli errori';
     case 'CHAPTER':
       return 'Domande del capitolo';
+    case 'TOPIC':
+      return 'Quiz del tema';
     default:
       return 'Quiz';
   }

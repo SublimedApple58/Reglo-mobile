@@ -16,7 +16,9 @@ import * as Haptics from '../utils/haptics';
 import { regloApi } from '../services/regloApi';
 import { quizHintStore } from '../stores/quizHintStore';
 import { useQuizInvalidate, useQuizPrefetch } from '../hooks/queries/useQuiz';
-import type { QuizQuestionWithAnswer, QuizSessionMode } from '../types/regloApi';
+import { useTheoryPrefetch } from '../hooks/queries/useTheory';
+import { ReviewTopicRow } from '../components/theory/ReviewTopicRow';
+import type { QuizQuestionWithAnswer, QuizSessionMode, QuizTheoryTopicRef } from '../types/regloApi';
 import { QUIZ_ART, QUIZ_RIGHT, QUIZ_RIGHT_SOFT, QUIZ_WRONG, QUIZ_WRONG_SOFT, modeLabel } from './quiz/quizUi';
 import { quizResultHref, type QuizStart } from './quiz/quizNav';
 
@@ -64,6 +66,10 @@ async function startSession(p: QuizStart): Promise<Loaded> {
       const r = await regloApi.startQuizSession({ mode: 'CHAPTER', chapterId: p.chapterId });
       return { sessionId: r.sessionId, mode: 'CHAPTER', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
     }
+    case 'topic': {
+      const r = await regloApi.startQuizSession({ mode: 'TOPIC', topicId: p.topicId });
+      return { sessionId: r.sessionId, mode: 'TOPIC', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
+    }
     case 'review': {
       const r = await regloApi.startQuizSession({ mode: 'REVIEW' });
       return { sessionId: r.sessionId, mode: 'REVIEW', questions: r.questions, timeLimitSec: r.timeLimitSec, startedAt: now, n: null };
@@ -84,12 +90,15 @@ export const QuizSessionScreen = () => {
   const reserve = useTabPageReserve(useRoute().name);
   const invalidate = useQuizInvalidate();
   const prefetch = useQuizPrefetch();
+  const prefetchTheory = useTheoryPrefetch();
 
   const [s, setS] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, Answer>>({});
+  // «Ripassa il tema»: il tema di ogni domanda arriva con la risposta del server (piano 025 §2.6).
+  const [topics, setTopics] = useState<Record<number, QuizTheoryTopicRef>>({});
   const [pending, setPending] = useState<boolean | null>(null); // esame: scelta non ancora confermata
   const [streak, setStreak] = useState(0);
   const [finishing, setFinishing] = useState(false);
@@ -205,7 +214,18 @@ export const QuizSessionScreen = () => {
     const correct = choice === current.correctAnswer;
     const done = { ...answers, [index]: { choice, correct } };
     setAnswers(done);
-    regloApi.submitQuizAnswer(s.sessionId, { questionId: current.id, answer: choice }).catch(() => {});
+    const at = index;
+    const showsOutcome = !isExamMode(s.mode);
+    regloApi
+      .submitQuizAnswer(s.sessionId, { questionId: current.id, answer: choice })
+      .then((r) => {
+        const t = r.theoryTopic ?? null;
+        if (!t || !showsOutcome) return;
+        setTopics((m) => ({ ...m, [at]: t }));
+        // Sbagliata: la lezione si scalda subito, così «Ripassa il tema» apre il foglio già pieno.
+        if (!correct) prefetchTheory({ kind: 'topic', chapter: t.chapterNumber, slug: t.slug });
+      })
+      .catch(() => {});
     return done;
   };
 
@@ -258,7 +278,7 @@ export const QuizSessionScreen = () => {
 
   const hintNow = () => {
     if (!current?.hint) return;
-    quizHintStore.set({ title: current.hint.title, descriptionHtml: current.hint.descriptionHtml });
+    quizHintStore.set({ title: current.hint.title, descriptionHtml: current.hint.descriptionHtml, theoryTopic: topics[index] ?? null });
     router.push('/(tabs)/home/quiz-hint');
   };
 
@@ -280,8 +300,10 @@ export const QuizSessionScreen = () => {
   const stepLabel = s ? `${Math.min(answeredCount + (answer ? 0 : 1), total)} di ${total}` : null;
   // Prova vuota (es. «Ripassa gli errori» senza errori da ripassare): prima restava sullo skeleton per sempre.
   const empty = !!s && total === 0;
-  // Schede: sopra la domanda c'è «Scheda N»; lo si sa dai parametri, così gli ossi hanno la stessa riga.
-  const kicker = start.kind === 'exam' || start.kind === 'scheda';
+  // Quiz del tema: sopra la domanda «Quiz del tema · Curve pericolose» (piano 025 §2.7), dai parametri.
+  const topicLabel = start.kind === 'topic' ? `Quiz del tema · ${start.title}` : null;
+  // Schede e tema: sopra la domanda c'è la riga; lo si sa dai parametri, così gli ossi hanno la stessa riga.
+  const kicker = start.kind === 'exam' || start.kind === 'scheda' || start.kind === 'topic';
 
   return (
     // Piano 024: ossi → domanda col sistema unico (`Cascade`), in dissolvenza; prima si scambiavano di botto.
@@ -332,7 +354,8 @@ export const QuizSessionScreen = () => {
                   streak={streak}
                   knockedOut={knockedOut}
                   onHint={openHint}
-                  label={s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? modeLabel(s.mode, s.n) : null}
+                  topic={topics[index] ?? null}
+                  label={s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? modeLabel(s.mode, s.n) : topicLabel}
                 />
               </Animated.View>
             ) : null}
@@ -383,6 +406,7 @@ const Question = memo(function Question({
   streak,
   knockedOut,
   onHint,
+  topic,
   label,
 }: {
   q: QuizQuestionWithAnswer;
@@ -393,12 +417,17 @@ const Question = memo(function Question({
   streak: number;
   knockedOut: boolean;
   onHint: () => void;
+  topic: QuizTheoryTopicRef | null;
   label: string | null;
 }) {
   const showResult = !exam && !!answer;
   return (
     <View style={st.page}>
-      {label ? <Text style={st.kicker}>{label}</Text> : null}
+      {label ? (
+        <Text style={st.kicker} numberOfLines={1}>
+          {label}
+        </Text>
+      ) : null}
       {q.imageUrl ? (
         <View style={st.imageBox}>
           {/* expo-image (memoria + disco): già precaricata dalla domanda prima, compare subito; se no in dissolvenza. */}
@@ -431,7 +460,9 @@ const Question = memo(function Question({
           />
         ))}
       </View>
-      {showResult ? <Outcome correct={answer!.correct} truth={q.correctAnswer} streak={streak} knockedOut={knockedOut} hint={q.hint?.title ?? null} onHint={onHint} /> : null}
+      {showResult ? (
+        <Outcome correct={answer!.correct} truth={q.correctAnswer} streak={streak} knockedOut={knockedOut} hint={q.hint?.title ?? null} onHint={onHint} topic={topic} />
+      ) : null}
     </View>
   );
 });
@@ -478,7 +509,23 @@ const Choice = memo(function Choice({ value, state, locked, onPress }: { value: 
 });
 
 /** Esito sotto le tessere (allenamento): entra in dissolvenza, una riga e «Perché?». */
-function Outcome({ correct, truth, streak, knockedOut, hint, onHint }: { correct: boolean; truth: boolean; streak: number; knockedOut: boolean; hint: string | null; onHint: () => void }) {
+function Outcome({
+  correct,
+  truth,
+  streak,
+  knockedOut,
+  hint,
+  onHint,
+  topic,
+}: {
+  correct: boolean;
+  truth: boolean;
+  streak: number;
+  knockedOut: boolean;
+  hint: string | null;
+  onHint: () => void;
+  topic: QuizTheoryTopicRef | null;
+}) {
   const o = useSharedValue(0);
   useEffect(() => {
     o.value = withTiming(1, { duration: 220 });
@@ -505,6 +552,9 @@ function Outcome({ correct, truth, streak, knockedOut, hint, onHint }: { correct
             <Path d="M9 5l7 7-7 7" stroke={V2.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           </Svg>
         </PressableScale>
+      ) : topic ? (
+        // Senza spiegazione ma col tema: la lezione direttamente, stessa riga del «Perché?».
+        <ReviewTopicRow topic={topic} style={st.reviewRow} />
       ) : null}
     </Animated.View>
   );
@@ -568,6 +618,7 @@ const st = StyleSheet.create({
   outStreak: { fontFamily: V2_FONT.regular, color: V2.ink2 },
   outLine: { ...V2_TYPE.callout, marginTop: ab(4) },
   why: { flexDirection: 'row', alignItems: 'center', marginTop: ab(20), paddingVertical: ab(16), borderTopWidth: StyleSheet.hairlineWidth * 2, borderBottomWidth: StyleSheet.hairlineWidth * 2, borderColor: V2.line },
+  reviewRow: { marginTop: ab(20) },
   whyText: { flex: 1, minWidth: 0, paddingRight: ab(12) },
   whyTitle: { ...V2_TYPE.body },
   whySub: { ...V2_TYPE.meta, marginTop: ab(2) },

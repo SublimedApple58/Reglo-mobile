@@ -230,9 +230,10 @@ Aula:
 4. **Quiz del tema e «Ripassa il tema»**: `QuizStart` `topic`, testata e risultati, righe nei fogli «Perché?» e «Da
    rivedere», storico `TOPIC`.
 5. **Aula, schermate**: foglio «Entra in aula», pagina dal vivo con i suoi stati, con stati di prova locali.
-6. **Aula, dati e ingresso dal QR** (dopo il contratto): join col Bearer, stato ogni 1,5 s, presenza con `AppState`,
-   stati d'errore per `code`, storico «Quiz in aula» (`mode: "AULA"` in `recentSessions`, Hiro 19/12); universal
-   link (nativo) quando c'è il B2 del backend.
+6. **Aula, dati e ingresso dal QR**: join col Bearer, stato ogni 1,5 s, presenza con `AppState`, stati d'errore per
+   `code`, storico «Quiz in aula» (`mode: "AULA"` in `recentSessions`). Route e storico già in prod e su staging
+   (Hiro 19/12); in attesa solo l'universal link (nativo), quando c'è il B2 del backend. In più (Tiziano 19/12):
+   scansione del QR dell'Aula dalla sezione Quiz con lo scanner dell'istruttore (`InstructorQrScanner`).
 7. **Prova sul simulatore e documenti**: giro da allieva in teoria su staging (anche un quiz in aula aperto dal web
    come docente), documenti `docs/features/quiz-theory.md`, nuovo `docs/features/aula-app.md`, INDEX e impact-map.
 
@@ -273,14 +274,41 @@ Aula:
   (prima entrava spingendo giù la griglia). Via `sample/`. Provato sul simulatore (bundle Release, staging):
   argomento 2 con 13 temi e progressi, lezione «Curve pericolose» già pronta dal bundle, ricerca «abbagl» → lezione
   «Abbaglianti» (argomento 18). Catture `fase3-*` in `/tmp/hiro-anteprime/teoria-app/` e in `.hiro-backup/025/`.
-- **In corso**: niente (fase 3 chiusa, si aspetta il via per la fase 4).
-- **Prossimo passo**: fase 4. «Fai il quiz» della lezione → `QuizStart` `topic` (`POST /quiz/sessions {mode:"TOPIC",
-  topicId}`), testata «Quiz del tema» e risultati («Rifai il quiz del tema», «Torna al tema» = pop), riga «Ripassa il
-  tema» nei fogli «Perché?» e «Da rivedere» (`theoryTopic` della risposta e `wrongAnswers[].theoryTopic`) che apre la
-  lezione in un form sheet, storico `TOPIC` con `topic.title`.
+  Fase 4 (19/12): quiz del tema e «Ripassa il tema». `QuizStart` `topic` (`POST /quiz/sessions {mode:"TOPIC",
+  topicId}`) da «Fai il quiz» (spento se il tema non ha domande); sopra la domanda «Quiz del tema · titolo». Il
+  `theoryTopic` della risposta si tiene per domanda; da sbagliata la lezione si precarica. Riga unica
+  `ReviewTopicRow` (stesso disegno del «Perché?»): nel foglio «Perché?», nel foglio «La domanda» dei risultati
+  (`wrongAnswers[].theoryTopic`, lezione precaricata all'apertura) e, senza spiegazione, direttamente sotto l'esito.
+  Apre `teoria-ripasso` (`TheoryReviewSheet`, form sheet: titolo, blocchi, Fonti; segnali e Fonti in altri fogli).
+  Risultati `TOPIC`: «Quiz del tema finito», riga «Quiz del tema · titolo», card «Rifai il quiz del tema» (sostituisce
+  la pagina) e «Torna al tema» (pop se il tema è sotto, altrimenti «Apri il tema» che prende il posto della pagina).
+  Storico: «Quiz del tema» col titolo del tema nella riga grigia (nel titolo si tagliava). Provato su staging col
+  bundle Release (20 domande su «Curve pericolose», fogli impilati, pop al tema coi progressi aggiornati da 3 a 23
+  su 103). Catture `fase4-*` in `/tmp/hiro-anteprime/teoria-app/` e `.hiro-backup/025/`.
+- **In corso**: niente (fase 4 chiusa).
+- **Prossimo passo**: modifica di Tiziano alla barra di avanzamento del quiz (si muove su «Avanti», non alla
+  risposta), poi fase 5 col via (Aula, schermate) e fase 6 con lo scanner QR.
 - **Aperto**: una lezione che il server rifiuta (slug sbagliato, `APP_BLOCKED`) resta sugli ossi: lo stato d'errore
   curato va con la fase 6 (errori per `code`).
 - **Decisioni**:
+  - Hiro 19/12 (via alla fase 4): per la fase 6 le route dell'Aula (`/api/autoscuole/aula/live/[code]/join|state|
+    answer|presence`) e lo storico «Quiz in aula» (`recentSessions` con `mode: "AULA"`) sono GIÀ in prod e su staging
+    (sezione C del piano 010): non aspettano il backend. Resta in attesa solo il link diretto dal QR (B2, universal
+    link).
+  - Tiziano 19/12, CAMBIO per la fase 6 (si fa dopo la modifica della barra del quiz): non più «QR solo con la
+    fotocamera di sistema». Nella sezione Quiz serve anche la scansione del QR dell'Aula dall'app, con lo STESSO
+    scanner del QR dell'istruttore (`src/components/InstructorQrScanner.tsx`, stesso componente e stessa esperienza,
+    niente scanner nuovo). Il QR porta il link pubblico dell'Aula (`…/aula-live/CODICE`): l'app ne estrae il codice e
+    chiama `POST /api/autoscuole/aula/live/[code]/join` (contratto 010 §C). Messaggi chiari per 403 `APP_BLOCKED`, 404
+    (codice scaduto) e `OTHER_COMPANY`. Restano anche gli universal link (fotocamera del telefono → app): il B2 è in
+    pubblicazione, i path esatti e cosa mettere in `associatedDomains`/`intentFilters` li passa Hiro. Se serve un
+    formato del QR diverso, dirlo a Hiro.
+  - Tiziano 19/12, dopo la fase 4: nel quiz la barra di avanzamento si muove al tocco di «Avanti» (passaggio alla
+    domanda dopo), non alla risposta, in tutte le modalità; animazione veloce e morbida sul thread UI. Lo
+    `scrollToEnd` dopo la risposta resta com'era.
+  - Prossima build da provare (Hiro 19/12, non adesso): Tiziano è a casa, si installa direttamente sul suo iPhone 16
+    Pro con `xcrun devicectl device install app --device A73F7565-21BC-55B2-B0A8-C74D1DB15372 <Reglo.app>`, senza
+    link. Prima `xcrun devicectl list devices` deve dirlo «available».
   - Tiziano 19/12 sulle tavole: temi dietro il SELETTORE «Studia | Schede» (segmentato vero col binario grigio,
     trascinabile, indicatore sul thread UI, contenuto in dissolvenza 150–200 ms, viste montate, niente salti
     d'altezza); ricerca dei 229 temi SÌ (barra stile Airbnb, apertura morbida, risultati in dissolvenza, stato
@@ -300,6 +328,6 @@ Aula:
   - Fogli da fogli per «Ripassa il tema» (§4.1).
 - **File toccati**: questo piano; `src/types/regloApi.ts` (tipi teoria); `src/services/regloApi.ts` (fase 3);
   `src/hooks/queries/{useTheory,useQuiz}.ts`; `src/screens/AllievoTheoryHomeScreen.tsx`; `src/components/theory/*`;
-  `src/screens/teoria/*` (`sample/` tolta in fase 3); `src/stores/theorySheetStore.ts`;
+  `src/screens/teoria/*` (`sample/` tolta in fase 3; `TheoryReviewSheet` in fase 4); `src/stores/{theorySheetStore,quizHintStore}.ts`; `src/components/theory/ReviewTopicRow.tsx`; `src/screens/{QuizSessionScreen,QuizResultsScreen,QuizHomeScreen}.tsx`, `src/screens/quiz/quizUi.tsx`; `app/(tabs)/home/{quiz-hint,teoria-ripasso}.tsx`;
   `src/screens/quiz/{QuizZoomCard.tsx,quizNav.ts,SchedePage.tsx}`; `src/screens/{SchedaGridScreen,TopicListScreen}.tsx`;
   `app/(tabs)/home/{_layout,teoria-tema,teoria-segnale,teoria-fonti}.tsx`.

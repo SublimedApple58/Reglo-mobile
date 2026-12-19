@@ -4,6 +4,7 @@ import { FadeImage } from '../../../src/components/FadeImage';
 import RenderHtml from 'react-native-render-html';
 import { useRouter } from 'expo-router';
 import { FormSheet } from '../../../src/components/v2';
+import { ReviewTopicRow } from '../../../src/components/theory/ReviewTopicRow';
 import { quizHintStore } from '../../../src/stores/quizHintStore';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
@@ -42,6 +43,8 @@ export default function QuizHintScreen() {
               <RenderHtml contentWidth={width - V2_GUTTER * 2} source={{ html: data.descriptionHtml }} baseStyle={s.html as never} systemFonts={[V2_FONT.regular]} />
             </>
           ) : null}
+          {/* Piano 025 §2.6: la lezione del tema in un altro foglio (da un foglio si apre solo un foglio). */}
+          {data.theoryTopic ? <ReviewTopicRow topic={data.theoryTopic} style={s.review} /> : null}
         </View>
       ) : null}
     </FormSheet>
@@ -56,5 +59,6 @@ const s = StyleSheet.create({
   answer: { ...V2_TYPE.callout, marginTop: ab(8) },
   rule: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginVertical: ab(24) },
   title: { ...V2_TYPE.headline, marginBottom: ab(8) },
+  review: { marginTop: ab(24) },
   html: { fontFamily: V2_FONT.regular, fontSize: ab(16), lineHeight: ab(24), color: V2.ink },
 });

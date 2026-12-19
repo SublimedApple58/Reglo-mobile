@@ -19,7 +19,7 @@ import type { TheoryFigureMedia, TheorySource, TheorySourceQuote } from '../../t
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { QUIZ_COVER_BG, QUIZ_ZOOM, chapterArt } from '../quiz/quizUi';
-import { theoryTopicHref } from '../quiz/quizNav';
+import { quizSessionHref, theoryTopicHref } from '../quiz/quizNav';
 
 const BAR_H = ab(52);
 
@@ -79,6 +79,13 @@ export function TheoryTopicScreen() {
   const progress = topic?.progress ?? summary?.progress ?? null;
   const questionCount = topic?.questionCount ?? summary?.questionCount ?? 0;
   const next = data?.next ?? null;
+  const topicId = topic?.id ?? summary?.id ?? null;
+  // Un tema senza domande (raro) non propone un quiz che il server rifiuterebbe.
+  const noQuestions = (!!topic || !!summary) && questionCount === 0;
+  const startQuiz = useCallback(() => {
+    if (!topicId || !title) return;
+    router.push(quizSessionHref({ kind: 'topic', topicId, chapter: String(chapter), slug, title }));
+  }, [router, topicId, chapter, slug, title]);
 
   return (
     <Cascade fast={!loading} pending={loading} still>
@@ -126,18 +133,16 @@ export function TheoryTopicScreen() {
             <Text style={s.footTitle}>Quiz del tema</Text>
             <Text style={s.footLine}>{topicQuestionsLine(questionCount, progress?.attemptedCount)}</Text>
           </View>
-          {/* Fase 4 del piano: parte il quiz del tema (QuizStart `topic`). Fino ad allora il tocco non fa niente. */}
-          <Button label="Fai il quiz" variant="brand" onPress={noop} style={s.cta} testID="theory-topic-quiz" />
+          {/* Quiz del tema (§2.7): push subito, la prova parte dietro (la domanda apre con gli ossi). */}
+          <Button label="Fai il quiz" variant="brand" onPress={startQuiz} disabled={!topicId || noQuestions} style={s.cta} testID="theory-topic-quiz" />
         </View>
       </View>
     </Cascade>
   );
 }
 
-const noop = () => undefined;
-
 /** «Fonti · Reg. artt. 81, 84, 86 · CdS artt. 141…» → foglio Fonti. */
-const SourcesRow = memo(function SourcesRow({ sources, onPress }: { sources: TheorySource[]; onPress: () => void }) {
+export const SourcesRow = memo(function SourcesRow({ sources, onPress }: { sources: TheorySource[]; onPress: () => void }) {
   return (
     <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel="Fonti della lezione" style={s.row}>
       <View style={s.rowText}>
@@ -198,7 +203,7 @@ function Thumb({ media, chapter }: { media: TheoryFigureMedia | null | undefined
 }
 
 /** Ossi della lezione: paragrafo d'apertura, carosello dei segnali, una sezione. */
-function LessonBones() {
+export function LessonBones() {
   return (
     <View style={{ marginTop: ab(12) }}>
       {[0, 1, 2, 3, 4].map((i) => (

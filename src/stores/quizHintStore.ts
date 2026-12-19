@@ -1,3 +1,5 @@
+import type { QuizTheoryTopicRef } from '../types/regloApi';
+
 type QuizHintData = {
   title: string;
   descriptionHtml: string;
@@ -5,6 +7,8 @@ type QuizHintData = {
   question?: string;
   imageUrl?: string | null;
   correctAnswer?: boolean;
+  /** «Ripassa il tema» (piano 025 §2.6): il tema della domanda, se c'è. */
+  theoryTopic?: QuizTheoryTopicRef | null;
 };
 
 let _data: QuizHintData | null = null;

@@ -151,6 +151,8 @@ export default function HomeLayout() {
         {/* Teoria (piano 025): la lezione nasce con lo zoom dalla card del tema; segnale e Fonti sono form sheet. */}
         <Stack.Screen name="teoria-segnale" options={FORM_SHEET} />
         <Stack.Screen name="teoria-fonti" options={FORM_SHEET} />
+        {/* «Ripassa il tema»: la lezione in un form sheet aperto da «Perché?» / «La domanda» (foglio da foglio). */}
+        <Stack.Screen name="teoria-ripasso" options={FORM_SHEET} />
         <Stack.Screen name="quiz-session" options={{ gestureEnabled: false }} />
         <Stack.Screen name="swaps" options={{ headerShown: false }} />
         <Stack.Screen name="group-lesson-invites" options={{ headerShown: false }} />
