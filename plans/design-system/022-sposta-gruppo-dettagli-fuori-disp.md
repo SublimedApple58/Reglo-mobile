@@ -80,9 +80,18 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
     Prima/dopo: `/tmp/hiro-anteprime/prova-iphone-1812/022-J-swipe-prima-dopo.png` + `j-prima.mp4`/`j-dopo.mp4`,
     copie in `.hiro-backup/022/`. Rotta di prova (archivio notifiche locale con righe finte, `?svuota=1` lo
     rimette vuoto) in `refs/hiro/022-J-prova`; archivio del simulatore già rimesso vuoto.
-- **In corso**: niente; fase 1g (J) chiusa.
-- **Prossimo passo, al via**: (F) dettaglio allievo (app istruttore): patente e istruttore in alto, due varianti
-  HIRO_SHOT senza scritte di prova; Tiziano sceglie. Poi (G) solo proposta, (H), (C), (D).
+    **Design APPROVATO da Tiziano (19/12/2026).**
+- **In corso**: fase 1c (F), in attesa della scelta di Tiziano. Correzione di Hiro: la (F) è il «Profilo»
+  dell'APP ALLIEVO (`SettingsScreen.tsx`), non il foglio dell'istruttore (modifiche lì annullate, niente commit).
+  Scoperta: questo ramo ha GIÀ patente e istruttore subito sotto la card (piano 021 fase 7, variante A, `5b82b42`,
+  righe `AboutLine` in `GrowIn`, mai viste su un account allievo). Se Tiziano li vede in fondo, probabilmente la
+  build del telefono è precedente a `5b82b42`, oppure le righe non compaiono perché manca il dato (categoria in
+  `useStudentPhase`, `assignedInstructorName` in `useBookingOptions`) e lui vede solo le righe più in basso.
+  Anteprime HTML (stesse misure della tavola 021): `/tmp/hiro-anteprime/prova-iphone-1812/022-F-profilo-allievo.png`
+  (A = dentro la card, sotto un filo; B = subito sotto, che è quello già nel codice), copie in `.hiro-backup/022/`.
+- **Prossimo passo, al via**: scelta A → spostare le due `AboutLine` dentro `ProfileHeroCard` (striscia sotto un
+  filo, testo 14); scelta B → niente codice, solo verifica con un account allievo. Poi (G) solo proposta, (H), (C),
+  (D).
 - **Metodo (Tiziano 19/12/2026, vale da ora per tutto il piano 022)**: la fluidità resta la priorità, ma si
   ottiene scrivendo il codice giusto (animazioni sul thread UI, niente rimontaggi, pattern fluidi), NON con
   verifiche lunghe. Niente video analizzati a fotogrammi, script di misura o reinstallazioni a ogni correzione:
