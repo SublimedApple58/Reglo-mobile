@@ -390,10 +390,6 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 | **Al contrario: dal mobile al web** (Tiziano 30/10) — auto Road 3/4 e dall'alto (10 tinte), stella, razzo | `assets/road/cars/auto-{34,su}-<tinta>` (@3x), `vita/stella@3x`, `icons-3d/rocket` | `road/cars/auto-{34,su}-<tinta>.png`, `menu/feedback-mid.png`, `menu/dai-un-boost.png` | sul web sono le copie dei PNG mobile (stessi file @3x): qui restano i file mobile |
 | Capitoli teoria · `stat-quizzes` | `icons/chapters/`, `icons/stat-quizzes` | `3d/chapters/`, `road/f-alt.png` | già identici byte per byte |
 
-> Dal 19/12/2026 (piano 021 fase 8) le icone di Road e le auto dell'app (la 500 di 3/4 e dall'alto, la moto
-> dall'alto) NON sono più uguali a `reglo/public/images/road/`: il web ha ancora quelle vecchie. Va detto alla
-> chat della web app, che le porterà dal mobile.
-
 **Restano mobile di proposito** (scelte di Tiziano 30/10): le 12 segnalazioni
 Road `assets/road/f-*`, `s-*` (il web usa ancora le Fluent con il blu: semmai
 si portano le mobile sul web); salvadanaio vuoto/pieno (il web ha solo il
