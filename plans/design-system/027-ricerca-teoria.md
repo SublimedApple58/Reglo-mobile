@@ -117,10 +117,25 @@ Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di
   fuori schermo da chiuso); righe senza `entering`, una sola dissolvenza; X nuda per cancellare. Verificato sul
   simulatore col bundle di produzione: apre e chiude tre volte di fila; cattura in
   `/tmp/hiro-anteprime/ricerca-teoria/catture/fase1-aperta.png`.
+- **Fase 2 fatta** (19/12/2026): motore locale puro in `src/features/theorySearch/` (`text.ts`: normalizzazione,
+  parole vuote, radice leggera, distanza con tetto; `engine.ts`: indice inverso radice → elementi, errori sul
+  vocabolario per prima lettera, ultima parola come inizio mentre si scrive, cache delle parole risolte;
+  `theoryIndex.ts`: argomenti e temi dall'elenco precaricato, tema trovato anche dal suo argomento, righe a gruppi con
+  chiavi stabili). Test: `npm run test:theory-search` (14, fixture = elenco vero senza progressi). Lista: `FlatList`
+  di righe memo (sezione, argomento, tema, «Mostra tutti»), niente `entering`, indice costruito dopo le interazioni,
+  `renderItem` stabile; «Mostra tutti i N temi» = `Button` secondario large col filo `#222` (board-2), apre il gruppo
+  sul posto e si richiude alla ricerca dopo; argomento = push a `scheda-grid` con precarico alla pressione. Verificato
+  sul simulatore col bundle di produzione: «segnali d'obbligo» → argomento «Segnali di obbligo» poi i suoi temi;
+  «precedneza» → argomenti e temi di precedenza. Catture in `/tmp/hiro-anteprime/ricerca-teoria/catture/fase2-*.png`
+  (copie in `~/Developer/reglo/.hiro-backup/027/`), confronto affiancato `fase2-confronto.png`.
 - **In corso**: niente.
-- **Prossimo passo**: Fase 2, motore locale in `src/features/theorySearch/` (normalizzazione, parole vuote, radici,
-  errori) con test, poi gruppi Argomenti / Temi + «Mostra tutti» come board-2.
+- **Prossimo passo**: Fase 3 è del backend (chat web, contratto sopra). Poi Fase 4: pacchetto domande scaricato e
+  salvato su disco, gruppo Domande con ossi solo la prima volta, foglio della domanda, ricerche recenti.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
   La risposta giusta si vede subito nei risultati («Vero · …», Tiziano 19/12). La ricerca NON si spegne durante
   l'Aula dal vivo (in aula non si usa il resto dell'app, Tiziano 19/12).
-- **File toccati**: `src/components/theory/TopicSearch.tsx`, `src/screens/TopicListScreen.tsx`, questo piano.
+  Fase 2: «Mostra tutti» oltre 3 righe per gruppo; un gruppo vuoto non compare; parole vuote senza «non» (cambia il
+  senso di una domanda); errori: 1 da 5 lettere, 2 da 9, con la stessa prima lettera.
+- **File toccati**: `src/components/theory/TopicSearch.tsx`, `src/screens/TopicListScreen.tsx`,
+  `src/features/theorySearch/{text,engine,theoryIndex}.ts`, `tests/theorySearch/*`, `package.json` (script del test),
+  questo piano.

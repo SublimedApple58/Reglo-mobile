@@ -18,7 +18,8 @@
     "test:flow": "npx -y tsx --test tests/flow/*.test.ts",
     "test:availability": "npx -y tsx --test tests/availability/*.test.ts",
     "test:dossier": "npx -y tsx --test tests/dossier/*.test.ts",
-    "test:agenda": "npx -y tsx --test tests/agenda/*.test.ts"
+    "test:agenda": "npx -y tsx --test tests/agenda/*.test.ts",
+    "test:theory-search": "npx -y tsx --test tests/theorySearch/*.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",

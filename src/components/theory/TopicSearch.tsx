@@ -1,5 +1,18 @@
 import React, { forwardRef, memo, useCallback, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { BackHandler, FlatList, Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type ListRenderItem } from 'react-native';
+import {
+  BackHandler,
+  FlatList,
+  Image,
+  InteractionManager,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+  type ListRenderItem,
+} from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -17,15 +30,28 @@ import Animated, {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BackArrow, PressableScale } from '../v2';
+import { BackArrow, Button, PressableScale } from '../v2';
 import { useTabBarCover } from '../sheetPresence';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { QUIZ_COVER_BG, chapterArt } from '../../screens/quiz/quizUi';
-import { theoryTopicHref } from '../../screens/quiz/quizNav';
-import type { TheoryFigureMedia, TheoryOverview } from '../../types/regloApi';
+import { quizChapterHref, theoryTopicHref } from '../../screens/quiz/quizNav';
+import type { TheoryOverview } from '../../types/regloApi';
 import { TheoryFigure } from './TheoryFigure';
 import { useTheoryPrefetch } from '../../hooks/queries/useTheory';
+import { useQuizPrefetch } from '../../hooks/queries/useQuiz';
+import {
+  buildTheoryIndex,
+  chapterLine,
+  searchRows,
+  searchTheory,
+  topicLine,
+  type ChapterResult,
+  type SearchGroup,
+  type SearchRow,
+  type TheorySearchIndex,
+  type TopicResult,
+} from '../../features/theorySearch/theoryIndex';
 
 /*
  * Ricerca della teoria (piano 027, tavola board-1 approvata da Tiziano il 19/12/2026), come «Dove vuoi andare?» di
@@ -43,70 +69,16 @@ const PILL_LABEL = 'Cerca un tema';
 const PLACEHOLDER = 'Cerca temi, segnali, domande';
 
 type Rect = { x: number; y: number; w: number; h: number };
-type Entry = {
-  key: string;
-  chapter: number;
-  chapterTitle: string;
-  slug: string;
-  title: string;
-  questionCount: number;
-  attempted: number;
-  media: TheoryFigureMedia | null;
-  norm: string;
-  words: string[];
-};
 
-const normalize = (t: string) =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+const NO_GROUPS: ReadonlySet<SearchGroup> = new Set();
 
-function buildIndex(overview: TheoryOverview): Entry[] {
-  return overview.flatMap((c) =>
-    c.topics.map((t) => {
-      const norm = normalize(t.title);
-      return {
-        key: `${c.chapterNumber}-${t.slug}`,
-        chapter: c.chapterNumber,
-        chapterTitle: c.description,
-        slug: t.slug,
-        title: t.title,
-        questionCount: t.questionCount,
-        attempted: t.progress?.attemptedCount ?? 0,
-        media: t.coverMedia,
-        norm,
-        words: norm.split(' '),
-      };
-    }),
-  );
-}
-
-/** Ogni parola cercata deve stare nel titolo; prima i titoli che cominciano così, poi le parole che cominciano così. */
-function search(index: Entry[], query: string): Entry[] {
-  const q = normalize(query);
-  if (!q) return [];
-  const terms = q.split(' ');
-  const scored: { e: Entry; score: number }[] = [];
-  for (const e of index) {
-    let score = 0;
-    let ok = true;
-    for (const term of terms) {
-      if (e.words.some((w) => w.startsWith(term))) score += 2;
-      else if (e.norm.includes(term)) score += 1;
-      else {
-        ok = false;
-        break;
-      }
-    }
-    if (!ok) continue;
-    if (e.norm.startsWith(q)) score += 3;
-    scored.push({ e, score });
-  }
-  scored.sort((a, b) => b.score - a.score || a.e.chapter - b.e.chapter);
-  return scored.slice(0, 40).map((x) => x.e);
+/** A campo vuoto: i temi già iniziati, con le stesse chiavi delle righe della ricerca (niente rimontaggi). */
+function resumeRows(index: TheorySearchIndex): SearchRow[] {
+  if (index.resume.length === 0) return [];
+  return [
+    { type: 'section', key: 's-resume', title: 'Da riprendere' },
+    ...index.resume.map((item): SearchRow => ({ type: 'topic', key: item.key, item })),
+  ];
 }
 
 export type TopicSearchHandle = { open: () => void };
@@ -153,11 +125,28 @@ export const TopicSearchOverlay = forwardRef<
   const deferred = useDeferredValue(query);
   useTabBarCover(covered);
 
-  const index = useMemo(() => (overview ? buildIndex(overview) : []), [overview]);
-  const results = useMemo(() => search(index, deferred), [index, deferred]);
-  const resume = useMemo(() => index.filter((e) => e.attempted > 0).slice(0, 8), [index]);
+  // L'indice si costruisce una volta, fuori dal primo fotogramma della pagina (a transizione finita).
+  const [index, setIndex] = useState<TheorySearchIndex | null>(null);
+  useEffect(() => {
+    if (!overview) return;
+    const task = InteractionManager.runAfterInteractions(() => setIndex(buildTheoryIndex(overview)));
+    return () => task.cancel();
+  }, [overview]);
+  // «Mostra tutti» vale per la ricerca su cui lo si è toccato: a ogni lettera i gruppi si richiudono.
+  const [expanded, setExpanded] = useState<{ q: string; groups: ReadonlySet<SearchGroup> }>({ q: '', groups: NO_GROUPS });
+  const groups = expanded.q === deferred ? expanded.groups : NO_GROUPS;
   const typing = deferred.trim().length > 0;
-  const data = typing ? results : resume;
+  const data = useMemo(
+    () => (!index ? [] : typing ? searchRows(searchTheory(index, deferred), groups) : resumeRows(index)),
+    [index, typing, deferred, groups],
+  );
+  // Callback stabile (la ricerca corrente da un ref): `renderItem` non cambia a ogni lettera.
+  const deferredRef = useRef(deferred);
+  deferredRef.current = deferred;
+  const showAll = useCallback((g: SearchGroup) => {
+    const q = deferredRef.current;
+    setExpanded((cur) => ({ q, groups: new Set([...(cur.q === q ? cur.groups : []), g]) }));
+  }, []);
 
   // Geometria finale della barra; la capsula di partenza arriva da `measure` sul thread UI.
   const r = useSharedValue(0);
@@ -265,10 +254,18 @@ export const TopicSearchOverlay = forwardRef<
   }));
   const list = useAnimatedStyle(() => ({ opacity: r.value, transform: [{ translateX: p.value > 0 ? 0 : away }] }));
 
-  const onPick = useCallback(
-    (e: Entry) => {
+  // Argomento e tema = push (§4.1, piano 027): tornando indietro la ricerca è com'era.
+  const onTopic = useCallback(
+    (t: TopicResult) => {
       Keyboard.dismiss();
-      router.push(theoryTopicHref(e.chapter, e.slug, e.title));
+      router.push(theoryTopicHref(t.chapter, t.slug, t.title));
+    },
+    [router],
+  );
+  const onChapter = useCallback(
+    (c: ChapterResult) => {
+      Keyboard.dismiss();
+      router.push(quizChapterHref(c.id));
     },
     [router],
   );
@@ -276,7 +273,21 @@ export const TopicSearchOverlay = forwardRef<
     setQuery('');
     inputRef.current?.focus();
   }, []);
-  const renderItem = useCallback<ListRenderItem<Entry>>(({ item }) => <ResultRow entry={item} onPick={onPick} />, [onPick]);
+  const renderItem = useCallback<ListRenderItem<SearchRow>>(
+    ({ item, index: i }) => {
+      switch (item.type) {
+        case 'section':
+          return <SectionRow title={item.title} first={i === 0} />;
+        case 'chapter':
+          return <ChapterRow item={item.item} onPick={onChapter} />;
+        case 'topic':
+          return <TopicRow item={item.item} onPick={onTopic} />;
+        case 'more':
+          return <MoreRow group={item.group} label={item.label} onPress={showAll} />;
+      }
+    },
+    [onChapter, onTopic, showAll],
+  );
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -289,8 +300,7 @@ export const TopicSearchOverlay = forwardRef<
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: insets.bottom + ab(24) }}
-          ListHeaderComponent={!typing && resume.length ? <Text style={s.kicker}>Da riprendere</Text> : null}
-          ListEmptyComponent={<SearchEmpty query={deferred.trim()} typing={typing} />}
+          ListEmptyComponent={index ? <SearchEmpty query={deferred.trim()} typing={typing} /> : null}
           initialNumToRender={12}
         />
       </Animated.View>
@@ -335,29 +345,37 @@ export const TopicSearchOverlay = forwardRef<
   );
 });
 
-const keyOf = (e: Entry) => e.key;
+const keyOf = (r: SearchRow) => r.key;
 
-const ResultRow = memo(function ResultRow({ entry, onPick }: { entry: Entry; onPick: (e: Entry) => void }) {
-  const line = `${entry.chapterTitle} · ${entry.questionCount === 1 ? '1 domanda' : `${entry.questionCount} domande`}`;
-  const prefetch = useTheoryPrefetch();
+/** Titolo del gruppo (board-2): 18/600, 16 sopra e 4 sotto; il primo sta a 4 dal campo. */
+const SectionRow = memo(function SectionRow({ title, first }: { title: string; first: boolean }) {
   return (
-    <PressableScale
-      onPressIn={() => prefetch({ kind: 'topic', chapter: entry.chapter, slug: entry.slug })}
-      onPress={() => onPick(entry)}
-      accessibilityRole="button"
-      accessibilityLabel={`${entry.title}, ${line}`}
-      style={s.row}
-    >
-      <View style={s.thumb}>
-        {entry.media ? (
-          <TheoryFigure media={entry.media} size={ab(44)} />
-        ) : (
-          <Image source={chapterArt(entry.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />
-        )}
-      </View>
+    <Text style={[s.section, first && s.sectionFirst]} accessibilityRole="header">
+      {title}
+    </Text>
+  );
+});
+
+/** Riga della ricerca: miniatura 64 sul fondo caldo, titolo 16/400, riga grigia 14. */
+const ResultRow = memo(function ResultRow({
+  thumb,
+  title,
+  line,
+  onPress,
+  onPressIn,
+}: {
+  thumb: React.ReactNode;
+  title: string;
+  line: string;
+  onPress: () => void;
+  onPressIn: () => void;
+}) {
+  return (
+    <PressableScale onPressIn={onPressIn} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${line}`} style={s.row}>
+      <View style={s.thumb}>{thumb}</View>
       <View style={s.rowText}>
         <Text style={s.rowTitle} numberOfLines={2}>
-          {entry.title}
+          {title}
         </Text>
         <Text style={s.rowLine} numberOfLines={2}>
           {line}
@@ -365,6 +383,48 @@ const ResultRow = memo(function ResultRow({ entry, onPick }: { entry: Entry; onP
       </View>
     </PressableScale>
   );
+});
+
+const ChapterRow = memo(function ChapterRow({ item, onPick }: { item: ChapterResult; onPick: (c: ChapterResult) => void }) {
+  const prefetch = useQuizPrefetch();
+  const onPressIn = useCallback(() => prefetch({ kind: 'chapter', id: item.id }), [prefetch, item.id]);
+  const onPress = useCallback(() => onPick(item), [onPick, item]);
+  return (
+    <ResultRow
+      thumb={<Image source={chapterArt(item.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />}
+      title={item.title}
+      line={chapterLine(item)}
+      onPress={onPress}
+      onPressIn={onPressIn}
+    />
+  );
+});
+
+const TopicRow = memo(function TopicRow({ item, onPick }: { item: TopicResult; onPick: (t: TopicResult) => void }) {
+  const prefetch = useTheoryPrefetch();
+  const onPressIn = useCallback(() => prefetch({ kind: 'topic', chapter: item.chapter, slug: item.slug }), [prefetch, item.chapter, item.slug]);
+  const onPress = useCallback(() => onPick(item), [onPick, item]);
+  return (
+    <ResultRow
+      thumb={
+        item.media ? (
+          <TheoryFigure media={item.media} size={ab(46)} />
+        ) : (
+          <Image source={chapterArt(item.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+        )
+      }
+      title={item.title}
+      line={topicLine(item)}
+      onPress={onPress}
+      onPressIn={onPressIn}
+    />
+  );
+});
+
+/** «Mostra tutti i 7 temi» (board-2): bottone secondario vero, 48 col filo `#222`; apre il gruppo sul posto. */
+const MoreRow = memo(function MoreRow({ group, label, onPress }: { group: SearchGroup; label: string; onPress: (g: SearchGroup) => void }) {
+  const press = useCallback(() => onPress(group), [onPress, group]);
+  return <Button label={label} variant="secondary" onPress={press} style={s.more} testID={`theory-search-more-${group}`} />;
 });
 
 /** Stato vuoto: nessun risultato (con un aiuto) oppure, a campo vuoto e niente da riprendere, l'invito. */
@@ -416,7 +476,10 @@ const s = StyleSheet.create({
   clear: { width: ab(28), height: ab(28), alignItems: 'center', justifyContent: 'center' },
   back: { position: 'absolute', left: ab(12), zIndex: 3 },
   results: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: V2_GUTTER, zIndex: 2 },
-  kicker: { ...V2_TYPE.sectionTitle, marginTop: ab(4), marginBottom: ab(4) },
+  section: { ...V2_TYPE.sectionTitle, marginTop: ab(16), marginBottom: ab(4) },
+  sectionFirst: { marginTop: ab(4) },
+  // Board-2: il filo del secondario è nero `#222` (non il grigio dei fogli d'azione), 8 sopra e 4 sotto.
+  more: { borderColor: V2.ink, marginTop: ab(8), marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },
   thumb: {
     width: ab(64),
