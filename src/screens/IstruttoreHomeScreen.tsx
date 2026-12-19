@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -529,9 +529,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   }, []);
   const holidaysCached = useHolidays(holidayParams);
 
-  // Hydrate state from cache on cold start (before loadData runs)
+  // Hydrate state from cache on cold start (before loadData runs).
+  // Piano 023 M: in un effetto di LAYOUT, cioè prima che il fotogramma si veda. Con `useEffect` il primo
+  // fotogramma a freddo era lo skeleton anche coi dati in cache (poi cambio al fotogramma dopo, cascata lenta da
+  // «senza dati»): ora la cache si disegna subito, e lo skeleton resta solo quando la cache non c'è.
   const hydratedFromCache = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (hydratedFromCache.current) return;
     const bootstrap = bootstrapCached.data;
     const settingsData = settingsCached.data;
@@ -2794,7 +2797,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       {/* Agenda REG-639: solo la settimana (griglia) con testata clay. */}
       <View style={{ flex: 1, paddingTop: safeInsets.top }}>
         {/* Entrata a cascata v2: card della guida in corso/prossima e avvisi; testata e griglia sono l'impalcatura. */}
-        <Cascade fast={appointments.length > 0} pending={initialLoading || oobPending}>
+        {/* `fast` si legge al primo disegno: conta la cache dell'Agenda, non lo stato (che si riempie dopo). */}
+        <Cascade fast={!!bootstrapCached.data || appointments.length > 0} pending={initialLoading || oobPending}>
         <View style={hd.wrap}>
           {/* «La mia · Tutti»: capsule in cima, centrate (tavola 31). */}
           {canSwitchScope && !focusInfo ? (
