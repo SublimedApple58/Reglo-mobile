@@ -148,8 +148,20 @@ toccata si verifica a fotogrammi col bundle di produzione.
   - `96f0355`: le 10 tinte della 500 di 3/4 (`scripts/auto500-colori.py`, `car34Art` una riga per tinta).
   - `75e6f0d`: 9 capitoli negli stessi file Road (s-prec, s-dist, f-vel, f-sem, f-par, f-svo, yard-slalom,
     yard-frenata, exam/hero).
-- **Prossimo passo**: le 13 generazioni su Gemini; i grezzi vanno in `~/Developer/reglo/.hiro-backup/021/gemini/`.
-  Poi ritaglio trasparente e la tavola «vecchia accanto a nuova» con HIRO_SHOT. NON metterle nell'app prima dell'ok.
+- **Generate su Gemini (19/12, 02:10-02:45)**: tutte e 13 al primo tentativo, una chat per icona.
+  - Grezzi in `~/Developer/reglo/.hiro-backup/021/gemini/raw/` (nome = icona), prompt in `…/gemini/prompts/`.
+  - Ritagli in `…/gemini/cut/`: `<nome>-fin{,@2x,@3x}.png` a 48 pt, il piazzale a 390 pt; le tinte in
+    `cut/tinte-su/` (`auto-su-<colore>`, tela 30×46) e in `cut/tinte-moto-su/` (`scripts/moto-colori.py`).
+  - Scontorno: `mask.swift` + `scontorna.py --pt 300` + `ritaglia.py`. Per i diorami dove Vision non trova il
+    soggetto (corsia) c'è la maschera a soglia + `fill_holes` + erosione (`…/gemini/mkmask.py`); con l'inviluppo
+    convesso restava un alone bianco.
+  - Tavola: `/tmp/hiro-anteprime/prova-iphone-1812/tavola-road-generate.png`, con copia in
+    `.hiro-backup/021/tavola-road/`.
+- **Prossimo passo**: STOP per l'ok di Tiziano sulla tavola delle generate. Con l'ok:
+  - copiare i ritagli negli stessi file di `assets/road/` (s-stop, f-rot, f-ped, f-spe, f-cor, f-alt,
+    exam/bandiera, yard/*, yard/piazzale-hero), `cars/auto-su-*` e `motos/moto-su-*`;
+  - documentare in design-system §1.6;
+  - fare un commit locale.
   A fine piano, la build Release unica sull'iPhone di Tiziano: splash, avvio a freddo e Profilo allievo. Nota per chi
   fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
