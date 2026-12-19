@@ -124,9 +124,23 @@ toccata si verifica a fotogrammi col bundle di produzione.
   senza dato. Typecheck pulito. NON vista sul simulatore: l'account collegato è un istruttore, e passare a un allievo
   vuole un login (password). Da guardare nella build finale sull'iPhone, oppure con un login allievo se Hiro dà il
   via. Doc: `student-profile.md`.
-- **Prossimo passo**: fase 8, la tavola delle icone di Road. Dentro: riuso delle icone web e di Teoria/Quiz, l'elenco
-  di quelle da rigenerare, le 10 tinte e la vista dall'alto della 500, le copertine con l'auto vecchia. Poi
-  HIRO_SHOT e STOP. Nota per chi fa build da un'altra cartella
+- **Fase 8, tavola pronta (19/12)**: `/tmp/hiro-anteprime/prova-iphone-1812/tavola-road.png`, con una copia, le
+  immagini e lo script delle tinte `tinte500.py` in `~/Developer/reglo/.hiro-backup/021/tavola-road/`. Le icone Road
+  della web app (`public/images/road/`) sono quelle VECCHIE di ottobre: le nuove sono i capitoli di Teoria.
+  - **Si riusano 8 capitoli**: precedenza (5), distanza (12), velocità (11), semaforo (7), parcheggio (16),
+    slalom (9), frenata (25), copertina dell'esame (1).
+  - **Da rigenerare su Gemini 12**: stop, rotonda, pedoni, specchietti, corsia, svolta (in alternativa il capitolo
+    14), altro, bandiera, equilibrio, otto, partenza, copertina del piazzale.
+  - **Auto e moto dall'alto** (mappa): da generare.
+  - **Le 10 tinte della 500 di 3/4**: già fatte in locale, con ricolore e senza AI.
+  - **Copertina `home-quartiere`**: ha l'auto con la L dentro la scena, si può rimandare.
+- **Prossimo passo**: STOP per l'ok di Hiro e Tiziano sulla tavola, poi:
+  - tinte della 500 in `assets/icons3d-ai/auto-<tinta>` e `car34Art` con una riga per tinta;
+  - gli 8 capitoli copiati in `assets/road/` al posto dei vecchi (stessi nomi, @1x/@2x/@3x);
+  - Gemini per le altre (`usa_il_mac` senza `app`, una chat per icona), poi la tavola delle generate.
+
+  A fine piano la build Release unica sull'iPhone di Tiziano: splash, avvio a freddo e Profilo allievo. Nota per chi
+  fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
   splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la
