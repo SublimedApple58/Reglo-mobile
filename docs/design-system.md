@@ -135,7 +135,7 @@ tocchi o meno).
   meno nelle secondarie; nessuna pagina asettica (almeno un numero
   protagonista, una frase umana o un'icona 3D nello stato vuoto). Micro-copy
   caldo («Buongiorno», «Tutte fatte, buon resto di giornata»).
-- **L'auto 3D con la «L» (`car34Art`) solo dove rappresenta un veicolo vero**
+- **L'auto 3D (`car34Art`: dal 19/12/2026 la Fiat 500 rossa, vedi «Auto 3D» in §1.6) solo dove rappresenta un veicolo vero**
   (il veicolo della guida nella card «Prossima guida», Road, sezione veicoli),
   mai come decorazione e **mai negli stati vuoti**, nemmeno quelli delle guide
   (Tiziano 10/12/2026, ribadito il 16/12/2026). Al suo posto un'altra icona 3D
@@ -551,8 +551,16 @@ accesa»): `python3 scripts/sbiadisci-verdi.py <in.jpg> <out.jpg>` (default
 perché restino caldi; tocca solo 65°–175°, auto/tende/fiori restano uguali).
 Poi 1x/@2x/@3x = 390/780/1170 px di larghezza, JPEG 82.
 
-**Auto 3D** (`assets/road/cars/auto-34-<colore>`, usata ovunque da
-`car34Art`): l'auto della copertina — clay tondeggiante, fari gialli, cartello
+**Auto 3D di 3/4 = la Fiat 500 rossa** (piano 021 fase 6, Tiziano 19/12/2026): UN solo file,
+`assets/icons3d-ai/auto{,@2x,@3x}.png`, ricavato da `reglo/public/images/3d/chapters/chapter-13.png`
+(la versione web, mai la copia mobile `assets/icons/chapters/chapter-13.png`), ritagliato nella tela 80×65 della
+vecchia auto. `car34Art(colore)` la restituisce per ogni colore finché le tinte della 500 non sono approvate
+(tavola delle icone di Road, piano 021 fase 8); arrivate, una riga per tinta in `markerArt.ts`. Le copertine con
+l'auto dentro la scena (`home-quartiere`, `guide-strada`) e la vista dall'alto della mappa (`carTopArt`,
+`assets/road/cars/auto-su-<colore>`) hanno ancora l'auto vecchia: sono nella stessa tavola.
+
+**Auto 3D vecchia, SUPERATA il 19/12/2026** (`assets/road/cars/auto-34-<colore>`, file rimasti solo per la
+storia): l'auto della copertina — clay tondeggiante, fari gialli, cartello
 bianco a cuneo con la L rossa. Reference: il ritaglio dell'auto dalla copertina
 (UN solo allegato). Prompt:
 

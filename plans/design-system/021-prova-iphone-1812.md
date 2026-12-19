@@ -99,8 +99,34 @@ toccata si verifica a fotogrammi col bundle di produzione.
   (`useMyPhase` → `licenseCategory`/`transmission`; `useBookingOptions` → `assignedInstructorName`), una sola
   categoria (quella in corso), righe nascoste se il dato manca; varianti A (righe sotto la card, consigliata) e B
   (in testa a «La tua iscrizione»).
-- **Prossimo passo**: STOP per l'ok di Hiro/Tiziano sulle anteprime 4 e 7 (e sulla scelta A/B) e per la decisione
-  sull'auto (fase 6). Poi codice 4 → 7, video a fotogrammi della ricerca col bundle di produzione. Nota per chi fa build da un'altra cartella
+- **Risposte di Tiziano (19/12)**: fase 4 approvata; fase 7 variante A; fase 6 = la Fiat 500 rossa del capitolo 13
+  della web app (`reglo/public/images/3d/chapters/chapter-13.png`, origin/staging), un file solo ovunque.
+- **Fase 4 CHIUSA (19/12, `48fee17`)**: la lente la disegna `ClayNavBar`, che apre la ricerca da sola. Un valore
+  0→1 sul thread UI (`search.progress` = `searchP` della schermata) muove campo, tondi, «Annulla», titolo grande e
+  posto delle pill. Fuoco e `onActiveChange(true)` arrivano a movimento finito. I primi due video mostravano un salto
+  di un fotogramma all'apertura, dovuto alla tastiera e al disegno React nello stesso istante. Il terzo e il quarto
+  danno 60 fps in apertura e in chiusura; le pill rientrano solo a lista scesa. Doc: `notes.md`.
+- **Fase 6 CHIUSA (19/12)**: `assets/icons3d-ai/auto{,@2x,@3x}.png` = chapter-13 web, ritagliata nella tela 80×65
+  della vecchia auto. `car34Art(colore)` la restituisce per ogni colore, quindi tutti i 15 usi (Home allievo, righe
+  e fogli guida, Veicoli, inviti Road, «Avvia», righe Road, eccezioni di prenotazione, `lessonArt`) prendono lo
+  stesso file. Risposta per `car34Art`/`carTopArt`:
+  - `car34Art` è sostituita;
+  - le 10 tinte della 500 NON ci sono: vanno nella tavola della fase 8 (proposta: ricolore locale con
+    `scripts/auto-colori.py` adattato, senza AI, come §1.6 punto 4);
+  - la vista dall'alto della 500 (`carTopArt`, mappa di Road, 10 tinte) NON c'è: rossa da generare su Gemini, poi le
+    tinte; nella tavola. Fino ad allora sulla mappa resta l'auto vecchia dall'alto;
+  - nella tavola vanno anche le copertine `home-quartiere`/`guide-strada`, che hanno l'auto con la L dentro la
+    scena.
+
+  I file `assets/road/cars/auto-34-*` restano nel repo, non più usati. Doc: design-system §0 e «Auto 3D»,
+  `impact-map.md`.
+- **Prossimo passo**: fase 7 variante A. Due righe discrete sotto `ProfileHeroCard` in `SettingsScreen.tsx`
+  (`renderStudentContent`):
+  - «Patente B · cambio manuale» da `useMyPhase`;
+  - «Il tuo istruttore è …» da `useBookingOptions().assignedInstructorName`.
+
+  Righe nascoste se il dato manca. Poi la fase 8: la tavola icone Road (con le tinte e la vista dall'alto della 500)
+  e STOP per HIRO_SHOT. Nota per chi fa build da un'altra cartella
   (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
   splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la

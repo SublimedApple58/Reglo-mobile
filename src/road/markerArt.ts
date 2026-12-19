@@ -62,18 +62,13 @@ const CAR_TOP: Record<CarColorKey, ImageSourcePropType> = {
   blu: require('../../assets/road/cars/auto-su-blu.png'),
 };
 
-const CAR_34: Record<CarColorKey, ImageSourcePropType> = {
-  bianco: require('../../assets/road/cars/auto-34-bianco.png'),
-  argento: require('../../assets/road/cars/auto-34-argento.png'),
-  grigio: require('../../assets/road/cars/auto-34-grigio.png'),
-  nero: require('../../assets/road/cars/auto-34-nero.png'),
-  rosso: require('../../assets/road/cars/auto-34-rosso.png'),
-  arancio: require('../../assets/road/cars/auto-34-arancio.png'),
-  giallo: require('../../assets/road/cars/auto-34-giallo.png'),
-  verde: require('../../assets/road/cars/auto-34-verde.png'),
-  azzurro: require('../../assets/road/cars/auto-34-azzurro.png'),
-  blu: require('../../assets/road/cars/auto-34-blu.png'),
-};
+/**
+ * L'auto 3D di 3/4 (piano 021 fase 6, Tiziano 19/12/2026): UNA sola, la Fiat 500 rossa del capitolo 13 della web
+ * app (`public/images/3d/chapters/chapter-13.png`, ritagliata nello stesso riquadro 80×65 della vecchia auto con
+ * la «L»). Per ora la stessa per ogni colore del veicolo: le tinte della 500 sono nella tavola delle icone di Road
+ * (fase 8); arrivate, si rimette una riga per tinta qui.
+ */
+const AUTO_500 = require('../../assets/icons3d-ai/auto.png') as ImageSourcePropType;
 
 const carKey = (color: string | null | undefined): CarColorKey =>
   color && (CAR_COLOR_KEYS as readonly string[]).includes(color) ? (color as CarColorKey) : 'bianco';
@@ -99,8 +94,9 @@ const MOTO_TOP: Record<CarColorKey, ImageSourcePropType> = {
 export const motoTopArt = (color?: string | null) => MOTO_TOP[carKey(color)];
 /** Auto vista dall'alto (mappa Road). */
 export const carTopArt = (color?: string | null) => CAR_TOP[carKey(color)];
-/** Auto di 3/4 (invito, card). */
-export const car34Art = (color?: string | null) => CAR_34[carKey(color)];
+/** Auto di 3/4 (invito, card, righe, Veicoli): la 500, per ora in un colore solo (vedi `AUTO_500`). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const car34Art = (_color?: string | null) => AUTO_500;
 
 /**
  * REG-801 — moto di 3/4 nel colore del veicolo (piazzale: una per allievo).
