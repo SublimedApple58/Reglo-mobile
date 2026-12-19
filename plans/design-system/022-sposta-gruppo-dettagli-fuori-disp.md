@@ -93,6 +93,24 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
   Catture: `/tmp/hiro-anteprime/profilo-allievo/`, copie in `.hiro-backup/022/`.
 - **Notte 19/12, autonomia** (Hiro): dopo F si fanno G (implementata, non solo proposta), H, C, D; un commit per
   punto, prima|dopo in `/tmp/hiro-anteprime/notte-1912/`; dubbi = strada più ragionevole, annotata qui.
+- **Notte 19/12, fatto** (un commit per punto, solo locali):
+  - G `b184ca0`: conferma prenotazione in v2 (card raggio 24, ombra v2, «Prenotata» 18/600 + giorno e ora 14
+    grigio); animazione STOP→OK e tempi invariati, nessun passo in più.
+  - H `aa54917`: `SmoothSwap` (nuovo, v2) per la card protagonista (momento ↔ card, prossima guida che cambia) e per
+    riga singola ↔ fila; «Prossime guide» e suggerimenti sempre montati in `GrowIn`; tessera nuova con `rowEnter`
+    e le altre che scivolano (`itemLayoutAnimation`).
+  - C `f5bebe2`: standard dei fogli di dettaglio scritto in design-system §4.3 punto 7; ricognizione: quasi tutti
+    i fogli lo usano già, sistemata la riga del pagellino del foglio guida istruttore (`GrowIn`).
+  - K `57b6efc`: foglio guida di gruppo ISTRUTTORE (`manage-group-lesson`). Causa del bianco: lo skeleton era un
+    `CascadeItem` smontato all'arrivo dei dati e sostituito da blocchi nuovi da opacità 0; l'altezza cambiava
+    perché le ossa erano quelle di una guida futura (Sposta, Posti, Annulla) e la CTA «Segna le presenze»
+    compariva dopo. Ora: blocchi sempre montati, ossa e CTA dalla forma passata dall'Agenda (`hint`), richiesta
+    partita al tocco e condivisa, cache in memoria per la riapertura.
+  - D `d02b75c`: blocchi che si chiudono sul thread UI (`useCollapse`), filo compreso; l'ultimo chiude il foglio.
+    Senza cattura (su staging non ci sono guide fuori disponibilità e non si scrive).
+- **Decisioni prese al posto di Tiziano (notte 19/12)**: G resta un riquadro che sparisce da solo (niente
+  pagina intera Airbnb: aggiungerebbe un tocco); etichette dei numeri della card restano minuscole; K vale per il
+  foglio istruttore (quello dell'allievo era già giusto); D senza cattura.
 - **Storico F**: in attesa della scelta di Tiziano. Correzione di Hiro: la (F) è il «Profilo»
   dell'APP ALLIEVO (`SettingsScreen.tsx`), non il foglio dell'istruttore (modifiche lì annullate, niente commit).
   Scoperta: questo ramo ha GIÀ patente e istruttore subito sotto la card (piano 021 fase 7, variante A, `5b82b42`,
