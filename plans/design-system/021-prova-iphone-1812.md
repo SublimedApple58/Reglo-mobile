@@ -71,11 +71,17 @@ toccata si verifica a fotogrammi col bundle di produzione.
     ambito parte subito in parallelo. Video di verifica (bundle di produzione, avvio a freddo): «Tutti» al tocco
     già pieno e scorrevole, i gesti di Maestro passano a ~1 s l'uno (prima aspettavano 3-6 s il thread JS). Nota:
     a fine video il simulatore ha riavviato SpringBoard col carico del Mac a 26 (nessun crash di Reglo).
-- **In corso**: niente.
-- **Prossimo passo**: fase 3 (splash): rigenerare la splash nativa iOS/Android dall'asset deciso
-  (`assets/splash/reglo-splash-airbnb.png`, 70 pt, fondo bianco) — `npx expo prebuild` mirato o i soli asset di
-  `SplashScreenLogo.imageset` + Android `drawable*/splashscreen_logo` — e controllare che il primo fotogramma JS
-  sia identico (niente salti). Serve una build nativa per vederla (Hiro decide soglie disco/carico).
+- **In corso**: fase 3 (splash). Fatto il 19/12 ~01:20: backup di `ios/` in `~/Developer/reglo/.hiro-backup/021/
+  native-1912/`, poi `npx expo prebuild --platform ios --no-install` (senza `--clean`). Cambiati SOLO
+  `SplashScreenLogo.imageset` (prima 300 pt, ora 70/140/210 px = 70 pt) e `SplashScreen.storyboard` (riquadro 70×70
+  al centro, fondo bianco); Info.plist e pbxproj solo formattazione. `android/` non c'è nel worktree: si genera da
+  `app.json` a ogni build, quindi è già giusto. Lato JS niente da cambiare: `src/utils/splash.ts` tiene la splash
+  sopra finché l'app è disegnata e sfuma 250 ms; il velo `LoadingScreen` usa lo stesso PNG a 70 pt. Nessun file
+  tracciato da git cambiato (ios/ è ignorato).
+- **Prossimo passo**: build Release per il simulatore (o per l'iPhone di Tiziano) col via di Hiro: disco libero
+  13 GB (la soglia indicata è 10-15 GB), carico ~15. Poi un video dell'avvio a freddo: splash → prima schermata,
+  fotogrammi senza salti (logo stesso punto e misura del velo). Nota per chi fa build da un'altra cartella
+  (`reglo-mobile/`, `release/*`): se `ios/` è del 13/12 va rigenerato allo stesso modo, sennò torna la splash vecchia.
 - **Decisioni**: ordine delle fasi deciso da Hiro (5, 1, 8, 4, 2, 7, 6, 3: il punto 8, la
   splash, aggiunto il 19/12 come fase 3; le fasi dopo sono state rinumerate, ora sono 8). Fase 1: nessuna scrittura sui dati, poi (19/12) la
   sola scrittura dell'`activeCompanyId` decisa da Tiziano. Dal 19/12 (Hiro): a fine fase si passa da soli alla
