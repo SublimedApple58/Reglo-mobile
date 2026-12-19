@@ -1,4 +1,5 @@
-import React, { memo, useEffect, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useRef } from 'react';
+import { FadeImage } from '../components/FadeImage';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -99,16 +100,20 @@ export const QuizResultsScreen = () => {
     : null;
   const repeated = r ? r.wrongAnswers.filter((w) => (w.wrongCount ?? 0) > 1).length : 0;
 
-  const openWrong = (w: QuizQuestionWithAnswer) => {
-    quizHintStore.set({
-      title: w.hint?.title ?? '',
-      descriptionHtml: w.hint?.descriptionHtml ?? '',
-      question: w.questionText,
-      imageUrl: w.imageUrl,
-      correctAnswer: w.correctAnswer,
-    });
-    router.push('/(tabs)/home/quiz-hint');
-  };
+  // Stabile: le righe «Da rivedere» sono in memo.
+  const openWrong = useCallback(
+    (w: QuizQuestionWithAnswer) => {
+      quizHintStore.set({
+        title: w.hint?.title ?? '',
+        descriptionHtml: w.hint?.descriptionHtml ?? '',
+        question: w.questionText,
+        imageUrl: w.imageUrl,
+        correctAnswer: w.correctAnswer,
+      });
+      router.push('/(tabs)/home/quiz-hint');
+    },
+    [router],
+  );
 
   return (
     <View style={s.root} testID="quiz-results">
@@ -117,7 +122,9 @@ export const QuizResultsScreen = () => {
         <BackArrow onPress={() => router.back()} testID="quiz-results-back" />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: ab(130) }} showsVerticalScrollIndicator={false}>
-        <Cascade fast={!loading} pending={loading}>
+        {/* `still`: risultato già in cache (precaricato da «Le ultime prove» o da una scheda superata) = pagina
+            piena dentro il push, senza ossi né cascata (piano 024). */}
+        <Cascade fast={!loading} pending={loading} still>
           <CascadeItem index={0} bones={<HeadBones />}>
             <View style={s.head}>
               {art ? <Image source={art} style={s.art} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
@@ -148,21 +155,27 @@ export const QuizResultsScreen = () => {
             </CascadeItem>
           ) : null}
 
-          {r && r.wrongAnswers.length ? (
-            <CascadeItem index={3} style={s.pad}>
-              <Text style={s.section}>Da rivedere</Text>
-              {repeated > 0 ? (
-                <Text style={s.sectionLine}>{repeated === 1 ? 'Una l\'hai sbagliata più volte.' : `${repeated} le hai sbagliate più volte.`}</Text>
-              ) : null}
-              {r.wrongAnswers.map((w, i) => (
-                <WrongRow key={w.id} w={w} first={i === 0} onPress={openWrong} />
-              ))}
-            </CascadeItem>
-          ) : loading ? (
-            <CascadeItem index={3} style={s.pad} bones={<SkRows n={3} thumb={ab(64)} lines={2} />}>
-              <View />
-            </CascadeItem>
-          ) : null}
+          {/*
+            Sempre lo stesso blocco (prima erano due rami diversi: all'arrivo dei dati gli ossi sparivano di botto
+            invece di sfumare). Senza errori niente ossi (`null`) e niente contenuto.
+          */}
+          <CascadeItem
+            index={3}
+            style={s.pad}
+            bones={loading || r.wrongAnswers.length ? <SkRows n={3} thumb={ab(64)} lines={2} /> : null}
+          >
+            {r && r.wrongAnswers.length ? (
+              <>
+                <Text style={s.section}>Da rivedere</Text>
+                {repeated > 0 ? (
+                  <Text style={s.sectionLine}>{repeated === 1 ? 'Una l\'hai sbagliata più volte.' : `${repeated} le hai sbagliate più volte.`}</Text>
+                ) : null}
+                {r.wrongAnswers.map((w, i) => (
+                  <WrongRow key={w.id} w={w} first={i === 0} onPress={openWrong} />
+                ))}
+              </>
+            ) : null}
+          </CascadeItem>
 
           {r ? (
             <CascadeItem index={4} style={s.pad}>
@@ -204,7 +217,7 @@ const WrongRow = memo(function WrongRow({ w, first, onPress }: { w: QuizQuestion
     <PressableScale onPress={() => onPress(w)} accessibilityRole="button" accessibilityLabel={`${w.questionText}. Risposta giusta: ${w.correctAnswer ? 'Vero' : 'Falso'}`} style={[s.row, !first && s.rowLine]}>
       {w.imageUrl ? (
         <View style={s.thumb}>
-          <Image source={{ uri: w.imageUrl }} style={s.thumbImg} resizeMode="contain" />
+          <FadeImage source={{ uri: w.imageUrl }} style={s.thumbImg} resizeMode="contain" skeleton={false} />
         </View>
       ) : null}
       <View style={s.rowText}>

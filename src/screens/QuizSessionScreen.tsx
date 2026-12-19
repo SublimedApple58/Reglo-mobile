@@ -1,12 +1,13 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, InteractionManager, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, InteractionManager, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bone, Button, CloseX, EmptyMoment, PressableScale, SkText } from '../components/v2';
+import { Bone, Button, Cascade, CascadeItem, CloseX, EmptyMoment, PressableScale, SkText } from '../components/v2';
+import { FadeImage } from '../components/FadeImage';
 import { useTabBarCover } from '../components/sheetPresence';
 import { useTabPageReserve } from '../components/tabBarSpace';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
@@ -14,7 +15,7 @@ import { V2_FONT } from '../theme/fonts';
 import * as Haptics from '../utils/haptics';
 import { regloApi } from '../services/regloApi';
 import { quizHintStore } from '../stores/quizHintStore';
-import { useQuizInvalidate } from '../hooks/queries/useQuiz';
+import { useQuizInvalidate, useQuizPrefetch } from '../hooks/queries/useQuiz';
 import type { QuizQuestionWithAnswer, QuizSessionMode } from '../types/regloApi';
 import { QUIZ_ART, QUIZ_RIGHT, QUIZ_RIGHT_SOFT, QUIZ_WRONG, QUIZ_WRONG_SOFT, modeLabel } from './quiz/quizUi';
 import { quizResultHref, type QuizStart } from './quiz/quizNav';
@@ -82,6 +83,7 @@ export const QuizSessionScreen = () => {
   useTabBarCover(true);
   const reserve = useTabPageReserve(useRoute().name);
   const invalidate = useQuizInvalidate();
+  const prefetch = useQuizPrefetch();
 
   const [s, setS] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -130,12 +132,6 @@ export const QuizSessionScreen = () => {
   // Scheda di capitolo (e simulazione libera): al 4° errore la prova è finita.
   const knockedOut = !!s && (s.mode === 'SCHEDA' || s.mode === 'EXAM') && wrong > MAX_ERRORS;
 
-  // Prossima immagine già in memoria prima di arrivarci.
-  useEffect(() => {
-    const next = s?.questions[index + 1]?.imageUrl;
-    if (next) Image.prefetch(next).catch(() => {});
-  }, [s, index]);
-
   const finish = useCallback(async () => {
     if (!s || finishing) return;
     setFinishing(true);
@@ -146,9 +142,14 @@ export const QuizSessionScreen = () => {
         /* il risultato si legge comunque */
       }
     }
+    /*
+     * Piano 024: il risultato si legge SOTTO i puntini del bottone, prima di navigare (una sola richiesta, condivisa
+     * con la pagina): «Com'è andata» entra già piena, senza ossi. Al massimo 2,5 s, poi si va comunque (skeleton).
+     */
+    await Promise.race([prefetch({ kind: 'result', id: s.sessionId }).catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]);
     invalidate();
     router.replace(quizResultHref(s.sessionId));
-  }, [s, finishing, knockedOut, invalidate, router]);
+  }, [s, finishing, knockedOut, invalidate, router, prefetch]);
 
   // Tempo dell'esame.
   useEffect(() => {
@@ -208,7 +209,7 @@ export const QuizSessionScreen = () => {
     return done;
   };
 
-  const onChoose = (choice: boolean) => {
+  const chooseNow = (choice: boolean) => {
     if (!s || !current || answer || finishing) return;
     if (exam) {
       Haptics.selectionAsync().catch(() => {});
@@ -255,11 +256,20 @@ export const QuizSessionScreen = () => {
     ]);
   };
 
-  const openHint = () => {
+  const hintNow = () => {
     if (!current?.hint) return;
     quizHintStore.set({ title: current.hint.title, descriptionHtml: current.hint.descriptionHtml });
     router.push('/(tabs)/home/quiz-hint');
   };
+
+  /*
+   * Piano 024: callback STABILI per la domanda in memo. Prima cambiavano a ogni disegno, e nella simulazione il
+   * tempo che scende (un disegno al secondo) ridisegnava domanda, immagine e tessere ogni secondo.
+   */
+  const latest = useRef({ chooseNow, hintNow });
+  latest.current = { chooseNow, hintNow };
+  const onChoose = useCallback((c: boolean) => latest.current.chooseNow(c), []);
+  const openHint = useCallback(() => latest.current.hintNow(), []);
 
   // Testata: a destra il tempo (esame), gli errori (scheda) o le giuste (allenamento).
   const mm = timeLeft != null ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}` : null;
@@ -268,60 +278,84 @@ export const QuizSessionScreen = () => {
   const canNext = exam ? pending !== null : !!answer;
 
   const stepLabel = s ? `${Math.min(answeredCount + (answer ? 0 : 1), total)} di ${total}` : null;
+  // Prova vuota (es. «Ripassa gli errori» senza errori da ripassare): prima restava sullo skeleton per sempre.
+  const empty = !!s && total === 0;
+  // Schede: sopra la domanda c'è «Scheda N»; lo si sa dai parametri, così gli ossi hanno la stessa riga.
+  const kicker = start.kind === 'exam' || start.kind === 'scheda';
 
   return (
+    // Piano 024: ossi → domanda col sistema unico (`Cascade`), in dissolvenza; prima si scambiavano di botto.
+    // Testata, domanda e riga in fondo sfumano insieme.
+    <Cascade pending={!s}>
     <View style={st.root} testID="quiz-session">
       <StatusBar style="dark" />
       <View style={[st.bar, { paddingTop: insets.top }]}>
         <CloseX onPress={onClose} label="Esci dalla prova" testID="quiz-close" />
         <View style={st.barMid} pointerEvents="none">
-          {stepLabel ? <Text style={st.step}>{stepLabel}</Text> : <SkText w={ab(64)} line={ab(20)} h={ab(12)} />}
+          <CascadeItem index={0} bones={<SkText w={ab(64)} line={ab(20)} h={ab(12)} />}>
+            {stepLabel && !empty ? <Text style={st.step}>{stepLabel}</Text> : null}
+          </CascadeItem>
         </View>
-        <Text style={[st.barRight, timeLeft != null && timeLeft <= 60 && st.late, s?.mode === 'SCHEDA' && wrong >= MAX_ERRORS && st.late]} numberOfLines={1}>
-          {rightLabel ?? ''}
-        </Text>
+        <CascadeItem index={0} style={st.barRightBox}>
+          <Text style={[st.barRight, timeLeft != null && timeLeft <= 60 && st.late, s?.mode === 'SCHEDA' && wrong >= MAX_ERRORS && st.late]} numberOfLines={1}>
+            {rightLabel ?? ''}
+          </Text>
+        </CascadeItem>
       </View>
 
-      {failed ? (
+      {failed || empty ? (
         <View style={st.failed}>
-          <EmptyMoment art={QUIZ_ART.study} artW={ab(120)} artH={ab(120)} title="La prova non è partita" line="Controlla la connessione e riprova." action={{ label: 'Riprova', onPress: () => setRound((r) => r + 1) }} />
+          {failed ? (
+            <EmptyMoment art={QUIZ_ART.study} artW={ab(120)} artH={ab(120)} title="La prova non è partita" line="Controlla la connessione e riprova." action={{ label: 'Riprova', onPress: () => setRound((r) => r + 1) }} />
+          ) : (
+            <EmptyMoment
+              art={QUIZ_ART.review}
+              artW={ab(120)}
+              artH={ab(120)}
+              title={s?.mode === 'REVIEW' ? 'Niente da ripassare' : 'Nessuna domanda'}
+              line={s?.mode === 'REVIEW' ? 'Quando sbagli una domanda la ritrovi qui.' : 'Per ora qui non ci sono domande.'}
+              action={{ label: 'Torna indietro', onPress: () => router.back() }}
+            />
+          )}
         </View>
       ) : (
         <ScrollView ref={scrollRef} style={st.scroll} contentContainerStyle={{ paddingBottom: ab(124) }} showsVerticalScrollIndicator={false}>
-          {!s || !current ? (
-            <QuestionBones />
-          ) : (
-            <Animated.View style={pageStyle}>
-              <Question
-                q={current}
-                exam={exam}
-                answer={answer}
-                pending={pending}
-                onChoose={onChoose}
-                streak={streak}
-                knockedOut={knockedOut}
-                onHint={openHint}
-                label={s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? modeLabel(s.mode, s.n) : null}
-              />
-            </Animated.View>
-          )}
-          {/* L'immagine della domanda dopo, già decodificata alla sua misura (invisibile): al passaggio non si
-              aspetta niente. */}
+          <CascadeItem index={1} bones={<QuestionBones kicker={kicker} />}>
+            {s && current ? (
+              <Animated.View style={pageStyle}>
+                <Question
+                  q={current}
+                  exam={exam}
+                  answer={answer}
+                  pending={pending}
+                  onChoose={onChoose}
+                  streak={streak}
+                  knockedOut={knockedOut}
+                  onHint={openHint}
+                  label={s.mode === 'SCHEDA' || s.mode === 'SCHEDA_ESAME' ? modeLabel(s.mode, s.n) : null}
+                />
+              </Animated.View>
+            ) : null}
+          </CascadeItem>
+          {/* L'immagine della domanda dopo, già decodificata alla sua misura (invisibile) nella stessa cache di
+              expo-image della domanda: al passaggio è in memoria e compare subito. */}
           {s?.questions[index + 1]?.imageUrl ? (
             <View pointerEvents="none" style={st.preload}>
-              <Image source={{ uri: s.questions[index + 1].imageUrl as string }} style={st.image} resizeMode="contain" />
+              <FadeImage source={{ uri: s.questions[index + 1].imageUrl as string }} style={st.image} resizeMode="contain" skeleton={false} />
             </View>
           ) : null}
         </ScrollView>
       )}
 
-      {!failed ? (
+      {!failed && !empty ? (
         <View style={[st.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
           <Progress value={total ? answeredCount / total : 0} />
           <View style={st.footRow}>
-            <Text style={st.footHint} numberOfLines={1}>
-              {!s ? '' : exam ? (pending === null ? 'Scegli Vero o Falso' : 'Puoi ancora cambiare') : answer ? '' : 'Tocca Vero o Falso'}
-            </Text>
+            <CascadeItem index={2} style={st.footHintBox}>
+              <Text style={st.footHint} numberOfLines={1}>
+                {!s ? '' : exam ? (pending === null ? 'Scegli Vero o Falso' : 'Puoi ancora cambiare') : answer ? '' : 'Tocca Vero o Falso'}
+              </Text>
+            </CascadeItem>
             <Button
               label={knockedOut || lastOne ? 'Vedi com\'è andata' : 'Avanti'}
               size="large"
@@ -335,6 +369,7 @@ export const QuizSessionScreen = () => {
         </View>
       ) : null}
     </View>
+    </Cascade>
   );
 };
 
@@ -366,7 +401,8 @@ const Question = memo(function Question({
       {label ? <Text style={st.kicker}>{label}</Text> : null}
       {q.imageUrl ? (
         <View style={st.imageBox}>
-          <Image source={{ uri: q.imageUrl }} style={st.image} resizeMode="contain" accessibilityIgnoresInvertColors />
+          {/* expo-image (memoria + disco): già precaricata dalla domanda prima, compare subito; se no in dissolvenza. */}
+          <FadeImage source={{ uri: q.imageUrl }} style={st.image} resizeMode="contain" skeleton={false} />
         </View>
       ) : null}
       <Text style={st.question} accessibilityRole="header">
@@ -489,9 +525,10 @@ function Progress({ value }: { value: number }) {
   );
 }
 
-function QuestionBones() {
+function QuestionBones({ kicker }: { kicker: boolean }) {
   return (
     <View style={st.page}>
+      {kicker ? <SkText w={ab(110)} line={ab(18)} h={ab(11)} style={{ marginBottom: ab(12) }} /> : null}
       <Bone w="100%" h={ab(196)} r={ab(12)} />
       <SkText w="92%" line={ab(28)} h={ab(18)} style={{ marginTop: ab(24) }} />
       <SkText w="70%" line={ab(28)} h={ab(18)} />
@@ -512,7 +549,8 @@ const st = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: ab(12), minHeight: ab(52), boxSizing: 'content-box' },
   barMid: { position: 'absolute', left: ab(90), right: ab(90), bottom: 0, height: ab(52), alignItems: 'center', justifyContent: 'center' },
   step: { ...V2_TYPE.subhead },
-  barRight: { ...V2_TYPE.meta, marginLeft: 'auto', paddingRight: ab(12), fontVariant: ['tabular-nums'] },
+  barRightBox: { marginLeft: 'auto' },
+  barRight: { ...V2_TYPE.meta, paddingRight: ab(12), fontVariant: ['tabular-nums'] },
   late: { color: V2.danger },
   scroll: { flex: 1 },
   page: { paddingHorizontal: V2_GUTTER, paddingTop: ab(12) },
@@ -539,7 +577,8 @@ const st = StyleSheet.create({
   track: { height: 4, backgroundColor: V2.line, overflow: 'hidden' },
   fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.ink },
   footRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: V2_GUTTER, paddingTop: ab(16) },
-  footHint: { ...V2_TYPE.meta, flex: 1, paddingRight: ab(12) },
+  footHintBox: { flex: 1, minWidth: 0 },
+  footHint: { ...V2_TYPE.meta, paddingRight: ab(12) },
   cta: { width: ab(120) },
   ctaWide: { width: ab(190) },
 });

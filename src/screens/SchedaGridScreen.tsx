@@ -50,9 +50,11 @@ export function SchedaGridScreen() {
       schede={q.data?.schede ?? null}
       summary={q.data?.summary ?? null}
       questionsLine="30 domande"
+      count={n}
       startFor={(s) => ({ kind: 'scheda', schedaId: s.id, n: s.schedaNumber, chapterId: chapterId ?? '', chapter: chapter?.description ?? '' })}
       extra={
-        chapter ? (
+        // Con lo skeleton della griglia ancora su la riga resta fuori: entrerebbe sotto ossi di altezza diversa.
+        chapter && q.data ? (
           <View style={st.extra}>
             <ListRow
               label="Domande a caso del capitolo"

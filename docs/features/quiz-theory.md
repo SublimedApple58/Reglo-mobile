@@ -78,6 +78,22 @@ con `staleTime: Infinity`), prefetch alla pressione delle card (`useQuizPrefetch
 Rotte: `src/screens/quiz/quizNav.ts`. Icone e parole: `src/screens/quiz/quizUi.tsx` (un concetto = un'icona).
 Il `correctRate` del server per capitolo è sulle domande di tutto il capitolo: non si usa, la % si calcola dalle schede.
 
+**Caricamenti e fluidità** (piano `plans/design-system/024-quiz-allievo-fluidita.md`, 19/12/2026):
+- Carosello della Home: l'ultimo argomento passa primo solo a capitolo aperto del tutto (`transitionEnd` in
+  `SchedaGridScreen`); la Home, coperta, riporta il carosello all'inizio senza animazione. Lo scatto (`Carousel
+  itemWidth`) combacia con le card vere da 118/200.
+- Argomenti, capitolo, Simulazione e risultati: `Cascade still`. Con i dati in cache la pagina entra già piena
+  dentro lo zoom o il push, senza ossi né cascata; senza cache, ossi con la forma vera e dissolvenza.
+- «Tutti gli argomenti»: i numeri (solo dopo la prima scheda) senza cache entrano con `GrowIn`, mai sopra la
+  griglia di botto.
+- `SchedePage`: una `Cascade` per tutta la pagina (anche il testo della barra in fondo sfuma dagli ossi); ossi
+  della griglia tanti quante le schede del capitolo (dalla lista in cache); «Domande a caso» entra coi dati.
+- Domanda: ossi → domanda, testata e riga in fondo col sistema unico; immagini con `FadeImage` (expo-image,
+  la successiva precaricata nella stessa cache); callback stabili (il tempo della simulazione non ridisegna
+  più la domanda ogni secondo); prova vuota (ripasso senza errori) = momento «Niente da ripassare», mai skeleton
+  infinito.
+- Fine prova: il risultato si legge sotto i puntini di «Vedi com'è andata» (max 2,5 s) e la pagina entra piena.
+
 ## Codice quiz per la sala quiz (REG-975, 16/12/2026)
 
 Nel Profilo dell'allievo (`SettingsScreen`, tab «Profilo») la sezione «Sala quiz» mostra la riga «Codice quiz» col

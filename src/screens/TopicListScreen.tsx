@@ -1,6 +1,6 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useCallback, useMemo, useRef } from 'react';
 import { RefreshControl, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { Bone, Cascade, CascadeItem, PushPage, SkText, StatBox } from '../components/v2';
+import { Bone, Cascade, CascadeItem, GrowIn, PushPage, SkText, StatBox } from '../components/v2';
 import { V2_GUTTER, ab } from '../theme/v2';
 import { useChaptersSchede, useQuizPrefetch } from '../hooks/queries/useQuiz';
 import type { QuizChapterSchedeProgress } from '../types/regloApi';
@@ -13,7 +13,8 @@ const GAP = ab(16);
 /**
  * «Tutti gli argomenti» (piano 014): la griglia a due colonne delle liste dei preferiti di Airbnb. Ogni capitolo
  * è una card piatta con la sua icona sul fondo caldo che, con lo ZOOM, diventa la copertina della pagina del
- * capitolo. I dati sono in cache (la Home li ha già); il capitolo si precarica alla pressione.
+ * capitolo. I dati sono in cache (la Home li ha già): allora la pagina entra già piena, senza ossi né cascata
+ * (`Cascade still`, piano 024). Il capitolo si precarica alla pressione.
  */
 export function TopicListScreen() {
   const q = useChaptersSchede();
@@ -23,6 +24,8 @@ export function TopicListScreen() {
   const h = Math.round(w * 0.95);
   const list = q.data;
   const loading = !list;
+  // I numeri c'erano al primo disegno (cache)? Allora stanno nel flusso da subito; se no arrivano con `GrowIn`.
+  const statsAtMount = useRef(!!list && list.some((c) => c.completedSchede > 0)).current;
 
   const totals = useMemo(() => {
     const all = list ?? [];
@@ -32,33 +35,48 @@ export function TopicListScreen() {
     const started = all.filter((c) => c.completedSchede > 0).length;
     return { total, done, passed, started, chapters: all.length };
   }, [list]);
+  const onRefresh = useCallback(() => {
+    q.refetch();
+  }, [q]);
+
+  const stats = (
+    <View style={s.stats}>
+      <StatBox
+        items={[
+          { value: `${totals.passed}`, label: 'schede superate' },
+          { value: `${totals.done}`, label: 'schede fatte' },
+          { value: `${totals.started}/${totals.chapters}`, label: 'argomenti' },
+        ]}
+      />
+    </View>
+  );
 
   return (
     <PushPage
       title="Tutti gli argomenti"
       lead={loading ? null : `${totals.done} di ${totals.total} schede fatte`}
       leadPending={loading}
-      scrollProps={{ refreshControl: <RefreshControl refreshing={q.isRefetching && !q.isLoading} onRefresh={() => q.refetch()} /> }}
+      scrollProps={{ refreshControl: <RefreshControl refreshing={q.isRefetching && !q.isLoading} onRefresh={onRefresh} /> }}
       testID="topic-list"
     >
-      <Cascade fast={!loading} pending={loading}>
-        {totals.done > 0 ? (
-          <CascadeItem index={0} style={s.stats}>
-            <StatBox
-              items={[
-                { value: `${totals.passed}`, label: 'schede superate' },
-                { value: `${totals.done}`, label: 'schede fatte' },
-                { value: `${totals.started}/${totals.chapters}`, label: 'argomenti' },
-              ]}
-            />
-          </CascadeItem>
-        ) : null}
+      <Cascade fast={!loading} pending={loading} still>
+        {/*
+          I numeri ci sono solo dopo la prima scheda. Senza cache non si sa se ci saranno: niente ossi (sparirebbero
+          e la griglia salterebbe su), ma `GrowIn`: lo spazio si apre in 250 ms e i numeri entrano in dissolvenza.
+        */}
+        {statsAtMount ? (
+          <CascadeItem index={0}>{stats}</CascadeItem>
+        ) : (
+          <GrowIn show={totals.done > 0}>{stats}</GrowIn>
+        )}
         <CascadeItem index={1} bones={<GridBones w={w} h={h} />}>
-          <View style={s.grid}>
-            {(list ?? []).map((c) => (
-              <TopicCard key={c.id} chapter={c} w={w} h={h} onPressIn={prefetch} />
-            ))}
-          </View>
+          {list ? (
+            <View style={s.grid}>
+              {list.map((c) => (
+                <TopicCard key={c.id} chapter={c} w={w} h={h} prefetch={prefetch} />
+              ))}
+            </View>
+          ) : null}
         </CascadeItem>
       </Cascade>
     </PushPage>
@@ -69,13 +87,15 @@ const TopicCard = memo(function TopicCard({
   chapter,
   w,
   h,
-  onPressIn,
+  prefetch,
 }: {
   chapter: QuizChapterSchedeProgress;
   w: number;
   h: number;
-  onPressIn: ReturnType<typeof useQuizPrefetch>;
+  prefetch: ReturnType<typeof useQuizPrefetch>;
 }) {
+  const id = chapter.id;
+  const onPressIn = useCallback(() => prefetch({ kind: 'chapter', id }), [prefetch, id]);
   const done = chapter.completedSchede;
   const line =
     done === 0 ? `${chapter.totalSchede} schede` : done >= chapter.totalSchede ? 'Completato' : `${done} di ${chapter.totalSchede} schede`;
@@ -87,7 +107,7 @@ const TopicCard = memo(function TopicCard({
       h={h}
       title={chapter.description}
       lines={[`Capitolo ${chapter.chapterNumber} · ${line}`]}
-      onPressIn={() => onPressIn({ kind: 'chapter', id: chapter.id })}
+      onPressIn={onPressIn}
       accessibilityLabel={`${chapter.description}, capitolo ${chapter.chapterNumber}, ${line}`}
       testID={`topic-${chapter.chapterNumber}`}
     />
@@ -109,7 +129,7 @@ function GridBones({ w, h }: { w: number; h: number }) {
 }
 
 const s = StyleSheet.create({
-  stats: { marginTop: ab(24) },
+  stats: { paddingTop: ab(24) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: ab(24), marginTop: ab(24) },
 });
 

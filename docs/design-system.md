@@ -1693,6 +1693,9 @@ transitions, nessun rimontaggio. Ogni schermata migrata la usa.
    può mancare, la sua presenza (e quante voci) si prende dalla cache.
    Riferimento: `InstructorNotesScreen`. (`useReveal` resta solo per le griglie
    dell'Agenda.)
+   **Pagine spinte o a zoom con i dati in cache** (Tiziano 19/12/2026, piano 024): `<Cascade still>`. Se il
+   contenuto c'è al primo disegno, niente ossi né cascata: è al suo posto dentro la transizione. Se manca, tutto
+   come sopra. Le Home (tab) restano con la loro entrata (`fadeOnly`/`pop`). Usato nelle pagine del quiz allievo.
    Fase 3: `SkDetailRows` (righe di dettaglio con o senza icona/titolo), `SkRowCard`, `SkPill`, `SkStatBox`,
    `SkCtaRow` (piede dei fogli), `SkPickRows`, `SkBigNumber`, `SkBars`, `SkCover`, `SkToggleRow`, `SkSegmented`,
    `SkSettingRows`, `SkThumbRows`. Un blocco filtrato che ha gli ossi passa `bones={null}` (stessa struttura,

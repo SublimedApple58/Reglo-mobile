@@ -115,9 +115,16 @@ export function Cascade({
   pending = false,
   round,
   fadeOnly = false,
+  still = false,
   children,
 }: {
   fast?: boolean;
+  /**
+   * Piano 024 (Tiziano 19/12/2026, «niente skeleton se i dati sono in cache»): se al PRIMO disegno il contenuto
+   * c'è già (`pending` falso), niente ossi né entrata: è al suo posto dal primo fotogramma, dentro la transizione
+   * che apre la pagina (zoom o push). Se invece manca, tutto come sempre (ossi, poi dissolvenza e cascata).
+   */
+  still?: boolean;
   /**
    * Piano 023 M (Tiziano 19/12/2026): i blocchi entrano SOLO in opacità, senza scala. Per le pagine con card
    * ombreggiate (le Home): l'ombra è quella definitiva dal primo fotogramma e sfuma insieme alla card, come Airbnb.
@@ -134,7 +141,9 @@ export function Cascade({
   const focused = useIsFocused();
   // Il tempo si decide al primo disegno: dopo non cambia (niente secondo giro).
   const first = useRef(fast);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  // `still` con i dati già pronti: partita «da sempre» (0), così ogni blocco si sente arrivato tardi e compare
+  // subito, senza ossi.
+  const [startedAt, setStartedAt] = useState<number | null>(() => (still && !pending ? 0 : null));
   useEffect(() => {
     if (startedAt === null && !pending && focused) setStartedAt(Date.now());
   }, [pending, focused, startedAt]);

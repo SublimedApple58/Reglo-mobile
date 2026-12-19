@@ -219,24 +219,29 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   // Card quadrate come l'anteprima C3 approvata: 118 con l'esame fissato (ne stanno quasi 3), 200 senza.
   const railSize = examFixed ? RAIL_FIXED : RAIL_FREE;
+  // Callback stabili: le card in memo non si ridisegnano a ogni disegno della Home (piano 024).
+  const openTopics = useCallback(() => router.push(QUIZ_TOPICS_HREF), [router]);
+  const openPractice = useCallback(() => router.push(quizSessionHref({ kind: "practice" })), [router]);
+  const openReview = useCallback(() => router.push(quizSessionHref({ kind: "review" })), [router]);
+  const renderChapter = useCallback(
+    ({ item }: { item: QuizChapterSchedeProgress }) => (
+      <ChapterCard chapter={item} size={railSize} prefetch={prefetch} />
+    ),
+    [railSize, prefetch],
+  );
   const studyBlock = (
     <>
       <SectionHeader
         title={last ? "Continua a studiare" : "Comincia a studiare"}
-        onPress={() => router.push(QUIZ_TOPICS_HREF)}
+        onPress={openTopics}
         arrowLabel="Tutti gli argomenti"
       />
       <Carousel
         listRef={railRef}
         data={study}
-        keyExtractor={(c) => c.id}
-        renderItem={({ item }) => (
-          <ChapterCard
-            chapter={item}
-            size={railSize}
-            onPressIn={() => prefetch({ kind: "chapter", id: item.id })}
-          />
-        )}
+        itemWidth={railSize}
+        keyExtractor={chapterKey}
+        renderItem={renderChapter}
       />
     </>
   );
@@ -333,21 +338,21 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             <TrainTile
               art={QUIZ_ART.study}
               label="Esercitazione"
-              onPress={() => router.push(quizSessionHref({ kind: "practice" }))}
+              onPress={openPractice}
               testID="theory-practice"
             />
             {hasErrors ? (
               <TrainTile
                 art={QUIZ_ART.review}
                 label="Ripassa gli errori"
-                onPress={() => router.push(quizSessionHref({ kind: "review" }))}
+                onPress={openReview}
                 testID="theory-review"
               />
             ) : null}
             <TrainTile
               art={QUIZ_ART.topics}
               label="Tutti gli argomenti"
-              onPress={() => router.push(QUIZ_TOPICS_HREF)}
+              onPress={openTopics}
               testID="theory-topics"
             />
           </View>
@@ -392,7 +397,13 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                     subtitle={`Capitolo ${wc.chapterNumber}`}
                     value={`${wc.correctRate}% giuste`}
                     onPress={
-                      ch ? () => router.push(quizChapterHref(ch.id)) : undefined
+                      ch
+                        ? () => {
+                            // Le schede del capitolo partono prima della navigazione (una sola richiesta).
+                            prefetch({ kind: "chapter", id: ch.id });
+                            router.push(quizChapterHref(ch.id));
+                          }
+                        : undefined
                     }
                     testID={`theory-weak-${wc.chapterNumber}`}
                   />
@@ -440,16 +451,19 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 /** Card di un capitolo nel carosello: icona del capitolo sul fondo caldo, zoom sulla pagina del capitolo. */
 const RAIL_FIXED = ab(118);
 const RAIL_FREE = ab(200);
+const chapterKey = (c: QuizChapterSchedeProgress) => c.id;
 
 const ChapterCard = memo(function ChapterCard({
   chapter,
   size,
-  onPressIn,
+  prefetch,
 }: {
   chapter: QuizChapterSchedeProgress;
   size: number;
-  onPressIn: () => void;
+  prefetch: ReturnType<typeof useQuizPrefetch>;
 }) {
+  const id = chapter.id;
+  const onPressIn = useCallback(() => prefetch({ kind: "chapter", id }), [prefetch, id]);
   const w = size;
   const h = size;
   const done = chapter.completedSchede;

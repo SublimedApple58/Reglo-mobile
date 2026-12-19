@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ImageSourcePropType, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useScrollViewOffset, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Link, useRouter } from 'expo-router';
@@ -32,8 +32,11 @@ export function SchedePage({
   startFor,
   questionsLine,
   extra,
+  count,
   testID,
 }: {
+  /** Quante schede ci saranno, se si sa già (lista degli argomenti in cache): gli ossi della griglia sono tanti così. */
+  count?: number | null;
   art: ImageSourcePropType;
   title: string;
   line: string | null;
@@ -82,10 +85,14 @@ export function SchedePage({
   const tileW = Math.floor((width - V2_GUTTER * 2 - GAP * (COLS - 1)) / COLS);
   const loading = !schede;
 
-  const onTile = (s: QuizSchedaSummary) => {
-    if (s.status === 'passed' && s.sessionId) router.push(quizResultHref(s.sessionId));
-    else setPicked(s.id);
-  };
+  // Stabile: scegliere una scheda ridisegna solo le due tessere che cambiano (filo), non tutta la griglia.
+  const onTile = useCallback(
+    (s: QuizSchedaSummary) => {
+      if (s.status === 'passed' && s.sessionId) router.push(quizResultHref(s.sessionId));
+      else setPicked(s.id);
+    },
+    [router],
+  );
 
   const cover = (
     <View collapsable={false} style={StyleSheet.flatten([s.hero, { width: W, height: heroH }])}>
@@ -94,6 +101,9 @@ export function SchedePage({
   );
 
   return (
+    // Una `Cascade` per tutta la pagina: anche la barra in fondo sfuma dagli ossi al testo insieme alla griglia.
+    // `still`: con le schede in cache la pagina entra già piena dentro lo zoom, senza ossi né cascata (piano 024).
+    <Cascade fast={!loading} pending={loading} still>
     <View style={s.root} testID={testID}>
       <StatusBar style="dark" />
       <Animated.ScrollView
@@ -109,7 +119,7 @@ export function SchedePage({
             {title}
           </Text>
           {line ? <Text style={s.line}>{line}</Text> : null}
-          <Cascade fast={!loading} pending={loading}>
+          <>
             <CascadeItem index={0} style={s.stats} bones={<SkStatBox />}>
               <StatBox
                 items={[
@@ -119,38 +129,31 @@ export function SchedePage({
                 ]}
               />
             </CascadeItem>
-            <CascadeItem index={1} bones={<GridBones tile={tileW} />}>
-              <Text style={s.section} accessibilityRole="header">
-                Schede
-              </Text>
-              <View style={s.grid}>
-                {(schede ?? []).map((sc) => (
-                  <SchedaTile
-                    key={sc.id}
-                    scheda={sc}
-                    w={tileW}
-                    selected={chosen?.id === sc.id}
-                    onPress={onTile}
-                    onPressIn={sc.status === 'passed' && sc.sessionId ? () => prefetch({ kind: 'result', id: sc.sessionId as string }) : undefined}
-                  />
-                ))}
-              </View>
+            <CascadeItem index={1} bones={<GridBones tile={tileW} n={count || 12} />}>
+              {schede ? (
+                <>
+                  <Text style={s.section} accessibilityRole="header">
+                    Schede
+                  </Text>
+                  <View style={s.grid}>
+                    {schede.map((sc) => (
+                      <SchedaTile key={sc.id} scheda={sc} w={tileW} selected={chosen?.id === sc.id} onPress={onTile} prefetch={prefetch} />
+                    ))}
+                  </View>
+                </>
+              ) : null}
             </CascadeItem>
             {extra ? <CascadeItem index={2}>{extra}</CascadeItem> : null}
-          </Cascade>
+          </>
         </View>
       </Animated.ScrollView>
       <Animated.View pointerEvents="none" style={[s.statusBar, { height: insets.top }, statusBar]} />
       <BackArrow onPress={() => router.back()} style={[s.back, { top: insets.top + ab(8) }]} testID="quiz-page-back" />
       {/* Barra fissa in fondo, come la prenotazione di Airbnb: a sinistra cosa parte, a destra il bottone. */}
       <View style={[s.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
-        <View style={s.footerText}>
-          {loading ? (
-            <>
-              <SkText w={ab(90)} line={ab(20)} h={ab(14)} />
-              <SkText w={ab(130)} line={ab(18)} h={ab(11)} />
-            </>
-          ) : chosen ? (
+        {/* Ossi → testo in dissolvenza con la griglia (prima il testo arrivava di botto). */}
+        <CascadeItem index={0} style={s.footerText} bones={<FooterBones />}>
+          {loading ? null : chosen ? (
             <>
               <Text style={s.footTitle}>{`Scheda ${chosen.schedaNumber}`}</Text>
               <Text style={s.footLine}>{chosen.status === 'in_progress' ? 'Riprendi da dove eri' : questionsLine}</Text>
@@ -161,7 +164,7 @@ export function SchedePage({
               <Text style={s.footLine}>Bravo, qui hai finito</Text>
             </>
           )}
-        </View>
+        </CascadeItem>
         <Button
           label={chosen?.status === 'in_progress' ? 'Riprendi' : 'Inizia'}
           variant="brand"
@@ -172,6 +175,16 @@ export function SchedePage({
         />
       </View>
     </View>
+    </Cascade>
+  );
+}
+
+function FooterBones() {
+  return (
+    <View>
+      <SkText w={ab(90)} line={ab(20)} h={ab(14)} />
+      <SkText w={ab(130)} line={ab(18)} h={ab(11)} style={{ marginTop: ab(2) }} />
+    </View>
   );
 }
 
@@ -181,14 +194,17 @@ const SchedaTile = memo(function SchedaTile({
   w,
   selected,
   onPress,
-  onPressIn,
+  prefetch,
 }: {
   scheda: QuizSchedaSummary;
   w: number;
   selected: boolean;
   onPress: (s: QuizSchedaSummary) => void;
-  onPressIn?: () => void;
+  /** Scheda superata: il suo risultato si precarica alla pressione. */
+  prefetch: ReturnType<typeof useQuizPrefetch>;
 }) {
+  const sessionId = scheda.status === 'passed' ? scheda.sessionId : null;
+  const onPressIn = useMemo(() => (sessionId ? () => prefetch({ kind: 'result', id: sessionId }) : undefined), [prefetch, sessionId]);
   const ring = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
     ring.value = withTiming(selected ? 1 : 0, { duration: 180 });
@@ -215,12 +231,12 @@ const SchedaTile = memo(function SchedaTile({
   );
 });
 
-function GridBones({ tile }: { tile: number }) {
+function GridBones({ tile, n }: { tile: number; n: number }) {
   return (
     <View>
       <SkText w={ab(80)} line={ab(24)} h={ab(16)} style={{ marginTop: ab(32), marginBottom: ab(16) }} />
       <View style={s.grid}>
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: n }, (_, i) => (
           <Bone key={i} w={tile} h={Math.round(tile * 0.92)} r={ab(12)} />
         ))}
       </View>

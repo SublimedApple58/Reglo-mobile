@@ -88,6 +88,10 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
   `select-date` & co. chiamano la callback e poi `router.back()`, che chiude il foglio appena aperto (era il «Sposta»
   delle guide di gruppo, rotto). Per data, ora e durata insieme si usa `RescheduleLessonSheet` (`rescheduleStore` con
   `submit`/`durations`/`note`).
+- **Riordino di ciò che si è appena aperto** (19/12/2026, piano 024): una lista/carosello che cambia ordine
+  per ciò che apri (es. «ultimo argomento» primo) si riordina solo a pagina aperta del tutto (`transitionEnd`
+  non in chiusura), mentre è coperta, e torna all'inizio senza animazione: lo zoom non punta mai a una card
+  che si sposta.
 - **Liste di selezione multipla** (Tiziano 19/12/2026): la riga scelta resta al suo posto e cambia solo la spunta
   (transizione veloce, haptic leggero). Niente riordino al tocco (mai «i selezionati in cima») e niente liste
   rimontate.

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FadeImage } from '../../../src/components/FadeImage';
 import RenderHtml from 'react-native-render-html';
 import { useRouter } from 'expo-router';
 import { FormSheet } from '../../../src/components/v2';
@@ -26,7 +27,8 @@ export default function QuizHintScreen() {
             <>
               {data.imageUrl ? (
                 <View style={s.imageBox}>
-                  <Image source={{ uri: data.imageUrl }} style={s.image} resizeMode="contain" accessibilityIgnoresInvertColors />
+                  {/* Stessa cache di expo-image della miniatura e della domanda: già in memoria, compare subito. */}
+                  <FadeImage source={{ uri: data.imageUrl }} style={s.image} resizeMode="contain" skeleton={false} />
                 </View>
               ) : null}
               <Text style={s.question}>{data.question}</Text>

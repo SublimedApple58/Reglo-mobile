@@ -32,15 +32,18 @@ export function Carousel<T>({
   keyExtractor,
   renderItem,
   listRef,
+  itemWidth,
 }: {
   data: readonly T[];
   size?: keyof typeof V2_CAROUSEL;
+  /** Larghezza vera delle card se non è una delle misure di `V2_CAROUSEL` (Home teoria 118/200): lo scatto ci combacia. */
+  itemWidth?: number;
   keyExtractor: (item: T) => string;
   renderItem: ListRenderItem<T>;
   /** Per riportarlo all'inizio da fuori (es. riordino fatto mentre la Home è coperta, piano 024). */
   listRef?: React.Ref<FlatList<T>>;
 }) {
-  const w = V2_CAROUSEL[size].w;
+  const w = itemWidth ?? V2_CAROUSEL[size].w;
   return (
     <FlatList
       ref={listRef}

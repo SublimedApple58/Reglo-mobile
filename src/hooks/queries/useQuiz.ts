@@ -78,20 +78,21 @@ export function useQuizPrefetch() {
   const qc = useQueryClient();
   const { activeCompanyId: c } = useSession();
   return useCallback(
-    (what: { kind: 'exam' } | { kind: 'topics' } | { kind: 'chapter'; id: string } | { kind: 'result'; id: string }) => {
-      if (!c) return;
-      prefetch(qc, c, what);
+    (what: { kind: 'exam' } | { kind: 'topics' } | { kind: 'chapter'; id: string } | { kind: 'result'; id: string }): Promise<void> => {
+      if (!c) return Promise.resolve();
+      return prefetch(qc, c, what);
     },
     [qc, c],
   );
 }
 
-function prefetch(qc: QueryClient, c: string, what: { kind: 'exam' } | { kind: 'topics' } | { kind: 'chapter'; id: string } | { kind: 'result'; id: string }) {
+/** Torna la promessa: chi deve aspettare il dato prima di navigare (fine prova → risultato) può farlo. */
+function prefetch(qc: QueryClient, c: string, what: { kind: 'exam' } | { kind: 'topics' } | { kind: 'chapter'; id: string } | { kind: 'result'; id: string }): Promise<void> {
   const opts = { staleTime: STALE };
-  if (what.kind === 'exam') qc.prefetchQuery({ queryKey: quizKeys.examSchede(c), queryFn: () => regloApi.getExamSchedeProgress(), ...opts });
-  else if (what.kind === 'topics') qc.prefetchQuery({ queryKey: quizKeys.chaptersSchede(c), queryFn: () => regloApi.getChaptersWithSchedeProgress(), ...opts });
-  else if (what.kind === 'chapter') qc.prefetchQuery({ queryKey: quizKeys.chapterSchede(c, what.id), queryFn: () => regloApi.getChapterSchede(what.id), ...opts });
-  else qc.prefetchQuery({ queryKey: quizKeys.result(c, what.id), queryFn: () => regloApi.getQuizSessionResult(what.id), staleTime: Infinity });
+  if (what.kind === 'exam') return qc.prefetchQuery({ queryKey: quizKeys.examSchede(c), queryFn: () => regloApi.getExamSchedeProgress(), ...opts });
+  if (what.kind === 'topics') return qc.prefetchQuery({ queryKey: quizKeys.chaptersSchede(c), queryFn: () => regloApi.getChaptersWithSchedeProgress(), ...opts });
+  if (what.kind === 'chapter') return qc.prefetchQuery({ queryKey: quizKeys.chapterSchede(c, what.id), queryFn: () => regloApi.getChapterSchede(what.id), ...opts });
+  return qc.prefetchQuery({ queryKey: quizKeys.result(c, what.id), queryFn: () => regloApi.getQuizSessionResult(what.id), staleTime: Infinity });
 }
 
 /** Dopo una prova: numeri, schede e argomenti si rileggono (in dissolvenza, la cache resta a schermo). */
