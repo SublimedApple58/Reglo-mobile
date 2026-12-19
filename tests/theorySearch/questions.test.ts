@@ -78,6 +78,29 @@ test('righe: gruppo Domande dopo i temi, «Falso · …», «Mostra tutte le N d
   assert.equal(open.filter((r) => r.type === 'question').length, items.length);
 });
 
+test('argomento trovato: prima le sue domande (e dei suoi temi), poi le altre', async () => {
+  // Due domande di pericolo (capitolo 2) col punteggio più alto delle due di obbligo (capitolo 6).
+  const p: QuizSearchPack = {
+    ...pack,
+    questions: [
+      [10, "Segnale d'obbligo", 0, 2, null, null, null],
+      [11, "Segnali d'obbligo", 1, 2, null, null, null],
+      [12, "Il segnale raffigurato è un segnale d'obbligo generico per i conducenti dei veicoli", 1, 6, 'direzione-obbligatoria', null, null],
+      [13, "I segnali d'obbligo hanno forma circolare e fondo blu, come prescrive il codice", 1, 6, null, null, null],
+    ],
+  };
+  const q = (await buildQuestionIndex(p))!;
+  const plain = searchQuestions(q, "segnali d'obbligo").map((r) => r.chapter);
+  assert.equal(plain[0], 2);
+  const focused = searchQuestions(q, "segnali d'obbligo", new Set([6]));
+  assert.deepEqual(focused.map((r) => r.chapter), [6, 6, 2, 2]);
+  // L'ordine del punteggio resta dentro ciascun gruppo.
+  const plainIds = searchQuestions(q, "segnali d'obbligo").map((r) => r.id);
+  assert.deepEqual(focused.map((r) => r.id), [...plainIds.filter((id) => id >= 12), ...plainIds.filter((id) => id < 12)]);
+  // Nessun argomento trovato: ordine invariato.
+  assert.deepEqual(searchQuestions(q, "segnali d'obbligo", new Set()).map((r) => r.id), plainIds);
+});
+
 test('domande dalla terza lettera', async () => {
   const q = (await buildQuestionIndex(pack))!;
   assert.equal(searchQuestions(q, 'se').length, 0);

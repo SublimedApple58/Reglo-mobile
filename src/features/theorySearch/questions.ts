@@ -95,9 +95,19 @@ export async function buildQuestionIndex(
 export const QUESTION_MIN_CHARS = 3;
 export const questionsSearchable = (query: string) => normalize(query).replace(/[^a-z0-9]/g, '').length >= QUESTION_MIN_CHARS;
 
-export function searchQuestions(q: QuestionIndex, query: string): QuestionResult[] {
+/**
+ * `focusChapters`: gli argomenti trovati dalla stessa ricerca. Le loro domande (e quindi quelle dei loro temi) vengono
+ * prima, nell'ordine del punteggio; poi le altre. «segnali d'obbligo» trova l'argomento «Segnali di obbligo»: le
+ * prime domande sono le sue, non quelle dei Segnali di pericolo.
+ */
+export function searchQuestions(q: QuestionIndex, query: string, focusChapters?: ReadonlySet<number>): QuestionResult[] {
   if (!questionsSearchable(query)) return [];
-  return search(q.index, query).map((h) => h.item);
+  const items = search(q.index, query).map((h) => h.item);
+  if (!focusChapters || focusChapters.size === 0) return items;
+  const first: QuestionResult[] = [];
+  const rest: QuestionResult[] = [];
+  for (const it of items) (focusChapters.has(it.chapter) ? first : rest).push(it);
+  return first.length === 0 || rest.length === 0 ? items : first.concat(rest);
 }
 
 /** Riga grigia di una domanda (board-2): «Falso · Segnali di obbligo». */

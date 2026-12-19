@@ -167,12 +167,15 @@ export const TopicSearchOverlay = forwardRef<
   const data = useMemo(() => {
     if (!index) return [];
     if (!typing) return emptyRows(index, recent);
+    const theory = searchTheory(index, deferred);
+    // Le domande degli argomenti trovati vengono prima (piano 027, fase 5).
+    const focus = new Set(theory.chapters.map((c) => c.chapter));
     const questions: QuestionRows = !questionsSearchable(deferred)
       ? { state: 'none' }
       : pack.status === 'ready'
-        ? { state: 'ready', items: searchQuestions(pack.data, deferred), chapterTitle: chapterTitles }
+        ? { state: 'ready', items: searchQuestions(pack.data, deferred, focus), chapterTitle: chapterTitles }
         : { state: pack.status };
-    return searchRows(searchTheory(index, deferred), groups, questions);
+    return searchRows(theory, groups, questions);
   }, [index, typing, deferred, groups, pack, chapterTitles, recent]);
   // Callback stabile (la ricerca corrente da un ref): `renderItem` non cambia a ogni lettera.
   const deferredRef = useRef(deferred);

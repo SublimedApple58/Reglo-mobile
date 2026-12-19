@@ -109,8 +109,21 @@ la teoria vive nell'argomento (argomento = capitolo), senza doppioni.
 - Fogli: segnale (`home/teoria-segnale`, `TheorySignSheet`), Fonti (`home/teoria-fonti`, `TheorySourcesSheet`, col
   fuoco sulla citazione), «Ripassa il tema» (`home/teoria-ripasso`, `TheoryReviewSheet`), tutti `FormSheet`
   (fogli da fogli, §4.1).
-- **Ricerca dei 229 temi** in «Tutti gli argomenti» (`TopicSearch`): pillola che si espande a tutto schermo sul
-  thread UI, «Da riprendere», risultati in dissolvenza, stato vuoto.
+- **Ricerca della teoria** (piano 027) in «Tutti gli argomenti» (`TopicSearch`): pillola che si espande a tutto
+  schermo sul thread UI (`measure` in `runOnUI`, solo transform/opacità, focus e copertura tab bar a fine corsa).
+  Cerca **in locale** su argomenti, temi e domande, gruppi Argomenti / Temi / Domande (3 righe, poi «Mostra tutti»).
+  - Motore puro `src/features/theorySearch/`: `text.ts` (minuscole, accenti, apostrofi, parole vuote senza «non»,
+    radice leggera, distanza), `engine.ts` (indice inverso radice → elementi, errori 1 da 5 lettere e 2 da 9, ultima
+    parola come inizio, bonus frase), `theoryIndex.ts` (argomenti e temi dall'elenco `/quiz/teoria`, righe a chiavi
+    stabili), `questions.ts` (domande). Test: `npm run test:theory-search`.
+  - Domande: pacchetto `GET /api/autoscuole/quiz/ricerca` (`{version, mediaBase, figures, questions, hints}`, tuple)
+    scaricato da `src/services/theorySearchPack.ts` su disco (`documentDirectory/theory-search/<company>.json` +
+    ETag; poi solo 304), avviato da `prefetchTheoryOverview`; `APP_BLOCKED` lo cancella. Indice a blocchi da 150.
+    Si cerca solo nel testo, dalla terza lettera; le domande degli **argomenti trovati** vengono prima delle altre.
+    Ossi solo finché il pacchetto non c'è mai stato.
+  - Aperture: argomento → push `scheda-grid`; tema → push lezione; domanda → foglio `home/teoria-domanda`
+    (`TheoryQuestionSheet`: figura, «Risposta giusta», «Perché», CTA «Studia il tema»).
+  - Ricerche recenti (5, AsyncStorage) in `src/services/theorySearchRecent.ts`, sopra «Da riprendere».
 - **Quiz del tema**: `QuizStart` `topic` → `POST /quiz/sessions {mode:"TOPIC", topicId}`; sopra la domanda «Quiz
   del tema · titolo»; risultati «Quiz del tema finito», «Rifai il quiz del tema» e «Torna al tema». Nello storico
   il titolo del tema sta nella riga grigia.

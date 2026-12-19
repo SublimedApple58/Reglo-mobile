@@ -143,9 +143,16 @@ Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di
   allievo: scarico, 304 al rilancio, risultati, foglio, «Studia il tema» → tema giusto, indietro tiene la ricerca.
   Test 24 verdi. Catture `/tmp/hiro-anteprime/ricerca-teoria/catture/fase4-*.png` (copie in `.hiro-backup/027/`),
   confronto con board-2 `fase4-confronto.png`.
+- **Fase 5 fatta** (20/12/2026): ordine delle domande corretto: le domande degli argomenti trovati dalla stessa
+  ricerca (e quindi dei loro temi) vengono prima, poi le altre, ognuna nell'ordine del punteggio
+  (`searchQuestions(…, focusChapters)`, `TopicSearch` passa i capitoli di `searchTheory`); test nuovo, 25 verdi.
+  Doc: sezione «Ricerca della teoria» in `docs/features/quiz-theory.md`, riga in `docs/INDEX.md`, voce in
+  `docs/impact-map.md` (Quiz Teoria). Verifica su staging col bundle di produzione, una reinstallazione:
+  «segnali d'obbligo» → argomento, temi e domande tutte di «Segnali di obbligo» (240); «precedneza» → argomenti e temi
+  di precedenza. Cattura `/tmp/hiro-anteprime/ricerca-teoria/catture/fase5-segnali-obbligo.png` (copia in
+  `.hiro-backup/027/`). .app originale reinstallata, simulatore spento.
 - **In corso**: niente.
-- **Prossimo passo**: Fase 5: doc (`docs/features/quiz-theory.md` o doc nuovo della ricerca, `docs/INDEX.md`,
-  `docs/impact-map.md`), poi giro finale di verifica.
+- **Prossimo passo**: nessuno nel piano. Push, OTA e build solo su richiesta di Hiro.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
   La risposta giusta si vede subito nei risultati («Vero · …», Tiziano 19/12). La ricerca NON si spegne durante
   l'Aula dal vivo (in aula non si usa il resto dell'app, Tiziano 19/12).

@@ -244,6 +244,11 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → Self-contained: QuizContext holds session state, 3 screens
 - → **Teoria in app** (piano 025): `useTheory` usa chiavi sotto `['quiz', company, …]`: chi cambia `useQuizInvalidate` o la radice delle chiavi del quiz tocca anche i progressi dei temi. `QuizResultsScreen` e `quiz-hint` mostrano `ReviewTopicRow` da `theoryTopic` della risposta: se il backend cambia `theoryTopic`/`wrongAnswers[].theoryTopic`, allineare `regloApi.ts` e la riga.
 - → **Reglo Aula** ([aula-app.md](features/aula-app.md)): `QuizChoice` è condivisa fra domanda del quiz e lista EXAM della pagina dal vivo (la domanda LIVE usa il «Telecomando», piano 026); lo storico legge `recentSessions` con `mode: "AULA"` (`QuizSessionMode`): chi aggiunge una modalità ne controlla etichetta in elenco e titolo del risultato.
+- → **Ricerca della teoria** (piano 027): legge l'elenco di `useTheory` (argomenti/temi) e il pacchetto
+  `/api/autoscuole/quiz/ricerca` (`theorySearchPack.ts`, tipo `QuizSearchPack` in `questions.ts`). Se il backend
+  cambia l'ordine o il tipo delle tuple, allineare `questions.ts` e i test; slug dei temi e `chapterNumber` devono
+  coincidere con `/quiz/teoria` (righe grigie, «Studia il tema», ordine per argomento). `APP_BLOCKED` cancella il
+  pacchetto dal disco.
 - → **Home allievo** (v2, piano 014): le pagine del quiz sono nello stack `home/` (`quiz-session`, `quiz-hint` form sheet, risultati); usano `useTabBarCover` + `TAB_FULL_PAGES`, `ZoomHero`/`Link.AppleZoom`, `Cascade`, `quizHintStore`, la cache `useQuiz` (chiavi `['quiz', companyId, …]`).
 
 ### Percorsi patente multipli (REG-458)
