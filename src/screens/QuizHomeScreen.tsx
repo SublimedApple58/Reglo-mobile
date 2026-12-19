@@ -182,7 +182,7 @@ export const QuizHomeScreen = () => {
               >
                 <View style={[st.recentDot, ses.passed === true ? st.dotG : ses.passed === false ? st.dotR : st.dotN]} />
                 <Text style={st.recentMode}>
-                  {ses.mode === 'EXAM' ? 'Simulazione' : ses.mode === 'PRACTICE' ? 'Esercitazione' : ses.mode === 'CHAPTER' ? 'Capitolo' : ses.mode === 'TOPIC' ? 'Quiz del tema' : 'Ripasso'}
+                  {ses.mode === 'EXAM' ? 'Simulazione' : ses.mode === 'PRACTICE' ? 'Esercitazione' : ses.mode === 'CHAPTER' ? 'Capitolo' : ses.mode === 'TOPIC' ? 'Quiz del tema' : ses.mode === 'AULA' ? 'Quiz in aula' : 'Ripasso'}
                 </Text>
                 <View style={{ flex: 1 }} />
                 <Text style={st.recentScore}>{ses.correctCount}/{ses.totalQuestions}</Text>

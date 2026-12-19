@@ -11,9 +11,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.tiziano.developer.reglo-mobile",
+      "associatedDomains": [
+        "applinks:app.reglo.it"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore.",
+        "NSCameraUsageDescription": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore o dell'aula.",
         "NSLocationWhenInUseUsageDescription": "Reglo usa la posizione solo durante la guida in modalità Road, per registrare il percorso e le segnalazioni.",
         "UIBackgroundModes": [
           "location"
@@ -29,6 +32,22 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.tiziano.developer.reglomobile",
       "versionCode": 9,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "app.reglo.it", "path": "/aula-live" },
+            { "scheme": "https", "host": "app.reglo.it", "pathPrefix": "/aula-live/" },
+            { "scheme": "https", "host": "app.reglo.it", "pathPrefix": "/en/aula-live/" },
+            { "scheme": "https", "host": "app.reglo.it", "pathPrefix": "/it/aula-live/" }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -52,13 +71,13 @@
         "expo-image-picker",
         {
           "photosPermission": "Reglo usa la libreria per caricare la tua foto profilo.",
-          "cameraPermission": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore."
+          "cameraPermission": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore o dell'aula."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore.",
+          "cameraPermission": "Reglo usa la fotocamera per scattare foto, acquisire documenti e inquadrare il QR del tuo istruttore o dell'aula.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

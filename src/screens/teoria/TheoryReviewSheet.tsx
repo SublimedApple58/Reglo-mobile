@@ -7,7 +7,7 @@ import { useTheoryTopic, useTheoryTopicSummary } from '../../hooks/queries/useTh
 import { theorySheetStore } from '../../stores/theorySheetStore';
 import type { TheorySourceQuote } from '../../types/regloApi';
 import { V2, V2_TYPE, ab } from '../../theme/v2';
-import { LessonBones, SourcesRow } from './TheoryTopicScreen';
+import { LessonBones, LessonError, SourcesRow } from './TheoryTopicScreen';
 
 /**
  * «Ripassa il tema» (piano 025 §2.6, foglio «Mostra altro» della descrizione di Airbnb): la lezione intera in un form
@@ -22,10 +22,10 @@ export function TheoryReviewSheet() {
   const chapter = Number(params.chapter) || 0;
   const slug = params.slug ?? '';
   const summary = useTheoryTopicSummary(chapter, slug);
-  const { data } = useTheoryTopic(chapter, slug);
+  const { data, error, retry, retrying } = useTheoryTopic(chapter, slug);
   const topic = data?.topic ?? null;
   const title = topic?.title ?? summary?.title ?? params.title ?? null;
-  const loading = !topic;
+  const loading = !topic && !error;
 
   const onSign = useCallback(
     (sign: TheorySignBlock) => {
@@ -67,6 +67,8 @@ export function TheoryReviewSheet() {
                   </>
                 ) : null}
               </>
+            ) : error ? (
+              <LessonError error={error} onRetry={retry} retrying={retrying} />
             ) : null}
           </CascadeItem>
         </View>

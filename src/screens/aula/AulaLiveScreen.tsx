@@ -17,7 +17,7 @@ import { V2_FONT } from '../../theme/fonts';
 import * as Haptics from '../../utils/haptics';
 import { QUIZ_ART, QUIZ_RIGHT, QUIZ_WRONG } from '../quiz/quizUi';
 import { QuizChoice, type ChoiceState } from '../quiz/QuizChoice';
-import { aulaJoinErrorLine, cleanAulaCode } from '../../aula/aulaCode';
+import { aulaErrorCopy, cleanAulaCode, type AulaErrorAction } from '../../aula/aulaCode';
 import { useAulaLive } from '../../aula/useAulaLive';
 import type { AulaLiveQuestion, AulaLiveSnapshot } from '../../types/regloApi';
 
@@ -34,8 +34,17 @@ import type { AulaLiveQuestion, AulaLiveSnapshot } from '../../types/regloApi';
  * - Tutte insieme (EXAM): l'elenco delle domande con le tessere (si cambiano finché il quiz è aperto), sotto
  *   «12 di 20 risposte».
  * - Fine: trofeo o piantina, «14 di 20», «Guarda la classifica sullo schermo.»; in EXAM la correzione.
- * - Chiuso (codice scaduto o quiz finito prima di entrare): «Questo quiz è chiuso» e «Scrivi un altro codice».
+ * - Errori (codice scaduto, quiz finito, altra autoscuola, app bloccata, rete…): il momento dell'aula spento col
+ *   titolo e la riga di `aulaErrorCopy` e UNA azione (un altro codice, «Riprova», il fascicolo o «Fatto»).
  */
+
+const ACTION_LABEL: Record<AulaErrorAction, string> = {
+  code: 'Scrivi un altro codice',
+  retry: 'Riprova',
+  dossier: 'Apri il fascicolo',
+  done: 'Fatto',
+};
+const DOSSIER_HREF = '/(tabs)/home/fascicolo' as Href;
 
 type Kind = 'bones' | 'lobby' | 'live' | 'exam' | 'end' | 'examEnd' | 'closed' | 'error';
 const KINDS: Kind[] = ['bones', 'lobby', 'live', 'exam', 'end', 'examEnd', 'closed', 'error'];
@@ -97,10 +106,29 @@ export default function AulaLiveScreen() {
     router.back();
   }, [kind, router]);
 
-  const otherCode = useCallback(() => {
-    router.back();
-    router.push(ENTRA_HREF);
-  }, [router]);
+  const failure = useMemo(() => (kind === 'closed' || kind === 'error' ? aulaErrorCopy(live.error) : null), [kind, live.error]);
+  // L'ultimo errore resta scritto mentre lo strato esce in dissolvenza (es. «Riprova» → ossi).
+  const lastFailure = useRef(failure);
+  if (failure) lastFailure.current = failure;
+  const shown = failure ?? lastFailure.current;
+  const { retry } = live;
+  const onFailure = useCallback(() => {
+    switch (failure?.action) {
+      case 'retry':
+        retry();
+        return;
+      case 'code':
+        router.back();
+        router.push(ENTRA_HREF);
+        return;
+      case 'dossier':
+        router.back();
+        router.push(DOSSIER_HREF);
+        return;
+      default:
+        router.back();
+    }
+  }, [failure, retry, router]);
 
   // Gli strati visti restano montati (si accendono e spengono con l'opacità).
   const [seen, setSeen] = useState<Set<Kind>>(() => new Set([kind]));
@@ -123,23 +151,13 @@ export default function AulaLiveScreen() {
             {k === 'exam' && snap ? <ExamList top={top} snap={snap} answer={live.answer} footBottom={footBottom} /> : null}
             {k === 'end' && snap ? <LiveEnd top={top} snap={snap} name={live.name} onDone={() => router.back()} footBottom={footBottom} /> : null}
             {k === 'examEnd' && snap ? <ExamEnd top={top} snap={snap} onDone={() => router.back()} footBottom={footBottom} /> : null}
-            {k === 'closed' ? (
+            {(k === 'closed' || k === 'error') && shown ? (
               <Closed
                 top={top}
-                title="Questo quiz è chiuso"
-                line="Controlla il codice sullo schermo dell'aula."
-                cta="Scrivi un altro codice"
-                onPress={otherCode}
-                footBottom={footBottom}
-              />
-            ) : null}
-            {k === 'error' ? (
-              <Closed
-                top={top}
-                title="Non riesci a entrare"
-                line={aulaJoinErrorLine(live.error)}
-                cta="Riprova"
-                onPress={live.retry}
+                title={shown.title}
+                line={shown.line}
+                cta={ACTION_LABEL[shown.action]}
+                onPress={onFailure}
                 footBottom={footBottom}
               />
             ) : null}

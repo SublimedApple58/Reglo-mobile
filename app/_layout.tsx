@@ -26,6 +26,7 @@ import {
   subscribePendingInstructorLink,
   takePendingInstructorLinkCode,
 } from '../src/utils/pendingInstructorLink';
+import { subscribePendingAulaLink, takePendingAulaLink } from '../src/aula/pendingAulaLink';
 import { colors } from '../src/theme';
 // Font del design system v2 (Figtree): si carica all'avvio, senza bloccare.
 import '../src/theme/fonts';
@@ -233,6 +234,24 @@ const AuthGate = () => {
     }, 350);
     return () => clearTimeout(t);
   }, [autoscuolaRole, router, status, linkTick]);
+
+  // Piano 025 fase 6: link dell'Aula (QR letto dalla fotocamera di sistema) arrivato prima che la sessione fosse
+  // pronta, o con l'app aperta → la pagina dal vivo fa il join; senza codice, il foglio «Entra in aula».
+  const [aulaTick, setAulaTick] = useState(0);
+  useEffect(() => subscribePendingAulaLink(() => setAulaTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (status !== 'ready' || !autoscuolaRole || needsOnboarding || enrolling) return;
+    const link = takePendingAulaLink();
+    if (!link) return;
+    const t = setTimeout(() => {
+      router.push(
+        link.code
+          ? { pathname: '/(tabs)/home/aula', params: { code: link.code } }
+          : '/(tabs)/home/aula-entra',
+      );
+    }, 350);
+    return () => clearTimeout(t);
+  }, [autoscuolaRole, router, status, needsOnboarding, enrolling, aulaTick]);
 
   useEffect(() => {
     if (status !== 'ready' || !autoscuolaRole || needsOnboarding || enrolling) return;

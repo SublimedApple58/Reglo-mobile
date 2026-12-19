@@ -37,10 +37,10 @@ export function TheoryTopicScreen() {
   const chapter = Number(params.chapter) || 0;
   const slug = params.slug ?? '';
   const summary = useTheoryTopicSummary(chapter, slug);
-  const { data } = useTheoryTopic(chapter, slug);
+  const { data, error, retry, retrying } = useTheoryTopic(chapter, slug);
   const topic = data?.topic ?? null;
   const title = topic?.title ?? summary?.title ?? params.title ?? null;
-  const loading = !topic;
+  const loading = !topic && !error;
 
   useTabBarCover(true);
   const reserve = useTabPageReserve(useRoute().name);
@@ -118,6 +118,8 @@ export function TheoryTopicScreen() {
                   {topic.sources.length ? <SourcesRow sources={topic.sources} onPress={() => openSources(null)} /> : null}
                   {next ? <NextTopic chapter={chapter} slug={next.slug} title={next.title} /> : null}
                 </>
+              ) : error ? (
+                <LessonError error={error} onRetry={retry} retrying={retrying} />
               ) : null}
             </CascadeItem>
           </View>
@@ -128,6 +130,8 @@ export function TheoryTopicScreen() {
           </Text>
         </Animated.View>
         <BackArrow onPress={() => router.back()} style={[s.back, { top: insets.top + ab(4) }]} testID="theory-topic-back" />
+        {/* Tema che il server non dà e che l'elenco non conosce: niente quiz da proporre. */}
+        {error && !summary ? null : (
         <View style={[s.footer, { bottom: -reserve, paddingBottom: Math.max(insets.bottom, ab(16)) }]}>
           <View style={s.footerText}>
             <Text style={s.footTitle}>Quiz del tema</Text>
@@ -136,6 +140,7 @@ export function TheoryTopicScreen() {
           {/* Quiz del tema (§2.7): push subito, la prova parte dietro (la domanda apre con gli ossi). */}
           <Button label="Fai il quiz" variant="brand" onPress={startQuiz} disabled={!topicId || noQuestions} style={s.cta} testID="theory-topic-quiz" />
         </View>
+        )}
       </View>
     </Cascade>
   );
@@ -203,6 +208,43 @@ function Thumb({ media, chapter }: { media: TheoryFigureMedia | null | undefined
 }
 
 /** Ossi della lezione: paragrafo d'apertura, carosello dei segnali, una sezione. */
+/**
+ * La lezione non arriva (piano 025 fase 6): al posto degli ossi, nello stesso posto e in dissolvenza, una riga che
+ * dice perché. Le parole dal `code`/status (mai dal testo del server, tranne «Blocca app»); «Riprova» solo quando
+ * riprovare può servire (rete o server), mai per un rifiuto.
+ */
+export function LessonError({ error, onRetry, retrying }: { error: unknown; onRetry: () => void; retrying: boolean }) {
+  const { title, line, canRetry } = lessonErrorCopy(error);
+  return (
+    <View style={s.errorBox} testID="theory-lesson-error">
+      <Text style={s.errorTitle}>{title}</Text>
+      <Text style={s.errorLine}>{line}</Text>
+      {canRetry ? (
+        <Button label="Riprova" variant="secondary" busy={retrying} onPress={onRetry} style={s.errorCta} testID="theory-lesson-retry" />
+      ) : null}
+    </View>
+  );
+}
+
+function lessonErrorCopy(error: unknown): { title: string; line: string; canRetry: boolean } {
+  const e = error as { status?: unknown; message?: unknown; payload?: { code?: unknown } } | null;
+  if (e?.payload?.code === 'APP_BLOCKED') {
+    return {
+      title: 'L\'app è bloccata',
+      line: typeof e.message === 'string' && e.message ? e.message : 'L\'autoscuola ha bloccato l\'app: completa il fascicolo per rientrare.',
+      canRetry: false,
+    };
+  }
+  // Tema che non esiste: la route dà 404 (slug malformato) o 400 senza `code` (azione fallita, `actionHttpStatus`).
+  if (e?.status === 404 || e?.status === 400) {
+    return { title: 'Questa lezione non c\'è più', line: 'Torna agli argomenti e scegli un altro tema.', canRetry: false };
+  }
+  if (typeof e?.status === 'number' && e.status >= 400 && e.status < 500) {
+    return { title: 'Lezione non disponibile', line: 'Per ora non puoi aprire questa lezione.', canRetry: false };
+  }
+  return { title: 'La lezione non si è caricata', line: 'Controlla la connessione e riprova.', canRetry: true };
+}
+
 export function LessonBones() {
   return (
     <View style={{ marginTop: ab(12) }}>
@@ -277,6 +319,10 @@ const s = StyleSheet.create({
   footLine: { ...V2_TYPE.meta, marginTop: ab(2) },
   cta: { width: ab(140) },
   bonesRail: { flexDirection: 'row', gap: ab(12), marginTop: ab(20) },
+  errorBox: { marginTop: ab(24), alignItems: 'flex-start' },
+  errorTitle: { ...V2_TYPE.headline },
+  errorLine: { ...V2_TYPE.callout, marginTop: ab(4) },
+  errorCta: { marginTop: ab(20), alignSelf: 'stretch' },
   boneSign: { width: ab(132), height: ab(132), borderRadius: ab(16), backgroundColor: V2.fill },
 });
 

@@ -44,11 +44,9 @@ export function useAulaLive(code: string): AulaLive {
   }, []);
 
   const fail = useCallback((err: unknown) => {
-    if (isAulaClosedError(err)) setPhase('closed');
-    else {
-      setError(err);
-      setPhase('error');
-    }
+    // Le parole le decide `aulaErrorCopy` dal `code`; «closed» = il codice non vale più (nessun «Riprova»).
+    setError(err);
+    setPhase(isAulaClosedError(err) ? 'closed' : 'error');
   }, []);
 
   // Join (dietro la transizione: la pagina entra subito con gli ossi).

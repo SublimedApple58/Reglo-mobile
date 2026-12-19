@@ -51,6 +51,7 @@ import {
 import type { QuizChapterSchedeProgress } from "../types/regloApi";
 import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
+import { hasCameraModule } from "../utils/hasCameraModule";
 import {
   ExamCalendar,
   QUIZ_ART,
@@ -233,7 +234,12 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   // Piano 025 §2.8: «In aula» solo se l'autoscuola ha Reglo Aula accesa (`me.companies[].aulaEnabled`).
   const { companies, activeCompanyId } = useSession();
   const aulaEnabled = !!companies.find((c) => c.id === activeCompanyId)?.aulaEnabled;
-  const openAula = useCallback(() => router.push("/(tabs)/home/aula-entra" as Href), [router]);
+  // Come «Associa istruttore»: prima lo scanner del QR sullo schermo dell'aula (lo stesso `InstructorQrScanner`),
+  // da lì «Inserisci il codice a mano» apre il foglio. Senza fotocamera nel binario, dritti al foglio.
+  const openAula = useCallback(
+    () => router.push((hasCameraModule() ? "/(tabs)/home/aula-qr" : "/(tabs)/home/aula-entra") as Href),
+    [router],
+  );
   const renderChapter = useCallback(
     ({ item }: { item: QuizChapterSchedeProgress }) => (
       <ChapterCard chapter={item} size={railSize} prefetch={prefetch} />
@@ -437,7 +443,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                   label={modeLabel(r.mode)}
                   subtitle={[
                     // Quiz del tema: il titolo del tema nella riga grigia, intero (nel titolo della riga si tagliava).
-                    r.mode === "TOPIC" ? r.topic?.title ?? null : null,
+                    r.mode === "TOPIC" || r.mode === "AULA" ? r.topic?.title ?? null : null,
                     shortDate(r.completedAt),
                     r.passed === true
                       ? "Superata"

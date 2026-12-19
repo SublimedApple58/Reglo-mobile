@@ -54,11 +54,30 @@ export function useTheoryTopicSummary(chapterNumber: number, slug: string): Theo
 }
 
 /** La lezione di un tema (dalla cache se c'è: niente ossi). */
-export function useTheoryTopic(chapterNumber: number, slug: string): { data: TheoryTopicResponse | null } {
+export function useTheoryTopic(chapterNumber: number, slug: string): {
+  data: TheoryTopicResponse | null;
+  /** Il server ha rifiutato la lezione (o la rete non c'è) e non c'è niente in cache: al posto degli ossi l'errore. */
+  error: unknown;
+  retry: () => void;
+  /** «Riprova» in corso: l'errore resta al suo posto (niente ritorno agli ossi), il bottone gira. */
+  retrying: boolean;
+} {
   const { activeCompanyId: c } = useSession();
-  const q = useQuery<TheoryTopicResponse>({ ...topicQuery(c, chapterNumber, slug), enabled: !!c && chapterNumber > 0 && !!slug });
-  return { data: q.data ?? null };
+  const q = useQuery<TheoryTopicResponse>({
+    ...topicQuery(c, chapterNumber, slug),
+    enabled: !!c && chapterNumber > 0 && !!slug,
+    // Un rifiuto (4xx: tema che non c'è, «Blocca app») non cambia riprovando: si dice subito.
+    retry: (n, err) => n < 2 && !isClientError(err),
+  });
+  const { refetch } = q;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  return { data: q.data ?? null, error: !q.data && q.isError ? q.error : null, retry, retrying: q.isFetching };
 }
+
+const isClientError = (err: unknown) => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status >= 400 && status < 500;
+};
 
 /** Precarichi della teoria: elenco, argomento intero (lezioni seminate), un tema alla pressione. */
 export function useTheoryPrefetch() {

@@ -149,6 +149,8 @@ export const modeLabel = (mode: QuizSessionMode, n?: number | null): string => {
       return 'Domande del capitolo';
     case 'TOPIC':
       return 'Quiz del tema';
+    case 'AULA':
+      return 'Quiz in aula';
     default:
       return 'Quiz';
   }

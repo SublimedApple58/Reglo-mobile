@@ -50,10 +50,13 @@ const titleFor = (r: QuizSessionResult): string => {
   if (r.mode === 'REVIEW') return 'Ripasso finito';
   if (r.mode === 'CHAPTER') return 'Allenamento finito';
   if (r.mode === 'TOPIC') return 'Quiz del tema finito';
+  if (r.mode === 'AULA') return 'Quiz in aula finito';
   return 'Prova finita';
 };
 
 const lineFor = (r: QuizSessionResult): string => {
+  // Quiz in aula: il titolo dice già cos'era; la riga c'è solo col tema scelto dall'istruttore.
+  if (r.mode === 'AULA') return r.topic?.title ?? '';
   const what = modeLabel(r.mode, r.schedaNumber);
   const where =
     r.mode === 'SCHEDA' && r.chapterDescription
@@ -102,7 +105,15 @@ export const QuizResultsScreen = () => {
     }
   }, [r]);
 
-  const art = !r ? null : r.passed === true ? QUIZ_ART.passed : r.passed === false ? QUIZ_ART.failed : QUIZ_ART.study;
+  const art = !r
+    ? null
+    : r.passed === true
+      ? QUIZ_ART.passed
+      : r.passed === false
+        ? QUIZ_ART.failed
+        : r.mode === 'AULA'
+          ? QUIZ_ART.aula
+          : QUIZ_ART.study;
   const skipped = r ? r.skippedCount ?? Math.max(0, r.totalQuestions - r.correctCount - r.wrongCount) : 0;
   const duration = r
     ? durationWords(r.durationSec ?? (r.completedAt ? Math.round((new Date(r.completedAt).getTime() - new Date(r.startedAt).getTime()) / 1000) : null))
@@ -161,7 +172,7 @@ export const QuizResultsScreen = () => {
               <Text style={s.title} accessibilityRole="header">
                 {r ? titleFor(r) : ' '}
               </Text>
-              <Text style={s.line}>{r ? lineFor(r) : ' '}</Text>
+              {r && !lineFor(r) ? null : <Text style={s.line}>{r ? lineFor(r) : ' '}</Text>}
             </View>
           </CascadeItem>
           <CascadeItem index={1} style={s.pad} bones={<SkStatBox top={ab(28)} />}>

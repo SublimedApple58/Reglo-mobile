@@ -1836,7 +1836,8 @@ export type CompanyBookingDefaults = {
 
 // ── Quiz ─────────────────────────────────────────────────────────────────────
 
-export type QuizSessionMode = 'EXAM' | 'PRACTICE' | 'CHAPTER' | 'REVIEW' | 'TOPIC' | 'SCHEDA' | 'SCHEDA_ESAME';
+/** `AULA` = quiz collettivo di Reglo Aula (contratto 010 §B1): solo nello storico, `passed` sempre null. */
+export type QuizSessionMode = 'EXAM' | 'PRACTICE' | 'CHAPTER' | 'REVIEW' | 'TOPIC' | 'SCHEDA' | 'SCHEDA_ESAME' | 'AULA';
 
 /** Il tema di teoria di una domanda, per «Ripassa il tema» (piano 025, contratto 010 §C). */
 export type QuizTheoryTopicRef = { chapterNumber: number; slug: string; title: string };

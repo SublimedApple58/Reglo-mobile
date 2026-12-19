@@ -304,14 +304,43 @@ Aula:
   src/dev/forzaturaAula.ts` + import FORZATURA in cima a `app/_layout.tsx`, codici LOBBY1, QOPEN3, QRIGHT, QWRONG,
   QNONE, EXAM20, ENDLIV, ENDEXM, FLOW01, CLOSED): nessuna sessione scritta su staging. Catture `fase5-*` in
   `/tmp/hiro-anteprime/teoria-app/` e `.hiro-backup/025/`.
-- **In corso**: niente (fase 5 chiusa).
-- **Prossimo passo**: fase 6 col via di Hiro: universal link (`associatedDomains`/`intentFilters` in `app.json`,
-  `+native-intent` che porta `/aula-live[/CODICE]` al foglio o alla pagina, `ios/` rigenerata con prebuild), prova
-  con una sessione vera su staging (serve il via di Hiro per crearla dal web), storico «Quiz in aula» (`mode:
-  "AULA"`), stati d'errore curati anche per la lezione rifiutata (ossi fermi).
-- **Aperto**: una lezione che il server rifiuta (slug sbagliato, `APP_BLOCKED`) resta sugli ossi: lo stato d'errore
-  curato va con la fase 6 (errori per `code`).
+  Fase 6 (19/12): scanner dalla sezione Quiz: la tessera «In aula» apre SUBITO lo scanner (`aula-qr`, lo stesso
+  `InstructorQrScanner`, come «Associa istruttore»), «Inserisci il codice a mano» apre il foglio; senza fotocamera nel
+  binario, dritti al foglio. Universal link: `app.json` (`ios.associatedDomains` `applinks:app.reglo.it`;
+  `android.intentFilters` come il B2), permesso fotocamera «…il QR del tuo istruttore o dell'aula», `ios/`
+  rigenerata con `expo prebuild --platform ios --no-install` (diff col backup in `.hiro-backup/025/ios-pre-fase6`:
+  solo entitlement e testo del permesso). `+native-intent` → `src/aula/pendingAulaLink.ts` (stesso schema del link
+  istruttore: home, poi l'AuthGate in `app/_layout.tsx` apre la pagina dal vivo col codice o il foglio senza, a
+  sessione pronta e fuori da onboarding/iscrizione; solo link di `app.reglo.it`). Errori: `aulaErrorCopy` in
+  `aulaCode.ts` (titolo, riga, UNA azione: altro codice / Riprova / Apri il fascicolo / Fatto) usata da foglio e pagina:
+  404 «Codice scaduto», 410 «Questo quiz è finito», `OTHER_COMPANY` «È di un'altra autoscuola», `APP_BLOCKED` «L'app
+  è bloccata» (messaggio del server) → fascicolo, più manutenzione, servizio spento, nome preso, rete. Lezione
+  rifiutata: `useTheoryTopic` dà `error`/`retry` (niente tentativi sui 4xx), `LessonError` al posto degli ossi nella
+  pagina tema e nel foglio «Ripassa il tema» (400/404 «Questa lezione non c'è più», APP_BLOCKED, «Riprova» solo per
+  rete/server; senza tema conosciuto niente barra «Quiz del tema»). Storico: `mode: 'AULA'` nei tipi, «Quiz in aula»
+  in elenco (col titolo del tema se c'è), risultato «Quiz in aula finito» con l'icona dell'aula e niente riga doppia.
+  Prova VERA su staging (via di Hiro): quiz creato dal web con Playwright headless (sessione salvata del titolare
+  `tests/e2e/.auth/owner.json`, script `aula.cjs` nello scratchpad: create / click «Inizia» / «Mostra la risposta» /
+  «Termina il quiz»), argomento 2, una alla volta, 10 domande, codice BLKCBE: link `…:///aula-live/BLKCBE` → join
+  «Ci sei, Sofia · 1 in classe», domanda vera, risposta, «Giusta!» al reveal, rientro dopo un riavvio, fine «1 di 10»
+  con la piantina, sessione `AULA` salvata (1 giusta, 10 totali) e visibile nello storico e nel risultato. Codice
+  scaduto e lezione inesistente provati col server vero; `APP_BLOCKED`, `OTHER_COMPANY` e `SESSION_ENDED` con una
+  forzatura locale (ref `refs/hiro/025-errori-aula-mock-blob`, codici BLOCK1/ALTRA1/FINE11, MAI in commit).
+  HIRO_SHOT in `/tmp/hiro-anteprime/025/` e `.hiro-backup/025/fase6/`.
+- **In corso**: niente (fase 6 chiusa).
+- **Prossimo passo**: fase 7 col via di Hiro: documenti (`docs/features/aula-app.md` nuovo, `quiz-theory.md`,
+  `docs/INDEX.md`, `docs/impact-map.md`).
+- **Aperto**:
+  - L'universal link vero (fotocamera di sistema → app) si prova solo con una build nativa nuova: il binario sul
+    simulatore non ha l'entitlement (provato il percorso dello schema dell'app, che passa dallo stesso
+    `+native-intent`). Per la build: l'App ID deve avere la capability Associated Domains nel profilo Apple.
+  - La scansione vera col QR non è provata: il simulatore non ha la fotocamera.
+  - Sul web il quiz conta le non risposte come errori (classifica «1 di 10», «0 di 1 con al massimo 1 errore»),
+    nell'app sono «senza risposta»: è il contratto (`skippedCount`), da segnalare solo se Hiro lo vuole uguale.
 - **Decisioni**:
+  - Fase 6, confermate da Hiro: trofeo con le sbagliate al massimo al 10%, niente X nella correzione EXAM, tessere 64.
+  - Fase 6: «In aula» = scanner prima (stessa esperienza dell'istruttore), il foglio è il ripiego a mano; un errore
+    nel foglio resta sotto il campo, dalla pagina (scanner e link) è un momento a tutta pagina con una sola azione.
   - Fase 5: fine LIVE col trofeo se le sbagliate sono al massimo il 10%, altrimenti la piantina (stessa regola
     dell'esito del quiz); nella correzione EXAM niente X (come la tavola 9, si esce con «Fatto»); tessere a 64 come
     nel quiz (la tavola diceva 60: stesso componente, stessa misura); nel foglio, oltre alla tavola 7, il secondario
@@ -368,3 +397,7 @@ Aula:
   `src/screens/aula/AulaLiveScreen.tsx`; `src/screens/quiz/QuizChoice.tsx`; `src/stores/aulaStore.ts`;
   `src/utils/hasCameraModule.ts`; `src/components/InstructorQrScanner.tsx`; `src/screens/InstructorLinkScreen.tsx`;
   `assets/web/3d/aula-quiz-classe-3d.png`; tipi e funzioni Aula in `src/{types,services}/regloApi.ts`.
+  Fase 6: `app.json`; `app/+native-intent.tsx`; `app/_layout.tsx`; `src/aula/{aulaCode,useAulaLive,pendingAulaLink}.ts`;
+  `src/screens/aula/AulaLiveScreen.tsx`; `src/screens/AllievoTheoryHomeScreen.tsx`; `src/hooks/queries/useTheory.ts`;
+  `src/screens/teoria/{TheoryTopicScreen,TheoryReviewSheet}.tsx`; `src/screens/{QuizResultsScreen,QuizHomeScreen}.tsx`;
+  `src/screens/quiz/quizUi.tsx`; `src/types/regloApi.ts`; `ios/` rigenerata (ignorata da git).

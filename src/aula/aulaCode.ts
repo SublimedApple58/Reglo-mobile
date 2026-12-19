@@ -59,39 +59,81 @@ export function aulaErrorCode(err: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
-/** Il codice non c'è, è scaduto o il quiz è finito: per la pagina dal vivo è «Questo quiz è chiuso». */
+/** Il codice non c'è, è scaduto o il quiz è finito: la pagina dal vivo smette di chiedere lo stato. */
 export function isAulaClosedError(err: unknown): boolean {
   const code = aulaErrorCode(err);
   return code === 'SESSION_NOT_FOUND' || code === 'SESSION_ENDED';
 }
 
 /**
- * La riga sotto il campo del foglio «Entra in aula», decisa SOLO dal `code` (mai dal testo del server, tranne
- * «Blocca app», il cui messaggio dice cosa fare).
+ * Cosa fare dopo un errore: un altro codice (foglio «Entra in aula»), riprovare, aprire il fascicolo (app bloccata)
+ * o uscire.
  */
-export function aulaJoinErrorLine(err: unknown): string {
-  const code = aulaErrorCode(err);
-  switch (code) {
+export type AulaErrorAction = 'code' | 'retry' | 'dossier' | 'done';
+
+export type AulaErrorCopy = {
+  /** Il titolo della pagina dal vivo. */
+  title: string;
+  /** La riga: sotto il titolo nella pagina, sotto il campo nel foglio. */
+  line: string;
+  action: AulaErrorAction;
+};
+
+const BLOCKED_LINE = 'L\'autoscuola ha bloccato l\'app: completa il fascicolo per rientrare.';
+
+/**
+ * Le parole di un errore dell'Aula, decise SOLO dal `code` (contratto 010 §B1), mai dal testo del server: unica
+ * eccezione «Blocca app», il cui messaggio è scritto per l'allievo. Stesse parole nel foglio e nella pagina.
+ */
+export function aulaErrorCopy(err: unknown): AulaErrorCopy {
+  switch (aulaErrorCode(err)) {
     case 'SESSION_NOT_FOUND':
-    case 'SESSION_ENDED':
     case 'BAD_REQUEST':
-      return 'Questo codice non c\'è o il quiz è chiuso.';
+      // 404 = codice inesistente o scaduto (i codici durano 6 ore).
+      return {
+        title: 'Codice scaduto',
+        line: 'Questo codice non c\'è più o è sbagliato. Controlla quello sullo schermo dell\'aula.',
+        action: 'code',
+      };
+    case 'SESSION_ENDED':
+      return {
+        title: 'Questo quiz è finito',
+        line: 'Il quiz è già chiuso. Per il prossimo, scrivi il codice nuovo che vedi in aula.',
+        action: 'code',
+      };
     case 'OTHER_COMPANY':
-      return 'Questo codice è di un\'altra autoscuola.';
+      return {
+        title: 'È di un\'altra autoscuola',
+        line: 'Questo quiz è di un\'altra autoscuola. Controlla il codice sullo schermo della tua aula.',
+        action: 'code',
+      };
     case 'APP_BLOCKED': {
       const message = (err as { message?: unknown } | null)?.message;
-      return typeof message === 'string' && message ? message : 'L\'autoscuola ha bloccato l\'app: completa il fascicolo per rientrare.';
+      return {
+        title: 'L\'app è bloccata',
+        line: typeof message === 'string' && message ? message : BLOCKED_LINE,
+        action: 'dossier',
+      };
     }
     case 'NAME_TAKEN':
-      return 'In questo quiz c\'è già qualcuno col tuo nome. Chiedi all\'istruttore.';
+      return {
+        title: 'Il tuo nome è già in aula',
+        line: 'In questo quiz c\'è già qualcuno col tuo nome. Chiedi all\'istruttore.',
+        action: 'done',
+      };
     case 'AULA_CLOSED':
     case 'COMPANY_MAINTENANCE':
-      return 'Reglo Aula è in manutenzione. Riprova fra poco.';
+      return { title: 'Reglo Aula è in manutenzione', line: 'Riprova fra qualche minuto.', action: 'retry' };
     case 'SERVICE_NOT_ACTIVE':
-      return 'Reglo Aula non è attiva per la tua autoscuola.';
+      return { title: 'Reglo Aula non è attiva', line: 'La tua autoscuola non usa i quiz in aula.', action: 'done' };
     case 'NOT_A_STUDENT':
-      return 'Nei quiz in aula entrano solo gli allievi.';
+      return { title: 'Solo per gli allievi', line: 'Nei quiz in aula entrano solo gli allievi.', action: 'done' };
     default:
-      return 'Non riesco a entrare. Controlla la connessione e riprova.';
+      return { title: 'Non riesci a entrare', line: 'Controlla la connessione e riprova.', action: 'retry' };
   }
+}
+
+/** La riga sotto il campo del foglio «Entra in aula». */
+export function aulaJoinErrorLine(err: unknown): string {
+  return aulaErrorCopy(err).line;
 }
