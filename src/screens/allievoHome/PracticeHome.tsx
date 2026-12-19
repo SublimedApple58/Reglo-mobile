@@ -248,12 +248,23 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             </CascadeItem>
           ) : null}
 
-          {model ? (
-            <>
-              {/* Piano 022 H: la sezione resta montata; arriva o se ne va con GrowIn (spazio che si apre, dissolvenza),
-                  la riga singola diventa fila (e viceversa) con SmoothSwap, una tessera nuova entra al suo posto mentre
-                  le altre scivolano (`itemLayoutAnimation`). */}
-              <CascadeItem index={step++} bones={model.later.lessons.length > 1 ? <SkRail n={Math.min(3, model.later.lessons.length)} w={TILE.w} h={TILE.h} /> : null}>
+          {/* Piano 022 H: la sezione resta montata; arriva o se ne va con GrowIn (spazio che si apre, dissolvenza),
+              la riga singola diventa fila (e viceversa) con SmoothSwap, una tessera nuova entra al suo posto mentre
+              le altre scivolano (`itemLayoutAnimation`).
+              Piano 023 M: montata ANCHE senza modello, con gli ossi della fila (la forma più comune) e il margine della
+              sezione: a freddo l'impalcatura è card + fila, non la sola card (prima la fila compariva dopo, sotto lo
+              skeleton, allungando la pagina). Sopra la cache gli ossi stanno alle quote vere (margine compreso). */}
+          <CascadeItem
+            index={step++}
+            bones={
+              !model || model.later.lessons.length > 1 ? (
+                <View style={s.section}>
+                  <SkRail n={model ? Math.min(3, model.later.lessons.length) : 3} w={TILE.w} h={TILE.h} />
+                </View>
+              ) : null
+            }
+          >
+            {model ? (
                 <GrowIn show={model.later.lessons.length > 0}>
                   <View style={s.section}>
                     <SectionHeader
@@ -270,8 +281,11 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                     </SmoothSwap>
                   </View>
                 </GrowIn>
-              </CascadeItem>
+            ) : null}
+          </CascadeItem>
 
+          {model ? (
+            <>
               {moment ? null : renderPromos()}
 
               {moment && model.recent.lessons.length ? (

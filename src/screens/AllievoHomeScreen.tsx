@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import {
   Alert,
@@ -30,7 +30,7 @@ import { useMyDossier } from '../hooks/queries/useMyDossier';
 import { useDoneMoment } from '../fascicolo/useDoneMoment';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { useAppointments } from '../hooks/queries/useAppointments';
-import { queryKeys } from '../hooks/queries/queryKeys';
+import { queryKeys, STALE_TIMES } from '../hooks/queries/queryKeys';
 import { useBookSlot } from '../hooks/mutations/useBookSlot';
 import { useCancelAppointment } from '../hooks/mutations/useCancelAppointment';
 import {
@@ -71,6 +71,9 @@ import { openNews } from '../feedback/news';
 import { problemCode } from '../feedback/problem';
 
 
+const NO_STUDENTS: AutoscuolaStudent[] = [];
+const NO_INVITES: GroupLessonInvite[] = [];
+const NO_OFFERS: AutoscuolaWaitlistOfferWithSlot[] = [];
 const upcomingConfirmedStatuses = new Set(['scheduled', 'confirmed', 'checked_in', 'pending_review']);
 const DEFAULT_BOOKING_LESSON_TYPES = [
   'manovre',
@@ -166,8 +169,17 @@ export const AllievoHomeScreen = () => {
     ? `${studentLicenseCategory} · ${transmissionLabel(studentTransmission)}`
     : null;
   const queryClient = useQueryClient();
-  const [students, setStudents] = useState<AutoscuolaStudent[]>([]);
-  const [studentsLoaded, setStudentsLoaded] = useState(false);
+  // Piano 023 M: la propria scheda allievo da una query in cache persistita. Prima era `useState` + fetch: a freddo
+  // niente id allievo finché la rete non rispondeva, quindi guide e opzioni (le cui chiavi dipendono dall'id) non
+  // trovavano la loro cache e partivano solo dopo, in serie.
+  const studentsQuery = useQuery<AutoscuolaStudent[]>({
+    queryKey: ['home-students', activeCompanyId],
+    queryFn: () => regloApi.getStudents(),
+    enabled: !!activeCompanyId,
+    staleTime: STALE_TIMES.appointments,
+  });
+  const students = studentsQuery.data ?? NO_STUDENTS;
+  const studentsLoaded = studentsQuery.data !== undefined;
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
 
   const [preferredDate, setPreferredDate] = useState(new Date());
@@ -196,10 +208,6 @@ export const AllievoHomeScreen = () => {
   const [showAllAgendaLessons, setShowAllAgendaLessons] = useState(false);
   const [weeklyAbsenceDeclared, setWeeklyAbsenceDeclared] = useState(false);
   const [weeklyAbsenceLoading, setWeeklyAbsenceLoading] = useState(false);
-  // Open group-lesson invites available to this student (for the home CTA badge).
-  const [groupInvitesCount, setGroupInvitesCount] = useState<number | null>(null);
-  // Elenco (solo data/posti, countOnly) per la riga «Posti liberi» della home.
-  const [groupInvites, setGroupInvites] = useState<GroupLessonInvite[]>([]);
   // My active swap requests: appointmentId → offerId (for the home marker + revoke).
 
   // ── Linked student (must come before hooks that depend on studentId) ──
@@ -621,12 +629,11 @@ export const AllievoHomeScreen = () => {
     ? `Limite di ${bookingOptions.weeklyBookingLimit.limit ?? 0} guide settimanali raggiunto`
     : '';
 
+  const refetchStudents = studentsQuery.refetch;
   const loadStudents = useCallback(async () => {
-    const list = await regloApi.getStudents();
-    setStudents(list);
-    setStudentsLoaded(true);
-    return list;
-  }, []);
+    const res = await refetchStudents({ throwOnError: true });
+    return res.data ?? [];
+  }, [refetchStudents]);
 
   // ── Side effects from bookingOptions data ──
   const bookingOptionsInitRef = useRef(false);
@@ -677,19 +684,15 @@ export const AllievoHomeScreen = () => {
     bookingOptionsInitRef.current = false;
   }, [selectedStudentId]);
 
+  // La query degli allievi parte da sé (cache subito, rete in silenzio); l'errore resta un avviso come prima.
+  const studentsError = studentsQuery.error;
   useEffect(() => {
-    const init = async () => {
-      try {
-        await loadStudents();
-      } catch (err) {
-        setToast({
-          text: err instanceof Error ? err.message : 'Errore nel caricamento studenti',
-          tone: 'danger',
-        });
-      }
-    };
-    init();
-  }, [loadStudents]);
+    if (!studentsError || studentsQuery.data !== undefined) return;
+    setToast({
+      text: studentsError instanceof Error ? studentsError.message : 'Errore nel caricamento studenti',
+      tone: 'danger',
+    });
+  }, [studentsError, studentsQuery.data]);
 
   // Push intents: invalidate queries instead of manual reload
   useEffect(() => {
@@ -717,24 +720,29 @@ export const AllievoHomeScreen = () => {
   // Open group-lesson count for the home "Guide di gruppo" CTA. Refetched on
   // mount, on focus (so returning from the invites screen after an accept/decline
   // updates the badge), and on pull-to-refresh.
-  const refreshGroupInvitesCount = useCallback(async () => {
-    if (!groupLessonsEligible || !selectedStudentId) {
-      setGroupInvitesCount(null);
-      return;
-    }
-    try {
+  // Piano 023 M: query in cache persistita (era `useState` + fetch dopo il primo disegno: la card dei posti liberi
+  // arrivava in una seconda ondata e spingeva giù il resto). Entra nel `dataReady` della Home.
+  const groupInvitesQuery = useQuery<GroupLessonInvite[]>({
+    queryKey: ['home-group-invites', activeCompanyId, selectedStudentId],
+    queryFn: async () => {
       // countOnly: badge number only, no ensure-invite writes server-side.
-      const list = await regloApi.getGroupLessonInvites(selectedStudentId, 100, true);
-      const items = Array.isArray(list)
+      const list = await regloApi.getGroupLessonInvites(selectedStudentId!, 100, true).catch(() => []);
+      return Array.isArray(list)
         ? list.slice().sort((x, y) => new Date(x.startsAt).getTime() - new Date(y.startsAt).getTime())
         : [];
-      setGroupInvites(items);
-      setGroupInvitesCount(items.length);
-    } catch {
-      setGroupInvites([]);
-      setGroupInvitesCount(0);
-    }
-  }, [groupLessonsEligible, selectedStudentId]);
+    },
+    enabled: !!activeCompanyId && !!selectedStudentId && groupLessonsEligible,
+    staleTime: STALE_TIMES.appointments,
+  });
+  const groupInvites = groupLessonsEligible ? groupInvitesQuery.data ?? NO_INVITES : NO_INVITES;
+  const groupInvitesCount = groupLessonsEligible ? groupInvitesQuery.data?.length ?? null : null;
+  // Pronti = non servono (niente guide di gruppo per l'allievo) o arrivati (cache o rete).
+  const groupInvitesReady = !groupLessonsEligible || groupInvitesQuery.data !== undefined;
+  const refetchGroupInvites = groupInvitesQuery.refetch;
+  const refreshGroupInvitesCount = useCallback(async () => {
+    if (!groupLessonsEligible || !selectedStudentId) return;
+    await refetchGroupInvites();
+  }, [groupLessonsEligible, selectedStudentId, refetchGroupInvites]);
 
   useFocusEffect(
     useCallback(() => {
@@ -757,10 +765,6 @@ export const AllievoHomeScreen = () => {
 
 
 
-  // Initial / dependency-driven fetch of the group-lesson count.
-  useEffect(() => {
-    void refreshGroupInvitesCount();
-  }, [refreshGroupInvitesCount]);
 
   // REG-791: le proprie richieste di scambio dalla stessa cache di «In programma»
   // e della tab Guide (`useStudentSwaps`), così la guida lasciata ha l'orologio
@@ -1456,38 +1460,37 @@ export const AllievoHomeScreen = () => {
 
   // Offerte «slot liberato» attive (il server restituisce solo quelle che
   // questo allievo può prendere). Ricaricate al focus e a ogni evento push.
-  const [liveOffers, setLiveOffers] = useState<AutoscuolaWaitlistOfferWithSlot[]>([]);
-  const refreshLiveOffers = useCallback(async () => {
-    if (!selectedStudentId) return;
-    try {
-      const list = await regloApi.getWaitlistOffers(selectedStudentId, 5);
-      setLiveOffers(Array.isArray(list) ? list : []);
-    } catch {
-      setLiveOffers([]);
-    }
-  }, [selectedStudentId]);
+  // Piano 023 M: offerte e «ultimo minuto» sono query in cache persistita (erano `useState` + fetch al focus:
+  // arrivavano dopo il resto e la card dei suggerimenti entrava in una seconda ondata). Entrano in `homeReady`.
+  const offersQuery = useQuery<AutoscuolaWaitlistOfferWithSlot[]>({
+    queryKey: ['home-waitlist-offers', activeCompanyId, selectedStudentId],
+    queryFn: async () => {
+      const list = await regloApi.getWaitlistOffers(selectedStudentId!, 5).catch(() => []);
+      return Array.isArray(list) ? list : [];
+    },
+    enabled: !!activeCompanyId && !!selectedStudentId,
+    staleTime: STALE_TIMES.availableSlots,
+  });
+  const liveOffers = offersQuery.data ?? NO_OFFERS;
 
   // Ultimo minuto: quanti orari liberi nella finestra e il primo.
-  const [lastMinute, setLastMinute] = useState<{ count: number; first: string | null } | null>(null);
   const lastMinuteUntil = bookingPolicy?.lastMinuteUntil ?? null;
-  const refreshLastMinute = useCallback(async () => {
-    if (!selectedStudentId || !lastMinuteUntil || policyHold) {
-      setLastMinute(null);
-      return;
-    }
-    const until = new Date(lastMinuteUntil);
-    const duration = availableDurations.includes(60) ? 60 : availableDurations[0] ?? 60;
-    const days: string[] = [];
-    // Giorni dalla mezzanotte di oggi: conta anche domani se la finestra ci arriva
-    // (la finestra può finire prima dell'ora attuale del giorno dopo).
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    for (let d = today; d < until && days.length < 8; d = addDays(d, 1)) days.push(toDateString(d));
-    try {
+  const lastMinuteDuration = availableDurations.includes(60) ? 60 : availableDurations[0] ?? 60;
+  const lastMinuteOn = !!selectedStudentId && !!lastMinuteUntil && !policyHold;
+  const lastMinuteQuery = useQuery<{ count: number; first: string | null } | null>({
+    queryKey: ['home-last-minute', activeCompanyId, selectedStudentId, lastMinuteUntil, lastMinuteDuration],
+    queryFn: async () => {
+      const until = new Date(lastMinuteUntil!);
+      const days: string[] = [];
+      // Giorni dalla mezzanotte di oggi: conta anche domani se la finestra ci arriva
+      // (la finestra può finire prima dell'ora attuale del giorno dopo).
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      for (let d = today; d < until && days.length < 8; d = addDays(d, 1)) days.push(toDateString(d));
       const lists = await Promise.all(
         days.map((date) =>
           regloApi
-            .getAvailableSlots({ studentId: selectedStudentId, date, durationMinutes: duration })
+            .getAvailableSlots({ studentId: selectedStudentId!, date, durationMinutes: lastMinuteDuration })
             .catch(() => [] as AvailableSlot[]),
         ),
       );
@@ -1495,24 +1498,37 @@ export const AllievoHomeScreen = () => {
         .flat()
         .filter((slot) => new Date(slot.startsAt).getTime() > Date.now())
         .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-      setLastMinute({ count: all.length, first: all[0]?.startsAt ?? null });
-    } catch {
-      setLastMinute(null);
-    }
-  }, [selectedStudentId, lastMinuteUntil, policyHold, availableDurations]);
+      return { count: all.length, first: all[0]?.startsAt ?? null };
+    },
+    enabled: !!activeCompanyId && lastMinuteOn,
+    staleTime: STALE_TIMES.availableSlots,
+  });
+  const lastMinute = lastMinuteOn ? lastMinuteQuery.data ?? null : null;
 
+  // Pronti = non servono o arrivati (cache o rete). Senza bookingOptions la policy non si sa ancora: lo dice già
+  // `dataReady`, che li aspetta.
+  const offersReady = !selectedStudentId || offersQuery.data !== undefined || offersQuery.isError;
+  const lastMinuteReady = !lastMinuteOn || lastMinuteQuery.data !== undefined || lastMinuteQuery.isError;
+
+  const refetchOffers = offersQuery.refetch;
+  const refetchLastMinute = lastMinuteQuery.refetch;
+  const refreshExtras = useCallback(() => {
+    if (!selectedStudentId) return;
+    void refetchOffers();
+    if (lastMinuteOn) void refetchLastMinute();
+  }, [selectedStudentId, lastMinuteOn, refetchOffers, refetchLastMinute]);
+  // Al ritorno sulla Home (non al primo arrivo: lì la query è appena partita da sé) e a ogni evento push.
+  const extrasFocusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      void refreshLiveOffers();
-      void refreshLastMinute();
-    }, [refreshLiveOffers, refreshLastMinute]),
+      if (!extrasFocusedOnce.current) {
+        extrasFocusedOnce.current = true;
+        return;
+      }
+      refreshExtras();
+    }, [refreshExtras]),
   );
-  useEffect(() => {
-    return notificationEvents.onDataChanged(() => {
-      void refreshLiveOffers();
-      void refreshLastMinute();
-    });
-  }, [refreshLiveOffers, refreshLastMinute]);
+  useEffect(() => notificationEvents.onDataChanged(refreshExtras), [refreshExtras]);
 
   const openSlotOffer = useCallback(
     (offerId: string) => router.push({ pathname: '/(tabs)/home/slot-offer', params: { offerId } }),
@@ -1608,9 +1624,23 @@ export const AllievoHomeScreen = () => {
     [doneLessons],
   );
 
+  // Piano 023 M: la Home entra UNA volta sola, con tutto. Prima il modello partiva appena c'erano guide e opzioni,
+  // e storico, posti di gruppo, offerte e ultimo minuto arrivavano dopo in più ondate (righe e card che
+  // comparivano spingendo giù il resto). Ora si aspettano anche loro (dalla cache sono già lì al primo disegno);
+  // a freddo senza cache, se uno tarda oltre 1,2 s la Home entra lo stesso e lui arriva col suo `GrowIn`.
+  const historyReady = !selectedStudentId || historyQuery.data !== undefined || historyQuery.isError;
+  const extrasReady = historyReady && groupInvitesReady && offersReady && lastMinuteReady;
+  const [extrasWaitOver, setExtrasWaitOver] = useState(false);
+  useEffect(() => {
+    if (!dataReady || extrasReady || extrasWaitOver) return;
+    const t = setTimeout(() => setExtrasWaitOver(true), 1200);
+    return () => clearTimeout(t);
+  }, [dataReady, extrasReady, extrasWaitOver]);
+  const homeReady = dataReady && (extrasReady || extrasWaitOver);
+
   // ── La scala (piano 004): input puro → modello → vista ──
   const model = useMemo(() => {
-    if (!dataReady) return null;
+    if (!homeReady) return null;
     const now = Date.now();
     const input: HomeInput = {
       now,
@@ -1648,7 +1678,7 @@ export const AllievoHomeScreen = () => {
     };
     return homeModel(input);
   }, [
-    dataReady, doneLessons, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
+    homeReady, doneLessons, nextExam, shownUpcoming, mySwapByAppointment, policyMode, policyHold, canFreelyBook,
     creditsHold, creditsTitle, creditsLeft, unpaid?.big, unpaid?.label, liveOffers, canTakeGroupSeats, groupInvites,
     groupInvitesCount, lastMinute, bookingPolicy, weeklyLimitReached, blockedByExamPriority, isLockedToInstructor, assignedInstructorName, weeklyAbsenceEnabled,
     weeklyAbsenceDeclared, weeklyAbsenceLoading, assignedInstructorPhone, instructorFirstName, weekPhrase, studentPhase,
