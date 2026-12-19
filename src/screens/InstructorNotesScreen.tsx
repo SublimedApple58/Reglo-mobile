@@ -289,7 +289,13 @@ export const InstructorNotesScreen = () => {
   // monta dopo il primo fotogramma, non urgente.
   const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
   const pillsRest = useSharedValue(0);
-  const showPills = (useClusters || owner) && !searching;
+  // Ricerca (piano 021 fase 4): 0 chiusa → 1 aperta, animato dalla barra sul thread UI. Titolo grande e posto
+  // delle pill si chiudono su questo valore (la lista sale con loro) e lo strato delle pill sfuma: niente aspetta
+  // un disegno di React, che arriva (`searching`) a movimento finito. Prima le pill sparivano di colpo.
+  const searchP = useSharedValue(0);
+  const showPills = useClusters || owner;
+  // Aprendo escono nel primo terzo; chiudendo rientrano solo alla fine, quando la lista è scesa.
+  const pillsFadeStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, searchP.value / 0.3) }));
   const pillsSlot = useMemo(
     () =>
       showPills ? (
@@ -317,6 +323,7 @@ export const InstructorNotesScreen = () => {
     owner,
     loading: rowsPending,
     searching,
+    searchP,
     query: searchQuery.trim().toLowerCase(),
     rawQuery: searchQuery,
     info: data?.info ?? NO_INFO,
@@ -346,10 +353,12 @@ export const InstructorNotesScreen = () => {
           onChangeText: setSearchQuery,
           placeholder: 'Cerca un allievo',
           testID: 'students-search',
+          lensLabel: 'Cerca un allievo',
+          lensTestID: 'students-search-open',
+          progress: searchP,
         }}
         actions={
           <>
-            <IconButton icon="search" onPress={() => setSearching(true)} label="Cerca un allievo" testID="students-search-open" />
             {autonomousMode ? (
               <IconButton
                 icon="options-outline"
@@ -386,7 +395,7 @@ export const InstructorNotesScreen = () => {
         </Cascade>
         {showPills && owner ? (
           // Una riga sola, come Messaggi di Airbnb («Host · Non letti · Fase del viaggio ⌄»).
-          <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
+          <Animated.View style={[s.pillsLayer, pillsStyle, pillsFadeStyle]} pointerEvents={searching ? 'none' : 'box-none'}>
             <View style={s.ownerRow}>
               {ownerToggle ? (
                 // Proposta 2 (Tiziano 18/12/2026): «I miei» «Tutti» affiancate come le pill di Airbnb Messaggi,
@@ -416,7 +425,7 @@ export const InstructorNotesScreen = () => {
             </View>
           </Animated.View>
         ) : showPills ? (
-          <Animated.View style={[s.pillsLayer, pillsStyle]} pointerEvents="box-none">
+          <Animated.View style={[s.pillsLayer, pillsStyle, pillsFadeStyle]} pointerEvents={searching ? 'none' : 'box-none'}>
             <FilterPills<Segment>
               options={[
                 { value: 'mine', label: mineCount ? `I miei · ${mineCount}` : 'I miei' },
@@ -491,6 +500,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
   owner,
   loading,
   searching,
+  searchP,
   query,
   rawQuery,
   info,
@@ -522,6 +532,8 @@ const StudentsListBody = React.memo(function StudentsListBody({
   owner: boolean;
   loading: boolean;
   searching: boolean;
+  /** Ricerca 0 → 1 (thread UI): chiude titolo grande e posto delle pill. */
+  searchP: SharedValue<number>;
   query: string;
   rawQuery: string;
   info: Record<string, StudentInfo>;
@@ -533,6 +545,14 @@ const StudentsListBody = React.memo(function StudentsListBody({
   onRefresh: () => void;
   onOpen: (st: StudentEntry) => void;
 }) {
+  const headH = useSharedValue(0);
+  const headStyle = useAnimatedStyle(() => {
+    // Sempre un'altezza numerica una volta misurata: un `undefined` in uno stile animato non toglie il valore già
+    // applicato (l'altezza restava 0 dopo la chiusura).
+    const p = searchP.value;
+    if (!headH.value) return {};
+    return { height: headH.value * (1 - p), opacity: 1 - Math.min(1, p / 0.6) };
+  });
   const visibleStudents = useMemo(
     () => (seg !== 'mine' ? students : students.filter((st) => st.assignedInstructorId === instructorId)),
     [seg, students, instructorId],
@@ -631,14 +651,22 @@ const StudentsListBody = React.memo(function StudentsListBody({
 
   const header = (
     <View>
-      {searching ? null : (
-        <View style={s.large}>
-          <Text style={s.largeTitle} accessibilityRole="header">
-            Allievi
-          </Text>
+      {/* In ricerca titolo grande e posto delle pill si chiudono insieme sul valore della barra (thread UI), la
+          lista sale con loro. Contenitore senza ombra: se ne anima solo l'altezza. */}
+      <Animated.View style={[s.headClip, headStyle]}>
+        <View
+          onLayout={(e) => {
+            if (e.nativeEvent.layout.height > 0) headH.value = e.nativeEvent.layout.height;
+          }}
+        >
+          <View style={s.large}>
+            <Text style={s.largeTitle} accessibilityRole="header">
+              Allievi
+            </Text>
+          </View>
+          {pills}
         </View>
-      )}
-      {pills}
+      </Animated.View>
 
       <CascadeItem index={1}>
         <GrowIn show={examShown}>{examCard}</GrowIn>
@@ -815,6 +843,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
   content: { paddingHorizontal: V2_GUTTER, paddingTop: LIST_TOP, paddingBottom: 130 },
   large: { paddingTop: 2 },
+  headClip: { overflow: 'hidden' },
   largeTitle: { ...V2_TYPE.largeTitle },
   stage: { flex: 1 },
   // Fondo pieno: la lista sopra, piena, copre quella sotto.
