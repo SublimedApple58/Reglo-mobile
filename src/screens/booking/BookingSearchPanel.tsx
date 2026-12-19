@@ -1404,7 +1404,9 @@ const s = StyleSheet.create({
   resultsBg: { backgroundColor: V2.bg },
   resultsTop: { flexDirection: 'row', alignItems: 'center', gap: RESULTS_GAP, paddingHorizontal: RESULTS_SIDE, paddingBottom: ab(12), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: V2.line },
   backBtn: { width: BACK_W, height: ab(40), alignItems: 'center', justifyContent: 'center' },
-  capsule: { flex: 1, height: CAPSULE_H, borderRadius: CAPSULE_H / 2, backgroundColor: V2.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(16), ...V2_SHADOW.float },
+  // Niente `flex: 1` qui: la capsula sta dentro la vista della dissolvenza (colonna), dove `flex` la stirava in
+  // altezza fino alla riga (44, la X) invece dei suoi 54. Era il secondo scatto dopo «Cerca» (piano 022 I).
+  capsule: { height: CAPSULE_H, borderRadius: CAPSULE_H / 2, backgroundColor: V2.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: ab(16), ...V2_SHADOW.float },
   capsuleTop: { fontFamily: V2_FONT.semibold, fontSize: ab(14), lineHeight: ab(18), color: V2.ink },
   capsuleBottom: { fontFamily: V2_FONT.regular, fontSize: ab(12), lineHeight: ab(16), color: V2.ink2 },
   resultsBody: { paddingHorizontal: PAD, paddingTop: ab(20) },

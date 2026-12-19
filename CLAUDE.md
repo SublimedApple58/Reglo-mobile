@@ -90,6 +90,8 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
 - **Liste di selezione multipla** (Tiziano 19/12/2026): la riga scelta resta al suo posto e cambia solo la spunta
   (transizione veloce, haptic leggero). Niente riordino al tocco (mai «i selezionati in cima») e niente liste
   rimontate.
+- **Tavole per Tiziano (HIRO_SHOT)** (19/12/2026): nelle catture niente scritte di prova (etichette «Vecchio»/«Nuovo»
+  delle rotte di prova e simili): toglile dalla scena o ritaglia.
 - **Campi raggruppati** (Nome/Cognome, Email/Password): sempre `FieldGroup` + `position` di `src/components/v2/TextField.tsx`, mai raggi diversi per angolo su un campo col bordo (su iOS lasciano sbavature grigie alla giuntura, 14/12/2026).
 - **Filo di focus dei campi** (14/12/2026): cornice e filo nero sono strati a parte (`FieldChrome` in `TextField.tsx`, usato anche da `PhoneField`/`SelectField`), mai uno stile del riquadro che cambia col focus; il filo entra/esce in dissolvenza 180 ms; ogni bordo ha UN raggio solo (nel gruppo: riquadro ritagliato + barra dritta sul filo).
 - **Pagine spinte = `PushPage`** (anche le pagine del Profilo allievo): header che collassa da sé; un «Salva» fisso va nel suo `footer`, che prende il posto della tab bar (§4.1). Mai `ClayLargeTitleScroll` nelle pagine nuove.
