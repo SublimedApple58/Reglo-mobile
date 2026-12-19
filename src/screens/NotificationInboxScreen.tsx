@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeOut, interpolate, interpolateColor, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, interpolate, interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../context/SessionContext';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { notificationEvents } from '../services/notificationEvents';
 import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
 import {
@@ -21,7 +19,7 @@ import {
 import { NotificationItem, PersistedNotification } from '../types/notifications';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
-import { Cascade, CascadeItem, Face, IconButton, PushPage, SkNoticeRow, SkSectionTitle } from '../components/v2';
+import { Cascade, CascadeItem, Face, IconButton, PushPage, SkNoticeRow, SkSectionTitle, SwipeToDelete, useCollapse, type Collapse } from '../components/v2';
 import { MORALE_ART } from '../theme/moraleArt';
 import { formatDay, formatTime } from '../utils/date';
 import { EXAM_TIME_TBD_SHORT } from '../utils/examTime';
@@ -29,9 +27,6 @@ import { lessonEditedBody } from '../utils/lessonEdited';
 import { openEditedLesson } from '../utils/openEditedLesson';
 import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
 import { pathNoun } from '../utils/license';
-
-/** Rosso solo per il testo delle azioni distruttive (§0). */
-const DESTRUCTIVE = V2.danger;
 
 const getTitle = (item: PersistedNotification): string => {
   switch (item.kind) {
@@ -249,20 +244,8 @@ type CardProps = {
   /** Stabili (useCallback): la riga è memo e non si ridisegna a ogni cambio. */
   onTap: (item: PersistedNotification) => void;
   onDismiss: (id: string) => void;
-};
-
-const RightAction = ({ drag, onPress }: { drag: SharedValue<number>; onPress: () => void }) => {
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, -drag.value / 80),
-  }));
-  return (
-    <Pressable onPress={onPress} style={styles.swipeActionPressable} accessibilityRole="button" accessibilityLabel="Elimina notifica">
-      <Animated.View style={[styles.swipeAction, animStyle]}>
-        <Ionicons name="trash-outline" size={18} color={DESTRUCTIVE} />
-        <Text style={styles.swipeActionText}>Elimina</Text>
-      </Animated.View>
-    </Pressable>
-  );
+  /** Ultima riga del giorno: cancellandola si chiude il giorno intero (titolo compreso). */
+  collapseGroup?: Collapse;
 };
 
 /**
@@ -291,10 +274,10 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
  * Riga di notifica — v2 (fase Agenda-N, 13/12/2026), come i messaggi di
  * Airbnb: volto 48 se c'è una persona, titolo 16, sotto il dettaglio 14
  * grigio, ora a destra in grigio. Da leggere = titolo 600 #222; letta =
- * titolo 400 grigio. Niente card, niente puntini. Scorri a sinistra = elimina.
+ * titolo 400 grigio. Niente card, niente puntini. Scorri a sinistra = elimina (`SwipeToDelete`, piano 022 J:
+ * il gesto orizzontale vince sul tocco, la riga esce e lo spazio si chiude sul thread UI, poi esce dai dati).
  */
-const NotificationCard = React.memo(({ item, index, onTap, onDismiss }: CardProps) => {
-  const swipeableRef = useRef<any>(null);
+const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGroup }: CardProps) => {
   // Da leggere → letta (Tiziano 14/12/2026): niente scatti. 0 = da leggere, 1 = letta; titolo nero 600 e titolo
   // grigio 400 sovrapposti si incrociano, il volto sfuma al 60 %. 240 ms, uscita morbida, niente overshoot.
   const readSV = useSharedValue(item.read ? 1 : 0);
@@ -311,10 +294,8 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss }: CardProp
   const readTitle = useAnimatedStyle(() => ({ opacity: interpolate(readSV.value, [0.45, 0.9], [0, 1], 'clamp') }));
   const faceStyle = useAnimatedStyle(() => ({ opacity: 1 - 0.4 * readSV.value }));
 
-  const handleDelete = useCallback(() => {
-    swipeableRef.current?.close();
-    onDismiss(item.id);
-  }, [onDismiss, item.id]);
+  const handleDelete = useCallback(() => onDismiss(item.id), [onDismiss, item.id]);
+  const handlePress = useCallback(() => onTap(item), [onTap, item]);
 
   const title = getTitle(item);
   const subtitle = getSubtitle(item);
@@ -324,26 +305,15 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss }: CardProp
   const roomy = item.kind === 'lesson_edited_by_colleague';
 
   return (
-    <Animated.View layout={ROW_LAYOUT} exiting={ROW_EXIT}>
-      <ReanimatedSwipeable
-        ref={swipeableRef}
-        friction={2}
-        rightThreshold={80}
-        renderRightActions={(_, drag) => <RightAction drag={drag} onPress={handleDelete} />}
-        onSwipeableOpen={(direction) => {
-          if (direction === 'right') onDismiss(item.id);
-        }}
-        overshootRight={false}
-      >
-        {/* Dentro la riga che esce e si sposta (layout/exiting restano sul suo contenitore). */}
+    <SwipeToDelete
+      onPress={handlePress}
+      onDelete={handleDelete}
+      collapseGroup={collapseGroup}
+      testID="inbox-row"
+      accessibilityLabel={`${item.read ? '' : 'Da leggere. '}${title}${subtitle ? `, ${subtitle}` : ''}`}
+    >
         <CascadeItem index={index} bones={<SkNoticeRow i={index} face={!!person} lines={subtitle ? 1 : 0} />}>
-        <Pressable
-          onPress={() => onTap(item)}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          testID="inbox-row"
-          accessibilityRole="button"
-          accessibilityLabel={`${item.read ? '' : 'Da leggere. '}${title}${subtitle ? `, ${subtitle}` : ''}`}
-        >
+        <View style={styles.row}>
           {person ? (
             <Animated.View style={faceStyle}>
               <Face userId={person.userId} name={person.name} size={ab(48)} />
@@ -365,20 +335,21 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss }: CardProp
             ) : null}
           </View>
           <Text style={styles.rowTime}>{formatTime(item.receivedAt)}</Text>
-        </Pressable>
+        </View>
         </CascadeItem>
-      </ReanimatedSwipeable>
-    </Animated.View>
+    </SwipeToDelete>
   );
 });
 
-// Transizioni della lista (piano 007): stesse misure per lette, eliminate e spostamenti.
-// Curva simmetrica: con easeOut il 60 % della corsa passava nei primi 60 ms e sembrava uno scatto.
+// Da leggere → letta (piano 007). Curva simmetrica: con easeOut il 60 % della corsa passava nei primi 60 ms e
+// sembrava uno scatto.
 const READ_TIMING = { duration: 280, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.Never };
-const ROW_LAYOUT = LinearTransition.duration(260).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.Never);
-const ROW_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.Never);
 
 type DayGroup = { key: string; title: string; items: PersistedNotification[] };
+
+/** Spazio sopra il primo giorno e fra un giorno e l'altro (anche quello si chiude quando il giorno se ne va). */
+const FIRST_SECTION_TOP = ab(24);
+const SECTION_TOP = ab(32);
 
 /** Un giorno = una sezione con la sua lista clay (l'ombra sta sulla lista, non sulle righe). */
 const DaySection = React.memo(function DaySection({
@@ -395,15 +366,25 @@ const DaySection = React.memo(function DaySection({
   onTap: (item: PersistedNotification) => void;
   onDismiss: (id: string) => void;
 }) {
+  // Cancellata l'ultima riga del giorno, si chiude il giorno intero (titolo e margine sopra) in una corsa sola.
+  const section = useCollapse(first ? FIRST_SECTION_TOP : SECTION_TOP);
+  const alone = group.items.length === 1;
   return (
-    <View style={first ? styles.firstSection : styles.section}>
+    <Animated.View style={section.style} onLayout={section.onLayout}>
       <CascadeItem index={start} bones={<SkSectionTitle w={110} />}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{group.title}</Text>
       </CascadeItem>
       {group.items.map((item, i) => (
-        <NotificationCard key={item.id} item={item} index={start + 1 + i} onTap={onTap} onDismiss={onDismiss} />
+        <NotificationCard
+          key={item.id}
+          item={item}
+          index={start + 1 + i}
+          onTap={onTap}
+          onDismiss={onDismiss}
+          collapseGroup={alone ? section.collapse : undefined}
+        />
       ))}
-    </View>
+    </Animated.View>
   );
 });
 
@@ -608,23 +589,16 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: V2.bg },
 
   /* Lista */
-  firstSection: { marginTop: ab(24) },
-  section: { marginTop: ab(32) },
+  firstSection: { marginTop: FIRST_SECTION_TOP },
   sectionTitle: { ...V2_TYPE.sectionTitle, marginBottom: ab(4) },
   boneTitle: { marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), backgroundColor: V2.bg },
-  pressed: { opacity: 0.55 },
   rowMain: { flex: 1, minWidth: 0 },
   rowTitle: { ...V2_TYPE.rowTitle },
   rowTitleRead: { fontFamily: V2_FONT.regular, color: V2.ink2 },
   titleOver: { position: 'absolute', top: 0, left: 0, right: 0 },
   rowSub: { ...V2_TYPE.rowDetail, fontSize: ab(14), lineHeight: ab(18), marginTop: 3 },
   rowTime: { ...V2_TYPE.meta, alignSelf: 'flex-start', marginTop: 2 },
-
-  /* Scorri per eliminare: testo rosso su bianco, niente bottone pieno. */
-  swipeActionPressable: { width: 84 },
-  swipeAction: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  swipeActionText: { ...V2_TYPE.meta, fontWeight: '600', color: DESTRUCTIVE },
 
   /* Vuoto */
   empty: { paddingTop: ab(64), alignItems: 'center' },
