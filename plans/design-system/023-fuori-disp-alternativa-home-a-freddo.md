@@ -53,6 +53,12 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
   pubblicato con itms-services sul progetto Vercel `reglo-prova-ff6db2a2` a percorso casuale (file e percorso in
   `~/Developer/reglo/.hiro-backup/023/`). Xcode non ha account collegati: niente profili nuovi né ad hoc.
   A prova finita: eliminare il progetto Vercel.
+  - 19/12 pomeriggio, `b8ec9a8`: card protagonista col «pop» di Airbnb (`CascadeItem pop`), misurato sul video a
+    60 fps: scala 0,72 e −4°, molla k 80 / c 9,3 (picco 1,04 e +0,5° a ~410 ms, ferma a ~750 ms), opacità
+    250 ms ease-out. Su pratica (card protagonista) e teoria (`ExamHero` e card «rifai»); istruttore no (in
+    alto c'è l'agenda, nessuna card protagonista). Nella pratica, senza modello, gli ossi della card ora stanno
+    nel flusso (prima erano sopra un blocco alto 0 e la card spingeva giù la fila). Nuova IPA sullo stesso
+    progetto Vercel, percorso nuovo (quello vecchio risponde 404).
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
