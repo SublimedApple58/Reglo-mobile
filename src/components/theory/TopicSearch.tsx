@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
+  FadeIn,
   interpolate,
   measure,
   runOnJS,
@@ -30,8 +31,12 @@ import Animated, {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BackArrow, Button, PressableScale } from '../v2';
+import { BackArrow, Bone, Button, LineIcon, PressableScale, SkeletonPulse } from '../v2';
 import { useTabBarCover } from '../sheetPresence';
+import { useSession } from '../../context/SessionContext';
+import { ensureQuestionPack, questionPackReadyAt, useQuestionPack } from '../../services/theorySearchPack';
+import { rememberSearch, useRecentSearches } from '../../services/theorySearchRecent';
+import { questionsSearchable, searchQuestions, type QuestionResult } from '../../features/theorySearch/questions';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
 import { QUIZ_COVER_BG, chapterArt } from '../../screens/quiz/quizUi';
@@ -47,6 +52,7 @@ import {
   searchTheory,
   topicLine,
   type ChapterResult,
+  type QuestionRows,
   type SearchGroup,
   type SearchRow,
   type TheorySearchIndex,
@@ -72,13 +78,21 @@ type Rect = { x: number; y: number; w: number; h: number };
 
 const NO_GROUPS: ReadonlySet<SearchGroup> = new Set();
 
-/** A campo vuoto: i temi già iniziati, con le stesse chiavi delle righe della ricerca (niente rimontaggi). */
-function resumeRows(index: TheorySearchIndex): SearchRow[] {
-  if (index.resume.length === 0) return [];
-  return [
-    { type: 'section', key: 's-resume', title: 'Da riprendere' },
-    ...index.resume.map((item): SearchRow => ({ type: 'topic', key: item.key, item })),
-  ];
+/**
+ * A campo vuoto (board-1): le ricerche recenti, poi i temi già iniziati, con le stesse chiavi delle righe della
+ * ricerca (niente rimontaggi).
+ */
+function emptyRows(index: TheorySearchIndex, recent: string[]): SearchRow[] {
+  const rows: SearchRow[] = [];
+  if (recent.length > 0) {
+    rows.push({ type: 'section', key: 's-recent', title: 'Ricerche recenti' });
+    for (const q of recent) rows.push({ type: 'recent', key: `r-${q}`, query: q });
+  }
+  if (index.resume.length > 0) {
+    rows.push({ type: 'section', key: 's-resume', title: 'Da riprendere' });
+    for (const item of index.resume) rows.push({ type: 'topic', key: item.key, item });
+  }
+  return rows;
 }
 
 export type TopicSearchHandle = { open: () => void };
@@ -132,14 +146,34 @@ export const TopicSearchOverlay = forwardRef<
     const task = InteractionManager.runAfterInteractions(() => setIndex(buildTheoryIndex(overview)));
     return () => task.cancel();
   }, [overview]);
+  // Le domande (fase 4): pacchetto dal disco o dal server, a transizione finita; di solito c'è già dalla Teoria.
+  const { activeCompanyId } = useSession();
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => ensureQuestionPack(activeCompanyId));
+    return () => task.cancel();
+  }, [activeCompanyId]);
+  const pack = useQuestionPack();
+  const recent = useRecentSearches();
+  // Argomento di una domanda per numero (riga grigia «Falso · Segnali di obbligo»).
+  const chapterTitles = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const c of overview ?? []) m.set(c.chapterNumber, c.description);
+    return (n: number) => m.get(n) ?? null;
+  }, [overview]);
   // «Mostra tutti» vale per la ricerca su cui lo si è toccato: a ogni lettera i gruppi si richiudono.
   const [expanded, setExpanded] = useState<{ q: string; groups: ReadonlySet<SearchGroup> }>({ q: '', groups: NO_GROUPS });
   const groups = expanded.q === deferred ? expanded.groups : NO_GROUPS;
   const typing = deferred.trim().length > 0;
-  const data = useMemo(
-    () => (!index ? [] : typing ? searchRows(searchTheory(index, deferred), groups) : resumeRows(index)),
-    [index, typing, deferred, groups],
-  );
+  const data = useMemo(() => {
+    if (!index) return [];
+    if (!typing) return emptyRows(index, recent);
+    const questions: QuestionRows = !questionsSearchable(deferred)
+      ? { state: 'none' }
+      : pack.status === 'ready'
+        ? { state: 'ready', items: searchQuestions(pack.data, deferred), chapterTitle: chapterTitles }
+        : { state: pack.status };
+    return searchRows(searchTheory(index, deferred), groups, questions);
+  }, [index, typing, deferred, groups, pack, chapterTitles, recent]);
   // Callback stabile (la ricerca corrente da un ref): `renderItem` non cambia a ogni lettera.
   const deferredRef = useRef(deferred);
   deferredRef.current = deferred;
@@ -254,10 +288,12 @@ export const TopicSearchOverlay = forwardRef<
   }));
   const list = useAnimatedStyle(() => ({ opacity: r.value, transform: [{ translateX: p.value > 0 ? 0 : away }] }));
 
-  // Argomento e tema = push (§4.1, piano 027): tornando indietro la ricerca è com'era.
+  // Argomento e tema = push (§4.1, piano 027): tornando indietro la ricerca è com'era. Domanda = foglio.
+  // Aprire un risultato mette la ricerca fra le recenti.
   const onTopic = useCallback(
     (t: TopicResult) => {
       Keyboard.dismiss();
+      rememberSearch(deferredRef.current);
       router.push(theoryTopicHref(t.chapter, t.slug, t.title));
     },
     [router],
@@ -265,10 +301,21 @@ export const TopicSearchOverlay = forwardRef<
   const onChapter = useCallback(
     (c: ChapterResult) => {
       Keyboard.dismiss();
+      rememberSearch(deferredRef.current);
       router.push(quizChapterHref(c.id));
     },
     [router],
   );
+  const onQuestion = useCallback(
+    (q: QuestionResult) => {
+      Keyboard.dismiss();
+      rememberSearch(deferredRef.current);
+      router.push({ pathname: '/(tabs)/home/teoria-domanda', params: { id: String(q.id) } });
+    },
+    [router],
+  );
+  const onRecent = useCallback((q: string) => setQuery(q), []);
+  const submit = useCallback(() => rememberSearch(deferredRef.current), []);
   const clear = useCallback(() => {
     setQuery('');
     inputRef.current?.focus();
@@ -282,11 +329,17 @@ export const TopicSearchOverlay = forwardRef<
           return <ChapterRow item={item.item} onPick={onChapter} />;
         case 'topic':
           return <TopicRow item={item.item} onPick={onTopic} />;
+        case 'question':
+          return <QuestionRow item={item.item} line={item.line} onPick={onQuestion} />;
+        case 'bones':
+          return <QuestionBones />;
+        case 'recent':
+          return <RecentRow query={item.query} onPick={onRecent} />;
         case 'more':
           return <MoreRow group={item.group} label={item.label} onPress={showAll} />;
       }
     },
-    [onChapter, onTopic, showAll],
+    [onChapter, onTopic, onQuestion, onRecent, showAll],
   );
 
   return (
@@ -325,6 +378,7 @@ export const TopicSearchOverlay = forwardRef<
                 placeholderTextColor={V2.ink2}
                 style={s.input}
                 returnKeyType="search"
+                onSubmitEditing={submit}
                 autoCorrect={false}
                 autoCapitalize="none"
                 testID="theory-search-input"
@@ -366,23 +420,77 @@ const ResultRow = memo(function ResultRow({
 }: {
   thumb: React.ReactNode;
   title: string;
-  line: string;
+  line?: string;
   onPress: () => void;
-  onPressIn: () => void;
+  onPressIn?: () => void;
 }) {
   return (
-    <PressableScale onPressIn={onPressIn} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${line}`} style={s.row}>
+    <PressableScale onPressIn={onPressIn} onPress={onPress} accessibilityRole="button" accessibilityLabel={line ? `${title}, ${line}` : title} style={s.row}>
       <View style={s.thumb}>{thumb}</View>
       <View style={s.rowText}>
         <Text style={s.rowTitle} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={s.rowLine} numberOfLines={2}>
-          {line}
-        </Text>
+        {line ? (
+          <Text style={s.rowLine} numberOfLines={2}>
+            {line}
+          </Text>
+        ) : null}
       </View>
     </PressableScale>
   );
+});
+
+/**
+ * Una domanda (board-2): figura, testo su due righe, «Falso · Segnali di obbligo» (la risposta giusta si vede subito).
+ * Se la riga nasce mentre arriva il pacchetto (prima volta, al posto degli ossi) entra in dissolvenza; dopo, a ogni
+ * lettera, niente animazioni d'entrata.
+ */
+const QuestionRow = memo(function QuestionRow({ item, line, onPick }: { item: QuestionResult; line: string; onPick: (q: QuestionResult) => void }) {
+  const [fresh] = useState(() => Date.now() - questionPackReadyAt() < 600);
+  const onPress = useCallback(() => onPick(item), [onPick, item]);
+  const row = (
+    <ResultRow
+      thumb={
+        item.media ? (
+          <TheoryFigure media={item.media} size={ab(46)} />
+        ) : (
+          <Image source={chapterArt(item.chapter)} style={s.thumbArt} resizeMode="contain" accessibilityIgnoresInvertColors />
+        )
+      }
+      title={item.text}
+      line={line}
+      onPress={onPress}
+    />
+  );
+  return fresh ? <Animated.View entering={FadeIn.duration(200)}>{row}</Animated.View> : row;
+});
+
+/** Ossi delle domande (board-2, quarto telefono): due righe con la forma vera, solo la prima volta. */
+const QuestionBones = memo(function QuestionBones() {
+  return (
+    <SkeletonPulse>
+      {[
+        ['92%', '70%', '40%'],
+        ['88%', '62%', '36%'],
+      ].map(([a, b, c]) => (
+        <View key={a} style={s.row}>
+          <Bone w={ab(64)} h={ab(64)} r={ab(12)} />
+          <View style={s.rowText}>
+            <Bone w={a as `${number}%`} h={14} />
+            <Bone w={b as `${number}%`} h={14} style={{ marginTop: 8 }} />
+            <Bone w={c as `${number}%`} h={12} style={{ marginTop: 10 }} />
+          </View>
+        </View>
+      ))}
+    </SkeletonPulse>
+  );
+});
+
+/** Ricerca recente (board-1): orologio sul riquadro caldo, il testo; il tocco la riscrive nel campo. */
+const RecentRow = memo(function RecentRow({ query, onPick }: { query: string; onPick: (q: string) => void }) {
+  const onPress = useCallback(() => onPick(query), [onPick, query]);
+  return <ResultRow thumb={<LineIcon name="clock" size={ab(22)} />} title={query} onPress={onPress} />;
 });
 
 const ChapterRow = memo(function ChapterRow({ item, onPick }: { item: ChapterResult; onPick: (c: ChapterResult) => void }) {

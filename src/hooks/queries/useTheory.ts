@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from 'react';
+import { InteractionManager } from 'react-native';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { ensureQuestionPack } from '../../services/theorySearchPack';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
 import { warmPhoto } from '../../services/photoDiskCache';
@@ -96,6 +98,9 @@ export function useTheoryPrefetch() {
 
 export function prefetchTheoryOverview(qc: QueryClient, c: string): void {
   qc.prefetchQuery(overviewQuery(c)).catch(() => {});
+  // Piano 027: con l'elenco parte anche il pacchetto delle domande per la ricerca (disco, poi 304 o scarico),
+  // a transizione finita: lettura e indice non rubano fotogrammi all'apertura.
+  InteractionManager.runAfterInteractions(() => ensureQuestionPack(c));
 }
 
 function prefetchTopic(qc: QueryClient, c: string, chapter: number, slug: string): void {

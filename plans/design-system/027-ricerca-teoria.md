@@ -128,14 +128,35 @@ Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di
   sul simulatore col bundle di produzione: «segnali d'obbligo» → argomento «Segnali di obbligo» poi i suoi temi;
   «precedneza» → argomenti e temi di precedenza. Catture in `/tmp/hiro-anteprime/ricerca-teoria/catture/fase2-*.png`
   (copie in `~/Developer/reglo/.hiro-backup/027/`), confronto affiancato `fase2-confronto.png`.
+- **Fase 3 fatta** (backend, chat web): `GET /api/autoscuole/quiz/ricerca` su staging, ETag debole + 304,
+  ~260 KB gzip; APP_BLOCKED = 403 qui (si riconosce dal `code`).
+- **Fase 4 fatta** (19/12/2026): `src/services/theorySearchPack.ts` scarica il pacchetto col nativo dritto su file
+  (`downloadAsync` → `.part` → spostato), lo tiene in `documentDirectory/theory-search/<company>.json` con
+  `.meta.json` {etag, version}; alle aperture dopo legge dal disco e chiede solo `If-None-Match` (304, ogni 10 min al
+  più); parte già dalla Home Teoria (`prefetchTheoryOverview`) dopo le interazioni. Indice delle domande a blocchi
+  di 150 con `setTimeout(0)` fra uno e l'altro (`questions.ts`, `createIndexBuilder` in `engine.ts`): misurato sul
+  simulatore col bundle di produzione, indice 0,8 s in totale, blocco peggiore 10 ms, nessun fotogramma oltre 50 ms
+  mentre arriva. Gruppo «Domande» dopo i temi (riga «Falso · Segnali di obbligo», «Mostra tutte le N domande»),
+  ossi solo mentre il pacchetto non c'è mai stato, poi righe in dissolvenza 200 ms (solo quelle nate entro 600 ms
+  dall'arrivo). Foglio `teoria-domanda` (FORM_SHEET): figura, domanda, «Risposta giusta», «Perché», «Argomento ·
+  Tema», CTA «Studia il tema». Ricerche recenti (AsyncStorage, 5) sopra «Da riprendere». Verificato su staging con
+  allievo: scarico, 304 al rilancio, risultati, foglio, «Studia il tema» → tema giusto, indietro tiene la ricerca.
+  Test 24 verdi. Catture `/tmp/hiro-anteprime/ricerca-teoria/catture/fase4-*.png` (copie in `.hiro-backup/027/`),
+  confronto con board-2 `fase4-confronto.png`.
 - **In corso**: niente.
-- **Prossimo passo**: Fase 3 è del backend (chat web, contratto sopra). Poi Fase 4: pacchetto domande scaricato e
-  salvato su disco, gruppo Domande con ossi solo la prima volta, foglio della domanda, ricerche recenti.
+- **Prossimo passo**: Fase 5: doc (`docs/features/quiz-theory.md` o doc nuovo della ricerca, `docs/INDEX.md`,
+  `docs/impact-map.md`), poi giro finale di verifica.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
   La risposta giusta si vede subito nei risultati («Vero · …», Tiziano 19/12). La ricerca NON si spegne durante
   l'Aula dal vivo (in aula non si usa il resto dell'app, Tiziano 19/12).
   Fase 2: «Mostra tutti» oltre 3 righe per gruppo; un gruppo vuoto non compare; parole vuote senza «non» (cambia il
   senso di una domanda); errori: 1 da 5 lettere, 2 da 9, con la stessa prima lettera.
+  Fase 4: nelle domande si cerca solo il testo (l'argomento non conta, sennò «segnali d'obbligo» porta tutte le 423);
+  domande dalla terza lettera (con «s» sarebbero 6.000 e ordinarle costa decine di ms sul telefono); parole di fila
+  nel testo (anche con un errore) = bonus frase, così «agirare l'ostacolo» mette prima «aggirare l'ostacolo»; dal
+  foglio al tema = `router.back()` e push dopo 350 ms; senza rete al primo giro il gruppo non compare (niente ossi
+  per sempre); APP_BLOCKED cancella il pacchetto dal disco.
 - **File toccati**: `src/components/theory/TopicSearch.tsx`, `src/screens/TopicListScreen.tsx`,
-  `src/features/theorySearch/{text,engine,theoryIndex}.ts`, `tests/theorySearch/*`, `package.json` (script del test),
-  questo piano.
+  `src/features/theorySearch/{text,engine,theoryIndex,questions}.ts`, `tests/theorySearch/*`, `package.json` (script
+  del test), `src/services/{theorySearchPack,theorySearchRecent}.ts`, `src/screens/teoria/TheoryQuestionSheet.tsx`,
+  `app/(tabs)/home/{teoria-domanda.tsx,_layout.tsx}`, `src/hooks/queries/useTheory.ts`, questo piano.

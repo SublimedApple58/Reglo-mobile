@@ -15,8 +15,11 @@ import { STOPWORDS, allowedTypos, distance, normalize, stem, words } from './tex
 export type SearchDoc<T> = { item: T; title: string; context?: string };
 export type SearchHit<T> = { item: T; score: number };
 
-/** `content`: il titolo normalizzato senza parole vuote (frase esatta, inizio, lunghezza). */
-type Doc<T> = { item: T; content: string; order: number };
+/**
+ * `content`: il titolo normalizzato senza parole vuote (inizio, lunghezza); `stems`: le sue radici in ordine (frase:
+ * parole cercate una dopo l'altra, anche con un errore).
+ */
+type Doc<T> = { item: T; content: string; stems: string[]; order: number };
 
 export type SearchIndex<T> = {
   docs: Doc<T>[];
@@ -37,10 +40,20 @@ const PREFIX = 2;
 const TYPO = 1;
 
 export function buildIndex<T>(input: readonly SearchDoc<T>[]): SearchIndex<T> {
+  const b = createIndexBuilder<T>();
+  for (const d of input) b.add(d);
+  return b.finish();
+}
+
+/**
+ * Costruzione a pezzi (le ~7.000 domande, fase 4): chi la usa aggiunge un blocco di elementi per giro e cede il
+ * thread JS fra un blocco e l'altro, così tocchi e lettere non aspettano mai l'indice.
+ */
+export function createIndexBuilder<T>(): { add: (d: SearchDoc<T>) => void; finish: () => SearchIndex<T> } {
   const postings = new Map<string, Map<number, number>>();
   const wordStem = new Map<string, string>();
   const docs: Doc<T>[] = [];
-  const add = (text: string, docId: number, weight: number) => {
+  const index = (text: string, docId: number, weight: number) => {
     for (const w of words(normalize(text))) {
       if (STOPWORDS.has(w)) continue;
       let s = wordStem.get(w);
@@ -53,22 +66,32 @@ export function buildIndex<T>(input: readonly SearchDoc<T>[]): SearchIndex<T> {
       if ((m.get(docId) ?? 0) < weight) m.set(docId, weight);
     }
   };
-  input.forEach((d, i) => {
-    const content = words(normalize(d.title))
-      .filter((w) => !STOPWORDS.has(w))
-      .join(' ');
-    docs.push({ item: d.item, content, order: i });
-    add(d.title, i, TITLE);
-    if (d.context) add(d.context, i, CONTEXT);
-  });
-  const stemsByInitial = new Map<string, string[]>();
-  for (const s of postings.keys()) {
-    const k = s[0];
-    const list = stemsByInitial.get(k);
-    if (list) list.push(s);
-    else stemsByInitial.set(k, [s]);
-  }
-  return { docs, postings, vocab: [...wordStem.entries()], stemsByInitial, cache: new Map() };
+  const add = (d: SearchDoc<T>) => {
+    const i = docs.length;
+    const kept = words(normalize(d.title)).filter((w) => !STOPWORDS.has(w));
+    const stems = kept.map((w) => {
+      let s = wordStem.get(w);
+      if (s === undefined) {
+        s = stem(w);
+        wordStem.set(w, s);
+      }
+      return s;
+    });
+    docs.push({ item: d.item, content: kept.join(' '), stems, order: i });
+    index(d.title, i, TITLE);
+    if (d.context) index(d.context, i, CONTEXT);
+  };
+  const finish = (): SearchIndex<T> => {
+    const stemsByInitial = new Map<string, string[]>();
+    for (const s of postings.keys()) {
+      const k = s[0];
+      const list = stemsByInitial.get(k);
+      if (list) list.push(s);
+      else stemsByInitial.set(k, [s]);
+    }
+    return { docs, postings, vocab: [...wordStem.entries()], stemsByInitial, cache: new Map() };
+  };
+  return { add, finish };
 }
 
 /** Le parole della ricerca: senza parole vuote, tranne l'ultima se è l'unica e la si sta ancora scrivendo. */
@@ -114,8 +137,8 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
   const { terms, lastIsPrefix } = queryTerms(query);
   if (terms.length === 0) return [];
   // Per ogni parola: elemento → miglior punteggio (qualità × peso del campo).
-  const perTerm: Map<number, number>[] = terms.map((t, i) => {
-    const stems = resolve(index, t, lastIsPrefix && i === terms.length - 1);
+  const resolved = terms.map((t, i) => resolve(index, t, lastIsPrefix && i === terms.length - 1));
+  const perTerm: Map<number, number>[] = resolved.map((stems) => {
     const best = new Map<number, number>();
     for (const [s, q] of stems) {
       const m = index.postings.get(s);
@@ -129,7 +152,16 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
   });
   // Tutte le parole devono esserci: si parte dalla lista più corta.
   const sorted = [...perTerm].sort((a, b) => a.size - b.size);
-  const phrase = terms.join(' ');
+  // Frase: le parole cercate di fila nel titolo (radici risolte, quindi vale anche con un errore).
+  const inPhrase = (st: string[]) => {
+    if (resolved.length < 2) return false;
+    for (let i = 0; i + resolved.length <= st.length; i++) {
+      let k = 0;
+      while (k < resolved.length && resolved[k].has(st[i + k])) k++;
+      if (k === resolved.length) return true;
+    }
+    return false;
+  };
   const hits: (SearchHit<T> & { len: number; order: number })[] = [];
   for (const [doc, first] of sorted[0]) {
     let score = first;
@@ -144,7 +176,7 @@ export function search<T>(index: SearchIndex<T>, query: string): SearchHit<T>[] 
     }
     if (!ok) continue;
     const d = index.docs[doc];
-    if (d.content.includes(phrase)) score += 4;
+    if (terms.length === 1 ? d.content.includes(terms[0]) : inPhrase(d.stems)) score += 4;
     if (d.content.startsWith(terms[0])) score += 1;
     hits.push({ item: d.item, score, len: d.content.length, order: d.order });
   }

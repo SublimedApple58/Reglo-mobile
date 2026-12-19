@@ -153,6 +153,8 @@ export default function HomeLayout() {
         <Stack.Screen name="teoria-fonti" options={FORM_SHEET} />
         {/* «Ripassa il tema»: la lezione in un form sheet aperto da «Perché?» / «La domanda» (foglio da foglio). */}
         <Stack.Screen name="teoria-ripasso" options={FORM_SHEET} />
+        {/* Ricerca della teoria (piano 027): una domanda trovata = form sheet di consultazione. */}
+        <Stack.Screen name="teoria-domanda" options={FORM_SHEET} />
         <Stack.Screen name="quiz-session" options={{ gestureEnabled: false }} />
         {/* Reglo Aula (piano 025 §3): «Entra in aula» = form sheet; il QR = lo scanner dell'istruttore a tutto
             schermo; il quiz dal vivo = push senza gesto indietro (si esce dalla X, con la conferma). */}

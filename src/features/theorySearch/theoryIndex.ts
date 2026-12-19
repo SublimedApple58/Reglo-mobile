@@ -1,5 +1,6 @@
 import type { TheoryFigureMedia, TheoryOverview } from '../../types/regloApi';
 import { buildIndex, search, type SearchIndex } from './engine';
+import { questionLine, type QuestionResult } from './questions';
 
 /*
  * Argomenti e temi della teoria nella ricerca (piano 027, fase 2, tavola board-2). I dati sono quelli dell'elenco
@@ -82,42 +83,61 @@ export function searchTheory(index: TheorySearchIndex, query: string): TheoryRes
 
 /* ── Righe della lista: gruppi come Airbnb, «Mostra tutti» apre il gruppo sul posto ── */
 
-export type SearchGroup = 'chapters' | 'topics';
+export type SearchGroup = 'chapters' | 'topics' | 'questions';
 
 export type SearchRow =
   | { type: 'section'; key: string; title: string }
   | { type: 'chapter'; key: string; item: ChapterResult }
   | { type: 'topic'; key: string; item: TopicResult }
+  | { type: 'question'; key: string; item: QuestionResult; line: string }
+  /** Le domande non sono ancora arrivate (solo la prima volta): ossi al loro posto. */
+  | { type: 'bones'; key: string }
+  | { type: 'recent'; key: string; query: string }
   | { type: 'more'; key: string; group: SearchGroup; count: number; label: string };
 
 /** Quante righe per gruppo prima di «Mostra tutti» (board-2: tre temi, poi il bottone). */
 export const GROUP_LIMIT = 3;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+/** «1.234»: le domande possono essere migliaia. */
+const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** Le domande della ricerca: `loading` = pacchetto non ancora sul telefono (ossi), `none` = gruppo assente. */
+export type QuestionRows =
+  | { state: 'ready'; items: QuestionResult[]; chapterTitle: (chapter: number) => string | null }
+  | { state: 'loading' | 'none' };
 
 /**
  * Le righe della lista, con chiavi stabili (la stessa riga resta la stessa fra una lettera e l'altra: niente
  * rimontaggi). Un gruppo vuoto non compare.
  */
-export function searchRows(results: TheoryResults, expanded: ReadonlySet<SearchGroup>): SearchRow[] {
+export function searchRows(
+  results: TheoryResults,
+  expanded: ReadonlySet<SearchGroup>,
+  questions: QuestionRows = { state: 'none' },
+): SearchRow[] {
   const rows: SearchRow[] = [];
-  const group = <T extends ChapterResult | TopicResult>(
-    g: SearchGroup,
-    title: string,
-    items: T[],
-    noun: [string, string],
-    row: (item: T) => SearchRow,
-  ) => {
+  const group = <T,>(g: SearchGroup, title: string, items: T[], more: (n: number) => string, row: (item: T) => SearchRow) => {
     if (items.length === 0) return;
     rows.push({ type: 'section', key: `s-${g}`, title });
     const open = expanded.has(g) || items.length <= GROUP_LIMIT;
     for (const item of open ? items : items.slice(0, GROUP_LIMIT)) rows.push(row(item));
-    if (!open) {
-      rows.push({ type: 'more', key: `m-${g}`, group: g, count: items.length, label: `Mostra tutti i ${items.length} ${noun[1]}` });
-    }
+    if (!open) rows.push({ type: 'more', key: `m-${g}`, group: g, count: items.length, label: more(items.length) });
   };
-  group('chapters', 'Argomenti', results.chapters, ['argomento', 'argomenti'], (item) => ({ type: 'chapter', key: item.key, item }));
-  group('topics', 'Temi', results.topics, ['tema', 'temi'], (item) => ({ type: 'topic', key: item.key, item }));
+  group('chapters', 'Argomenti', results.chapters, (n) => `Mostra tutti i ${n} argomenti`, (item) => ({ type: 'chapter', key: item.key, item }));
+  group('topics', 'Temi', results.topics, (n) => `Mostra tutti i ${n} temi`, (item) => ({ type: 'topic', key: item.key, item }));
+  if (questions.state === 'ready') {
+    const { chapterTitle } = questions;
+    group(
+      'questions',
+      'Domande',
+      questions.items,
+      (n) => `Mostra tutte le ${thousands(n)} domande`,
+      (item) => ({ type: 'question', key: item.key, item, line: questionLine(item.answer, chapterTitle(item.chapter)) }),
+    );
+  } else if (questions.state === 'loading') {
+    rows.push({ type: 'section', key: 's-questions', title: 'Domande' }, { type: 'bones', key: 'q-bones' });
+  }
   return rows;
 }
 
