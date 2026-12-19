@@ -246,9 +246,15 @@ Aula:
 ## Stato
 
 - **Fatto**: studio delle schermate web (sala quiz: argomento, lezione a passi, «Ripassa il tema», Fonti; Aula:
-  codice, telefono, console) e delle schermate quiz dell'app; questo piano.
+  codice, telefono, console) e delle schermate quiz dell'app; questo piano (approvato 19/12).
+  Fase 1: 9 tavole a 390 pt con dati veri di staging (Sofia, capitolo 2 e 19, lezione «Curve pericolose», fonti,
+  domande d'aula vere), in `/tmp/hiro-anteprime/teoria-app/board-1…9.png` (generatore `gen.py` + `shoot.cjs`, fuori
+  dal repo). Varianti affiancate: temi come sezione o segmentato (tavola 1), ricerca sì/no (tavola 5), tema senza
+  figura col 3D dell'argomento (tavola 4). Niente anteprime per lettore QR (fotocamera di sistema) e storico Aula
+  (dopo), come deciso.
 - **In corso**: —
-- **Prossimo passo**: ok di Hiro/Tiziano al piano, poi fase 1 (anteprime in `/tmp/hiro-anteprime/teoria-app/`).
+- **Prossimo passo**: scelte di Tiziano sulle tavole (sezione o segmentato, ricerca sì/no, 3D per i temi senza
+  figura) e ritocchi; poi copia delle tavole approvate in `~/Developer/reglo/.hiro-backup/025/` e fase 2.
   Contratto API: aspettare la segnalazione di Hiro (`~/Developer/reglo/plans/quiz/010-teoria-e-aula-in-app.md`).
 - **Decisioni**:
   - Niente home «Teoria» separata: la teoria vive nell'argomento come sul web, senza doppioni.
