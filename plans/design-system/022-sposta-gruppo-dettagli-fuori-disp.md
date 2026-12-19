@@ -20,8 +20,13 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
 3. (D) «Guide fuori disponibilità»: analisi, rifacimento, video, HIRO_SHOT.
 
 ## Stato
-- **Fatto**: (B) via la nota sulle icone Road vecchie del web (`e4d05fd`).
-- **In corso**: fase 1.
+- **Fatto**:
+  - (B) via la nota sulle icone Road vecchie del web (`e4d05fd`).
+  - Fase 1 (A) `b22008f`. Prima/dopo: `/tmp/hiro-anteprime/prova-iphone-1812/022-A-sposta-gruppo-prima-dopo.png`,
+    copia in `.hiro-backup/022/`.
+  - Video col bundle di produzione nel simulatore, rotta di prova FORZATURA tolta: due soli buchi, a movimento
+    finito, fotogrammi uguali.
+- **In corso**: fase 1b (E), poi le fasi 2 e 3.
 - **Causa del calendario rotto (A)**: in `manage-group-lesson.tsx` `openSposta` incatena tre fogli (giorno → ora →
   durata), aprendo il successivo dentro la callback del precedente. `select-date` chiama `onSelect` e SUBITO dopo
   `router.back()`: il `back` chiude il foglio dell'ora appena aperto, e la catena si spezza al primo tocco.
