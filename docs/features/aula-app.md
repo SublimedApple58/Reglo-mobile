@@ -34,11 +34,13 @@ segmento dopo `aula-live`, `cover-render` ignorato, codice ripulito da `cleanAul
 - **Telecomando** (piano 026, tavola A approvata da Tiziano il 19/12/2026; copia in
   `~/Developer/reglo/.hiro-backup/026/`): testata con la X, la barra delle domande (`FillBar`, nera) e «3/20»;
   la domanda (22/600) con la figura su fondo caldo 150; due tasti da 228 (`Key`, raggio 20, filo #DDD). Prima di
-  rispondere NON si vede quanti hanno già risposto (Tiziano, 19/12/2026): sopra i tasti niente.
-  - Dopo la risposta e alla svelata (`LiveZone`): «14 di 18 · hanno risposto» con la barra lime della classe
-    (`FillBar`, solo `translateX`), che entra in dissolvenza e scorre a ogni stato. A domanda aperta il numero è
-    `answeredCount` (tu conti appena tocchi); alla svelata il server non lo manda: giuste + sbagliate di
-    `reveal.counts`. Tiziano ha provato anche una fila di volti al posto della barra e ha scelto la barra.
+  rispondere, sopra i tasti (`LiveZone`), quattro volti piccoli sovrapposti (`Ring` = `FaceInitial` col filo
+  bianco: i compagni senza te, in ordine alfabetico da `names`) e «9 di 18 hanno già risposto» in tempo reale
+  (`answeredCount` / `participantCount`; a zero «18 in classe»). Esattamente la tavola A: Tiziano ha provato anche
+  «niente prima di rispondere» e una fila di volti che si riempie, ed è tornato alla tavola (19/12/2026).
+  - Dopo la risposta e alla svelata: «14 di 18 · hanno risposto» con la barra lime della classe (`FillBar`, solo
+    `translateX`), in dissolvenza incrociata coi volti; scorre a ogni stato. Alla svelata il server non manda
+    `answeredCount`: il numero è giuste + sbagliate di `reveal.counts`.
   - Domanda nuova: la vecchia sfuma (140 ms), la nuova arriva dal basso con la molla smorzata `SETTLE`
     (`dampingRatio: 1`, 0,95 → 1, +24 → 0) e haptic leggero.
   - Tocco: haptic medio, il tasto scelto si allarga a tutto il pannello (left/width animati sul thread UI, niente

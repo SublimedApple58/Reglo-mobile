@@ -422,6 +422,8 @@ const LiveQuestion = memo(function LiveQuestion({
   // `reveal.counts` (giuste + sbagliate). Tu conti già appena hai toccato.
   const answered = counts ? counts.correct + counts.wrong : Math.max(snap.answeredCount ?? 0, picked != null ? 1 : 0);
   const inClass = Math.max(classTotal, answered);
+  // Tavola A: i volti piccoli sopra i tasti sono i compagni (senza te) in ordine alfabetico, i primi quattro.
+  const faces = useMemo(() => snap.names.filter((n) => n !== name).slice(0, 4), [snap.names, name]);
 
   // Domanda in secondo piano mentre si aspetta; torna piena alla svelata (si rilegge con la risposta).
   const dim = useSharedValue(1);
@@ -454,7 +456,15 @@ const LiveQuestion = memo(function LiveQuestion({
               ) : null}
             </ScrollView>
           </Animated.View>
-          <LiveZone qid={current} waiting={open != null} answered={answered} total={inClass} failed={failedId === current} width={padW} />
+          <LiveZone
+            qid={current}
+            waiting={open != null}
+            answered={answered}
+            total={inClass}
+            faces={faces}
+            failed={failedId === current}
+            width={padW}
+          />
           <View style={[s.pad, { height: PAD_H, marginBottom: bottom }]}>
             {[true, false].map((v) => (
               <Key
@@ -495,16 +505,18 @@ const LiveHead = memo(function LiveHead({ top, index, total }: { top: number; in
 });
 
 /**
- * Sopra il telecomando (Tiziano 19/12/2026, scelta fra barra e fila di volti: la barra). Prima di rispondere:
- * niente (non si vede quanti hanno già risposto); solo l'errore se la risposta non è passata. Dopo la risposta e
- * alla svelata: «14 di 18 · hanno risposto» con la barra lime della classe, che entra in dissolvenza e scorre a ogni
- * stato (solo `translateX`); un conteggio nuovo cambia solo il testo e la barra.
+ * Sopra il telecomando, esattamente la tavola A (Tiziano 19/12/2026, dopo aver provato altre due varianti).
+ * Mentre si legge la domanda: quattro volti piccoli sovrapposti (i compagni in ordine alfabetico) e «9 di 18 hanno
+ * già risposto» in tempo reale. Dopo la risposta e alla svelata: «14 di 18 · hanno risposto» con la barra lime della
+ * classe. Le due righe restano montate e si scambiano in dissolvenza; un conteggio nuovo cambia solo i testi e fa
+ * scorrere la barra (solo `translateX`).
  */
 const LiveZone = memo(function LiveZone({
   qid,
   waiting,
   answered,
   total,
+  faces,
   failed,
   width,
 }: {
@@ -512,6 +524,7 @@ const LiveZone = memo(function LiveZone({
   waiting: boolean;
   answered: number;
   total: number;
+  faces: string[];
   failed: boolean;
   width: number;
 }) {
@@ -525,16 +538,29 @@ const LiveZone = memo(function LiveZone({
     }
     sw.value = withTiming(waiting ? 1 : 0, { duration: 200 });
   }, [waiting, qid, sw]);
+  const facesStyle = useAnimatedStyle(() => ({ opacity: 1 - sw.value }));
   const meterStyle = useAnimatedStyle(() => ({ opacity: sw.value }));
+  const line = failed
+    ? 'Risposta non inviata. Tocca di nuovo.'
+    : answered > 0
+      ? `${answered} di ${total} ${answered === 1 ? 'ha' : 'hanno'} già risposto`
+      : total === 1
+        ? '1 in classe'
+        : `${total} in classe`;
   return (
     <View style={s.zone}>
-      {failed ? (
-        <View style={s.failRow} pointerEvents="none">
-          <Text style={[s.zoneLine, { color: V2.danger }]} numberOfLines={1}>
-            Risposta non inviata. Tocca di nuovo.
-          </Text>
-        </View>
-      ) : null}
+      <Animated.View style={[s.facesRow, facesStyle]} pointerEvents="none">
+        {faces.length > 0 && !failed ? (
+          <View style={s.stack}>
+            {faces.map((n, i) => (
+              <Ring key={`${i}-${n}`} name={n} style={i > 0 ? s.stackOver : undefined} />
+            ))}
+          </View>
+        ) : null}
+        <Text style={[s.zoneLine, failed && { color: V2.danger }]} numberOfLines={1}>
+          {line}
+        </Text>
+      </Animated.View>
       <Animated.View style={[s.meter, meterStyle]} pointerEvents="none">
         <View style={s.meterRow}>
           <Text style={s.meterBig}>{`${answered} di ${total}`}</Text>
@@ -1031,9 +1057,12 @@ const s = StyleSheet.create({
   liveScroll: { paddingHorizontal: V2_GUTTER, paddingTop: ab(22), paddingBottom: ab(16) },
   question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
   figure: { marginTop: ab(20), height: ab(150), borderRadius: ab(16), backgroundColor: QUIZ_COVER_BG, alignItems: 'center', justifyContent: 'center' },
-  // Zona dal vivo (tavola A): il conteggio con la barra 32 sopra il telecomando; l'errore 24 sopra.
+  // Zona dal vivo (tavola A): i volti 24 sopra il telecomando (30, filo bianco 2, sovrapposti di 8, testo a 10),
+  // il conteggio con la barra 32 sopra.
   zone: { height: ab(50), marginHorizontal: V2_GUTTER, marginBottom: ab(24) },
-  failRow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: ab(30), flexDirection: 'row', alignItems: 'center' },
+  facesRow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: ab(30), flexDirection: 'row', alignItems: 'center', gap: ab(10) },
+  stack: { flexDirection: 'row' },
+  stackOver: { marginLeft: -ab(8) },
   zoneLine: { ...V2_TYPE.meta },
   meter: { position: 'absolute', left: 0, right: 0, bottom: ab(8) },
   meterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

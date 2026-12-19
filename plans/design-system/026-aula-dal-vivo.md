@@ -59,8 +59,13 @@ Perché sembra una webview:
     la barra lime. Alla svelata il numero viene da `reveal.counts` (il server non manda `answeredCount`).
     Nessun campo nuovo dal backend. Catture in `/tmp/hiro-anteprime/aula-live/026c-domanda-attesa-svelate.png`
     (copie in `.hiro-backup/026/catture-c/`).
+  - **Decisione finale** (Tiziano, 19/12/2026, rivista la tavola A): si torna ESATTAMENTE alla tavola A. Prima di
+    rispondere i quattro volti piccoli (compagni in ordine alfabetico, niente `answeredNames` né backend) e «9 di 18
+    hanno già risposto»; dopo la risposta e alla svelata la barra «14 di 18 · hanno risposto». Unico scarto dal
+    codice della tavola (499178f): alla svelata il numero viene da `reveal.counts`. Catture in
+    `/tmp/hiro-anteprime/aula-live/026d-domanda-attesa-svelate.png` (copie in `.hiro-backup/026/catture-d/`).
 - **In corso**: niente.
-- **Prossimo passo**: Tiziano guarda la tavola 026c; con l'ok, prova sull'iPhone 12 in una build (insieme al fix
+- **Prossimo passo**: con l'ok di Tiziano alla tavola 026d, prova sull'iPhone 12 in una build (insieme al fix
   9cda1b4).
 - **Decisioni**: direzione A «Telecomando», senza conto alla rovescia (Tiziano, 19/12/2026). Senza risposta, alla
   svelata si apre in grigio il tasto giusto («Non hai risposto · Era Vero»). La domanda torna piena alla svelata.
