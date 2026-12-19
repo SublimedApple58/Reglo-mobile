@@ -39,8 +39,10 @@ Richiesta di Hiro dopo la prova della build sull'iPhone 12 (19/12/2026).
     «Mantieni tutte» (approvazioni a blocchi di 5, poi giorni chiusi a cascata 60 ms e foglio), «Sposta» col
     foglio «Sposta guida» del piano 022 A (gruppo: durata e avviso agli iscritti), «Cancella» con conferma
     nativa. Controllo sul simulatore con dati finti in memoria (mock tolto prima del commit).
-- **In corso**: build Release locale sull'iPhone 12 (staging) con M e L.
-- **Prossimo passo**: installata la build, dirlo a Hiro.
+  - Build Release (staging) con M e L installata sull'iPhone 12 il 19/12 alle 9:12 (bundle delle 9:11) con
+    `devicectl`: `expo run:ios` si è fermato di nuovo su «Connecting to: iPhone». App aperta.
+- **In corso**: —
+- **Prossimo passo**: prova di Tiziano sul telefono.
 - **Decisioni**: Hiro ha chiesto di fare il giro intero senza fermarsi fra le fasi. Pratica e teoria senza
   controllo sul simulatore (il simulatore era collegato come istruttore; un nuovo login allievo costava più del
   controllo): verificate con typecheck e lettura del codice. Tetto di 1,2 s sugli extra della Home pratica: oltre,
