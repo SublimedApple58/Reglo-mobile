@@ -2996,6 +2996,11 @@ export type AulaLiveSnapshot = {
   /** LIVE: indice della domanda corrente (da 0). */
   currentIndex: number | null;
   answeredCount: number | null;
+  /**
+   * Piano 026: chi ha già risposto alla domanda aperta, in ordine di risposta. Campo NUOVO chiesto al backend
+   * (`lib/aula/live-public.ts`, dai `participantId` di `getAnswers`): finché manca l'app usa `answeredCount`.
+   */
+  answeredNames?: string[] | null;
   question: AulaLiveQuestion | null;
   questions: AulaLiveQuestion[] | null;
   reveal: {
