@@ -390,6 +390,10 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 | **Al contrario: dal mobile al web** (Tiziano 30/10) — auto Road 3/4 e dall'alto (10 tinte), stella, razzo | `assets/road/cars/auto-{34,su}-<tinta>` (@3x), `vita/stella@3x`, `icons-3d/rocket` | `road/cars/auto-{34,su}-<tinta>.png`, `menu/feedback-mid.png`, `menu/dai-un-boost.png` | sul web sono le copie dei PNG mobile (stessi file @3x): qui restano i file mobile |
 | Capitoli teoria · `stat-quizzes` | `icons/chapters/`, `icons/stat-quizzes` | `3d/chapters/`, `road/f-alt.png` | già identici byte per byte |
 
+> Dal 19/12/2026 (piano 021 fase 8) le icone di Road e le auto dell'app (la 500 di 3/4 e dall'alto, la moto
+> dall'alto) NON sono più uguali a `reglo/public/images/road/`: il web ha ancora quelle vecchie. Va detto alla
+> chat della web app, che le porterà dal mobile.
+
 **Restano mobile di proposito** (scelte di Tiziano 30/10): le 12 segnalazioni
 Road `assets/road/f-*`, `s-*` (il web usa ancora le Fluent con il blu: semmai
 si portano le mobile sul web); salvadanaio vuoto/pieno (il web ha solo il
@@ -428,7 +432,7 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Set | File | Registro | Dove |
 |---|---|---|---|
 | «Vita» (rifatte in stile Airbnb il 17/12/2026, piano 015 fase 2: avvertenza, campanella, certificato senza scritte, lucchetto, moneta, orologio, salvadanaio, stella e `stella-hero` dallo stesso originale, tessera, volante scuro; stesse misure di prima, prompt in `plans/design-system/015-icone-3d-airbnb.md`) | `assets/vita/` volante, esame (= pagellino), stella, orologio, **salvadanaio** (76 pt; varianti ambra e «pieno» tolte il 14/12/2026), **tessera**, **cartellina** (REG-802, eroi degli step dell'onboarding allievo, 64 pt), **certificato** (REG-862, card del fascicolo, 64 pt; prima icona con la palette dell'8/12/2026), **lucchetto** (REG-812, password della registrazione); foto `cartina-road.jpg`, `sede-foto.jpg` | `src/theme/vitaArt.ts` (`VITA_ART`) | Agenda, foglio «Nuovo», Il mio gruppo, dettaglio allievo, Ore di guida, Pagellino, malattia, dettaglio guida («Com'è andata?», stella); **Pagamenti** (hero) e riga Pagamenti del dettaglio allievo (46 pt): salvadanaio = da riscuotere, pieno = tutto saldato |
-| Road | `assets/road/` 12 segnalazioni, auto 3/4 e dall'alto per colore (le stesse del web); emblema da `assets/web/` | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
+| Road (stile Airbnb dal 19/12/2026, piano 021 fase 8) | `assets/road/`, 12 segnalazioni. Sette sono capitoli di Teoria della web app: precedenza 5, distanza 12, velocità 11, semaforo 7, parcheggio 16, svolta 14 (incrocio). Il resto è generato su Gemini il 19/12: stop senza scritte, rotonda, pedoni, specchietti, corsia, altro (post-it con la matita: il pin resta l'emblema). Esame: copertina = capitolo 1, bandiera generata. Piazzale: slalom = capitolo 9 (anche `YARD_SYMBOL`), frenata = capitolo 25; equilibrio, otto, partenza e `piazzale-hero` generati. Dall'alto: la 500 (`cars/auto-su-<colore>`) e la moto nuova (`motos/moto-su-<colore>`), 10 tinte col ricolore. Di 3/4 la 500 di `icons3d-ai/auto*`. Emblema da `assets/web/`. Prompt e grezzi: `.hiro-backup/021/gemini/` (fuori dal repo) | `src/road/markerArt.ts` | mappa, griglia segnalazioni, briefing, «Parti con» |
 | Allievo / Allievi | `assets/icons3d-ai/` moto, persone, telefono, busta, agenda, scambio, blocconote, pin | `require` diretto, `src/utils/lessonArt.ts` | home allievo, gruppi, scambi, dettaglio allievo |
 | Morale | `assets/morale/` espresso, piantina, trofeo (84 pt; rifatte in stile Airbnb il 17/12/2026); aeroplanino da `assets/web/` | `src/theme/moraleArt.ts` (`MORALE_ART`) | SOLO stati vuoti (`ClayEmpty`), traguardo ore |
 | Web (REG-672) | `assets/web/` (tabella sopra) | registri dei set qui sopra | ovunque esista un equivalente nella web app |
@@ -559,8 +563,11 @@ locale, senza AI: `python3 -I scripts/auto500-colori.py assets/icons3d-ai/auto@3
 script ricolora la carrozzeria tenendo luci e ombre, e cromature, fari, interni e stemma restano com'erano.
 `car34Art(colore)` ha una riga per tinta.
 
-Da sistemare: la vista dall'alto della mappa (`carTopArt`, `assets/road/cars/auto-su-<colore>`) ha ancora l'auto
-vecchia, la 500 dall'alto è da generare. La copertina `home-quartiere` resta com'è (Tiziano 19/12/2026).
+Vista dall'alto della mappa (`carTopArt`, `assets/road/cars/auto-su-<colore>`, tela 30×46): la stessa 500, generata
+su Gemini il 19/12/2026 con blocco STILE + 2 reference + `auto@3x` come terza immagine (regola 4b), «seen from
+DIRECTLY ABOVE … front bumper at the top». Le tinte si fanno con lo stesso ricolore di `auto500-colori.py`, che
+scrive `auto-su-<colore>`. La moto dall'alto (`motos/moto-su-<colore>`) è rifatta allo stesso modo dalla moto nuova
+(`icons3d-ai/moto`), con `scripts/moto-colori.py`. La copertina `home-quartiere` resta com'è (Tiziano 19/12/2026).
 
 **Auto 3D vecchia, SUPERATA il 19/12/2026** (`assets/road/cars/auto-34-<colore>`, file rimasti solo per la
 storia): l'auto della copertina — clay tondeggiante, fari gialli, cartello

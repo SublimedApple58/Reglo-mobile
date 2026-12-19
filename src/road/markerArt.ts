@@ -10,7 +10,9 @@ import type { ImageSourcePropType } from 'react-native';
  * PNG @1x/@2x/@3x a 48 pt. MAI `tintColor` (le appiattisce in una sagoma).
  * Piano 021 fase 8 (Tiziano 19/12/2026, un concetto = un'icona): precedenza, distanza, velocità, semaforo,
  * parcheggio, svolta, slalom, frenata e la copertina dell'esame sono i capitoli di Teoria della web app
- * (`reglo/public/images/3d/chapters/chapter-{05,12,11,07,16,14,09,25,01}.png`), negli stessi file di prima.
+ * (`reglo/public/images/3d/chapters/chapter-{05,12,11,07,16,14,09,25,01}.png`), negli stessi file di prima;
+ * le altre (stop, rotonda, pedoni, specchietti, corsia, altro, bandiera, equilibrio, otto, partenza, copertina
+ * del piazzale) e le viste dall'alto di auto e moto sono generate su Gemini in stile Airbnb (design-system §1.6).
  */
 const ART: Record<string, ImageSourcePropType> = {
   stop: require('../../assets/road/s-stop.png'),
