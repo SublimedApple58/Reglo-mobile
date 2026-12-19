@@ -65,8 +65,11 @@ Perché sembra una webview:
     codice della tavola (499178f): alla svelata il numero viene da `reveal.counts`. Catture in
     `/tmp/hiro-anteprime/aula-live/026d-domanda-attesa-svelate.png` (copie in `.hiro-backup/026/catture-d/`).
 - **In corso**: niente.
-- **Prossimo passo**: con l'ok di Tiziano alla tavola 026d, prova sull'iPhone 12 in una build (insieme al fix
-  9cda1b4).
+  - Tavola 026d APPROVATA da Tiziano (19/12/2026). Build Release 2.5.0 installata sull'iPhone 12 (5937A09E) alle
+    23:15: HEAD aa54df8 (contiene 9cda1b4), solo produzione (bundle: 0 staging, 0 FORZATURA), firma manuale
+    «Reglo mobile dev Aula» solo per la build e poi rimessa automatica, `applinks:app.reglo.it` nella firma e AASA
+    di app.reglo.it con `/aula-live/*`. File di prova parcheggiati e rimessi identici (md5); DerivedData cancellati.
+- **Prossimo passo**: Tiziano prova l'Aula sull'iPhone 12.
 - **Decisioni**: direzione A «Telecomando», senza conto alla rovescia (Tiziano, 19/12/2026). Senza risposta, alla
   svelata si apre in grigio il tasto giusto («Non hai risposto · Era Vero»). La domanda torna piena alla svelata.
   Trofeo se sei sul podio o le sbagliate sono entro il 10%, sennò piantina. Posizione a pari merito.

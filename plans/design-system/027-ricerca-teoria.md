@@ -66,14 +66,53 @@ Motore (in `src/features/theorySearch/`, puro e testato):
    volta), foglio della domanda, ricerche recenti.
 5. **Catture e documenti**: `docs/features/quiz-theory.md`, impact map, catture dal simulatore.
 
-## Domande aperte per Tiziano
-- Va bene che la ricerca mostri la risposta giusta di ogni domanda (il listato è pubblico, ma diventa un «bigino»)?
-  In alternativa la risposta si scopre col tocco nel foglio.
-- Durante l'Aula dal vivo la ricerca resta usabile uscendo dalla schermata: va spenta mentre l'aula è aperta?
+## Contratto backend (fase 3, da girare alla chat web)
+
+`GET /api/autoscuole/quiz/ricerca` — il pacchetto per la ricerca dell'app, uguale per tutti gli allievi di
+un'autoscuola (nessun dato personale).
+
+- **Accesso**: come `/api/autoscuole/quiz/teoria` (`requireServiceAccess("AUTOSCUOLE")`, allievi e staff). Per un
+  allievo con l'app bloccata: 403 `{ code: "APP_BLOCKED" }` (`assertStudentAppNotBlocked`), come le altre rotte quiz.
+- **Cache**: `jsonWithEtag` (ETag + 304). `version` cambia solo se cambia il contenuto (hash del corpo senza
+  `version`). L'app manda `If-None-Match` e scarica il pacchetto solo la prima volta o quando cambia.
+- **Peso**: ≤ 400 KB compressi (stima: circa 330 KB). Tuple al posto degli oggetti apposta.
+
+```ts
+type QuizSearchPack = {
+  version: string;
+  /** Origine delle figure, una volta sola (es. "https://pub-….r2.dev/"): url = mediaBase + key. */
+  mediaBase: string;
+  /** Una voce per figura distinta usata dalle domande: come `TheoryFigureMedia` senza url e key. */
+  figures: Record<string /* key, es. "quiz/images/094.gif" */, { crop: [number, number, number, number, number, number] | null; composite: boolean }>;
+  /** Solo domande con `retiredAt = null`, ordinate per capitolo e externalId. */
+  questions: Array<[
+    id: number,           // QuizQuestion.externalId
+    text: string,         // questionText così com'è
+    answer: 0 | 1,        // correctAnswer (1 = Vero)
+    chapter: number,      // QuizChapter.chapterNumber
+    topic: string | null, // slug del QuizTheoryTopic (QuizArgument.topicId) SOLO se quel tema è visibile
+                          // all'autoscuola nell'elenco di /quiz/teoria; altrimenti null
+    img: string | null,   // chiave della figura (imageKey come in `figures`), null = senza figura
+    hint: number | null,  // QuizHint.externalId
+  ]>;
+  /** Solo le spiegazioni usate dalle domande del pacchetto. */
+  hints: Array<[
+    id: number,     // QuizHint.externalId
+    title: string,
+    text: string,   // descriptionHtml in testo semplice: tag tolti, entità decodificate, <br>/<p> → "\n",
+                    // righe vuote multiple ridotte a un solo "\n\n", spazi in testa e in coda tolti
+  ]>;
+};
+```
+
+Gli argomenti e i temi NON stanno nel pacchetto: l'app li ha già dall'elenco di `/quiz/teoria`.
 
 ## Stato
-- **Fatto**: analisi e anteprime (19/12/2026).
+- **Fatto**: analisi e anteprime (19/12/2026), APPROVATE da Tiziano (board-1 e board-2); contratto della fase 3
+  scritto (sopra), lo gira Hiro alla chat web.
 - **In corso**: niente.
-- **Prossimo passo**: ok di Tiziano su analisi e anteprime e risposta alle due domande; poi Fase 1.
+- **Prossimo passo**: Fase 1 (fluidità dell'apertura) in `src/components/theory/TopicSearch.tsx`, 1:1 con board-1.
 - **Decisioni**: ricerca locale con pacchetto versionato (vedi Analisi); domanda = foglio, argomento e tema = push.
+  La risposta giusta si vede subito nei risultati («Vero · …», Tiziano 19/12). La ricerca NON si spegne durante
+  l'Aula dal vivo (in aula non si usa il resto dell'app, Tiziano 19/12).
 - **File toccati**: solo questo piano.
