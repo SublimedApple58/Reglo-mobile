@@ -327,16 +327,26 @@ Aula:
   scaduto e lezione inesistente provati col server vero; `APP_BLOCKED`, `OTHER_COMPANY` e `SESSION_ENDED` con una
   forzatura locale (ref `refs/hiro/025-errori-aula-mock-blob`, codici BLOCK1/ALTRA1/FINE11, MAI in commit).
   HIRO_SHOT in `/tmp/hiro-anteprime/025/` e `.hiro-backup/025/fase6/`.
-- **In corso**: niente (fase 6 chiusa).
-- **Prossimo passo**: fase 7 col via di Hiro: documenti (`docs/features/aula-app.md` nuovo, `quiz-theory.md`,
-  `docs/INDEX.md`, `docs/impact-map.md`).
+  Dopo la fase 6 (commit 685f490, Hiro 19/12): gli errori dell'Aula non usano più il telefono con la spunta verde
+  (icona del successo). Icone già in uso, campo `art` di `aulaErrorCopy`: clessidra per codice scaduto e quiz finito,
+  `barriera-grande` per altra autoscuola, app bloccata e il resto. HIRO_SHOT `/tmp/hiro-anteprime/025/errori-aula.png`
+  (copie in `~/Developer/reglo/.hiro-backup/025/fase6-icone/`).
+  Fase 7 (19/12): documenti. Nuovo `docs/features/aula-app.md`; `quiz-theory.md` (teoria in app, link all'Aula);
+  `docs/INDEX.md`; `docs/impact-map.md` (Quiz Teoria, Associazione istruttore, sezione Reglo Aula); tabella «Un
+  concetto = una sola icona» di `docs/design-system.md` (clessidra, barriera, icona dell'Aula).
+- **In corso**: niente: piano chiuso (7/7).
+- **Prossimo passo**: build nativa sull'iPhone di Tiziano (quando lo dice Hiro): universal link dalla fotocamera e
+  scansione vera del QR.
 - **Aperto**:
   - L'universal link vero (fotocamera di sistema → app) si prova solo con una build nativa nuova: il binario sul
     simulatore non ha l'entitlement (provato il percorso dello schema dell'app, che passa dallo stesso
     `+native-intent`). Per la build: l'App ID deve avere la capability Associated Domains nel profilo Apple.
   - La scansione vera col QR non è provata: il simulatore non ha la fotocamera.
-  - Sul web il quiz conta le non risposte come errori (classifica «1 di 10», «0 di 1 con al massimo 1 errore»),
-    nell'app sono «senza risposta»: è il contratto (`skippedCount`), da segnalare solo se Hiro lo vuole uguale.
+- **Decisioni (dopo la fase 6)**:
+  - Hiro 19/12: le non risposte restano «senza risposta» nell'app (sul web contano come errori): più chiaro per
+    l'allievo.
+  - Hiro 19/12: sugli errori dell'Aula mai il telefono con la spunta verde; si riusa un'icona esistente (clessidra =
+    tempo passato, barriera = ingresso chiuso), niente icone nuove né l'auto con la «L».
 - **Decisioni**:
   - Fase 6, confermate da Hiro: trofeo con le sbagliate al massimo al 10%, niente X nella correzione EXAM, tessere 64.
   - Fase 6: «In aula» = scanner prima (stessa esperienza dell'istruttore), il foglio è il ripiego a mano; un errore

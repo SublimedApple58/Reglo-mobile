@@ -412,6 +412,9 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Studio / teoria | `web/plan/icon-licenza` (libri) | `icons/study-books`, `icons/cta-practice` (tocco viola), `icons3d-ai/blocconote` (tappa Teoria in attesa) |
 | Iscrizione / pratica / «Sistemato» | `icons3d-ai/timbro` (`VITA_ART.iscrizione`; tappa futura `timbro-grigio`) | `vita/cartellina` e `cartellina-grigio` (cartellina con la spunta, simile a quella dell'esame) |
 | Tempo | `vita/orologio` | `icons/stat-countdown` |
+| Attesa / tempo scaduto | `icons3d-ai/clessidra` (sala d'attesa, «Tempo scaduto», codice Aula scaduto, quiz in aula finito) | — |
+| Ingresso chiuso / bloccato | `icons3d-ai/barriera-grande` (manutenzione, «Posto già preso», errori dell'Aula; `barriera` piccola nel QR istruttore) | — |
+| Reglo Aula (quiz in classe) | `web/3d/aula-quiz-classe-3d` (telefono con la spunta verde: SOLO il quiz che va, mai su un errore) | — |
 | Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |
 | Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |
 | Busta / email | `icons3d-ai/busta` | `vita/busta` |

@@ -94,6 +94,43 @@ Il `correctRate` del server per capitolo è sulle domande di tutto il capitolo: 
   infinito.
 - Fine prova: il risultato si legge sotto i puntini di «Vedi com'è andata» (max 2,5 s) e la pagina entra piena.
 
+## Teoria nell'app (piano `plans/design-system/025-teoria-e-aula-in-app.md`, 19/12/2026)
+
+25 argomenti, 229 temi, ogni tema con la sua lezione, come la sala quiz del web. Niente home «Teoria» separata:
+la teoria vive nell'argomento (argomento = capitolo), senza doppioni.
+
+- **Argomento** (`SchedePage`): selettore «Studia | Schede» (`Segmented` trascinabile + `StudyPager`: viste
+  montate, dissolvenza 180 ms, altezza minima = la più alta). «Studia» = griglia dei temi (`TopicCard`,
+  `TopicGrid`) con la sua `Cascade` (`still`: in cache niente ossi).
+- **Tema** (`home/teoria-tema`, `TheoryTopicScreen`, zoom dalla card): testata che entra al passaggio del titolo,
+  blocchi della lezione (`TheoryBlocks`: testo, elenchi, «Ricorda», regole con rimando alle fonti, «Nei quiz»,
+  figure `TheoryFigure`, fila dei segnali, vero/falso), Fonti, tema successivo, barra «Quiz del tema» (spenta se il
+  tema non ha domande). Lezione verticale a sezioni, non a passi.
+- Fogli: segnale (`home/teoria-segnale`, `TheorySignSheet`), Fonti (`home/teoria-fonti`, `TheorySourcesSheet`, col
+  fuoco sulla citazione), «Ripassa il tema» (`home/teoria-ripasso`, `TheoryReviewSheet`), tutti `FormSheet`
+  (fogli da fogli, §4.1).
+- **Ricerca dei 229 temi** in «Tutti gli argomenti» (`TopicSearch`): pillola che si espande a tutto schermo sul
+  thread UI, «Da riprendere», risultati in dissolvenza, stato vuoto.
+- **Quiz del tema**: `QuizStart` `topic` → `POST /quiz/sessions {mode:"TOPIC", topicId}`; sopra la domanda «Quiz
+  del tema · titolo»; risultati «Quiz del tema finito», «Rifai il quiz del tema» e «Torna al tema». Nello storico
+  il titolo del tema sta nella riga grigia.
+- **«Ripassa il tema»**: riga unica `ReviewTopicRow` (stesso disegno del «Perché?») nel foglio «Perché?», nel
+  foglio «La domanda» dei risultati (`wrongAnswers[].theoryTopic`) e, senza spiegazione, sotto l'esito. La lezione
+  si precarica appena la risposta è sbagliata.
+- **Barra di avanzamento** del quiz: avanza su «Avanti» (`passedCount`), in tutte le modalità.
+- **Lezione rifiutata**: `useTheoryTopic` dà `error`/`retry` (niente tentativi sui 4xx); `LessonError` al posto
+  degli ossi nella pagina tema e nel foglio (400/404 «Questa lezione non c'è più», `APP_BLOCKED`, «Riprova» solo
+  per rete/server). Un tema inesistente fa rispondere il server 400 senza `code`, non 404.
+
+**Dati** (`src/hooks/queries/useTheory.ts`, react-query con cache persistita): `regloApi.getTheoryOverview`,
+`getTheoryChapterBundle` (`/teoria/[n]/completo`, tutte le lezioni dell'argomento), `getTheoryTopic`; chiavi sotto
+`['quiz', company, 'theory' | 'theory-topic', …]`, così `useQuizInvalidate` rilegge i progressi a fine prova.
+Precarichi: elenco dalla Home e col quiz; argomento aperto (a zoom finito) → bundle seminato nella cache dei temi;
+pressione di card, risultato di ricerca e «Tema successivo» → lezione + figure su disco (`warmPhoto`).
+
+**Reglo Aula** (tessera «In aula» negli «Allenati», pagina dal vivo, errori, storico «Quiz in aula»):
+[aula-app.md](aula-app.md).
+
 ## Codice quiz per la sala quiz (REG-975, 16/12/2026)
 
 Nel Profilo dell'allievo (`SettingsScreen`, tab «Profilo») la sezione «Sala quiz» mostra la riga «Codice quiz» col
@@ -157,5 +194,6 @@ In `src/services/regloApi.ts`:
 
 ## Connected Features
 
+- **Reglo Aula** ([aula-app.md](aula-app.md)): tessera «In aula», storico `mode: "AULA"`, `QuizChoice` condivisa
 - **Settings**: reads `quizEnabled` from company settings
 - **Backend**: all quiz data from `reglo/` API routes

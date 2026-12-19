@@ -137,6 +137,14 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Settings**: riga "Scansiona QR" nel Profilo allievo.
 - → **Root layout / AuthGate**: consuma il codice pendente del deep link; `+native-intent.tsx` è il primo file di riscrittura link dell'app (aggiungere lì eventuali altri deep link).
 - → **Booking / cluster**: cambiare istruttore cambia le impostazioni effettive se è autonomo → invalidazione globale delle query.
+- → **Reglo Aula** (piano 025): `InstructorQrScanner` è lo scanner anche di `home/aula-qr` (`hint`, `return false` = continua a leggere); `+native-intent.tsx` e l'AuthGate gestiscono anche il link `/aula-live/<codice>` (`pendingAulaLink`). Chi cambia scanner o AuthGate prova entrambi i flussi.
+
+### Reglo Aula nell'app (piano 025)
+- → **Quiz Teoria**: tessera «In aula» negli «Allenati» di `AllievoTheoryHomeScreen` (solo con `aulaEnabled` dell'autoscuola); `QuizChoice` condivisa; a fine quiz `useQuizInvalidate` e storico `mode: "AULA"`.
+- → **Associazione istruttore**: stesso `InstructorQrScanner` e stesso schema di link in attesa (`+native-intent` → store → AuthGate).
+- → **Fascicolo / Blocca app**: `APP_BLOCKED` → «Apri il fascicolo»; le route Aula passano da `apiClient`, quindi un rifiuto fa anche rileggere il fascicolo (`isAppBlockedResponse`).
+- → **Build nativa**: `associatedDomains` e `intentFilters` in `app.json` (rigenerare `ios/` con `expo prebuild`), niente OTA.
+- → **Backend**: `/api/autoscuole/aula/live/[code]/join|state|answer|presence` (`reglo/docs/features/reglo-aula.md`, contratto 010 §C).
 
 ### Pagellino di valutazione (REG-443)
 - → **Dettagli guida**: la sezione vive dentro `home/manage-lesson-details`, sotto la valutazione complessiva; se il backend risponde `enabled:false` la schermata resta esattamente quella di prima
@@ -234,6 +242,8 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Tab Layout**: conditional quiz tab in `_layout.tsx`, con `hasQuizAccess` come segnale primario.
 - → **Backend**: 7 API functions (chapters, sessions, answers, stats)
 - → Self-contained: QuizContext holds session state, 3 screens
+- → **Teoria in app** (piano 025): `useTheory` usa chiavi sotto `['quiz', company, …]`: chi cambia `useQuizInvalidate` o la radice delle chiavi del quiz tocca anche i progressi dei temi. `QuizResultsScreen` e `quiz-hint` mostrano `ReviewTopicRow` da `theoryTopic` della risposta: se il backend cambia `theoryTopic`/`wrongAnswers[].theoryTopic`, allineare `regloApi.ts` e la riga.
+- → **Reglo Aula** ([aula-app.md](features/aula-app.md)): `QuizChoice` è condivisa fra domanda del quiz e pagina dal vivo; lo storico legge `recentSessions` con `mode: "AULA"` (`QuizSessionMode`): chi aggiunge una modalità ne controlla etichetta in elenco e titolo del risultato.
 - → **Home allievo** (v2, piano 014): le pagine del quiz sono nello stack `home/` (`quiz-session`, `quiz-hint` form sheet, risultati); usano `useTabBarCover` + `TAB_FULL_PAGES`, `ZoomHero`/`Link.AppleZoom`, `Cascade`, `quizHintStore`, la cache `useQuiz` (chiavi `['quiz', companyId, …]`).
 
 ### Percorsi patente multipli (REG-458)
