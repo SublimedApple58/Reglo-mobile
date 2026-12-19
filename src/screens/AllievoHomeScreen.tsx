@@ -103,6 +103,12 @@ const toDateString = (value: Date) => {
 };
 const toTimeString = (value: Date) => value.toTimeString().slice(0, 5);
 
+/** Riga della conferma (piano 022 G): «Lunedì 21 dicembre · 14:00». */
+const bookedWhen = (iso: string) => {
+  const day = new Date(iso).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTime(iso)}`;
+};
+
 const addDays = (date: Date, amount: number) => {
   const copy = new Date(date);
   copy.setDate(copy.getDate() + amount);
@@ -435,7 +441,7 @@ export const AllievoHomeScreen = () => {
               router.dismissTo('/(tabs)/home');
               bookingSearch.dismiss();
               bookingFlowStore.clear();
-            }, 'Prenotata');
+            }, 'Prenotata', bookedWhen(slot.startsAt));
             return;
           }
           // Orario appena preso: si torna agli orari, senza quello.

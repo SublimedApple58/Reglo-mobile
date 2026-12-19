@@ -19,12 +19,12 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withT
 import { FullWindowOverlay } from 'react-native-screens';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Haptics from 'expo-haptics';
-import { CLAY } from '../theme/clay';
+import { V2, V2_RADIUS_HERO, V2_TYPE } from '../theme/v2';
 
 const STOP_OK_VIDEO = require('../../assets/conferma/stop-ok.mp4');
 const STOP_OK_POSTER = require('../../assets/conferma/stop-ok-primo.png');
 
-const CARD = 220;
+const CARD = 240;
 const ART = 168;
 /** REG-792 (Tiziano): entrata morbida — velo 200 ms, card 240 ms da 0,92 a 1. */
 const VEIL_IN_MS = 200;
@@ -39,7 +39,7 @@ const SAFETY_MS = 3200;
 const N = ReduceMotion.Never;
 const EASE = Easing.out(Easing.cubic);
 
-type Request = { id: number; label: string | null; done: () => void };
+type Request = { id: number; label: string | null; detail: string | null; done: () => void };
 
 let _req: Request | null = null;
 let _seq = 0;
@@ -57,13 +57,14 @@ const store = {
 };
 
 /** Mostra il quadratino; si risolve quando è sparito. */
-export function playBookingSuccess(label: string | null = null): Promise<void> {
+export function playBookingSuccess(label: string | null = null, detail: string | null = null): Promise<void> {
   return new Promise((resolve) => {
     _req?.done();
     const id = ++_seq;
     _req = {
       id,
       label,
+      detail,
       done: () => {
         if (_req?.id === id) {
           _req = null;
@@ -80,9 +81,9 @@ export function playBookingSuccess(label: string | null = null): Promise<void> {
  * Chiude subito il foglio (la CTA non resta in caricamento) e mostra il
  * quadratino sopra la schermata sotto; si risolve quando è sparito.
  */
-export async function closeAndCelebrate(close: () => void, label: string | null = null) {
+export async function closeAndCelebrate(close: () => void, label: string | null = null, detail: string | null = null) {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-  const shown = playBookingSuccess(label);
+  const shown = playBookingSuccess(label, detail);
   close();
   await shown;
 }
@@ -98,11 +99,11 @@ export function useBookingSuccessActive() {
 export function BookingSuccessHost() {
   const req = useSyncExternalStore(store.subscribe, store.get);
   if (!req) return null;
-  const card = <SuccessCard key={req.id} label={req.label} onDone={req.done} />;
+  const card = <SuccessCard key={req.id} label={req.label} detail={req.detail} onDone={req.done} />;
   return Platform.OS === 'ios' ? <FullWindowOverlay>{card}</FullWindowOverlay> : card;
 }
 
-function SuccessCard({ label, onDone }: { label: string | null; onDone: () => void }) {
+function SuccessCard({ label, detail, onDone }: { label: string | null; detail: string | null; onDone: () => void }) {
   const shown = useSharedValue(0);
   const veilShown = useSharedValue(0);
   const [leaving, setLeaving] = useState(false);
@@ -170,6 +171,11 @@ function SuccessCard({ label, onDone }: { label: string | null; onDone: () => vo
             />
           </View>
           {label ? <Text style={s.label}>{label}</Text> : null}
+          {detail ? (
+            <Text style={s.detail} numberOfLines={2}>
+              {detail}
+            </Text>
+          ) : null}
         </Animated.View>
       </View>
     </View>
@@ -181,18 +187,24 @@ const s = StyleSheet.create({
   // Velo scuro leggero dietro il quadratino (Tiziano 25/11: «così è brutto»).
   veil: { backgroundColor: 'rgba(0,0,0,0.22)' },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  // Piano 022 (G, 19/12/2026): card v2 come le card di Airbnb (raggio 24, ombra v2 una sola, niente luce interna
+  // clay), titolo 18/600 e giorno e ora in una riga grigia 14 sotto, come la conferma di Airbnb dice cosa hai preso.
   card: {
     width: CARD,
     minHeight: CARD,
-    borderRadius: 44,
-    backgroundColor: '#FFFFFF',
+    borderRadius: V2_RADIUS_HERO,
+    backgroundColor: V2.bg,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
-    // Ombra clay morbida e diffusa: alone largo + contatto vicino + luce interna in basso.
-    boxShadow:
-      '0 0 0 1px rgba(17,17,17,0.05), 0 32px 64px -14px rgba(0,0,0,0.34), 0 10px 22px -8px rgba(0,0,0,0.16), inset 0 -3px 5px rgba(0,0,0,0.04)',
+    paddingTop: 16,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    boxShadow: [
+      { offsetX: 0, offsetY: 0, blurRadius: 0, spreadDistance: 1, color: 'rgba(0,0,0,0.04)' },
+      { offsetX: 0, offsetY: 8, blurRadius: 28, color: 'rgba(0,0,0,0.18)' },
+    ],
   },
-  art: { width: ART, height: ART, backgroundColor: '#FFFFFF' },
-  label: { fontSize: 19, lineHeight: 24, fontWeight: '600', color: CLAY.ink, letterSpacing: -0.4, marginTop: 2 },
+  art: { width: ART, height: ART, backgroundColor: V2.bg },
+  label: { ...V2_TYPE.headline, textAlign: 'center', marginTop: 2 },
+  detail: { ...V2_TYPE.footnote, fontSize: 14, lineHeight: 18, textAlign: 'center', marginTop: 2 },
 });
