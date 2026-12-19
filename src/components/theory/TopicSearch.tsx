@@ -355,6 +355,7 @@ export const TopicSearchOverlay = forwardRef<
           renderItem={renderItem}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: insets.bottom + ab(24) }}
           ListEmptyComponent={index ? <SearchEmpty query={deferred.trim()} typing={typing} /> : null}
           initialNumToRender={12}

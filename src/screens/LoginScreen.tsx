@@ -158,6 +158,7 @@ export const LoginScreen = ({ mode = Platform.OS === 'ios' ? 'sheet' : 'page' }:
       <ScrollView
         contentContainerStyle={[s.pageContent, { paddingBottom: insets.bottom + ab(24) }]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <Text style={s.title}>Accedi</Text>
         {body}

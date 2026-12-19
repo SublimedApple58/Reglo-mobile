@@ -65,6 +65,7 @@ export function TabPage({
     <View style={s.root} testID={testID}>
       <Animated.ScrollView
         style={s.root}
+        showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: insets.top + (title ? TITLE_TOP : ab(NO_TITLE_TOP)), paddingBottom: Math.max(insets.bottom, barOverlap) + ab(32) }}

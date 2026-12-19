@@ -81,6 +81,7 @@ export const LocationPickerSheet = ({
       ) : (
         <FlatList
           data={filtered}
+          showsVerticalScrollIndicator={false}
           keyExtractor={(item) => item.id}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           renderItem={({ item }) => {
