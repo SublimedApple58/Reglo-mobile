@@ -93,6 +93,9 @@ Segnalazioni di Tiziano del 19/12/2026 (via Hiro), dopo la build Release del pia
   Catture: `/tmp/hiro-anteprime/profilo-allievo/`, copie in `.hiro-backup/022/`.
 - **Notte 19/12, autonomia** (Hiro): dopo F si fanno G (implementata, non solo proposta), H, C, D; un commit per
   punto, prima|dopo in `/tmp/hiro-anteprime/notte-1912/`; dubbi = strada più ragionevole, annotata qui.
+- **19/12 mattina: tutto il lavoro della notte (F, G, H, C, K, D) APPROVATO da Tiziano.** Resta solo la build
+  Release sull'iPhone 12 (staging), in attesa che il telefono sia collegato e sbloccato: il primo tentativo non
+  ha trovato il telefono in rete.
 - **Notte 19/12, fatto** (un commit per punto, solo locali):
   - G `b184ca0`: conferma prenotazione in v2 (card raggio 24, ombra v2, «Prenotata» 18/600 + giorno e ora 14
     grigio); animazione STOP→OK e tempi invariati, nessun passo in più.
