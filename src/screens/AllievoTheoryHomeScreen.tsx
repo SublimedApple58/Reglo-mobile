@@ -21,6 +21,7 @@ import {
   useQuizPrefetch,
   useQuizStats,
 } from "../hooks/queries/useQuiz";
+import { useTheoryPrefetch } from "../hooks/queries/useTheory";
 import {
   Button,
   Carousel,
@@ -161,6 +162,11 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   useEffect(() => {
     if (last) prefetch({ kind: "chapter", id: last.id });
   }, [last, prefetch]);
+  // Piano 025: l'elenco dei temi (righe «N temi», «Studia» degli argomenti, ricerca) c'è prima di ogni tocco.
+  const prefetchTheory = useTheoryPrefetch();
+  useEffect(() => {
+    prefetchTheory({ kind: "overview" });
+  }, [prefetchTheory]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

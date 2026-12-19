@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useTheoryChapterTopics } from '../hooks/queries/useTheory';
+import { useTheoryChapterTopics, useTheoryPrefetch } from '../hooks/queries/useTheory';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ListRow } from '../components/v2';
@@ -38,6 +38,11 @@ export function SchedaGridScreen() {
       if (!ev.data?.closing) setOpened(true);
     });
   }, [navigation]);
+  // Piano 025: aperto l'argomento (a zoom finito) arrivano tutte le sue lezioni in una chiamata, prima del tocco su un tema.
+  const prefetchTheory = useTheoryPrefetch();
+  useEffect(() => {
+    if (opened && chapter?.chapterNumber) prefetchTheory({ kind: 'chapter', chapter: chapter.chapterNumber });
+  }, [opened, chapter?.chapterNumber, prefetchTheory]);
   useEffect(() => {
     if (opened && chapter) saveLastTopic({ id: chapter.id, chapterNumber: chapter.chapterNumber, description: chapter.description });
   }, [opened, chapter?.id]); // eslint-disable-line react-hooks/exhaustive-deps

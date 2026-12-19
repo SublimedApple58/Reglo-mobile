@@ -13,7 +13,7 @@ import { TheoryBlocks, type TheorySignBlock } from '../../components/theory/Theo
 import { TheoryFigure } from '../../components/theory/TheoryFigure';
 import { TopicCover } from '../../components/theory/TopicCard';
 import { sourcesLine, topicQuestionsLine } from '../../components/theory/theoryText';
-import { useTheoryTopic, useTheoryTopicSummary } from '../../hooks/queries/useTheory';
+import { useTheoryPrefetch, useTheoryTopic, useTheoryTopicSummary } from '../../hooks/queries/useTheory';
 import { theorySheetStore } from '../../stores/theorySheetStore';
 import type { TheoryFigureMedia, TheorySource, TheorySourceQuote } from '../../types/regloApi';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../../theme/v2';
@@ -153,6 +153,8 @@ const SourcesRow = memo(function SourcesRow({ sources, onPress }: { sources: The
 const NextTopic = memo(function NextTopic({ chapter, slug, title }: { chapter: number; slug: string; title: string }) {
   const router = useRouter();
   const summary = useTheoryTopicSummary(chapter, slug);
+  const prefetch = useTheoryPrefetch();
+  const onPressIn = useCallback(() => prefetch({ kind: 'topic', chapter, slug }), [prefetch, chapter, slug]);
   const href = theoryTopicHref(chapter, slug, title);
   const thumb = (
     <View collapsable={false} style={s.thumb}>
@@ -161,6 +163,7 @@ const NextTopic = memo(function NextTopic({ chapter, slug, title }: { chapter: n
   );
   const body = (
     <PressableScale
+      onPressIn={onPressIn}
       onPress={QUIZ_ZOOM ? undefined : () => router.push(href)}
       accessibilityRole="button"
       accessibilityLabel={`Tema successivo, ${title}`}

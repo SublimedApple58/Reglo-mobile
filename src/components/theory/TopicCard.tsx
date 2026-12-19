@@ -1,4 +1,5 @@
-import React, { memo } from 'react';
+import React, { memo, useCallback } from 'react';
+import { useTheoryPrefetch } from '../../hooks/queries/useTheory';
 import { Image, StyleSheet, View } from 'react-native';
 import { useZoomGeometry } from '../v2';
 import { ab } from '../../theme/v2';
@@ -47,6 +48,11 @@ export const TopicCard = memo(function TopicCard({
   w: number;
   onPressIn?: () => void;
 }) {
+  const prefetch = useTheoryPrefetch();
+  const pressIn = useCallback(() => {
+    prefetch({ kind: 'topic', chapter, slug });
+    onPressIn?.();
+  }, [prefetch, chapter, slug, onPressIn]);
   return (
     <QuizZoomCard
       href={theoryTopicHref(chapter, slug, title)}
@@ -58,7 +64,7 @@ export const TopicCard = memo(function TopicCard({
       lines={[line]}
       rail
       push
-      onPressIn={onPressIn}
+      onPressIn={pressIn}
       accessibilityLabel={`${title}, ${line}`}
       testID={`theory-topic-${slug}`}
     />

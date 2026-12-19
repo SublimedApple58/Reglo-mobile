@@ -12,6 +12,7 @@ import { QUIZ_COVER_BG, chapterArt } from '../../screens/quiz/quizUi';
 import { theoryTopicHref } from '../../screens/quiz/quizNav';
 import type { TheoryFigureMedia, TheoryOverview } from '../../types/regloApi';
 import { TheoryFigure } from './TheoryFigure';
+import { useTheoryPrefetch } from '../../hooks/queries/useTheory';
 
 /*
  * Ricerca dei 229 temi (piano 025, sì di Tiziano 19/12/2026), come «Dove vuoi andare?» di Airbnb: la pillola nella
@@ -249,9 +250,12 @@ const keyOf = (e: Entry) => e.key;
 
 const ResultRow = memo(function ResultRow({ entry, onPick }: { entry: Entry; onPick: (e: Entry) => void }) {
   const line = `${entry.chapterTitle} · ${entry.questionCount === 1 ? '1 domanda' : `${entry.questionCount} domande`}`;
+  const prefetch = useTheoryPrefetch();
   return (
     <Animated.View entering={FadeIn.duration(180)}>
-      <PressableScale onPress={() => onPick(entry)} accessibilityRole="button" accessibilityLabel={`${entry.title}, ${line}`} style={s.row}>
+      <PressableScale
+        onPressIn={() => prefetch({ kind: 'topic', chapter: entry.chapter, slug: entry.slug })}
+        onPress={() => onPick(entry)} accessibilityRole="button" accessibilityLabel={`${entry.title}, ${line}`} style={s.row}>
         <View style={s.thumb}>
           {entry.media ? (
             <TheoryFigure media={entry.media} size={ab(44)} />

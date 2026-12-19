@@ -1,20 +1,44 @@
-import { useMemo } from 'react';
-import type { TheoryOverview, TheoryTopicResponse, TheoryTopicSummary } from '../../types/regloApi';
+import { useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useSession } from '../../context/SessionContext';
+import { regloApi } from '../../services/regloApi';
+import { warmPhoto } from '../../services/photoDiskCache';
+import type { TheoryBlock, TheoryChapterBundle, TheoryOverview, TheoryTopicResponse, TheoryTopicSummary } from '../../types/regloApi';
 
 /*
- * Teoria (piano 025). FASE 2: dati di prova locali, presi dai file veri della teoria del web (lezione «Curve
- * pericolose», elenco dei 229 temi con conteggi di staging, figure dall'R2 pubblico). Nessuna API: la fase 3 sostituisce
- * questi hook con le query (cache persistita, prefetch alla pressione) senza cambiare le schermate, che leggono
- * solo le forme del contratto (`TheoryOverview`, `TheoryTopicResponse`).
+ * Teoria (piano 025, fase 3): dati veri dal backend (`/api/autoscuole/quiz/teoria/**`, contratto 010 §C) con la
+ * cache persistita di react-query. Le chiavi stanno sotto `['quiz', company, …]`, così `useQuizInvalidate` le rilegge
+ * a fine prova (progressi) senza toccare niente qui. Le schermate leggono solo le forme del contratto.
+ *
+ * Precarichi: l'elenco completo (un'unica chiamata, ~90 KB) parte con quelli del quiz (Home, argomenti, capitolo);
+ * aperto l'argomento arrivano tutte le sue lezioni in una chiamata (`/completo`), seminate nella cache dei temi; alla
+ * pressione di una card tema si precarica la lezione (se manca) e si scaldano le sue figure.
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const SAMPLE_OVERVIEW = require('../../screens/teoria/sample/overview.json') as TheoryOverview;
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const SAMPLE_TOPIC = (require('../../screens/teoria/sample/curve-pericolose.json') as { response: TheoryTopicResponse }).response;
+export const theoryKeys = {
+  overview: (c: string | null) => ['quiz', c, 'theory'] as const,
+  topic: (c: string | null, chapter: number, slug: string) => ['quiz', c, 'theory-topic', chapter, slug] as const,
+};
+
+const STALE = 30_000;
+/** Le lezioni cambiano di rado (riscrittura del titolare); i progressi li rilegge `useQuizInvalidate`. */
+const TOPIC_STALE = 5 * 60_000;
+
+const overviewQuery = (c: string | null) => ({
+  queryKey: theoryKeys.overview(c),
+  queryFn: () => regloApi.getTheoryOverview(),
+  staleTime: STALE,
+});
+const topicQuery = (c: string | null, chapter: number, slug: string) => ({
+  queryKey: theoryKeys.topic(c, chapter, slug),
+  queryFn: () => regloApi.getTheoryTopic(chapter, slug),
+  staleTime: TOPIC_STALE,
+});
 
 /** Tutti gli argomenti con tutti i temi (ricerca, «Studia» dell'argomento). */
 export function useTheoryOverview(): { data: TheoryOverview | null } {
-  return { data: SAMPLE_OVERVIEW };
+  const { activeCompanyId: c } = useSession();
+  const q = useQuery<TheoryOverview>({ ...overviewQuery(c), enabled: !!c });
+  return { data: q.data ?? null };
 }
 
 /** I temi di un argomento, per numero (null = non ancora arrivati). */
@@ -29,7 +53,84 @@ export function useTheoryTopicSummary(chapterNumber: number, slug: string): Theo
   return useMemo(() => topics?.find((t) => t.slug === slug) ?? null, [topics, slug]);
 }
 
-/** La lezione di un tema. In fase 2 c'è solo «Curve pericolose»: gli altri restano sugli ossi. */
+/** La lezione di un tema (dalla cache se c'è: niente ossi). */
 export function useTheoryTopic(chapterNumber: number, slug: string): { data: TheoryTopicResponse | null } {
-  return { data: chapterNumber === SAMPLE_TOPIC.chapter.chapterNumber && slug === SAMPLE_TOPIC.topic.slug ? SAMPLE_TOPIC : null };
+  const { activeCompanyId: c } = useSession();
+  const q = useQuery<TheoryTopicResponse>({ ...topicQuery(c, chapterNumber, slug), enabled: !!c && chapterNumber > 0 && !!slug });
+  return { data: q.data ?? null };
+}
+
+/** Precarichi della teoria: elenco, argomento intero (lezioni seminate), un tema alla pressione. */
+export function useTheoryPrefetch() {
+  const qc = useQueryClient();
+  const { activeCompanyId: c } = useSession();
+  return useCallback(
+    (what: { kind: 'overview' } | { kind: 'chapter'; chapter: number } | { kind: 'topic'; chapter: number; slug: string }): void => {
+      if (!c) return;
+      if (what.kind === 'overview') prefetchTheoryOverview(qc, c);
+      else if (what.kind === 'chapter') prefetchChapterBundle(qc, c, what.chapter);
+      else prefetchTopic(qc, c, what.chapter, what.slug);
+    },
+    [qc, c],
+  );
+}
+
+export function prefetchTheoryOverview(qc: QueryClient, c: string): void {
+  qc.prefetchQuery(overviewQuery(c)).catch(() => {});
+}
+
+function prefetchTopic(qc: QueryClient, c: string, chapter: number, slug: string): void {
+  qc.prefetchQuery(topicQuery(c, chapter, slug))
+    .then(() => warmLesson(qc.getQueryData<TheoryTopicResponse>(theoryKeys.topic(c, chapter, slug))?.topic.blocks))
+    .catch(() => {});
+}
+
+/** Un argomento per volta, al massimo ogni 5 minuti: la chiamata porta tutte le lezioni. */
+const bundleAt = new Map<string, number>();
+
+function prefetchChapterBundle(qc: QueryClient, c: string, chapter: number): void {
+  const k = `${c}:${chapter}`;
+  const at = bundleAt.get(k);
+  if (at && Date.now() - at < TOPIC_STALE) return;
+  bundleAt.set(k, Date.now());
+  regloApi
+    .getTheoryChapterBundle(chapter)
+    .then((b) => seedBundle(qc, c, b))
+    .catch(() => bundleAt.delete(k));
+}
+
+/** Ogni tema del bundle diventa la sua `TheoryTopicResponse` (posizione e vicini dall'ordine), se la cache è più vecchia. */
+function seedBundle(qc: QueryClient, c: string, b: TheoryChapterBundle): void {
+  const n = b.topics.length;
+  const now = Date.now();
+  b.topics.forEach((t, i) => {
+    const key = theoryKeys.topic(c, b.chapter.chapterNumber, t.slug);
+    const st = qc.getQueryState(key);
+    if (st?.dataUpdatedAt && now - st.dataUpdatedAt < STALE) return;
+    const prev = b.topics[i - 1];
+    const next = b.topics[i + 1];
+    const res: TheoryTopicResponse = {
+      chapter: { id: b.chapter.id, chapterNumber: b.chapter.chapterNumber, description: b.chapter.description },
+      topic: {
+        ...t.page,
+        order: t.order,
+        position: i + 1,
+        topicCount: n,
+        questionCount: t.questionCount,
+        progress: t.progress,
+      },
+      prev: prev ? { slug: prev.slug, title: prev.title } : null,
+      next: next ? { slug: next.slug, title: next.title } : null,
+    };
+    qc.setQueryData(key, res, { updatedAt: now });
+  });
+}
+
+/** Scalda su disco le figure della lezione (GIF ministeriali piccole), così entrano già pronte. */
+function warmLesson(blocks: TheoryBlock[] | undefined): void {
+  if (!blocks) return;
+  for (const b of blocks) {
+    if (b.type === 'image' || b.type === 'sign') warmPhoto(b.media?.url);
+    else if (b.type === 'quizRef') warmPhoto(b.question?.media?.url);
+  }
 }

@@ -114,6 +114,9 @@ import {
   QuizStudentStats,
   QuizChapterSchedeProgress,
   QuizChapterSchedeResponse,
+  TheoryChapterBundle,
+  TheoryOverview,
+  TheoryTopicResponse,
   StartSchedaSessionResult,
   ExamSchedeProgressResponse,
   StartExamSchedaSessionResult,
@@ -1185,6 +1188,19 @@ export const createRegloApi = (baseUrl?: string) => {
       ),
     getQuizStudentStats: async () =>
       client.request<QuizStudentStats>('/api/autoscuole/quiz/stats'),
+
+    // ── Teoria (piano 025, contratto 010 §C) ─────────────────────
+    /** Tutti gli argomenti con tutti i temi (miniatura e progressi per tema). */
+    getTheoryOverview: async () =>
+      client.request<TheoryOverview>('/api/autoscuole/quiz/teoria'),
+    /** Un argomento con TUTTE le lezioni dei suoi temi, in una chiamata (precarico all'apertura dell'argomento). */
+    getTheoryChapterBundle: async (chapterNumber: number) =>
+      client.request<TheoryChapterBundle>(`/api/autoscuole/quiz/teoria/${chapterNumber}/completo`),
+    /** La lezione di un tema. */
+    getTheoryTopic: async (chapterNumber: number, slug: string) =>
+      client.request<TheoryTopicResponse>(
+        `/api/autoscuole/quiz/teoria/${chapterNumber}/temi/${encodeURIComponent(slug)}`,
+      ),
 
     // ── Quiz Schede ──────────────────────────────────────────────
     getChaptersWithSchedeProgress: async () =>

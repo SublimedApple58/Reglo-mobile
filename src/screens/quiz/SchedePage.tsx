@@ -181,9 +181,13 @@ export function SchedePage({
               </View>
               <StudyPager index={tab === 'studia' ? 0 : 1}>
                 {[
-                  <CascadeItem key="studia" index={1} style={s.study} bones={<TopicGridBones n={Math.min(study.topics?.length ?? 4, 4)} />}>
-                    {study.topics ? <TopicGrid chapter={study.chapter} topics={study.topics} /> : null}
-                  </CascadeItem>,
+                  // Cascata sua: i temi arrivano da un'altra chiamata (elenco della teoria) e possono mancare anche con
+                  // le schede in cache. In cache = niente ossi; altrimenti ossi della griglia → dissolvenza sui temi.
+                  <Cascade key="studia" fast pending={!study.topics} still>
+                    <CascadeItem index={1} style={s.study} bones={<TopicGridBones n={4} />}>
+                      {study.topics ? <TopicGrid chapter={study.chapter} topics={study.topics} /> : null}
+                    </CascadeItem>
+                  </Cascade>,
                   <View key="schede">{schedeView}</View>,
                 ]}
               </StudyPager>

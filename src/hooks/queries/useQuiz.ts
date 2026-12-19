@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { useCallback } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
+import { prefetchTheoryOverview } from './useTheory';
 import type {
   ExamSchedeProgressResponse,
   QuizChapterProgress,
@@ -89,6 +90,8 @@ export function useQuizPrefetch() {
 /** Torna la promessa: chi deve aspettare il dato prima di navigare (fine prova → risultato) può farlo. */
 function prefetch(qc: QueryClient, c: string, what: { kind: 'exam' } | { kind: 'topics' } | { kind: 'chapter'; id: string } | { kind: 'result'; id: string }): Promise<void> {
   const opts = { staleTime: STALE };
+  // Piano 025: argomenti e capitolo mostrano i temi della teoria (righe «N temi», «Studia», ricerca).
+  if (what.kind === 'topics' || what.kind === 'chapter') prefetchTheoryOverview(qc, c);
   if (what.kind === 'exam') return qc.prefetchQuery({ queryKey: quizKeys.examSchede(c), queryFn: () => regloApi.getExamSchedeProgress(), ...opts });
   if (what.kind === 'topics') return qc.prefetchQuery({ queryKey: quizKeys.chaptersSchede(c), queryFn: () => regloApi.getChaptersWithSchedeProgress(), ...opts });
   if (what.kind === 'chapter') return qc.prefetchQuery({ queryKey: quizKeys.chapterSchede(c, what.id), queryFn: () => regloApi.getChapterSchede(what.id), ...opts });

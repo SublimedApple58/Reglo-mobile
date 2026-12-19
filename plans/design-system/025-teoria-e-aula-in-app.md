@@ -263,12 +263,23 @@ Aula:
   Dati di prova locali in `src/screens/teoria/sample/` letti da `useTheory.ts` (lezione completa solo per «Curve
   pericolose»). Provato sul simulatore col bundle di produzione; catture in `/tmp/hiro-anteprime/teoria-app/`
   (`argomenti`, `cerca-*`, `capitolo-*`, `lezione`).
-- **In corso**: niente (fase 2 chiusa, si aspetta il via per la fase 3).
-- **Prossimo passo**: fase 3. Contratto pronto (Hiro 19/12, sezione C di
-  `reglo-worktrees/mobile-teoria-aula/plans/quiz/010-teoria-e-aula-in-app.md`, backend già in produzione): funzioni
-  `/api/autoscuole/quiz/teoria/**` in `regloApi`, query con cache persistita al posto di `useTheory.ts` a campione,
-  prefetch alla pressione della card; poi via la cartella `sample/`. «Fai il quiz» oggi non fa niente: si collega in
-  fase 4.
+  Fase 3 (19/12): dati veri. `regloApi.getTheoryOverview` / `getTheoryChapterBundle` (`/teoria/[n]/completo`) /
+  `getTheoryTopic`, tipo `TheoryChapterBundle`; `useTheory.ts` con react-query e cache persistita, chiavi sotto
+  `['quiz', company, 'theory' | 'theory-topic', …]` (così `useQuizInvalidate` rilegge i progressi a fine prova).
+  Precarichi: elenco completo dalla Home e con quelli del quiz (`topics`/`chapter`); argomento aperto (a zoom finito)
+  → bundle con tutte le lezioni, seminate nella cache dei temi; pressione di card tema, risultato della ricerca e
+  «Tema successivo» → lezione (se manca) + figure scaldate su disco (`warmPhoto`). «Studia» ha una `Cascade` sua
+  (`still`: in cache niente ossi; senza temi ossi della griglia → dissolvenza), pillola di ricerca sempre al suo posto
+  (prima entrava spingendo giù la griglia). Via `sample/`. Provato sul simulatore (bundle Release, staging):
+  argomento 2 con 13 temi e progressi, lezione «Curve pericolose» già pronta dal bundle, ricerca «abbagl» → lezione
+  «Abbaglianti» (argomento 18). Catture `fase3-*` in `/tmp/hiro-anteprime/teoria-app/` e in `.hiro-backup/025/`.
+- **In corso**: niente (fase 3 chiusa, si aspetta il via per la fase 4).
+- **Prossimo passo**: fase 4. «Fai il quiz» della lezione → `QuizStart` `topic` (`POST /quiz/sessions {mode:"TOPIC",
+  topicId}`), testata «Quiz del tema» e risultati («Rifai il quiz del tema», «Torna al tema» = pop), riga «Ripassa il
+  tema» nei fogli «Perché?» e «Da rivedere» (`theoryTopic` della risposta e `wrongAnswers[].theoryTopic`) che apre la
+  lezione in un form sheet, storico `TOPIC` con `topic.title`.
+- **Aperto**: una lezione che il server rifiuta (slug sbagliato, `APP_BLOCKED`) resta sugli ossi: lo stato d'errore
+  curato va con la fase 6 (errori per `code`).
 - **Decisioni**:
   - Tiziano 19/12 sulle tavole: temi dietro il SELETTORE «Studia | Schede» (segmentato vero col binario grigio,
     trascinabile, indicatore sul thread UI, contenuto in dissolvenza 150–200 ms, viste montate, niente salti
@@ -287,7 +298,8 @@ Aula:
     semplice.
   - Quiz in aula senza nome da scrivere: l'allievo è collegato.
   - Fogli da fogli per «Ripassa il tema» (§4.1).
-- **File toccati**: questo piano; `src/types/regloApi.ts` (tipi teoria); `src/components/theory/*`;
-  `src/screens/teoria/*` (+ `sample/`); `src/hooks/queries/useTheory.ts`; `src/stores/theorySheetStore.ts`;
+- **File toccati**: questo piano; `src/types/regloApi.ts` (tipi teoria); `src/services/regloApi.ts` (fase 3);
+  `src/hooks/queries/{useTheory,useQuiz}.ts`; `src/screens/AllievoTheoryHomeScreen.tsx`; `src/components/theory/*`;
+  `src/screens/teoria/*` (`sample/` tolta in fase 3); `src/stores/theorySheetStore.ts`;
   `src/screens/quiz/{QuizZoomCard.tsx,quizNav.ts,SchedePage.tsx}`; `src/screens/{SchedaGridScreen,TopicListScreen}.tsx`;
   `app/(tabs)/home/{_layout,teoria-tema,teoria-segnale,teoria-fonti}.tsx`.

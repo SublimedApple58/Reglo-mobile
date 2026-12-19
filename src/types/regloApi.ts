@@ -2934,3 +2934,14 @@ export type TheoryTopicResponse = {
   prev: { slug: string; title: string } | null;
   next: { slug: string; title: string } | null;
 };
+
+/**
+ * `GET /api/autoscuole/quiz/teoria/[n]/completo`: l'argomento con tutte le lezioni. Posizione, totale e
+ * precedente/successivo del tema si ricavano dall'ordine di `topics`.
+ */
+export type TheoryChapterBundle = {
+  chapter: { id: string; chapterNumber: number; description: string; totalQuestions: number };
+  intro: TheoryTopicPage | null;
+  topics: (TheoryTopicSummary & { page: TheoryTopicPage })[];
+  version: string;
+};

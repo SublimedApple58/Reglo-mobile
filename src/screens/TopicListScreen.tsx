@@ -70,11 +70,10 @@ export function TopicListScreen() {
       scrollProps={{ refreshControl: <RefreshControl refreshing={q.isRefetching && !q.isLoading} onRefresh={onRefresh} /> }}
       testID="topic-list"
     >
-      {overview ? (
-        <View style={s.search}>
-          <TopicSearchPill ref={pillRef} onPress={openSearch} />
-        </View>
-      ) : null}
+      {/* Impalcatura: c'è sempre, anche prima dell'elenco dei temi (sennò entrerebbe spingendo giù la griglia). */}
+      <View style={s.search}>
+        <TopicSearchPill ref={pillRef} onPress={openSearch} />
+      </View>
       <Cascade fast={!loading} pending={loading} still>
         {/*
           I numeri ci sono solo dopo la prima scheda. Senza cache non si sa se ci saranno: niente ossi (sparirebbero
