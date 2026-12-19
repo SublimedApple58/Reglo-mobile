@@ -17,7 +17,7 @@ import { V2_FONT } from '../../theme/fonts';
 import * as Haptics from '../../utils/haptics';
 import { QUIZ_ART, QUIZ_RIGHT, QUIZ_WRONG } from '../quiz/quizUi';
 import { QuizChoice, type ChoiceState } from '../quiz/QuizChoice';
-import { aulaErrorCopy, cleanAulaCode, type AulaErrorAction } from '../../aula/aulaCode';
+import { aulaErrorCopy, cleanAulaCode, type AulaErrorAction, type AulaErrorArt } from '../../aula/aulaCode';
 import { useAulaLive } from '../../aula/useAulaLive';
 import type { AulaLiveQuestion, AulaLiveSnapshot } from '../../types/regloApi';
 
@@ -156,6 +156,7 @@ export default function AulaLiveScreen() {
                 top={top}
                 title={shown.title}
                 line={shown.line}
+                art={shown.art}
                 cta={ACTION_LABEL[shown.action]}
                 onPress={onFailure}
                 footBottom={footBottom}
@@ -551,10 +552,17 @@ const ExamEnd = memo(function ExamEnd({
 
 // ── Chiuso / errore ────────────────────────────────────────────────────────────
 
+/** Icone già in uso nell'app (design-system §1.6): clessidra = tempo passato, barriera = ingresso chiuso. */
+const ERROR_ART: Record<AulaErrorArt, ImageSourcePropType> = {
+  time: require('../../../assets/icons3d-ai/clessidra.png'),
+  stop: require('../../../assets/icons3d-ai/barriera-grande.png'),
+};
+
 function Closed({
   top,
   title,
   line,
+  art,
   cta,
   onPress,
   footBottom,
@@ -562,6 +570,7 @@ function Closed({
   top: number;
   title: string;
   line: string;
+  art: AulaErrorArt;
   cta: string;
   onPress: () => void;
   footBottom: object;
@@ -570,9 +579,7 @@ function Closed({
     <View style={s.fill}>
       <Head top={top} />
       <View style={s.moment}>
-        <View style={s.dim}>
-          <Icon3D source={QUIZ_ART.aula} size={ab(170)} />
-        </View>
+        <Icon3D source={ERROR_ART[art]} size={ab(170)} />
         <Text style={s.momentTitle}>{title}</Text>
         <Text style={s.momentLine}>{line}</Text>
       </View>
@@ -594,7 +601,6 @@ const s = StyleSheet.create({
   momentTitle: { ...V2_TYPE.title, textAlign: 'center', marginTop: ab(20) },
   momentLine: { ...V2_TYPE.meta, lineHeight: ab(20), textAlign: 'center', marginTop: ab(8), maxWidth: ab(300) },
   count: { color: V2.ink, marginTop: ab(28) },
-  dim: { opacity: 0.55 },
   liveScroll: { paddingHorizontal: V2_GUTTER, paddingTop: ab(12), paddingBottom: ab(48) },
   question: { fontFamily: V2_FONT.semibold, fontSize: ab(22), lineHeight: ab(28), letterSpacing: -0.4, color: V2.ink },
   figure: { marginTop: ab(20), height: ab(180), borderRadius: ab(12), backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },

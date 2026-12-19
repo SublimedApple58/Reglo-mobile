@@ -77,7 +77,15 @@ export type AulaErrorCopy = {
   /** La riga: sotto il titolo nella pagina, sotto il campo nel foglio. */
   line: string;
   action: AulaErrorAction;
+  /**
+   * L'icona del momento a tutta pagina, riusata dall'app (un concetto = una sola icona): clessidra quando il tempo
+   * è passato (come «Tempo scaduto» dell'offerta di posto), barriera quando l'ingresso è chiuso (come manutenzione e
+   * «Posto già preso»). Mai il telefono dell'Aula con la spunta verde: è l'icona del quiz che va.
+   */
+  art: AulaErrorArt;
 };
+
+export type AulaErrorArt = 'time' | 'stop';
 
 const BLOCKED_LINE = 'L\'autoscuola ha bloccato l\'app: completa il fascicolo per rientrare.';
 
@@ -94,18 +102,21 @@ export function aulaErrorCopy(err: unknown): AulaErrorCopy {
         title: 'Codice scaduto',
         line: 'Questo codice non c\'è più o è sbagliato. Controlla quello sullo schermo dell\'aula.',
         action: 'code',
+        art: 'time',
       };
     case 'SESSION_ENDED':
       return {
         title: 'Questo quiz è finito',
         line: 'Il quiz è già chiuso. Per il prossimo, scrivi il codice nuovo che vedi in aula.',
         action: 'code',
+        art: 'time',
       };
     case 'OTHER_COMPANY':
       return {
         title: 'È di un\'altra autoscuola',
         line: 'Questo quiz è di un\'altra autoscuola. Controlla il codice sullo schermo della tua aula.',
         action: 'code',
+        art: 'stop',
       };
     case 'APP_BLOCKED': {
       const message = (err as { message?: unknown } | null)?.message;
@@ -113,6 +124,7 @@ export function aulaErrorCopy(err: unknown): AulaErrorCopy {
         title: 'L\'app è bloccata',
         line: typeof message === 'string' && message ? message : BLOCKED_LINE,
         action: 'dossier',
+        art: 'stop',
       };
     }
     case 'NAME_TAKEN':
@@ -120,16 +132,17 @@ export function aulaErrorCopy(err: unknown): AulaErrorCopy {
         title: 'Il tuo nome è già in aula',
         line: 'In questo quiz c\'è già qualcuno col tuo nome. Chiedi all\'istruttore.',
         action: 'done',
+        art: 'stop',
       };
     case 'AULA_CLOSED':
     case 'COMPANY_MAINTENANCE':
-      return { title: 'Reglo Aula è in manutenzione', line: 'Riprova fra qualche minuto.', action: 'retry' };
+      return { title: 'Reglo Aula è in manutenzione', line: 'Riprova fra qualche minuto.', action: 'retry', art: 'stop' };
     case 'SERVICE_NOT_ACTIVE':
-      return { title: 'Reglo Aula non è attiva', line: 'La tua autoscuola non usa i quiz in aula.', action: 'done' };
+      return { title: 'Reglo Aula non è attiva', line: 'La tua autoscuola non usa i quiz in aula.', action: 'done', art: 'stop' };
     case 'NOT_A_STUDENT':
-      return { title: 'Solo per gli allievi', line: 'Nei quiz in aula entrano solo gli allievi.', action: 'done' };
+      return { title: 'Solo per gli allievi', line: 'Nei quiz in aula entrano solo gli allievi.', action: 'done', art: 'stop' };
     default:
-      return { title: 'Non riesci a entrare', line: 'Controlla la connessione e riprova.', action: 'retry' };
+      return { title: 'Non riesci a entrare', line: 'Controlla la connessione e riprova.', action: 'retry', art: 'stop' };
   }
 }
 
