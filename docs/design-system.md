@@ -554,10 +554,13 @@ Poi 1x/@2x/@3x = 390/780/1170 px di larghezza, JPEG 82.
 **Auto 3D di 3/4 = la Fiat 500 rossa** (piano 021 fase 6, Tiziano 19/12/2026): UN solo file,
 `assets/icons3d-ai/auto{,@2x,@3x}.png`, ricavato da `reglo/public/images/3d/chapters/chapter-13.png`
 (la versione web, mai la copia mobile `assets/icons/chapters/chapter-13.png`), ritagliato nella tela 80×65 della
-vecchia auto. `car34Art(colore)` la restituisce per ogni colore finché le tinte della 500 non sono approvate
-(tavola delle icone di Road, piano 021 fase 8); arrivate, una riga per tinta in `markerArt.ts`. Le copertine con
-l'auto dentro la scena (`home-quartiere`, `guide-strada`) e la vista dall'alto della mappa (`carTopArt`,
-`assets/road/cars/auto-su-<colore>`) hanno ancora l'auto vecchia: sono nella stessa tavola.
+vecchia auto. È la rossa. Le altre 9 tinte (`auto-<colore>`, fase 8, approvate da Tiziano il 19/12) si fanno in
+locale, senza AI: `python3 -I scripts/auto500-colori.py assets/icons3d-ai/auto@3x.png assets/icons3d-ai`. Lo
+script ricolora la carrozzeria tenendo luci e ombre, e cromature, fari, interni e stemma restano com'erano.
+`car34Art(colore)` ha una riga per tinta.
+
+Da sistemare: la vista dall'alto della mappa (`carTopArt`, `assets/road/cars/auto-su-<colore>`) ha ancora l'auto
+vecchia, la 500 dall'alto è da generare. La copertina `home-quartiere` resta com'è (Tiziano 19/12/2026).
 
 **Auto 3D vecchia, SUPERATA il 19/12/2026** (`assets/road/cars/auto-34-<colore>`, file rimasti solo per la
 storia): l'auto della copertina — clay tondeggiante, fari gialli, cartello

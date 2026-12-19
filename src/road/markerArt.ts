@@ -8,6 +8,9 @@ import type { ImageSourcePropType } from 'react-native';
  * `custom:<id>` e usano la stessa icona di «altro» (puntina nera).
  * Icone 3D generate con l'AI in stile unico (REG-639, design-system §0.4),
  * PNG @1x/@2x/@3x a 48 pt. MAI `tintColor` (le appiattisce in una sagoma).
+ * Piano 021 fase 8 (Tiziano 19/12/2026, un concetto = un'icona): precedenza, distanza, velocità, semaforo,
+ * parcheggio, svolta, slalom, frenata e la copertina dell'esame sono i capitoli di Teoria della web app
+ * (`reglo/public/images/3d/chapters/chapter-{05,12,11,07,16,14,09,25,01}.png`), negli stessi file di prima.
  */
 const ART: Record<string, ImageSourcePropType> = {
   stop: require('../../assets/road/s-stop.png'),
@@ -63,12 +66,22 @@ const CAR_TOP: Record<CarColorKey, ImageSourcePropType> = {
 };
 
 /**
- * L'auto 3D di 3/4 (piano 021 fase 6, Tiziano 19/12/2026): UNA sola, la Fiat 500 rossa del capitolo 13 della web
- * app (`public/images/3d/chapters/chapter-13.png`, ritagliata nello stesso riquadro 80×65 della vecchia auto con
- * la «L»). Per ora la stessa per ogni colore del veicolo: le tinte della 500 sono nella tavola delle icone di Road
- * (fase 8); arrivate, si rimette una riga per tinta qui.
+ * L'auto 3D di 3/4 (piano 021 fasi 6 e 8, Tiziano 19/12/2026): la Fiat 500 del capitolo 13 della web app
+ * (`public/images/3d/chapters/chapter-13.png`, ritagliata nel riquadro 80×65 della vecchia auto con la «L»). La
+ * rossa è l'originale (`auto`), le altre tinte la ricolorano tenendo luci e ombre (`scripts/auto500-colori.py`).
  */
-const AUTO_500 = require('../../assets/icons3d-ai/auto.png') as ImageSourcePropType;
+const CAR_34: Record<CarColorKey, ImageSourcePropType> = {
+  bianco: require('../../assets/icons3d-ai/auto-bianco.png'),
+  argento: require('../../assets/icons3d-ai/auto-argento.png'),
+  grigio: require('../../assets/icons3d-ai/auto-grigio.png'),
+  nero: require('../../assets/icons3d-ai/auto-nero.png'),
+  rosso: require('../../assets/icons3d-ai/auto.png'),
+  arancio: require('../../assets/icons3d-ai/auto-arancio.png'),
+  giallo: require('../../assets/icons3d-ai/auto-giallo.png'),
+  verde: require('../../assets/icons3d-ai/auto-verde.png'),
+  azzurro: require('../../assets/icons3d-ai/auto-azzurro.png'),
+  blu: require('../../assets/icons3d-ai/auto-blu.png'),
+};
 
 const carKey = (color: string | null | undefined): CarColorKey =>
   color && (CAR_COLOR_KEYS as readonly string[]).includes(color) ? (color as CarColorKey) : 'bianco';
@@ -94,9 +107,8 @@ const MOTO_TOP: Record<CarColorKey, ImageSourcePropType> = {
 export const motoTopArt = (color?: string | null) => MOTO_TOP[carKey(color)];
 /** Auto vista dall'alto (mappa Road). */
 export const carTopArt = (color?: string | null) => CAR_TOP[carKey(color)];
-/** Auto di 3/4 (invito, card, righe, Veicoli): la 500, per ora in un colore solo (vedi `AUTO_500`). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const car34Art = (_color?: string | null) => AUTO_500;
+/** Auto di 3/4 (invito, card, righe, Veicoli): la 500 nel colore del veicolo. */
+export const car34Art = (color?: string | null) => CAR_34[carKey(color)];
 
 /**
  * REG-801 — moto di 3/4 nel colore del veicolo (piazzale: una per allievo).
