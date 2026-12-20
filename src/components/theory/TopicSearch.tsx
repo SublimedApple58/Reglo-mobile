@@ -5,12 +5,14 @@ import {
   Image,
   InteractionManager,
   Keyboard,
+  PixelRatio,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
   type ListRenderItem,
 } from 'react-native';
 import Animated, {
@@ -31,11 +33,11 @@ import Animated, {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BackArrow, Bone, Button, LineIcon, PressableScale, SkeletonPulse } from '../v2';
+import { BackArrow, Bone, Button, CloseX, LineIcon, PressableScale, SkeletonPulse } from '../v2';
 import { useTabBarCover } from '../sheetPresence';
 import { useSession } from '../../context/SessionContext';
 import { ensureQuestionPack, questionPackReadyAt, useQuestionPack } from '../../services/theorySearchPack';
-import { rememberSearch, useRecentSearches } from '../../services/theorySearchRecent';
+import { clearSearches, forgetSearch, rememberSearch, useRecentSearches } from '../../services/theorySearchRecent';
 import { questionsSearchable, searchQuestions, type QuestionResult } from '../../features/theorySearch/questions';
 import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE, ab } from '../../theme/v2';
 import { V2_FONT } from '../../theme/fonts';
@@ -77,6 +79,8 @@ const PLACEHOLDER = 'Cerca temi, segnali, domande';
 type Rect = { x: number; y: number; w: number; h: number };
 
 const NO_GROUPS: ReadonlySet<SearchGroup> = new Set();
+/** Ricerche recenti mostrate (come Airbnb): le stesse 5 che si salvano. */
+const RECENT_MAX = 5;
 
 /**
  * A campo vuoto (board-1): le ricerche recenti, poi i temi già iniziati, con le stesse chiavi delle righe della
@@ -85,8 +89,7 @@ const NO_GROUPS: ReadonlySet<SearchGroup> = new Set();
 function emptyRows(index: TheorySearchIndex, recent: string[]): SearchRow[] {
   const rows: SearchRow[] = [];
   if (recent.length > 0) {
-    rows.push({ type: 'section', key: 's-recent', title: 'Ricerche recenti' });
-    for (const q of recent) rows.push({ type: 'recent', key: `r-${q}`, query: q });
+    rows.push({ type: 'recents', key: 'recents', items: recent.slice(0, RECENT_MAX), followed: index.resume.length > 0 });
   }
   if (index.resume.length > 0) {
     rows.push({ type: 'section', key: 's-resume', title: 'Da riprendere' });
@@ -103,21 +106,26 @@ export type TopicSearchHandle = { open: () => void };
  */
 export const TopicSearchPill = memo(function TopicSearchPill({
   pillRef,
+  restRef,
   progress,
   onPress,
 }: {
   pillRef: AnimatedRef<Animated.View>;
+  /** Il contenitore fermo (niente scala del tocco): misura della capsula a riposo, per la chiusura. */
+  restRef: AnimatedRef<Animated.View>;
   progress: SharedValue<number>;
   onPress: () => void;
 }) {
   const hide = useAnimatedStyle(() => ({ opacity: progress.value > 0 ? 0 : 1 }));
   return (
-    <PressableScale onPress={onPress} accessibilityRole="search" accessibilityLabel={PILL_LABEL} testID="theory-search-pill">
-      <Animated.View ref={pillRef} collapsable={false} style={[s.pill, hide]}>
-        <Ionicons name="search" size={ab(20)} color={V2.ink} />
-        <Text style={s.pillText}>{PILL_LABEL}</Text>
-      </Animated.View>
-    </PressableScale>
+    <Animated.View ref={restRef} collapsable={false}>
+      <PressableScale onPress={onPress} accessibilityRole="search" accessibilityLabel={PILL_LABEL} testID="theory-search-pill">
+        <Animated.View ref={pillRef} collapsable={false} style={[s.pill, hide]}>
+          <Ionicons name="search" size={ab(20)} color={V2.ink} />
+          <Text style={s.pillText}>{PILL_LABEL}</Text>
+        </Animated.View>
+      </PressableScale>
+    </Animated.View>
   );
 });
 
@@ -127,8 +135,13 @@ export const TopicSearchPill = memo(function TopicSearchPill({
  */
 export const TopicSearchOverlay = forwardRef<
   TopicSearchHandle,
-  { overview: TheoryOverview | null; pillRef: AnimatedRef<Animated.View>; progress: SharedValue<number> }
->(function TopicSearchOverlay({ overview, pillRef, progress: p }, ref) {
+  {
+    overview: TheoryOverview | null;
+    pillRef: AnimatedRef<Animated.View>;
+    restRef: AnimatedRef<Animated.View>;
+    progress: SharedValue<number>;
+  }
+>(function TopicSearchOverlay({ overview, pillRef, restRef, progress: p }, ref) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -188,8 +201,10 @@ export const TopicSearchOverlay = forwardRef<
   // Geometria finale della barra; la capsula di partenza arriva da `measure` sul thread UI.
   const r = useSharedValue(0);
   const from = useSharedValue<Rect>({ x: V2_GUTTER, y: 200, w: W - V2_GUTTER * 2, h: PILL_H });
-  const fieldTop = insets.top + ab(8);
-  const fieldLeft = ab(60);
+  // Sulla griglia dei pixel: il layout del pannello cade proprio qui, quindi a p = 0 la traslazione verso la capsula
+  // (misurata, già sulla griglia) è un numero intero di pixel e lente e scritta coincidono al pixel con quelle vere.
+  const fieldTop = PixelRatio.roundToNearestPixel(insets.top + ab(8));
+  const fieldLeft = PixelRatio.roundToNearestPixel(ab(60));
   const fieldW = W - fieldLeft - V2_GUTTER;
   // Copie locali per le worklet: una costante di modulo può arrivare vuota sul thread UI.
   const fieldH = FIELD_H;
@@ -210,14 +225,22 @@ export const TopicSearchOverlay = forwardRef<
     if (!openRef.current) return;
     openRef.current = false;
     Keyboard.dismiss();
-    r.value = withTiming(0, { duration: 120 });
-    p.value = withDelay(
-      60,
-      withTiming(0, { duration: 280, easing: Easing.bezier(0.3, 0, 0.2, 1) }, (done) => {
-        if (done) runOnJS(gone)();
-      }),
-    );
-  }, [p, r, gone]);
+    runOnUI(() => {
+      'worklet';
+      // Si torna sulla capsula A RIPOSO: all'apertura la misura cade col dito giù (scala 0,98 del tocco) e la
+      // chiusura finirebbe un filo più piccola e spostata, poi la capsula vera «salterebbe» alla sua forma.
+      // A pannello aperto (p = 1) cambiare `from` non si vede: tutto è già sulla barra.
+      const m = measure(restRef);
+      if (m) from.value = { x: m.pageX, y: m.pageY, w: m.width, h: m.height };
+      r.value = withTiming(0, { duration: 120 });
+      p.value = withDelay(
+        60,
+        withTiming(0, { duration: 280, easing: Easing.bezier(0.3, 0, 0.2, 1) }, (done) => {
+          if (done) runOnJS(gone)();
+        }),
+      );
+    })();
+  }, [p, r, from, restRef, gone]);
 
   useImperativeHandle(
     ref,
@@ -276,7 +299,15 @@ export const TopicSearchOverlay = forwardRef<
     const f = from.value;
     return { borderRadius: interpolate(p.value, [0, 1], [f.h / 2 / (f.h / fieldH), barRadius]) };
   });
-  const shadowStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.3, 0.9], [1, 0], 'clamp') }));
+  // Vicino alla capsula (p < 0,2) si vede il suo clone esatto, non scalato: stessa misura, raggio mezzo pillola e
+  // ombra della capsula vera. Il fondo scalato in modo diverso in larghezza e altezza avrebbe gli angoli ellittici e
+  // l'ombra stirata: l'ultimo fotogramma della chiusura (e il primo dell'apertura) è identico alla capsula a riposo.
+  const restStyle = useAnimatedStyle(() => {
+    const f = from.value;
+    return { width: f.w, height: f.h, borderRadius: f.h / 2, opacity: interpolate(p.value, [0, 0.2], [1, 0], 'clamp') };
+  });
+  const shadowStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0, 0.2, 0.3, 0.9], [0, 1, 1, 0], 'clamp') }));
+  const fillStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0, 0.2], [0, 1], 'clamp') }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: interpolate(p.value, [0.5, 1], [0, 1], 'clamp') }));
   // Icona e scritta restano centrate sul fondo che si stringe.
   const content = useAnimatedStyle(() => {
@@ -336,8 +367,8 @@ export const TopicSearchOverlay = forwardRef<
           return <QuestionRow item={item.item} line={item.line} onPick={onQuestion} />;
         case 'bones':
           return <QuestionBones />;
-        case 'recent':
-          return <RecentRow query={item.query} onPick={onRecent} />;
+        case 'recents':
+          return <RecentBlock items={item.items} followed={item.followed} onPick={onRecent} />;
         case 'more':
           return <MoreRow group={item.group} label={item.label} onPress={showAll} />;
       }
@@ -364,9 +395,10 @@ export const TopicSearchOverlay = forwardRef<
       <Animated.View style={[s.capsule, { top: fieldTop, left: fieldLeft, width: fieldW }, capsule]}>
         <Animated.View pointerEvents="none" style={[s.surface, surface]}>
           <Animated.View style={[s.surfaceShadow, radius, shadowStyle]} />
-          <Animated.View style={[s.fill, radius]} />
+          <Animated.View style={[s.fill, radius, fillStyle]} />
           <Animated.View style={[s.ring, radius, ringStyle]} />
         </Animated.View>
+        <Animated.View pointerEvents="none" style={[s.rest, restStyle]} />
         <Animated.View style={[s.content, content]}>
           <Ionicons name="search" size={ab(20)} color={V2.ink} />
           <View style={s.inputBox}>
@@ -491,10 +523,95 @@ const QuestionBones = memo(function QuestionBones() {
   );
 });
 
-/** Ricerca recente (board-1): orologio sul riquadro caldo, il testo; il tocco la riscrive nel campo. */
-const RecentRow = memo(function RecentRow({ query, onPick }: { query: string; onPick: (q: string) => void }) {
+/**
+ * Uscita morbida di una riga o di un blocco, tutta sul thread UI: prima la dissolvenza, poi l'altezza misurata scende
+ * a 0 (chi sta sotto sale piano, niente salti) e solo a fine corsa il dato sparisce (`done`). `extra`: spazio da
+ * togliere in più a fine corsa (il margine del titolo che sotto diventa il primo), così anche quel cambio non si vede.
+ */
+function useCollapse(extra = 0) {
+  const t = useSharedValue(0);
+  const h = useSharedValue(0);
+  const onLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      if (t.value === 0) h.value = e.nativeEvent.layout.height;
+    },
+    [t, h],
+  );
+  const style = useAnimatedStyle(() => {
+    if (t.value === 0) return { opacity: 1 };
+    const k = interpolate(t.value, [0.3, 1], [0, 1], 'clamp');
+    return { opacity: interpolate(t.value, [0, 0.45], [1, 0], 'clamp'), height: h.value * (1 - k), marginBottom: -extra * k };
+  });
+  const run = useCallback(
+    (done: () => void) => {
+      t.value = withTiming(1, { duration: 320, easing: Easing.bezier(0.3, 0, 0.2, 1) }, (fin) => {
+        if (fin) runOnJS(done)();
+      });
+    },
+    [t],
+  );
+  return { style, onLayout, run };
+}
+
+type RemoveRecent = (query: string, collapseRow: (done: () => void) => void) => void;
+
+/**
+ * Ricerche recenti (come Airbnb): titolo con «Cancella» a destra, al massimo 5 righe con la X. Togliendo l'ultima (o
+ * con «Cancella») esce tutto il blocco, titolo compreso.
+ */
+const RecentBlock = memo(function RecentBlock({ items, followed, onPick }: { items: string[]; followed: boolean; onPick: (q: string) => void }) {
+  // Sotto c'è «Da riprendere»: oggi ha 16 sopra, da primo ne avrà 4.
+  const block = useCollapse(followed ? ab(12) : 0);
+  const closing = useRef(false);
+  const pending = useRef(0);
+  const clearAll = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    block.run(clearSearches);
+  }, [block.run]);
+  const itemsLeft = items.length;
+  const removeOne = useCallback<RemoveRecent>(
+    (q, collapseRow) => {
+      if (closing.current) return;
+      if (itemsLeft - pending.current <= 1) return clearAll();
+      pending.current += 1;
+      collapseRow(() => {
+        pending.current -= 1;
+        forgetSearch(q);
+      });
+    },
+    [itemsLeft, clearAll],
+  );
+  return (
+    <Animated.View onLayout={block.onLayout} style={[s.collapse, block.style]}>
+      <View style={s.recentHead}>
+        <Text style={s.recentTitle} accessibilityRole="header">
+          Ricerche recenti
+        </Text>
+        <Button label="Cancella" variant="plain" size="small" onPress={clearAll} style={s.recentClear} testID="theory-search-recent-clear" />
+      </View>
+      {items.map((q) => (
+        <RecentItem key={q} query={q} onPick={onPick} onRemove={removeOne} />
+      ))}
+    </Animated.View>
+  );
+});
+
+/** Ricerca recente (board-1): orologio sul riquadro caldo, il testo (il tocco la riscrive nel campo), la X. */
+const RecentItem = memo(function RecentItem({ query, onPick, onRemove }: { query: string; onPick: (q: string) => void; onRemove: RemoveRecent }) {
+  const row = useCollapse();
   const onPress = useCallback(() => onPick(query), [onPick, query]);
-  return <ResultRow thumb={<LineIcon name="clock" size={ab(22)} />} title={query} onPress={onPress} />;
+  const remove = useCallback(() => onRemove(query, row.run), [onRemove, query, row.run]);
+  return (
+    <Animated.View onLayout={row.onLayout} style={[s.collapse, row.style]}>
+      <View style={s.recentRow}>
+        <View style={s.recentMain}>
+          <ResultRow thumb={<LineIcon name="clock" size={ab(22)} />} title={query} onPress={onPress} />
+        </View>
+        <CloseX onPress={remove} label={`Togli «${query}» dalle ricerche recenti`} style={s.recentX} />
+      </View>
+    </Animated.View>
+  );
 });
 
 const ChapterRow = memo(function ChapterRow({ item, onPick }: { item: ChapterResult; onPick: (c: ChapterResult) => void }) {
@@ -541,15 +658,16 @@ const MoreRow = memo(function MoreRow({ group, label, onPress }: { group: Search
 
 /** Stato vuoto: nessun risultato (con un aiuto) oppure, a campo vuoto e niente da riprendere, l'invito. */
 function SearchEmpty({ query, typing }: { query: string; typing: boolean }) {
+  // In dissolvenza: compare anche quando «Cancella» ha appena svuotato la lista.
   return (
-    <View style={s.empty}>
+    <Animated.View entering={FadeIn.duration(200)} style={s.empty}>
       <Text style={s.emptyTitle}>{typing ? `Nessun risultato per «${query}»` : 'Cosa vuoi studiare?'}</Text>
       <Text style={s.emptyLine}>
         {typing
           ? 'Controlla come l’hai scritto o prova con una parola sola, come «sorpasso» o «precedenza».'
           : 'Scrivi una parola o una frase: cerchi fra argomenti, temi e domande.'}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -572,6 +690,8 @@ const s = StyleSheet.create({
   // Ombra, fondo bianco e filo come strati a sé: cambia solo la loro opacità (il fondo resta pieno).
   surfaceShadow: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.bg, ...V2_SHADOW.float },
   fill: { ...StyleSheet.absoluteFillObject, backgroundColor: V2.bg },
+  // Clone della capsula a riposo (stesso fondo e stessa ombra di `pill`); misura e raggio da `from`.
+  rest: { position: 'absolute', left: 0, top: 0, backgroundColor: V2.bg, ...V2_SHADOW.float },
   ring: { ...StyleSheet.absoluteFillObject, borderWidth: 2, borderColor: V2.ink },
   content: {
     ...StyleSheet.absoluteFillObject,
@@ -590,6 +710,15 @@ const s = StyleSheet.create({
   results: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: V2_GUTTER, zIndex: 2 },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(16), marginBottom: ab(4) },
   sectionFirst: { marginTop: ab(4) },
+  collapse: { overflow: 'hidden' },
+  // Stesso titolo dei gruppi (primo: 4 sopra, 4 sotto); «Cancella» sottolineato a destra, alto 44 senza allargare la riga.
+  recentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: ab(4), marginBottom: ab(4) },
+  recentTitle: { ...V2_TYPE.sectionTitle, flexShrink: 1 },
+  recentClear: { marginVertical: -10, marginRight: -8 },
+  recentRow: { flexDirection: 'row', alignItems: 'center' },
+  recentMain: { flex: 1, minWidth: 0 },
+  // X nuda (12 pt, bersaglio 44): il glifo finisce sul margine della pagina.
+  recentX: { marginRight: -16 },
   // Board-2: il filo del secondario è nero `#222` (non il grigio dei fogli d'azione), 8 sopra e 4 sotto.
   more: { borderColor: V2.ink, marginTop: ab(8), marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(10) },

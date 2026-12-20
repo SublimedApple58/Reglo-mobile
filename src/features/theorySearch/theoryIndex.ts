@@ -92,7 +92,9 @@ export type SearchRow =
   | { type: 'question'; key: string; item: QuestionResult; line: string }
   /** Le domande non sono ancora arrivate (solo la prima volta): ossi al loro posto. */
   | { type: 'bones'; key: string }
-  | { type: 'recent'; key: string; query: string }
+  /** Le ricerche recenti (al massimo 5) in un blocco solo: titolo con «Cancella» e righe con la X. `followed` = sotto
+   * c'è altro («Da riprendere»). */
+  | { type: 'recents'; key: string; items: string[]; followed: boolean }
   | { type: 'more'; key: string; group: SearchGroup; count: number; label: string };
 
 /** Quante righe per gruppo prima di «Mostra tutti» (board-2: tre temi, poi il bottone). */

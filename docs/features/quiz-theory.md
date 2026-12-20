@@ -123,7 +123,11 @@ la teoria vive nell'argomento (argomento = capitolo), senza doppioni.
     Ossi solo finché il pacchetto non c'è mai stato.
   - Aperture: argomento → push `scheda-grid`; tema → push lezione; domanda → foglio `home/teoria-domanda`
     (`TheoryQuestionSheet`: figura, «Risposta giusta», «Perché», CTA «Studia il tema»).
-  - Ricerche recenti (5, AsyncStorage) in `src/services/theorySearchRecent.ts`, sopra «Da riprendere».
+  - Ricerche recenti (al massimo 5, AsyncStorage) in `src/services/theorySearchRecent.ts`, sopra «Da riprendere»:
+    titolo con «Cancella» (svuota tutto) e una X per riga (`forgetSearch`); la riga tolta sfuma e si chiude sul
+    thread UI (`useCollapse`), il resto sale senza salti.
+  - Chiusura: il pannello torna sul posto della capsula **a riposo** (`restRef`, misurato alla chiusura, fuori dalla
+    scala del tocco) e negli ultimi fotogrammi lascia il posto a una copia esatta della capsula: nessuno scatto finale.
 - **Quiz del tema**: `QuizStart` `topic` → `POST /quiz/sessions {mode:"TOPIC", topicId}`; sopra la domanda «Quiz
   del tema · titolo»; risultati «Quiz del tema finito», «Rifai il quiz del tema» e «Torna al tema». Nello storico
   il titolo del tema sta nella riga grigia.

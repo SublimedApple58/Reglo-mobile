@@ -31,9 +31,24 @@ export function rememberSearch(query: string): void {
   const n = normalize(q);
   const next = [q, ...items.filter((x) => normalize(x) !== n)].slice(0, MAX);
   if (next.join('\n') === items.join('\n')) return;
+  save(next);
+}
+
+const save = (next: string[]) => {
   items = next;
   emit();
   void AsyncStorage.setItem(KEY, JSON.stringify(items)).catch(() => {});
+};
+
+/** La X della riga: toglie una ricerca. */
+export function forgetSearch(query: string): void {
+  const next = items.filter((x) => x !== query);
+  if (next.length !== items.length) save(next);
+}
+
+/** «Cancella»: svuota le ricerche recenti. */
+export function clearSearches(): void {
+  if (items.length > 0) save([]);
 }
 
 const subscribe = (fn: () => void) => {

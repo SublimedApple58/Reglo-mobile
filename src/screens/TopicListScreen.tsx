@@ -57,6 +57,8 @@ export function TopicListScreen() {
   // Piano 027: la ricerca (capsula che sale a barra). La capsula si misura sul thread UI dentro `open`.
   const overview = useTheoryOverview().data;
   const pillRef = useAnimatedRef<Animated.View>();
+  // Il posto della capsula a riposo (fuori dalla scala del tocco): lì torna il pannello in chiusura.
+  const pillRestRef = useAnimatedRef<Animated.View>();
   const searchProgress = useSharedValue(0);
   const searchRef = useRef<TopicSearchHandle>(null);
   const openSearch = useCallback(() => searchRef.current?.open(), []);
@@ -72,7 +74,7 @@ export function TopicListScreen() {
     >
       {/* Impalcatura: c'è sempre, anche prima dell'elenco dei temi (sennò entrerebbe spingendo giù la griglia). */}
       <View style={s.search}>
-        <TopicSearchPill pillRef={pillRef} progress={searchProgress} onPress={openSearch} />
+        <TopicSearchPill pillRef={pillRef} restRef={pillRestRef} progress={searchProgress} onPress={openSearch} />
       </View>
       <Cascade fast={!loading} pending={loading} still>
         {/*
@@ -95,7 +97,7 @@ export function TopicListScreen() {
         </CascadeItem>
       </Cascade>
     </PushPage>
-    <TopicSearchOverlay ref={searchRef} overview={overview} pillRef={pillRef} progress={searchProgress} />
+    <TopicSearchOverlay ref={searchRef} overview={overview} pillRef={pillRef} restRef={pillRestRef} progress={searchProgress} />
     </View>
   );
 }
