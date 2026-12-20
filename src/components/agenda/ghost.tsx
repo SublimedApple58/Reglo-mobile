@@ -82,7 +82,7 @@ export type GhostInfo = { date: Date; startMin: number; durMin: number; instruct
 /* ------------------------------------------------------------------ */
 
 export const STEP = 15; // minutes per snap step (drag granularity)
-export const FALLBACK_DURATIONS = [30, 60, 90, 120]; // used only if the parent passes none
+export const FALLBACK_DURATIONS = [30, 50, 60, 90, 120]; // used only if the parent passes none
 
 const MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const DAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];

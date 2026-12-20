@@ -2078,7 +2078,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     const fmtMin = (m: number) =>
       m < 60 ? `${m} min` : m % 60 === 0 ? (m === 60 ? '1 ora' : `${m / 60} ore`) : `${Math.floor(m / 60)} h ${m % 60}`;
     const openDurationPicker = () => {
-      const choices = Array.from(new Set([30, 45, 60, 90, 120, snap.durationMin])).sort((a, b) => a - b);
+      const choices = Array.from(new Set([30, 45, 50, 60, 90, 120, snap.durationMin])).sort((a, b) => a - b);
       optionsPickerStore.set({
         title: 'Durata',
         look: 'v2',

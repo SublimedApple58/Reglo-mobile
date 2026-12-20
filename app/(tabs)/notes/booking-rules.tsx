@@ -12,7 +12,7 @@ import { regloApi } from '../../../src/services/regloApi';
 import type { InstructorClusterSettings, StudentBookingExceptions } from '../../../src/types/regloApi';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 
-const DURATION_OPTIONS = [30, 45, 60, 90, 120] as const;
+const DURATION_OPTIONS = [30, 45, 50, 60, 90, 120] as const;
 
 /**
  * Prenotazione degli allievi dall'app (feature «solo eccezioni», stesso modello
