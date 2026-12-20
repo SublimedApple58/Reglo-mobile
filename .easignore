@@ -1,0 +1,59 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Firebase service-account keys (private)
+*firebase-adminsdk-*.json
+service-account*.json
+build-*.ipa
+build-*.aab
+# Artefatti di build scaricati da EAS: stanno in root col nome del pacchetto
+# (reglo-2.3.0.aab), che le due righe sopra non intercettano. Sono ~200MB.
+*.ipa
+*.aab
+
+# Vercel staging protection-bypass secret (local only)
+.staging-bypass
+
+# Solo per le build EAS (2.5.1): le rotte e gli strumenti di prova non entrano mai nel bundle di produzione.
+/app/dev/
+/src/dev/
+/src/screens/dev/
