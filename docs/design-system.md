@@ -385,7 +385,7 @@ generare. Il registro resta quello del set (`VITA_ART`, `MORALE_ART`,
 | `VITA_ART.edificio` (Teoria) · `drive/sede-mancante` · `StudentSettingsSheet` | `web/settings/sede-autoscuola` 96 pt | `settings/sede-autoscuola.png` | nell'app SENZA l'auto parcheggiata (10/12/2026) |
 | `VITA_ART.termometro` (Malattia) | `web/settings/malattia-icon` 84 pt | `settings/malattia-icon.png` | idem, fondo reso trasparente |
 | `MORALE_ART.aeroplanino` (notifiche vuote) | `web/settings/notifica-inviata` 84 pt | `settings/notifica-inviata.png` | fondo bianco: solo su fondo bianco (`ClayEmpty`) |
-| `ROAD_ASSETS.road` (emblema Road) | `web/nav/road-3d` 46 pt | `nav/road-3d.png` | |
+| `ROAD_ASSETS.road` (emblema Road) | `web/nav/road-3d` 46 pt | `nav/road-3d.png` | segnaposto rosso su strada (20/12/2026), sorgente 512 px |
 | `KEY_ART` «Primo accesso» (`FirstAccessSteps`, passo numero) | `web/3d/chiave-3d` 72 pt | `3d/chiave-3d.png` | sorgente 264 px (@3x = 88 pt) |
 | **Al contrario: dal mobile al web** (Tiziano 30/10) — auto Road 3/4 e dall'alto (10 tinte), stella, razzo | `assets/road/cars/auto-{34,su}-<tinta>` (@3x), `vita/stella@3x`, `icons-3d/rocket` | `road/cars/auto-{34,su}-<tinta>.png`, `menu/feedback-mid.png`, `menu/dai-un-boost.png` | sul web sono le copie dei PNG mobile (stessi file @3x): qui restano i file mobile |
 | Capitoli teoria · `stat-quizzes` | `icons/chapters/`, `icons/stat-quizzes` | `3d/chapters/`, `road/f-alt.png` | già identici byte per byte |
@@ -414,7 +414,7 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Tempo | `vita/orologio` | `icons/stat-countdown` |
 | Attesa / tempo scaduto | `icons3d-ai/clessidra` (sala d'attesa, «Tempo scaduto», codice Aula scaduto, quiz in aula finito) | — |
 | Ingresso chiuso / bloccato | `icons3d-ai/barriera-grande` (manutenzione, «Posto già preso», errori dell'Aula; `barriera` piccola nel QR istruttore) | — |
-| Reglo Aula (quiz in classe) | `web/3d/aula-quiz-classe-3d` (telefono con la spunta verde: SOLO il quiz che va, mai su un errore) | — |
+| Reglo Aula (quiz in classe) | `web/3d/aula-quiz-classe-3d` (lavagna col cartello e banco, dalla web app il 20/12/2026: SOLO il quiz che va, mai su un errore) | il telefono con la spunta verde (sul web resta solo per «Contatti», che nell'app ha la cornetta a linea) |
 | Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |
 | Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |
 | Busta / email | `icons3d-ai/busta` | `vita/busta` |

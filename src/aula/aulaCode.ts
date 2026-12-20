@@ -80,7 +80,7 @@ export type AulaErrorCopy = {
   /**
    * L'icona del momento a tutta pagina, riusata dall'app (un concetto = una sola icona): clessidra quando il tempo
    * è passato (come «Tempo scaduto» dell'offerta di posto), barriera quando l'ingresso è chiuso (come manutenzione e
-   * «Posto già preso»). Mai il telefono dell'Aula con la spunta verde: è l'icona del quiz che va.
+   * «Posto già preso»). Mai la lavagna dell'Aula: è l'icona del quiz che va.
    */
   art: AulaErrorArt;
 };
