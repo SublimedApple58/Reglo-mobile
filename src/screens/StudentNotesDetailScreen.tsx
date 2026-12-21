@@ -310,6 +310,8 @@ export const StudentNotesDetailScreen = () => {
       askExamOutcome({
         title: name ? String(name) : 'Esito esame',
         current,
+        // Android: foglio di scelta nello stack della scheda (home, notes o Road).
+        android: { router, stackBase: studentSheetHref(studentSheetStack(segments), '').replace(/\/$/, '') },
         onPick: async (outcome: ExamOutcome | null) => {
           if (outcome === current) return;
           setOutcomeSavingId(appt.id);
@@ -333,7 +335,7 @@ export const StudentNotesDetailScreen = () => {
         },
       });
     },
-    [loadData, name, showError],
+    [loadData, name, showError, router, segments],
   );
 
   const recordOutcomeRef = useRef<((appt: AutoscuolaAppointmentWithRelations) => void) | null>(null);

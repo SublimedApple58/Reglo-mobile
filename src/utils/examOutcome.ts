@@ -1,4 +1,6 @@
-import { ActionSheetIOS, Alert, Platform } from 'react-native';
+import { ActionSheetIOS, Platform } from 'react-native';
+import type { Router } from 'expo-router';
+import { openActionPicker } from './actionPicker';
 
 /**
  * Esito di un esame (REG-513) — gemello mobile di
@@ -58,8 +60,10 @@ export function canRecordExamOutcome(
 }
 
 /**
- * Il menu "Esito esame": ActionSheet su iOS, Alert su Android. `onPick` riceve
- * `null` quando si toglie l'esito (voce presente solo se un esito c'è già).
+ * Il menu "Esito esame": ActionSheet su iOS; su Android il foglio di scelta v2
+ * nello stack di chi lo apre (`android.stackBase`), perché un Alert Android
+ * mostra al massimo 3 bottoni e con «Togli esito» perdeva «Idoneo». `onPick`
+ * riceve `null` quando si toglie l'esito (voce presente solo se un esito c'è già).
  *
  * Il **numero di patente** non si chiede da qui — arriva quasi sempre giorni
  * dopo, e lo inserisce dal web chi ha la tastiera davanti. Ometterlo non
@@ -69,8 +73,10 @@ export function askExamOutcome(opts: {
   title: string;
   current: ExamOutcome | null;
   onPick: (outcome: ExamOutcome | null) => void;
+  /** Android: router e stack in cui aprire il foglio di scelta (es. `/(tabs)/notes`, `/road`). */
+  android: { router: Router; stackBase: string };
 }) {
-  const { title, current, onPick } = opts;
+  const { title, current, onPick, android } = opts;
   const options = ['Idoneo', 'Respinto', ...(current ? ['Togli esito'] : []), 'Annulla'];
   const cancelIndex = options.length - 1;
   const pick = (i: number) => {
@@ -89,11 +95,15 @@ export function askExamOutcome(opts: {
       pick,
     );
   } else {
-    Alert.alert('Esito esame', title, [
-      { text: 'Idoneo', onPress: () => pick(0) },
-      { text: 'Respinto', onPress: () => pick(1) },
-      ...(current ? [{ text: 'Togli esito', style: 'destructive' as const, onPress: () => pick(2) }] : []),
-      { text: 'Annulla', style: 'cancel' as const },
-    ]);
+    openActionPicker(android.router, android.stackBase, {
+      title: 'Esito esame',
+      hint: title,
+      selected: current,
+      actions: [
+        { key: 'idoneo', label: 'Idoneo', run: () => pick(0) },
+        { key: 'respinto', label: 'Respinto', run: () => pick(1) },
+        ...(current ? [{ key: 'togli', label: 'Togli esito', run: () => pick(2) }] : []),
+      ],
+    });
   }
 }

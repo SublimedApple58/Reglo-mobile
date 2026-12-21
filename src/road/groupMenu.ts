@@ -8,11 +8,12 @@ import { openGroupPagellino, participantLesson } from './pagellino';
 import { openRoadNotes } from './roadNotes';
 import { setRoadGroupParticipant } from './roadActions';
 import { firstNameOf } from './group';
+import { openActionPicker } from '../utils/actionPicker';
 
 /**
  * REG-801 — le azioni sull'allievo in guida («⋯» in «Il gruppo»): Pagellino,
- * Nota, Ha finito. Menu di sistema (foglio azioni nativo su iOS, Alert su
- * Android): nessun componente disegnato a mano.
+ * Nota, Ha finito. Foglio azioni nativo su iOS; su Android il foglio di scelta
+ * v2 (`openActionPicker`), perché un Alert Android mostra al massimo 3 bottoni.
  */
 
 /** Pagellino dell'allievo (stesso foglio, coi volti del gruppo in testa). */
@@ -78,5 +79,9 @@ export function openParticipantMenu(router: Router, p: RoadParticipant, opts: { 
     );
     return;
   }
-  Alert.alert(p.name, undefined, [...items.map((i) => ({ text: i.label, onPress: i.run })), { text: 'Annulla', style: 'cancel' as const }]);
+  // Android: foglio di scelta v2 nello stack di Road (un Alert mostrerebbe solo 3 bottoni e perderebbe «Pagellino»).
+  openActionPicker(router, '/road', {
+    title: p.name,
+    actions: items.map((i) => ({ key: i.label, label: i.label, run: i.run })),
+  });
 }
