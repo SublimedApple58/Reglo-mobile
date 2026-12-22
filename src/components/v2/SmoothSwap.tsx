@@ -28,6 +28,11 @@ export function SmoothSwap({
 }) {
   const [shown, setShown] = useState<{ key: string; node: React.ReactNode }>({ key: swapKey, node: children });
   const [running, setRunning] = useState(false);
+  // Dopo la prima misura il contenuto si stacca dal contenitore (assoluto, in alto): si misura alla sua altezza
+  // vera, mai a quella fissata dalla corsa. Nel flusso, Yoga lo misurava «al massimo» l'altezza del contenitore e
+  // una lista orizzontale (FlatList, che si restringe) restava all'altezza della riga di prima: misura uguale,
+  // niente `onLayout`, card mappa tagliate (bug «Prossime guide» 1 → 2, 22/12/2026).
+  const [free, setFree] = useState(false);
   const h = useSharedValue(-1);
   const o = useSharedValue(1);
   const measured = useRef(-1);
@@ -84,7 +89,9 @@ export function SmoothSwap({
     const prev = measured.current;
     measured.current = next;
     if (prev < 0) {
+      // Il contenitore prende la misura nello stesso istante, poi il contenuto si stacca: nessuno spostamento.
       h.value = next;
+      setFree(true);
       return;
     }
     if (Math.abs(next - prev) < 0.5 && !waiting.current) return;
@@ -107,8 +114,8 @@ export function SmoothSwap({
       {/* Il ritaglio della corsa ha 32 pt d'aria tutt'intorno (margine negativo + padding: misura nel flusso
           identica): l'ombra delle card non si taglia mai, nemmeno in corsa (piano 023 M). */}
       <Animated.View style={[s.room, box, running && s.clip]}>
-        {/* Nel flusso e alla sua misura vera: il contenitore (altezza fissata) lo scopre o lo copre in corsa. */}
-        <Animated.View style={fade} onLayout={onLayout}>
+        {/* Alla sua misura vera (staccato dopo la prima misura): il contenitore lo scopre o lo copre in corsa. */}
+        <Animated.View style={[free && s.top, fade]} onLayout={onLayout}>
           {node}
         </Animated.View>
       </Animated.View>
@@ -122,4 +129,5 @@ export const SHADOW_ROOM = 32;
 const s = StyleSheet.create({
   clip: { overflow: 'hidden' },
   room: { margin: -SHADOW_ROOM, padding: SHADOW_ROOM },
+  top: { position: 'absolute', top: SHADOW_ROOM, left: SHADOW_ROOM, right: SHADOW_ROOM },
 });
