@@ -2035,6 +2035,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     const canChangeInstructor =
       !snap.readOnly && status !== 'cancelled' && (!concluded || (isTitolare && withinWindow && !isExam));
     const editableLogistics = !snap.readOnly && status !== 'cancelled';
+    // Durata modificabile anche a guida fatta (il server la accetta sul passato).
+    // Sulla guida di un collega l'istruttore semplice non può (il server rifiuta).
+    const ownLesson = !lesson.instructorId || lesson.instructorId === instructorId;
+    const canChangeDuration = editableLogistics && (isTitolare || ownLesson);
 
     const openInstructorPicker = () => {
       instructorPickerStore.set({
@@ -2078,7 +2082,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     const fmtMin = (m: number) =>
       m < 60 ? `${m} min` : m % 60 === 0 ? (m === 60 ? '1 ora' : `${m / 60} ore`) : `${Math.floor(m / 60)} h ${m % 60}`;
     const openDurationPicker = () => {
-      const choices = Array.from(new Set([30, 45, 50, 60, 90, 120, snap.durationMin])).sort((a, b) => a - b);
+      // Le durate dell'autoscuola (o dell'istruttore), più quella attuale della
+      // guida se è fuori lista: mai una lista fissa (New Drive, 45', 22/12/2026).
+      const choices = Array.from(new Set([...bookingDurations, snap.durationMin])).sort((a, b) => a - b);
       optionsPickerStore.set({
         title: 'Durata',
         look: 'v2',
@@ -2126,7 +2132,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               ? () => router.push('/(tabs)/home/manage-lesson-vehicles')
               : autoVehicles.length ? openVehiclePicker : null,
           location: { name: locName, address: locAddress, onPick: editableLogistics ? openLocationPicker : null },
-          duration: { label: snap.durationText, onPick: editableLogistics && !concluded ? openDurationPicker : null },
+          duration: { label: snap.durationText, onPick: canChangeDuration ? openDurationPicker : null },
           motoType: motoType ? { label: MOTO_LESSON_TYPE_LABELS[motoType], hint: MOTO_LESSON_TYPE_HINTS[motoType] } : null,
           roadEnabled,
           roadPlan: roadLesson
