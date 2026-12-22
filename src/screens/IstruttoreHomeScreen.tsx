@@ -2354,8 +2354,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       initialDate: initialDate.toISOString(),
       ...(presetStartMinutes != null ? { presetStartMinutes } : {}),
       durations: bookingDurations,
-      // Ghost-block flow: the dragged duration (already snapped to the closest
-      // allowed option) wins over the default 60'.
+      // Bozza sulla griglia: la durata trascinata passa INTATTA fino al
+      // salvataggio (anche se non è fra le durate dell'autoscuola).
       defaultDuration: presetDurationMinutes
         ?? (bookingDurations.includes(60) ? 60 : (bookingDurations[0] ?? 60)),
       // Precompile the instructor's fixed vehicle when they have one; the

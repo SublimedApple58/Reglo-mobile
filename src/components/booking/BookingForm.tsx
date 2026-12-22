@@ -198,16 +198,10 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
         ? dateAtMinutes(data.initialDate, data.presetStartMinutes)
         : normalizeToQuarter(new Date()),
     );
-    // Booking (guida) snaps the seeded duration to the NEAREST allowed guide
-    // duration — the grid ghost may be any length, but a guide must be a valid one.
-    setDuration(
-      data.durations.length
-        ? data.durations.reduce(
-            (best, d) => (Math.abs(d - data.defaultDuration) < Math.abs(best - data.defaultDuration) ? d : best),
-            data.durations[0],
-          )
-        : (data.defaultDuration || 60),
-    );
+    // La durata della bozza arriva INTATTA (22/12/2026: una bozza da 1 h 30
+    // diventava una guida da 60' perché si agganciava alla durata permessa più
+    // vicina). Se non è fra quelle dell'autoscuola lo dice la riga «Durata».
+    setDuration(data.defaultDuration || 60);
     setLocationId(data.defaultLocation?.id ?? null);
     setLocationName(data.defaultLocation?.name ?? null);
     setLocationAddress(data.defaultLocation?.address ?? null);
@@ -307,7 +301,16 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
   const locationSubLabel = resolvedLocation?.address ?? locationAddress ?? null;
 
   if (!data) return <View style={s.empty} />;
-  const { vehiclesEnabled, vehicles, durations, studentOptions, defaultLocation, followCarRules } = data;
+  const { vehiclesEnabled, vehicles, durations: allowedDurations, studentOptions, defaultLocation, followCarRules } = data;
+  // Le durate del selettore: quelle dell'autoscuola più quella arrivata dalla
+  // bozza, se diversa (resta sceglibile, non sparisce in silenzio).
+  const durations = allowedDurations.includes(data.defaultDuration) || !data.defaultDuration
+    ? allowedDurations
+    : [...allowedDurations, data.defaultDuration].sort((a, b) => a - b);
+  const durationSub = (min: number) =>
+    allowedDurations.length && !allowedDurations.includes(min)
+      ? `${formatDrivingTime(min)} · fuori dalle durate dell'autoscuola`
+      : formatDrivingTime(min);
   // Titolare: l'istruttore scelto; altrimenti quello del foglio (sé stessi).
   const instructorOptions = data.instructorOptions ?? [];
   const pickInstructor = instructorOptions.length > 0;
@@ -909,7 +912,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
   const whenRows = (d: Date, t: Date, min: number, onDay: () => void, onTime: () => void, onDur: () => void) => [
     <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(d)} chevron onPress={guard(onDay)} />,
     <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(t)} chevron onPress={guard(onTime)} />,
-    <ListRow key="durata" icon="sliders" label="Durata" subtitle={formatDrivingTime(min)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(onDur) : undefined} />,
+    <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationSub(min)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(onDur) : undefined} />,
   ];
 
   const body = (
@@ -1043,7 +1046,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
           testID="quick-guide-student"
         />
         <ListSection flush detail style={s.v2Rows}>
-          <ListRow key="durata" icon="sliders" label="Durata" subtitle={formatDrivingTime(duration)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(openDuration) : undefined} testID="quick-guide-duration" />
+          <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationSub(duration)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(openDuration) : undefined} testID="quick-guide-duration" />
           {pickInstructor ? (
             <ListRow key="istr" icon="person" label="Istruttore" subtitle={instructorName ?? 'Da scegliere'} subtitleTodo={!instructorName} chevron onPress={guard(openInstructor)} testID="quick-guide-instructor" />
           ) : null}

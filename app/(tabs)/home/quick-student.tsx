@@ -79,9 +79,8 @@ export default function QuickStudentSheet() {
 
   if (!data) return <View style={s.blank} />;
 
-  const dur = data.durations.length
-    ? data.durations.reduce((best, d) => (Math.abs(d - data.defaultDuration) < Math.abs(best - data.defaultDuration) ? d : best), data.durations[0])
-    : data.defaultDuration;
+  // La durata della bozza, intatta (come in BookingForm).
+  const dur = data.defaultDuration || 60;
   const day = new Date(data.initialDate).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
   const start = data.presetStartMinutes ?? 0;
   const subtitle = `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${fmtMin(start)} – ${fmtMin(start + dur)}`;
