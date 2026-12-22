@@ -133,15 +133,19 @@ tinte (così un giallo e un blu sembrano ugualmente chiari) e messi in cache:
 
 | Uscita | L | C | Uso |
 |---|---|---|---|
-| `fill` | 0.958 | 0.036 | fondo del blocco |
-| `ink` | 0.47 | 0.21 | nome (12/600 in settimana) — contrasto ≥ 5.8 sul fondo |
-| `sub` | 0.535 | 0.19 | orario, veicolo, nomi del gruppo — contrasto ≥ 4.4 |
+| `fill` | 0.90 | 0.085 | fondo del blocco (22/12/2026: prima 0.958/0.036, tinte quasi uguali) |
+| `ink` | 0.42 | 0.20 | nome (12/600 in settimana) — contrasto ≥ 6.2 sul fondo |
+| `sub` | 0.47 | 0.17 | orario, veicolo, nomi del gruppo — contrasto ≥ 5.0 |
 | `glow` | 0.62 | 0.18, alpha 0.24 | ombra in tinta |
 
 - La tonalità (H) è quella dell'hex di partenza; se il colore non sta nello
   spazio sRGB la saturazione scende a passi di 0.002 finché ci sta.
-- **Grigi restano grigi**: sotto C 0.06 la saturazione si scala di
-  k = (C/0.06)², così un grigio ardesia non diventa azzurro.
+- **Grigi restano grigi, i pastelli no** (22/12/2026): si guarda il croma
+  RELATIVO (C diviso il massimo possibile a quella luce e tinta). Sotto 0.12 è
+  un grigio, sopra 0.30 tinta piena, in mezzo k = t² (smoothstep semplice).
+  Così un pastello scelto dal web (#E3EEFF) resta azzurro pieno e un ardesia
+  (#64748B) resta quasi grigio. Prima la soglia era sul croma assoluto (0.06)
+  e spegneva i pastelli.
 - **Ombra** (`agendaBlockShadow(glow)` in `src/utils/agendaLook.ts`, come
   `.agenda-card` del web): `0 0 3px rgba(15,23,42,.10)` + `0 4px 12px glow`.
 - Raggio 8, niente bordo; solo le guide automatiche hanno il bordo (`ring`,

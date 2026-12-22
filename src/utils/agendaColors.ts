@@ -228,7 +228,7 @@ const hexToRgb = (hex: string): [number, number, number] | null => {
  * Modello: il blocco ESAME dell'agenda web (`AutoscuoleAgendaPage.tsx`: fondo
  * #F5F0FF, niente bordo, alone viola morbido, titolo violet-700, orario
  * violet-500). La vivacità sta nel testo nella stessa tinta, il fondo resta
- * quasi bianco. La stessa ricetta vale per OGNI colore scelto in «Aspetto
+ * chiaro (dal 22/12/2026 più pieno, per distinguere le tinte). La stessa ricetta vale per OGNI colore scelto in «Aspetto
  * agenda» (blu compreso): si tiene la tinta (hue) e si fissano luce e
  * saturazione in OKLCH, così tutti i colori hanno la stessa luminosità
  * percepita (niente gialli fluorescenti, niente blu cupi). I grigi scelti
@@ -239,7 +239,7 @@ const hexToRgb = (hex: string): [number, number, number] | null => {
  * eccezioni), esami, gruppi, esame-domani (`utils/agendaLook`).
  */
 export type AgendaBlockLook = {
-  /** Fondo chiarissimo nella tinta. */
+  /** Fondo chiaro e pieno nella tinta. */
   fill: string;
   /** Nome / titolo: la tinta piena. */
   ink: string;
@@ -249,12 +249,33 @@ export type AgendaBlockLook = {
   glow: string;
 };
 
-const BLOCK_FILL = { l: 0.958, c: 0.036 };
-const BLOCK_INK = { l: 0.47, c: 0.21 };
-const BLOCK_SUB = { l: 0.535, c: 0.19 };
+// 22/12/2026: il fondo quasi bianco (l 0.958, c 0.036) rendeva le tinte di
+// «Aspetto agenda» quasi uguali (Robatto). Fondo più pieno e più scuro, nome e
+// orario più scuri per tenere il contrasto (nome ≥ 6,2, orario ≥ 5,0).
+const BLOCK_FILL = { l: 0.9, c: 0.085 };
+const BLOCK_INK = { l: 0.42, c: 0.2 };
+const BLOCK_SUB = { l: 0.47, c: 0.17 };
 const BLOCK_GLOW = { l: 0.62, c: 0.18, alpha: 0.24 };
-/** Sotto questo croma il colore è un grigio voluto: la tinta si attenua. */
-const GREY_CHROMA = 0.06;
+/**
+ * Grigio voluto o tinta chiara? Si guarda il croma RELATIVO (rispetto al
+ * massimo possibile a quella luce e tinta): un pastello (#E3EEFF) è una tinta
+ * piena e resta colore, uno slate (#64748B) è un grigio e resta quasi grigio.
+ * Sotto GREY_REL_LOW è grigio, sopra GREY_REL_HIGH tinta piena.
+ */
+const GREY_REL_LOW = 0.12;
+const GREY_REL_HIGH = 0.3;
+
+/** Croma massimo nello schermo per luce e tinta date (ricerca binaria). */
+function maxChroma(L: number, h: number): number {
+  let lo = 0;
+  let hi = 0.4;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (oklchToLinear(L, mid, h).every((v) => v >= -0.0005 && v <= 1.0005)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
 
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const linearToSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -305,8 +326,10 @@ export function agendaBlockLook(hex: string): AgendaBlockLook {
   const hit = lookCache.get(key);
   if (hit) return hit;
   const rgb = hexToRgb(key) ?? [17, 17, 17];
-  const { c, h } = toOklch(rgb);
-  const k = c >= GREY_CHROMA ? 1 : (c / GREY_CHROMA) ** 2;
+  const { l, c, h } = toOklch(rgb);
+  const rel = c / Math.max(1e-6, maxChroma(l, h));
+  const t = Math.min(1, Math.max(0, (rel - GREY_REL_LOW) / (GREY_REL_HIGH - GREY_REL_LOW)));
+  const k = t * t;
   const at = (p: { l: number; c: number }) => toHex(...oklchToRgb(p.l, p.c * k, h));
   const [gr, gg, gb] = oklchToRgb(BLOCK_GLOW.l, BLOCK_GLOW.c * k, h);
   const look: AgendaBlockLook = {
