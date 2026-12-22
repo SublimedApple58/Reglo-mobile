@@ -1,6 +1,6 @@
 import { formatDrivingTime } from '../utils/date';
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View, type ViewToken } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -59,9 +59,38 @@ const PAGELLINO = require('../../assets/vita/stella.png');
 const DONE_PREVIEW = 8;
 /** Percorsi Road pronti in cache prima del tocco (le ultime guide fatte). */
 const ROAD_PREFETCH = 6;
-/** Le righe più in alto chiedono il percorso per la miniatura; le altre la usano solo se è già in cache. */
+/** Le righe più in alto chiedono il percorso subito; le altre quando entrano a schermo (`roadWanted`). */
 const ROAD_THUMB_FETCH = 12;
+/** Righe-guida oltre l'ultima visibile che chiedono già il percorso: arrivano a schermo con la miniatura pronta. */
+const ROAD_AHEAD = 4;
 const ROAD_STALE = 10 * 60 * 1000;
+
+/**
+ * Le guide fatte che hanno chiesto il percorso Road per la miniatura (22/12/2026). Prima lo chiedevano solo le
+ * prime 12 righe: più giù restava la casetta («guida senza Road») finché il dettaglio non riempiva la cache.
+ * Ora ogni riga lo chiede quando entra a schermo (più un piccolo anticipo). Lo stato sta qui fuori, per id: si
+ * ridisegna solo la riga che si accende, mai la lista, e niente fetch a raffica (una volta accesa resta accesa).
+ */
+const roadWanted = (() => {
+  const ids = new Set<string>();
+  const listeners = new Set<() => void>();
+  return {
+    has: (id: string) => ids.has(id),
+    add(next: string[]) {
+      const fresh = next.filter((id) => !ids.has(id));
+      if (!fresh.length) return;
+      fresh.forEach((id) => ids.add(id));
+      listeners.forEach((fn) => fn());
+    },
+    subscribe(fn: () => void) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+  };
+})();
+const ROAD_VIEWABILITY = { itemVisiblePercentThreshold: 1 };
 
 type View2 = 'done' | 'upcoming';
 type DoneItem =
@@ -140,13 +169,16 @@ const DoneRow = memo(function DoneRow({
 }) {
   const completed = lessonStatus(lesson) === 'completed';
   const [pressed, setPressed] = useState(false);
+  const wanted = useSyncExternalStore(roadWanted.subscribe, () => roadWanted.has(lesson.id));
   const road = useQuery({
     queryKey: roadForAppointmentKey(companyId, lesson.id),
     queryFn: () => fetchRoadForAppointment(lesson.id),
-    enabled: roadVisible && completed && fetchRoad,
+    enabled: roadVisible && completed && (fetchRoad || wanted),
     staleTime: ROAD_STALE,
   }).data;
-  const waitingRoad = roadVisible && completed && fetchRoad && road === undefined;
+  // Finché il server non ha risposto la miniatura resta sul fondo carta (poi il percorso entra in dissolvenza,
+  // 200 ms): la casetta solo quando la risposta dice che il Road non c'è, mai «in attesa».
+  const waitingRoad = roadVisible && completed && road === undefined;
 
   const payment = lessonPayment(lesson, manualMode);
   const statusLine = LESSON_STATUS_LINE[lessonStatus(lesson)] ?? null;
@@ -461,6 +493,27 @@ export function StudentGuideScreen() {
   }, [past, showAllDone]);
   // Le righe di «Fatte» restano montate anche con «In programma» davanti: mai smontate e rimontate.
   const listData = useMemo(() => (!ready ? [] : doneItems), [ready, doneItems]);
+  // Le righe che entrano a schermo (e le prossime ROAD_AHEAD) chiedono il loro percorso. Callback stabile (la
+  // FlatList non accetta di cambiarla): legge la lista da un ref.
+  const listRef = useRef(listData);
+  listRef.current = listData;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<DoneItem>[] }) => {
+    const data = listRef.current;
+    let last = -1;
+    const ids: string[] = [];
+    viewableItems.forEach((v) => {
+      if (v.item?.kind === 'lesson') ids.push(v.item.lesson.id);
+      if (v.index != null && v.index > last) last = v.index;
+    });
+    for (let i = last + 1, n = 0; i < data.length && n < ROAD_AHEAD; i++) {
+      const it = data[i];
+      if (it.kind === 'lesson') {
+        ids.push(it.lesson.id);
+        n++;
+      }
+    }
+    roadWanted.add(ids);
+  }).current;
 
   const renderItem = useCallback(
     ({ item, index }: { item: DoneItem; index: number }) => (
@@ -561,6 +614,8 @@ export function StudentGuideScreen() {
               showsVerticalScrollIndicator={false}
               initialNumToRender={12}
               windowSize={7}
+              onViewableItemsChanged={onViewable}
+              viewabilityConfig={ROAD_VIEWABILITY}
               testID="guide-screen"
             />
             </Cascade>
