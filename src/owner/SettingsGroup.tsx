@@ -41,7 +41,7 @@ export function SettingsGroup({ title, first, items }: { title?: string; first?:
   const padded = React.useContext(PageGutterCtx);
   const firstShown = items.findIndex((it) => it.show !== false);
   return (
-    <View style={[s.section, first && s.first, padded && s.flush]}>
+    <View style={[s.section, first && (title ? s.firstTitled : s.first), padded && s.flush]}>
       {title ? (
         <Text style={s.title} accessibilityRole="header">
           {title}
@@ -75,6 +75,8 @@ export function SettingsNote({ children }: { children: React.ReactNode }) {
 const s = StyleSheet.create({
   section: { paddingHorizontal: V2_GUTTER, marginTop: ab(40) },
   first: { marginTop: ab(8) },
+  // Prima sezione con titolo: stesso respiro di `ListSection` (24 dal titolo grande).
+  firstTitled: { marginTop: ab(24) },
   flush: { paddingHorizontal: 0 },
   title: { ...V2_TYPE.sectionTitle, marginBottom: 4 },
   line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },

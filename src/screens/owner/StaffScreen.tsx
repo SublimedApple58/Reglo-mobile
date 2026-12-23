@@ -188,5 +188,5 @@ export function StaffScreen() {
 const s = StyleSheet.create({
   top: { marginTop: ab(8) },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: 4 },
-  sectionFirst: { marginTop: ab(12) },
+  sectionFirst: { marginTop: ab(16) }, // + `top` 8 = 24 dal titolo grande, come `ListSection`
 });

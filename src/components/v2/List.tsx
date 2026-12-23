@@ -43,7 +43,7 @@ export function ListSection({ title, children, first, flush, detail, style }: { 
   // Sopra Road di notte (`SheetNightContext`) titolo chiaro e fili scuri.
   const night = useSheetNight();
   return (
-    <View style={[s.section, first && s.sectionFirst, (flush || padded) && s.flush, style]}>
+    <View style={[s.section, first && (title ? s.sectionFirstTitled : s.sectionFirst), (flush || padded) && s.flush, style]}>
       {title ? (
         <Text style={[s.title, night && sn.ink]} accessibilityRole="header">
           {title}
@@ -217,6 +217,9 @@ export function ListRow({
 const s = StyleSheet.create({
   section: { paddingHorizontal: V2_GUTTER, marginTop: ab(40) },
   sectionFirst: { marginTop: 0 },
+  // Prima sezione CON titolo sotto il titolo grande di una pagina: 24 di respiro (mai attaccata). Senza titolo
+  // la prima riga ha già il suo margine interno.
+  sectionFirstTitled: { marginTop: ab(24) },
   flush: { paddingHorizontal: 0 },
   title: { ...V2_TYPE.sectionTitle, marginBottom: 4 },
   line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },

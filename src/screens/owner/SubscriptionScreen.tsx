@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Cascade, CascadeItem, ListRow, ListSection, PushPage, SkListSection } from '../../components/v2';
 import { useSession } from '../../context/SessionContext';
@@ -68,10 +68,15 @@ export function SubscriptionScreen() {
         <CascadeItem index={2} bones={<SkListSection rows={[1]} />}>
           <ListSection title="Pagamenti">
             <ListRow
-              icon="info"
+              icon="document"
               label="Pagamenti e fatture"
               value="Sul web"
-              onPress={() => void Linking.openURL(`${WEB_BASE_URL}/it/user/autoscuole/area-personale`)}
+              onPress={() =>
+                // Impostazioni › Abbonamento del web (l'Area personale reindirizza lì ma sul «profilo»).
+                void Linking.openURL(`${WEB_BASE_URL}/it/user/autoscuole?tab=settings&pane=abbonamento`).catch(() =>
+                  Alert.alert('Non si apre', 'Apri app.reglo.it dal browser: Impostazioni › Abbonamento.'),
+                )
+              }
               testID="subscription-web"
             />
           </ListSection>

@@ -161,7 +161,7 @@ export function SkListSection({
   // Dentro una `PushPage` il margine laterale lo dà la pagina, come per la `ListSection` vera.
   const padded = React.useContext(PageGutterCtx);
   return (
-    <View style={{ paddingHorizontal: flush || padded ? 0 : V2_GUTTER, marginTop: top ?? (first ? 0 : ab(40)), flexGrow: 1 }}>
+    <View style={{ paddingHorizontal: flush || padded ? 0 : V2_GUTTER, marginTop: top ?? (first ? (title ? ab(24) : 0) : ab(40)), flexGrow: 1 }}>
       {title ? <SkText w={120} line={24} h={16} style={{ marginBottom: 4 }} /> : null}
       {rows.map((n, i) => (
         <View key={i}>
