@@ -15,7 +15,7 @@ import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
-import { useBroadcastAudience, useStudentsBootstrap } from '../hooks/queries/useOwnerStudents';
+import { useBroadcastAudience, useCompanyStaff, useStudentsBootstrap } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -82,9 +82,12 @@ export const MoreScreen = () => {
   // sotto «Lavoro».
   const lateCount = useStudentsBootstrap(owner).data?.late.length ?? 0;
   useBroadcastAudience(owner);
+  useCompanyStaff(owner);
   const workRows = [
     // Piano titolare/001 fase 2: il team, solo per il titolare (in cima: è la voce più usata della sezione).
     owner ? <ListRow key="instructors" icon="people" label="Istruttori" onPress={() => go('instructors')} testID="more-instructors" /> : null,
+    // Fase 7: titolari, istruttori e inviti (la pagina Utenti del web, senza gli allievi).
+    owner ? <ListRow key="staff" icon="person" label="Utenti" onPress={() => go('staff')} testID="more-staff" /> : null,
     owner ? <ListRow key="team-hours" icon="chart" label="Ore di guida del team" onPress={() => go('team-hours')} testID="more-team-hours" /> : null,
     // Fase 3: le cancellazioni tardive da decidere; il numero dice se c'è qualcosa (il bootstrap qui fa anche da prefetch).
     owner ? (

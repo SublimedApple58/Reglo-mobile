@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
-import type { BroadcastRole, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
+import type { BroadcastRole, CompanyStaff, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
 import { isOwner } from '../../utils/roles';
 import { queryKeys } from './queryKeys';
 
@@ -51,6 +51,17 @@ export const useBroadcastAudience = (enabled = true) => {
     },
     enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
     staleTime: 5 * 60 * 1000,
+  });
+};
+
+/** Fase 7 (Utenti): staff e inviti in attesa; la tab Tu la precarica come il comunicato. */
+export const useCompanyStaff = (enabled = true) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<CompanyStaff>({
+    queryKey: queryKeys.companyStaff(activeCompanyId),
+    queryFn: () => regloApi.getCompanyStaff(),
+    enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
+    staleTime: 2 * 60 * 1000,
   });
 };
 

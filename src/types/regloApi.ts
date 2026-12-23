@@ -1861,6 +1861,18 @@ export type CreateCompanyUserInput =
 /** «Invia comunicato» (POST /broadcast, piano titolare/001 fase 4). `role` null = tutti. */
 export type BroadcastRole = 'STUDENT' | 'INSTRUCTOR' | 'OWNER';
 export type BroadcastInput = { title: string; body: string; role: BroadcastRole | null; dryRun?: boolean };
+/** Fase 7 (Utenti): ruoli dello staff che il titolare può dare o cambiare dall'app. */
+export type StaffRole = 'OWNER' | 'INSTRUCTOR_OWNER' | 'INSTRUCTOR';
+/** Una riga di `GET /company-users`: persona dello staff (`active`) o invito in attesa (`invited`, id = invito). */
+export type CompanyStaffRow = {
+  id: string;
+  name: string;
+  email: string;
+  autoscuolaRole: StaffRole;
+  status: 'active' | 'invited';
+};
+export type CompanyStaff = { users: CompanyStaffRow[]; me: string };
+
 export type BroadcastResult = {
   targeted: number;
   sent: number;

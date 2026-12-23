@@ -111,6 +111,8 @@ import {
   StudentOwnerPatch,
   CreateCompanyUserInput,
   BroadcastInput,
+  CompanyStaff,
+  StaffRole,
   BroadcastResult,
   StudentsBootstrapLite,
   QuizChapterProgress,
@@ -914,6 +916,16 @@ export const createRegloApi = (baseUrl?: string) => {
      */
     sendBroadcast: async (input: BroadcastInput) =>
       client.request<BroadcastResult>('/api/autoscuole/broadcast', { method: 'POST', body: input }),
+    /** Fase 7 (Utenti): staff e inviti in attesa, cambio ruolo, rimozione, invito e ritiro dell'invito. */
+    getCompanyStaff: async () => client.request<CompanyStaff>('/api/autoscuole/company-users'),
+    setStaffRole: async (userId: string, autoscuolaRole: StaffRole) =>
+      client.request<unknown>(`/api/autoscuole/company-users/${userId}`, { method: 'PATCH', body: { autoscuolaRole } }),
+    removeStaff: async (userId: string) =>
+      client.request<unknown>(`/api/autoscuole/company-users/${userId}`, { method: 'DELETE' }),
+    inviteStaff: async (email: string, autoscuolaRole: StaffRole) =>
+      client.request<unknown>('/api/autoscuole/company-users/invites', { method: 'POST', body: { email, autoscuolaRole } }),
+    cancelStaffInvite: async (inviteId: string) =>
+      client.request<unknown>(`/api/autoscuole/company-users/invites/${inviteId}`, { method: 'DELETE' }),
     /** Fase 7: «Togli dall'agenda» per le guide annullate di un blocco (solo visivo, REG-623). */
     dismissCancelledFromAgenda: async (appointmentIds: string[]) =>
       client.request<{ dismissed: number }>('/api/autoscuole/appointments/dismiss-cancelled', {

@@ -99,6 +99,7 @@ export const queryKeys = {
   studentsBootstrap: (companyId: string | null) => ['students-bootstrap', companyId] as const,
   /** Fase 4: quante persone riceverebbero un comunicato, per destinatario (dry-run, niente invio). */
   broadcastAudience: (companyId: string | null) => ['broadcast-audience', companyId] as const,
+  companyStaff: (companyId: string | null) => ['company-staff', companyId] as const,
 
   studentPhase: (companyId: string | null) =>
     ['student-phase', companyId] as const,

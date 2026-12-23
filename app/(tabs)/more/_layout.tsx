@@ -38,6 +38,9 @@ export default function MoreLayout() {
         <Stack.Screen name="instructor-add" options={FORM_SHEET} />
         <Stack.Screen name="late-cancellations" />
         <Stack.Screen name="broadcast" options={FORM_SHEET} />
+        {/* Fase 7: Utenti e inviti, Abbonamento, Segretaria. */}
+        <Stack.Screen name="staff" />
+        <Stack.Screen name="staff-invite" options={FORM_SHEET} />
         <Stack.Screen name="team-hours" />
         <Stack.Screen name="availability" />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />
