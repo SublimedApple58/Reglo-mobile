@@ -22,6 +22,21 @@ export default function MoreLayout() {
         <Stack.Screen name="locations" />
         <Stack.Screen name="vehicles" />
         <Stack.Screen name="evaluation-sheet" />
+        {/* Piano titolare/001: impostazioni dell'autoscuola (pagine spinte, liste lunghe senza elemento che cresce). */}
+        <Stack.Screen name="school-bookings" />
+        <Stack.Screen name="school-limits" />
+        <Stack.Screen name="school-lessons" />
+        <Stack.Screen name="school-credits" />
+        <Stack.Screen name="school-holidays" />
+        <Stack.Screen name="school-reminders" />
+        <Stack.Screen name="school-lesson-types" />
+        <Stack.Screen name="school-road" />
+        <Stack.Screen name="school-booking-app" options={FORM_SHEET} />
+        <Stack.Screen name="school-booking-start" options={FORM_SHEET} />
+        <Stack.Screen name="school-holiday-add" options={FORM_SHEET} />
+        <Stack.Screen name="school-message" options={FORM_SHEET} />
+        <Stack.Screen name="school-lesson-type" options={FORM_SHEET} />
+        <Stack.Screen name="select-date" options={FORM_SHEET} />
         {/* Fogli: IL form sheet (FORM_SHEET + <FormSheet>, design-system §13.2). */}
         <Stack.Screen name="profile-edit" options={FORM_SHEET} />
         <Stack.Screen name="availability-mode" options={FORM_SHEET} />

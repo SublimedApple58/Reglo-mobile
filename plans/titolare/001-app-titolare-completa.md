@@ -1,0 +1,54 @@
+# App titolare completa (notte 23/12/2026)
+
+Obiettivo: nell'app mobile il TITOLARE (e titolare-istruttore) fa tutto, o quasi, quello che fa dalla web
+app. Priorità: fluidità > esperienza > design Airbnb (design system v2). Brief: `/tmp/hiro-anteprime/titolare/brief.md`.
+Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`); API nuove, se servono, in
+`reglo-worktrees/app-titolare` (branch `feat/app-titolare` da `origin/staging`). Solo commit locali.
+
+## Ricognizione: cosa c'è e cosa manca
+
+| Area web | App oggi | Gap | API |
+|---|---|---|---|
+| Agenda (crea, sposta, annulla, esami, gruppi, blocchi, malattia, fuori orario) | quasi tutto (REG-794) | stampa, note del giorno, guide annullate da sostituire | in gran parte esistenti |
+| Impostazioni › Prenotazioni e allievi (Generali, Limiti, Guide, App allievi) | solo «Settimane prenotabili» | TUTTO il resto | `PATCH /settings` (esiste) |
+| Impostazioni › Crediti e annullamenti | niente | tutto | `PATCH /settings` |
+| Impostazioni › Festività | solo puntini in agenda | festività nazionali on/off, giorni di chiusura | `holidays` + `PATCH /settings` |
+| Impostazioni › Promemoria e notifiche | solo minuti prima della guida | promemoria mattina/giorno prima, avvisi e canali, posti liberi | `PATCH /settings` |
+| Impostazioni › Tipi di guida (policy) | niente | tutto | `PATCH /settings` |
+| Impostazioni › Road, Aspetto, Pagellino, Veicoli, Luoghi | Aspetto/Pagellino/Veicoli/Luoghi sì | Road (giro, partenze anticipate) | `PATCH /settings` |
+| Istruttori (elenco, aggiungi, disponibilità, malattia, ferie) | disponibilità «per conto di» e malattia dal menu dell'agenda | elenco istruttori, aggiungi, scheda istruttore | `GET/POST /instructors`, `PATCH /instructors/:id` (esistono) |
+| Ore guida del team | niente (solo le proprie) | pagina ore per istruttore e periodo | `GET /instructor-hours` (esiste) |
+| Allievi: nuovo allievo, crediti, fase, telefono, istruttore assegnato, blocco prenotazioni, cancellazioni tardive | scheda in lettura + esame/luoghi/gruppi | tutto | **solo server action** → route nuove |
+| Comunicato (push a tutti) | niente | foglio «Invia comunicato» | **solo server action** → route nuova |
+| Notifiche titolare (cancellazioni) | campanella generica | controllare | `owner-notifications` (esiste) |
+| Utenti/inviti, Segretaria, Sala quiz, Abbonamento, Documenti, Assistenza | niente | restano sul web stanotte | solo server action |
+
+## Fasi
+
+1. **Impostazioni dell'autoscuola** — hub «Autoscuola» in Tu con: Prenotazioni (Generali, Limiti, Guide,
+   App allievi), Crediti e annullamenti, Festività, Promemoria e notifiche, Tipi di guida, Road. Solo mobile.
+2. **Istruttori e ore guida** — elenco istruttori, aggiungi istruttore, scheda istruttore (contatti,
+   disponibilità, assenze, malattia/ferie), pagina «Ore guida» del team per periodo. Solo mobile.
+3. **Allievi per il titolare** — route nuove nel repo web (wrapper delle server action) + in app: nuovo
+   allievo, crediti, fase, telefono, istruttore assegnato, blocco prenotazioni, cancellazioni tardive.
+4. **Comunicato e notifiche titolare** — route per il comunicato + foglio in app; campanella cancellazioni.
+5. **Documentazione, catture e riepilogo** — docs feature + INDEX/impact-map, catture HIRO_SHOT, riepilogo.
+
+## Stato
+
+- **Fatto**: ricognizione (inventario web + app), piano.
+- **In corso**: Fase 1.
+- **Prossimo passo**: leggere `BookingsTab.tsx`/`RemindersPane.tsx`/`PolicyPane.tsx` del web per testi e
+  opzioni, poi creare `src/owner/` (store impostazioni + righe) e le pagine `more/school-*`.
+- **Decisioni**:
+  - Ordine: prima ciò che si fa con API esistenti (impostazioni, istruttori), poi le route nuove.
+  - Le impostazioni scrivono SUBITO un campo alla volta come il web (interruttori e scelte), niente «Salva»
+    di pagina: è il comportamento del web e di iOS Impostazioni. I numeri si scelgono in un foglio con
+    `Segmented`/elenco e si salvano alla scelta. Errore → si torna al valore di prima con un avviso.
+    (Eccezione al divieto di optimistic update: il toggle si muove subito, ma il valore vero è quello che
+    rimanda il server; su errore torna indietro.)
+  - Aperture: hub → sottopagine = push (`PushPage`, liste lunghe senza elemento da far crescere);
+    scelta di un valore = form sheet.
+  - Restano sul web stanotte: Utenti/inviti, Segretaria, Sala quiz, Abbonamento, Documenti, Assistenza,
+    stampa agenda (poco uso dal telefono o API mancanti pesanti).
+- **File toccati**: questo piano.

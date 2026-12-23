@@ -1063,7 +1063,10 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<AutoscuolaHoliday[]>('/api/autoscuole/holidays', {
         params,
       }),
-    createHoliday: async (input: { date: string; label?: string; cancelAppointments: boolean }) =>
+    // Giorno singolo (`date`) o intervallo (`from`/`to`, come «Segna festivo» del web).
+    createHoliday: async (
+      input: { date: string; label?: string; cancelAppointments: boolean } | { from: string; to: string; label?: string; cancelAppointments: boolean },
+    ) =>
       client.request<{ holiday: AutoscuolaHoliday; cancelledCount: number }>('/api/autoscuole/holidays', {
         method: 'POST',
         body: input,

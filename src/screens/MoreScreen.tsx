@@ -11,6 +11,7 @@ import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
 import { WhatsAppWaitNote } from '../profile/WhatsAppWaitNote';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
+import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
@@ -34,6 +35,7 @@ export const MoreScreen = () => {
   const router = useRouter();
   const { user, companies, activeCompanyId, autoscuolaRole, instructorId, signOut, refreshMe } = useSession();
   const { enabled: vehiclesEnabled } = useVehiclesEnabled();
+  const { enabled: roadEnabled } = useRoadEnabled();
   const instructor = isInstructor(autoscuolaRole);
   const owner = isOwner(autoscuolaRole);
 
@@ -84,6 +86,17 @@ export const MoreScreen = () => {
     <ListRow key="appearance" icon="palette" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
   ];
 
+  const schoolRows = [
+    <ListRow key="bookings" icon="calendar" label="Prenotazioni" onPress={() => go('school-bookings')} testID="more-school-bookings" />,
+    <ListRow key="limits" icon="sliders" label="Limiti" onPress={() => go('school-limits')} testID="more-school-limits" />,
+    <ListRow key="lessons" icon="license" label="Guide e app allievi" onPress={() => go('school-lessons')} testID="more-school-lessons" />,
+    <ListRow key="types" icon="flag" label="Tipi di guida" onPress={() => go('school-lesson-types')} testID="more-school-types" />,
+    <ListRow key="credits" icon="wallet" label="Crediti e annullamenti" onPress={() => go('school-credits')} testID="more-school-credits" />,
+    <ListRow key="reminders" icon="bell" label="Promemoria e notifiche" onPress={() => go('school-reminders')} testID="more-school-reminders" />,
+    <ListRow key="holidays" icon="home" label="Festività e chiusure" onPress={() => go('school-holidays')} testID="more-school-holidays" />,
+    ...(roadEnabled ? [<ListRow key="road" icon="pin" label="Reglo Road" onPress={() => go('school-road')} testID="more-school-road" />] : []),
+  ];
+
   return (
     <>
       <StatusBar style="dark" />
@@ -132,23 +145,21 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={2} bones={<SkListSection rows={[...(owner ? [2 as const] : []), ...workRows.filter(Boolean).map(() => 1 as const)]} />}>
+          <CascadeItem index={2} bones={<SkListSection rows={workRows.filter(Boolean).map(() => 1 as const)} />}>
           <ListSection title={owner ? 'Autoscuola' : 'Lavoro'}>
-            {owner ? (
-              <ListRow
-                key="agenda"
-                icon="calendar"
-                label="Agenda"
-                subtitle={`${settings.availabilityWeeks} settimane prenotabili`}
-                onPress={() => go('agenda-settings')}
-                testID="more-agenda"
-              />
-            ) : null}
             {workRows}
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
+          {/* Piano titolare/001 fase 1: le regole dell'autoscuola, come Impostazioni del web. Ogni riga = pagina
+              spinta (liste lunghe senza un elemento che cresce nel dettaglio). */}
+          {owner ? (
+            <CascadeItem index={3} bones={<SkListSection rows={schoolRows.map(() => 1 as const)} />}>
+              <ListSection title="Regole e avvisi">{schoolRows}</ListSection>
+            </CascadeItem>
+          ) : null}
+
+          <CascadeItem index={owner ? 4 : 3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
           <ListSection title="Preferenze">
             {instructor ? (
               <ListRow
@@ -171,7 +182,7 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={4} bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
+          <CascadeItem index={owner ? 5 : 4} bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
           <ListSection title="Account">
             {owner ? (
               // REG-773: solo il titolare. Apre il foglio di conferma.
