@@ -111,6 +111,9 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   liste con le righe standard col filo; card della tab Tu con Ruolo/Email/Cellulare quando non ci sono i numeri; Sala
   quiz rifatta (righe monitor, codice protagonista nel foglio, indirizzo discreto nel foglio). Catture
   `impostazioni3-*.png` col bundle su staging e Sala quiz finta in memoria (FORZATURA LOCALE tolta, mai in commit).
+  Quarto giro (23/12): Sala quiz con CTA nera in fondo al posto del +; card della tab Tu con 3 numeri (titolare:
+  allievi, in pratica, istruttori; istruttore: ore, guide del mese, allievi seguiti), niente contatti. Catture
+  `impostazioni4-*.png`. Nota: `GET /company-users` (Utenti) non è su staging, la card non lo usa.
 - **In corso**: niente.
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
   rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;

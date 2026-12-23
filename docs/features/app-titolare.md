@@ -15,8 +15,12 @@ grigio, filo fra una voce e l'altra; mai righe di altro stile), poi un blocco a 
 Titolare: Impostazioni dell'account, Notifiche, Modalità manutenzione, Informazioni. Istruttore: Il tuo profilo (i
 Contatti), Disponibilità, Veicoli (se attivi), Luoghi guida, Pagellino, Aspetto agenda, Notifiche, Informazioni.
 Allievo (tab Profilo): le sezioni coi dati (iscrizione, codice quiz, contatti) restano; le voci sotto sono la stessa
-lista, poi il blocco Esci / Elimina. Card in cima (`ProfileHeroCard`): chi ha i numeri del mese (istruttore) li tiene;
-senza numeri (titolare) a destra ci sono Ruolo, Email e Cellulare (prop `info`, stesso passo e fili dei numeri).
+lista, poi il blocco Esci / Elimina. Card in cima (`ProfileHeroCard`) come la card host di Airbnb: a destra 3 numeri
+con una parola sotto, mai contatti (stanno in «Il tuo profilo»). Istruttore (anche titolare-istruttore): ore e guide
+del mese (aprono «Ore di guida») + allievi seguiti (assegnati a lui). Titolare che non guida: allievi, in pratica,
+istruttori attivi. Solo cache persistite già usate (`useStudentsTab`, `useInstructorsList`, ore del mese): numero in
+arrivo = osso; un dato in errore toglie il suo numero (mai ossi per sempre). «Mesi su Reglo» non c'è: nessuna risposta
+porta la data d'iscrizione (servirebbe un campo nuovo).
 
 `more/account-settings` (`AccountSettingsScreen`) è una lista piatta con le righe standard: una voce per gruppo del
 web, che apre `more/settings-group?g=…` (`AccountSettingsGroupScreen`) con le voci di quel gruppo. Gruppi, nomi e
@@ -35,7 +39,7 @@ ordine come le Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GRO
 Voci «web» = `openWebSettings(pane)` di `src/owner/webSettings.ts` (apre la voce nel browser). **Sala quiz** (in
 Guide e allievi, solo se `GET /api/autoscuole/sala-quiz` dice `available`): `more/sala-quiz` (`SalaQuizScreen`)
 mostra SOLO le postazioni collegate (righe standard, icona `monitor`, nome e «Usata oggi · N quiz in 7 giorni»;
-nessuna spiegazione in pagina) e il «+» apre il foglio `more/sala-quiz-pair` (`SalaQuizPairSheet`): il codice a 6
+nessuna spiegazione in pagina) e la CTA nera «Collega una postazione» nella barra fissa in fondo (`PushPage footer`) apre il foglio `more/sala-quiz-pair` (`SalaQuizPairSheet`): il codice a 6
 cifre è il protagonista (48/600, centrato, «Scade tra 14:52» sotto), in fondo una riga di dettaglio discreta «Sul PC
 della sala · Apri <dominio>/sala-quiz e scrivi il codice». Crea il codice (`POST /api/autoscuole/sala-quiz/pairing-code`,
 15 minuti), rilegge le postazioni ogni 5 s e si chiude quando il PC si collega. Le due route
