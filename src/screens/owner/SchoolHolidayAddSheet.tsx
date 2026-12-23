@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, FormSheet, ListRow, TextField, ToggleRow } from '../../components/v2';
+import { Button, FormSheet, ListRow, TextField } from '../../components/v2';
+import { SheetToggle } from '../../owner/SettingsGroup';
 import { useCloseSheet } from '../../components/SheetScaffold';
 import { dayPickerStore } from '../../stores/dayPickerStore';
 import { regloApi } from '../../services/regloApi';
@@ -81,7 +82,7 @@ export function SchoolHolidayAddSheet() {
       <View style={s.field}>
         <TextField label="Nome (facoltativo)" value={label} onChangeText={setLabel} placeholder="Ferie, Patrono…" maxLength={60} />
       </View>
-      <ToggleRow
+      <SheetToggle
         title="Annulla le guide già fissate"
         subtitle={cancel ? 'Le guide di quei giorni si annullano e gli allievi ricevono l\'avviso.' : 'Le guide già fissate restano: le sposti tu.'}
         value={cancel}

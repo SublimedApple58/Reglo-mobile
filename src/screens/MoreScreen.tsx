@@ -92,7 +92,7 @@ export const MoreScreen = () => {
     <ListRow key="lessons" icon="license" label="Guide e app allievi" onPress={() => go('school-lessons')} testID="more-school-lessons" />,
     <ListRow key="types" icon="flag" label="Tipi di guida" onPress={() => go('school-lesson-types')} testID="more-school-types" />,
     <ListRow key="credits" icon="wallet" label="Crediti e annullamenti" onPress={() => go('school-credits')} testID="more-school-credits" />,
-    <ListRow key="reminders" icon="bell" label="Promemoria e notifiche" onPress={() => go('school-reminders')} testID="more-school-reminders" />,
+    <ListRow key="reminders" icon="clock" label="Promemoria e notifiche" onPress={() => go('school-reminders')} testID="more-school-reminders" />,
     <ListRow key="holidays" icon="home" label="Festività e chiusure" onPress={() => go('school-holidays')} testID="more-school-holidays" />,
     ...(roadEnabled ? [<ListRow key="road" icon="pin" label="Reglo Road" onPress={() => go('school-road')} testID="more-school-road" />] : []),
   ];

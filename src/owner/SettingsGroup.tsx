@@ -1,6 +1,26 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { GrowIn } from '../components/v2';
+import { GrowIn, ListRow } from '../components/v2';
+
+/**
+ * Interruttore nei fogli del titolare: la stessa riga delle pagine (`ListRow`
+ * con `toggle`, testo 16/400), non `ToggleRow` (titolo 600, pensato per i filtri).
+ */
+export function SheetToggle({
+  title,
+  subtitle,
+  value,
+  onChange,
+  testID,
+}: {
+  title: string;
+  subtitle?: string | null;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  testID?: string;
+}) {
+  return <ListRow label={title} subtitle={subtitle ?? undefined} subtitleLines={3} toggle={{ value, onChange }} testID={testID} />;
+}
 import { PageGutterCtx } from '../components/v2/List';
 import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 

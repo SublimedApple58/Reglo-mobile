@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Button, Checkbox, FormSheet, GrowIn, ListRow, PickRow, Segmented, ToggleRow } from '../../components/v2';
+import { Button, Checkbox, FormSheet, GrowIn, ListRow, PickRow, Segmented } from '../../components/v2';
+import { SheetToggle } from '../../owner/SettingsGroup';
 import { useCloseSheet } from '../../components/SheetScaffold';
 import { REMINDER_MINUTES, timeSteps, usePickOne, useSaveSchoolSettings, useSchoolSettings, type MessageChannel, type SchoolSettingsPatch } from '../../owner/schoolSettings';
 import { ALL_MESSAGES, CHANNEL_ORDER, channelsOf, whenValue } from '../../owner/messages';
@@ -82,7 +83,7 @@ export function SchoolMessageSheet() {
     >
       <Text style={s.title} accessibilityRole="header">{msg.title}</Text>
       <Text style={s.lead}>{msg.lead}</Text>
-      <ToggleRow
+      <SheetToggle
         title={msg.reminder ? 'Promemoria attivo' : 'Avviso attivo'}
         value={draft.active}
         onChange={(v) => setDraft((d) => (v ? { ...d, active: true, channels: d.channels.length ? d.channels : ['push'] } : { ...d, active: false }))}

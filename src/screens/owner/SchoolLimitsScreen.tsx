@@ -116,7 +116,7 @@ export function SchoolLimitsScreen() {
 
         <CascadeItem index={1} bones={<SkListSection rows={[2, 2]} />}>
           <SettingsGroup
-            title="Limite settimanale"
+            title="Ogni settimana"
             items={[
               {
                 key: 'weekly',

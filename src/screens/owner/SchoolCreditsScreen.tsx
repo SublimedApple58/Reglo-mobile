@@ -65,6 +65,7 @@ export function SchoolCreditsScreen() {
                   <ListRow
                     label="Preavviso per annullare"
                     subtitle="Chi annulla più tardi paga la guida."
+                    subtitleLines={2}
                     value={hoursText(cutoff)}
                     onPress={() =>
                       pickOne({

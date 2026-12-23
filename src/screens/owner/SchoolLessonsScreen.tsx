@@ -15,9 +15,8 @@ export function SchoolLessonsScreen() {
   return (
     <PushPage title="Guide e app allievi" testID="school-lessons">
       <Cascade still pending={pending}>
-        <CascadeItem index={0} bones={<SkListSection first rows={[2, 2, 2, 2]} />}>
+        <CascadeItem index={0} bones={<SkListSection first title={false} rows={[2, 2, 2, 2]} />}>
           <SettingsGroup
-            title="Guide"
             first
             items={[
               {

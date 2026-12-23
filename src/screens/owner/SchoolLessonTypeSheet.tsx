@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
-import { Button, FormSheet, GrowIn, ListRow, Segmented, ToggleRow } from '../../components/v2';
+import { Button, FormSheet, GrowIn, ListRow, Segmented } from '../../components/v2';
+import { SheetToggle } from '../../owner/SettingsGroup';
 import { useCloseSheet } from '../../components/SheetScaffold';
 import { timeSteps, usePickOne, useSaveSchoolSettings, useSchoolSettings, type LessonPolicyType, type LessonTypeConstraint } from '../../owner/schoolSettings';
 import { WeekdayPicker } from '../../owner/WeekdayPicker';
@@ -69,7 +70,7 @@ export function SchoolLessonTypeSheet() {
       }
     >
       <Text style={s2.title} accessibilityRole="header">{t.label}</Text>
-      <ToggleRow
+      <SheetToggle
         title="Obbligatoria"
         subtitle="L'allievo deve farne almeno una prima dell'esame."
         value={draft.required}

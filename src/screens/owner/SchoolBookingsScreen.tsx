@@ -49,9 +49,8 @@ export function SchoolBookingsScreen() {
   return (
     <PushPage title="Prenotazioni" testID="school-bookings">
       <Cascade still pending={pending}>
-        <CascadeItem index={0} bones={<SkListSection first rows={[2, 2, 2]} />}>
+        <CascadeItem index={0} bones={<SkListSection first title={false} rows={[2, 2, 2]} />}>
           <SettingsGroup
-            title="Prenotazione"
             first
             items={[
               {

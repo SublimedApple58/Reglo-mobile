@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { Button, FormSheet, GrowIn, PickRow, Segmented, ToggleRow } from '../../components/v2';
+import { Button, FormSheet, GrowIn, PickRow, Segmented } from '../../components/v2';
+import { SheetToggle } from '../../owner/SettingsGroup';
 import { useCloseSheet } from '../../components/SheetScaffold';
 import {
   EXCEPTION_ROWS,
@@ -43,7 +44,7 @@ export function SchoolBookingAppSheet() {
   const exceptionsEditor = (ex: StudentBookingExceptions, onChange: (next: StudentBookingExceptions) => void) => (
     <View>
       {EXCEPTION_ROWS.map((row) => (
-        <ToggleRow
+        <SheetToggle
           key={row.key}
           title={row.title}
           subtitle={row.description}
