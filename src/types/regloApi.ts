@@ -1884,6 +1884,10 @@ export type VoiceCallRow = {
 };
 export type VoiceCallsPage = { items: VoiceCallRow[]; nextCursor: string | null };
 
+/** Sala quiz (titolare): `GET /sala-quiz`, come Impostazioni › Sala quiz del web. `available` = modulo Teoria acceso. */
+export type SalaQuizStation = { id: string; name: string; lastSeenAt: string | null; createdAt: string; quizzesThisWeek: number };
+export type SalaQuizInfo = { available: boolean; stations: SalaQuizStation[] };
+
 /** Fase 7 (Abbonamento, sola lettura): `GET /plan`, come Area personale › Abbonamento del web. Cifre in centesimi. */
 export type CompanyPlanInfo = {
   plan: {

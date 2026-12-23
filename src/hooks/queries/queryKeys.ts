@@ -101,6 +101,7 @@ export const queryKeys = {
   broadcastAudience: (companyId: string | null) => ['broadcast-audience', companyId] as const,
   companyStaff: (companyId: string | null) => ['company-staff', companyId] as const,
   companyPlan: (companyId: string | null) => ['company-plan', companyId] as const,
+  salaQuiz: (companyId: string | null) => ['sala-quiz', companyId] as const,
   voiceOverview: (companyId: string | null) => ['voice-overview', companyId] as const,
   voiceCalls: (companyId: string | null) => ['voice-calls', companyId] as const,
 

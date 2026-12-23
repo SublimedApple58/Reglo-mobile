@@ -12,7 +12,7 @@ export function SchoolStudentsSettingsScreen() {
   const go = (route: string) => router.push(`/(tabs)/more/${route}` as never);
   return (
     <PushPage title="Prenotazioni e allievi" testID="owner-school-students">
-      <ListSection first>
+      <ListSection menu first>
         <ListRow icon="calendar" label="Prenotazioni" onPress={() => go('school-bookings')} testID="more-school-bookings" />
         <ListRow icon="sliders" label="Limiti" onPress={() => go('school-limits')} testID="more-school-limits" />
         <ListRow icon="license" label="Guide e app allievi" onPress={() => go('school-lessons')} testID="more-school-lessons" />

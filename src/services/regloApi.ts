@@ -112,6 +112,7 @@ import {
   CreateCompanyUserInput,
   BroadcastInput,
   CompanyPlanInfo,
+  SalaQuizInfo,
   VoiceCallsPage,
   VoiceOverview,
   CompanyStaff,
@@ -924,6 +925,10 @@ export const createRegloApi = (baseUrl?: string) => {
     getVoiceCalls: async (limit = 20) =>
       client.request<VoiceCallsPage>('/api/autoscuole/voice/calls', { params: { limit } }),
     getCompanyPlan: async () => client.request<CompanyPlanInfo>('/api/autoscuole/plan'),
+    /** Sala quiz (titolare): postazioni collegate e codice a 6 cifre per collegarne una nuova. */
+    getSalaQuiz: async () => client.request<SalaQuizInfo>('/api/autoscuole/sala-quiz'),
+    createSalaQuizPairingCode: async () =>
+      client.request<{ code: string; expiresAt: string }>('/api/autoscuole/sala-quiz/pairing-code', { method: 'POST' }),
     getCompanyStaff: async () => client.request<CompanyStaff>('/api/autoscuole/company-users'),
     setStaffRole: async (userId: string, autoscuolaRole: StaffRole) =>
       client.request<unknown>(`/api/autoscuole/company-users/${userId}`, { method: 'PATCH', body: { autoscuolaRole } }),

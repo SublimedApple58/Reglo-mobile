@@ -4,16 +4,23 @@ Nell'app il TITOLARE (anche titolare-istruttore) fa dal telefono quasi tutto que
 `plans/titolare/001-app-titolare-completa.md`. Branch `feat/app-titolare` (questo repo) + `feat/app-titolare` in
 `reglo-worktrees/app-titolare` per le route nuove. Stato: solo commit locali, niente staging né OTA.
 
-Restano sul web: impostazioni della Segretaria, pagamenti e fatture, Sala quiz, Documenti, Assistenza, stampa
-dell'agenda, modalità autonoma e codice QR dell'istruttore.
+Restano sul web: impostazioni della Segretaria, pagamenti e fatture, Sala quiz (tranne postazioni e collegamento,
+vedi sotto), Documenti, Assistenza, stampa dell'agenda, modalità autonoma e codice QR dell'istruttore.
 
 ## Dove sta (solo titolare)
 
-Tiziano 23/12/2026, «organizziamole come Airbnb»: nella tab **Tu** sotto la card c'è UNA riga «Impostazioni
-dell'account» (ingranaggio), poi Preferenze e Account. Contatti, Lavoro e Regole e avvisi non ci sono più per il
-titolare (l'istruttore tiene Contatti e Lavoro). La pagina `more/account-settings` (`AccountSettingsScreen`) ha gli
-STESSI gruppi, nomi e ordine delle Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GROUP_TITLES` di
-`reglo/components/pages/Autoscuole/AutoscuoleResourcesPage.tsx`); righe senza sottotitoli né valori:
+Tiziano 23/12/2026 (secondo giro, «come Airbnb»): la tab **Tu** di tutti i ruoli è UNA lista compatta (`ListSection
+menu`: righe da 56, niente fili fra le righe, niente titoli di sezione né sottotitoli), un filo sottile
+(`ListDivider`) e in fondo Esci ed Elimina account. Titolare: Impostazioni dell'account, Notifiche, Modalità
+manutenzione, Informazioni. Istruttore: Il tuo profilo (i Contatti), Disponibilità, Veicoli (se attivi), Luoghi guida,
+Pagellino, Aspetto agenda, Notifiche, Informazioni. Allievo (tab Profilo): le sezioni coi dati (iscrizione, codice
+quiz, contatti) restano; le voci sotto sono la stessa lista menu col filo prima di Esci.
+
+`more/account-settings` (`AccountSettingsScreen`) è una lista PIATTA: una voce per gruppo del web (icona, nome,
+chevron), che apre `more/settings-group?g=…` (`AccountSettingsGroupScreen`) con le voci di quel gruppo. Gruppi, nomi
+e ordine come le Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GROUP_TITLES` di
+`reglo/components/pages/Autoscuole/AutoscuoleResourcesPage.tsx`); un gruppo vuoto non compare. Per le pagine di
+secondo livello c'è `ListLabel` (etichetta piccola semibold come «Viaggiare» di Airbnb), oggi non usata:
 
 - **Autoscuola**: Il tuo profilo (`more/profile`: i Contatti, `ContactsSection`) · Informazioni aziendali (web) ·
   Sede e luoghi (`locations`).
@@ -24,8 +31,13 @@ STESSI gruppi, nomi e ordine delle Impostazioni dell'account del web (`CONFIG_PA
 - **Servizi**: Segretaria (solo se abilitata; il gruppo sparisce se vuoto).
 - **Piano**: Abbonamento · Contratto e fattura (web).
 
-Voci «web» = `openWebSettings(pane)` di `src/owner/webSettings.ts` (apre la voce nel browser). «Sala quiz» resta solo
-sul web (l'app non sa se il modulo Teoria è acceso). Fuori dalle impostazioni del web: Utenti e Ore di guida del
+Voci «web» = `openWebSettings(pane)` di `src/owner/webSettings.ts` (apre la voce nel browser). **Sala quiz** (in
+Guide e allievi, solo se `GET /api/autoscuole/sala-quiz` dice `available`): `more/sala-quiz` (`SalaQuizScreen`)
+mostra SOLO le postazioni collegate (nome, «Usata oggi · N quiz in 7 giorni») e il «+» apre il foglio
+`more/sala-quiz-pair` (`SalaQuizPairSheet`): crea il codice a 6 cifre (`POST /api/autoscuole/sala-quiz/pairing-code`,
+15 minuti), conto alla rovescia, rilegge le postazioni ogni 5 s e si chiude quando il PC si collega. Le due route
+sono nel worktree web `app-titolare` (non su staging); scollega e schede restano sul web. Aprire il foglio SCRIVE un
+codice nel DB: nelle prove non si apre. Fuori dalle impostazioni del web: Utenti e Ore di guida del
 team in cima a Istruttori; Cancellazioni tardive (col numero) e Invia comunicato nel menu «…» della tab **Allievi**
 (rotte `notes/late-cancellations`, `notes/broadcast`).
 **Agenda** (titolare e titolare-istruttore): card «N guide annullate da sostituire» e nota del giorno.

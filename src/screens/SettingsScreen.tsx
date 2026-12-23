@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Cascade, CascadeItem, GrowIn, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, ListDivider, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { formatQuizCode, useMyQuizCode } from '../hooks/queries/useQuiz';
 import * as Haptics from '../utils/haptics';
@@ -144,7 +144,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const pending =
     (!!stats && !stats[0]?.value) || profileData.deciding || profileData.loading || (!awaiting && availabilityQ.isLoading);
   const contactRows = [...(profileData.gestionale || profileData.deciding ? [] : [1 as const]), 1 as const, ...(user?.email ? [1 as const] : []), 1 as const];
-  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [2 as const, 2 as const]), 2 as const];
+  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [1 as const, 1 as const]), 1 as const, 1 as const, 1 as const, 1 as const];
 
   return (
     <>
@@ -243,47 +243,25 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
             </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={3} bones={<SkListSection rows={prefRows} />}>
-            <ListSection title="Preferenze">
+          {/* Tiziano 23/12/2026, coerente con la tab Tu dello staff: le voci sono UNA lista compatta come il Profilo
+              di Airbnb, senza titoli né sottotitoli; un filo stacca Esci ed Elimina account. Le sezioni sopra
+              (iscrizione, sala quiz, contatti) restano: mostrano dati, non sono voci di menu. */}
+          <CascadeItem index={3} bones={<SkListSection title={false} rows={prefRows} />}>
+            <ListSection menu>
               {showLessonsRow ? (
                 <ListRow key="guide" icon="car" label="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} testID="profile-lessons" />
               ) : null}
               {/* REG-966: in attesa non si prenota né ci si associa all'istruttore. */}
               {awaiting ? null : (
-                <ListRow
-                  key="disponibilita"
-                  icon="clock"
-                  label="Disponibilità"
-                  subtitle={availabilityText}
-                  onPress={() => router.push('/(tabs)/settings/availability')}
-                  testID="profile-availability"
-                />
+                <ListRow key="disponibilita" icon="clock" label="Disponibilità" onPress={() => router.push('/(tabs)/settings/availability')} testID="profile-availability" />
               )}
               {/* REG-451: la card stampata dice «tab Profilo → Scansiona QR». */}
               {awaiting ? null : (
-                <ListRow
-                  key="qr"
-                  icon="personCheck"
-                  label="Scansiona QR"
-                  subtitle="Associati al tuo istruttore"
-                  onPress={() => router.push('/(tabs)/settings/associa-istruttore')}
-                  testID="profile-scan-qr"
-                />
+                <ListRow key="qr" icon="personCheck" label="Scansiona QR" onPress={() => router.push('/(tabs)/settings/associa-istruttore')} testID="profile-scan-qr" />
               )}
-              <ListRow
-                key="notifiche"
-                icon="bell"
-                label="Notifiche"
-                subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
-                onPress={notifications.tap}
-                testID="profile-notifications"
-              />
-            </ListSection>
-          </CascadeItem>
-
-          <CascadeItem index={4} bones={<SkListSection rows={[1, 1, 1]} />}>
-            <ListSection title="Account">
+              <ListRow key="notifiche" icon="bell" label="Notifiche" onPress={notifications.tap} testID="profile-notifications" />
               <ListRow key="about" icon="info" label="Informazioni" onPress={() => router.push(profileRoutes.about as never)} testID="profile-about" />
+              <ListDivider key="divider" />
               <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="profile-sign-out" />
               <ListRow
                 key="elimina"

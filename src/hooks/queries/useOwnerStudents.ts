@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
-import type { BroadcastRole, CompanyStaff, VoiceOverview, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
+import type { BroadcastRole, CompanyStaff, SalaQuizInfo, VoiceOverview, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
 import { isOwner } from '../../utils/roles';
 import { queryKeys } from './queryKeys';
 
@@ -62,6 +62,21 @@ export const useVoiceOverview = (enabled = true) => {
     queryFn: () => regloApi.getVoiceOverview(),
     enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
     staleTime: 60 * 1000,
+  });
+};
+
+/**
+ * Sala quiz (titolare): postazioni collegate e `available` (modulo Teoria), che decide se la voce c'è nelle
+ * Impostazioni dell'account. La tab Tu la precarica; aperto il foglio del codice si rilegge ogni 5 s.
+ */
+export const useSalaQuiz = (enabled = true, poll = false) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<SalaQuizInfo>({
+    queryKey: queryKeys.salaQuiz(activeCompanyId),
+    queryFn: () => regloApi.getSalaQuiz(),
+    enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
+    staleTime: 60 * 1000,
+    refetchInterval: poll ? 5000 : false,
   });
 };
 

@@ -103,6 +103,10 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   Riordino «come Airbnb» (23/12, feedback di Tiziano): tab Tu del titolare = card + una riga «Impostazioni
   dell'account» → pagina coi gruppi del web (dettagli in `docs/features/app-titolare.md`); Utenti e Ore del team in
   Istruttori, Cancellazioni tardive e comunicato nel «…» degli Allievi. Catture `impostazioni-*.png`.
+  Secondo giro (23/12, Tiziano): tab Tu di tutti i ruoli = una lista compatta senza titoli né sottotitoli, filo
+  prima di Esci; Impostazioni dell'account = lista piatta, un gruppo per voce → pagina del gruppo; Sala quiz
+  (postazioni + collega) con 2 route nel worktree web (commit 5f07d11c). Catture `impostazioni2-*.png`; tab Tu
+  dell'istruttore NON catturata (login di istruttore@ non riuscito nel simulatore, vedi riepilogo).
 - **In corso**: niente.
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
   rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;

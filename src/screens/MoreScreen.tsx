@@ -3,17 +3,16 @@ import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, ListDivider, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useStaffSettings } from '../profile/useStaffSettings';
-import { ContactsSection } from '../profile/ContactsSection';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
-import { useBroadcastAudience, useCompanyStaff, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
+import { useBroadcastAudience, useCompanyStaff, useSalaQuiz, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,10 +25,10 @@ const hoursText = (min: number) => `${String(Math.round((min / 60) * 2) / 2).rep
  * Airbnb (fase 6, §V2.0: impostazioni e profilo → card protagonista + righe
  * semplici). Titolo grande, card protagonista (volto col tondino della foto, nome,
  * autoscuola; per chi guida i numeri del mese, che aprono «Ore di guida» col
- * grafico delle settimane), poi per l'istruttore Contatti e Lavoro, per il
- * titolare UNA riga «Impostazioni dell'account» (contatti e autoscuola stanno
- * lì, come su Airbnb), infine Preferenze e Account. Righe con l'icona a linea;
- * «Esci» nero, rosso solo «Elimina account».
+ * grafico delle settimane), poi UNA lista compatta di voci senza titoli né
+ * sottotitoli (Tiziano 23/12/2026): il titolare «Impostazioni dell'account»,
+ * l'istruttore «Il tuo profilo» e le voci di lavoro; Notifiche, Informazioni;
+ * un filo e in fondo «Esci» (nero) ed «Elimina account» (rosso).
  */
 export const MoreScreen = () => {
   const router = useRouter();
@@ -78,12 +77,23 @@ export const MoreScreen = () => {
   useBroadcastAudience(owner);
   useCompanyStaff(owner);
   useVoiceOverview(owner);
-  const workRows = [
-    vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
-    <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
-    <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
-    <ListRow key="appearance" icon="palette" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
-  ];
+  useSalaQuiz(owner);
+  // Voci della lista (prima del filo): il titolare apre le Impostazioni dell'account (contatti compresi, in «Il tuo
+  // profilo»); l'istruttore ha «Il tuo profilo» e le voci di lavoro di tutto lo staff.
+  const menuRows = [
+    owner ? <ListRow key="settings" icon="gear" label="Impostazioni dell'account" onPress={() => go('account-settings')} testID="more-account-settings" /> : null,
+    !owner ? <ListRow key="profile" icon="person" label="Il tuo profilo" onPress={() => go('profile')} testID="more-profile" /> : null,
+    instructor ? <ListRow key="availability" icon="clock" label="Disponibilità" onPress={() => go('availability-mode')} testID="more-availability-mode" /> : null,
+    !owner && vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
+    !owner ? <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" /> : null,
+    !owner ? <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" /> : null,
+    !owner ? <ListRow key="appearance" icon="palette" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" /> : null,
+    <ListRow key="notifications" icon="bell" label="Notifiche" onPress={notifications.tap} testID="more-notifications" />,
+    // REG-773: solo il titolare. Apre il foglio di conferma.
+    owner ? <ListRow key="maintenance" icon="wrench" label="Modalità manutenzione" onPress={() => go('maintenance')} testID="more-maintenance" /> : null,
+    // Piano 002 fase 5: versione e attribuzione delle mappe.
+    <ListRow key="about" icon="info" label="Informazioni" onPress={() => go('about')} testID="more-about" />,
+  ].filter(Boolean);
 
   return (
     <>
@@ -109,75 +119,24 @@ export const MoreScreen = () => {
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
-          {owner ? (
-            // Come il Profilo di Airbnb: sotto la card una riga sola apre le impostazioni (contatti compresi:
-            // «Il tuo profilo»), le altre sezioni della tab restano quelle personali.
-            <CascadeItem index={1} bones={<SkListSection title={false} rows={[1]} />}>
-              <ListSection>
-                <ListRow icon="gear" label="Impostazioni dell'account" onPress={() => go('account-settings')} testID="more-account-settings" />
-              </ListSection>
-            </CascadeItem>
-          ) : (
-            <>
-              <CascadeItem index={1} bones={<SkListSection rows={user?.email ? [1, 1, 1, 1] : [1, 1, 1]} />}>
-                <ContactsSection title="Contatti" />
-              </CascadeItem>
-              <CascadeItem index={2} bones={<SkListSection rows={workRows.filter(Boolean).map(() => 1 as const)} />}>
-                <ListSection title="Lavoro">{workRows}</ListSection>
-              </CascadeItem>
-            </>
-          )}
-
-          <CascadeItem index={owner ? 2 : 3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
-          <ListSection title="Preferenze">
-            {instructor ? (
+          {/* Tiziano 23/12/2026: UNA lista compatta come il Profilo di Airbnb, senza titoli di sezione né
+              sottotitoli; un filo sottile stacca solo il blocco finale (Esci, Elimina account). */}
+          <CascadeItem index={1} bones={<SkListSection title={false} rows={menuRows.map(() => 1 as const)} />}>
+            <ListSection menu>
+              {menuRows}
+              <ListDivider key="divider" />
+              <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
               <ListRow
-                key="availability"
-                icon="clock"
-                label="Disponibilità"
-                subtitle={settings.availabilityMode === 'publication' ? 'Pubblicazione' : 'Predefinita'}
-                onPress={() => go('availability-mode')}
-                testID="more-availability-mode"
+                key="elimina"
+                icon="trash"
+                label="Elimina account"
+                danger
+                noChevron
+                disabled={deletion.deleting}
+                onPress={deletion.ask}
+                testID="more-delete-account"
               />
-            ) : null}
-            <ListRow
-              key="notifications"
-              icon="bell"
-              label="Notifiche"
-              subtitle={notifications.enabled ? 'Attive' : 'Disattivate'}
-              onPress={notifications.tap}
-              testID="more-notifications"
-            />
-          </ListSection>
-          </CascadeItem>
-
-          <CascadeItem index={owner ? 3 : 4}bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
-          <ListSection title="Account">
-            {owner ? (
-              // REG-773: solo il titolare. Apre il foglio di conferma.
-              <ListRow
-                key="maintenance"
-                icon="wrench"
-                label="Modalità manutenzione"
-                subtitle="Blocca subito l’accesso all’account"
-                onPress={() => go('maintenance')}
-                testID="more-maintenance"
-              />
-            ) : null}
-            {/* Piano 002 fase 5: versione e attribuzione delle mappe (prima la versione era in fondo alla pagina). */}
-            <ListRow key="about" icon="info" label="Informazioni" onPress={() => go('about')} testID="more-about" />
-            <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
-            <ListRow
-              key="elimina"
-              icon="trash"
-              label="Elimina account"
-              danger
-              noChevron
-              disabled={deletion.deleting}
-              onPress={deletion.ask}
-              testID="more-delete-account"
-            />
-          </ListSection>
+            </ListSection>
           </CascadeItem>
         </Cascade>
       </TabPage>

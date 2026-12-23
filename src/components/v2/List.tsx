@@ -18,6 +18,8 @@ import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
  * ovunque, niente etichette in grassetto»); prima era 16/600.
  */
 const DetailCtx = React.createContext(false);
+/** Righe di un menu (`ListSection menu`): compatte e senza fili. */
+const MenuCtx = React.createContext(false);
 
 /**
  * Il contenitore dà già il margine laterale di pagina (24): `PushPage`,
@@ -37,27 +39,48 @@ export const PageGutterCtx = React.createContext(false);
  * Niente grassetti dentro le righe: anche «da fare» resta regolare, in nero.
  */
 /** `flush`: dentro un `FormSheet` v2, che dà già il margine laterale di 24. */
-export function ListSection({ title, children, first, flush, detail, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; style?: object }) {
+/**
+ * `menu` (Tiziano 23/12/2026, Profilo e «Impostazioni dell'account» di Airbnb): lista piatta di voci compatte (56,
+ * icona + nome + chevron) SENZA fili fra le righe e senza titolo; i blocchi si staccano con `ListDivider`, i gruppi
+ * di una pagina di secondo livello con `ListLabel` (piccolo, semibold, come «Viaggiare» / «Ospitare»).
+ */
+export function ListSection({ title, children, first, flush, detail, menu, style }: { title?: string; children: React.ReactNode; first?: boolean; flush?: boolean; detail?: boolean; menu?: boolean; style?: object }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   const padded = React.useContext(PageGutterCtx);
   // Sopra Road di notte (`SheetNightContext`) titolo chiaro e fili scuri.
   const night = useSheetNight();
   return (
-    <View style={[s.section, first && (title ? s.sectionFirstTitled : s.sectionFirst), (flush || padded) && s.flush, style]}>
+    <View style={[s.section, menu && s.sectionMenu, first && (title ? s.sectionFirstTitled : menu ? s.sectionFirstMenu : s.sectionFirst), (flush || padded) && s.flush, style]}>
       {title ? (
         <Text style={[s.title, night && sn.ink]} accessibilityRole="header">
           {title}
         </Text>
       ) : null}
       <DetailCtx.Provider value={!!detail}>
-        {rows.map((row, i) => (
-          <View key={(React.isValidElement(row) && row.key) || i}>
-            {i > 0 && !detail ? <View style={[s.line, night && sn.line]} /> : null}
-            {row}
-          </View>
-        ))}
+        <MenuCtx.Provider value={!!menu}>
+          {rows.map((row, i) => (
+            <View key={(React.isValidElement(row) && row.key) || i}>
+              {i > 0 && !detail && !menu ? <View style={[s.line, night && sn.line]} /> : null}
+              {row}
+            </View>
+          ))}
+        </MenuCtx.Provider>
       </DetailCtx.Provider>
     </View>
+  );
+}
+
+/** Filo sottile che stacca un blocco di un menu (es. «Esci» in fondo al Profilo). Solo dentro `ListSection menu`. */
+export function ListDivider() {
+  return <View style={s.menuDivider} />;
+}
+
+/** Etichetta di gruppo di un menu di secondo livello (Airbnb «Viaggiare»): 14/600, non un titolo grande. */
+export function ListLabel({ children, first }: { children: string; first?: boolean }) {
+  return (
+    <Text style={[s.menuLabel, first && s.menuLabelFirst]} accessibilityRole="header">
+      {children}
+    </Text>
   );
 }
 
@@ -108,6 +131,7 @@ export function ListRow({
   const ink = danger ? V2.danger : night ? SHEET_NIGHT.ink : V2.ink;
   const chev = night ? SHEET_NIGHT.ink3 : V2.ink2;
   const detail = React.useContext(DetailCtx);
+  const menu = React.useContext(MenuCtx);
   if (detail) {
     const sub = subtitle ?? value;
     const dbody = (
@@ -195,7 +219,7 @@ export function ListRow({
   );
   if (!onPress || toggle) {
     return (
-      <View style={s.row} testID={testID}>
+      <View style={[s.row, menu && s.menuRow]} testID={testID}>
         {body}
       </View>
     );
@@ -204,7 +228,7 @@ export function ListRow({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.row, pressed && s.pressed, disabled && s.disabled]}
+      style={({ pressed }) => [s.row, menu && s.menuRow, pressed && s.pressed, disabled && s.disabled]}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -220,6 +244,13 @@ const s = StyleSheet.create({
   // Prima sezione CON titolo sotto il titolo grande di una pagina: 24 di respiro (mai attaccata). Senza titolo
   // la prima riga ha già il suo margine interno.
   sectionFirstTitled: { marginTop: ab(24) },
+  // Menu (Profilo / Impostazioni dell'account di Airbnb): voci 56, nessun filo; blocchi staccati da un filo con aria.
+  sectionMenu: { marginTop: ab(24) },
+  sectionFirstMenu: { marginTop: ab(16) },
+  menuRow: { minHeight: ab(56), paddingVertical: ab(16), gap: ab(16) },
+  menuDivider: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line, marginVertical: ab(16) },
+  menuLabel: { ...V2_TYPE.bodyStrong, marginTop: ab(24), marginBottom: ab(4) },
+  menuLabelFirst: { marginTop: 0 },
   flush: { paddingHorizontal: 0 },
   title: { ...V2_TYPE.sectionTitle, marginBottom: 4 },
   line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: V2.line },
