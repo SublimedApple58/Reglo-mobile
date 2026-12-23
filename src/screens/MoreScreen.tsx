@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
-import { Cascade, CascadeItem, ListDivider, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useStaffSettings } from '../profile/useStaffSettings';
@@ -55,6 +55,14 @@ export const MoreScreen = () => {
 
   const month = useMonthStats(instructor ? instructorId : null);
   const heroStats = instructor && instructorId ? month.stats : null;
+  // Senza numeri del mese (titolare che non guida) la card mostra a destra ruolo, email e cellulare.
+  const heroInfo = heroStats
+    ? null
+    : [
+        { value: autoscuolaRole === 'INSTRUCTOR_OWNER' ? 'Titolare e istruttore' : owner ? 'Titolare' : 'Istruttore', label: 'Ruolo' },
+        ...(user?.email ? [{ value: user.email, label: 'Email' }] : []),
+        ...(user?.phone?.trim() ? [{ value: user.phone.trim(), label: 'Cellulare' }] : []),
+      ];
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -104,12 +112,13 @@ export const MoreScreen = () => {
             i dati non ci sono (numeri del mese, impostazioni dello staff); poi una dissolvenza di 200 ms. Le righe
             delle sezioni sono le stesse del contenuto vero (1 = solo la voce, 2 = voce + riga grigia). */}
         <Cascade fast={!!month.stats?.[0]?.value} pending={settings.loading || month.pending}>
-          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={heroStats ? 2 : 0} style={s.heroBones} />}>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={heroStats ? 2 : heroInfo?.length ?? 0} style={s.heroBones} />}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
               subtitle={school}
               stats={heroStats}
+              info={heroInfo}
               onStatsPress={instructor && instructorId ? () => go('instructor-hours') : undefined}
               statsHref={instructor && instructorId ? '/(tabs)/more/instructor-hours' : undefined}
               statsLabel={`Ore di guida di ${month.label}`}
@@ -119,12 +128,13 @@ export const MoreScreen = () => {
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
-          {/* Tiziano 23/12/2026: UNA lista compatta come il Profilo di Airbnb, senza titoli di sezione né
-              sottotitoli; un filo sottile stacca solo il blocco finale (Esci, Elimina account). */}
+          {/* Tiziano 23/12/2026: UNA lista di voci senza titoli di sezione né sottotitoli, con le righe standard
+              (filo fra una voce e l'altra); Esci ed Elimina account in un blocco a parte in fondo. */}
           <CascadeItem index={1} bones={<SkListSection title={false} rows={menuRows.map(() => 1 as const)} />}>
-            <ListSection menu>
-              {menuRows}
-              <ListDivider key="divider" />
+            <ListSection>{menuRows}</ListSection>
+          </CascadeItem>
+          <CascadeItem index={2} bones={<SkListSection title={false} rows={[1, 1]} />}>
+            <ListSection>
               <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="more-sign-out" />
               <ListRow
                 key="elimina"

@@ -26,7 +26,7 @@ export { SectionHeader, Carousel } from './Section';
 export { PhotoLabel } from './PhotoLabel';
 export { ProfileHeroCard } from './ProfileHeroCard';
 export type { HeroStat } from './ProfileHeroCard';
-export { ListSection, ListRow, ListDivider, ListLabel } from './List';
+export { ListSection, ListRow } from './List';
 export { TabPage } from './TabPage';
 export { Face } from './Face';
 export { Toggle } from './Toggle';

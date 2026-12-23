@@ -45,7 +45,8 @@ export type LineIconName =
   | 'home'
   | 'medical'
   | 'document'
-  | 'gear';
+  | 'gear'
+  | 'monitor';
 
 const STROKE = 1.6;
 
@@ -214,6 +215,13 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
     <>
       <Rect x={3} y={6} width={18} height={13} rx={2.5} />
       {P('M3 10h18M7 15h3')}
+    </>
+  ),
+  // PC della sala quiz (postazioni): schermo, collo e base.
+  monitor: (
+    <>
+      <Rect x={3} y={4} width={18} height={12.5} rx={2} />
+      {P('M12 16.5v3.5M8 20h8')}
     </>
   ),
   personCheck: (

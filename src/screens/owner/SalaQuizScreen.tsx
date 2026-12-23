@@ -26,9 +26,10 @@ const stationLine = (st: SalaQuizStation) =>
   `${st.lastSeenAt ? `Usata ${dayLabel(st.lastSeenAt)}` : 'Mai usata'} · ${st.quizzesThisWeek === 1 ? '1 quiz' : `${st.quizzesThisWeek} quiz`} in 7 giorni`;
 
 /**
- * «Sala quiz» delle Impostazioni dell'account (titolare, Tiziano 23/12/2026): SOLO le postazioni collegate e il
- * collegamento di una nuova (il «+» apre il foglio col codice). Il resto della sala quiz (scollega, schede) resta sul
- * web. Righe di sola lettura.
+ * «Sala quiz» delle Impostazioni dell'account (titolare, Tiziano 23/12/2026): SOLO le postazioni collegate, con le
+ * righe standard (icona monitor, nome, riga grigia; sola lettura), e il «+» in testata che apre il foglio col codice
+ * per collegarne una nuova. Nessuna spiegazione in pagina: l'indirizzo da aprire sul PC sta nel foglio. Scollega e
+ * schede restano sul web.
  */
 export function SalaQuizScreen() {
   const router = useRouter();
@@ -46,16 +47,17 @@ export function SalaQuizScreen() {
       right={<IconButton icon="add" onPress={() => router.push('/(tabs)/more/sala-quiz-pair' as never)} label="Collega una postazione" testID="sala-quiz-pair" />}
       scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
-      <Text style={s.lead}>Sul PC della sala apri {SALA_URL} e inserisci il codice che trovi col +.</Text>
       <Cascade still={!!q.data} pending={q.isLoading}>
-        <CascadeItem index={0} bones={<SkListSection first title rows={[2, 2]} />}>
-          <ListSection title="Postazioni collegate" first>
-            {stations.length ? (
-              stations.map((st) => <ListRow key={st.id} icon="chart" label={st.name} subtitle={stationLine(st)} testID={`sala-quiz-station-${st.id}`} />)
-            ) : (
-              <Text style={s.empty}>Nessuna postazione collegata.</Text>
-            )}
-          </ListSection>
+        <CascadeItem index={0} bones={<SkListSection first title={false} rows={[2, 2]} />}>
+          {stations.length ? (
+            <ListSection first>
+              {stations.map((st) => (
+                <ListRow key={st.id} icon="monitor" label={st.name} subtitle={stationLine(st)} noChevron testID={`sala-quiz-station-${st.id}`} />
+              ))}
+            </ListSection>
+          ) : (
+            <Text style={s.empty}>Nessuna postazione collegata. Collegane una col +.</Text>
+          )}
         </CascadeItem>
       </Cascade>
     </PushPage>
@@ -63,9 +65,10 @@ export function SalaQuizScreen() {
 }
 
 /**
- * «Collega una postazione»: all'apertura crea il codice a 6 cifre (15 minuti, una volta sola), come il pannello del
- * web; intanto rilegge le postazioni ogni 5 s e, appena il PC si collega, il foglio si chiude da solo. Scaduto il
- * codice, «Nuovo codice» (secondario) ne crea un altro.
+ * «Collega una postazione» (form sheet nativo): il codice a 6 cifre è il protagonista, grande e centrato, con sotto
+ * il tempo che resta; in fondo, discreta, la riga «Sul PC della sala» con l'indirizzo da aprire. All'apertura crea il
+ * codice (15 minuti, una volta sola), come il pannello del web; intanto rilegge le postazioni ogni 5 s e, appena il PC
+ * si collega, il foglio si chiude da solo. Scaduto il codice, «Nuovo codice» (secondario) ne crea un altro.
  */
 export function SalaQuizPairSheet() {
   const [closing, close] = useCloseSheet();
@@ -110,37 +113,45 @@ export function SalaQuizPairSheet() {
   const left = code ? Math.max(0, Math.round((code.expiresAt - now) / 1000)) : null;
   const expired = left === 0;
   const digits = code ? `${code.code.slice(0, 3)} ${code.code.slice(3)}` : '––– –––';
+  const meta = error
+    ? error
+    : expired
+      ? 'Codice scaduto'
+      : left != null
+        ? `Scade tra ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+        : ' ';
 
   return (
     <FormSheet title="Collega una postazione" testID="sala-quiz-pair-sheet" busy={creating}>
-      <View style={s.pair}>
-        <Text style={s.pairLead}>Sul PC della sala apri {SALA_URL} e scrivi questo codice.</Text>
-        <Text style={[s.code, (expired || !code) && s.codeDim]} accessibilityLabel={code ? `Codice ${code.code}` : 'Codice in arrivo'}>
+      <View style={s.hero}>
+        <Text
+          style={[s.code, (expired || !code) && s.codeDim]}
+          accessibilityLabel={code ? `Codice ${code.code.split('').join(' ')}` : 'Codice in arrivo'}
+          selectable
+          testID="sala-quiz-code"
+        >
           {digits}
         </Text>
-        <Text style={s.pairMeta}>
-          {error
-            ? error
-            : expired
-              ? 'Codice scaduto.'
-              : left != null
-                ? `Vale ancora ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} e si usa una volta sola.`
-                : ' '}
-        </Text>
+        <Text style={[s.meta, !!error && s.metaError]}>{meta}</Text>
         {expired || error ? (
-          <Button variant="secondary" label="Nuovo codice" onPress={() => void create()} busy={creating} testID="sala-quiz-new-code" />
+          <View style={s.again}>
+            <Button variant="secondary" label="Nuovo codice" onPress={() => void create()} busy={creating} testID="sala-quiz-new-code" />
+          </View>
         ) : null}
       </View>
+      <ListSection detail>
+        <ListRow icon="monitor" label="Sul PC della sala" subtitle={`Apri ${SALA_URL} e scrivi il codice. Vale una volta sola.`} />
+      </ListSection>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  lead: { ...V2_TYPE.callout, marginTop: ab(16) },
-  empty: { ...V2_TYPE.callout, paddingVertical: ab(16) },
-  pair: { paddingTop: ab(8), paddingBottom: ab(24), gap: ab(16) },
-  pairLead: { ...V2_TYPE.body },
-  code: { fontFamily: V2_FONT.semibold, fontSize: 44, lineHeight: 52, letterSpacing: 4, color: V2.ink, fontVariant: ['tabular-nums'] },
+  empty: { ...V2_TYPE.callout, marginTop: ab(24) },
+  hero: { alignItems: 'center', paddingTop: ab(24), paddingBottom: ab(24) },
+  code: { fontFamily: V2_FONT.semibold, fontSize: 48, lineHeight: 56, letterSpacing: 6, color: V2.ink, fontVariant: ['tabular-nums'] },
   codeDim: { color: V2.ink3 },
-  pairMeta: { ...V2_TYPE.meta },
+  meta: { ...V2_TYPE.meta, marginTop: ab(8), fontVariant: ['tabular-nums'] },
+  metaError: { color: V2.danger },
+  again: { alignSelf: 'stretch', marginTop: ab(16) },
 });

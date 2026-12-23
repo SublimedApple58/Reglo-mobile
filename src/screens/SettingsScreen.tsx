@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
-import { Cascade, CascadeItem, GrowIn, ListDivider, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
+import { Cascade, CascadeItem, GrowIn, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
 import { formatQuizCode, useMyQuizCode } from '../hooks/queries/useQuiz';
 import * as Haptics from '../utils/haptics';
@@ -144,7 +144,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const pending =
     (!!stats && !stats[0]?.value) || profileData.deciding || profileData.loading || (!awaiting && availabilityQ.isLoading);
   const contactRows = [...(profileData.gestionale || profileData.deciding ? [] : [1 as const]), 1 as const, ...(user?.email ? [1 as const] : []), 1 as const];
-  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [1 as const, 1 as const]), 1 as const, 1 as const, 1 as const, 1 as const];
+  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [1 as const, 1 as const]), 1 as const, 1 as const];
 
   return (
     <>
@@ -243,11 +243,11 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
             </ListSection>
           </CascadeItem>
 
-          {/* Tiziano 23/12/2026, coerente con la tab Tu dello staff: le voci sono UNA lista compatta come il Profilo
-              di Airbnb, senza titoli né sottotitoli; un filo stacca Esci ed Elimina account. Le sezioni sopra
-              (iscrizione, sala quiz, contatti) restano: mostrano dati, non sono voci di menu. */}
+          {/* Tiziano 23/12/2026, coerente con la tab Tu dello staff: le voci sono UNA lista con le righe standard,
+              senza titoli né sottotitoli; Esci ed Elimina account in un blocco a parte. Le sezioni sopra (iscrizione,
+              sala quiz, contatti) restano: mostrano dati, non sono voci di menu. */}
           <CascadeItem index={3} bones={<SkListSection title={false} rows={prefRows} />}>
-            <ListSection menu>
+            <ListSection>
               {showLessonsRow ? (
                 <ListRow key="guide" icon="car" label="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} testID="profile-lessons" />
               ) : null}
@@ -261,7 +261,10 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
               )}
               <ListRow key="notifiche" icon="bell" label="Notifiche" onPress={notifications.tap} testID="profile-notifications" />
               <ListRow key="about" icon="info" label="Informazioni" onPress={() => router.push(profileRoutes.about as never)} testID="profile-about" />
-              <ListDivider key="divider" />
+            </ListSection>
+          </CascadeItem>
+          <CascadeItem index={4} bones={<SkListSection title={false} rows={[1, 1]} />}>
+            <ListSection>
               <ListRow key="esci" icon="logout" label="Esci" noChevron onPress={() => void signOut()} testID="profile-sign-out" />
               <ListRow
                 key="elimina"

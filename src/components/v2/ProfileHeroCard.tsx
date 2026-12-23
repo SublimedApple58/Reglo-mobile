@@ -42,6 +42,7 @@ export function ProfileHeroCard({
   name,
   subtitle,
   stats,
+  info,
   onStatsPress,
   statsHref,
   statsLabel,
@@ -51,6 +52,11 @@ export function ProfileHeroCard({
   name: string;
   subtitle?: string | null;
   stats?: HeroStat[] | null;
+  /**
+   * Senza numeri, a destra i dati della persona (Tiziano 23/12/2026: «solo foto e nome è troppo scarna»): stesso
+   * passo e stessi fili dei numeri, valore 15/400 nero e sotto l'etichetta 12 grigia («Email»). Sola lettura.
+   */
+  info?: { value: string; label: string }[] | null;
   onStatsPress?: () => void;
   /** iOS: apre il dettaglio dei numeri con lo zoom nativo (sorgente = colonna dei numeri). */
   statsHref?: string;
@@ -77,9 +83,24 @@ export function ProfileHeroCard({
       ))}
     </View>
   ) : null;
+  const infoList =
+    !statList && info?.length ? (
+      <View style={s.statsWrap}>
+        {info.map((it, i) => (
+          <View key={it.label} style={[s.stat, i > 0 && s.statLine]}>
+            <Text style={s.infoValue} numberOfLines={1} ellipsizeMode="middle">
+              {it.value}
+            </Text>
+            <Text style={s.infoLabel} numberOfLines={1}>
+              {it.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    ) : null;
   return (
     <View style={[s.card, V2_SHADOW.card]} testID={testID}>
-      <View style={[s.who, !statList && s.whoAlone]}>
+      <View style={[s.who, !statList && !infoList && s.whoAlone]}>
         {face}
         <Text style={s.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {name}
@@ -104,7 +125,9 @@ export function ProfileHeroCard({
         </PressableScale>
       ) : statList ? (
         <View style={s.statsWrap}>{statList}</View>
-      ) : null}
+      ) : (
+        infoList
+      )}
     </View>
   );
 }
@@ -133,4 +156,6 @@ const s = StyleSheet.create({
   statValue: { ...V2_TYPE.stat },
   statBone: { marginVertical: 2 },
   statLabel: { ...V2_TYPE.statLabel },
+  infoValue: { ...V2_TYPE.body, fontSize: 15, lineHeight: 20 },
+  infoLabel: { ...V2_TYPE.statLabel, color: V2.ink2 },
 });

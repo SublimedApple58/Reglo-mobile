@@ -38,7 +38,7 @@ function useGroupItems() {
       { key: 'policy', icon: 'sliders', label: 'Policy tipi guida', route: 'school-lesson-types' },
       { key: 'evaluation', icon: 'clipboard', label: 'Pagellino', route: 'evaluation-sheet' },
       road.enabled && { key: 'road', icon: 'flag', label: 'Reglo Road', route: 'school-road' },
-      !!quiz.data?.available && { key: 'salaQuiz', icon: 'chart', label: 'Sala quiz', route: 'sala-quiz' },
+      !!quiz.data?.available && { key: 'salaQuiz', icon: 'monitor', label: 'Sala quiz', route: 'sala-quiz' },
       { key: 'reminders', icon: 'bell', label: 'Promemoria e notifiche', route: 'school-reminders' },
     ],
     staff: [
@@ -58,7 +58,7 @@ function useGroupItems() {
 
 /**
  * «Impostazioni dell'account» del titolare (Tiziano 23/12/2026, Airbnb «Impostazioni dell'account»): lista PIATTA
- * di voci (icona a linea, nome, chevron), senza titoli di sezione né fili; ogni gruppo delle Impostazioni del web è
+ * di voci con le righe standard (icona a linea, nome, chevron, filo fra le righe), senza titoli di sezione; ogni gruppo delle Impostazioni del web è
  * una voce che spinge la sua pagina (`AccountSettingsGroupScreen`). Un gruppo vuoto (Servizi senza Segretaria) non
  * c'è.
  */
@@ -71,7 +71,7 @@ export function AccountSettingsScreen() {
       {/* Ossi solo se i flag (Segretaria, Sala quiz…) non sono ancora in cache. */}
       <Cascade still={!pending} pending={pending}>
         <CascadeItem index={0} bones={<SkListSection first title={false} rows={[1, 1, 1, 1, 1]} />}>
-          <ListSection menu first>
+          <ListSection first>
             {shown.map((g) => (
               <ListRow
                 key={g.key}
@@ -88,7 +88,7 @@ export function AccountSettingsScreen() {
   );
 }
 
-/** Pagina di un gruppo (secondo livello): le sue voci, stessa lista piatta senza fili. */
+/** Pagina di un gruppo (secondo livello): le sue voci, stesse righe standard. */
 export function AccountSettingsGroupScreen() {
   const router = useRouter();
   const { g } = useLocalSearchParams<{ g?: string }>();
@@ -99,7 +99,7 @@ export function AccountSettingsGroupScreen() {
     <PushPage title={group.label} testID={`owner-settings-${group.key}`}>
       <Cascade still={!pending} pending={pending}>
         <CascadeItem index={0} bones={<SkListSection first title={false} rows={rows.map(() => 1 as const)} />}>
-          <ListSection menu first>
+          <ListSection first>
             {rows.map((it) => (
               <ListRow
                 key={it.key}
