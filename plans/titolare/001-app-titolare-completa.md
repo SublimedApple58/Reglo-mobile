@@ -96,6 +96,10 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   esistenti): linea, da richiamare (tocco → «Chiama»), ultime chiamate; impostazioni sul web (controlli a catena
   sulla linea). Catture: fase7-*. Su staging niente annullate, note, piano né Segretaria: catture di 7a e 7d
   con letture finte (FORZATURA LOCALE, tolta e verificata). Abbonamento catturato com'è («Nessun piano assegnato»).
+  Ritocchi dopo le catture (622d9b6b): 24 di respiro fra titolo grande e prima sezione con titolo, come regola in
+  `ListSection`/`SettingsGroup`/skeleton (Abbonamento, Segretaria, Promemoria, Reglo Road, Festività, Utenti);
+  Abbonamento con icona documento e link a `/it/user/autoscuole?tab=settings&pane=abbonamento`. Il login web perde la
+  query nel `callbackUrl` (`middleware.ts`): da sloggati si arriva alle Impostazioni, non al pannello. Non toccato.
 - **In corso**: niente.
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
   rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;
