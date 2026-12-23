@@ -4,13 +4,15 @@ Nell'app il TITOLARE (anche titolare-istruttore) fa dal telefono quasi tutto que
 `plans/titolare/001-app-titolare-completa.md`. Branch `feat/app-titolare` (questo repo) + `feat/app-titolare` in
 `reglo-worktrees/app-titolare` per le route nuove. Stato: solo commit locali, niente staging né OTA.
 
-Restano sul web: utenti e inviti, Segretaria, Sala quiz, Abbonamento, Documenti, Assistenza, stampa dell'agenda,
-modalità autonoma e codice QR dell'istruttore.
+Restano sul web: impostazioni della Segretaria, pagamenti e fatture, Sala quiz, Documenti, Assistenza, stampa
+dell'agenda, modalità autonoma e codice QR dell'istruttore.
 
 ## Dove sta (tab Tu, solo titolare)
 
-**Autoscuola**: Istruttori · Ore di guida del team · Cancellazioni tardive (col numero) · Invia comunicato ·
-Veicoli · Luoghi guida · Pagellino · Aspetto agenda.
+**Autoscuola**: Istruttori · Utenti · Ore di guida del team · Cancellazioni tardive (col numero) · Invia comunicato
+· Segretaria (solo se abilitata, col numero da richiamare) · Abbonamento · Veicoli · Luoghi guida · Pagellino ·
+Aspetto agenda.
+**Agenda** (titolare e titolare-istruttore): card «N guide annullate da sostituire» e nota del giorno.
 **Regole e avvisi**: Prenotazioni · Limiti · Guide e app allievi · Tipi di guida · Crediti e annullamenti ·
 Promemoria e notifiche · Festività e chiusure · Reglo Road (se acceso).
 Tab **Allievi**: «+» = «Nuovo allievo». Foglio **Impostazioni** dell'allievo (dalla capsula della scheda): sezione
@@ -68,9 +70,40 @@ Tab **Allievi**: «+» = «Nuovo allievo». Foglio **Impostazioni** dell'allievo
   istruttore, volto dell'allievo; il tocco apre la scheda dell'allievo (la guida non c'è più). Letto/non letto resta
   del telefono.
 
+## Fase 6 — Rifinitura
+
+Titoli dei fogli nella testata di `FormSheet` (prop `title`), niente righe di servizio; scheda istruttore con
+`ProfileHeroCard` (volto, assenza, guide in settimana e ore del mese; il tocco sui numeri apre le ore).
+
+## Fase 7 — Agenda, Utenti, Abbonamento, Segretaria
+
+- **Guide annullate da sostituire** (`IstruttoreHomeScreen`, `useOwnerAgendaExtras`, `src/owner/cancelledLessons.ts`
+  = porting di `cancelled-lesson-blocks.ts` del web, solo blocchi futuri): `GrowIn` + `RowCard` sopra l'agenda; il
+  foglio `home/cancelled-lessons` elenca i posti liberi per giorno; il tocco apre il foglio d'azione nativo
+  «Assegna sostituto» (apre la creazione guida su quell'orario e istruttore) / «Togli dall'agenda» (rosso,
+  `POST /appointments/dismiss-cancelled`). Dati: `agenda-bootstrap` da oggi a +28 giorni con `officeNotes=1`.
+- **Nota del giorno**: voce del menu della data («Nota del giorno» / «Modifica la nota del giorno»), riga sotto la
+  striscia del giorno, foglio `home/day-note` (60 caratteri, `PUT /day-notes`, vuota = la toglie).
+- **Utenti** (`more/staff`, `StaffScreen`): Titolari, Istruttori, Inviti in attesa (gli allievi hanno la loro tab).
+  Tocco su una persona → foglio d'azione nativo coi due ruoli che non ha e «Rimuovi dall'autoscuola» (rosso, poi
+  l'avviso che dice cosa succede); su un invito «Ritira l'invito»; la propria riga non si tocca. «+» = foglio
+  `more/staff-invite` (ruolo Istruttore / Titolare / Entrambi + email, CTA solo con un'email valida; Reglo manda
+  l'email). Route: `GET /company-users`, `PATCH|DELETE /company-users/:id`, `POST /company-users/invites`,
+  `DELETE /company-users/invites/:id`. Niente optimistic update: dopo la risposta si rilegge la lista (e istruttori,
+  Agenda).
+- **Abbonamento** (`more/subscription`, `SubscriptionScreen`): sola lettura di `GET /plan` (= `getCompanyPlan`):
+  rinnovo, fatturazione, posti istruttore, Segretaria, totale, licenze formazione; «Pagamenti e fatture · Sul web»
+  apre l'Area personale (`WEB_BASE_URL` di `apiClient.ts`, stesso ambiente dell'API).
+- **Segretaria** (`more/voice`, `VoiceScreen`): route web esistenti `GET /voice/overview` e `GET /voice/calls`. Se la
+  linea risponde, «Da richiamare» (tocco → «Chiama <numero>») e le ultime 10 chiamate col riassunto. Le impostazioni
+  (orari, saluto, trasferimento, prenotazioni al telefono) hanno controlli a catena sulla linea e restano sul web:
+  l'ultima riga apre la pagina Segretaria. La riga in Tu c'è solo con `featureEnabled`.
+
 ## Prove
 
 Le route nuove non sono su staging: si provano col `next dev` del worktree web puntato sul DB di staging e col bundle
 dell'app esportato su `http://localhost:<porta>/api` (CLAUDE.md, «Provare route web nuove dall'app senza staging»).
 Solo letture: il comunicato si prova fino all'avviso di conferma («Annulla») o col dry-run. Mai provati davvero i
-salvataggi (crediti, fase, blocco, utenti, addebiti, comunicato) né il caso titolare-istruttore.
+salvataggi (crediti, fase, blocco, utenti, addebiti, comunicato, nota del giorno, togli dall'agenda, inviti, ruoli,
+rimozioni) né il caso titolare-istruttore. Su staging «Autoscuola Reglo» non ha guide annullate, note, piano né
+Segretaria: le catture di annullate/nota e Segretaria sono fatte con letture finte (FORZATURA LOCALE, tolta).

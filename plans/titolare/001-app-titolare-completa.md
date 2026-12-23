@@ -87,10 +87,19 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   in alto a destra, lasciata così. Ripasso: via le righe «Tocca una guida per decidere…» (Cancellazioni tardive) e
   «Con «+» chiudi…» (chiusure); «Chiudi questi giorni» compare solo a data scelta (prima era un nero spento).
   Catture rifatte: fase2-istruttori, fase2-scheda-istruttore, fase3-aggiungi-istruttore, fase4-comunicato.
-- **In corso**: Fase 7 (Hiro 23/12: fasi 6 e 7 senza aspettare il via).
-- **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, addebiti,
-  comunicato) e del caso titolare-istruttore su staging; poi `ship:staging` del worktree web (merge di
-  `origin/staging` prima) e OTA. Niente di questo è stato fatto.
+  **Fase 7** (gap rimasti; mobile 3cf74715, 3fb92331, e6a7da8e, 68982c4e; web 40a85a18, 46441be4, 1babe953,
+  30d4f273): a) Agenda: card «N guide annullate da sostituire» → foglio coi posti liberi → «Assegna sostituto» /
+  «Togli dall'agenda» (route nuova `dismiss-cancelled`); nota del giorno dal menu della data, riga sotto la
+  striscia. b) «Utenti» in Tu: titolari, istruttori, inviti; foglio d'azione nativo (cambio ruolo, «Rimuovi
+  dall'autoscuola» con avviso, «Ritira l'invito»); «+» = «Invita un collaboratore» (ruolo + email); 4 route
+  nuove. c) «Abbonamento» in sola lettura (route `plan`), pagamenti e fatture sul web. d) «Segretaria» (route già
+  esistenti): linea, da richiamare (tocco → «Chiama»), ultime chiamate; impostazioni sul web (controlli a catena
+  sulla linea). Catture: fase7-*. Su staging niente annullate, note, piano né Segretaria: catture di 7a e 7d
+  con letture finte (FORZATURA LOCALE, tolta e verificata). Abbonamento catturato com'è («Nessun piano assegnato»).
+- **In corso**: niente.
+- **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
+  rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;
+  poi `ship:staging` del worktree web (merge di `origin/staging` prima) e OTA. Niente di questo è stato fatto.
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
   (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).
@@ -147,3 +156,10 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   (`broadcastAudience`), `regloApi.sendBroadcast` + tipi `Broadcast*`, `types/notifications.ts`
   (`StudentCancellationData`), `NotificationInboxScreen` (titolo, riga, volto, tocco), `getNotifications` (supports).
   Web: `app/api/autoscuole/broadcast/route.ts`, `notifications/route.ts`, `sendBroadcastPush` (dryRun), docs.
+  Fase 7: `src/owner/cancelledLessons.ts`, `src/hooks/queries/useOwnerAgendaExtras.ts`,
+  `src/stores/cancelledLessonsStore.ts`, `src/screens/owner/{CancelledLessonsSheet,DayNoteSheet,StaffScreen,
+  StaffInviteSheet,SubscriptionScreen,VoiceScreen}.tsx`, `src/screens/IstruttoreHomeScreen.tsx`, rotte
+  `home/{cancelled-lessons,day-note}`, `more/{staff,staff-invite,subscription,voice}` + layout, `MoreScreen`,
+  `useOwnerStudents` (`useCompanyStaff`, `useVoiceOverview`), `queryKeys`, `regloApi` + tipi,
+  `apiClient.WEB_BASE_URL`. Web: `appointments/dismiss-cancelled`, `company-users` (GET), `company-users/[userId]`,
+  `company-users/invites`, `company-users/invites/[inviteId]`, `plan`; `user.actions.ts`, `invite.actions.ts`, docs.
