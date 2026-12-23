@@ -367,6 +367,10 @@ export const InstructorNotesScreen = () => {
                 testID="students-settings"
               />
             ) : null}
+            {/* Piano titolare/001 fase 3: il titolare aggiunge gli allievi anche dall'app. */}
+            {owner ? (
+              <IconButton icon="add" onPress={() => router.push('/(tabs)/notes/student-add' as never)} label="Nuovo allievo" testID="students-add" />
+            ) : null}
           </>
         }
       />

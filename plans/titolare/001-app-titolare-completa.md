@@ -48,12 +48,20 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   foglio `sick-leave` dell'Agenda). Ore del team: periodo, totale, in/fuori orario, una riga per istruttore → «Ore di
   guida» di quell'istruttore (la pagina esistente accetta ora `instructorId`/`name`/periodo). Rifatta la cattura di
   «Prenotazioni» (senza titolo doppio). Verificato sul simulatore (bundle di produzione, staging, sola lettura).
-- **In corso**: Fase 3 (+ «Aggiungi istruttore», spostato qui: vedi Decisioni).
-- **Prossimo passo**: Fase 3. Worktree web `reglo-worktrees/app-titolare` da `origin/staging` (branch
-  `feat/app-titolare`); route nuove: creazione utente (istruttore/allievo, wrapper di `createCompanyUser`) e
-  modifiche dell'allievo (crediti, fase, telefono, istruttore assegnato, blocco prenotazioni, cancellazioni tardive:
-  leggere le server action usate dalla scheda allievo del web). Poi in app: foglio «Aggiungi istruttore» («+» in
-  Istruttori), «Nuovo allievo», e le azioni nella scheda allievo.
+  **Fase 3**: web (worktree `reglo-worktrees/app-titolare`, commit locale 8fdbe7ba): `GET/PATCH
+  /api/autoscuole/students/:id/owner`, `POST /api/autoscuole/company-users`, `POST
+  /api/autoscuole/late-cancellations/:id`; `createCompanyUser` riconosce anche il token dell'app. App: «+» in
+  Istruttori → foglio «Aggiungi istruttore»; «+» nella tab Allievi (solo titolare) → foglio «Nuovo allievo» (come il
+  web: telefono o email, patente, cambio, fase, istruttore autonomo); nel foglio «Impostazioni» dell'allievo la
+  sezione «Gestione» (crediti → foglio −/+, fase, istruttore, telefono → foglio, blocco prenotazioni, limite
+  settimanale); in Tu › Autoscuola «Cancellazioni tardive» col numero → pagina, tocco = scelta nativa
+  Addebita/Non addebitare (Trattieni/Restituisci il credito). Verificato sul simulatore col dev server del worktree
+  (porta 3639, DB di staging in sola lettura: nessuna scrittura fatta).
+- **In corso**: Fase 4.
+- **Prossimo passo**: Fase 4. Nel worktree web: route per il comunicato (leggere la server action del web che manda
+  il comunicato push a tutti) + in app foglio «Invia comunicato» (titolare, da Tu › Autoscuola); controllare la
+  campanella del titolare (`owner-notifications`: annullamenti degli allievi) e se l'app li mostra. Dev server
+  3639 ancora acceso per le prove: spegnerlo a fine fase 4.
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
   (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).
@@ -87,6 +95,10 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   - Autorizzazione di Hiro (23/12): route nuove SOLO nel worktree `reglo-worktrees/app-titolare`, solo commit locali,
     niente staging/prod né migrazioni sul DB dev; prove col dev server di quel worktree su una porta libera, spento a
     fine prove. Niente salvataggi veri delle impostazioni su staging.
+  - Fase 3: la «Gestione» dell'allievo sta nel foglio «Impostazioni» già aperto dalla capsula (niente nuovi
+    elementi nella scheda); interruttori al tocco, crediti e telefono in un foglio con «Salva»/«Aggiungi N crediti»
+    che compare solo con un cambio; il −  non scende sotto zero. «Nuovo allievo» dal «+» della tab Allievi. Prove
+    col dev server locale puntato sul DB di staging (stesso token dell'app), solo letture.
 - **File toccati**: `src/owner/{schoolSettings.ts,SettingsGroup.tsx,messages.ts,WeekdayPicker.tsx}`,
   `src/screens/owner/School*.tsx` (13 file), `app/(tabs)/more/school-*.tsx` + `select-date.tsx`,
   `app/(tabs)/more/_layout.tsx`, `src/screens/MoreScreen.tsx`, `src/services/regloApi.ts` (createHoliday con
@@ -94,4 +106,11 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   `src/screens/owner/{InstructorsScreen,InstructorDetailScreen,TeamHoursScreen}.tsx`,
   `src/screens/InstructorHoursScreen.tsx`, `app/(tabs)/more/{instructors,instructor,team-hours,availability,
   availability-exception,publish-day,sick-leave,select-date-range}.tsx`, `regloApi.getInstructorsOverview` + tipo
-  `InstructorsOverview`, `queryKeys` (instructors, instructorsOverview, teamHours).
+  `InstructorsOverview`, `queryKeys` (instructors, instructorsOverview, teamHours). Fase 3:
+  `src/owner/{OwnerStudentSection.tsx,credentials.ts}`, `src/hooks/queries/useOwnerStudents.ts`,
+  `src/screens/owner/{StudentCreditsSheet,StudentPhoneSheet,StudentAddSheet,InstructorAddSheet,
+  LateCancellationsScreen}.tsx`, `src/components/StudentSettingsSheet.tsx`, `src/stores/studentSettingsStore.ts`,
+  `src/screens/{StudentNotesDetailScreen,InstructorNotesScreen,MoreScreen}.tsx`, `owner/InstructorsScreen.tsx`,
+  rotte `notes/{student-credits,student-phone,student-add}`, `home/{student-credits,student-phone}`,
+  `more/{instructor-add,late-cancellations}` + layout; `regloApi` (5 metodi) e tipi. Web: le 3 route + 
+  `lib/actions/user.actions.ts` + docs.

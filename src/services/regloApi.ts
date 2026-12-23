@@ -107,6 +107,10 @@ import {
   InstructorHoursResponse,
   InstructorHoursRangeResponse,
   InstructorsOverview,
+  StudentOwnerState,
+  StudentOwnerPatch,
+  CreateCompanyUserInput,
+  StudentsBootstrapLite,
   QuizChapterProgress,
   StartQuizSessionInput,
   StartQuizSessionResult,
@@ -890,6 +894,19 @@ export const createRegloApi = (baseUrl?: string) => {
      */
     getInstructorsOverview: async () =>
       client.request<InstructorsOverview>('/api/autoscuole/instructors/overview'),
+
+    // ── Piano titolare/001 fase 3: allievi, nuovi utenti, cancellazioni tardive (route nuove del web) ──
+    getStudentOwnerState: async (studentId: string) =>
+      client.request<StudentOwnerState>(`/api/autoscuole/students/${studentId}/owner`),
+    updateStudentOwner: async (studentId: string, patch: StudentOwnerPatch) =>
+      client.request<StudentOwnerState>(`/api/autoscuole/students/${studentId}/owner`, { method: 'PATCH', body: patch }),
+    createCompanyUser: async (input: CreateCompanyUserInput) =>
+      client.request<unknown>('/api/autoscuole/company-users', { method: 'POST', body: input }),
+    /** La stessa GET della lista Allievi del web: qui servono cancellazioni tardive, quiz, istruttori, impostazioni. */
+    getStudentsBootstrap: async () =>
+      client.request<StudentsBootstrapLite>('/api/autoscuole/students/bootstrap'),
+    resolveLateCancellation: async (appointmentId: string, action: 'charge' | 'dismiss') =>
+      client.request<unknown>(`/api/autoscuole/late-cancellations/${appointmentId}`, { method: 'POST', body: { action } }),
     createInstructor: async (input: CreateInstructorInput) =>
       client.request<AutoscuolaInstructor>('/api/autoscuole/instructors', {
         method: 'POST',

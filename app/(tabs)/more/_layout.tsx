@@ -35,6 +35,8 @@ export default function MoreLayout() {
             (gli stessi di Agenda e Oggi). */}
         <Stack.Screen name="instructors" />
         <Stack.Screen name="instructor" />
+        <Stack.Screen name="instructor-add" options={FORM_SHEET} />
+        <Stack.Screen name="late-cancellations" />
         <Stack.Screen name="team-hours" />
         <Stack.Screen name="availability" />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />

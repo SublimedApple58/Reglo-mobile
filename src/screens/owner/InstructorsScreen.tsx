@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Cascade, CascadeItem, PushPage, SkRows } from '../../components/v2';
+import { Cascade, CascadeItem, IconButton, PushPage, SkRows } from '../../components/v2';
 import { useInstructorsList, useInstructorsOverview } from '../../hooks/queries/useInstructors';
 import { PersonRow } from '../../owner/PersonRow';
 import { absenceText, nextAbsence } from '../../owner/instructors';
@@ -51,12 +51,13 @@ export function InstructorsScreen() {
     <PushPage
       title="Istruttori"
       testID="owner-instructors"
+      right={<IconButton icon="add" onPress={() => router.push('/(tabs)/more/instructor-add' as never)} label="Aggiungi istruttore" testID="owner-instructors-add" />}
       scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
       <Cascade still={!!list.data} pending={list.isLoading}>
         <CascadeItem index={0} bones={<View style={s.top}><SkRows n={4} avatar={48} /></View>}>
           <View style={s.top}>
-            {empty ? <Text style={s.empty}>Non ci sono ancora istruttori. Si aggiungono dalla web app.</Text> : null}
+            {empty ? <Text style={s.empty}>Non ci sono ancora istruttori. Aggiungili col +.</Text> : null}
             {rows.active.map((r) => (
               <PersonRow key={r.id} {...r} onOpen={open} testID={`instructor-row-${r.id}`} />
             ))}

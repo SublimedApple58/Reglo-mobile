@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
  */
 export type StudentSettingsData = {
   studentName?: string | null;
+  /** Piano titolare/001 fase 3: con l'id, al titolare il foglio aggiunge la sezione «Gestione». */
+  studentId?: string | null;
   group?: { value: boolean; saving: boolean; onChange: (next: boolean) => void } | null;
   examReady?: { value: boolean; saving: boolean; onChange: (next: boolean) => void } | null;
   /** `title` default «Luogo di default»; «Luoghi» con la disponibilità per luogo (REG-705). */

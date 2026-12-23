@@ -65,6 +65,7 @@ import { DEFAULT_BANDS, payloadRanges, summaryText } from '../utils/studentAvail
 
 import { forgetRoadStudent, prefetchRoadStudent } from '../road/avvioFlow';
 import { ROAD_ASSETS } from '../road/markerArt';
+import { isOwner } from '../utils/roles';
 import type { RoadStudentItem, StudentAvailabilityPayload } from '../types/regloApi';
 import { REQUIRED_DRIVING_MINUTES, creditedMinutes, formatDrivingHours, lessonMinutes } from '../utils/mandatoryLessons';
 
@@ -558,6 +559,7 @@ export const StudentNotesDetailScreen = () => {
   const buildStudentSettings = useCallback(() => ({
       // `fullName` è calcolato più in basso: lo legge dal ref (o dai params).
       studentName: fullNameRef.current ?? (typeof name === 'string' ? name : null),
+      studentId: typeof studentId === 'string' ? studentId : null,
       group: groupEnabled
         ? {
             value: groupOptIn,
@@ -825,7 +827,8 @@ export const StudentNotesDetailScreen = () => {
     (kind: 'upcoming' | 'past' | 'unpaid') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
     [router, stackName],
   );
-  const showSettings = groupEnabled || studentPhase === 'PRATICA' || locations.length > 0;
+  // Piano titolare/001 fase 3: al titolare il foglio serve sempre (sezione «Gestione»: crediti, fase, blocco…).
+  const showSettings = groupEnabled || studentPhase === 'PRATICA' || locations.length > 0 || isOwner(autoscuolaRole);
 
   // Design system v2 (12/12/2026, fase 6): pattern «Profilo» di Airbnb per una
   // persona (set3/airbnb-1). In testa la card protagonista coi tre numeri che

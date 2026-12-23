@@ -33,6 +33,9 @@ export default function NotesLayout() {
         <Stack.Screen name="student-locations" options={FORM_SHEET} />
         {/* Impostazioni allievo: lista corta e statica → hug del contenuto. */}
         <Stack.Screen name="student-settings" options={FORM_SHEET} />
+        <Stack.Screen name="student-credits" options={FORM_SHEET} />
+        <Stack.Screen name="student-phone" options={FORM_SHEET} />
+        <Stack.Screen name="student-add" options={FORM_SHEET} />
         {/* Pagamenti guide (REG-450): form sheet alto quanto il contenuto, scorre da sé (REG-639). */}
         {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
         <Stack.Screen name="student-availability" options={FORM_SHEET} />

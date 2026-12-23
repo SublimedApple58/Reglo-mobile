@@ -94,6 +94,9 @@ export const queryKeys = {
   instructorsOverview: (companyId: string | null) => ['instructors-overview', companyId] as const,
   teamHours: (companyId: string | null, params?: Record<string, unknown>) =>
     ['team-hours', companyId, params] as const,
+  /** Fase 3: l'allievo visto dal titolare e il bootstrap della lista Allievi (cancellazioni tardive, quiz…). */
+  studentOwner: (companyId: string | null, studentId: string | null) => ['student-owner', companyId, studentId] as const,
+  studentsBootstrap: (companyId: string | null) => ['students-bootstrap', companyId] as const,
 
   studentPhase: (companyId: string | null) =>
     ['student-phase', companyId] as const,

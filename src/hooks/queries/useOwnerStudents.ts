@@ -1,0 +1,56 @@
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from '../../context/SessionContext';
+import { regloApi } from '../../services/regloApi';
+import type { StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
+import { isOwner } from '../../utils/roles';
+import { queryKeys } from './queryKeys';
+
+/** Piano titolare/001 fase 3: lo stato dell'allievo che il titolare può cambiare (solo titolare). */
+export const useStudentOwner = (studentId: string | null | undefined) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<StudentOwnerState>({
+    queryKey: queryKeys.studentOwner(activeCompanyId, studentId ?? null),
+    queryFn: () => regloApi.getStudentOwnerState(studentId!),
+    enabled: !!activeCompanyId && !!studentId && isOwner(autoscuolaRole),
+    staleTime: 30 * 1000,
+  });
+};
+
+/**
+ * Salva UN campo e mette in cache lo stato che rimanda il server (niente aggiornamenti ottimistici: la riga cambia
+ * quando risponde il server). Invalida anche gli allievi, così lista e scheda si riallineano.
+ */
+export const useSaveStudentOwner = (studentId: string | null | undefined) => {
+  const qc = useQueryClient();
+  const { activeCompanyId } = useSession();
+  return useCallback(
+    async (patch: StudentOwnerPatch) => {
+      if (!studentId) return null;
+      const next = await regloApi.updateStudentOwner(studentId, patch);
+      qc.setQueryData(queryKeys.studentOwner(activeCompanyId, studentId), next);
+      void qc.invalidateQueries({ queryKey: ['students-tab'] });
+      void qc.invalidateQueries({ queryKey: ['instructor-settings'] });
+      return next;
+    },
+    [qc, activeCompanyId, studentId],
+  );
+};
+
+/**
+ * La GET della lista Allievi del web, per cancellazioni tardive, contesto quiz e patenti predefinite. È grossa
+ * (porta anche tutti gli allievi): non si salva sul telefono, resta in memoria finché serve.
+ */
+export const useStudentsBootstrap = (enabled = true) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<StudentsBootstrapLite>({
+    queryKey: queryKeys.studentsBootstrap(activeCompanyId),
+    queryFn: async () => {
+      const d = await regloApi.getStudentsBootstrap();
+      return { late: d?.late ?? [], quiz: d?.quiz ?? null, instructors: d?.instructors ?? [], settings: d?.settings ?? null };
+    },
+    enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
+    staleTime: 60 * 1000,
+    meta: { persist: false },
+  });
+};

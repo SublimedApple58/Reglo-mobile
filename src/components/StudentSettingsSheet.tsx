@@ -1,7 +1,11 @@
 import React, { useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useSegments } from 'expo-router';
 import { studentSettingsStore } from '../stores/studentSettingsStore';
+import { useSession } from '../context/SessionContext';
+import { OwnerStudentSection } from '../owner/OwnerStudentSection';
+import { isOwner } from '../utils/roles';
 import { Cascade, CascadeItem, FormSheet, ListRow, ListSection } from './v2';
 import { V2_TYPE, ab } from '../theme/v2';
 
@@ -15,6 +19,10 @@ import { V2_TYPE, ab } from '../theme/v2';
  */
 export function StudentSettingsSheet() {
   const data = useSyncExternalStore(studentSettingsStore.subscribe, studentSettingsStore.get);
+  // Piano titolare/001 fase 3: la «Gestione» del titolare, negli stack delle tab (Allievi, Agenda); non sopra Road.
+  const { autoscuolaRole } = useSession();
+  const owner = isOwner(autoscuolaRole);
+  const onRoad = (useSegments() as string[])[0] !== '(tabs)';
 
   return (
     <Cascade pending={!data}>
@@ -60,6 +68,7 @@ export function StudentSettingsSheet() {
             {data.extra ? <View>{data.extra}</View> : null}
           </CascadeItem>
         ) : null}
+        {data?.studentId && owner && !onRoad ? <OwnerStudentSection studentId={data.studentId} /> : null}
       </FormSheet>
     </Cascade>
   );

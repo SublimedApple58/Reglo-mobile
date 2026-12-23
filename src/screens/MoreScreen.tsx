@@ -15,6 +15,7 @@ import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
+import { useStudentsBootstrap } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -79,10 +80,22 @@ export const MoreScreen = () => {
   // Veicoli, Luoghi, Pagellino e Aspetto agenda sono di tutto lo staff; il
   // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
   // sotto «Lavoro».
+  const lateCount = useStudentsBootstrap(owner).data?.late.length ?? 0;
   const workRows = [
     // Piano titolare/001 fase 2: il team, solo per il titolare (in cima: è la voce più usata della sezione).
     owner ? <ListRow key="instructors" icon="people" label="Istruttori" onPress={() => go('instructors')} testID="more-instructors" /> : null,
     owner ? <ListRow key="team-hours" icon="chart" label="Ore di guida del team" onPress={() => go('team-hours')} testID="more-team-hours" /> : null,
+    // Fase 3: le cancellazioni tardive da decidere; il numero dice se c'è qualcosa (il bootstrap qui fa anche da prefetch).
+    owner ? (
+      <ListRow
+        key="late"
+        icon="clock"
+        label="Cancellazioni tardive"
+        value={lateCount ? String(lateCount) : null}
+        onPress={() => go('late-cancellations')}
+        testID="more-late-cancellations"
+      />
+    ) : null,
     vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
     <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
     <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,

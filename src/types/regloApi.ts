@@ -1808,6 +1808,73 @@ export type InstructorHoursRange = {
 
 export type InstructorHoursRangeResponse = InstructorHoursRange[];
 
+/** GET/PATCH /api/autoscuole/students/:id/owner (piano titolare/001 fase 3): l'allievo visto dal titolare. */
+export type StudentOwnerState = {
+  phone: string | null;
+  studentPhase: AutoscuolaStudentPhase;
+  phasesEnabled: Array<'TEORIA' | 'PRATICA'>;
+  hasQuizSeat: boolean;
+  bookingBlocked: boolean;
+  /** «manual» = dal titolare; «unpaid_threshold» = automatico per debito. */
+  bookingBlockReason: string | null;
+  bookingBlockUntil: string | null;
+  weeklyBookingLimitExempt: boolean;
+  assignedInstructorId: string | null;
+  autonomousInstructors: Array<{ id: string; name: string }>;
+  credits: { available: number; unit: 'lessons' | 'minutes' | string; label: string | null } | null;
+};
+/** Un campo per richiesta: il primo presente vince (vedi la route). */
+export type StudentOwnerPatch =
+  | { bookingBlocked: boolean; bookingBlockUntil?: string | null }
+  | { weeklyBookingLimitExempt: boolean }
+  | { assignedInstructorId: string | null }
+  | { phone: string }
+  | { creditsDelta: number; creditsUnit?: 'lessons' | 'minutes' }
+  | { phase: AutoscuolaStudentPhase; theoryExamDate?: string | null; grantSeat?: boolean };
+
+/** POST /api/autoscuole/company-users: «Aggiungi istruttore» / «Nuovo allievo». */
+export type CreateCompanyUserInput =
+  | { role: 'INSTRUCTOR'; name: string; email: string; password: string }
+  | {
+      role: 'STUDENT';
+      name: string;
+      phone?: string;
+      loginWithPhone?: boolean;
+      whatsappConsent?: boolean;
+      email?: string;
+      password?: string;
+      licenseCategory?: string;
+      transmission?: string;
+      studentPhase?: 'AWAITING' | 'TEORIA' | 'PRATICA';
+      assignedInstructorId?: string | null;
+    };
+
+/** Cancellazione tardiva o assenza da decidere (GET /students/bootstrap → `late`). */
+export type LateCancellation = {
+  id: string;
+  kind: 'no_show' | 'late_cancellation';
+  startsAt: IsoDate;
+  cancelledAt: IsoDate | null;
+  createdAt: IsoDate;
+  timeDeltaMinutes: number | null;
+  penaltyCutoffHours: number;
+  studentName: string | null;
+  studentId: string;
+  instructorName: string | null;
+  lessonType: string;
+  durationMinutes: number;
+  studentLateCancellationsCount: number;
+  creditApplied: boolean;
+};
+
+/** Solo i pezzi di GET /api/autoscuole/students/bootstrap che servono al titolare in app. */
+export type StudentsBootstrapLite = {
+  late: LateCancellation[];
+  quiz: { phasesEnabled: string[]; available: number; signupStartPhase: 'AWAITING' | 'TEORIA' | 'PRATICA' } | null;
+  instructors: AutoscuolaInstructor[];
+  settings: { weeklyLimit: boolean; defaultLicense: string; defaultTransmission: string } | null;
+};
+
 /** GET /api/autoscuole/instructors/overview (piano titolare/001 fase 2). */
 export type InstructorAbsenceBlock = {
   id: string;
