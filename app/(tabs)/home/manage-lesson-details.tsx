@@ -996,10 +996,21 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
                 testID="manage-lesson-location"
               />
             ) : null}
+            {agenda?.time ? (
+              <ListRow
+                key="ora"
+                icon="clock"
+                label="Ora"
+                subtitle={agenda.time.label}
+                chevron={!!agenda.time.onPick}
+                onPress={agenda.time.onPick ?? undefined}
+                testID="manage-lesson-time"
+              />
+            ) : null}
             {agenda ? (
               <ListRow
                 key="durata"
-                icon="clock"
+                icon={agenda.time ? 'sliders' : 'clock'}
                 label="Durata"
                 subtitle={agenda.duration.label}
                 chevron={!!agenda.duration.onPick}

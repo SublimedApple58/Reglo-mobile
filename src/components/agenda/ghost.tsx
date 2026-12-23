@@ -190,6 +190,18 @@ function freeSegStart(pos: number, free: number[], fallback: number): number {
 // REG-671: il fantasma compare in dissolvenza e scivola dove si tocca (mai di botto, niente rimbalzo).
 const GHOST_IN = FadeIn.duration(200).easing(SOFT).reduceMotion(ReduceMotion.Never);
 const GHOST_GLIDE = { duration: 220, easing: SOFT, reduceMotion: ReduceMotion.Never } as const;
+
+/**
+ * Riga «Ora» (e «Durata») nei fogli aperti dalla bozza (Nicola, New Drive,
+ * 23/12/2026): il foglio cambia l'orario e la bozza sulla griglia scivola lì
+ * (220 ms sul thread UI, come il tocco su uno spazio libero). Risponde solo la
+ * pagina che ha la bozza accesa.
+ */
+type GhostRetime = (startMin: number, durMin: number) => void;
+const ghostRetimeListeners = new Set<GhostRetime>();
+export function retimeGhost(startMin: number, durMin: number) {
+  ghostRetimeListeners.forEach((fn) => fn(startMin, durMin));
+}
 // Uscita morbida (piano 006 punto 6): sfuma e si stringe appena (0,96) in 200 ms, mai di botto.
 const GHOST_OUT = () => {
   'worklet';
@@ -371,6 +383,23 @@ export function useGhostPage({
     emit(col, start, dur);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setLabels, emit, onDismiss, dismissHere]);
+
+  // Il foglio aperto dalla bozza ha cambiato ora o durata: la bozza scivola lì.
+  useEffect(() => {
+    if (!ghostOn) return undefined;
+    const fn: GhostRetime = (start, dur) => {
+      if (start === gStart.value && dur === gDur.value) return;
+      gStart.value = withTiming(start, GHOST_GLIDE);
+      gDur.value = withTiming(dur, GHOST_GLIDE);
+      const col = Math.round(gCol.value);
+      setLabels(col, start, dur);
+      emit(col, start, dur);
+      Haptics.selectionAsync();
+    };
+    ghostRetimeListeners.add(fn);
+    return () => { ghostRetimeListeners.delete(fn); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ghostOn, setLabels, emit]);
 
   // Parent-driven dismiss (tocco sulla bozza, creazione riuscita, cambio pagina).
   useEffect(() => {

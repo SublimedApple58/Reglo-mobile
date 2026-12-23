@@ -4,7 +4,7 @@ import { formatDrivingMinutes } from '../../utils/weeklyLimit';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { bookingSheetStore } from '../../stores/bookingSheetStore';
+import { bookingSheetStore, type BookingSheetData } from '../../stores/bookingSheetStore';
 import { timePickerStore } from '../../stores/timePickerStore';
 import { dayPickerStore } from '../../stores/dayPickerStore';
 import { studentPickerStore } from '../../stores/studentPickerStore';
@@ -30,6 +30,7 @@ import { LESSON_TYPE_OPTIONS } from '../../utils/lessonTypes';
 import { loadLastBookingSelection, saveLastBookingSelection, type LastBookingSelection } from '../../utils/lastBookingSelection';
 import { isMotoLicenseCategory, vehicleServesStudent, licenseCategoryLabel, pathPhrase, transmissionLabel } from '../../utils/license';
 import { MOTO_LESSON_TYPES, MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS, type MotoLessonType } from '../../utils/motoLessonType';
+import { retimeGhost } from '../agenda/ghost';
 
 type Entry = { id: string; date: Date; startTime: Date; duration: number };
 
@@ -93,6 +94,7 @@ const normalizeToQuarter = (value: Date) => {
 };
 
 /** Build a Date on `isoDay` at `minutes` from midnight (for the gesture preset). */
+const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 const dateAtMinutes = (isoDay: string, minutes: number) => {
   const d = new Date(isoDay);
   d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
@@ -183,8 +185,11 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
   // picker callbacks stored in external stores.
   const lastSelRef = useRef<LastBookingSelection | null>(null);
 
+  // Orario cambiato da questo foglio (`retime`): i dati sono già quelli, niente azzeramento.
+  const retimedRef = useRef<BookingSheetData | null>(null);
   useEffect(() => {
     if (!data) return;
+    if (data === retimedRef.current) return;
     setStudentId('');
     // No vehicle preset at open: the Veicolo row appears (animated) once a
     // student is picked, preset from the kind-matching remembered selection.
@@ -490,10 +495,25 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
     optionsPickerStore.set({
       title: 'Durata', multi: false, look: 'v2', selected: [String(duration)],
       options: durations.map((d) => ({ value: String(d), label: formatDrivingTime(d) })),
-      onConfirm: (v) => { const n = Number(v[0]); if (!Number.isNaN(n)) setDuration(n); },
+      onConfirm: (v) => {
+        const n = Number(v[0]);
+        if (Number.isNaN(n)) return;
+        setDuration(n);
+        if (quick) retimeDraft(minutesOf(startTime), n);
+      },
     });
     router.push(optionsPickerPath());
   };
+
+  // Foglio rapido: l'ora si cambia dal selettore e la bozza sulla griglia la segue.
+  const retimeDraft = (startMin: number, durMin: number) => {
+    retimeGhost(startMin, durMin);
+    retimedRef.current = bookingSheetStore.retime(startMin, durMin);
+  };
+  const openQuickTime = () => openTimePicker(startTime, (d) => {
+    setStartTime(d);
+    retimeDraft(minutesOf(d), duration);
+  });
 
   const openVehicle = () => {
     optionsPickerStore.set({
@@ -1046,6 +1066,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
           testID="quick-guide-student"
         />
         <ListSection flush detail style={s.v2Rows}>
+          <ListRow key="ora" icon="clock" label="Ora" subtitle={fmtTime(startTime)} chevron onPress={guard(openQuickTime)} testID="quick-guide-time" />
           <ListRow key="durata" icon="sliders" label="Durata" subtitle={durationSub(duration)} chevron={durations.length > 1} onPress={durations.length > 1 ? guard(openDuration) : undefined} testID="quick-guide-duration" />
           {pickInstructor ? (
             <ListRow key="istr" icon="person" label="Istruttore" subtitle={instructorName ?? 'Da scegliere'} subtitleTodo={!instructorName} chevron onPress={guard(openInstructor)} testID="quick-guide-instructor" />

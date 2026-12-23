@@ -74,6 +74,17 @@ export const bookingSheetStore = {
     _data = data;
     _listeners.forEach((fn) => fn());
   },
+  /**
+   * Riga «Ora»/«Durata» del foglio rapido: nuovo orario della bozza per
+   * «Con chi guidi?» (sottotitolo) e per un nuovo allievo scelto da lì.
+   * Restituisce il nuovo oggetto: il foglio che l'ha cambiato non si azzera.
+   */
+  retime(startMin: number, durMin: number): BookingSheetData | null {
+    if (!_data) return null;
+    _data = { ..._data, presetStartMinutes: startMin, defaultDuration: durMin };
+    _listeners.forEach((fn) => fn());
+    return _data;
+  },
   get(): BookingSheetData | null {
     return _data;
   },

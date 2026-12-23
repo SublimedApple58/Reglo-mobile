@@ -24,6 +24,7 @@ import { instructorPickerStore } from '../stores/instructorPickerStore';
 import { locationPickerStore } from '../stores/locationPickerStore';
 import { locationFormStore } from '../stores/locationFormStore';
 import { optionsPickerPath, optionsPickerStore } from '../stores/optionsPickerStore';
+import { timePickerStore } from '../stores/timePickerStore';
 import { canManageLessonPayments } from '../utils/lessonPayments';
 import { formatShortDay } from '../utils/date';
 import { roadStore } from '../road/roadStore';
@@ -2095,6 +2096,33 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       });
       router.push(optionsPickerPath());
     };
+    // Riga «Ora» (Nicola, New Drive, 23/12/2026): sposta l'inizio nello stesso
+    // giorno, la durata resta. Stesso endpoint di «Sposta»: le regole (guide
+    // passate, guide dei colleghi) le decide il server e un rifiuto va nel toast.
+    const openStartPicker = () => {
+      const st = new Date(lesson.startsAt);
+      timePickerStore.set({
+        selectedTime: st,
+        onConfirm: (d) => {
+          const next = new Date(st);
+          next.setHours(d.getHours(), d.getMinutes(), 0, 0);
+          if (next.getTime() === st.getTime()) return;
+          const lessonId = lesson.id;
+          void (async () => {
+            try {
+              await regloApi.rescheduleAppointment(lessonId, {
+                startsAt: next.toISOString(),
+                endsAt: new Date(next.getTime() + snap.durationMin * 60000).toISOString(),
+              });
+              await refreshAndSyncDrawer(lessonId);
+            } catch (err) {
+              setToast({ text: err instanceof Error ? err.message : "Errore spostando l'orario.", tone: 'danger' });
+            }
+          })();
+        },
+      });
+      router.push('/(tabs)/home/time-picker');
+    };
     const primaryIsMoto = snap.vehiclesEnabled && isMotoLicenseCategory(lesson.vehicle?.licenseCategory);
     const motoType = asMotoLessonType(lesson.motoLessonType);
     const locName = lesson.location?.name ?? snap.defaultLocation?.name ?? "Sede dell'autoscuola";
@@ -2132,6 +2160,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               ? () => router.push('/(tabs)/home/manage-lesson-vehicles')
               : autoVehicles.length ? openVehiclePicker : null,
           location: { name: locName, address: locAddress, onPick: editableLogistics ? openLocationPicker : null },
+          time: { label: formatTime(lesson.startsAt), onPick: canChangeDuration ? openStartPicker : null },
           duration: { label: snap.durationText, onPick: canChangeDuration ? openDurationPicker : null },
           motoType: motoType ? { label: MOTO_LESSON_TYPE_LABELS[motoType], hint: MOTO_LESSON_TYPE_HINTS[motoType] } : null,
           roadEnabled,

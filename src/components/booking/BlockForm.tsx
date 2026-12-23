@@ -12,6 +12,7 @@ import { regloApi } from '../../services/regloApi';
 import { optionsPickerPath, optionsPickerStore } from '../../stores/optionsPickerStore';
 import { V2, V2_SECTION_GAP, V2_TYPE, ab } from '../../theme/v2';
 import { SOFT_SWAP_IN, SOFT_SWAP_OUT } from '../../utils/motion';
+import { retimeGhost } from '../agenda/ghost';
 
 const WEEK_OPTIONS = [2, 4, 8, 12];
 
@@ -27,6 +28,7 @@ const normalizeToQuarter = (value: Date) => {
 };
 
 /** Build a Date on `isoDay` at `minutes` from midnight (for the gesture preset). */
+const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 const dateAtMinutes = (isoDay: string, minutes: number) => {
   const d = new Date(isoDay);
   d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
@@ -209,6 +211,21 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
   const title = isEditing
     ? (isTheory ? 'Lezione teorica' : 'Orario bloccato')
     : (isTheory ? 'Lezione teorica' : 'Blocca un orario');
+  // Dalla bozza (`quick`): la bozza sulla griglia segue inizio e fine. Cambiato
+  // l'inizio, la fine scorre con lui (la durata resta), come trascinando la bozza.
+  const pickStart = (d: Date) => {
+    const dur = minutesOf(endTime) - minutesOf(startTime);
+    setStartTime(d);
+    if (!quick) return;
+    const keep = dur > 0 ? dur : 60;
+    const end = new Date(d); end.setMinutes(end.getMinutes() + keep);
+    if (minutesOf(end) > minutesOf(d)) { setEndTime(end); retimeGhost(minutesOf(d), keep); }
+  };
+  const pickEnd = (d: Date) => {
+    setEndTime(d);
+    const dur = minutesOf(d) - minutesOf(startTime);
+    if (quick && dur > 0) retimeGhost(minutesOf(startTime), dur);
+  };
   // Mentre salva il modulo è fermo: le righe non aprono nulla.
   const guard = (fn: () => void) => () => { if (!pending) fn(); };
 
@@ -241,7 +258,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
         {!quick ? (
           <ListRow key="giorno" icon="calendar" label="Giorno" subtitle={fmtDay(date)} chevron onPress={guard(openDatePicker)} testID="block-day" />
         ) : null}
-        <ListRow key="inizio" icon="clock" label="Inizio" subtitle={fmtTime(startTime)} chevron onPress={guard(() => openTimePicker(startTime, setStartTime))} testID="block-start" />
+        <ListRow key="inizio" icon="clock" label="Inizio" subtitle={fmtTime(startTime)} chevron onPress={guard(() => openTimePicker(startTime, pickStart))} testID="block-start" />
         <ListRow
           key="fine"
           icon="clock"
@@ -249,7 +266,7 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
           subtitle={invalidRange ? `${fmtTime(endTime)} · prima dell’inizio` : fmtTime(endTime)}
           subtitleTodo={invalidRange}
           chevron
-          onPress={guard(() => openTimePicker(endTime, setEndTime))}
+          onPress={guard(() => openTimePicker(endTime, pickEnd))}
           testID="block-end"
         />
         {pickInstructor ? (

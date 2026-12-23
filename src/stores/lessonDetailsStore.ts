@@ -100,6 +100,8 @@ export type AgendaGuideExtras = {
   /** Auto: il picker del veicolo; moto: il foglio «Veicoli». */
   onPickVehicle?: (() => void) | null;
   location: { name: string; address: string | null; onPick?: (() => void) | null };
+  /** Inizio della guida: si sposta dal selettore dell'ora (stessi permessi della durata). */
+  time?: { label: string; onPick?: (() => void) | null };
   duration: { label: string; onPick?: (() => void) | null };
   /** Guida moto: birilli o strada (sola lettura, si imposta dal web). */
   motoType?: { label: string; hint: string } | null;
