@@ -131,6 +131,8 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
 - **Web e backend (`reglo`) li segue un'altra chat** (18/12/2026): da qui non si tocca quel repo; se serve un campo nuovo si scrive il contratto (endpoint, nome e tipo, da dove si calcola, file probabile) e l'app lo legge in modo tollerante.
 - **Volto senza foto** (Tiziano 18/12/2026, piano 020 fase 6): sempre `FaceInitial` di `src/components/v2/Face.tsx` (una iniziale del nome, tinta tenue della persona da `src/theme/faceTints.ts`, seme = id utente), mai iniziali disegnate a mano né `userId={null}` quando l'id c'è.
 - **Maestro e campi di testo** (18/12/2026): `eraseText: 1` a volte svuota TUTTO il campo, a volte no (19/12 nella ricerca dei temi non l'ha svuotato): per svuotare usa `eraseText: 30`; per ripristinare un valore riscrivilo intero con `inputText`.
+- **Tab «Tu» del titolare nelle prove** (23/12/2026): in fondo ci sono «Modalità manutenzione» ed «Esci»; dopo uno scroll guarda lo schermo prima di toccare (un tocco fuori da un foglio lo chiude e il successivo può finire su «Esci»).
+- **Provare route web nuove dall'app senza staging** (23/12/2026): `next dev` del worktree web su una porta libera con `DOTENV_CONFIG_PATH=../../reglo/.env.staging NODE_OPTIONS=--require=dotenv/config` (solo `next dev`, niente trigger.dev) e bundle dell'app esportato con `EXPO_PUBLIC_API_URL=http://localhost:<porta>/api`: il token di staging dell'app vale anche lì. Solo letture (il DB è quello di staging); a fine prove server spento e bundle rifatto su staging.
 - **Maestro dopo un reload di Metro**: i tocchi possono far cadere l'app (SIGSEGV in `XCTAutomationSupport`, nessun errore nostro): `xcrun simctl launch` e si riprende.
 
 ## Documentation
