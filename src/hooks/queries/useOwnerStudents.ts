@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
-import type { StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
+import type { BroadcastRole, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
 import { isOwner } from '../../utils/roles';
 import { queryKeys } from './queryKeys';
 
@@ -35,6 +35,23 @@ export const useSaveStudentOwner = (studentId: string | null | undefined) => {
     },
     [qc, activeCompanyId, studentId],
   );
+};
+
+/**
+ * Piano titolare/001 fase 4: le persone che riceverebbero un comunicato, per destinatario. È il dry-run di
+ * `POST /broadcast` (conta, non invia). La tab Tu la precarica, così il foglio ha il numero dal primo fotogramma.
+ */
+export const useBroadcastAudience = (enabled = true) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<Record<'all' | BroadcastRole, number> | null>({
+    queryKey: queryKeys.broadcastAudience(activeCompanyId),
+    queryFn: async () => {
+      const d = await regloApi.sendBroadcast({ title: '', body: '', role: null, dryRun: true });
+      return d?.counts ?? null;
+    },
+    enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
+    staleTime: 5 * 60 * 1000,
+  });
 };
 
 /**

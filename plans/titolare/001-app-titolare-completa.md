@@ -57,11 +57,19 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   settimanale); in Tu › Autoscuola «Cancellazioni tardive» col numero → pagina, tocco = scelta nativa
   Addebita/Non addebitare (Trattieni/Restituisci il credito). Verificato sul simulatore col dev server del worktree
   (porta 3639, DB di staging in sola lettura: nessuna scrittura fatta).
-- **In corso**: Fase 4.
-- **Prossimo passo**: Fase 4. Nel worktree web: route per il comunicato (leggere la server action del web che manda
-  il comunicato push a tutti) + in app foglio «Invia comunicato» (titolare, da Tu › Autoscuola); controllare la
-  campanella del titolare (`owner-notifications`: annullamenti degli allievi) e se l'app li mostra. Dev server
-  3639 ancora acceso per le prove: spegnerlo a fine fase 4.
+  **Fase 4**: web (commit locale ac042fbd): `POST /api/autoscuole/broadcast` (= `sendBroadcastPush`, con `dryRun`
+  che conta e NON invia, più i conteggi per ruolo); nel recupero `GET /notifications` il kind `student_cancellation`
+  per il titolare (righe della campanella web, solo con `supports`). App: riga «Invia comunicato» in Tu › Autoscuola
+  → foglio (destinatari `Segmented` Tutti/Allievi/Istruttori/Titolari, «Arriva a N persone» dal dry-run precaricato
+  dalla tab Tu, titolo 80, messaggio 300, CTA solo a campi pieni, avviso nativo «Inviare il comunicato a N
+  persone?»); inbox: «X ha annullato» + data · istruttore, volto dell'allievo, tocco → scheda allievo. Provato col
+  dev server 3639 (DB staging): solo dry-run, alla conferma toccato «Annulla», nessun invio (log del server: una
+  sola POST, il dry-run). Su staging non ci sono righe `student_cancellation`: la campanella vuota è corretta, la
+  riga nuova non è stata vista a schermo.
+- **In corso**: Fase 5.
+- **Prossimo passo**: Fase 5: docs mobile (feature `owner-app.md` o simile, INDEX, impact-map), catture finali
+  leggibili in /tmp/hiro-anteprime/titolare/, riepilogo per Tiziano con report docs; decidere il commit di CLAUDE.md;
+  a fine lavoro spegnere dev server 3639, simulatore e Metro.
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
   (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).
@@ -113,4 +121,8 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   `src/screens/{StudentNotesDetailScreen,InstructorNotesScreen,MoreScreen}.tsx`, `owner/InstructorsScreen.tsx`,
   rotte `notes/{student-credits,student-phone,student-add}`, `home/{student-credits,student-phone}`,
   `more/{instructor-add,late-cancellations}` + layout; `regloApi` (5 metodi) e tipi. Web: le 3 route + 
-  `lib/actions/user.actions.ts` + docs.
+  `lib/actions/user.actions.ts` + docs. Fase 4: `src/screens/owner/BroadcastSheet.tsx`, `app/(tabs)/more/broadcast.tsx`
+  + layout, `MoreScreen` (riga + precarico), `useOwnerStudents` (`useBroadcastAudience`), `queryKeys`
+  (`broadcastAudience`), `regloApi.sendBroadcast` + tipi `Broadcast*`, `types/notifications.ts`
+  (`StudentCancellationData`), `NotificationInboxScreen` (titolo, riga, volto, tocco), `getNotifications` (supports).
+  Web: `app/api/autoscuole/broadcast/route.ts`, `notifications/route.ts`, `sendBroadcastPush` (dryRun), docs.

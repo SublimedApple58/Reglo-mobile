@@ -106,6 +106,18 @@ export type StudentBookedData = {
 };
 
 /**
+ * Piano titolare/001 fase 4 — un allievo ha annullato una sua guida futura. Solo per il titolare, dalle righe
+ * della campanella del web (`AutoscuolaNotification`), solo dal recupero (nessuna push).
+ */
+export type StudentCancellationData = {
+  appointmentId: string | null;
+  startsAt: string;
+  studentId: string | null;
+  studentName: string;
+  instructorName: string | null;
+};
+
+/**
  * REG-830 — un collega ha salvato il foglio di una mia guida. Una notifica per
  * salvataggio (`editId`); `fields` dice cosa è cambiato, `presence` serve al
  * testo quando è cambiata solo la presenza. Il tocco apre quella guida.
@@ -203,6 +215,7 @@ export type NotificationItem =
   | { kind: 'exam_scheduled'; id: string; data: ExamScheduledData }
   | { kind: 'appointment_created'; id: string; data: AppointmentCreatedData }
   | { kind: 'student_booked'; id: string; data: StudentBookedData }
+  | { kind: 'student_cancellation'; id: string; data: StudentCancellationData }
   | { kind: 'lesson_edited_by_colleague'; id: string; data: LessonEditedData }
   | { kind: 'license_path_started'; id: string; data: LicensePathStartedData };
 

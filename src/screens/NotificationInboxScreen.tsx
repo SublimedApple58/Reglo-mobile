@@ -49,6 +49,9 @@ const getTitle = (item: PersistedNotification): string => {
       return item.data.isGroupLesson
         ? `${item.data.studentName} si è iscritto`
         : `${item.data.studentName} ha prenotato`;
+    // Piano titolare/001 fase 4: la campanella del titolare (annullamenti degli allievi).
+    case 'student_cancellation':
+      return `${item.data.studentName} ha annullato`;
     // REG-830: un collega ha salvato una mia guida.
     case 'lesson_edited_by_colleague':
       return `Guida di ${item.data.studentName} modificata`;
@@ -153,6 +156,10 @@ const getSubtitle = (item: PersistedNotification): string => {
     case 'student_booked':
       return item.data.isGroupLesson
         ? `Guida di gruppo · ${whenLabel(item.data)}`
+        : whenLabel(item.data);
+    case 'student_cancellation':
+      return item.data.instructorName
+        ? `${whenLabel(item.data)} · ${item.data.instructorName}`
         : whenLabel(item.data);
     case 'lesson_edited_by_colleague':
       return lessonEditedBody(item.data);
@@ -262,6 +269,7 @@ function personOf(item: NotificationItem): { userId: string | null; name: string
     case 'weekly_absence':
       return item.data.studentName ? { userId: item.data.studentId, name: item.data.studentName } : null;
     case 'student_booked':
+    case 'student_cancellation':
       return { userId: item.data.studentId, name: item.data.studentName };
     case 'lesson_edited_by_colleague':
       return { userId: item.data.studentId, name: item.data.studentName };
@@ -469,6 +477,17 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       // REG-830: si apre il foglio di QUELLA guida (dalla scheda dell'allievo).
       if (item.kind === 'lesson_edited_by_colleague') {
         openEditedLesson(router, item.data);
+        return;
+      }
+
+      // Piano titolare/001 fase 4: l'annullamento di un allievo apre la sua scheda (la guida non c'è più).
+      if (item.kind === 'student_cancellation') {
+        if (item.data?.studentId) {
+          router.push({
+            pathname: '/(tabs)/notes/[studentId]',
+            params: { studentId: item.data.studentId, name: item.data.studentName ?? '' },
+          } as never);
+        }
         return;
       }
 

@@ -110,6 +110,8 @@ import {
   StudentOwnerState,
   StudentOwnerPatch,
   CreateCompanyUserInput,
+  BroadcastInput,
+  BroadcastResult,
   StudentsBootstrapLite,
   QuizChapterProgress,
   StartQuizSessionInput,
@@ -674,7 +676,8 @@ export const createRegloApi = (baseUrl?: string) => {
         // vecchia lo mostrerebbe come una riga vuota e non letta.
         // REG-742: più kind separati da virgola (i params non ripetono la chiave).
         // REG-865/866: «Una cosa da rifare» e «Fascicolo approvato» (flusso unico, 10/12).
-        params: { limit: String(limit), supports: 'appointment_created,student_booked,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked' },
+        // Piano titolare/001 fase 4: «X ha annullato» nella campanella del titolare.
+        params: { limit: String(limit), supports: 'appointment_created,student_booked,student_cancellation,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked' },
       }),
 
     getOverview: async () => client.request<AutoscuolaOverview>('/api/autoscuole/overview'),
@@ -905,6 +908,12 @@ export const createRegloApi = (baseUrl?: string) => {
     /** La stessa GET della lista Allievi del web: qui servono cancellazioni tardive, quiz, istruttori, impostazioni. */
     getStudentsBootstrap: async () =>
       client.request<StudentsBootstrapLite>('/api/autoscuole/students/bootstrap'),
+    /**
+     * «Invia comunicato» (titolare, piano titolare/001 fase 4): la push a tutti o a un ruolo, come il web. Con
+     * `dryRun` non invia niente e torna i conteggi per ruolo (`counts`).
+     */
+    sendBroadcast: async (input: BroadcastInput) =>
+      client.request<BroadcastResult>('/api/autoscuole/broadcast', { method: 'POST', body: input }),
     resolveLateCancellation: async (appointmentId: string, action: 'charge' | 'dismiss') =>
       client.request<unknown>(`/api/autoscuole/late-cancellations/${appointmentId}`, { method: 'POST', body: { action } }),
     createInstructor: async (input: CreateInstructorInput) =>

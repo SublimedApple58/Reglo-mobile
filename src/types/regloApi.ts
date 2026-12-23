@@ -1849,6 +1849,18 @@ export type CreateCompanyUserInput =
       assignedInstructorId?: string | null;
     };
 
+/** «Invia comunicato» (POST /broadcast, piano titolare/001 fase 4). `role` null = tutti. */
+export type BroadcastRole = 'STUDENT' | 'INSTRUCTOR' | 'OWNER';
+export type BroadcastInput = { title: string; body: string; role: BroadcastRole | null; dryRun?: boolean };
+export type BroadcastResult = {
+  targeted: number;
+  sent: number;
+  failed: number;
+  dryRun?: boolean;
+  /** Solo col dry-run: persone per destinatario (`all` = tutti). */
+  counts?: Record<'all' | BroadcastRole, number>;
+};
+
 /** Cancellazione tardiva o assenza da decidere (GET /students/bootstrap → `late`). */
 export type LateCancellation = {
   id: string;
