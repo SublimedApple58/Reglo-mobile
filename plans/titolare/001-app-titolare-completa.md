@@ -114,10 +114,16 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   Quarto giro (23/12): Sala quiz con CTA nera in fondo al posto del +; card della tab Tu con 3 numeri (titolare:
   allievi, in pratica, istruttori; istruttore: ore, guide del mese, allievi seguiti), niente contatti. Catture
   `impostazioni4-*.png`. Nota: `GET /company-users` (Utenti) non è su staging, la card non lo usa.
+  Card dell'allievo prima della pratica (23/12, mobile 769d18f3): numeri dei quiz (quiz fatti, % risposte giuste,
+  esami superati se ce ne sono) da `useQuizStats`; cattura `profilo-allievo-teoria.png` APPROVATA da Tiziano.
+  WEB SU STAGING (23/12): merge di `origin/staging` nel worktree web (nessuna migrazione, in nessuna direzione),
+  fix tipi del dry-run del comunicato (eece2948: `sendBroadcastPush` dry-run con la stessa forma dell'invio, sennò
+  `AdminUsersPage` non compilava), tsc e lint puliti, push ff `HEAD:staging` = eece2948, Vercel success. Verificato
+  dall'app locale su staging: card titolare (34 · 28 · 8), Sala quiz con la route vera, Utenti (company-users).
 - **In corso**: niente.
-- **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
-  rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;
-  poi `ship:staging` del worktree web (merge di `origin/staging` prima) e OTA. Niente di questo è stato fatto.
+- **Prossimo passo**: prod web la dà Hiro dopo la verifica di Tiziano (main = eece2948 o cherry-pick dei commit del
+  piano). OTA mobile solo dopo la prod web e col via. Ancora da provare davvero: i salvataggi (crediti, fase,
+  blocco, utenti, inviti, ruoli, rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda).
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
   (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).

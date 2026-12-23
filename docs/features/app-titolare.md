@@ -15,7 +15,10 @@ grigio, filo fra una voce e l'altra; mai righe di altro stile), poi un blocco a 
 Titolare: Impostazioni dell'account, Notifiche, Modalità manutenzione, Informazioni. Istruttore: Il tuo profilo (i
 Contatti), Disponibilità, Veicoli (se attivi), Luoghi guida, Pagellino, Aspetto agenda, Notifiche, Informazioni.
 Allievo (tab Profilo): le sezioni coi dati (iscrizione, codice quiz, contatti) restano; le voci sotto sono la stessa
-lista, poi il blocco Esci / Elimina. Card in cima (`ProfileHeroCard`) come la card host di Airbnb: a destra 3 numeri
+lista, poi il blocco Esci / Elimina. Card dell'allievo: in pratica guide fatte e tempo al volante (aprono le Guide);
+prima della pratica i numeri dei quiz da `useQuizStats` (stessa cache della Home Teoria): quiz fatti, % di risposte
+giuste (dai capitoli), esami superati solo se ne ha fatto uno; a zero quiz niente numeri; il tocco apre la tab Quiz.
+Card in cima (`ProfileHeroCard`) come la card host di Airbnb: a destra 3 numeri
 con una parola sotto, mai contatti (stanno in «Il tuo profilo»). Istruttore (anche titolare-istruttore): ore e guide
 del mese (aprono «Ore di guida») + allievi seguiti (assegnati a lui). Titolare che non guida: allievi, in pratica,
 istruttori attivi. Solo cache persistite già usate (`useStudentsTab`, `useInstructorsList`, ore del mese): numero in
