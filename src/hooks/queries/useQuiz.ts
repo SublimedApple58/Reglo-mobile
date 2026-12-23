@@ -33,9 +33,9 @@ export const useQuizChapters = () => {
   return useQuery<QuizChapterProgress[]>({ queryKey: quizKeys.chapters(c), queryFn: () => regloApi.getQuizChapters(), enabled: !!c, staleTime: STALE });
 };
 
-export const useQuizStats = () => {
+export const useQuizStats = (enabled = true) => {
   const { activeCompanyId: c } = useSession();
-  return useQuery<QuizStudentStats>({ queryKey: quizKeys.stats(c), queryFn: () => regloApi.getQuizStudentStats(), enabled: !!c, staleTime: STALE });
+  return useQuery<QuizStudentStats>({ queryKey: quizKeys.stats(c), queryFn: () => regloApi.getQuizStudentStats(), enabled: enabled && !!c, staleTime: STALE });
 };
 
 export const useChaptersSchede = () => {

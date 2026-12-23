@@ -7,7 +7,7 @@ import { ToastNotice, type ToastTone } from '../components/ToastNotice';
 import { useProfileRoutes } from '../components/StudentProfileParts';
 import { Cascade, CascadeItem, GrowIn, ListRow, ListSection, ProfileHeroCard, SkHero, SkListSection, TabPage, type HeroStat } from '../components/v2';
 import { useBookingOptions } from '../hooks/queries/useBookingOptions';
-import { formatQuizCode, useMyQuizCode } from '../hooks/queries/useQuiz';
+import { formatQuizCode, useMyQuizCode, useQuizStats } from '../hooks/queries/useQuiz';
 import * as Haptics from '../utils/haptics';
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
@@ -91,6 +91,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   ];
   const showLessonsRow = !awaiting && !practice;
   const recapQ = useStudentRecap(!awaiting && practice ? user?.id ?? null : null);
+  const quizQ = useQuizStats(!awaiting && !practice);
 
   const school = useMemo(
     () => companies.find((item) => item.id === activeCompanyId)?.name ?? null,
@@ -107,20 +108,38 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
     setError(null);
     try {
       await refreshMe();
-      await recapQ.refetch();
+      await (practice ? recapQ.refetch() : quizQ.refetch());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Non riesco ad aggiornare');
     } finally {
       setRefreshing(false);
     }
-  }, [refreshMe, recapQ]);
+  }, [refreshMe, recapQ, quizQ, practice]);
 
   // I numeri solo in pratica e con almeno una guida fatta (a zero non dicono niente).
   const recap = recapQ.recap;
+  // Prima della pratica (Tiziano 23/12/2026) i numeri sono quelli dei quiz, dalla stessa lettura della Home Teoria
+  // (cache persistita, nessuna API nuova): quiz fatti, % di risposte giuste, esami superati se ne ha già fatto uno.
+  // A zero quiz la card resta senza numeri; un dato che non c'è (errore, Blocca app) toglie i numeri, mai ossi fissi.
+  const quizStats: HeroStat[] | null = useMemo(() => {
+    const q = quizQ.data;
+    if (!q) return quizQ.isLoading ? [{ value: null, label: 'quiz fatti' }, { value: null, label: 'risposte giuste' }] : null;
+    if (!q.totalSessions) return null;
+    const attempted = q.chaptersProgress.reduce((n, c) => n + c.attemptedCount, 0);
+    const correct = q.chaptersProgress.reduce((n, c) => n + c.correctCount, 0);
+    const exams = q.examsPassed + q.examsFailed;
+    return [
+      { value: String(q.totalSessions), label: q.totalSessions === 1 ? 'quiz fatto' : 'quiz fatti' },
+      ...(attempted ? [{ value: `${Math.round((correct / attempted) * 100)}%`, label: 'risposte giuste' }] : []),
+      ...(exams ? [{ value: String(q.examsPassed), label: q.examsPassed === 1 ? 'esame superato' : 'esami superati' }] : []),
+    ];
+  }, [quizQ.data, quizQ.isLoading]);
   const stats: HeroStat[] | null =
-    !practice || awaiting
+    awaiting
       ? null
-      : recap
+      : !practice
+        ? quizStats
+        : recap
         ? recap.count > 0
           ? [
               { value: String(recap.count), label: recap.count === 1 ? 'guida fatta' : 'guide fatte' },
@@ -158,14 +177,14 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
         testID="profile-screen"
       >
         <Cascade fast={!!stats?.[0]?.value || !stats} pending={pending}>
-          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={stats ? 2 : 0} style={s.heroBones} />}>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={stats?.length ?? 0} style={s.heroBones} />}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
               subtitle={school}
               stats={stats}
-              onStatsPress={stats ? () => router.navigate('/(tabs)/guide' as never) : undefined}
-              statsLabel="Le tue guide"
+              onStatsPress={stats ? () => router.navigate((practice ? '/(tabs)/guide' : '/(tabs)/quiz') as never) : undefined}
+              statsLabel={practice ? 'Le tue guide' : 'Teoria e quiz'}
               testID="profile-hero"
             />
           </CascadeItem>
