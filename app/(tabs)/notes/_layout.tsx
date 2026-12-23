@@ -28,6 +28,9 @@ export default function NotesLayout() {
         {/* REG-639: dettaglio allievo = form sheet alto quanto il contenuto (Tiziano 28/10). */}
         <Stack.Screen name="[studentId]" options={FORM_SHEET} />
         <Stack.Screen name="cluster-settings" />
+        {/* Titolare: menu «…» della lista (cancellazioni tardive e comunicato, fuori dalle Impostazioni dell'account). */}
+        <Stack.Screen name="late-cancellations" />
+        <Stack.Screen name="broadcast" options={FORM_SHEET} />
         <Stack.Screen name="time-picker" options={FORM_SHEET} />
         <Stack.Screen name="select-options" options={FORM_SHEET} />
         <Stack.Screen name="student-locations" options={FORM_SHEET} />

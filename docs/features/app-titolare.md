@@ -7,16 +7,30 @@ Nell'app il TITOLARE (anche titolare-istruttore) fa dal telefono quasi tutto que
 Restano sul web: impostazioni della Segretaria, pagamenti e fatture, Sala quiz, Documenti, Assistenza, stampa
 dell'agenda, modalità autonoma e codice QR dell'istruttore.
 
-## Dove sta (tab Tu, solo titolare)
+## Dove sta (solo titolare)
 
-**Autoscuola**: Istruttori · Utenti · Ore di guida del team · Cancellazioni tardive (col numero) · Invia comunicato
-· Segretaria (solo se abilitata, col numero da richiamare) · Abbonamento · Veicoli · Luoghi guida · Pagellino ·
-Aspetto agenda.
+Tiziano 23/12/2026, «organizziamole come Airbnb»: nella tab **Tu** sotto la card c'è UNA riga «Impostazioni
+dell'account» (ingranaggio), poi Preferenze e Account. Contatti, Lavoro e Regole e avvisi non ci sono più per il
+titolare (l'istruttore tiene Contatti e Lavoro). La pagina `more/account-settings` (`AccountSettingsScreen`) ha gli
+STESSI gruppi, nomi e ordine delle Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GROUP_TITLES` di
+`reglo/components/pages/Autoscuole/AutoscuoleResourcesPage.tsx`); righe senza sottotitoli né valori:
+
+- **Autoscuola**: Il tuo profilo (`more/profile`: i Contatti, `ContactsSection`) · Informazioni aziendali (web) ·
+  Sede e luoghi (`locations`).
+- **Guide e allievi**: Prenotazioni e allievi (`more/school-students` → Prenotazioni · Limiti · Guide e app allievi ·
+  Crediti e annullamenti · Festività e chiusure) · Policy tipi guida (`school-lesson-types`) · Pagellino · Reglo Road
+  (se acceso) · Promemoria e notifiche.
+- **Staff e veicoli**: Istruttori (in cima alla pagina: Utenti · Ore di guida del team) · Veicoli (se attivi) · Aspetto.
+- **Servizi**: Segretaria (solo se abilitata; il gruppo sparisce se vuoto).
+- **Piano**: Abbonamento · Contratto e fattura (web).
+
+Voci «web» = `openWebSettings(pane)` di `src/owner/webSettings.ts` (apre la voce nel browser). «Sala quiz» resta solo
+sul web (l'app non sa se il modulo Teoria è acceso). Fuori dalle impostazioni del web: Utenti e Ore di guida del
+team in cima a Istruttori; Cancellazioni tardive (col numero) e Invia comunicato nel menu «…» della tab **Allievi**
+(rotte `notes/late-cancellations`, `notes/broadcast`).
 **Agenda** (titolare e titolare-istruttore): card «N guide annullate da sostituire» e nota del giorno.
-**Regole e avvisi**: Prenotazioni · Limiti · Guide e app allievi · Tipi di guida · Crediti e annullamenti ·
-Promemoria e notifiche · Festività e chiusure · Reglo Road (se acceso).
-Tab **Allievi**: «+» = «Nuovo allievo». Foglio **Impostazioni** dell'allievo (dalla capsula della scheda): sezione
-«Gestione». **Notifiche**: «X ha annullato».
+Tab **Allievi**: «…» (vedi sopra) e «+» = «Nuovo allievo». Foglio **Impostazioni** dell'allievo (dalla capsula della
+scheda): sezione «Gestione». **Notifiche**: «X ha annullato».
 
 ## Fase 1 — Regole e avvisi (impostazioni dell'autoscuola)
 

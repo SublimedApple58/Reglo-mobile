@@ -120,7 +120,7 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Backend**: `getAutoscuolaSettings()`, `updateInstructorSettings()`
 
 ### App del titolare (piano titolare/001)
-- → **Settings**: le righe di «Autoscuola» e «Regole e avvisi» stanno in `MoreScreen` (solo titolare); la tab Tu precarica `useStudentsBootstrap` (numero delle cancellazioni tardive) e `useBroadcastAudience` (dry-run del comunicato).
+- → **Settings**: per il titolare `MoreScreen` ha una sola riga «Impostazioni dell'account» → `AccountSettingsScreen` (gruppi del web); precarica staff, comunicato e Segretaria. La tab Allievi (`InstructorNotesScreen`, menu «…») precarica `useStudentsBootstrap` (numero delle cancellazioni tardive) e `useBroadcastAudience`. `ContactsSection` è condivisa fra la tab Tu dell'istruttore e «Il tuo profilo».
 - → **Availability Editor**: la scheda istruttore apre la STESSA «Disponibilità di …» dell'Agenda, registrata anche nello stack `more` (`availability`, `availability-exception`, `publish-day`, `sick-leave`, `select-date-range`): una route nuova di quei fogli va aggiunta anche lì.
 - → **Instructor Hours**: `InstructorHoursScreen` accetta `instructorId`/`name`/periodo dalle «Ore di guida del team».
 - → **Dettaglio allievo / Notes**: «Gestione» dentro `StudentSettingsSheet` (`OwnerStudentSection`), fogli `student-credits`/`student-phone` in `notes/` e `home/`; «Nuovo allievo» dal «+» di `InstructorNotesScreen`.

@@ -100,6 +100,9 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   `ListSection`/`SettingsGroup`/skeleton (Abbonamento, Segretaria, Promemoria, Reglo Road, Festività, Utenti);
   Abbonamento con icona documento e link a `/it/user/autoscuole?tab=settings&pane=abbonamento`. Il login web perde la
   query nel `callbackUrl` (`middleware.ts`): da sloggati si arriva alle Impostazioni, non al pannello. Non toccato.
+  Riordino «come Airbnb» (23/12, feedback di Tiziano): tab Tu del titolare = card + una riga «Impostazioni
+  dell'account» → pagina coi gruppi del web (dettagli in `docs/features/app-titolare.md`); Utenti e Ore del team in
+  Istruttori, Cancellazioni tardive e comunicato nel «…» degli Allievi. Catture `impostazioni-*.png`.
 - **In corso**: niente.
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
   rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Cascade, CascadeItem, IconButton, PushPage, SkRows } from '../../components/v2';
+import { Cascade, CascadeItem, IconButton, ListRow, ListSection, PushPage, SkListSection, SkRows } from '../../components/v2';
 import { useInstructorsList, useInstructorsOverview } from '../../hooks/queries/useInstructors';
 import { PersonRow } from '../../owner/PersonRow';
 import { absenceText, nextAbsence } from '../../owner/instructors';
@@ -55,9 +55,24 @@ export function InstructorsScreen() {
       scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
       <Cascade still={!!list.data} pending={list.isLoading}>
-        <CascadeItem index={0} bones={<View style={s.top}><SkRows n={4} avatar={48} /></View>}>
+        <CascadeItem
+          index={0}
+          bones={
+            <>
+              <SkListSection first title={false} rows={[1, 1]} />
+              <View style={s.top}>
+                <SkRows n={4} avatar={48} />
+              </View>
+            </>
+          }
+        >
+          {/* Pagine del team che sul web stanno fuori dalle Impostazioni (Utenti, Ore guida): qui, sopra le persone. */}
+          <ListSection first>
+            <ListRow icon="person" label="Utenti" onPress={() => router.push('/(tabs)/more/staff' as never)} testID="more-staff" />
+            <ListRow icon="chart" label="Ore di guida del team" onPress={() => router.push('/(tabs)/more/team-hours' as never)} testID="more-team-hours" />
+          </ListSection>
           <View style={s.top}>
-            {empty ? <Text style={s.empty}>Non ci sono ancora istruttori. Aggiungili col +.</Text> : null}
+            {empty ?<Text style={s.empty}>Non ci sono ancora istruttori. Aggiungili col +.</Text> : null}
             {rows.active.map((r) => (
               <PersonRow key={r.id} {...r} onOpen={open} testID={`instructor-row-${r.id}`} />
             ))}
@@ -77,7 +92,7 @@ export function InstructorsScreen() {
 }
 
 const s = StyleSheet.create({
-  top: { marginTop: ab(8) },
+  top: { marginTop: ab(16) }, // sotto le righe «Utenti» e «Ore di guida del team»
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: 4 },
   empty: { ...V2_TYPE.callout, marginTop: ab(16) },
 });

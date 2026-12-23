@@ -44,7 +44,8 @@ export type LineIconName =
   | 'shield'
   | 'home'
   | 'medical'
-  | 'document';
+  | 'document'
+  | 'gear';
 
 const STROKE = 1.6;
 
@@ -233,6 +234,15 @@ const ICONS: Record<LineIconName, React.ReactNode> = {
     <>
       {P('M14 3.25H7.5a2 2 0 0 0-2 2v13.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.75z')}
       {P('M14 3.25v4.5h4.5M9 13h6M9 16.5h4')}
+    </>
+  ),
+  // «Impostazioni dell'account» della tab Tu (come il Profilo di Airbnb): ingranaggio a 8 denti e foro al centro.
+  gear: (
+    <>
+      {P(
+        'M9.32 5.53L10.31 5.21L10.67 3.1L13.33 3.1L13.69 5.21L14.68 5.53L15.61 6L17.35 4.77L19.23 6.65L18 8.39L18.47 9.32L18.79 10.31L20.9 10.67L20.9 13.33L18.79 13.69L18.47 14.68L18 15.61L19.23 17.35L17.35 19.23L15.61 18L14.68 18.47L13.69 18.79L13.33 20.9L10.67 20.9L10.31 18.79L9.32 18.47L8.39 18L6.65 19.23L4.77 17.35L6 15.61L5.53 14.68L5.21 13.69L3.1 13.33L3.1 10.67L5.21 10.31L5.53 9.32L6 8.39L4.77 6.65L6.65 4.77L8.39 6z',
+      )}
+      <Circle cx={12} cy={12} r={3} />
     </>
   ),
 };

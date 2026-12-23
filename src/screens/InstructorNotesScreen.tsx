@@ -1,5 +1,6 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { InteractionManager, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, Alert, InteractionManager, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useBroadcastAudience, useStudentsBootstrap } from '../hooks/queries/useOwnerStudents';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -72,6 +73,30 @@ export const InstructorNotesScreen = () => {
   const loading = tab.isPending;
   // Testi dello stato vuoto e filtro per ruolo (Tiziano 17/12/2026): il titolare È l'autoscuola.
   const owner = isOwner(autoscuolaRole);
+  // Titolare: tardive da decidere (precaricate: il menu «…» le conta e la pagina si apre piena).
+  const lateCount = useStudentsBootstrap(owner).data?.late.length ?? 0;
+  useBroadcastAudience(owner);
+  const openOwnerMenu = useCallback(() => {
+    const items = [
+      { label: lateCount ? `Cancellazioni tardive (${lateCount})` : 'Cancellazioni tardive', route: '/(tabs)/notes/late-cancellations' },
+      { label: 'Invia comunicato', route: '/(tabs)/notes/broadcast' },
+    ];
+    const run = (i: number) => {
+      const it = items[i];
+      if (it) router.push(it.route as never);
+    };
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [...items.map((it) => it.label), 'Annulla'], cancelButtonIndex: items.length },
+        run,
+      );
+    } else {
+      Alert.alert('Allievi', undefined, [
+        ...items.map((it, i) => ({ text: it.label, onPress: () => run(i) })),
+        { text: 'Annulla', style: 'cancel' as const },
+      ]);
+    }
+  }, [lateCount, router]);
   // Istruttore (non titolare): solo chi è nella fase guide, niente patentati, solo teoria o in attesa (piano 018
   // fase 5b, Tiziano 17/12/2026). Senza fase (cache vecchia) l'allievo resta finché non arriva il dato.
   const allStudents = data?.students ?? EMPTY;
@@ -368,6 +393,9 @@ export const InstructorNotesScreen = () => {
               />
             ) : null}
             {/* Piano titolare/001 fase 3: il titolare aggiunge gli allievi anche dall'app. */}
+            {/* Titolare: le cose degli allievi che sul web stanno fuori dalle Impostazioni (cancellazioni tardive,
+                comunicato) in un menu nativo; il numero delle tardive da decidere sta nella voce. */}
+            {owner ? <IconButton icon="ellipsis-horizontal" onPress={openOwnerMenu} label="Altre azioni" testID="students-more" /> : null}
             {owner ? (
               <IconButton icon="add" onPress={() => router.push('/(tabs)/notes/student-add' as never)} label="Nuovo allievo" testID="students-add" />
             ) : null}

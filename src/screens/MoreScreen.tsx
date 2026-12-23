@@ -7,15 +7,13 @@ import { Cascade, CascadeItem, ListRow, ListSection, ProfileHeroCard, SkHero, Sk
 import { EditableFace } from '../profile/EditableFace';
 import { useDeleteAccount, useNotificationsRow } from '../profile/useAccountRows';
 import { useStaffSettings } from '../profile/useStaffSettings';
-import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
-import { WhatsAppWaitNote } from '../profile/WhatsAppWaitNote';
+import { ContactsSection } from '../profile/ContactsSection';
 import { useSession } from '../context/SessionContext';
 import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
-import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
-import { useBroadcastAudience, useCompanyStaff, useStudentsBootstrap, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
+import { useBroadcastAudience, useCompanyStaff, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -28,15 +26,15 @@ const hoursText = (min: number) => `${String(Math.round((min / 60) * 2) / 2).rep
  * Airbnb (fase 6, §V2.0: impostazioni e profilo → card protagonista + righe
  * semplici). Titolo grande, card protagonista (volto col tondino della foto, nome,
  * autoscuola; per chi guida i numeri del mese, che aprono «Ore di guida» col
- * grafico delle settimane), poi Contatti, Autoscuola (titolare) o Lavoro
- * (istruttore), Preferenze, Account: le stesse righe di prima, nessuna in
- * meno. Righe con l'icona a linea; «Esci» nero, rosso solo «Elimina account».
+ * grafico delle settimane), poi per l'istruttore Contatti e Lavoro, per il
+ * titolare UNA riga «Impostazioni dell'account» (contatti e autoscuola stanno
+ * lì, come su Airbnb), infine Preferenze e Account. Righe con l'icona a linea;
+ * «Esci» nero, rosso solo «Elimina account».
  */
 export const MoreScreen = () => {
   const router = useRouter();
   const { user, companies, activeCompanyId, autoscuolaRole, instructorId, signOut, refreshMe } = useSession();
   const { enabled: vehiclesEnabled } = useVehiclesEnabled();
-  const { enabled: roadEnabled } = useRoadEnabled();
   const instructor = isInstructor(autoscuolaRole);
   const owner = isOwner(autoscuolaRole);
 
@@ -47,7 +45,6 @@ export const MoreScreen = () => {
 
   const settings = useStaffSettings(autoscuolaRole, setError, (text) => showToast(text, 'success'));
   const notifications = useNotificationsRow(showToast);
-  const whatsapp = useWhatsAppAlerts(instructor || owner);
   const deletion = useDeleteAccount({ student: false, signOut, onError: setError });
 
   const school = useMemo(
@@ -56,8 +53,6 @@ export const MoreScreen = () => {
   );
 
   const go = (route: string) => router.push(`/(tabs)/more/${route}` as never);
-  const openEdit = (campo: 'nome' | 'cellulare') =>
-    router.push({ pathname: '/(tabs)/more/profile-edit', params: { campo } } as never);
 
   const month = useMonthStats(instructor ? instructorId : null);
   const heroStats = instructor && instructorId ? month.stats : null;
@@ -77,58 +72,17 @@ export const MoreScreen = () => {
   // Nella card il nome breve, come Airbnb («Tiziano»); quello intero sta in «Nome».
   const name = user?.name?.trim() || user?.email?.split('@')[0] || 'Il tuo profilo';
 
-  // Veicoli, Luoghi, Pagellino e Aspetto agenda sono di tutto lo staff; il
-  // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
-  // sotto «Lavoro».
-  const lateCount = useStudentsBootstrap(owner).data?.late.length ?? 0;
+  // Titolare (Tiziano 23/12/2026, «organizziamole come Airbnb»): UNA riga «Impostazioni dell'account» apre la
+  // pagina con le voci del web; qui si precaricano i dati delle sue pagine (staff, comunicato, Segretaria), così
+  // si aprono senza attese. L'istruttore tiene «Lavoro» con le voci di tutto lo staff.
   useBroadcastAudience(owner);
   useCompanyStaff(owner);
-  const voice = useVoiceOverview(owner);
+  useVoiceOverview(owner);
   const workRows = [
-    // Piano titolare/001 fase 2: il team, solo per il titolare (in cima: è la voce più usata della sezione).
-    owner ? <ListRow key="instructors" icon="people" label="Istruttori" onPress={() => go('instructors')} testID="more-instructors" /> : null,
-    // Fase 7: titolari, istruttori e inviti (la pagina Utenti del web, senza gli allievi).
-    owner ? <ListRow key="staff" icon="person" label="Utenti" onPress={() => go('staff')} testID="more-staff" /> : null,
-    owner ? <ListRow key="team-hours" icon="chart" label="Ore di guida del team" onPress={() => go('team-hours')} testID="more-team-hours" /> : null,
-    // Fase 3: le cancellazioni tardive da decidere; il numero dice se c'è qualcosa (il bootstrap qui fa anche da prefetch).
-    owner ? (
-      <ListRow
-        key="late"
-        icon="clock"
-        label="Cancellazioni tardive"
-        value={lateCount ? String(lateCount) : null}
-        onPress={() => go('late-cancellations')}
-        testID="more-late-cancellations"
-      />
-    ) : null,
-    // Fase 4: il comunicato push come nel menu del web (il conteggio dei destinatari è precaricato qui sotto).
-    owner ? <ListRow key="broadcast" icon="chat" label="Invia comunicato" onPress={() => go('broadcast')} testID="more-broadcast" /> : null,
-    owner && voice.data?.featureEnabled ? (
-      <ListRow
-        key="voice"
-        icon="phone"
-        label="Segretaria"
-        value={voice.data.tasks.length ? `${voice.data.tasks.length} da richiamare` : null}
-        onPress={() => go('voice')}
-        testID="more-voice"
-      />
-    ) : null,
-    owner ? <ListRow key="subscription" icon="card" label="Abbonamento" onPress={() => go('subscription')} testID="more-subscription" /> : null,
     vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
     <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
     <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,
     <ListRow key="appearance" icon="palette" label="Aspetto agenda" onPress={() => go('appearance')} testID="more-appearance" />,
-  ];
-
-  const schoolRows = [
-    <ListRow key="bookings" icon="calendar" label="Prenotazioni" onPress={() => go('school-bookings')} testID="more-school-bookings" />,
-    <ListRow key="limits" icon="sliders" label="Limiti" onPress={() => go('school-limits')} testID="more-school-limits" />,
-    <ListRow key="lessons" icon="license" label="Guide e app allievi" onPress={() => go('school-lessons')} testID="more-school-lessons" />,
-    <ListRow key="types" icon="flag" label="Tipi di guida" onPress={() => go('school-lesson-types')} testID="more-school-types" />,
-    <ListRow key="credits" icon="wallet" label="Crediti e annullamenti" onPress={() => go('school-credits')} testID="more-school-credits" />,
-    <ListRow key="reminders" icon="clock" label="Promemoria e notifiche" onPress={() => go('school-reminders')} testID="more-school-reminders" />,
-    <ListRow key="holidays" icon="home" label="Festività e chiusure" onPress={() => go('school-holidays')} testID="more-school-holidays" />,
-    ...(roadEnabled ? [<ListRow key="road" icon="pin" label="Reglo Road" onPress={() => go('school-road')} testID="more-school-road" />] : []),
   ];
 
   return (
@@ -155,45 +109,26 @@ export const MoreScreen = () => {
 
           {error ? <Text style={s.error}>{error}</Text> : null}
 
-          <CascadeItem index={1} bones={<SkListSection rows={user?.email ? [1, 1, 1, 1] : [1, 1, 1]} />}>
-          <ListSection title="Contatti">
-            <ListRow key="nome" icon="person" label="Nome" value={user?.name?.trim() || null} onPress={() => openEdit('nome')} testID="more-name" />
-            <ListRow
-              key="cellulare"
-              icon="phone"
-              label="Cellulare"
-              value={user?.phone?.trim() || 'Da aggiungere'}
-              valueEmpty={!user?.phone?.trim()}
-              onPress={() => openEdit('cellulare')}
-              testID="more-phone"
-            />
-            {user?.email ? <ListRow key="email" icon="mail" label="Email" value={user.email} testID="more-email" /> : null}
-            <ListRow
-              key="whatsapp"
-              icon="chatDots"
-              label="Avvisi su WhatsApp"
-              subtitle={<WhatsAppWaitNote phase={whatsapp.phase} />}
-              toggle={{ value: whatsapp.enabled, busy: whatsapp.busy || whatsapp.phase === 'waiting', onChange: (v) => void whatsapp.change(v) }}
-              testID="more-whatsapp"
-            />
-          </ListSection>
-          </CascadeItem>
-
-          <CascadeItem index={2} bones={<SkListSection rows={workRows.filter(Boolean).map(() => 1 as const)} />}>
-          <ListSection title={owner ? 'Autoscuola' : 'Lavoro'}>
-            {workRows}
-          </ListSection>
-          </CascadeItem>
-
-          {/* Piano titolare/001 fase 1: le regole dell'autoscuola, come Impostazioni del web. Ogni riga = pagina
-              spinta (liste lunghe senza un elemento che cresce nel dettaglio). */}
           {owner ? (
-            <CascadeItem index={3} bones={<SkListSection rows={schoolRows.map(() => 1 as const)} />}>
-              <ListSection title="Regole e avvisi">{schoolRows}</ListSection>
+            // Come il Profilo di Airbnb: sotto la card una riga sola apre le impostazioni (contatti compresi:
+            // «Il tuo profilo»), le altre sezioni della tab restano quelle personali.
+            <CascadeItem index={1} bones={<SkListSection title={false} rows={[1]} />}>
+              <ListSection>
+                <ListRow icon="gear" label="Impostazioni dell'account" onPress={() => go('account-settings')} testID="more-account-settings" />
+              </ListSection>
             </CascadeItem>
-          ) : null}
+          ) : (
+            <>
+              <CascadeItem index={1} bones={<SkListSection rows={user?.email ? [1, 1, 1, 1] : [1, 1, 1]} />}>
+                <ContactsSection title="Contatti" />
+              </CascadeItem>
+              <CascadeItem index={2} bones={<SkListSection rows={workRows.filter(Boolean).map(() => 1 as const)} />}>
+                <ListSection title="Lavoro">{workRows}</ListSection>
+              </CascadeItem>
+            </>
+          )}
 
-          <CascadeItem index={owner ? 4 : 3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
+          <CascadeItem index={owner ? 2 : 3} bones={<SkListSection rows={instructor ? [2, 2] : [2]} />}>
           <ListSection title="Preferenze">
             {instructor ? (
               <ListRow
@@ -216,7 +151,7 @@ export const MoreScreen = () => {
           </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={owner ? 5 : 4} bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
+          <CascadeItem index={owner ? 3 : 4}bones={<SkListSection rows={owner ? [2, 1, 1, 1] : [1, 1, 1]} />}>
           <ListSection title="Account">
             {owner ? (
               // REG-773: solo il titolare. Apre il foglio di conferma.

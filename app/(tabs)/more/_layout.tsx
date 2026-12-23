@@ -22,6 +22,10 @@ export default function MoreLayout() {
         <Stack.Screen name="locations" />
         <Stack.Screen name="vehicles" />
         <Stack.Screen name="evaluation-sheet" />
+        {/* Impostazioni dell'account del titolare (una riga nella tab Tu, come il Profilo di Airbnb). */}
+        <Stack.Screen name="account-settings" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="school-students" />
         {/* Piano titolare/001: impostazioni dell'autoscuola (pagine spinte, liste lunghe senza elemento che cresce). */}
         <Stack.Screen name="school-bookings" />
         <Stack.Screen name="school-limits" />
