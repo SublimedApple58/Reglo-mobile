@@ -31,6 +31,16 @@ export default function MoreLayout() {
         <Stack.Screen name="school-reminders" />
         <Stack.Screen name="school-lesson-types" />
         <Stack.Screen name="school-road" />
+        {/* Piano titolare/001 fase 2: istruttori, scheda, ore del team (push) e i fogli di disponibilità e assenze
+            (gli stessi di Agenda e Oggi). */}
+        <Stack.Screen name="instructors" />
+        <Stack.Screen name="instructor" />
+        <Stack.Screen name="team-hours" />
+        <Stack.Screen name="availability" />
+        <Stack.Screen name="availability-exception" options={FORM_SHEET} />
+        <Stack.Screen name="publish-day" options={FORM_SHEET} />
+        <Stack.Screen name="sick-leave" options={FORM_SHEET} />
+        <Stack.Screen name="select-date-range" options={FORM_SHEET} />
         <Stack.Screen name="school-booking-app" options={FORM_SHEET} />
         <Stack.Screen name="school-booking-start" options={FORM_SHEET} />
         <Stack.Screen name="school-holiday-add" options={FORM_SHEET} />

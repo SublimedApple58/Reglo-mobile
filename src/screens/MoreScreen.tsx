@@ -80,6 +80,9 @@ export const MoreScreen = () => {
   // titolare li trova sotto «Autoscuola» insieme ad «Agenda», l'istruttore
   // sotto «Lavoro».
   const workRows = [
+    // Piano titolare/001 fase 2: il team, solo per il titolare (in cima: è la voce più usata della sezione).
+    owner ? <ListRow key="instructors" icon="people" label="Istruttori" onPress={() => go('instructors')} testID="more-instructors" /> : null,
+    owner ? <ListRow key="team-hours" icon="chart" label="Ore di guida del team" onPress={() => go('team-hours')} testID="more-team-hours" /> : null,
     vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
     <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
     <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,

@@ -1808,6 +1808,19 @@ export type InstructorHoursRange = {
 
 export type InstructorHoursRangeResponse = InstructorHoursRange[];
 
+/** GET /api/autoscuole/instructors/overview (piano titolare/001 fase 2). */
+export type InstructorAbsenceBlock = {
+  id: string;
+  instructorId: string;
+  startsAt: IsoDate;
+  endsAt: IsoDate;
+  reason: 'sick_leave' | 'ferie';
+};
+export type InstructorsOverview = {
+  emails: Record<string, string | null>;
+  blocks: InstructorAbsenceBlock[];
+};
+
 export type CompanyBookingDefaults = {
   bookingSlotDurations: number[];
   roundedHoursOnly: boolean;

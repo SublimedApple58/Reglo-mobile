@@ -89,6 +89,12 @@ export const queryKeys = {
   instructorHours: (companyId: string | null, params?: Record<string, unknown>) =>
     ['instructor-hours', companyId, params] as const,
 
+  /** Piano titolare/001 fase 2: elenco istruttori e la loro panoramica (email, malattie, ferie). */
+  instructors: (companyId: string | null) => ['instructors', companyId] as const,
+  instructorsOverview: (companyId: string | null) => ['instructors-overview', companyId] as const,
+  teamHours: (companyId: string | null, params?: Record<string, unknown>) =>
+    ['team-hours', companyId, params] as const,
+
   studentPhase: (companyId: string | null) =>
     ['student-phase', companyId] as const,
 

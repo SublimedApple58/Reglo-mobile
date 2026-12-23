@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Image, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Cascade, CascadeItem, ListRow, ListSection, PushPage, SkBars, SkBigNumber, SkSectionTitle, SkStatBox, StatBox } from '../components/v2';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 import { VITA_ART } from '../theme/vitaArt';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
+import { useSession } from '../context/SessionContext';
 import { hoursPeriodStore } from '../stores/hoursPeriodStore';
 import type { InstructorHoursBucket } from '../types/regloApi';
 
@@ -113,9 +114,19 @@ function BucketColumn({
  */
 export const InstructorHoursScreen = () => {
   const router = useRouter();
-  const [period, setPeriod] = useState(() => currentWeek());
+  // Piano titolare/001 fase 2: il titolare la apre per un istruttore (dalla scheda o dalle ore del team), col periodo
+  // che stava guardando. Senza parametri = le proprie ore, settimana in corso.
+  const params = useLocalSearchParams<{ instructorId?: string; name?: string; from?: string; to?: string }>();
+  const { instructorId: myInstructorId } = useSession();
+  const forId = params.instructorId && params.instructorId !== myInstructorId ? params.instructorId : null;
+  const forName = forId ? (params.name ?? '').trim() || null : null;
+  // Sempre un id: il titolare-istruttore senza id riceverebbe TUTTI gli istruttori (e qui si legge il primo).
+  const hoursId = forId ?? myInstructorId ?? null;
+  const [period, setPeriod] = useState(() =>
+    params.from && params.to ? { from: params.from, to: params.to } : currentWeek(),
+  );
 
-  const { data, isLoading, isError, refetch } = useInstructorHours(period.from, period.to);
+  const { data, isLoading, isError, refetch } = useInstructorHours(period.from, period.to, hoursId);
   // La rotella del «tira per aggiornare» solo quando tira l'utente: il
   // ricaricamento in sottofondo all'apertura resta muto (zero rotelle, §4.3).
   const [pulling, setPulling] = useState(false);
@@ -136,8 +147,8 @@ export const InstructorHoursScreen = () => {
     const monday = new Date(`${currentWeekMonday}T00:00:00`);
     return { prevFrom: isoOfDate(addDays(monday, -7)), prevTo: isoOfDate(addDays(today, -7)) };
   }, [currentWeekMonday]);
-  const soFar = useInstructorHours(isThisWeek ? currentWeekMonday : '', isThisWeek ? todayISO : '');
-  const prevWeek = useInstructorHours(isThisWeek ? cmp.prevFrom : '', isThisWeek ? cmp.prevTo : '');
+  const soFar = useInstructorHours(isThisWeek ? currentWeekMonday : '', isThisWeek ? todayISO : '', hoursId);
+  const prevWeek = useInstructorHours(isThisWeek ? cmp.prevFrom : '', isThisWeek ? cmp.prevTo : '', hoursId);
   const compare = (() => {
     if (!isThisWeek || !soFar.data || !prevWeek.data) return null;
     const diff = soFar.data.total.totalMinutes - prevWeek.data.total.totalMinutes;
@@ -175,6 +186,7 @@ export const InstructorHoursScreen = () => {
   return (
     <PushPage
       title="Ore di guida"
+      lead={forName}
       testID="instructor-hours"
       scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
@@ -221,7 +233,7 @@ export const InstructorHoursScreen = () => {
           <StatBox
             style={s.stats}
             items={[
-              { value: formatMinutes(Math.max(data.total.totalMinutes - data.total.outsideWorkingHoursMinutes, 0)), label: 'Nei tuoi orari' },
+              { value: formatMinutes(Math.max(data.total.totalMinutes - data.total.outsideWorkingHoursMinutes, 0)), label: forId ? 'Nei suoi orari' : 'Nei tuoi orari' },
               { value: formatMinutes(data.total.outsideWorkingHoursMinutes), label: 'Fuori orario' },
             ]}
           />

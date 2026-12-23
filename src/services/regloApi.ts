@@ -106,6 +106,7 @@ import {
   CompanyBookingDefaults,
   InstructorHoursResponse,
   InstructorHoursRangeResponse,
+  InstructorsOverview,
   QuizChapterProgress,
   StartQuizSessionInput,
   StartQuizSessionResult,
@@ -883,6 +884,12 @@ export const createRegloApi = (baseUrl?: string) => {
       ),
     getInstructors: async () =>
       client.request<AutoscuolaInstructor[]>('/api/autoscuole/instructors'),
+    /**
+     * Piano titolare/001 fase 2: email di ogni istruttore e malattie/ferie dalle ultime due settimane in avanti,
+     * in una lettura (la stessa GET della pagina Istruttori del web). Solo staff.
+     */
+    getInstructorsOverview: async () =>
+      client.request<InstructorsOverview>('/api/autoscuole/instructors/overview'),
     createInstructor: async (input: CreateInstructorInput) =>
       client.request<AutoscuolaInstructor>('/api/autoscuole/instructors', {
         method: 'POST',
