@@ -66,10 +66,16 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   dev server 3639 (DB staging): solo dry-run, alla conferma toccato «Annulla», nessun invio (log del server: una
   sola POST, il dry-run). Su staging non ci sono righe `student_cancellation`: la campanella vuota è corretta, la
   riga nuova non è stata vista a schermo.
-- **In corso**: Fase 5.
-- **Prossimo passo**: Fase 5: docs mobile (feature `owner-app.md` o simile, INDEX, impact-map), catture finali
-  leggibili in /tmp/hiro-anteprime/titolare/, riepilogo per Tiziano con report docs; decidere il commit di CLAUDE.md;
-  a fine lavoro spegnere dev server 3639, simulatore e Metro.
+  **Fase 5**: docs mobile `docs/features/app-titolare.md` (fasi 1–4) + riga in `INDEX.md`, sezione «App del
+  titolare» in `impact-map.md`, kind `student_cancellation` in `features/notifications.md`. Catture finali (20, tutte
+  senza barra di stato né scritte di prova) in `/tmp/hiro-anteprime/titolare/fase{1..4}-*.png`, copia in
+  `~/Developer/reglo/.hiro-backup/titolare-001/`. CLAUDE.md (due note sulle prove: tab Tu del titolare, route web
+  nuove senza staging) committato a parte. Dev server 3639 spento, app del simulatore rifatta su staging, simulatore
+  spento (Metro non era acceso).
+- **In corso**: niente. Piano chiuso, in attesa di decisioni.
+- **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, addebiti,
+  comunicato) e del caso titolare-istruttore su staging; poi `ship:staging` del worktree web (merge di
+  `origin/staging` prima) e OTA. Niente di questo è stato fatto.
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
   (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).

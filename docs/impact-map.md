@@ -119,6 +119,14 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Instructor Manage**: cluster settings (durations, booking actors, limits)
 - → **Backend**: `getAutoscuolaSettings()`, `updateInstructorSettings()`
 
+### App del titolare (piano titolare/001)
+- → **Settings**: le righe di «Autoscuola» e «Regole e avvisi» stanno in `MoreScreen` (solo titolare); la tab Tu precarica `useStudentsBootstrap` (numero delle cancellazioni tardive) e `useBroadcastAudience` (dry-run del comunicato).
+- → **Availability Editor**: la scheda istruttore apre la STESSA «Disponibilità di …» dell'Agenda, registrata anche nello stack `more` (`availability`, `availability-exception`, `publish-day`, `sick-leave`, `select-date-range`): una route nuova di quei fogli va aggiunta anche lì.
+- → **Instructor Hours**: `InstructorHoursScreen` accetta `instructorId`/`name`/periodo dalle «Ore di guida del team».
+- → **Dettaglio allievo / Notes**: «Gestione» dentro `StudentSettingsSheet` (`OwnerStudentSection`), fogli `student-credits`/`student-phone` in `notes/` e `home/`; «Nuovo allievo» dal «+» di `InstructorNotesScreen`.
+- → **Notifications**: kind `student_cancellation` (solo recupero, dichiarato in `supports`), tocco → scheda allievo.
+- → **Backend (worktree `app-titolare`)**: `GET/PATCH /students/:id/owner`, `POST /company-users`, `POST /late-cancellations/:id`, `POST /broadcast` (con `dryRun`), `student_cancellation` nel recupero. Tutte involucri delle server action del web: se cambiano le action cambia l'app. Vedi [features/app-titolare.md](features/app-titolare.md).
+
 ### Modalità manutenzione (REG-773)
 - → **Sessione / AuthGate**: `SessionContext.maintenance` decide se l'app intera è sostituita da `MaintenanceScreen`. Chi tocca `refreshMe`, `setAuthenticated` o il ramo di render di `AuthGate` deve tenere il gate (e la `<Slot/>` smontata in manutenzione).
 - → **apiClient**: ogni risposta con `message: "COMPANY_MAINTENANCE"` scatena `refreshMe`. Non trasformare quel messaggio in un errore generico prima che arrivi qui.
