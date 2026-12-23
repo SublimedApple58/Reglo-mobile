@@ -107,6 +107,10 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   prima di Esci; Impostazioni dell'account = lista piatta, un gruppo per voce → pagina del gruppo; Sala quiz
   (postazioni + collega) con 2 route nel worktree web (commit 5f07d11c). Catture `impostazioni2-*.png`; tab Tu
   dell'istruttore NON catturata (login di istruttore@ non riuscito nel simulatore, vedi riepilogo).
+  Terzo giro (23/12, correzioni di Tiziano): via le righe «menu» (tolti `menu`, `ListDivider`, `ListLabel`), tutte le
+  liste con le righe standard col filo; card della tab Tu con Ruolo/Email/Cellulare quando non ci sono i numeri; Sala
+  quiz rifatta (righe monitor, codice protagonista nel foglio, indirizzo discreto nel foglio). Catture
+  `impostazioni3-*.png` col bundle su staging e Sala quiz finta in memoria (FORZATURA LOCALE tolta, mai in commit).
 - **In corso**: niente.
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, inviti, ruoli,
   rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda) e del caso titolare-istruttore su staging;

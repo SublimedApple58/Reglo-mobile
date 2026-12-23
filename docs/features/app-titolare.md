@@ -9,18 +9,19 @@ vedi sotto), Documenti, Assistenza, stampa dell'agenda, modalità autonoma e cod
 
 ## Dove sta (solo titolare)
 
-Tiziano 23/12/2026 (secondo giro, «come Airbnb»): la tab **Tu** di tutti i ruoli è UNA lista compatta (`ListSection
-menu`: righe da 56, niente fili fra le righe, niente titoli di sezione né sottotitoli), un filo sottile
-(`ListDivider`) e in fondo Esci ed Elimina account. Titolare: Impostazioni dell'account, Notifiche, Modalità
-manutenzione, Informazioni. Istruttore: Il tuo profilo (i Contatti), Disponibilità, Veicoli (se attivi), Luoghi guida,
-Pagellino, Aspetto agenda, Notifiche, Informazioni. Allievo (tab Profilo): le sezioni coi dati (iscrizione, codice
-quiz, contatti) restano; le voci sotto sono la stessa lista menu col filo prima di Esci.
+Tiziano 23/12/2026 (secondo e terzo giro, «come Airbnb»): la tab **Tu** di tutti i ruoli è UNA lista di voci senza
+titoli di sezione né sottotitoli, con le righe STANDARD (`ListSection` + `ListRow`: icona a linea, nome, chevron
+grigio, filo fra una voce e l'altra; mai righe di altro stile), poi un blocco a parte con Esci ed Elimina account.
+Titolare: Impostazioni dell'account, Notifiche, Modalità manutenzione, Informazioni. Istruttore: Il tuo profilo (i
+Contatti), Disponibilità, Veicoli (se attivi), Luoghi guida, Pagellino, Aspetto agenda, Notifiche, Informazioni.
+Allievo (tab Profilo): le sezioni coi dati (iscrizione, codice quiz, contatti) restano; le voci sotto sono la stessa
+lista, poi il blocco Esci / Elimina. Card in cima (`ProfileHeroCard`): chi ha i numeri del mese (istruttore) li tiene;
+senza numeri (titolare) a destra ci sono Ruolo, Email e Cellulare (prop `info`, stesso passo e fili dei numeri).
 
-`more/account-settings` (`AccountSettingsScreen`) è una lista PIATTA: una voce per gruppo del web (icona, nome,
-chevron), che apre `more/settings-group?g=…` (`AccountSettingsGroupScreen`) con le voci di quel gruppo. Gruppi, nomi
-e ordine come le Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GROUP_TITLES` di
-`reglo/components/pages/Autoscuole/AutoscuoleResourcesPage.tsx`); un gruppo vuoto non compare. Per le pagine di
-secondo livello c'è `ListLabel` (etichetta piccola semibold come «Viaggiare» di Airbnb), oggi non usata:
+`more/account-settings` (`AccountSettingsScreen`) è una lista piatta con le righe standard: una voce per gruppo del
+web, che apre `more/settings-group?g=…` (`AccountSettingsGroupScreen`) con le voci di quel gruppo. Gruppi, nomi e
+ordine come le Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GROUP_TITLES` di
+`reglo/components/pages/Autoscuole/AutoscuoleResourcesPage.tsx`); un gruppo vuoto non compare:
 
 - **Autoscuola**: Il tuo profilo (`more/profile`: i Contatti, `ContactsSection`) · Informazioni aziendali (web) ·
   Sede e luoghi (`locations`).
@@ -33,9 +34,11 @@ secondo livello c'è `ListLabel` (etichetta piccola semibold come «Viaggiare» 
 
 Voci «web» = `openWebSettings(pane)` di `src/owner/webSettings.ts` (apre la voce nel browser). **Sala quiz** (in
 Guide e allievi, solo se `GET /api/autoscuole/sala-quiz` dice `available`): `more/sala-quiz` (`SalaQuizScreen`)
-mostra SOLO le postazioni collegate (nome, «Usata oggi · N quiz in 7 giorni») e il «+» apre il foglio
-`more/sala-quiz-pair` (`SalaQuizPairSheet`): crea il codice a 6 cifre (`POST /api/autoscuole/sala-quiz/pairing-code`,
-15 minuti), conto alla rovescia, rilegge le postazioni ogni 5 s e si chiude quando il PC si collega. Le due route
+mostra SOLO le postazioni collegate (righe standard, icona `monitor`, nome e «Usata oggi · N quiz in 7 giorni»;
+nessuna spiegazione in pagina) e il «+» apre il foglio `more/sala-quiz-pair` (`SalaQuizPairSheet`): il codice a 6
+cifre è il protagonista (48/600, centrato, «Scade tra 14:52» sotto), in fondo una riga di dettaglio discreta «Sul PC
+della sala · Apri <dominio>/sala-quiz e scrivi il codice». Crea il codice (`POST /api/autoscuole/sala-quiz/pairing-code`,
+15 minuti), rilegge le postazioni ogni 5 s e si chiude quando il PC si collega. Le due route
 sono nel worktree web `app-titolare` (non su staging); scollega e schede restano sul web. Aprire il foglio SCRIVE un
 codice nel DB: nelle prove non si apre. Fuori dalle impostazioni del web: Utenti e Ore di guida del
 team in cima a Istruttori; Cancellazioni tardive (col numero) e Invia comunicato nel menu «…» della tab **Allievi**
