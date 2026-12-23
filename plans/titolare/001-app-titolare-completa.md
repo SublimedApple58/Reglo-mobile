@@ -36,10 +36,20 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
 
 ## Stato
 
-- **Fatto**: ricognizione (inventario web + app), piano.
-- **In corso**: Fase 1.
-- **Prossimo passo**: leggere `BookingsTab.tsx`/`RemindersPane.tsx`/`PolicyPane.tsx` del web per testi e
-  opzioni, poi creare `src/owner/` (store impostazioni + righe) e le pagine `more/school-*`.
+- **Fatto**: ricognizione, piano. **Fase 1** (commit 652b3628 + ef7347fb): sezione «Regole e avvisi» nella
+  tab Tu del titolare con 8 pagine (Prenotazioni, Limiti, Guide e app allievi, Tipi di guida, Crediti e
+  annullamenti, Promemoria e notifiche, Festività e chiusure, Reglo Road se acceso) e 5 fogli (prenotazione
+  dall'app, apertura prenotazioni, chiusura dell'autoscuola, messaggio, tipo di guida). Verificata sul
+  simulatore col bundle di produzione su staging (titolare@, nessun salvataggio fatto: solo letture e bozze).
+- **In corso**: Fase 2.
+- **Prossimo passo**: Fase 2. Leggere `regloApi` (`getInstructors`/`createInstructor`/`updateInstructor`/
+  `getInstructorHours`) e la pagina web Istruttori; poi `more/team` (elenco istruttori, push) → scheda
+  istruttore (push) → foglio «Aggiungi istruttore»; «Ore guida» del team per periodo.
+- **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
+  simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
+  (`flows/go.sh`), login titolare con password incollata dagli appunti del simulatore (`flows/login.sh`).
+  Attenzione: in fondo alla tab Tu ci sono «Modalità manutenzione» ed «Esci»: guardare lo schermo prima di
+  toccare dopo uno scroll.
 - **Decisioni**:
   - Ordine: prima ciò che si fa con API esistenti (impostazioni, istruttori), poi le route nuove.
   - Le impostazioni scrivono SUBITO un campo alla volta come il web (interruttori e scelte), niente «Salva»
@@ -51,4 +61,16 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
     scelta di un valore = form sheet.
   - Restano sul web stanotte: Utenti/inviti, Segretaria, Sala quiz, Abbonamento, Documenti, Assistenza,
     stampa agenda (poco uso dal telefono o API mancanti pesanti).
-- **File toccati**: questo piano.
+  - Fase 1: la sezione è «Regole e avvisi» sotto «Autoscuola» (veicoli, luoghi, pagellino, aspetto restano
+    lì); la vecchia riga «Agenda» (solo settimane prenotabili) è assorbita da «Prenotazioni».
+  - Nei fogli gli interruttori sono `SheetToggle` (= `ListRow` con toggle, testo 400): `ToggleRow` ha il
+    titolo a 600 ed è dei filtri.
+  - Fogli con più scelte legate (prenotazione dall'app, messaggio, tipo di guida, chiusura) = bozza + un
+    «Salva» che compare solo se cambia qualcosa; le righe semplici salvano al tocco.
+  - «Festività e chiusure» unisce le festività nazionali e le chiusure dell'autoscuola (API holidays,
+    anche periodo dal/al); «Annulla le guide già fissate» spento di default.
+  - WhatsApp fra i canali di un messaggio compare solo se il server lo accetta (`whatsappReadyByMessage`).
+- **File toccati**: `src/owner/{schoolSettings.ts,SettingsGroup.tsx,messages.ts,WeekdayPicker.tsx}`,
+  `src/screens/owner/School*.tsx` (13 file), `app/(tabs)/more/school-*.tsx` + `select-date.tsx`,
+  `app/(tabs)/more/_layout.tsx`, `src/screens/MoreScreen.tsx`, `src/services/regloApi.ts` (createHoliday con
+  periodo).
