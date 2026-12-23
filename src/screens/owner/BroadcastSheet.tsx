@@ -66,6 +66,7 @@ export function BroadcastSheet() {
 
   return (
     <FormSheet
+      title="Invia comunicato"
       testID="broadcast"
       busy={busy}
       dirty={typed && !closing}
@@ -77,9 +78,7 @@ export function BroadcastSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Invia comunicato</Text>
-      <Text style={s.lead}>Una notifica alle persone della tua autoscuola.</Text>
-      <View style={s.chips}>
+      <View>
         <Segmented options={DESTS} value={dest} onChange={setDest} testID="broadcast-dest" />
       </View>
       <Text style={s.count}>{count == null ? ' ' : count === 0 ? 'Nessuno da avvisare' : `Arriva a ${people(count)}`}</Text>
@@ -103,9 +102,6 @@ export function BroadcastSheet() {
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.meta, marginTop: ab(6) },
-  chips: { marginTop: ab(20) },
   count: { ...V2_TYPE.meta, marginTop: ab(10) },
   fields: { marginTop: ab(20) },
   fieldGap: { marginTop: ab(12) },

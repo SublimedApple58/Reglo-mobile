@@ -112,6 +112,7 @@ export function StudentAddSheet() {
 
   return (
     <FormSheet
+      title="Nuovo allievo"
       testID="student-add"
       busy={busy}
       dirty={typed && !closing}
@@ -123,7 +124,6 @@ export function StudentAddSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Nuovo allievo</Text>
       <FieldGroup style={s.first}>
         <TextField position="top" label="Nome" value={first} onChangeText={setFirst} autoCapitalize="words" textContentType="givenName" testID="student-add-first" />
         <TextField position="bottom" label="Cognome" value={last} onChangeText={setLast} autoCapitalize="words" textContentType="familyName" testID="student-add-last" />

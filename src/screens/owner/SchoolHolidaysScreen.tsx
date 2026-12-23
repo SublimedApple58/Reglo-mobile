@@ -100,11 +100,7 @@ export function SchoolHolidaysScreen() {
                     {
                       key: 'empty',
                       node: (
-                        <ListRow
-                          label="Nessuna chiusura in programma"
-                          subtitle="Con «+» chiudi un giorno o un periodo, per esempio le ferie."
-                          subtitleLines={2}
-                        />
+                        <ListRow label="Nessuna chiusura in programma" />
                       ),
                     },
                   ]

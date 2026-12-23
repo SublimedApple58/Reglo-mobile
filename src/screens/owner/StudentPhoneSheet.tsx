@@ -35,6 +35,7 @@ export function StudentPhoneSheet() {
 
   return (
     <FormSheet
+      title="Telefono"
       testID="student-phone"
       busy={busy}
       dirty={value.trim() !== initial.trim() && !closing}
@@ -46,8 +47,6 @@ export function StudentPhoneSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Telefono</Text>
-      <Text style={s.lead}>Serve per i messaggi WhatsApp e, se accede col cellulare, per entrare nell'app.</Text>
       <View style={s.field}>
         <TextField
           label="Numero di cellulare"

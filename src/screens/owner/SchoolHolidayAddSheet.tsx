@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, FormSheet, ListRow, TextField } from '../../components/v2';
@@ -69,12 +70,18 @@ export function SchoolHolidayAddSheet() {
 
   return (
     <FormSheet
+      title="Chiudi l'autoscuola"
       busy={busy}
       dirty={dirty && !closing}
-      cta={<Button label="Chiudi questi giorni" onPress={() => void onSave()} busy={busy} disabled={!from} testID="school-holiday-save" />}
+      // Come gli altri fogli di stanotte: la CTA arriva solo quando si può usare (niente bottone spento).
+      cta={
+        from || busy ? (
+          <Animated.View entering={FadeIn.duration(200).reduceMotion(ReduceMotion.Never)}>
+            <Button label="Chiudi questi giorni" onPress={() => void onSave()} busy={busy} testID="school-holiday-save" />
+          </Animated.View>
+        ) : undefined
+      }
     >
-      <Text style={s.title} accessibilityRole="header">Chiudi l'autoscuola</Text>
-      <Text style={s.lead}>In questi giorni gli allievi non prenotano.</Text>
       <View style={s.rows}>
         <ListRow label="Dal" value={from ? short(from) : 'Scegli'} valueEmpty={!from} onPress={() => pick('from')} />
         <ListRow label="Al" value={to ? short(to) : from ? 'Solo quel giorno' : 'Scegli'} valueEmpty={!to} onPress={() => (from ? pick('to') : pick('from'))} />

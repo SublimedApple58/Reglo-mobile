@@ -70,6 +70,7 @@ export function SchoolMessageSheet() {
 
   return (
     <FormSheet
+      title={msg.title}
       testID="school-message"
       busy={busy}
       dirty={changed && !closing}
@@ -81,7 +82,7 @@ export function SchoolMessageSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">{msg.title}</Text>
+      {/* Resta solo QUANDO parte il messaggio: è il contenuto, non una riga di servizio. */}
       <Text style={s.lead}>{msg.lead}</Text>
       <SheetToggle
         title={msg.reminder ? 'Promemoria attivo' : 'Avviso attivo'}

@@ -89,6 +89,7 @@ export function SchoolBookingAppSheet() {
 
   return (
     <FormSheet
+      title="Prenotazione dall'app"
       testID="school-booking-app"
       busy={busy}
       dirty={changed && !closing}
@@ -100,8 +101,6 @@ export function SchoolBookingAppSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Prenotazione dall'app</Text>
-      <Text style={s.lead}>Chi può prenotare le guide dall'app.</Text>
       <View style={s.list}>
         {choices.map((c) => (
           <PickRow key={c.value} label={c.label} sub={c.sub} on={st.choice === c.value} onPress={() => setDraft((d) => chooseBooking(d, c.value))} />

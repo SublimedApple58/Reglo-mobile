@@ -96,8 +96,7 @@ export function LateCancellationsScreen() {
       <Cascade still={!!boot.data} pending={!boot.data}>
         <CascadeItem index={0} bones={<View style={s.top}><SkRows n={4} avatar={48} /></View>}>
           <View style={s.top}>
-            {boot.data && !items.length ? <Text style={s.empty}>Niente da decidere: nessuna cancellazione tardiva o assenza in sospeso.</Text> : null}
-            {items.length ? <Text style={s.lead}>Tocca una guida per decidere se addebitarla.</Text> : null}
+            {boot.data && !items.length ? <Text style={s.empty}>Niente da decidere.</Text> : null}
             {items.map((it) => (
               <PersonRow
                 key={it.id}

@@ -55,6 +55,7 @@ export function StudentCreditsSheet() {
 
   return (
     <FormSheet
+      title="Crediti guida"
       testID="student-credits"
       busy={busy}
       dirty={delta !== 0 && !closing}
@@ -66,7 +67,6 @@ export function StudentCreditsSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Crediti guida</Text>
       <Text style={s.lead}>{q.data?.credits?.label ? `Ne ha ${q.data.credits.label}.` : ' '}</Text>
       <View style={s.counter}>
         <IconButton icon="remove" onPress={() => bump(-1)} label="Togli" style={after - step < 0 ? s.off : undefined} testID="student-credits-minus" />

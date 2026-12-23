@@ -1,13 +1,15 @@
 import React, { useCallback, useMemo } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Cascade, CascadeItem, Face, ListRow, ListSection, PushPage, SkListSection } from '../../components/v2';
+import { Cascade, CascadeItem, Face, ListRow, ListSection, ProfileHeroCard, PushPage, SkHero, SkListSection, type HeroStat } from '../../components/v2';
+import { HERO_FACE } from '../../components/v2/ProfileHeroCard';
+import { useInstructorHours } from '../../hooks/queries/useInstructorHours';
 import { ToastNotice } from '../../components/ToastNotice';
 import { useSession } from '../../context/SessionContext';
 import { useInstructorsList, useInstructorsOverview } from '../../hooks/queries/useInstructors';
 import { queryKeys } from '../../hooks/queries/queryKeys';
-import { absenceText, nextAbsence } from '../../owner/instructors';
+import { absenceText, nextAbsence, periodPresets } from '../../owner/instructors';
 import { sickLeaveSheetStore, type LeaveKind } from '../../stores/sickLeaveSheetStore';
 import { ab } from '../../theme/v2';
 
@@ -56,16 +58,36 @@ export function InstructorDetailScreen() {
     [params.id, me, name, qc, activeCompanyId, router],
   );
 
+  // Card protagonista (Hiro 23/12, profilo di Airbnb): due numeri veri. Settimana = guide da lunedì a domenica,
+  // mese = ore guidate; la stessa API di «Ore di guida», già in cache se la pagina del team è stata aperta.
+  const periods = useMemo(() => periodPresets(), []);
+  const week = useInstructorHours(periods.week.from, periods.week.to, params.id);
+  const month = useInstructorHours(periods.month.from, periods.month.to, params.id);
+  const monthName = MONTHS_LOWER[new Date().getMonth()];
+  const heroStats: HeroStat[] = [
+    { value: week.data ? String(week.data.total.appointmentCount) : week.isLoading ? null : '0', label: 'guide in settimana' },
+    { value: month.data ? hoursText(month.data.total.totalMinutes) : month.isLoading ? null : '0 h', label: `guidate a ${monthName}` },
+  ];
+
   return (
     <>
       <ToastNotice message={toast} tone="success" onHide={() => setToast(null)} />
-      <PushPage title={name} testID="owner-instructor">
-        <View style={s.face}>
-          <Face userId={who?.userId ?? params.id} name={name} size={ab(64)} />
-        </View>
+      <PushPage title="Istruttore" testID="owner-instructor">
         <Cascade still={!!list.data} pending={list.isLoading || overview.isLoading}>
-          <CascadeItem index={0} bones={<SkListSection first rows={[1, 1]} />}>
-            <ListSection title="Contatti" first>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={2} />}>
+            <ProfileHeroCard
+              face={<Face userId={who?.userId ?? params.id} name={name} size={HERO_FACE} />}
+              name={name}
+              // L'assenza in corso o la prossima: l'unico stato che conta per chi organizza l'agenda.
+              subtitle={absence ? absenceText(absence) : null}
+              stats={heroStats}
+              onStatsPress={() => router.push({ pathname: '/(tabs)/more/instructor-hours', params: { instructorId: params.id, name } } as never)}
+              statsLabel={`Ore di guida di ${name}`}
+              testID="instructor-hero"
+            />
+          </CascadeItem>
+          <CascadeItem index={1} bones={<SkListSection rows={[1, 1]} />}>
+            <ListSection title="Contatti">
               <ListRow
                 icon="phone"
                 label="Telefono"
@@ -87,7 +109,7 @@ export function InstructorDetailScreen() {
             </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={1} bones={<SkListSection rows={[1, 2, 1]} />}>
+          <CascadeItem index={2} bones={<SkListSection rows={[1, 2, 1]} />}>
             <ListSection title="Lavoro">
               <ListRow
                 icon="clock"
@@ -111,7 +133,7 @@ export function InstructorDetailScreen() {
             </ListSection>
           </CascadeItem>
 
-          <CascadeItem index={2} bones={<SkListSection rows={[1, 1]} />}>
+          <CascadeItem index={3} bones={<SkListSection rows={[1, 1]} />}>
             <ListSection title="Segna un'assenza">
               <ListRow icon="medical" label="Malattia" onPress={() => openLeave('sick')} testID="instructor-sick" />
               <ListRow icon="calendar" label="Ferie" onPress={() => openLeave('vacation')} testID="instructor-vacation" />
@@ -123,6 +145,10 @@ export function InstructorDetailScreen() {
   );
 }
 
+const MONTHS_LOWER = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+/** «46 h», «12,5 h»: come la card della tab Tu. */
+const hoursText = (min: number) => `${String(Math.round((min / 60) * 2) / 2).replace('.', ',')} h`;
+
 const s = StyleSheet.create({
-  face: { marginTop: ab(8), marginBottom: ab(24) },
+  hero: { marginTop: ab(8), marginBottom: ab(8) },
 });

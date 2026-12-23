@@ -33,6 +33,12 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
    allievo, crediti, fase, telefono, istruttore assegnato, blocco prenotazioni, cancellazioni tardive.
 4. **Comunicato e notifiche titolare** — route per il comunicato + foglio in app; campanella cancellazioni.
 5. **Documentazione, catture e riepilogo** — docs feature + INDEX/impact-map, catture HIRO_SHOT, riepilogo.
+6. **Rifinitura** (giro di Hiro sulle catture, 23/12) — fogli nuovi col titolo centrato in testata e senza righe di
+   servizio; scheda istruttore = card protagonista alla Airbnb (foto grande, nome, dati veri); Istruttori con header
+   nativo a titolo grande e «+» tondo; ripasso di tutte le catture (sottotitoli, CTA doppie, misure).
+7. **Gap che restano** (in ordine, quello che si riesce) — a) Agenda: guide annullate da sostituire e note del
+   giorno; b) Utenti e inviti (elenco, invito, ruolo; distruttive con conferma); c) Abbonamento in lettura; d)
+   Segretaria (stato e impostazioni principali). Route nuove solo nel worktree web.
 
 ## Stato
 
@@ -72,7 +78,16 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   `~/Developer/reglo/.hiro-backup/titolare-001/`. CLAUDE.md (due note sulle prove: tab Tu del titolare, route web
   nuove senza staging) committato a parte. Dev server 3639 spento, app del simulatore rifatta su staging, simulatore
   spento (Metro non era acceso).
-- **In corso**: niente. Piano chiuso, in attesa di decisioni.
+  **Fase 6** (rifinitura): i 10 fogli nuovi hanno il titolo nella testata centrata di `FormSheet` (prop `title`),
+  tolte le righe di servizio (comunicato, prenotazione dall'app, apertura, chiusura, telefono; restano solo righe
+  che sono dati: «Ne ha X», quando parte un messaggio, e in «Aggiungi istruttore» la nota sulle credenziali,
+  spostata sotto la password). Scheda istruttore: titolo «Istruttore» + `ProfileHeroCard` (foto grande, nome,
+  assenza in corso o prossima, «N guide in settimana», «N h guidate a <mese>», tocco sui numeri → Ore di guida);
+  sotto Contatti, Lavoro, Segna un'assenza. Istruttori: già `PushPage` (titolo grande che collassa) con «+» tondo
+  in alto a destra, lasciata così. Ripasso: via le righe «Tocca una guida per decidere…» (Cancellazioni tardive) e
+  «Con «+» chiudi…» (chiusure); «Chiudi questi giorni» compare solo a data scelta (prima era un nero spento).
+  Catture rifatte: fase2-istruttori, fase2-scheda-istruttore, fase3-aggiungi-istruttore, fase4-comunicato.
+- **In corso**: Fase 7 (Hiro 23/12: fasi 6 e 7 senza aspettare il via).
 - **Prossimo passo**: decide Hiro/Tiziano: prova vera dei salvataggi (crediti, fase, blocco, utenti, addebiti,
   comunicato) e del caso titolare-istruttore su staging; poi `ship:staging` del worktree web (merge di
   `origin/staging` prima) e OTA. Niente di questo è stato fatto.

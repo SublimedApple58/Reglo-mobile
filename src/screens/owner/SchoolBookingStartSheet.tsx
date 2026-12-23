@@ -45,6 +45,7 @@ export function SchoolBookingStartSheet() {
 
   return (
     <FormSheet
+      title="Prenotazioni aperte dal"
       busy={busy}
       dirty={changed && !closing}
       cta={
@@ -55,8 +56,6 @@ export function SchoolBookingStartSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Prenotazioni aperte dal</Text>
-      <Text style={s.lead}>Prima di questa data il calendario resta chiuso.</Text>
       <View style={s.list}>
         <PickRow label="Sempre aperte" sub="Gli allievi prenotano da subito." on={kind === 'always'} onPress={() => setKind('always')} />
         <PickRow label="Da una data" sub="Il calendario apre il giorno che scegli." on={kind === 'date'} onPress={() => setKind('date')} />

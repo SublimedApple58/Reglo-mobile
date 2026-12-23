@@ -43,6 +43,7 @@ export function InstructorAddSheet() {
 
   return (
     <FormSheet
+      title="Aggiungi istruttore"
       testID="instructor-add"
       busy={busy}
       dirty={typed && !closing}
@@ -54,9 +55,7 @@ export function InstructorAddSheet() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Aggiungi istruttore</Text>
-      <Text style={s.lead}>Reglo non invia email: comunica tu email e password all'istruttore.</Text>
-      <View style={s.fields}>
+      <View>
         <TextField label="Nome e cognome" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" testID="instructor-add-name" />
       </View>
       <FieldGroup style={s.group}>
@@ -96,15 +95,15 @@ export function InstructorAddSheet() {
       >
         Genera una password
       </Text>
-      <Text style={s.note}>{password && password.length < 6 ? 'La password deve avere almeno 6 caratteri.' : ' '}</Text>
+      {/* Reglo non manda email: l'unica riga che resta, attaccata alle credenziali (Hiro 23/12: niente righe di servizio). */}
+      <Text style={s.note}>
+        {password && password.length < 6 ? 'La password deve avere almeno 6 caratteri.' : 'Reglo non invia email: comunica tu email e password.'}
+      </Text>
     </FormSheet>
   );
 }
 
 const s = StyleSheet.create({
-  title: { ...V2_TYPE.title },
-  lead: { ...V2_TYPE.meta, marginTop: ab(6) },
-  fields: { marginTop: ab(20) },
   group: { marginTop: ab(12) },
   generate: { ...V2_TYPE.meta, color: V2.ink, textDecorationLine: 'underline', marginTop: ab(12), alignSelf: 'flex-start' },
   note: { ...V2_TYPE.meta, marginTop: ab(8), marginBottom: ab(8) },

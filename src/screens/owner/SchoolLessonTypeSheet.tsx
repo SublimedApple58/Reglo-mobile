@@ -59,6 +59,7 @@ export function SchoolLessonTypeSheet() {
 
   return (
     <FormSheet
+      title={t.label}
       busy={busy}
       dirty={changed && !closing}
       cta={
@@ -69,7 +70,6 @@ export function SchoolLessonTypeSheet() {
         ) : undefined
       }
     >
-      <Text style={s2.title} accessibilityRole="header">{t.label}</Text>
       <SheetToggle
         title="Obbligatoria"
         subtitle="L'allievo deve farne almeno una prima dell'esame."
