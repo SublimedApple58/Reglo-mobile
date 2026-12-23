@@ -111,6 +111,7 @@ import {
   StudentOwnerPatch,
   CreateCompanyUserInput,
   BroadcastInput,
+  CompanyPlanInfo,
   CompanyStaff,
   StaffRole,
   BroadcastResult,
@@ -917,6 +918,7 @@ export const createRegloApi = (baseUrl?: string) => {
     sendBroadcast: async (input: BroadcastInput) =>
       client.request<BroadcastResult>('/api/autoscuole/broadcast', { method: 'POST', body: input }),
     /** Fase 7 (Utenti): staff e inviti in attesa, cambio ruolo, rimozione, invito e ritiro dell'invito. */
+    getCompanyPlan: async () => client.request<CompanyPlanInfo>('/api/autoscuole/plan'),
     getCompanyStaff: async () => client.request<CompanyStaff>('/api/autoscuole/company-users'),
     setStaffRole: async (userId: string, autoscuolaRole: StaffRole) =>
       client.request<unknown>(`/api/autoscuole/company-users/${userId}`, { method: 'PATCH', body: { autoscuolaRole } }),

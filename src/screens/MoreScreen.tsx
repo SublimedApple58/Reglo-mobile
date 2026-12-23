@@ -102,6 +102,7 @@ export const MoreScreen = () => {
     ) : null,
     // Fase 4: il comunicato push come nel menu del web (il conteggio dei destinatari è precaricato qui sotto).
     owner ? <ListRow key="broadcast" icon="chat" label="Invia comunicato" onPress={() => go('broadcast')} testID="more-broadcast" /> : null,
+    owner ? <ListRow key="subscription" icon="card" label="Abbonamento" onPress={() => go('subscription')} testID="more-subscription" /> : null,
     vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
     <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,
     <ListRow key="evaluation" icon="clipboard" label="Pagellino" onPress={() => go('evaluation-sheet')} testID="more-evaluation-sheet" />,

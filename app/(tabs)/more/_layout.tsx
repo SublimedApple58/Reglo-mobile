@@ -41,6 +41,7 @@ export default function MoreLayout() {
         {/* Fase 7: Utenti e inviti, Abbonamento, Segretaria. */}
         <Stack.Screen name="staff" />
         <Stack.Screen name="staff-invite" options={FORM_SHEET} />
+        <Stack.Screen name="subscription" />
         <Stack.Screen name="team-hours" />
         <Stack.Screen name="availability" />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />

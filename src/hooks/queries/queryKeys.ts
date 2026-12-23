@@ -100,6 +100,7 @@ export const queryKeys = {
   /** Fase 4: quante persone riceverebbero un comunicato, per destinatario (dry-run, niente invio). */
   broadcastAudience: (companyId: string | null) => ['broadcast-audience', companyId] as const,
   companyStaff: (companyId: string | null) => ['company-staff', companyId] as const,
+  companyPlan: (companyId: string | null) => ['company-plan', companyId] as const,
 
   studentPhase: (companyId: string | null) =>
     ['student-phase', companyId] as const,

@@ -1861,6 +1861,20 @@ export type CreateCompanyUserInput =
 /** «Invia comunicato» (POST /broadcast, piano titolare/001 fase 4). `role` null = tutti. */
 export type BroadcastRole = 'STUDENT' | 'INSTRUCTOR' | 'OWNER';
 export type BroadcastInput = { title: string; body: string; role: BroadcastRole | null; dryRun?: boolean };
+/** Fase 7 (Abbonamento, sola lettura): `GET /plan`, come Area personale › Abbonamento del web. Cifre in centesimi. */
+export type CompanyPlanInfo = {
+  plan: {
+    billingPeriod: 'monthly' | 'annual';
+    renewsAt: IsoDate | null;
+    instructorSeats: number;
+    instructorSeatPriceCents: number;
+    voiceEnabled: boolean;
+    voicePriceCents: number;
+    totalCents: number;
+  } | null;
+  licensePurchases: { id: string; seats: number; seatPriceCents: number; totalCents: number; purchasedAt: IsoDate }[];
+};
+
 /** Fase 7 (Utenti): ruoli dello staff che il titolare può dare o cambiare dall'app. */
 export type StaffRole = 'OWNER' | 'INSTRUCTOR_OWNER' | 'INSTRUCTOR';
 /** Una riga di `GET /company-users`: persona dello staff (`active`) o invito in attesa (`invited`, id = invito). */

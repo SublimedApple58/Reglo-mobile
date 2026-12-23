@@ -4,6 +4,8 @@ import { ApiError, ApiResponse, ApiSuccess } from '../types/regloApi';
 import { createAppBlockedGate, isAppBlockedResponse } from './appBlocked';
 
 const DEFAULT_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://app.reglo.it/api';
+/** La web app dello stesso ambiente dell'API (es. `https://app.reglo.it`): per i rimandi «apri sul web». */
+export const WEB_BASE_URL = DEFAULT_BASE_URL.replace(/\/api\/?$/, '');
 // When pointing at a Vercel protection-gated deployment (e.g. staging), every
 // request must carry the "Protection Bypass for Automation" header. Set only in
 // the `:staging` builds; absent (and ignored) for local/prod.
