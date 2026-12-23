@@ -13,6 +13,7 @@ import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
 import { useStudentsTab } from '../hooks/queries/useStudentsTab';
+import { useInstructorsList } from '../hooks/queries/useInstructors';
 import { useBroadcastAudience, useCompanyStaff, useSalaQuiz, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -56,29 +57,29 @@ export const MoreScreen = () => {
 
   const month = useMonthStats(instructor ? instructorId : null);
   // Card come quella host di Airbnb (Tiziano 23/12/2026): a destra 2-3 numeri grandi con una parola sotto, mai
-  // contatti (stanno in «Il tuo profilo»). Solo dati già in cache: lista Allievi (persistita) e staff.
+  // contatti (stanno in «Il tuo profilo»). Solo dati già in cache persistita: lista Allievi ed elenco istruttori.
+  // Numero in arrivo = osso (`null`); un dato che non arriva (errore) toglie il suo numero, mai ossi per sempre.
   const students = useStudentsTab();
-  const staff = useCompanyStaff(owner);
-  const studentList = students.data?.students;
+  const teachersQ = useInstructorsList();
+  const studentList = students.isError ? undefined : students.data?.students;
   const heroStats: HeroStat[] | null = useMemo(() => {
+    const stat = (n: number | null | undefined, one: string, many: string, failed: boolean): HeroStat[] =>
+      failed && n == null ? [] : [{ value: n == null ? null : String(n), label: n === 1 ? one : many }];
     if (instructor && instructorId) {
-      // Chi guida: guide e ore del mese (aprono «Ore di guida»), poi gli allievi assegnati a lui.
-      const mine = studentList ? studentList.filter((st) => st.assignedInstructorId === instructorId).length : null;
-      return month.stats ? [...month.stats, { value: mine == null ? null : String(mine), label: mine === 1 ? 'allievo seguito' : 'allievi seguiti' }] : null;
+      // Chi guida: ore e guide del mese (aprono «Ore di guida»), poi gli allievi assegnati a lui.
+      const mine = studentList?.filter((st) => st.assignedInstructorId === instructorId).length;
+      return month.stats ? [...month.stats, ...stat(mine, 'allievo seguito', 'allievi seguiti', students.isError)] : null;
     }
     if (!owner) return null;
     // Titolare che non guida: allievi, quanti in pratica, istruttori attivi.
-    const total = studentList ? studentList.length : null;
-    const practice = studentList ? studentList.filter((st) => st.phase === 'PRATICA').length : null;
-    const teachers = staff.data
-      ? staff.data.users.filter((u) => u.status === 'active' && (u.autoscuolaRole === 'INSTRUCTOR' || u.autoscuolaRole === 'INSTRUCTOR_OWNER')).length
-      : null;
-    return [
-      { value: total == null ? null : String(total), label: total === 1 ? 'allievo' : 'allievi' },
-      { value: practice == null ? null : String(practice), label: 'in pratica' },
-      { value: teachers == null ? null : String(teachers), label: teachers === 1 ? 'istruttore' : 'istruttori' },
+    const teachers = teachersQ.isError ? undefined : teachersQ.data?.filter((i) => i.status !== 'inactive').length;
+    const out = [
+      ...stat(studentList?.length, 'allievo', 'allievi', students.isError),
+      ...stat(studentList?.filter((st) => st.phase === 'PRATICA').length, 'in pratica', 'in pratica', students.isError),
+      ...stat(teachers, 'istruttore', 'istruttori', teachersQ.isError),
     ];
-  }, [instructor, instructorId, owner, month.stats, studentList, staff.data]);
+    return out.length ? out : null;
+  }, [instructor, instructorId, owner, month.stats, studentList, students.isError, teachersQ.data, teachersQ.isError]);
   const statsPending = !!heroStats && heroStats.some((st) => st.value === null);
 
   const onRefresh = useCallback(async () => {
@@ -100,6 +101,7 @@ export const MoreScreen = () => {
   // pagina con le voci del web; qui si precaricano i dati delle sue pagine (staff, comunicato, Segretaria), così
   // si aprono senza attese. L'istruttore tiene «Lavoro» con le voci di tutto lo staff.
   useBroadcastAudience(owner);
+  useCompanyStaff(owner);
   useVoiceOverview(owner);
   useSalaQuiz(owner);
   // Voci della lista (prima del filo): il titolare apre le Impostazioni dell'account (contatti compresi, in «Il tuo
