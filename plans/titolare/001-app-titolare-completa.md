@@ -124,8 +124,13 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   del piano e di eece2948 (tutti puliti), niente migrazioni né job, tsc + build ok, push ff main cf87ff2e → defcb65a,
   Vercel success, route nuove su app.reglo.it rispondono (400 senza sessione). Staging non toccato. Prova dall'app
   contro prod NON fatta: in prod non c'è un titolare di prova con password (il token temporaneo scriverebbe).
+  MOBILE IN PROD (23/12): merge di origin/master (già contenuto, ultimo OTA 696cd554 incluso), solo JS, tsc ok,
+  patch applicate; OTA runtime 2.5.1 branch production: iOS group 3234ba1b-1e80-41da-a4b9-2ebce533dd40,
+  Android group e7f96986-40ac-4491-8d93-6f0bf54aa3ca (bundle: app.reglo.it/api 1, staging 0). master = ab446bb7.
+  Prova su prod in sola lettura con tiziano.difelice@ (titolare-istruttore, Autoscuola Reglo): Agenda con le guide
+  annullate, card Tu (0 h · 0 guide · 0 allievi, confermato sul DB), Sala quiz (2 postazioni), Istruttori, Utenti.
 - **In corso**: niente.
-- **Prossimo passo**: OTA mobile la lancia Hiro (iOS poi Android, `patch-package` prima). Ancora da provare davvero: i salvataggi (crediti, fase,
+- **Prossimo passo**: niente di aperto sul rilascio; restano da provare dal vivo i salvataggi. Ancora da provare davvero: i salvataggi (crediti, fase,
   blocco, utenti, inviti, ruoli, rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda).
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
