@@ -576,6 +576,8 @@ export type AutoscuolaAppointment = {
   cancelledAt?: IsoDate | null;
   cancellationKind?: string | null;
   cancellationReason?: string | null;
+  /** REG-623: guida annullata tolta dall'agenda («Togli dall'agenda»), resta nello storico. */
+  agendaDismissedAt?: IsoDate | null;
   /** Penale addebitata per annullamento tardivo (in centesimi/euro come da BE). */
   penaltyAmount?: number | null;
   /** Soglia oltre la quale l'annullamento è considerato tardivo. */
@@ -794,7 +796,12 @@ export type AgendaBootstrapParams = {
   status?: string;
   type?: string;
   limit?: number;
+  /** Titolare (piano titolare/001 fase 7): `1` = anche le note del giorno (`dayNotes`). */
+  officeNotes?: '1';
 };
+
+/** REG-632: nota del giorno dell'agenda (solo ufficio). `date` = YYYY-MM-DD. */
+export type AgendaDayNote = { date: string; text: string };
 
 export type AgendaBootstrapPayload = {
   appointments: AutoscuolaAppointmentWithRelations[];
@@ -802,6 +809,8 @@ export type AgendaBootstrapPayload = {
   instructors: AutoscuolaInstructor[];
   vehicles: AutoscuolaVehicle[];
   instructorBlocks?: InstructorBlock[];
+  /** Solo con `officeNotes=1` e per il titolare. */
+  dayNotes?: AgendaDayNote[];
   meta: {
     from: IsoDate;
     to: IsoDate;

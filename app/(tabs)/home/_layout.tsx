@@ -97,6 +97,9 @@ export default function HomeLayout() {
         <Stack.Screen name="exam-examiners" options={FORM_SHEET} />
         <Stack.Screen name="exam-notes" options={FORM_SHEET} />
         <Stack.Screen name="out-of-availability" options={FORM_SHEET} />
+        {/* Piano titolare/001 fase 7: guide annullate da sostituire e nota del giorno (titolare). */}
+        <Stack.Screen name="cancelled-lessons" options={FORM_SHEET} />
+        <Stack.Screen name="day-note" options={FORM_SHEET} />
         {/* Piano 023 L: «Guida da decidere», sopra l'elenco. */}
         <Stack.Screen name="out-of-availability-decide" options={FORM_SHEET} />
         <Stack.Screen name="select-options" options={FORM_SHEET} />

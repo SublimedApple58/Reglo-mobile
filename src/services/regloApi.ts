@@ -914,6 +914,18 @@ export const createRegloApi = (baseUrl?: string) => {
      */
     sendBroadcast: async (input: BroadcastInput) =>
       client.request<BroadcastResult>('/api/autoscuole/broadcast', { method: 'POST', body: input }),
+    /** Fase 7: «Togli dall'agenda» per le guide annullate di un blocco (solo visivo, REG-623). */
+    dismissCancelledFromAgenda: async (appointmentIds: string[]) =>
+      client.request<{ dismissed: number }>('/api/autoscuole/appointments/dismiss-cancelled', {
+        method: 'POST',
+        body: { appointmentIds },
+      }),
+    /** Fase 7: nota del giorno dell'agenda (REG-632); testo vuoto = la toglie. */
+    saveDayNote: async (date: string, text: string) =>
+      client.request<{ date: string; text: string | null }>('/api/autoscuole/day-notes', {
+        method: 'PUT',
+        body: { date, text },
+      }),
     resolveLateCancellation: async (appointmentId: string, action: 'charge' | 'dismiss') =>
       client.request<unknown>(`/api/autoscuole/late-cancellations/${appointmentId}`, { method: 'POST', body: { action } }),
     createInstructor: async (input: CreateInstructorInput) =>

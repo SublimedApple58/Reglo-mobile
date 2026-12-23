@@ -60,6 +60,8 @@ import { V2, V2_GUTTER, V2_SHADOW, V2_TYPE } from '../theme/v2';
 import { AgendaTitleMenu } from '../components/agenda/AgendaTitleMenu';
 import { ScopeCapsules } from '../components/v2/Capsules';
 import { VITA_ART } from '../theme/vitaArt';
+import { useOwnerAgendaExtras } from '../hooks/queries/useOwnerAgendaExtras';
+import { cancelledLessonsStore, dayNoteStore } from '../stores/cancelledLessonsStore';
 import { primaryCtaShadow } from '../components/GradientCTA';
 import { blockKindOf } from '../utils/weeklyAgenda';
 import { examManageStore } from '../stores/examManageStore';
@@ -407,6 +409,10 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   // ma in SOLA LETTURA e con scope fisso "tutti gli istruttori": niente FAB,
   // niente prenotazione/band, niente azioni mutanti sulle guide.
   const canSwitchScope = !ownerMode && autoscuolaRole === 'INSTRUCTOR_OWNER';
+  // Piano titolare/001 fase 7: l'ufficio (titolare e titolare-istruttore) vede anche le guide annullate da
+  // sostituire e le note del giorno, come l'agenda web. Una query a parte, in cache persistita.
+  const office = autoscuolaRole === 'OWNER' || autoscuolaRole === 'INSTRUCTOR_OWNER';
+  const officeExtras = useOwnerAgendaExtras(office);
   const [calendarScope, setCalendarScope] = useState<'personal' | 'all'>(ownerMode ? 'all' : 'personal');
   const effectiveInstructorId = ownerMode || calendarScope === 'all' ? undefined : instructorId;
   // Filtro per istruttore (09/11/2026): con «Tutti» caricato, scegliere un
@@ -2701,8 +2707,37 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       : showSchoolDay
         ? [{ key: 'day', label: 'Giorno', checked: true, onPress: () => undefined }]
         : [{ key: 'week', label: 'Settimana', checked: true, onPress: () => undefined }];
+  // Fase 7 (titolare): nota del giorno scelto e guide annullate da sostituire.
+  const selectedKey = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
+  const dayNote = office ? officeExtras.notes[selectedKey] ?? null : null;
+  const cancelledCount = office && !focusId ? officeExtras.blocks.length : 0;
+  const openDayNote = () => {
+    dayNoteStore.set({ date: selectedKey, text: dayNote ?? '', onSaved: () => void officeExtras.refetch() });
+    router.push('/(tabs)/home/day-note');
+  };
+  const openCancelled = () => {
+    cancelledLessonsStore.set({
+      // «Assegna sostituto» del web: «Nuova guida» già sullo slot liberato, con lo stesso istruttore.
+      onAssign: (b) => {
+        const start = new Date(b.appointment.startsAt);
+        const end = b.appointment.endsAt ? new Date(b.appointment.endsAt) : new Date(start.getTime() + 60 * 60 * 1000);
+        const day = new Date(start);
+        day.setHours(0, 0, 0, 0);
+        handleCreateAt('lesson', {
+          date: day,
+          startMin: start.getHours() * 60 + start.getMinutes(),
+          durMin: Math.max(30, Math.round((end.getTime() - start.getTime()) / 60_000)),
+          instructorId: b.instructorId,
+          outsideAvailability: false,
+        });
+      },
+      onChanged: () => void loadData(),
+    });
+    router.push('/(tabs)/home/cancelled-lessons');
+  };
   const titleItems = [
     ...viewItems,
+    ...(office && showDay ? [{ key: 'note', label: dayNote ? 'Modifica la nota del giorno' : 'Nota del giorno', separated: true, onPress: openDayNote }] : []),
     ...(!onToday
       ? [{ key: 'today', label: 'Oggi', separated: true, onPress: () => (showDay ? selectSchoolDay(new Date()) : setTodayTick((n) => n + 1)) }]
       : []),
@@ -2729,6 +2764,12 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
             />
             {/* Patina anche sui giorni mentre c'è la bozza: il tocco la chiude (come uno spazio vuoto). */}
             <GhostVeil shown={ghostCtaActive} onPress={() => setGhostResetKey((k) => k + 1)} />
+            {/* Fase 7 (titolare): la nota del giorno scelto, una riga calma sotto i giorni; il tocco la modifica. */}
+            <GrowIn show={!!dayNote}>
+              <Pressable onPress={openDayNote} style={hd.note} accessibilityRole="button" accessibilityLabel={`Nota del giorno: ${dayNote ?? ''}`} testID="agenda-day-note">
+                <Text style={hd.noteText} numberOfLines={1}>{dayNote}</Text>
+              </Pressable>
+            </GrowIn>
           </View>
         ) : null}
         {/* Sotto i giorni niente righe di servizio (Tiziano 18/12/2026: via «N su M in guida adesso · oggi …»):
@@ -2920,6 +2961,18 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
               }}
               testID="agenda-out-of-availability"
             />
+            </View>
+          </GrowIn>
+          {/* Fase 7 (titolare): stessa card condizionale per le guide annullate il cui posto è ancora libero. */}
+          <GrowIn show={cancelledCount > 0}>
+            <View style={hd.oob}>
+              <RowCard
+                icon={VITA_ART.orologio}
+                title={`${cancelledCount} guid${cancelledCount === 1 ? 'a annullata' : 'e annullate'} da sostituire`}
+                subtitle={cancelledCount === 1 ? 'Riempi il posto o toglila' : 'Riempi i posti o toglile'}
+                onPress={openCancelled}
+                testID="agenda-cancelled"
+              />
             </View>
           </GrowIn>
         </View>
@@ -4666,6 +4719,8 @@ const hd = StyleSheet.create({
   // Anteprima A: nome 16/500 accanto al volto piatto da 32.
   focusName: { fontFamily: V2_FONT.medium, fontSize: 16, lineHeight: 20, color: V2.ink, letterSpacing: -0.2 },
   oob: { marginTop: 8, marginRight: 12, marginBottom: 4 },
+  note: { paddingHorizontal: V2_GUTTER, paddingTop: 2, paddingBottom: 10 },
+  noteText: { ...V2_TYPE.meta, color: V2.ink },
   // Stato vuoto a pagina bianca, centrato un filo sopra il mezzo (come gli stati vuoti di Allievi e Guide).
   noProfile: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'center', paddingBottom: 80 },
 });
