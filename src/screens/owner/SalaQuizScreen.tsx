@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Cascade, CascadeItem, FormSheet, IconButton, ListRow, ListSection, PushPage, SkListSection } from '../../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, PushPage, SkListSection } from '../../components/v2';
 import { useCloseSheet } from '../../components/SheetScaffold';
 import { useSalaQuiz } from '../../hooks/queries/useOwnerStudents';
 import { errorText } from '../../owner/schoolSettings';
@@ -27,8 +27,8 @@ const stationLine = (st: SalaQuizStation) =>
 
 /**
  * «Sala quiz» delle Impostazioni dell'account (titolare, Tiziano 23/12/2026): SOLO le postazioni collegate, con le
- * righe standard (icona monitor, nome, riga grigia; sola lettura), e il «+» in testata che apre il foglio col codice
- * per collegarne una nuova. Nessuna spiegazione in pagina: l'indirizzo da aprire sul PC sta nel foglio. Scollega e
+ * righe standard (icona monitor, nome, riga grigia; sola lettura), e la CTA nera «Collega una postazione» nella barra
+ * fissa in fondo, che apre il foglio col codice. Nessuna spiegazione in pagina: l'indirizzo da aprire sul PC sta nel foglio. Scollega e
  * schede restano sul web.
  */
 export function SalaQuizScreen() {
@@ -44,7 +44,7 @@ export function SalaQuizScreen() {
     <PushPage
       title="Sala quiz"
       testID="owner-sala-quiz"
-      right={<IconButton icon="add" onPress={() => router.push('/(tabs)/more/sala-quiz-pair' as never)} label="Collega una postazione" testID="sala-quiz-pair" />}
+      footer={<Button label="Collega una postazione" onPress={() => router.push('/(tabs)/more/sala-quiz-pair' as never)} testID="sala-quiz-pair" />}
       scrollProps={{ refreshControl: <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={V2.ink3} /> }}
     >
       <Cascade still={!!q.data} pending={q.isLoading}>
@@ -56,7 +56,7 @@ export function SalaQuizScreen() {
               ))}
             </ListSection>
           ) : (
-            <Text style={s.empty}>Nessuna postazione collegata. Collegane una col +.</Text>
+            <Text style={s.empty}>Nessuna postazione collegata.</Text>
           )}
         </CascadeItem>
       </Cascade>

@@ -12,6 +12,7 @@ import { useVehiclesEnabled } from '../hooks/useVehiclesEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
+import { useStudentsTab } from '../hooks/queries/useStudentsTab';
 import { useBroadcastAudience, useCompanyStaff, useSalaQuiz, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -54,15 +55,31 @@ export const MoreScreen = () => {
   const go = (route: string) => router.push(`/(tabs)/more/${route}` as never);
 
   const month = useMonthStats(instructor ? instructorId : null);
-  const heroStats = instructor && instructorId ? month.stats : null;
-  // Senza numeri del mese (titolare che non guida) la card mostra a destra ruolo, email e cellulare.
-  const heroInfo = heroStats
-    ? null
-    : [
-        { value: autoscuolaRole === 'INSTRUCTOR_OWNER' ? 'Titolare e istruttore' : owner ? 'Titolare' : 'Istruttore', label: 'Ruolo' },
-        ...(user?.email ? [{ value: user.email, label: 'Email' }] : []),
-        ...(user?.phone?.trim() ? [{ value: user.phone.trim(), label: 'Cellulare' }] : []),
-      ];
+  // Card come quella host di Airbnb (Tiziano 23/12/2026): a destra 2-3 numeri grandi con una parola sotto, mai
+  // contatti (stanno in «Il tuo profilo»). Solo dati già in cache: lista Allievi (persistita) e staff.
+  const students = useStudentsTab();
+  const staff = useCompanyStaff(owner);
+  const studentList = students.data?.students;
+  const heroStats: HeroStat[] | null = useMemo(() => {
+    if (instructor && instructorId) {
+      // Chi guida: guide e ore del mese (aprono «Ore di guida»), poi gli allievi assegnati a lui.
+      const mine = studentList ? studentList.filter((st) => st.assignedInstructorId === instructorId).length : null;
+      return month.stats ? [...month.stats, { value: mine == null ? null : String(mine), label: mine === 1 ? 'allievo seguito' : 'allievi seguiti' }] : null;
+    }
+    if (!owner) return null;
+    // Titolare che non guida: allievi, quanti in pratica, istruttori attivi.
+    const total = studentList ? studentList.length : null;
+    const practice = studentList ? studentList.filter((st) => st.phase === 'PRATICA').length : null;
+    const teachers = staff.data
+      ? staff.data.users.filter((u) => u.status === 'active' && (u.autoscuolaRole === 'INSTRUCTOR' || u.autoscuolaRole === 'INSTRUCTOR_OWNER')).length
+      : null;
+    return [
+      { value: total == null ? null : String(total), label: total === 1 ? 'allievo' : 'allievi' },
+      { value: practice == null ? null : String(practice), label: 'in pratica' },
+      { value: teachers == null ? null : String(teachers), label: teachers === 1 ? 'istruttore' : 'istruttori' },
+    ];
+  }, [instructor, instructorId, owner, month.stats, studentList, staff.data]);
+  const statsPending = !!heroStats && heroStats.some((st) => st.value === null);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -83,7 +100,6 @@ export const MoreScreen = () => {
   // pagina con le voci del web; qui si precaricano i dati delle sue pagine (staff, comunicato, Segretaria), così
   // si aprono senza attese. L'istruttore tiene «Lavoro» con le voci di tutto lo staff.
   useBroadcastAudience(owner);
-  useCompanyStaff(owner);
   useVoiceOverview(owner);
   useSalaQuiz(owner);
   // Voci della lista (prima del filo): il titolare apre le Impostazioni dell'account (contatti compresi, in «Il tuo
@@ -111,14 +127,13 @@ export const MoreScreen = () => {
         {/* Skeleton (piano 013): ogni blocco porta la sua forma, sopra il contenuto finché la tab non è a fuoco e
             i dati non ci sono (numeri del mese, impostazioni dello staff); poi una dissolvenza di 200 ms. Le righe
             delle sezioni sono le stesse del contenuto vero (1 = solo la voce, 2 = voce + riga grigia). */}
-        <Cascade fast={!!month.stats?.[0]?.value} pending={settings.loading || month.pending}>
-          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={heroStats ? 2 : heroInfo?.length ?? 0} style={s.heroBones} />}>
+        <Cascade fast={!!heroStats && !statsPending} pending={settings.loading || month.pending || statsPending}>
+          <CascadeItem index={0} style={s.hero} bones={<SkHero stats={heroStats?.length ?? 0} style={s.heroBones} />}>
             <ProfileHeroCard
               face={<EditableFace />}
               name={name.split(' ')[0]}
               subtitle={school}
               stats={heroStats}
-              info={heroInfo}
               onStatsPress={instructor && instructorId ? () => go('instructor-hours') : undefined}
               statsHref={instructor && instructorId ? '/(tabs)/more/instructor-hours' : undefined}
               statsLabel={`Ore di guida di ${month.label}`}
