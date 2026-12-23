@@ -15,7 +15,7 @@ import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { useInstructorHours } from '../hooks/queries/useInstructorHours';
 import { V2_GUTTER } from '../theme/v2';
 import { isInstructor, isOwner } from '../utils/roles';
-import { useBroadcastAudience, useCompanyStaff, useStudentsBootstrap } from '../hooks/queries/useOwnerStudents';
+import { useBroadcastAudience, useCompanyStaff, useStudentsBootstrap, useVoiceOverview } from '../hooks/queries/useOwnerStudents';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -83,6 +83,7 @@ export const MoreScreen = () => {
   const lateCount = useStudentsBootstrap(owner).data?.late.length ?? 0;
   useBroadcastAudience(owner);
   useCompanyStaff(owner);
+  const voice = useVoiceOverview(owner);
   const workRows = [
     // Piano titolare/001 fase 2: il team, solo per il titolare (in cima: è la voce più usata della sezione).
     owner ? <ListRow key="instructors" icon="people" label="Istruttori" onPress={() => go('instructors')} testID="more-instructors" /> : null,
@@ -102,6 +103,16 @@ export const MoreScreen = () => {
     ) : null,
     // Fase 4: il comunicato push come nel menu del web (il conteggio dei destinatari è precaricato qui sotto).
     owner ? <ListRow key="broadcast" icon="chat" label="Invia comunicato" onPress={() => go('broadcast')} testID="more-broadcast" /> : null,
+    owner && voice.data?.featureEnabled ? (
+      <ListRow
+        key="voice"
+        icon="phone"
+        label="Segretaria"
+        value={voice.data.tasks.length ? `${voice.data.tasks.length} da richiamare` : null}
+        onPress={() => go('voice')}
+        testID="more-voice"
+      />
+    ) : null,
     owner ? <ListRow key="subscription" icon="card" label="Abbonamento" onPress={() => go('subscription')} testID="more-subscription" /> : null,
     vehiclesEnabled ? <ListRow key="vehicles" icon="car" label="Veicoli" onPress={() => go('vehicles')} testID="more-vehicles" /> : null,
     <ListRow key="locations" icon="pin" label="Luoghi guida" onPress={() => go('locations')} testID="more-locations" />,

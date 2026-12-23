@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
-import type { BroadcastRole, CompanyStaff, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
+import type { BroadcastRole, CompanyStaff, VoiceOverview, StudentOwnerPatch, StudentOwnerState, StudentsBootstrapLite } from '../../types/regloApi';
 import { isOwner } from '../../utils/roles';
 import { queryKeys } from './queryKeys';
 
@@ -51,6 +51,17 @@ export const useBroadcastAudience = (enabled = true) => {
     },
     enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
     staleTime: 5 * 60 * 1000,
+  });
+};
+
+/** Fase 7 (Segretaria): stato della linea e richiamate; la tab Tu la precarica per sapere se mostrare la riga. */
+export const useVoiceOverview = (enabled = true) => {
+  const { activeCompanyId, autoscuolaRole } = useSession();
+  return useQuery<VoiceOverview>({
+    queryKey: queryKeys.voiceOverview(activeCompanyId),
+    queryFn: () => regloApi.getVoiceOverview(),
+    enabled: enabled && !!activeCompanyId && isOwner(autoscuolaRole),
+    staleTime: 60 * 1000,
   });
 };
 

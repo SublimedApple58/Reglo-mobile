@@ -112,6 +112,8 @@ import {
   CreateCompanyUserInput,
   BroadcastInput,
   CompanyPlanInfo,
+  VoiceCallsPage,
+  VoiceOverview,
   CompanyStaff,
   StaffRole,
   BroadcastResult,
@@ -918,6 +920,9 @@ export const createRegloApi = (baseUrl?: string) => {
     sendBroadcast: async (input: BroadcastInput) =>
       client.request<BroadcastResult>('/api/autoscuole/broadcast', { method: 'POST', body: input }),
     /** Fase 7 (Utenti): staff e inviti in attesa, cambio ruolo, rimozione, invito e ritiro dell'invito. */
+    getVoiceOverview: async () => client.request<VoiceOverview>('/api/autoscuole/voice/overview'),
+    getVoiceCalls: async (limit = 20) =>
+      client.request<VoiceCallsPage>('/api/autoscuole/voice/calls', { params: { limit } }),
     getCompanyPlan: async () => client.request<CompanyPlanInfo>('/api/autoscuole/plan'),
     getCompanyStaff: async () => client.request<CompanyStaff>('/api/autoscuole/company-users'),
     setStaffRole: async (userId: string, autoscuolaRole: StaffRole) =>

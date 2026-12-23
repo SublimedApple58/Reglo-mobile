@@ -1861,6 +1861,29 @@ export type CreateCompanyUserInput =
 /** «Invia comunicato» (POST /broadcast, piano titolare/001 fase 4). `role` null = tutti. */
 export type BroadcastRole = 'STUDENT' | 'INSTRUCTOR' | 'OWNER';
 export type BroadcastInput = { title: string; body: string; role: BroadcastRole | null; dryRun?: boolean };
+/** Fase 7 (Segretaria): `GET /voice/overview` (stato della linea + richiamate in attesa) e `GET /voice/calls`. */
+export type VoiceCallbackTask = {
+  id: string;
+  phoneNumber: string;
+  reason: string | null;
+  status: string;
+  createdAt: IsoDate;
+  student: { id: string; name: string | null; phone: string | null } | null;
+};
+export type VoiceOverview = { featureEnabled: boolean; lineOn: boolean; tasks: VoiceCallbackTask[] };
+export type VoiceCallRow = {
+  id: string;
+  fromNumber: string | null;
+  status: string;
+  outcome: string | null;
+  summary: string | null;
+  startedAt: IsoDate;
+  durationSec: number | null;
+  needsCallback: boolean;
+  student: { id: string; name: string | null } | null;
+};
+export type VoiceCallsPage = { items: VoiceCallRow[]; nextCursor: string | null };
+
 /** Fase 7 (Abbonamento, sola lettura): `GET /plan`, come Area personale › Abbonamento del web. Cifre in centesimi. */
 export type CompanyPlanInfo = {
   plan: {

@@ -42,6 +42,7 @@ export default function MoreLayout() {
         <Stack.Screen name="staff" />
         <Stack.Screen name="staff-invite" options={FORM_SHEET} />
         <Stack.Screen name="subscription" />
+        <Stack.Screen name="voice" />
         <Stack.Screen name="team-hours" />
         <Stack.Screen name="availability" />
         <Stack.Screen name="availability-exception" options={FORM_SHEET} />
