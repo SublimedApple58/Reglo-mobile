@@ -120,9 +120,12 @@ Branch `feat/app-titolare` (mobile, worktree `reglo-mobile-worktrees/titolare`);
   fix tipi del dry-run del comunicato (eece2948: `sendBroadcastPush` dry-run con la stessa forma dell'invio, sennò
   `AdminUsersPage` non compilava), tsc e lint puliti, push ff `HEAD:staging` = eece2948, Vercel success. Verificato
   dall'app locale su staging: card titolare (34 · 28 · 8), Sala quiz con la route vera, Utenti (company-users).
+  WEB IN PROD (23/12, via di Tiziano): branch `release/app-titolare-prod` da origin/main + cherry-pick dei 7 commit
+  del piano e di eece2948 (tutti puliti), niente migrazioni né job, tsc + build ok, push ff main cf87ff2e → defcb65a,
+  Vercel success, route nuove su app.reglo.it rispondono (400 senza sessione). Staging non toccato. Prova dall'app
+  contro prod NON fatta: in prod non c'è un titolare di prova con password (il token temporaneo scriverebbe).
 - **In corso**: niente.
-- **Prossimo passo**: prod web la dà Hiro dopo la verifica di Tiziano (main = eece2948 o cherry-pick dei commit del
-  piano). OTA mobile solo dopo la prod web e col via. Ancora da provare davvero: i salvataggi (crediti, fase,
+- **Prossimo passo**: OTA mobile la lancia Hiro (iOS poi Android, `patch-package` prima). Ancora da provare davvero: i salvataggi (crediti, fase,
   blocco, utenti, inviti, ruoli, rimozioni, addebiti, comunicato, nota del giorno, togli dall'agenda).
 - **Metodo catture**: bundle `expo export:embed` (API staging) + hermesc nella copia della .app 2.5.0 del
   simulatore 2D305CE3 (`/tmp/hiro-anteprime/titolare/flows/rebuild.sh`), tocchi Maestro a punti
