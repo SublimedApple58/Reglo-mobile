@@ -330,7 +330,8 @@ export function computeDayPlan(
     freeWindows: clampedFree,
     bookableStarts,
     segments,
-    lessonCount: lessons.length,
+    // Le assenze restano blocchi in agenda ma non contano come guide (24/12/2026, regola unica delle guide).
+    lessonCount: lessons.filter((r) => norm(r.appt.status) !== 'no_show').length,
     examCount: examRows.length + timelessExamCount,
     freeMinutes,
     canBook,

@@ -99,7 +99,11 @@ export function buildSchoolDay(
       appts,
     }));
     const own = blocksOfDay.filter((b) => b.instructorId === ins.id);
-    const live = guide.filter((a) => (a.status ?? '').trim().toLowerCase() !== 'cancelled').length;
+    // Conteggio: né annullate né assenze (24/12/2026, regola unica delle guide); i blocchi restano tutti.
+    const live = guide.filter((a) => {
+      const st = (a.status ?? '').trim().toLowerCase();
+      return st !== 'cancelled' && st !== 'no_show';
+    }).length;
     // Assenza «di giornata»: malattia o ferie che coprono la giornata lavorativa.
     const long = own.find((b) => {
       const k = blockKindOf(b.reason);

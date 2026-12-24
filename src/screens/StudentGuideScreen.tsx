@@ -92,13 +92,41 @@ const roadWanted = (() => {
 })();
 const ROAD_VIEWABILITY = { itemVisiblePercentThreshold: 1 };
 
-type View2 = 'done' | 'upcoming';
+type View2 = 'done' | 'upcoming' | 'missed';
+// Fisse fuori dal render: le pill non si ridisegnano a ogni cambio della schermata.
+const VIEW_OPTIONS: Array<{ value: View2; label: string }> = [
+  // Niente puntino sulla pill «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
+  { value: 'done', label: 'Fatte' },
+  { value: 'upcoming', label: 'In programma' },
+  // Annullate dall'allievo + assenze, mai dentro «Fatte» (24/12/2026, come «Le tue guide»).
+  { value: 'missed', label: 'Non svolte' },
+];
 type DoneItem =
-  | { kind: 'more'; key: string; count: number }
+  | { kind: 'more'; key: string; count: number; target: 'done' | 'missed' }
   | { kind: 'month'; key: string; title: string }
   | { kind: 'lesson'; key: string; lesson: AutoscuolaAppointmentWithRelations; index: number };
 
 /** Il contenuto sotto le capsule: esce in 70 ms, cambia elenco da invisibile, rientra in 130 ms (200 in tutto). */
+
+/** Righe di un elenco di guide passate: mesi come titoli, le prime `DONE_PREVIEW` e «Mostra tutte». */
+function buildDoneItems(list: AutoscuolaAppointmentWithRelations[], showAll: boolean, target: 'done' | 'missed'): DoneItem[] {
+  const shown = showAll ? list : list.slice(0, DONE_PREVIEW);
+  const items: DoneItem[] = [];
+  let month = '';
+  shown.forEach((l, index) => {
+    const d = new Date(l.startsAt);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    if (key !== month) {
+      const label = monthLong(l.startsAt) + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
+      items.push({ kind: 'month', key: `m-${key}`, title: label.charAt(0).toUpperCase() + label.slice(1) });
+      month = key;
+    }
+    // Le non svolte non hanno percorso Road: niente richiesta anticipata della miniatura.
+    items.push({ kind: 'lesson', key: l.id, lesson: l, index: target === 'done' ? index : ROAD_THUMB_FETCH });
+  });
+  if (!showAll && list.length > DONE_PREVIEW) items.push({ kind: 'more', key: 'more', count: list.length, target });
+  return items;
+}
 
 /** Guida fatta col pagellino o la nota dell'istruttore: quella che può avere il puntino «nuovo». */
 const hasFeedback = (l: AutoscuolaAppointmentWithRelations) =>
@@ -345,6 +373,9 @@ const UpcomingCard = memo(function UpcomingCard({
  * - «In programma»: le guide future in card con la data; la prossima ha il
  *   giorno nel cerchio lime. Stesse azioni di sempre (`useStudentLessonActions`).
  *   La Home ci arriva con `?view=upcoming`.
+ * - «Non svolte» (24/12/2026, regola unica con «Le tue guide» e la scheda
+ *   allievo): annullate dall'allievo e assenze, che prima stavano dentro
+ *   «Fatte». Stesse righe, stesso foglio al tocco, il conteggio in una riga.
  * Lime solo dove Airbnb mette il rosa: voce attiva della tab bar, giorno della
  * prossima guida, puntino «nuovo» (pagellino o nota non ancora aperti) sulla
  * capsula «Fatte». Sulla miniatura della riga niente puntino (Tiziano, 13/12/2026).
@@ -356,11 +387,12 @@ export function StudentGuideScreen() {
   const { user, activeCompanyId } = useSession();
   const studentId = user?.id ?? null;
   const [showAllDone, setShowAllDone] = useState(false);
+  const [showAllMissed, setShowAllMissed] = useState(false);
   /** La pill scelta (il cambio di contenuto lo fa `FilterPager`). */
   const [tab, setTab] = useState<View2>('done');
   const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>();
   useEffect(() => {
-    if (view === 'upcoming' || view === 'done') setTab(view);
+    if (view === 'upcoming' || view === 'done' || view === 'missed') setTab(view);
   }, [view, at]);
 
   const settings = useAutoscuolaSettings().data ?? null;
@@ -387,6 +419,8 @@ export function StudentGuideScreen() {
   );
   // Svolte: anche quelle finite che aspettano l'esito dell'istruttore.
   const done = useMemo(() => past.filter((l) => isDoneLesson(l) || isAwaitingOutcome(l)), [past]);
+  // Non svolte: il resto delle passate, cioè annullate dall'allievo e assenze (`isPastLesson`).
+  const missed = useMemo(() => past.filter((l) => !(isDoneLesson(l) || isAwaitingOutcome(l))), [past]);
 
   const recap = useMemo(() => {
     const minutes = done.reduce((sum, l) => sum + (lessonMinutes(l) ?? 0), 0);
@@ -435,7 +469,8 @@ export function StudentGuideScreen() {
   const focused = useIsFocused();
   const { shown: shownUpcoming } = useHeldUpcoming(upcoming, ready, focused);
   // Stato vuoto già noto (cache): lo skeleton ha la forma del momento (piano 013).
-  const doneEmptyBones = useBonesShape(ready && !past.length);
+  const doneEmptyBones = useBonesShape(ready && !done.length);
+  const missedEmptyBones = useBonesShape(ready && !missed.length);
   const upcomingEmptyBones = useBonesShape(ready && !shownUpcoming.length);
   const myInitials = initialsOf(user?.name);
 
@@ -474,25 +509,13 @@ export function StudentGuideScreen() {
     router.push('/(tabs)/guide/level');
   }, [levels, router]);
 
-  const doneItems = useMemo<DoneItem[]>(() => {
-    const shown = showAllDone ? past : past.slice(0, DONE_PREVIEW);
-    const items: DoneItem[] = [];
-    let month = '';
-    shown.forEach((l, index) => {
-      const d = new Date(l.startsAt);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (key !== month) {
-        const label = monthLong(l.startsAt) + (d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : '');
-        items.push({ kind: 'month', key: `m-${key}`, title: label.charAt(0).toUpperCase() + label.slice(1) });
-        month = key;
-      }
-      items.push({ kind: 'lesson', key: l.id, lesson: l, index });
-    });
-    if (!showAllDone && past.length > DONE_PREVIEW) items.push({ kind: 'more', key: 'more', count: past.length });
-    return items;
-  }, [past, showAllDone]);
-  // Le righe di «Fatte» restano montate anche con «In programma» davanti: mai smontate e rimontate.
+  // «Fatte» = solo le svolte; «Non svolte» = annullate dall'allievo + assenze (24/12/2026, stessa regola di
+  // «Le tue guide» e della scheda allievo). Due elenchi a sé, stesse righe e stesso foglio al tocco.
+  const doneItems = useMemo(() => buildDoneItems(done, showAllDone, 'done'), [done, showAllDone]);
+  const missedItems = useMemo(() => buildDoneItems(missed, showAllMissed, 'missed'), [missed, showAllMissed]);
+  // Le righe di «Fatte» e «Non svolte» restano montate anche con un'altra pill davanti: mai smontate e rimontate.
   const listData = useMemo(() => (!ready ? [] : doneItems), [ready, doneItems]);
+  const missedData = useMemo(() => (!ready ? [] : missedItems), [ready, missedItems]);
   // Le righe che entrano a schermo (e le prossime ROAD_AHEAD) chiedono il loro percorso. Callback stabile (la
   // FlatList non accetta di cambiarla): legge la lista da un ref.
   const listRef = useRef(listData);
@@ -525,7 +548,12 @@ export function StudentGuideScreen() {
   const renderDone = (item: DoneItem) =>
       item.kind === 'more' ? (
         <View style={s.more}>
-          <Button label={`Mostra tutte le ${item.count} guide`} variant="secondary" onPress={() => setShowAllDone(true)} testID="guide-done-all" />
+          <Button
+            label={`Mostra tutte le ${item.count} guide`}
+            variant="secondary"
+            onPress={() => (item.target === 'missed' ? setShowAllMissed(true) : setShowAllDone(true))}
+            testID={item.target === 'missed' ? 'guide-missed-all' : 'guide-done-all'}
+          />
         </View>
       ) : item.kind === 'month' ? (
         <Text style={s.month} accessibilityRole="header">
@@ -561,16 +589,53 @@ export function StudentGuideScreen() {
     <View style={s.root}>
       <StatusBar style="dark" />
       <FilterPager<View2>
-        options={[
-          // Niente puntino sulla pill «Fatte» (Tiziano 13/12/2026): il nuovo si vede nelle righe.
-          { value: 'done', label: 'Fatte' },
-          { value: 'upcoming', label: 'In programma' },
-        ]}
+        options={VIEW_OPTIONS}
         value={tab}
         onChange={setTab}
         testID="guide-view"
         renderPage={(key, page) =>
-          key === 'done' ? (
+          key === 'missed' ? (
+            <Cascade fast={ready} pending={!ready}>
+            <Animated.FlatList
+              style={StyleSheet.absoluteFill}
+              contentContainerStyle={{ paddingTop: page.contentTop, paddingBottom: barOverlap + ab(32) }}
+              onScroll={page.onScroll}
+              scrollEventThrottle={16}
+              data={missedData}
+              keyExtractor={(item) => item.key}
+              renderItem={renderItem}
+              ListHeaderComponent={
+                <View style={s.head}>
+                  {title}
+                  {page.slot}
+                  <CascadeItem index={0} bones={missedEmptyBones ? <SkEmptyMoment artW={LEVA_W} artH={LEVA_H} style={s.emptyMoment} /> : <SkGuideDone card={false} />}>
+                  {!ready ? null : (
+                    missed.length ? (
+                      <Text style={[s.recap, s.recapFirst]}>
+                        {missed.length} {missed.length === 1 ? 'guida non svolta' : 'guide non svolte'}
+                      </Text>
+                    ) : (
+                      <EmptyMoment
+                        art={LEVA}
+                        artW={LEVA_W}
+                        artH={LEVA_H}
+                        title="Nessuna guida non svolta"
+                        line="Qui trovi le guide che annulli e quelle a cui non ti presenti."
+                        style={s.emptyMoment}
+                        testID="guide-missed-empty"
+                      />
+                    )
+                  )}
+                  </CascadeItem>
+                </View>
+              }
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={12}
+              windowSize={7}
+              testID="guide-screen-missed"
+            />
+            </Cascade>
+          ) : key === 'done' ? (
             <Cascade fast={ready} pending={!ready}>
             <Animated.FlatList
               style={StyleSheet.absoluteFill}
@@ -586,7 +651,7 @@ export function StudentGuideScreen() {
                   {page.slot}
                   <CascadeItem index={0} bones={doneEmptyBones ? <SkEmptyMoment artW={LEVA_W} artH={LEVA_H} style={s.emptyMoment} /> : <SkGuideDone card={notesShared} />}>
                   {!ready ? null : (
-                    past.length ? (
+                    done.length ? (
                     <View>
                       {levels?.items.length ? <ProgressCard items={levels.items} onPress={openLevel} /> : null}
                       <Text style={[s.recap, !levels?.items.length && s.recapFirst]}>
