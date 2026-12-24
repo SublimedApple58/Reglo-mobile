@@ -22,8 +22,8 @@ export function LessonHistorySheet() {
   const data = useSyncExternalStore(lessonHistoryStore.subscribe, lessonHistoryStore.get);
   const upcoming = kind === 'upcoming';
   const unpaid = kind === 'unpaid';
-  const absent = kind === 'absent';
-  const items = data ? (upcoming ? data.upcoming : unpaid ? data.unpaid : absent ? data.absent : data.past) : [];
+  const missed = kind === 'missed';
+  const items = data ? (upcoming ? data.upcoming : unpaid ? data.unpaid : missed ? data.missed : data.past) : [];
 
   const renderItem = useCallback(
     ({ item, index }: { item: AutoscuolaAppointmentWithRelations; index: number }) =>
@@ -41,7 +41,7 @@ export function LessonHistorySheet() {
       ) : null,
     [data, unpaid],
   );
-  const title = upcoming ? 'Prossime guide' : unpaid ? 'Da pagare' : absent ? 'Assenti' : 'Storico guide';
+  const title = upcoming ? 'Prossime guide' : unpaid ? 'Da pagare' : missed ? 'Non svolte' : 'Storico guide';
 
   return (
     <Cascade pending={!data}>

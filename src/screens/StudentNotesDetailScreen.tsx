@@ -82,6 +82,9 @@ function outcomeFromStatus(status?: string | null): 'checked_in' | 'no_show' | n
 
 /** Assenza: a parte dallo storico e dai totali (24/12/2026). */
 const isNoShowAppt = (a: { status?: string | null }) => (a.status ?? '').trim().toLowerCase() === 'no_show';
+/** Annullata dall'allievo (stessa regola di «Le tue guide»): con le assenze fa le «Non svolte». */
+const isCancelledByStudentAppt = (a: { status?: string | null; cancellationKind?: string | null }) =>
+  (a.status ?? '').trim().toLowerCase() === 'cancelled' && a.cancellationKind === 'manual_cancel';
 
 const WEEKDAYS =['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
@@ -183,7 +186,8 @@ export const StudentNotesDetailScreen = () => {
    * delle annullate sono guide da pagare) e ad aprire una guida per id.
    * `appointments` resta la lista senza annullate usata da tutto il resto: le
    * annullate non entrano in nessun conteggio della scheda, e le assenze hanno
-   * la loro sezione «Assenti», mai sommate allo storico (24/12/2026).
+   * con le annullate dall'allievo la sezione «Non svolte», mai sommata allo
+   * storico (24/12/2026).
    */
   const [allAppointments, setAllAppointments] = useState<AutoscuolaAppointmentWithRelations[]>([]);
   /** Modalità di incasso dell'autoscuola: decide se esiste il "segna pagata". */
@@ -798,20 +802,26 @@ export const StudentNotesDetailScreen = () => {
   /** Prossime guide (dalla più vicina) e storico già svolto (dalla più
    *  recente), dallo stesso elenco del percorso mostrato. Calcolati una volta
    *  per caricamento: il tocco non ricalcola niente. */
-  // Le assenze a parte (24/12/2026, stesso criterio del web): lo storico e i
-  // totali contano solo le guide svolte e quelle in programma.
-  const { upcoming, past, absent } = useMemo(() => {
+  // «Non svolte» a parte (24/12/2026, stesso criterio del web): assenze e
+  // annullate dall'allievo insieme, in una sezione sola; lo storico e i totali
+  // contano solo le guide svolte e quelle in programma.
+  const { upcoming, past, missed } = useMemo(() => {
     const now = Date.now();
     const up: AutoscuolaAppointmentWithRelations[] = [];
     const done: AutoscuolaAppointmentWithRelations[] = [];
-    const noShow: AutoscuolaAppointmentWithRelations[] = [];
     for (const a of appointments) {
-      if (isNoShowAppt(a)) noShow.push(a);
-      else (new Date(a.startsAt).getTime() > now ? up : done).push(a);
+      if (isNoShowAppt(a)) continue;
+      (new Date(a.startsAt).getTime() > now ? up : done).push(a);
     }
     up.reverse();
-    return { upcoming: up, past: done, absent: noShow };
-  }, [appointments]);
+    // Le annullate vivono solo in `allAppointments` (già dalla più recente): stesso percorso mostrato.
+    const notDone = allAppointments.filter(
+      (a) =>
+        (isNoShowAppt(a) || isCancelledByStudentAppt(a)) &&
+        (!shownPathId || pathForDate(licensePaths, a.startsAt)?.id === shownPathId),
+    );
+    return { upcoming: up, past: done, missed: notDone };
+  }, [appointments, allAppointments, licensePaths, shownPathId]);
 
   // R5: aperta da Road i fogli restano nello stack `/road`.
   const stackName = studentSheetStack(segments);
@@ -823,22 +833,22 @@ export const StudentNotesDetailScreen = () => {
       studentName: fullName,
       upcoming,
       past,
-      absent,
+      missed,
       unpaid: unpaidLessons,
       roadByLesson,
       manualMode: paymentsManualMode,
       onOpen: openDetails,
     });
-  }, [fullName, upcoming, past, absent, unpaidLessons, roadByLesson, paymentsManualMode, openDetails]);
-  // Nello storico e fra le assenze della scheda le guide da pagare non si ripetono.
-  const { historyPast, historyAbsent } = useMemo(() => {
-    if (unpaidLessons.length === 0) return { historyPast: past, historyAbsent: absent };
+  }, [fullName, upcoming, past, missed, unpaidLessons, roadByLesson, paymentsManualMode, openDetails]);
+  // Nello storico e fra le non svolte della scheda le guide da pagare non si ripetono.
+  const { historyPast, historyMissed } = useMemo(() => {
+    if (unpaidLessons.length === 0) return { historyPast: past, historyMissed: missed };
     const due = new Set(unpaidLessons.map((a) => a.id));
-    return { historyPast: past.filter((a) => !due.has(a.id)), historyAbsent: absent.filter((a) => !due.has(a.id)) };
-  }, [past, absent, unpaidLessons]);
+    return { historyPast: past.filter((a) => !due.has(a.id)), historyMissed: missed.filter((a) => !due.has(a.id)) };
+  }, [past, missed, unpaidLessons]);
 
   const openHistory = useCallback(
-    (kind: 'upcoming' | 'past' | 'unpaid' | 'absent') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
+    (kind: 'upcoming' | 'past' | 'unpaid' | 'missed') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
     [router, stackName],
   );
   // Piano titolare/001 fase 3: al titolare il foglio serve sempre (sezione «Gestione»: crediti, fase, blocco…).
@@ -1139,15 +1149,16 @@ export const StudentNotesDetailScreen = () => {
           ) : null}
         </CascadeItem>
 
-        {/* Assenti: a parte dallo storico e dai totali (24/12/2026), le 5 più recenti; quelle da pagare stanno sopra. */}
-        {below && historyAbsent.length > 0 ? (
+        {/* Non svolte (assenze + annullate dall'allievo): a parte dallo storico e dai totali (24/12/2026), le 5 più
+            recenti; quelle da pagare stanno sopra. */}
+        {below && historyMissed.length > 0 ? (
           <CascadeItem index={8}>
-            <View testID="student-absent-section">
-              <ListSection flush title={`Assenti · ${absent.length}`}>
-                <View>{lessonList(historyAbsent)}</View>
+            <View testID="student-missed-section">
+              <ListSection flush title={`Non svolte · ${missed.length}`}>
+                <View>{lessonList(historyMissed)}</View>
               </ListSection>
-              {absent.length > Math.min(historyAbsent.length, HISTORY_PREVIEW) ? (
-                <Button label={`Mostra tutte (${absent.length})`} variant="secondary" size="medium" onPress={() => openHistory('absent')} style={s.seeAll} testID="absent-see-all" />
+              {missed.length > Math.min(historyMissed.length, HISTORY_PREVIEW) ? (
+                <Button label={`Mostra tutte (${missed.length})`} variant="secondary" size="medium" onPress={() => openHistory('missed')} style={s.seeAll} testID="missed-see-all" />
               ) : null}
             </View>
           </CascadeItem>

@@ -78,6 +78,9 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
   onOpen: (appt: AutoscuolaAppointmentWithRelations) => void;
 }) {
   const noShow = (appt.status ?? '').trim().toLowerCase() === 'no_show';
+  // «Non svolte» della scheda (24/12/2026): l'annullata dall'allievo si dice in grigio, come l'assenza in rosso.
+  // Non in «Da pagare» (`hidePayTodo`): quella sezione resta com'era.
+  const cancelled = !hidePayTodo && (appt.status ?? '').trim().toLowerCase() === 'cancelled';
   // Dissolvenza solo se l'assenza arriva a riga montata, non a ogni apertura
   // della lista.
   const [noShowAtMount] = useState(noShow);
@@ -135,14 +138,14 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
     <Pressable
       onPress={() => onOpen(appt)}
       accessibilityRole="button"
-      accessibilityLabel={[when, meta, hasTrack ? 'con percorso Road' : null, noShow ? 'Allievo assente' : null, todo || null].filter(Boolean).join(', ')}
+      accessibilityLabel={[when, meta, hasTrack ? 'con percorso Road' : null, noShow ? 'Allievo assente' : null, cancelled ? "Annullata dall'allievo" : null, todo || null].filter(Boolean).join(', ')}
       accessibilityHint="Apre la guida"
       testID="lesson-history-row"
       style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
       <View style={s.main}>
-        <Text style={[s.date, noShow && s.dateNoShow]} numberOfLines={1}>{when}</Text>
-        <Text style={[s.meta, noShow && s.metaNoShow]} numberOfLines={1}>{meta}</Text>
+        <Text style={[s.date, (noShow || cancelled) && s.dateNoShow]} numberOfLines={1}>{when}</Text>
+        <Text style={[s.meta, (noShow || cancelled) && s.metaNoShow]} numberOfLines={1}>{meta}</Text>
         {inside ? <Text style={s.inside} numberOfLines={1}>{inside}</Text> : null}
         {outcome ? (
           <Text style={[s.todo, { color: EXAM_OUTCOME_TONE[outcome].ink }]} numberOfLines={1}>
@@ -156,6 +159,7 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
             <Text style={s.noShowTx}>Allievo assente</Text>
           </Animated.View>
         ) : null}
+        {cancelled ? <Text style={s.cancelledTx} numberOfLines={1}>Annullata dall&apos;allievo</Text> : null}
       </View>
       {roadItem && hasTrack ? <RouteTile track={roadItem.thumb} /> : null}
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
@@ -176,4 +180,5 @@ const s = StyleSheet.create({
   metaNoShow: { color: V2.ink3 },
   noShow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 4 },
   noShowTx: { ...V2_TYPE.meta, color: V2.danger },
+  cancelledTx: { ...V2_TYPE.meta, color: V2.ink2, marginTop: 4 },
 });

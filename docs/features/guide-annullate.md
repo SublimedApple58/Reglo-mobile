@@ -4,9 +4,9 @@
 > **tutto lo storico**, non solo gli annullamenti.
 
 ## Cosa fa
-Vista "Le tue guide" lato **allievo** con cinque filtri: **Tutte · Future ·
-Svolte · Annullate · Assenti** (dal 24/12/2026: «Tutte» e il totale contano solo
-svolte e in programma; annullate e assenti hanno ciascuna filtro e conteggio). Raggruppate per mese (più recenti in alto), con badge di
+Vista "Le tue guide" lato **allievo** con quattro filtri: **Tutte · Future ·
+Svolte · Non svolte** (dal 24/12/2026: «Tutte» e il totale contano solo
+svolte e in programma; annullate e assenti stanno insieme in «Non svolte»). Raggruppate per mese (più recenti in alto), con badge di
 stato e — per le annullate — lo stato della penale (tardiva / addebitata / non
 addebitata).
 
@@ -19,7 +19,7 @@ addebitata).
 - `src/types/regloApi.ts` — `AutoscuolaAppointment` esteso con `cancelledAt`, `penaltyAmount`, `penaltyCutoffAt`, `lateCancellationAction`.
 
 ## Design (v2, piano 004, 13/12/2026)
-`FormSheet` v2 con la X nel tondo grigio (le rotte `home/all-lessons` e `settings/le-tue-guide` non hanno più una X propria), filtri come pill di filtro (`FilterPills` in una riga che scorre da bordo a bordo, dal 24/12/2026; le cinque liste e le cinque righe di conteggio restano montate una sopra l'altra e si incrociano in dissolvenza guidata dal `FilterMotion` sul thread della UI, ~200 ms; l'altezza segue la lista scelta a dissolvenza finita), mesi come titoli di sezione, guide come righe col filo (`ListRow`): data · ora · durata, sotto luogo · istruttore; lo stato («Svolta», «Annullata»…) apre la riga grigia solo in «Tutte». Caricamento = ossa delle righe.
+`FormSheet` v2 con la X nel tondo grigio (le rotte `home/all-lessons` e `settings/le-tue-guide` non hanno più una X propria), filtri come pill di filtro (`FilterPills` in una riga che scorre da bordo a bordo se non ci sta, dal 24/12/2026; le quattro liste e le quattro righe di conteggio restano montate una sopra l'altra e si incrociano in dissolvenza guidata dal `FilterMotion` sul thread della UI, ~200 ms; l'altezza segue la lista scelta a dissolvenza finita), mesi come titoli di sezione, guide come righe col filo (`ListRow`): data · ora · durata, sotto luogo · istruttore; lo stato («Annullata», «Assente») apre la riga grigia solo in «Non svolte». Caricamento = ossa delle righe.
 
 ## Comportamento
 - **Una sola query** (REG-510) per tutto: `useAppointments` con `from` a −36 mesi,
@@ -31,12 +31,14 @@ addebitata).
   In home le seedate (`seededUpcoming`) dipingono la lista al primo frame,
   mentre lo storico arriva.
 - **Svolte**: `status === 'completed'`.
-- **Annullate**: `cancellationKind === 'manual_cancel'` → escludono le rimozioni
-  amministrative (`record_cleanup`) e gli annullamenti organizzativi della
-  scuola. Regola invariata da prima di REG-510.
-- **Assenti** (`no_show`, dal 24/12/2026): filtro e conteggio propri. Non sta
-  sotto "Svolte" perché quella guida non è stata svolta, e non entra più in "Tutte".
-- **Tutte** (dal 24/12/2026): solo svolte + in programma; annullate e assenti no.
+- **Non svolte** (dal 24/12/2026, prima «Annullate»): in un filtro e un
+  conteggio solo (decisione di Tiziano) le annullate dall'allievo
+  (`cancellationKind === 'manual_cancel'`: fuori le rimozioni amministrative
+  `record_cleanup` e gli annullamenti organizzativi della scuola, regola
+  invariata da prima di REG-510) e le assenze (`no_show`). Qui la riga grigia
+  si apre con lo stato («Annullata» / «Assente»). «Annullate» come nome non
+  andava: un'assenza non è un annullamento.
+- **Tutte** (dal 24/12/2026): solo svolte + in programma; le non svolte no.
 
 ## Perché lo storico non si vedeva (REG-510)
 Segnalato da Scuola Guida Ricca come «le guide importate dal vecchio gestionale

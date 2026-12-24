@@ -51,7 +51,7 @@ avvisi WhatsApp) stanno dove l'anteprima approvata le prevede. Piano e anteprime
   raggio 12 col testo a 13 sotto.
 - Disponibilità: editor `StudentAvailabilityPicker` con righe v2, «Salva» nero
   nel `footer` di `PushPage` (prende il posto della tab bar finché c'è una modifica).
-- «Le tue guide» (`LessonsOverview`): `FormSheet` v2, filtri in `FilterPills` (Tutte · Future · Svolte · Annullate · Assenti),
+- «Le tue guide» (`LessonsOverview`): `FormSheet` v2, filtri in `FilterPills` (Tutte · Future · Svolte · Non svolte),
   mesi = titoli di sezione, guide = righe col filo, stato nella riga grigia.
 - «Scansiona QR» (`InstructorLinkScreen`): momenti a tutta pagina (§3.4).
 - La tab bar resta visibile in tutte le pagine del profilo (decisione dell'11/12).

@@ -20,13 +20,13 @@ import { pathNoun } from '../utils/license';
 import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
 
 /**
- * Vista "Le tue guide" dell'allievo: cinque filtri — Tutte, Future,
- * Svolte, Annullate, Assenti.
+ * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Future,
+ * Svolte, Non svolte.
  *
- * **Annullate e assenti a parte** (24/12/2026, stesso criterio del web):
- * «Tutte» e il totale contano SOLO le guide svolte e quelle in programma;
- * le annullate dall'allievo e le assenze hanno ciascuna il suo filtro e il
- * suo conteggio, mai sommati alle altre.
+ * **Non svolte a parte** (24/12/2026, stesso criterio del web): «Tutte» e il
+ * totale contano SOLO le guide svolte e quelle in programma; le annullate
+ * dall'allievo e le assenze stanno insieme in «Non svolte» (filtro e
+ * conteggio unici, decisione di Tiziano), mai sommate alle altre.
  *
  * Riusata da due punti d'accesso:
  *  - home sheet `all-lessons` → riceve `seededUpcoming` + `onOpenDetail` (card tappabili).
@@ -41,8 +41,8 @@ import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
  * ogni transizione sarebbe stata interrotta dalla comparsa di uno spinner.
  *
  * v2 (piano 004 fase 2): `FormSheet` v2 (X nel tondo grigio, titolo centrato),
- * filtri come pill di filtro (`FilterPills`, in una riga che scorre: cinque non
- * stanno in 342 pt), le cinque liste SEMPRE montate una sopra l'altra e al
+ * filtri come pill di filtro (`FilterPills`, in una riga che scorre se non ci
+ * sta, es. iPhone SE), le quattro liste SEMPRE montate una sopra l'altra e al
  * tocco la dissolvenza incrociata guidata sul thread della UI (`FilterMotion`,
  * ~200 ms; niente liste rimontate con key), mesi come titoli di sezione e guide come
  * righe col filo (`ListRow`): niente glifi colorati né etichette di stato a
@@ -57,14 +57,14 @@ type Props = {
   onOpenDetail?: (lesson: AutoscuolaAppointmentWithRelations) => void;
 };
 
-type Tab = 'all' | 'upcoming' | 'done' | 'cancelled' | 'absent';
+type Tab = 'all' | 'upcoming' | 'done' | 'missed';
 
 const TABS: Array<{ value: Tab; label: string }> = [
   { value: 'all', label: 'Tutte' },
   { value: 'upcoming', label: 'Future' },
   { value: 'done', label: 'Svolte' },
-  { value: 'cancelled', label: 'Annullate' },
-  { value: 'absent', label: 'Assenti' },
+  // Annullate dall'allievo + assenze: «Annullate» non va, un'assenza non è un annullamento.
+  { value: 'missed', label: 'Non svolte' },
 ];
 const TAB_KEYS = TABS.map((t) => t.value);
 
@@ -199,11 +199,13 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
   }, [historyQuery.data, all, seededUpcoming, now, activePathId, licensePaths]);
 
   const doneList = useMemo(() => all.filter(isDone).sort(byRecent), [all]);
-  const cancelledList = useMemo(() => all.filter(isCancelledByStudent).sort(byRecent), [all]);
-  const absentList = useMemo(() => all.filter(isNoShow).sort(byRecent), [all]);
+  const missedList = useMemo(
+    () => all.filter((l) => isCancelledByStudent(l) || isNoShow(l)).sort(byRecent),
+    [all],
+  );
 
   // "Tutte" = solo le guide svolte e quelle in programma, dalla più recente.
-  // Annullate e assenze NON ci entrano: hanno i loro filtri (24/12/2026).
+  // Annullate e assenze NON ci entrano: stanno in «Non svolte» (24/12/2026).
   const allList = useMemo(
     () => all.filter((l) => isUpcoming(l, now) || isDone(l)).sort(byRecent),
     [all, now],
@@ -214,31 +216,28 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
       all: groupByMonth(allList),
       upcoming: groupByMonth(upcoming),
       done: groupByMonth(doneList),
-      cancelled: groupByMonth(cancelledList),
-      absent: groupByMonth(absentList),
+      missed: groupByMonth(missedList),
     }),
-    [allList, upcoming, doneList, cancelledList, absentList],
+    [allList, upcoming, doneList, missedList],
   );
 
   const counts: Record<Tab, number> = {
     all: allList.length,
     upcoming: upcoming.length,
     done: doneList.length,
-    cancelled: cancelledList.length,
-    absent: absentList.length,
+    missed: missedList.length,
   };
 
   const subtitles: Record<Tab, string> = {
     all: `${counts.all} ${counts.all === 1 ? 'guida' : 'guide'} in totale`,
     upcoming: `${counts.upcoming} ${counts.upcoming === 1 ? 'guida' : 'guide'} in programma`,
     done: `${counts.done} ${counts.done === 1 ? 'guida svolta' : 'guide svolte'}`,
-    cancelled: `${counts.cancelled} ${counts.cancelled === 1 ? 'guida annullata' : 'guide annullate'}`,
-    absent: `${counts.absent} ${counts.absent === 1 ? 'assenza' : 'assenze'}`,
+    missed: `${counts.missed} ${counts.missed === 1 ? 'guida non svolta' : 'guide non svolte'}`,
   };
 
   const loading = historyQuery.isLoading && !historyQuery.data;
 
-  // ── Cambio di filtro: le cinque liste restano montate, una sopra l'altra ──
+  // ── Cambio di filtro: le quattro liste restano montate, una sopra l'altra ──
   // Il tocco avvia sul thread della UI la dissolvenza (`motion`); React riceve la pill scelta solo a
   // dissolvenza finita (`commit="end"`), per i tocchi e l'altezza. Al primo disegno si monta solo la
   // lista scelta; le altre a interazioni finite (o dopo il primo fotogramma, se si tocca prima).
@@ -252,7 +251,7 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
 
   return (
     <FormSheet title="Le tue guide" testID="lessons-overview">
-      {/* Le cinque righe di conteggio una sopra l'altra: al tocco si incrociano in dissolvenza con le liste. */}
+      {/* Le quattro righe di conteggio una sopra l'altra: al tocco si incrociano in dissolvenza con le liste. */}
       <View style={[s.subtitleBox, { height: SUBTITLE_LINE }]}>
         {TABS.map((t2, i) => (
           <FadeLayer key={t2.value} motion={motion} index={i} active={t2.value === tab} style={StyleSheet.absoluteFill}>
@@ -284,7 +283,7 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
         </Pressable>
       ) : null}
 
-      {/* Pill di filtro (§2.5bis): cinque non stanno nella larghezza del foglio, la riga scorre da bordo a bordo. */}
+      {/* Pill di filtro (§2.5bis): se non stanno nella larghezza del foglio (schermi stretti), la riga scorre da bordo a bordo. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -356,7 +355,7 @@ function FadeLayer({
 }
 
 /**
- * Le cinque liste, sempre montate, una sopra l'altra (assolute nello stesso riquadro). Il riquadro prende
+ * Le quattro liste, sempre montate, una sopra l'altra (assolute nello stesso riquadro). Il riquadro prende
  * l'altezza della lista scelta, aggiornata a dissolvenza finita: nessun salto mentre si vede il cambio.
  */
 const LessonLayers = React.memo(function LessonLayers({
@@ -396,7 +395,7 @@ const LessonLayers = React.memo(function LessonLayers({
               sections.map((section) => (
                 <ListSection key={section.month} flush title={section.month} style={s.month}>
                   {section.items.map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} showState={key === 'all'} onOpenDetail={onOpenDetail} />
+                    <LessonRow key={lesson.id} lesson={lesson} showState={key === 'missed'} onOpenDetail={onOpenDetail} />
                   ))}
                 </ListSection>
               ))
@@ -413,7 +412,7 @@ const LessonLayers = React.memo(function LessonLayers({
 /** Lo stato della guida in una parola. */
 function lessonState(lesson: AutoscuolaAppointmentWithRelations): string {
   if (lesson.type === 'esame') return 'Esame';
-  if (isNoShow(lesson)) return 'Non presentato';
+  if (isNoShow(lesson)) return 'Assente';
   if (isCancelledByStudent(lesson)) return 'Annullata';
   if (isDone(lesson)) return 'Svolta';
   return 'In programma';
@@ -447,8 +446,10 @@ function LessonRow({
     return lesson.location?.name ? `${lesson.location.name} · ${who}` : who;
   })();
   const state = lessonState(lesson);
-  // In «Tutte» lo stato apre la riga grigia; negli altri filtri lo dice il filtro (l'esame resta detto).
-  const subtitle = [showState || lesson.type === 'esame' ? state : null, detail]
+  // In «Non svolte» lo stato («Annullata» / «Assente») apre la riga grigia: lì ci sono due casi. Negli altri
+  // filtri lo dice il filtro (l'esame resta detto). «Annullata tardi …» lo dice già da sé.
+  const saysItself = !!detail && detail.startsWith('Annullata');
+  const subtitle = [(showState && !saysItself) || lesson.type === 'esame' ? state : null, detail]
     .filter((x, i, arr) => x && arr.indexOf(x) === i)
     .join(' · ');
   const title = [capitalize(formatDay(lesson.startsAt)), formatTime(lesson.startsAt), formatLessonDuration(lesson.startsAt, lesson.endsAt)]
@@ -470,8 +471,7 @@ const EMPTY_COPY: Record<Tab, { title: string; text?: string }> = {
   all: { title: 'Nessuna guida', text: 'Le guide che prenoti compariranno qui.' },
   upcoming: { title: 'Nessuna guida in programma', text: 'Quando prenoti una guida la trovi qui.' },
   done: { title: 'Nessuna guida svolta', text: 'Qui trovi le guide che hai già fatto.' },
-  cancelled: { title: 'Nessuna guida annullata', text: 'Le guide che annulli compariranno qui.' },
-  absent: { title: 'Nessuna assenza', text: 'Qui trovi le guide a cui non ti sei presentato.' },
+  missed: { title: 'Nessuna guida non svolta', text: 'Qui trovi le guide che annulli e quelle a cui non ti presenti.' },
 };
 
 function LessonsEmpty({ tab, hiddenByPath }: { tab: Tab; hiddenByPath: number }) {
