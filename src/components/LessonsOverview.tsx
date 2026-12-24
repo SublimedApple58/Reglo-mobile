@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { InteractionManager, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle } from 'react-native-reanimated';
 import { selectionAsync } from '../utils/haptics';
-import { Cascade, CascadeItem, EmptyState, FormSheet, ListRow, ListSection, Segmented, SkListSection, SwapText } from './v2';
+import { Cascade, CascadeItem, EmptyState, FilterPills, FormSheet, ListRow, ListSection, SkListSection } from './v2';
+import { afterFirstFrame, layerOpacity, useFilterMotion, type FilterMotion } from './v2/Capsules';
 import { useAppointments } from '../hooks/queries/useAppointments';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import {
@@ -13,14 +14,19 @@ import {
   pathLabel,
 } from '../utils/licensePaths';
 import { formatDay, formatLessonDuration, formatTime } from '../utils/date';
-import { V2, V2_TYPE, ab } from '../theme/v2';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { pathNoun } from '../utils/license';
 import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
 
 /**
- * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Future,
- * Svolte, Annullate.
+ * Vista "Le tue guide" dell'allievo: cinque filtri — Tutte, Future,
+ * Svolte, Annullate, Assenti.
+ *
+ * **Annullate e assenti a parte** (24/12/2026, stesso criterio del web):
+ * «Tutte» e il totale contano SOLO le guide svolte e quelle in programma;
+ * le annullate dall'allievo e le assenze hanno ciascuna il suo filtro e il
+ * suo conteggio, mai sommati alle altre.
  *
  * Riusata da due punti d'accesso:
  *  - home sheet `all-lessons` → riceve `seededUpcoming` + `onOpenDetail` (card tappabili).
@@ -35,7 +41,10 @@ import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
  * ogni transizione sarebbe stata interrotta dalla comparsa di uno spinner.
  *
  * v2 (piano 004 fase 2): `FormSheet` v2 (X nel tondo grigio, titolo centrato),
- * filtri nel `Segmented` trascinabile, mesi come titoli di sezione e guide come
+ * filtri come pill di filtro (`FilterPills`, in una riga che scorre: cinque non
+ * stanno in 342 pt), le cinque liste SEMPRE montate una sopra l'altra e al
+ * tocco la dissolvenza incrociata guidata sul thread della UI (`FilterMotion`,
+ * ~200 ms; niente liste rimontate con key), mesi come titoli di sezione e guide come
  * righe col filo (`ListRow`): niente glifi colorati né etichette di stato a
  * destra; lo stato sta nella riga grigia, solo in «Tutte» (negli altri filtri
  * lo dice già il filtro). Caricamento = ossa della forma delle righe.
@@ -48,14 +57,16 @@ type Props = {
   onOpenDetail?: (lesson: AutoscuolaAppointmentWithRelations) => void;
 };
 
-type Tab = 'all' | 'upcoming' | 'done' | 'cancelled';
+type Tab = 'all' | 'upcoming' | 'done' | 'cancelled' | 'absent';
 
-const TABS: Array<{ key: Tab; label: string }> = [
-  { key: 'all', label: 'Tutte' },
-  { key: 'upcoming', label: 'Future' },
-  { key: 'done', label: 'Svolte' },
-  { key: 'cancelled', label: 'Annullate' },
+const TABS: Array<{ value: Tab; label: string }> = [
+  { value: 'all', label: 'Tutte' },
+  { value: 'upcoming', label: 'Future' },
+  { value: 'done', label: 'Svolte' },
+  { value: 'cancelled', label: 'Annullate' },
+  { value: 'absent', label: 'Assenti' },
 ];
+const TAB_KEYS = TABS.map((t) => t.value);
 
 const UPCOMING_STATUSES = ['scheduled', 'confirmed', 'checked_in', 'pending_review'];
 
@@ -112,9 +123,11 @@ function groupByMonth(list: AutoscuolaAppointmentWithRelations[]) {
   return out;
 }
 
-/** Testi che cambiano restando al loro posto, e la lista al cambio filtro: dissolvenza corta. */
+/** Testi del percorso che cambiano restando al loro posto: dissolvenza corta. */
 const PATH_DISSOLVE = FadeIn.duration(160).reduceMotion(ReduceMotion.Never);
-const LIST_IN = FadeIn.duration(220).reduceMotion(ReduceMotion.Never);
+
+const byRecent = (a: AutoscuolaAppointmentWithRelations, b: AutoscuolaAppointmentWithRelations) =>
+  new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime();
 
 export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Props) {
   const [tab, setTab] = useState<Tab>('upcoming');
@@ -185,66 +198,70 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
     return [...source].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   }, [historyQuery.data, all, seededUpcoming, now, activePathId, licensePaths]);
 
-  const doneSections = useMemo(
-    () => groupByMonth(
-      all.filter(isDone).sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
-    ),
-    [all],
-  );
+  const doneList = useMemo(() => all.filter(isDone).sort(byRecent), [all]);
+  const cancelledList = useMemo(() => all.filter(isCancelledByStudent).sort(byRecent), [all]);
+  const absentList = useMemo(() => all.filter(isNoShow).sort(byRecent), [all]);
 
-  const cancelledSections = useMemo(
-    () => groupByMonth(
-      all.filter(isCancelledByStudent).sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
-    ),
-    [all],
-  );
-
-  // "Tutte" = tutto ciò che l'allievo può vedere, dalla più recente.
-  const allSections = useMemo(
-    () => groupByMonth(
-      all
-        .filter((l) => isUpcoming(l, now) || isDone(l) || isNoShow(l) || isCancelledByStudent(l))
-        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime()),
-    ),
+  // "Tutte" = solo le guide svolte e quelle in programma, dalla più recente.
+  // Annullate e assenze NON ci entrano: hanno i loro filtri (24/12/2026).
+  const allList = useMemo(
+    () => all.filter((l) => isUpcoming(l, now) || isDone(l)).sort(byRecent),
     [all, now],
   );
 
-  const counts = {
-    all: allSections.reduce((acc, s2) => acc + s2.items.length, 0),
+  const sectionsByTab = useMemo<Record<Tab, ReturnType<typeof groupByMonth>>>(
+    () => ({
+      all: groupByMonth(allList),
+      upcoming: groupByMonth(upcoming),
+      done: groupByMonth(doneList),
+      cancelled: groupByMonth(cancelledList),
+      absent: groupByMonth(absentList),
+    }),
+    [allList, upcoming, doneList, cancelledList, absentList],
+  );
+
+  const counts: Record<Tab, number> = {
+    all: allList.length,
     upcoming: upcoming.length,
-    done: doneSections.reduce((acc, s2) => acc + s2.items.length, 0),
-    cancelled: cancelledSections.reduce((acc, s2) => acc + s2.items.length, 0),
+    done: doneList.length,
+    cancelled: cancelledList.length,
+    absent: absentList.length,
   };
 
-
-  const sections =
-    tab === 'upcoming'
-      ? groupByMonth(upcoming)
-      : tab === 'all'
-        ? allSections
-        : tab === 'done'
-          ? doneSections
-          : cancelledSections;
-
-  const subtitle = (() => {
-    if (tab === 'upcoming') return `${counts.upcoming} ${counts.upcoming === 1 ? 'guida' : 'guide'} in programma`;
-    if (tab === 'done') return `${counts.done} ${counts.done === 1 ? 'guida svolta' : 'guide svolte'}`;
-    if (tab === 'cancelled') return 'Le guide che hai annullato';
-    return `${counts.all} ${counts.all === 1 ? 'guida' : 'guide'} in totale`;
-  })();
+  const subtitles: Record<Tab, string> = {
+    all: `${counts.all} ${counts.all === 1 ? 'guida' : 'guide'} in totale`,
+    upcoming: `${counts.upcoming} ${counts.upcoming === 1 ? 'guida' : 'guide'} in programma`,
+    done: `${counts.done} ${counts.done === 1 ? 'guida svolta' : 'guide svolte'}`,
+    cancelled: `${counts.cancelled} ${counts.cancelled === 1 ? 'guida annullata' : 'guide annullate'}`,
+    absent: `${counts.absent} ${counts.absent === 1 ? 'assenza' : 'assenze'}`,
+  };
 
   const loading = historyQuery.isLoading && !historyQuery.data;
-  // Il primo disegno entra con la `Cascade` (subito, anche nel foglio che sale); la dissolvenza `entering`
-  // resta solo per i cambi di filtro o percorso: nel foglio partiva a fine salita (650 ms, misurato 16/12).
-  const listKey = `${tab}:${activePathId ?? 'all'}`;
-  const [firstKey] = useState(listKey);
+
+  // ── Cambio di filtro: le cinque liste restano montate, una sopra l'altra ──
+  // Il tocco avvia sul thread della UI la dissolvenza (`motion`); React riceve la pill scelta solo a
+  // dissolvenza finita (`commit="end"`), per i tocchi e l'altezza. Al primo disegno si monta solo la
+  // lista scelta; le altre a interazioni finite (o dopo il primo fotogramma, se si tocca prima).
+  const motion = useFilterMotion(TAB_KEYS.indexOf(tab));
+  const [allMounted, setAllMounted] = useState(false);
+  useEffect(() => {
+    const h = InteractionManager.runAfterInteractions(() => setAllMounted(true));
+    return () => h.cancel();
+  }, []);
+  const mountAll = useCallback(() => afterFirstFrame(() => setAllMounted(true)), []);
 
   return (
     <FormSheet title="Le tue guide" testID="lessons-overview">
-      {/* Al cambio di pill la riga cambia sul posto: il vecchio sale e svanisce, il nuovo arriva da sotto (220 ms). */}
-      <SwapText style={s.subtitle} containerStyle={s.subtitleBox}>
-        {subtitle}
-      </SwapText>
+      {/* Le cinque righe di conteggio una sopra l'altra: al tocco si incrociano in dissolvenza con le liste. */}
+      <View style={[s.subtitleBox, { height: SUBTITLE_LINE }]}>
+        {TABS.map((t2, i) => (
+          <FadeLayer key={t2.value} motion={motion} index={i} active={t2.value === tab} style={StyleSheet.absoluteFill}>
+            <Animated.Text style={s.subtitle} numberOfLines={1}>
+              {subtitles[t2.value]}
+            </Animated.Text>
+          </FadeLayer>
+        ))}
+      </View>
 
       {showPathRow ? (
         <Pressable
@@ -267,35 +284,129 @@ export function LessonsOverview({ studentId, seededUpcoming, onOpenDetail }: Pro
         </Pressable>
       ) : null}
 
-      <View style={s.filters}>
-        <Segmented<Tab> options={TABS.map((x) => ({ value: x.key, label: x.label, testID: `lessons-tab-${x.key}` }))} value={tab} onChange={setTab} />
-      </View>
+      {/* Pill di filtro (§2.5bis): cinque non stanno nella larghezza del foglio, la riga scorre da bordo a bordo. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={s.filters}
+        contentContainerStyle={s.filtersRow}
+      >
+        <FilterPills<Tab>
+          options={TABS}
+          value={tab}
+          onChange={setTab}
+          onPick={mountAll}
+          motion={motion}
+          commit="end"
+          align="inline"
+          testID="lessons-tab"
+        />
+      </ScrollView>
 
       {/* Skeleton (piano 013): il mese e le righe con la loro forma finché lo storico non c'è (stesso sistema
           di tutte le schermate: `Cascade` regista, ossi nel flusso al posto delle righe). */}
       <Cascade fast={!loading} pending={loading}>
         <CascadeItem index={0} bones={<SkListSection rows={[2, 2, 2, 2]} icon={false} flush top={ab(28)} />}>
-          {loading ? null : sections.length === 0 ? (
-            <Animated.View key={`empty-${tab}`} entering={listKey === firstKey ? undefined : LIST_IN}>
-              <LessonsEmpty tab={tab} hiddenByPath={hiddenByPath} />
-            </Animated.View>
-          ) : (
-            // La chiave è il filtro (e il percorso): cambiandolo la lista entra in dissolvenza.
-            <Animated.View key={listKey} entering={listKey === firstKey ? undefined : LIST_IN}>
-              {sections.map((section) => (
-                <ListSection key={section.month} flush title={section.month} style={s.month}>
-                  {section.items.map((lesson) => (
-                    <LessonRow key={lesson.id} lesson={lesson} showState={tab === 'all'} onOpenDetail={onOpenDetail} />
-                  ))}
-                </ListSection>
-              ))}
-            </Animated.View>
+          {loading ? null : (
+            <LessonLayers
+              tab={tab}
+              motion={motion}
+              allMounted={allMounted}
+              sectionsByTab={sectionsByTab}
+              hiddenByPath={hiddenByPath}
+              onOpenDetail={onOpenDetail}
+            />
           )}
         </CascadeItem>
       </Cascade>
     </FormSheet>
   );
 }
+
+const SUBTITLE_LINE = V2_TYPE.callout.lineHeight ?? 22;
+
+/** Uno strato del cambio di filtro: opacità dal `motion` condiviso, tocchi solo su quello scelto. */
+function FadeLayer({
+  motion,
+  index,
+  active,
+  style,
+  onLayout,
+  children,
+}: {
+  motion: FilterMotion;
+  index: number;
+  active: boolean;
+  style?: React.ComponentProps<typeof Animated.View>['style'];
+  onLayout?: React.ComponentProps<typeof Animated.View>['onLayout'];
+  children: React.ReactNode;
+}) {
+  const fade = useAnimatedStyle(() => {
+    // Letti qui nel corpo, così lo stile segue la dissolvenza (CLAUDE.md, 18/12/2026).
+    const a = motion.from.value;
+    const b = motion.to.value;
+    const k = motion.t.value;
+    return { opacity: layerOpacity(a, b, k, index) };
+  });
+  return (
+    <Animated.View style={[style, fade]} pointerEvents={active ? 'auto' : 'none'} onLayout={onLayout}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Le cinque liste, sempre montate, una sopra l'altra (assolute nello stesso riquadro). Il riquadro prende
+ * l'altezza della lista scelta, aggiornata a dissolvenza finita: nessun salto mentre si vede il cambio.
+ */
+const LessonLayers = React.memo(function LessonLayers({
+  tab,
+  motion,
+  allMounted,
+  sectionsByTab,
+  hiddenByPath,
+  onOpenDetail,
+}: {
+  tab: Tab;
+  motion: FilterMotion;
+  allMounted: boolean;
+  sectionsByTab: Record<Tab, ReturnType<typeof groupByMonth>>;
+  hiddenByPath: number;
+  onOpenDetail?: (lesson: AutoscuolaAppointmentWithRelations) => void;
+}) {
+  const [heights, setHeights] = useState<Partial<Record<Tab, number>>>({});
+  const measure = useCallback(
+    (key: Tab) => (e: { nativeEvent: { layout: { height: number } } }) => {
+      const h = e.nativeEvent.layout.height;
+      setHeights((prev) => (prev[key] === h ? prev : { ...prev, [key]: h }));
+    },
+    [],
+  );
+  return (
+    <View style={{ height: heights[tab] }}>
+      {TABS.map((t2, i) => {
+        const key = t2.value;
+        if (!allMounted && key !== tab) return null;
+        const sections = sectionsByTab[key];
+        return (
+          <FadeLayer key={key} motion={motion} index={i} active={key === tab} style={s.layer} onLayout={measure(key)}>
+            {sections.length === 0 ? (
+              <LessonsEmpty tab={key} hiddenByPath={hiddenByPath} />
+            ) : (
+              sections.map((section) => (
+                <ListSection key={section.month} flush title={section.month} style={s.month}>
+                  {section.items.map((lesson) => (
+                    <LessonRow key={lesson.id} lesson={lesson} showState={key === 'all'} onOpenDetail={onOpenDetail} />
+                  ))}
+                </ListSection>
+              ))
+            )}
+          </FadeLayer>
+        );
+      })}
+    </View>
+  );
+});
 
 /* ─────────────────────────────────── riga ───────────────────────────────── */
 
@@ -360,6 +471,7 @@ const EMPTY_COPY: Record<Tab, { title: string; text?: string }> = {
   upcoming: { title: 'Nessuna guida in programma', text: 'Quando prenoti una guida la trovi qui.' },
   done: { title: 'Nessuna guida svolta', text: 'Qui trovi le guide che hai già fatto.' },
   cancelled: { title: 'Nessuna guida annullata', text: 'Le guide che annulli compariranno qui.' },
+  absent: { title: 'Nessuna assenza', text: 'Qui trovi le guide a cui non ti sei presentato.' },
 };
 
 function LessonsEmpty({ tab, hiddenByPath }: { tab: Tab; hiddenByPath: number }) {
@@ -380,7 +492,10 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.55 },
   pathText: { ...V2_TYPE.meta, flex: 1, color: V2.ink },
   pathAction: { ...V2_TYPE.buttonSmall, textDecorationLine: 'underline' },
-  filters: { marginTop: ab(20) },
+  // Da bordo a bordo del foglio (gutter 24), col margine dentro la riga che scorre.
+  filters: { marginTop: ab(20), marginHorizontal: -V2_GUTTER, flexGrow: 0 },
+  filtersRow: { paddingHorizontal: V2_GUTTER },
+  layer: { position: 'absolute', top: 0, left: 0, right: 0 },
   month: { marginTop: ab(28) },
   empty: { paddingTop: ab(48) },
 });

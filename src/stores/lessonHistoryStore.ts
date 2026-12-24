@@ -10,8 +10,10 @@ export type LessonHistoryData = {
   studentName: string | null;
   /** Prossime guide, dalla più vicina. */
   upcoming: AutoscuolaAppointmentWithRelations[];
-  /** Storico (già svolte), dalla più recente. */
+  /** Storico (già svolte, senza le assenze), dalla più recente. */
   past: AutoscuolaAppointmentWithRelations[];
+  /** Le assenze, a parte (24/12/2026): mai sommate allo storico (`kind=absent`). */
+  absent: AutoscuolaAppointmentWithRelations[];
   /** REG-828: le guide da pagare, dalla più recente (`kind=unpaid`). */
   unpaid: AutoscuolaAppointmentWithRelations[];
   roadByLesson: Map<string, RoadStudentItem>;

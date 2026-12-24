@@ -26,9 +26,10 @@ Il foglio che si apre toccando un allievo (tab Allievi, agenda). Form sheet nati
 2. **Allievo**: telefono (tocco = chiama), email (tocco = mail), patenti già conseguite, luogo abituale. Skeleton a due righe finché carica.
 3. **Da fare**: Pagamenti («N guide da pagare», solo in modalità manuale) + Impostazioni in una lista; **Prossime guide** (solo future, dalla più vicina, max 5 + «Vedi tutte»).
 4. **Andamento**: scheda «Percorso» (solo con più percorsi, REG-458), tre numeri (guide fatte · pagellino · ore), pagellino apribile.
-5. **Storico guide** per ultimo: solo guide già svolte, le **ultime 5** + riga «Vedi tutte (N)».
+5. **Storico guide**: solo guide già svolte (senza le assenze), le **ultime 5** + riga «Vedi tutte (N)».
+6. **Assenti · N** (24/12/2026, stesso criterio del web): le assenze (`no_show`) a parte, mai sommate allo storico né ai totali («Tutti i percorsi (N)» conta solo svolte e in programma). Ultime 5 + «Mostra tutte (N)». Le annullate non entrano in nessun conteggio della scheda (restano solo in `allAppointments`, per «Da pagare», che non cambia).
 
-«Vedi tutte» apre il form sheet `lesson-history` (`?kind=past|upcoming`): FlatList virtualizzata, righe piatte sullo sfondo, stesse azioni della scheda.
+«Vedi tutte» apre il form sheet `lesson-history` (`?kind=past|upcoming|unpaid|absent`): FlatList virtualizzata, righe piatte sullo sfondo, stesse azioni della scheda.
 
 ## File
 
