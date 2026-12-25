@@ -3,10 +3,21 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import type { CameraRef, LngLat, LngLatBounds, MapRef, ViewPadding, ViewStateChangeEvent } from '@maplibre/maplibre-react-native';
 
 import { loadMapLibre } from '../../road/maplibre';
-import { ROAD_MAP_STYLE, ROAD_MAP_STYLE_NIGHT } from '../../road/mapStyle';
+import {
+  ROAD_BEARING,
+  ROAD_MAP_STYLE,
+  ROAD_MAP_STYLE_FLAT,
+  ROAD_MAP_STYLE_NIGHT,
+  ROAD_PITCH,
+  ROAD_TREES_IMAGE,
+} from '../../road/mapStyle';
+
+/** Gli alberelli del plastico (motivo sui parchi, vedi `mapStyle.ts`). */
+const MAP_IMAGES = { [ROAD_TREES_IMAGE]: require('../../../assets/road/map/tree-pattern.png') };
 
 /**
- * Mappa vettoriale di Road (MapLibre, stile «pastello» della tavola 49 A).
+ * Mappa vettoriale di Road (MapLibre, stile «plastico» come la Road web dal
+ * 26/12/2026: `relief` = edifici 3D e mappa inclinata, senza = piatta).
  * Solo da montare quando `hasMapLibre()` è vero: chi la usa tiene accanto il
  * ripiego su react-native-maps.
  *
@@ -136,10 +147,20 @@ export const RoadVectorMap = forwardRef<
   RoadVectorMapRef,
   {
     night?: boolean;
-    /** Inquadratura iniziale: punti da contenere (con `padding`) o centro e zoom (zoom MapLibre). */
+    /**
+     * Il plastico in rilievo (mappe grandi di Road, come il web): edifici 3D,
+     * mappa inclinata `ROAD_PITCH` e ruotata `ROAD_BEARING`. Senza, la stessa
+     * città piatta vista dall'alto (mini-mappe, copertine).
+     */
+    relief?: boolean;
+    /**
+     * Inquadratura iniziale: punti da contenere (con `padding`) o centro e zoom (zoom MapLibre).
+     * `flat`: parte dall'alto anche col rilievo (sotto c'è un disegno piatto da raggiungere senza stacchi);
+     * il primo `fit` la inclina.
+     */
     initial:
-      | { fit: Array<{ lat: number; lng: number }>; padding: ViewPadding; minSpan?: number }
-      | { center: { lat: number; lng: number }; zoom: number };
+      | { fit: Array<{ lat: number; lng: number }>; padding: ViewPadding; minSpan?: number; flat?: boolean }
+      | { center: { lat: number; lng: number }; zoom: number; flat?: boolean };
     pins?: RoadVectorPin[];
     /** Linee piene (sotto le tratteggiate e i pin), nell'ordine dato. */
     lines?: VectorLineSpec[];
@@ -161,24 +182,28 @@ export const RoadVectorMap = forwardRef<
     children?: React.ReactNode;
   }
 >(function RoadVectorMap(
-  { night = false, initial, pins = [], lines, dashedLines, interactive = false, inset, onRegion, onUserMove, onPressMap, onReady, onRendered, style, testID, children },
+  { night = false, relief: reliefProp = false, initial, pins = [], lines, dashedLines, interactive = false, inset, onRegion, onUserMove, onPressMap, onReady, onRendered, style, testID, children },
   ref,
 ) {
   const ML = loadMapLibre();
   const camRef = useRef<CameraRef>(null);
   const mapRef = useRef<MapRef>(null);
+  // Di notte niente rilievo (stile piatto, come la guida in corso).
+  const relief = reliefProp && !night;
+  /** L'assetto del plastico: ogni movimento lo tiene (o lo raggiunge, se si partiva dall'alto). */
+  const tilt = relief ? { pitch: ROAD_PITCH, bearing: ROAD_BEARING } : { pitch: 0, bearing: 0 };
   useImperativeHandle(ref, () => ({
     fit: (pts, padding, durationMs = 0) => {
       if (!pts.length) return;
-      camRef.current?.fitBounds(boundsOf(pts, 0.006), { padding, duration: durationMs, easing: durationMs ? 'ease' : undefined });
+      camRef.current?.fitBounds(boundsOf(pts, 0.006), { padding, ...tilt, duration: durationMs, easing: durationMs ? 'ease' : undefined });
     },
     centerOn: (pt, padding, durationMs = 260) => {
-      camRef.current?.easeTo({ center: [pt.lng, pt.lat], padding, duration: durationMs });
+      camRef.current?.easeTo({ center: [pt.lng, pt.lat], padding, ...tilt, duration: durationMs });
     },
     animateCamera: (c, o) => {
       const opts = {
-        bearing: c.heading,
-        pitch: c.pitch,
+        bearing: c.heading ?? tilt.bearing,
+        pitch: c.pitch ?? tilt.pitch,
         zoom: c.zoom != null ? c.zoom - G_ZOOM : undefined,
         duration: o?.duration ?? 300,
         easing: 'ease' as const,
@@ -200,17 +225,17 @@ export const RoadVectorMap = forwardRef<
     [dashedLines],
   );
   if (!ML) return null;
-  const { Map, Camera } = ML;
+  const { Map, Camera, Images } = ML;
+  const startTilt = initial.flat ? { pitch: 0, bearing: 0 } : tilt;
   const initialViewState =
     'fit' in initial
-      ? { bounds: boundsOf(initial.fit, initial.minSpan ?? 0.006), padding: initial.padding }
-      : { center: [initial.center.lng, initial.center.lat] as LngLat, zoom: initial.zoom };
+      ? { bounds: boundsOf(initial.fit, initial.minSpan ?? 0.006), padding: initial.padding, ...startTilt }
+      : { center: [initial.center.lng, initial.center.lat] as LngLat, zoom: initial.zoom, ...startTilt };
   return (
     <Map
       ref={mapRef}
       style={[StyleSheet.absoluteFill, style]}
-      mapStyle={night ? ROAD_MAP_STYLE_NIGHT : ROAD_MAP_STYLE}
-      contentInset={inset}
+      mapStyle={night ? ROAD_MAP_STYLE_NIGHT : relief ? ROAD_MAP_STYLE : ROAD_MAP_STYLE_FLAT}      contentInset={inset}
       dragPan={interactive}
       touchZoom={interactive}
       doubleTapZoom={interactive}
@@ -235,6 +260,7 @@ export const RoadVectorMap = forwardRef<
       testID={testID}
     >
       <Camera ref={camRef} initialViewState={initialViewState} />
+      {night ? null : <Images images={MAP_IMAGES} />}
       {(lines ?? []).map((l) => (
         <VectorLine key={l.id} {...l} />
       ))}

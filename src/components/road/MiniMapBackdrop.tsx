@@ -13,11 +13,12 @@ import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
  * Il lime dei capi del percorso tocca solo il bianco.
  */
 export const MINI_MAP = {
-  bg: '#F7F7F4',
-  casing: '#E7E6E0',
+  // Toni del «plastico» (26/12/2026), gli stessi della miniatura web (`RouteTile`).
+  bg: '#F5EDE0',
+  casing: '#E8DCC6',
   road: '#FFFFFF',
-  park: '#E2F0D6',
-  water: '#DCEFEC',
+  park: '#CFE4B0',
+  water: '#B5DFDA',
 } as const;
 
 // Poche strade e tanta aria (Tiziano 13/12/2026: «aria, non una griglia»):

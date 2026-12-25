@@ -85,7 +85,7 @@ function RoadPlanVectorMap({ line, stops, start, interactive = false, small = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
   return (
-    <RoadVectorMap ref={ref} initial={initial} lines={lines} pins={pins} interactive={interactive} onReady={onReady} />
+    <RoadVectorMap ref={ref} relief={interactive} initial={initial} lines={lines} pins={pins} interactive={interactive} onReady={onReady} />
   );
 }
 

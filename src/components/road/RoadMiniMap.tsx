@@ -122,6 +122,16 @@ function RoadRouteAppleMap({
    * Il ripiego react-native-maps la ignora.
    */
   camera?: { center: { lat: number; lng: number }; zoom: number };
+  /**
+   * Il plastico in rilievo (MapLibre, 26/12/2026). Di default solo le mappe
+   * grandi: interattive o con le segnalazioni da toccare, senza camera fissa.
+   */
+  relief?: boolean;
+  /**
+   * Col rilievo: parte dall'alto, uguale al disegno piatto che c'è sotto
+   * (`RouteCoverArt`), e si inclina a tessere pronte. Niente stacchi.
+   */
+  rise?: boolean;
   /** La mappa ha finito di disegnare le tessere della prima inquadratura. */
   onRendered?: () => void;
   /**

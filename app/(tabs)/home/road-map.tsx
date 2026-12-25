@@ -74,6 +74,8 @@ export default function RoadMapScreen() {
             ghost={false}
             under={under}
             interactive
+            // Parte piatta come il disegno sotto, poi il plastico si alza (26/12/2026).
+            rise
             labeled
             onRendered={() => setRendered(true)}
             style={StyleSheet.absoluteFill}

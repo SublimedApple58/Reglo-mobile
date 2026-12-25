@@ -14,6 +14,9 @@ type LatLng = { latitude: number; longitude: number };
 /** Zoom (scala Google, come react-native-maps) sulla segnalazione scelta: ~400 m. */
 const FOCUS_ZOOM = 16.6;
 const FLY_MS = 300;
+/** `rise`: dopo la dissolvenza del disegno (320 ms) la mappa si inclina in 450 ms. */
+const RISE_DELAY_MS = 340;
+const RISE_MS = 450;
 /** Tratto di una segnalazione «zona»: solo la linea rossa, niente alone (mappe di Road). */
 const EXTENT_INK = 'rgba(220,38,38,0.9)';
 
@@ -46,6 +49,8 @@ export function RoadRouteVectorMap({
   ghost = true,
   under,
   camera,
+  relief: reliefProp,
+  rise = false,
   onRendered,
 }: RoadRouteMapProps) {
   const ref = useRef<RoadVectorMapRef>(null);
@@ -57,6 +62,7 @@ export function RoadRouteVectorMap({
   const cameraRef = useRef(camera);
   const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night });
   const hasPress = !!onPressMarker;
+  const relief = reliefProp ?? ((interactive || hasPress) && !camera);
 
   const fitPadding = useMemo(
     () => ({ top: edgePadding + 26, right: edgePadding, bottom: edgePadding, left: edgePadding }),
@@ -70,19 +76,21 @@ export function RoadRouteVectorMap({
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
 
+  // `rise`: finché la mappa non si è alzata resta ferma sull'inquadratura piatta del disegno sotto.
+  const risen = useRef(!(rise && relief));
   const place = useCallback(
-    (animated: boolean) => {
+    (animated: boolean, ms = FLY_MS) => {
       // Camera fissa (copertina): l'inquadratura la decide chi la passa.
-      if (cameraRef.current) return;
+      if (cameraRef.current || !risen.current) return;
       const sel = selectedRef.current;
       arrowsRef.current?.hide();
       if (sel) {
-        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? FLY_MS : 0 });
+        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? ms : 0 });
       } else if (data.all.length >= 2) {
         ref.current?.fit(
           data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })),
           fitPadding,
-          animated ? FLY_MS : 0,
+          animated ? ms : 0,
         );
       }
     },
@@ -102,9 +110,9 @@ export function RoadRouteVectorMap({
   const initial = useMemo(
     () =>
       camera
-        ? { center: camera.center, zoom: camera.zoom }
+        ? { center: camera.center, zoom: camera.zoom, flat: true }
         : data.all.length
-        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003 }
+        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003, flat: !risen.current }
         : { center: { lat: 45.0703, lng: 7.6869 }, zoom: 13 },
     // Inquadratura di partenza: quella del primo montaggio.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +131,7 @@ export function RoadRouteVectorMap({
       <RoadVectorMap
         ref={ref}
         night={night}
+        relief={relief}
         initial={initial}
         inset={camera ? undefined : inset}
         lines={lines}
@@ -132,7 +141,15 @@ export function RoadRouteVectorMap({
         onUserMove={() => arrowsRef.current?.hide()}
         onRegion={() => arrowsRef.current?.place()}
         onReady={() => setTimeout(() => arrowsRef.current?.place(), 150)}
-        onRendered={onRendered}
+        onRendered={() => {
+          onRendered?.();
+          if (risen.current) return;
+          // Il disegno piatto ha lasciato il posto alla mappa (dissolvenza di chi la monta): ora si alza.
+          setTimeout(() => {
+            risen.current = true;
+            place(true, RISE_MS);
+          }, RISE_DELAY_MS);
+        }}
       />
       <RoadArrowLayer key={sig} ref={arrowsRef} mapRef={ref} arrows={data.arrows} sizeRef={size} />
     </View>

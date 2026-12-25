@@ -590,7 +590,7 @@ function RoadHomeVectorMap({ topInset, pos, hq }: CoverProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, !!hq],
   );
-  return <RoadVectorMap ref={mapRef} initial={initial} pins={pins} onReady={() => setReady(true)} testID="road-cover-map" />;
+  return <RoadVectorMap ref={mapRef} relief initial={initial} pins={pins} onReady={() => setReady(true)} testID="road-cover-map" />;
 }
 const NO_PINS: RoadVectorPin[] = [];
 

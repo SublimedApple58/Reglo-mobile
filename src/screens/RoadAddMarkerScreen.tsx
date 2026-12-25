@@ -118,6 +118,7 @@ export function RoadAddMarkerScreen() {
           <RoadVectorMap
             initial={{ center: frozen.start, zoom: ADD_ZOOM }}
             interactive
+            relief
             lines={vector.lines}
             pins={vector.pins}
             onReady={() => void lookUpStreet(initialRegion.latitude, initialRegion.longitude)}

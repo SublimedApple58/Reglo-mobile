@@ -421,6 +421,7 @@ const HotspotsVectorMap = React.memo(
     return (
       <RoadVectorMap
         ref={mapRef}
+        relief
         initial={initial}
         pins={pins}
         dashedLines={lines}
