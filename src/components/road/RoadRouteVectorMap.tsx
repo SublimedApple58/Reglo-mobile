@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { V2 } from '../../theme/v2';
+import { ROUTE_EXTENT, ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { markerExtent } from '../../road/markerExtent';
 import { arrowCovered, arrowsAlong, RouteEndView, MarkerDiscSelectedView, MarkerDiscView, StopGlyph } from './RoadMapParts';
@@ -18,7 +18,7 @@ const FLY_MS = 300;
 const RISE_DELAY_MS = 340;
 const RISE_MS = 450;
 /** Tratto di una segnalazione «zona»: solo la linea rossa, niente alone (mappe di Road). */
-const EXTENT_INK = 'rgba(220,38,38,0.9)';
+const EXTENT_INK = ROUTE_EXTENT;
 
 /**
  * Piano 002 — `RoadRouteMap` su MapLibre: la stessa mappa del percorso di una
@@ -210,16 +210,24 @@ export function useRouteScene({
     const trackLine = (id: string, coords: LatLng[], color?: string): VectorLineSpec => ({
       id,
       coords,
-      color: color ?? (night ? '#F2F2F2' : V2.ink),
+      color: color ?? (night ? '#F2F2F2' : ROUTE_INK),
       width,
       casing: {
-        color: night ? '#0A0A0A' : '#FFFFFF',
-        width: color || night ? width + 5 : width + 3,
+        color: night ? '#0A0A0A' : ROUTE_HALO,
+        width: color || night ? width + 5 : width + 4,
       },
     });
     const out: VectorLineSpec[] = [];
     if (data.underCoords.length > 1) {
-      out.push({ id: 'route-under', coords: data.underCoords, color: night ? GHOST_INK_NIGHT : UNDER_INK, width: interactive ? 4 : 3.5 });
+      // Il resto dell'uscita: grafite chiara sul suo alone, come gli strati «soft» del web.
+      const w = interactive ? 3.5 : 3;
+      out.push({
+        id: 'route-under',
+        coords: data.underCoords,
+        color: night ? GHOST_INK_NIGHT : UNDER_INK,
+        width: w,
+        casing: night ? undefined : { color: ROUTE_HALO, width: w + 3 },
+      });
     }
     if (!(data.segs && !ghost)) out.push(trackLine('route-track', data.coords, data.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink));
     (data.segs ?? []).forEach((pts, i) => out.push(trackLine(`route-seg-${i}`, pts, ink)));
@@ -236,7 +244,7 @@ export function useRouteScene({
     if (coords.length > 1) {
       out.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
       const last = coords[coords.length - 1];
-      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, anchor: 'bottom', node: <RouteEndView kind="end" /> });
+      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, node: <RouteEndView kind="end" /> });
     }
     for (const st of stops ?? []) out.push({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> });
     // La scelta per ultima: sopra le altre.

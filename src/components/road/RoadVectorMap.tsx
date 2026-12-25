@@ -10,7 +10,11 @@ import {
   ROAD_MAP_STYLE_NIGHT,
   ROAD_PITCH,
   ROAD_TREES_IMAGE,
+  ROUTE_DASH,
+  ROUTE_HALO,
 } from '../../road/mapStyle';
+
+const DASH_CASING = { color: ROUTE_HALO, width: 6.5 };
 
 /** Gli alberelli del plastico (motivo sui parchi, vedi `mapStyle.ts`). */
 const MAP_IMAGES = { [ROAD_TREES_IMAGE]: require('../../../assets/road/map/tree-pattern.png') };
@@ -124,7 +128,8 @@ export const VectorLine = React.memo(function VectorLine({ id, coords, color, wi
       <Layer
         type="line"
         id={`${id}-core`}
-        layout={layout}
+        // Tratteggio a capi dritti come il web: quelli tondi riempiono i buchi.
+        layout={dash ? { 'line-cap': 'butt', 'line-join': 'round' } : layout}
         paint={dash ? { 'line-color': color, 'line-width': width, 'line-dasharray': dash } : { 'line-color': color, 'line-width': width }}
       />
     </GeoJSONSource>
@@ -265,7 +270,8 @@ export const RoadVectorMap = forwardRef<
         <VectorLine key={l.id} {...l} />
       ))}
       {dashed.map((l) => (
-        <VectorLine key={l.id} id={l.id} coords={l.coords} color="rgba(17,17,17,0.5)" width={3} dash={[2, 2]} />
+        // Percorsi d'esame: tratteggio neutro sull'alone bianco (web `road-stage.ts`, strati «dash»).
+        <VectorLine key={l.id} id={l.id} coords={l.coords} color={ROUTE_DASH} width={2.8} casing={DASH_CASING} dash={[2.2, 1.5]} />
       ))}
       {children}
       {pins.map((p) => (

@@ -2,15 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { V2 } from '../../theme/v2';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Marker, Polyline } from 'react-native-maps';
-import Svg, { Path, Rect } from 'react-native-svg';
 import { carTopArt, markerArt } from '../../road/markerArt';
 import { sentimentColor, type Sentiment } from './RoadSentiment';
 import { V2_FONT } from '../../theme/fonts';
+import { ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
+
+/** Ombre calde dei segnaposti, come la Road web (`road-ui.tsx`, `rgba(60,44,12,…)`). */
+const WARM = (a: number) => `rgba(60,44,12,${a})`;
 
 /**
  * REG-638 Reglo Road — pezzi di mappa condivisi (Road dal vivo, riepilogo,
- * dettaglio guida allievo). Stile dell'anteprima: percorso nero #111 con
- * bordo bianco, segnalazioni = puntino nero + etichetta bianca col simbolo 3D.
+ * dettaglio guida allievo). Dal 26/12/2026 come la Road web: percorso grafite
+ * `ROUTE_INK` con l'alone bianco, segnaposti bianchi con le ombre calde, lime
+ * solo nell'arrivo e nella scelta (sempre staccato da un bordo bianco).
  */
 
 type LatLng = { latitude: number; longitude: number };
@@ -43,21 +47,21 @@ export const RoadTrack = React.memo(function RoadTrack({
   if (coordinates.length < 2) return null;
   return (
     <>
-      {/* Di giorno il percorso di Road è NERO #222 con il bordo bianco
-          (Tiziano 13/12/2026, tavola 92: il lime resta solo nei pallini delle
-          miniature e nella partenza). Linee colorate passate da fuori (esame
-          viola, guide fantasma) e notte restano come prima. */}
+      {/* Di giorno il percorso di Road è GRAFITE `ROUTE_INK` con l'alone bianco,
+          come la Road web (26/12/2026; prima nero #222, tavola 92). Linee
+          colorate passate da fuori (esame viola, guide fantasma) e notte restano
+          come prima. */}
       <Polyline
         coordinates={coordinates}
-        strokeColor={night ? '#0A0A0A' : '#FFFFFF'}
-        strokeWidth={ink || night ? width + 5 : width + 3}
+        strokeColor={night ? '#0A0A0A' : ROUTE_HALO}
+        strokeWidth={ink || night ? width + 5 : width + 4}
         lineCap="round"
         lineJoin="round"
         zIndex={1}
       />
       <Polyline
         coordinates={coordinates}
-        strokeColor={ink ?? (night ? '#F2F2F2' : V2.ink)}
+        strokeColor={ink ?? (night ? '#F2F2F2' : ROUTE_INK)}
         strokeWidth={width}
         lineCap="round"
         lineJoin="round"
@@ -75,6 +79,8 @@ const DOT = 18;
 const STOP_DOT = 24;
 /** REG-723: la segnalazione piccola (disco tondo). */
 const DISC = 30;
+/** La segnalazione scelta: il disco più grande (web ×1,3) con l'anello lime. */
+const DISC_SEL = 46;
 /** Quanto la punta del fumetto scende sotto il fumetto (`pin.tail`). */
 const TAIL_TIP = 6;
 
@@ -176,10 +182,13 @@ export const RoadMarkerPin = React.memo(function RoadMarkerPin({
  * giudizio) senza `Marker`: la usano `RoadMarkerPin` e le mappe MapLibre.
  */
 export function MarkerDiscView({ kind, sentiment, hidden = false }: { kind: string; sentiment?: Sentiment | null; hidden?: boolean }) {
+  // Come la Road web (`.road-sg`): disco bianco con l'ombra calda; il giudizio è
+  // il puntino verde/rosso con l'anello bianco nell'angolo, non più il bordo.
   return (
     <View style={[pin.discWrap, hidden ? pin.gone : null]} pointerEvents="none">
-      <View style={[pin.disc, sentiment ? { borderColor: sentimentColor(sentiment) } : null]}>
+      <View style={pin.disc}>
         <Image source={markerArt(kind)} style={pin.discImg} resizeMode="contain" />
+        {sentiment ? <View style={[pin.judge, { backgroundColor: sentimentColor(sentiment) }]} /> : null}
       </View>
     </View>
   );
@@ -187,17 +196,16 @@ export function MarkerDiscView({ kind, sentiment, hidden = false }: { kind: stri
 
 /**
  * Mappe MapLibre: la segnalazione SCELTA, al posto del fumetto con
- * l'etichetta (sulle mappe di Road nessuna scritta). Disco nero 48 col
- * simbolo su bianco, come il punto scelto dei punti critici; il giudizio
- * resta nel bordo.
+ * l'etichetta (sulle mappe di Road nessuna scritta). Come la Road web
+ * (`.road-sg.sel`): lo stesso disco bianco più grande con l'anello lime;
+ * il lime tocca solo il bianco.
  */
 export function MarkerDiscSelectedView({ kind, sentiment }: { kind: string; sentiment?: Sentiment | null }) {
   return (
     <View style={pin.discWrap} pointerEvents="none">
-      <View style={[hh.disc, hh.sel, sentiment ? { borderWidth: 2.5, borderColor: sentimentColor(sentiment) } : null]}>
-        <View style={hh.selIn}>
-          <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
-        </View>
+      <View style={pin.discSel}>
+        <Image source={markerArt(kind)} style={pin.discSelImg} resizeMode="contain" />
+        {sentiment ? <View style={[pin.judge, pin.judgeSel, { backgroundColor: sentimentColor(sentiment) }]} /> : null}
       </View>
     </View>
   );
@@ -245,9 +253,8 @@ export function RoadEndpointDot({
   look?: 'classic' | 'route';
 }) {
   const tracksViewChanges = useTracksViewChanges([kind, look]);
-  const drop = look === 'route' && kind === 'end';
   return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: drop ? 1 : 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
       {look === 'route' ? <RouteEndView kind={kind} /> : <EndpointView kind={kind} />}
     </Marker>
   );
@@ -275,25 +282,23 @@ export function EndpointView({ kind = 'start' }: { kind?: 'start' | 'end' }) {
 }
 
 /**
- * Tavola 92, V1 (Tiziano 13/12/2026) — i capi del percorso sulle mappe grandi
- * (copertina della guida fatta, mappa a tutto schermo): partenza = il tondo
- * lime con l'anello nero delle miniature; arrivo = la goccia nera con la
- * bandierina a scacchi bianca, la punta sul punto esatto (ancora in basso).
+ * I capi del percorso sulle mappe di Road (copertina, mappa a tutto schermo,
+ * miniature), come la Road web dal 26/12/2026 (`.road-start`/`.road-end`):
+ * partenza = tondo bianco con l'anello grafite e il filo bianco fuori; arrivo =
+ * tondo lime col bordo bianco, che lo stacca dalla grafite. Entrambi centrati
+ * sul punto (prima: tondo lime e goccia nera con la bandierina, tavola 92).
  */
-export const ROUTE_FINISH_W = 30;
-export const ROUTE_FINISH_H = 38;
 export function RouteEndView({ kind = 'start' }: { kind?: 'start' | 'end' }) {
-  if (kind === 'start') return <View style={pin.routeStart} pointerEvents="none" />;
+  if (kind === 'start') {
+    return (
+      <View style={pin.routeStartWrap} pointerEvents="none">
+        <View style={pin.routeStart} />
+      </View>
+    );
+  }
   return (
-    <View style={pin.routeFinish} pointerEvents="none">
-      <Svg width={ROUTE_FINISH_W} height={ROUTE_FINISH_H} viewBox="0 0 30 38">
-        {/* Ombra morbida (il filtro dropShadow su iOS non c'è): due copie scostate e trasparenti. */}
-        <Path d="M15 37C15 37 2 22 2 14A13 13 0 0 1 28 14C28 22 15 37 15 37Z" fill="rgba(0,0,0,0.12)" transform="translate(0 1.6)" />
-        <Path d="M15 37C15 37 2 22 2 14A13 13 0 0 1 28 14C28 22 15 37 15 37Z" fill={V2.ink} stroke="#FFFFFF" strokeWidth={2} />
-        <Path d="M11.1 9.1V20.1" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
-        <Rect x={11.8} y={9.3} width={7.7} height={5.5} fill="#FFFFFF" />
-        <Path d="M11.8 9.3h1.93v1.38H11.8zM15.65 9.3h1.93v1.38h-1.93zM13.73 10.68h1.93v1.38h-1.93zM17.58 10.68h1.92v1.38h-1.92zM11.8 12.06h1.93v1.38H11.8zM15.65 12.06h1.93v1.38h-1.93zM13.73 13.44h1.93v1.38h-1.93zM17.58 13.44h1.92v1.38h-1.92z" fill={V2.ink} />
-      </Svg>
+    <View style={pin.routeEndWrap} pointerEvents="none">
+      <View style={pin.routeEnd} />
     </View>
   );
 }
@@ -407,12 +412,11 @@ export function RoadStopMarker({ coordinate, minutes, labeled }: { coordinate: L
   );
 }
 
-/** Il segno della sosta: cerchio nero con la «pausa» bianca (≠ dal punto delle segnalazioni). */
+/** Il segno della sosta: puntino bianco con l'ombra calda, come la Road web (`.road-stop`). */
 export function StopGlyph({ style }: { style?: object }) {
   return (
-    <View style={[pin.stop, style]} pointerEvents="none">
-      <View style={pin.stopBar} />
-      <View style={pin.stopBar} />
+    <View style={[pin.stopWrap, style]} pointerEvents="none">
+      <View style={pin.stop} />
     </View>
   );
 }
@@ -471,19 +475,41 @@ const pin = StyleSheet.create({
   },
   img: { width: 28, height: 28 },
   // Posto per l'ombra attorno al disco (il marker si ritaglia sulla sua vista).
-  discWrap: { padding: 4 },
+  discWrap: { padding: 7 },
   disc: {
     width: DISC,
     height: DISC,
     borderRadius: DISC / 2,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0px 2px 5px rgba(0,0,0,0.22)',
+    boxShadow: `0px 2px 7px ${WARM(0.28)}`,
   },
   discImg: { width: 20, height: 20 },
+  discSel: {
+    width: DISC_SEL,
+    height: DISC_SEL,
+    borderRadius: DISC_SEL / 2,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 4,
+    borderColor: V2.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: `0px 4px 12px ${WARM(0.3)}`,
+  },
+  discSelImg: { width: 24, height: 24 },
+  /** Il giudizio (fatto bene / da migliorare), come `.road-sg.good::after`. */
+  judge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  judgeSel: { right: -6, bottom: -6 },
   gone: { opacity: 0 },
   label: { fontSize: 13.5, fontFamily: V2_FONT.semibold, color: '#111111', letterSpacing: -0.1 },
   // REG-723: la punta sta in una riga larga quanto il fumetto e si centra da
@@ -508,20 +534,15 @@ const pin = StyleSheet.create({
     borderColor: '#FFFFFF',
     boxShadow: '0px 2px 3px rgba(0,0,0,0.25)',
   },
+  // Il puntino sta al centro di un quadrato di STOP_DOT: posto per l'ombra, ancora invariata.
+  stopWrap: { width: STOP_DOT, height: STOP_DOT, alignItems: 'center', justifyContent: 'center' },
   stop: {
-    width: STOP_DOT,
-    height: STOP_DOT,
-    borderRadius: STOP_DOT / 2,
-    backgroundColor: '#111111',
-    borderWidth: 2.5,
-    borderColor: '#FFFFFF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    boxShadow: '0px 1px 3px rgba(0,0,0,0.3)',
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    boxShadow: `0px 1px 5px ${WARM(0.45)}`,
   },
-  stopBar: { width: 3, height: 9, borderRadius: 1, backgroundColor: '#FFFFFF' },
   stopTag: { height: TAG_H_SMALL, borderRadius: TAG_H_SMALL / 2, paddingLeft: 12, paddingRight: 12 },
   start: {
     width: 20,
@@ -546,17 +567,29 @@ const pin = StyleSheet.create({
     boxShadow: '0px 1px 3px rgba(0,0,0,0.3)',
   },
   checker: { width: 12, height: 12, flexDirection: 'row', flexWrap: 'wrap' },
+  // Posto per l'ombra attorno ai capi (il marker si ritaglia sulla sua vista).
+  routeStartWrap: { padding: 6 },
   routeStart: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: ROUTE_INK,
+    // Il filo bianco fuori dall'anello (web `0 0 0 2px #fff`) + ombra calda.
+    boxShadow: `0px 0px 0px 2px #FFFFFF, 0px 1px 5px 2px ${WARM(0.3)}`,
+  },
+  routeEndWrap: { padding: 6 },
+  routeEnd: {
     width: 20,
     height: 20,
     borderRadius: 10,
     backgroundColor: V2.brand,
-    // Anello bianco, mai nero: il lime non tocca il nero (Tiziano 13/12/2026).
-    borderWidth: 3,
+    // Bordo bianco, mai nero: il lime non tocca la grafite (Tiziano 13/12/2026).
+    borderWidth: 4,
     borderColor: '#FFFFFF',
-    boxShadow: '0px 1px 4px rgba(0,0,0,0.22)',
+    boxShadow: `0px 1px 6px ${WARM(0.42)}`,
   },
-  routeFinish: { width: ROUTE_FINISH_W, height: ROUTE_FINISH_H + 2 },
   cell: { width: 4, height: 4 },
   cellInk: { backgroundColor: '#111111' },
 });
