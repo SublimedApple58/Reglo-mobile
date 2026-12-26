@@ -17,6 +17,7 @@ import {
   dismissItem as storeDismissItem,
 } from '../services/notificationStore';
 import { NotificationItem, PersistedNotification } from '../types/notifications';
+import type { StudentDossierPayload } from '../types/regloApi';
 import { V2, V2_TYPE, ab } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 import { Cascade, CascadeItem, Face, IconButton, PushPage, SkNoticeRow, SkSectionTitle, SwipeToDelete, useCollapse, type Collapse } from '../components/v2';
@@ -459,10 +460,13 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
         return;
       }
 
-      // REG-865: «Una cosa da rifare» apre i passi rimandati, in fila (se nel
-      // frattempo è stato tutto rifatto il percorso si richiude da solo).
+      // REG-865: «Una cosa da rifare» apre i passi rimandati, in fila. Se nel fascicolo in cache non c'è più
+      // niente da rifare (già rifatto) si apre «Il tuo fascicolo», dove si vede a che punto è; se il fascicolo per
+      // l'app è spento (già iscritto «da non disturbare») si resta qui. Mai il percorso che si richiude (26/12/2026).
       if (item.kind === 'fascicolo_redo') {
-        fixDossier();
+        if (fixDossier()) return;
+        const cached = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
+        if (cached?.enabled) router.push('/(tabs)/home/fascicolo');
         return;
       }
 

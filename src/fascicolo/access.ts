@@ -85,6 +85,16 @@ export function homeDossierState(payload: StudentDossierPayload | null | undefin
   return homeStateOf(outstandingOf(payload));
 }
 
+/**
+ * C'è davvero qualcosa da rifare? Solo allora «Una cosa da rifare» apre il percorso (`/iscrizione`, modo `fix`).
+ * Fascicolo spento per l'app (modulo spento o già iscritto «da non disturbare», REG-872) o tutto già rifatto: il
+ * percorso si aprirebbe per un attimo sullo skeleton e si richiuderebbe da solo (26/12/2026).
+ */
+export function hasDossierFixes(payload: StudentDossierPayload | null | undefined): boolean {
+  if (!payload || !payload.enabled) return false;
+  return dossierFixes(payload.items, extraRedos(payload.extraDocuments)).length > 0;
+}
+
 /** `key` = la voce (unica, per React); `step` = il passo che apre, che due voci possono avere in comune. */
 export type PausedItem = { key: string; step: string; title: string; detail: string };
 
