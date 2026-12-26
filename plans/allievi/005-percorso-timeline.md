@@ -106,10 +106,22 @@ filo già aperto (tavola i0) → scelto: SEMPRE, dopo «Prossime guide».
   `~/Developer/reglo/.hiro-backup/timeline-005/catture/`). Simulatore ripristinato (app e dati) e spento.
 - NON catturati: Home teoria e Profilo (riga-card): con l'account titolare non si montano; non registrato il video delle
   transizioni (Fase 7).
+**Risposte di Tiziano (27/12)**: catture j1–j4 APPROVATE; freccia tonda accanto ai titoli (confermata); «Pronto per
+l'esame» sempre al maschile (confermato). Domanda sull'esame non prenotato: nella Home non c'è card (teoria: protagonista
+«Continua a studiare»; pratica: la card esame c'è solo con l'esame); nella timeline la riga è «Esame di teoria» /
+«Esame di guida» con sotto «Lo fissa l'autoscuola» (lime e a colori se è la prossima tappa, sennò grigia).
+**Fase 7 fatta (27/12)**: tsc pulito, `test:road` 38/38. Bundle di produzione (export:embed + hermesc sulla Reglo.app,
+dati finti locali, nessuna scrittura, niente prod) sul simulatore 2D305CE3: tavole `/tmp/hiro-anteprime/timeline/`
+`k1-teoria.png` (Home teoria con la riga-card + foglio), `k2-profilo.png` (Profilo + foglio), `k3-esame-non-prenotato.png`
+(teoria e guida senza data); copie e video in `~/Developer/reglo/.hiro-backup/timeline-005/catture/fase7/`. Verifica
+veloce dei video (fotogrammi che cambiano): il foglio sale senza salti e si ferma già sulla tappa giusta; dalla Home teoria,
+a cache fredda, il corpo del foglio resta vuoto per 2–3 fotogrammi prima che compaia la lista (dal Profilo, a cache calda,
+c'è subito). Simulatore ripristinato (app originale) e spento; forzature tolte.
 **In corso**: niente.
-**Prossimo passo**: ok di Tiziano sulle catture; il backend implementa la spec; poi Fase 7 (video delle transizioni col
-bundle di produzione, catture di teoria e Profilo con un allievo vero, OTA solo col via e dopo REG-1004/merge master).
-**Decisioni**: (proposte, da confermare) il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
+**Prossimo passo**: il backend implementa la spec (`005-spec-timeline-backend.md`, da «Sviluppo Reglo»); poi merge di
+origin/master nel ramo, dopo REG-1004, e OTA SOLO col via di Tiziano. Da valutare (piccolo): montare la lista del foglio
+prima dell'animazione per togliere i 2–3 fotogrammi vuoti a cache fredda.
+**Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
 (titolo + una riga, troncata). Un solo tondo lime: il prossimo giorno con qualcosa (Airbnb usa il rosa per il giorno in
