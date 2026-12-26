@@ -120,7 +120,10 @@ c'è subito). Simulatore ripristinato (app originale) e spento; forzature tolte.
 **In corso**: niente.
 **Prossimo passo**: il backend implementa la spec (`005-spec-timeline-backend.md`, da «Sviluppo Reglo»); poi merge di
 origin/master nel ramo, dopo REG-1004, e OTA SOLO col via di Tiziano. Da valutare (piccolo): montare la lista del foglio
-prima dell'animazione per togliere i 2–3 fotogrammi vuoti a cache fredda.
+prima dell'animazione per togliere i 2–3 fotogrammi vuoti a cache fredda. → FATTO (27/12, commit daf14bfc): la causa era
+`initialScrollIndex` (la FlatList montava all'offset 0, vuoto, e saltava dopo la misura); `FormSheet` ora calcola l'offset da
+`getItemLayout`, lo passa come `contentOffset` nativo e monta tutte le righe. Verifica veloce dalla Home teoria a freddo:
+righe presenti dal primo fotogramma del foglio, nessun salto (`.hiro-backup/timeline-005/catture/fase7/sheet-fix.png`).
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
@@ -132,7 +135,7 @@ il titolo di sezione usa la freccia tonda delle altre sezioni della Home (non il
 **File toccati**: questo piano e la spec; `assets/vita/foglio-rosa*.png`, `assets/timeline/*`, `src/theme/vitaArt.ts`,
 `docs/design-system.md`, `docs/features/il-tuo-percorso.md`, `docs/INDEX.md`, `docs/impact-map.md`, `src/types/regloApi.ts`,
 `src/services/{regloApi,timeline}.ts`, `src/hooks/queries/{queryKeys,useTimeline}.ts`, `src/components/v2/{Timeline,RowCard}.tsx`,
-`src/components/SheetScaffold.tsx`, `src/components/timeline/TimelineEntry.tsx`, `src/screens/{TimelineSheet,
+`src/components/SheetScaffold.tsx` (anche `contentOffset` al posto di `initialScrollIndex`), `src/components/timeline/TimelineEntry.tsx`, `src/screens/{TimelineSheet,
 AllievoAwaitingScreen,AllievoTheoryHomeScreen,AllievoLicensedScreen,SettingsScreen,StudentNotesDetailScreen}.tsx`,
 `src/screens/allievoHome/PracticeHome.tsx`, `src/stores/timelineSheetStore.ts`, `src/utils/{timelineText,timelineOpen}.ts`,
 `app/(tabs)/{home,notes,settings}/_layout.tsx` + `percorso.tsx`, `notes|settings/exam-detail.tsx`, `settings/lesson-detail.tsx`.
