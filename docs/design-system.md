@@ -415,6 +415,7 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 | Attesa / tempo scaduto | `icons3d-ai/clessidra` (sala d'attesa, «Tempo scaduto», codice Aula scaduto, quiz in aula finito) | — |
 | Ingresso chiuso / bloccato | `icons3d-ai/barriera-grande` (manutenzione, «Posto già preso», errori dell'Aula; `barriera` piccola nel QR istruttore) | — |
 | Reglo Aula (quiz in classe) | `web/3d/aula-quiz-classe-3d` (lavagna col cartello e banco, dalla web app il 20/12/2026: SOLO il quiz che va, mai su un errore) | il telefono con la spunta verde (sul web resta solo per «Contatti», che nell'app ha la cornetta a linea) |
+| Foglio rosa | `vita/foglio-rosa` (`VITA_ART.fogliorosa`: foglio rosa con graffetta, timbro con l'auto e sigillo dorato, Gemini 26/12/2026, piano allievi/005; 96 pt; prompt e grezzo in `.hiro-backup/timeline-005/gemini/`) | il tesserino col cordino (`vita/tessera`), usato come segnaposto solo nelle anteprime: `tessera` resta ai documenti d'identità |
 | Crediti / pagamenti | `vita/salvadanaio` | `salvadanaio-ambra`, `salvadanaio-pieno` |
 | Telefono | `icons3d-ai/telefono` | `vita/telefono` (smartphone), `web/nav/segretaria-3d` |
 | Busta / email | `icons3d-ai/busta` | `vita/busta` |

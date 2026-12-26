@@ -41,6 +41,9 @@ export const VITA_ART = {
   telefono: require('../../assets/icons3d-ai/telefono.png') as ImageSourcePropType,
   /** REG-802 giro 2 (Gemini, 27/11): primo accesso normale — «Ciao Sara» (tessera), email (busta), riepilogo (cartellina). */
   tessera: require('../../assets/vita/tessera.png') as ImageSourcePropType,
+  /** Foglio rosa (piano allievi/005, Gemini 26/12/2026, approvata da Tiziano): il foglio rosa con la graffetta, il timbro
+   *  con l'auto e il sigillo dorato, 96 pt. SOLO il foglio rosa; il tesserino col cordino (`tessera`) resta ai documenti. */
+  fogliorosa: require('../../assets/vita/foglio-rosa.png') as ImageSourcePropType,
   busta: require('../../assets/icons3d-ai/busta.png') as ImageSourcePropType,
   /** Iscrizione / pratica / «Sistemato»: il timbro del set 3D (14/12/2026, un concetto = un'icona: prima la
    *  cartellina con la spunta, troppo simile a quella dell'esame). Grigio: `icons3d-ai/timbro-grigio`. */
