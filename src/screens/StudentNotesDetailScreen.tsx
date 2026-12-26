@@ -29,6 +29,13 @@ import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
 import { examKindOf, examLabelForType, isAnyExam } from '../utils/examKind';
 import { useBackendKnowsTheoryExam } from '../hooks/queries/useAutoscuolaSettings';
 import { VITA_ART } from '../theme/vitaArt';
+import { useQueryClient } from '@tanstack/react-query';
+import { useStudentTimeline } from '../hooks/queries/useTimeline';
+import { pathNow } from '../components/timeline/TimelineEntry';
+import { TimelinePreview } from '../components/v2/Timeline';
+import { timelineSheetStore } from '../stores/timelineSheetStore';
+import { openTimelineExam } from '../utils/timelineOpen';
+import type { TimelineItem } from '../types/regloApi';
 import {
   AutoscuolaAppointmentWithRelations,
   AutoscuolaCase,
@@ -837,6 +844,41 @@ export const StudentNotesDetailScreen = () => {
   // R5: aperta da Road i fogli restano nello stack `/road`.
   const stackName = studentSheetStack(segments);
 
+  // Piano allievi/005 — «Tappe»: query in cache persistita; il foglio «Tappe di …» esiste negli stack home e notes
+  // (da Road e dall'Agenda «drive» l'anteprima resta, senza tocchi né bottone).
+  const timeline = useStudentTimeline(studentId ? String(studentId) : null);
+  const timelinePath = pathNow(timeline.data);
+  const timelineLoading = timeline.data === undefined && timeline.isPending && !!studentId;
+  const timelineStack = stackName === 'home' || stackName === 'notes' ? stackName : null;
+  const timelineRouter = useRouter();
+  const timelineQc = useQueryClient();
+  const openLessonById = useCallback(
+    (id: string) => {
+      const appt = allAppointments.find((a) => a.id === id);
+      if (!appt) return false;
+      openDetails(appt);
+      return true;
+    },
+    [allAppointments, openDetails],
+  );
+  const openTimeline = useCallback(() => {
+    if (!timelineStack) return;
+    timelineSheetStore.set({ viewer: 'staff', studentId: String(studentId), title: `Tappe di ${firstName}`, openLesson: openLessonById });
+    timelineRouter.push(`/(tabs)/${timelineStack}/percorso` as never);
+  }, [timelineStack, studentId, firstName, openLessonById, timelineRouter]);
+  const openTimelineItem = useCallback(
+    (item: TimelineItem) => {
+      if (!timelineStack) return;
+      if (item.kind === 'first_lesson') openLessonById(item.ref?.id ?? '');
+      else openTimelineExam(timelineRouter, timelineQc, item, timelineStack);
+    },
+    [timelineStack, openLessonById, timelineRouter, timelineQc],
+  );
+  const canOpenTimelineItem = useCallback(
+    (item: TimelineItem) => item.kind !== 'first_lesson' || allAppointments.some((a) => a.id === item.ref?.id),
+    [allAppointments],
+  );
+
   // Seed del foglio «Tutte le guide»: ripubblicato a ogni ricarica, così il
   // foglio aperto si aggiorna dopo un salvataggio (dati già pronti, §15).
   useEffect(() => {
@@ -991,8 +1033,8 @@ export const StudentNotesDetailScreen = () => {
           </CascadeItem>
         ) : null}
 
-        {/* R6: esame prenotato in cima */}
-        {!loading && upcomingExam ? (
+        {/* R6: esame prenotato in cima — solo senza timeline: con le Tappe l'esame sta lì (tavola g5, mai due volte). */}
+        {!loading && upcomingExam && !timelinePath ? (
           <CascadeItem index={1}>
             <RowCard
               icon={VITA_ART.esame}
@@ -1035,6 +1077,30 @@ export const StudentNotesDetailScreen = () => {
             </ListSection>
           ) : null}
         </CascadeItem>
+
+        {/* Piano allievi/005 (scelta B, tavola g5): «Tappe» = ultima fatta, prossima (lime), traguardo; il bottone
+            secondario apre «Tappe di …» sopra la scheda. Dalla cache persistita; la prima volta gli ossi delle righe. */}
+        {timelinePath || timelineLoading ? (
+          <CascadeItem index={2} style={s.tappeWrap} bones={<SkTappe />}>
+            {timelinePath && timeline.data ? (
+              <ListSection flush title="Tappe">
+                <View style={s.tappePad}>
+                  <TimelinePreview
+                    path={timelinePath}
+                    now={timeline.data.now}
+                    focus="goal"
+                    onOpenSheet={timelineStack ? openTimeline : undefined}
+                    onOpen={timelineStack ? openTimelineItem : undefined}
+                    canOpen={canOpenTimelineItem}
+                  />
+                </View>
+                {timelineStack ? (
+                  <Button label="Mostra tutte le tappe" variant="secondary" size="medium" onPress={openTimeline} style={s.seeAll} testID="student-tappe-all" />
+                ) : null}
+              </ListSection>
+            ) : null}
+          </CascadeItem>
+        ) : null}
 
         {/* REG-825: Road come riga-card con la miniatura del percorso; apre «Road di …» */}
         {roadEnabled ? (
@@ -1181,7 +1247,27 @@ export const StudentNotesDetailScreen = () => {
 
 // v2: i margini laterali li dà il foglio (24); le sezioni e le righe sono
 // quelle del Profilo (`ListSection`/`ListRow`), i blocchi a 12 fra loro.
+/** Ossi della sezione «Tappe»: titolo e tre riga-card dietro la colonna del filo, come il vero. */
+function SkTappe() {
+  return (
+    <View style={s.tappePad}>
+      <SkeletonPulse>
+        <Bone w="30%" h={ab(18)} r={6} />
+      </SkeletonPulse>
+      <View style={s.tappeBones}>
+        <SkRowCard />
+        <SkRowCard top={V2_GAP} />
+        <SkRowCard top={V2_GAP} />
+      </View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  tappeWrap: { marginTop: ab(24) },
+  // Il foglio dà già il margine laterale di 24.
+  tappePad: {},
+  tappeBones: { paddingLeft: ab(42), paddingTop: ab(18) },
   sheetHead: { paddingBottom: 6 },
   heroWrap: { marginTop: ab(8) },
   // Sotto la card, a sinistra come il distintivo degli ospiti di Airbnb.

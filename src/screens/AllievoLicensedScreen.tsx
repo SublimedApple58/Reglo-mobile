@@ -9,6 +9,7 @@ import { storeReview } from '../services/storeReview';
 import { V2_GUTTER, ab } from '../theme/v2';
 import { pathNoun } from '../utils/license';
 import { HomeFrame, Hero, homeStyles } from './allievoHome/PracticeHome';
+import { TimelineHomeSection } from '../components/timeline/TimelineEntry';
 
 const KEY_ART = require('../../assets/web/3d/chiave-3d.png');
 
@@ -65,6 +66,7 @@ export const AllievoLicensedScreen: React.FC = () => {
           setRefreshing(false);
         }
       }}
+      fill
       testID="licensed-home"
     >
       <Cascade fast>
@@ -84,7 +86,12 @@ export const AllievoLicensedScreen: React.FC = () => {
             <Text style={homeStyles.note}>{`Con questa autoscuola hai preso ${obtainedLicenses.length} patenti.`}</Text>
           ) : null}
         </CascadeItem>
-        <CascadeItem index={1} style={s.exit}>
+        {/* Piano allievi/005 (tavola h2): il filo delle ultime tre tappe, «›» apre tutto il percorso. */}
+        <CascadeItem index={1}>
+          <TimelineHomeSection style={homeStyles.section} padStyle={homeStyles.pad} />
+        </CascadeItem>
+        {/* «Esci dall'app» ancorato in fondo allo schermo, non subito sotto il filo (Tiziano, giro 4). */}
+        <CascadeItem index={2} style={s.exit}>
           <Button label="Esci dall'app" variant="secondary" onPress={handleLogout} busy={leaving} testID="licensed-logout" />
         </CascadeItem>
       </Cascade>
@@ -93,5 +100,5 @@ export const AllievoLicensedScreen: React.FC = () => {
 };
 
 const s = StyleSheet.create({
-  exit: { marginTop: ab(40), paddingHorizontal: V2_GUTTER },
+  exit: { marginTop: 'auto', paddingTop: ab(40), paddingHorizontal: V2_GUTTER },
 });

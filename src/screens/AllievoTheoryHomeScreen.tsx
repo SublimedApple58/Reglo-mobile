@@ -60,6 +60,7 @@ import type { QuizChapterSchedeProgress } from "../types/regloApi";
 import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import { hasCameraModule } from "../utils/hasCameraModule";
+import { TimelineRowEntry } from "../components/timeline/TimelineEntry";
 import {
   ExamCalendar,
   QUIZ_ART,
@@ -431,6 +432,13 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
           </View>
         </CascadeItem>
 
+        {/* Piano allievi/005 (tavola g3): «Il tuo percorso» come riga-card; la riga dice l'ultima tappa, l'esame
+            prenotato sta già nella card in cima. Senza timeline non c'è. Stesso indice della sezione dopo: arrivando
+            non sposta la cascata. */}
+        <CascadeItem index={step}>
+          <TimelineRowEntry focus="last" style={t.timelineEntry} />
+        </CascadeItem>
+
         <CascadeItem
           index={step++}
           style={homeStyles.section}
@@ -689,6 +697,8 @@ const t = StyleSheet.create({
   cta: { marginTop: ab(20) },
   simRow: { marginTop: ab(28) },
   tiles: { flexDirection: "row", gap: ab(12), paddingHorizontal: V2_GUTTER },
+  // Tavola g3: la riga-card 20 sotto le tessere di «Allenati», ai margini di pagina.
+  timelineEntry: { marginTop: ab(20), marginHorizontal: V2_GUTTER },
   tile: { width: TILE },
   tileBox: {
     width: TILE,

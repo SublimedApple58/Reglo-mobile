@@ -38,6 +38,10 @@ export default function SettingsLayout() {
         <Stack.Screen name="student-day" options={FORM_SHEET} />
         <Stack.Screen name="le-tue-guide" options={SCROLL_SHEET} />
         <Stack.Screen name="time-picker" options={FORM_SHEET} />
+        {/* Piano allievi/005: «Il tuo percorso» dal Profilo e, sopra, esame e prima guida. */}
+        <Stack.Screen name="percorso" options={FORM_SHEET} />
+        <Stack.Screen name="exam-detail" options={FORM_SHEET} />
+        <Stack.Screen name="lesson-detail" options={FORM_SHEET} />
       </Stack>
     </TabSceneInsets>
   );

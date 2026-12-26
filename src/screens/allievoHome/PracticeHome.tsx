@@ -38,6 +38,7 @@ import { Cascade, CascadeItem, EmptyMoment, GrowIn, LoadingDots, PhotoLabel, Plu
 import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { DossierHomeBlock, redoCardLook } from '../../components/fascicolo/DossierHomeEntry';
+import { TimelineHomeSection } from '../../components/timeline/TimelineEntry';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -297,6 +298,15 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             ) : null}
           </CascadeItem>
 
+          {/* Piano allievi/005 (tavola i0, Tiziano 26/12): in pratica SEMPRE un pezzo di filo già aperto dopo «Prossime
+              guide» — l'ultima fatta, la prossima in lime, quella dopo; «›» apre il foglio. Con la Home mezza vuota
+              sale da sé sotto il momento. Senza timeline non c'è (niente vuoto). */}
+          {model ? (
+            <CascadeItem index={step++}>
+              <TimelineHomeSection style={s.section} padStyle={s.pad} />
+            </CascadeItem>
+          ) : null}
+
           {model ? (
             <>
               {moment ? null : renderPromos()}
@@ -366,9 +376,12 @@ export function HomeFrame({
   onRefresh,
   children,
   side,
+  fill = false,
   testID = 'home-screen',
 }: {
   entry: HomeEntry | null;
+  /** Il contenuto riempie almeno lo schermo: un blocco con `marginTop: 'auto'` sta in fondo (patentato, «Esci dall'app»). */
+  fill?: boolean;
   /** A destra della capsula (o da solo): il volto che apre il profilo, quando non c'è la tab. */
   side?: React.ReactNode;
   refreshing: boolean;
@@ -403,7 +416,7 @@ export function HomeFrame({
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: barOverlap + ab(32) }}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: barOverlap + ab(32), flexGrow: fill ? 1 : undefined }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={V2.ink3} progressViewOffset={top} />}
         testID={testID}
       >

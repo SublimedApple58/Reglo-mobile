@@ -5,6 +5,8 @@ import { VITA_ART } from '../theme/vitaArt';
 import { OnboardingExit } from './onboarding/OnboardingExit';
 import { useRouter } from 'expo-router';
 import { useMyDossier } from '../hooks/queries/useMyDossier';
+import { useMyTimeline } from '../hooks/queries/useTimeline';
+import { TimelineHomeSection } from '../components/timeline/TimelineEntry';
 import { DossierHomeEntry, FIX_ART } from '../components/fascicolo/DossierHomeEntry';
 import { dossierFixes, extraRedos } from '../fascicolo/redo';
 import { DossierDoneCard, DossierList, DossierRow, DossierSchoolCard } from '../components/fascicolo/DossierParts';
@@ -43,6 +45,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? '';
   const company = companies.find((c) => c.id === activeCompanyId);
   const school = company?.name;
+  const timeline = useMyTimeline();
   const router = useRouter();
   const [refreshing, setRefreshing] = useState(false);
   // REG-862: con il modulo «Gestionale» acceso, il fascicolo da completare è la
@@ -185,6 +188,12 @@ export const AllievoAwaitingScreen: React.FC = () => {
         </CascadeItem>
         )}
         <CascadeItem index={2} style={homeStyles.section}>
+          {/* Piano allievi/005: un pezzo di filo già aperto (le due fatte e la prima che viene), «›» apre il foglio.
+              Senza timeline (endpoint non ancora in produzione) restano le quattro righe di prima. */}
+          {timeline.data ? (
+            <TimelineHomeSection padStyle={homeStyles.pad} />
+          ) : (
+          <>
           <SectionHeader title="Il tuo percorso" />
           <View style={homeStyles.pad}>
             {STEPS.map((step, i) => (
@@ -201,6 +210,8 @@ export const AllievoAwaitingScreen: React.FC = () => {
               </View>
             ))}
           </View>
+          </>
+          )}
         </CascadeItem>
         <CascadeItem index={3} style={s.v2exit}>
           <OnboardingExit />

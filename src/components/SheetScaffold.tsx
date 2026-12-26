@@ -115,7 +115,7 @@ export function FormSheet({
    * gesti. `children` va nell'intestazione della lista.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  list?: Pick<FlatListProps<any>, 'data' | 'renderItem' | 'keyExtractor' | 'initialNumToRender' | 'maxToRenderPerBatch' | 'windowSize' | 'extraData' | 'getItemLayout' | 'onScrollToIndexFailed'>;
+  list?: Pick<FlatListProps<any>, 'data' | 'renderItem' | 'keyExtractor' | 'initialNumToRender' | 'maxToRenderPerBatch' | 'windowSize' | 'extraData' | 'getItemLayout' | 'onScrollToIndexFailed' | 'initialScrollIndex'>;
   /** Riferimento alla FlatList di `list` (es. `scrollToIndex`). */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   listRef?: React.Ref<FlatList<any>>;

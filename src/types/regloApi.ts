@@ -3224,3 +3224,44 @@ export type AulaLiveSnapshot = {
 
 /** `POST …/join`: il nome con cui l'allievo è in classe («Sofia R.») e lo stato attuale. */
 export type AulaJoinResult = { name: string; snapshot: AulaLiveSnapshot };
+
+/* ── Piano allievi/005: «Il tuo percorso», timeline delle tappe ─────────────────────────────────────────────
+ * GET /api/autoscuole/me/timeline (allievo) e GET /api/autoscuole/students/[id]/timeline (staff). Contratto in
+ * `plans/allievi/005-spec-timeline-backend.md`: lista GIÀ ordinata dal server, una sola `next` per patente. */
+export type TimelineKind =
+  | 'enrollment'
+  | 'dossier_complete'
+  | 'theory_lessons'
+  | 'theory_ready'
+  | 'theory_exam'
+  | 'pink_sheet'
+  | 'first_lesson'
+  | 'required_lessons'
+  | 'driving_ready'
+  | 'driving_exam'
+  | 'license';
+
+export type TimelineItem = {
+  id: string;
+  kind: TimelineKind;
+  at: IsoDate | null;
+  state: 'done' | 'next' | 'upcoming';
+  beforeReglo?: boolean;
+  attempt?: number;
+  outcome?: 'passed' | 'failed' | null;
+  timeTbd?: boolean;
+  place?: string | null;
+  instructorName?: string | null;
+  schoolName?: string | null;
+  count?: { done: number; total: number } | null;
+  missing?: string[] | null;
+  validUntil?: IsoDate | null;
+  expired?: boolean;
+  deadline?: IsoDate | null;
+  markedBy?: { name: string; at: IsoDate } | null;
+  ref?: { type: 'exam' | 'lesson'; id: string } | null;
+};
+
+export type TimelinePath = { id: string; label: string; items: TimelineItem[] };
+
+export type TimelinePayload = { now: IsoDate; paths: TimelinePath[] };

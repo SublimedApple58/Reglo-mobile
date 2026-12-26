@@ -154,6 +154,8 @@ export default function HomeLayout() {
         <Stack.Screen name="booking-slots" options={FORM_SHEET} />
         <Stack.Screen name="booking-review" options={FORM_SHEET} />
         <Stack.Screen name="exam-detail" options={FORM_SHEET} />
+        {/* Piano allievi/005: «Il tuo percorso» (allievo) / «Tappe di …» (staff). */}
+        <Stack.Screen name="percorso" options={FORM_SHEET} />
         <Stack.Screen name="all-lessons" options={SCROLL_SHEET} />
         {/* Quiz (piano 014): la spiegazione è un form sheet; la domanda non si chiude col gesto (si esce dalla X,
             con la conferma), così un trascinamento dal bordo non butta via la prova. */}

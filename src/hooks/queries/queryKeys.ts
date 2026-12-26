@@ -41,10 +41,17 @@ export const STALE_TIMES = {
   studentPhase: 30 * 1000,
   /** Fascicolo dell'allievo (REG-862) — 30 sec, come la fase. */
   studentDossier: 30 * 1000,
+  /** Timeline «Il tuo percorso» (piano allievi/005): le tappe cambiano di rado — 2 min. */
+  timeline: 2 * 60 * 1000,
 } as const;
 
 export const queryKeys = {
   studentDossier: (companyId: string | null) => ['student-dossier', companyId] as const,
+
+  /** «Il tuo percorso» dell'allievo; la fase nella chiave così i dati finti di sviluppo seguono la fase. */
+  timelineMe: (companyId: string | null, phase: string) => ['timeline', 'me', companyId, phase] as const,
+  /** Le tappe di un allievo viste dallo staff (dettaglio allievo, sezione «Tappe»). */
+  timelineStudent: (companyId: string | null, studentId: string | null) => ['timeline', 'student', companyId, studentId] as const,
 
   appointments: (companyId: string | null, params?: Record<string, unknown>) =>
     ['appointments', companyId, params] as const,

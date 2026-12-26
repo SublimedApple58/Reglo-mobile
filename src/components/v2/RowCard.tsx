@@ -47,6 +47,7 @@ export function RowCard({
   trailing,
   selected,
   off = false,
+  muted = false,
   accessibilityRole,
   style,
   testID,
@@ -74,6 +75,11 @@ export function RowCard({
   trailing?: React.ReactNode;
   selected?: boolean;
   off?: boolean;
+  /**
+   * Cosa che deve ancora venire, senza data (timeline «Il tuo percorso», piano allievi/005): card bianca con
+   * l'ombra come le altre, titolo grigio; l'icona spenta la passa chi chiama (`icon` grigia e tenue).
+   */
+  muted?: boolean;
   accessibilityRole?: 'button' | 'radio';
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -98,7 +104,7 @@ export function RowCard({
       ) : null}
       <View style={s.text}>
         {/* Titolo che cambia (es. il conteggio al cambio di filtro): dissolvenza, mai un salto (`FadeText`). */}
-        <FadeText text={title} style={s.title} numberOfLines={1} />
+        <FadeText text={title} style={muted ? [s.title, s.titleMuted] : s.title} numberOfLines={1} />
         {/* Al massimo 2 righe: titolo + UNA riga (Tiziano 13/12/2026). `lead` (nera) vince su `subtitle`. */}
         {lead || subtitle ? (
           <Text style={[s.subtitle, lead ? s.lead : null]} numberOfLines={lead ? 1 : subtitleLines}>
@@ -185,6 +191,7 @@ const s = StyleSheet.create({
   title: { ...V2_TYPE.bodyStrong },
   subtitle: { ...V2_TYPE.footnote },
   lead: { color: V2.ink },
+  titleMuted: { color: V2.ink3 },
   foot: {
     flexDirection: 'row',
     alignItems: 'center',

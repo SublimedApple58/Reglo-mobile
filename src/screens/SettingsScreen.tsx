@@ -18,7 +18,8 @@ import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailabil
 import { useStudentRecap } from '../hooks/useStudentHistory';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useSession } from '../context/SessionContext';
-import { V2, V2_GUTTER } from '../theme/v2';
+import { V2, V2_GUTTER, ab } from '../theme/v2';
+import { TimelineRowEntry } from '../components/timeline/TimelineEntry';
 import { formatDrivingTime } from '../utils/date';
 import { isMotoLicenseCategory } from '../utils/license';
 import { isStudent } from '../utils/roles';
@@ -188,6 +189,12 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
               testID="profile-hero"
             />
           </CascadeItem>
+          {/* Piano allievi/005 (tavola g6): «Il tuo percorso» sotto la card, la riga dice la prossima tappa. */}
+          {isStudent(autoscuolaRole) ? (
+            <CascadeItem index={1}>
+              <TimelineRowEntry focus="next" style={s.timelineEntry} />
+            </CascadeItem>
+          ) : null}
           {/* Senza modulo Gestionale la sezione esiste solo per patente e istruttore. */}
           {!profileData.gestionale && !profileData.deciding && aboutRows.length ? (
             <CascadeItem index={1} bones={<SkListSection rows={aboutRows.map(() => 1 as const)} />}>
@@ -305,6 +312,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
 
 const s = StyleSheet.create({
   hero: { paddingHorizontal: V2_GUTTER, marginBottom: 8 },
+  timelineEntry: { marginHorizontal: V2_GUTTER, marginTop: ab(8) },
   heroBones: { marginHorizontal: V2_GUTTER, marginBottom: 8 },
   error: { fontSize: 14, lineHeight: 20, color: V2.danger, marginTop: 14, paddingHorizontal: V2_GUTTER },
 });

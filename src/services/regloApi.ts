@@ -140,6 +140,7 @@ import {
   UpdateLocationInput,
   StudentPhasePayload,
   StudentDossierPayload,
+  TimelinePayload,
   CheckInstructorAvailabilityInput,
   InstructorAvailabilityResult,
   PaymentHistoryEvent,
@@ -360,6 +361,10 @@ export const createRegloApi = (baseUrl?: string) => {
     // REG-862 — il fascicolo (modulo «Gestionale»): voci, «5 di 8», link ai campi.
     // Piano 018: `supports=requests` = l'app sa mostrare le sole richieste della segreteria ai già iscritti
     // «da non disturbare» (`scope: "requests"`); senza, il server risponde come alle app di prima.
+    // Piano allievi/005 — «Il tuo percorso»: le tappe già ordinate (allievo e staff, stesso costruttore lato server).
+    getMyTimeline: async () => client.request<TimelinePayload>('/api/autoscuole/me/timeline'),
+    getStudentTimeline: async (studentId: string) =>
+      client.request<TimelinePayload>(`/api/autoscuole/students/${studentId}/timeline`),
     getMyDossier: async () =>
       client.request<StudentDossierPayload>('/api/autoscuole/me/fascicolo', { params: { supports: 'requests' } }),
     // REG-410 — a self-registered student sets their OWN license path at first
