@@ -32,6 +32,24 @@ import { pathNoun } from '../utils/license';
 import { asExamKind, examLabel, examNounFor } from '../utils/examKind';
 import { examFailedTitle, openExamFromNotification } from '../utils/examNotification';
 
+/** REG-1005: l'unica icona dell'esame in tutta l'app (design-system §1.6). */
+const EXAM_ART = require('../../assets/vita/esame.png');
+
+/** Le notizie che parlano di un esame: hanno l'icona dell'esame al posto del volto. */
+function isExamNotice(item: PersistedNotification): boolean {
+  switch (item.kind) {
+    case 'exam_scheduled':
+    case 'exam_failed':
+    case 'theory_exam_countdown':
+      return true;
+    case 'appointment_rescheduled':
+    case 'appointment_cancelled':
+      return item.data?.isExam === true;
+    default:
+      return false;
+  }
+}
+
 /** REG-1005: «Esame di teoria» / «Esame di guida»; senza `examKind` (posta di prima) «Esame». */
 const examWord = (kind: unknown) => (kind === 'theory' || kind === 'driving' ? examLabel(kind) : 'Esame');
 
@@ -327,6 +345,8 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGr
   const subtitle = getSubtitle(item);
   // Il `kind` di una riga salvata è uno di quelli di `NotificationItem` (con 26 tipi TypeScript non lo verifica da solo).
   const person = personOf(item as NotificationItem);
+  // REG-1005: le notizie d'esame hanno l'icona dell'esame al posto del volto, così il testo si allinea alle righe sotto.
+  const examArt = !person && isExamNotice(item);
   // REG-830: «Guida di … modificata» è una frase intera (chi, cosa, quale
   // guida): tagliata non dice niente, quindi ha una riga in più.
   const roomy = item.kind === 'lesson_edited_by_colleague';
@@ -339,11 +359,15 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGr
       testID="inbox-row"
       accessibilityLabel={`${item.read ? '' : 'Da leggere. '}${title}${subtitle ? `, ${subtitle}` : ''}`}
     >
-        <CascadeItem index={index} bones={<SkNoticeRow i={index} face={!!person} lines={subtitle ? 1 : 0} />}>
+        <CascadeItem index={index} bones={<SkNoticeRow i={index} face={!!person || examArt} lines={subtitle ? 1 : 0} />}>
         <View style={styles.row}>
           {person ? (
             <Animated.View style={faceStyle}>
               <Face userId={person.userId} name={person.name} size={ab(48)} />
+            </Animated.View>
+          ) : examArt ? (
+            <Animated.View style={[styles.art, faceStyle]}>
+              <Image source={EXAM_ART} style={styles.artImg} contentFit="contain" />
             </Animated.View>
           ) : null}
           <View style={styles.rowMain}>
@@ -645,6 +669,9 @@ const styles = StyleSheet.create({
   boneTitle: { marginBottom: ab(4) },
   row: { flexDirection: 'row', alignItems: 'center', gap: ab(16), paddingVertical: ab(12), minHeight: ab(72), backgroundColor: V2.bg },
   rowMain: { flex: 1, minWidth: 0 },
+  // Stesso posto e stessa misura del volto (48), riquadro grigio tondo come le miniature delle righe-card.
+  art: { width: ab(48), height: ab(48), borderRadius: 999, backgroundColor: '#F7F7F7', alignItems: 'center', justifyContent: 'center' },
+  artImg: { width: ab(34), height: ab(34) },
   rowTitle: { ...V2_TYPE.rowTitle },
   rowTitleRead: { fontFamily: V2_FONT.regular, color: V2.ink2 },
   titleOver: { position: 'absolute', top: 0, left: 0, right: 0 },

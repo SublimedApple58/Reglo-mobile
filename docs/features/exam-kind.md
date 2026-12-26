@@ -22,4 +22,8 @@ Due tipi d'appuntamento d'esame: `esame` (guida, come prima) ed `esame_teoria` (
 - Notifiche: `exam_failed` (vedi [notifications.md](notifications.md)); `examKind` nei dati di `exam_scheduled`, `appointment_rescheduled`, `appointment_cancelled` per dire quale esame.
 
 ## Celle strette (verificato a schermo il 26/12)
-Sotto i 72 pt di larghezza (settimana a 6–7 colonne) neanche «Es. guida» entra: la guida resta «Esame» come prima, la teoria mostra solo il segno del libro (il viola dice esame, il libro dice teoria). La riga degli esami senza accompagnatore nel giorno della scuola dice solo tipo, ora e «senza accompagnatore» (gli allievi si vedono aprendo l'esame).
+Sotto i 72 pt di larghezza (settimana a 6–7 colonne) neanche «Es. guida» entra: la guida resta «Esame» come prima, la teoria mostra solo il segno del libro (il viola dice esame, il libro dice teoria). La riga degli esami senza accompagnatore nel giorno della scuola è corta e sempre intera: «Esame teoria · 11:00 · 1 allievo» (che manchi l'accompagnatore lo dice già il fatto che non sta in nessuna colonna).
+
+## Un dato in un posto solo (26/12, Hiro)
+Nel foglio dell'esame, guida e teoria uguali: sotto il titolo solo il giorno e lo stato («Finito · 2 esiti da registrare», l'unico punto che conta gli esiti); niente riquadro a due metà; righe Allievi (solo i volti, senza numero), Accompagnatore, Esaminatore (guida), Orario, Auto e Altri accompagnatori (guida), Nota, Annulla esame.
+Nella posta le notizie d'esame senza volto (`exam_scheduled`, `exam_failed`, `theory_exam_countdown`, spostato/annullato con `isExam`) hanno l'icona dell'esame (`assets/vita/esame.png`, tondo grigio 48 come il volto).

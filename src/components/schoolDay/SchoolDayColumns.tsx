@@ -794,7 +794,9 @@ export function SchoolDayColumns({
           )}
           {loose.map((appts) => {
             const a0 = appts[0];
-            // Una riga sola che entra a 390 pt: chi va all'esame si vede aprendolo.
+            // Una riga corta, sempre intera a 390 pt: tipo, ora, allievi (che sia senza
+            // accompagnatore lo dice già il fatto che non sta in nessuna colonna).
+            const k = appts.filter((a) => !isExamPlaceholder(a)).length;
             const when = a0.endsAt ? fmtMin(minutesOf(a0.startsAt)) : 'orario da definire';
             return (
               <Pressable
@@ -804,7 +806,7 @@ export function SchoolDayColumns({
                 accessibilityRole="button"
               >
                 <Text style={s.note} numberOfLines={1}>
-                  <Text style={s.noteStrong}>{examLabelForType(a0.type, 'cell')}</Text> · {when} · senza accompagnatore
+                  <Text style={s.noteStrong}>{examLabelForType(a0.type, 'cell')}</Text> · {when} · {plural(k, 'allievo', 'allievi')}
                 </Text>
               </Pressable>
             );

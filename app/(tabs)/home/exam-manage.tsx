@@ -9,7 +9,7 @@ import { coInstructorPickerStore } from '../../../src/stores/coInstructorPickerS
 import { examinersSheetStore } from '../../../src/stores/examinersSheetStore';
 import { examNotesSheetStore } from '../../../src/stores/examNotesSheetStore';
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
-import { Button, Face, FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
+import { Button, Face, FormSheet, ListRow, ListSection } from '../../../src/components/v2';
 import { examStudentsSheetStore } from '../../../src/stores/examStudentsSheetStore';
 import { lessonActionsStore } from '../../../src/stores/guideSheetsStore';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
@@ -403,7 +403,7 @@ export default function ExamManageScreen() {
    * v2 (fase H, 13/12/2026) — il foglio dell'esame come il foglio «Guida»
    * (tavola 37) e la prenotazione di Airbnb: il nome grande a sinistra con il
    * giorno e l'ora sotto, lo stato («Finito · esito da registrare» in nero se
-   * c'è da fare), il riquadro a due metà Accompagnatore | Esaminatore, gli
+   * c'è da fare); dal REG-1005 niente riquadro a due metà, ogni dato in una riga sola: gli
    * allievi in righe col volto (tocco = scheda, ••• = esito e rimuovi), poi
    * le righe di dettaglio (orario, colleghi, nota) e «Annulla esame» in
    * fondo. Il giorno dell'esame, con Road acceso, la CTA nera «Avvia Road Exam».
@@ -420,7 +420,8 @@ export default function ExamManageScreen() {
       }
     >
       <Text style={s.title} accessibilityRole="header">{examLabel(kind)}</Text>
-      <Text style={s.sub}>{startsAt ? `${fmtDay(startsAt)} · ${timeLabel}` : timeLabel}</Text>
+      {/* REG-1005: un dato in un posto solo. Qui il giorno; l'ora sta nella riga «Orario». */}
+      <Text style={s.sub}>{startsAt ? fmtDay(startsAt) : timeLabel}</Text>
       <Text style={s.state}>
         {started ? 'Finito' : 'In programma'}
         {toRecord > 0 ? (
@@ -431,33 +432,14 @@ export default function ExamManageScreen() {
         ) : null}
       </Text>
 
-      {isTheory ? (
-        // Teoria: niente esaminatori; l'accompagnatore è facoltativo.
-        <InfoPair
-          style={s.pair}
-          left={{ title: 'Accompagnatore', value: seed.instructorName ?? 'Nessuno', empty: !seed.instructorName }}
-          right={{ title: 'Allievi', value: realAppts.length ? String(realAppts.length) : 'Nessuno', empty: !realAppts.length }}
-        />
-      ) : (
-      <InfoPair
-        style={s.pair}
-        left={{ title: 'Accompagnatore', value: seed.instructorName ?? 'Da assegnare', empty: !seed.instructorName }}
-        right={{
-          title: examiners.length > 1 ? 'Esaminatori' : 'Esaminatore',
-          value: examiners.length ? examiners.join(', ') : readOnly ? 'Nessuno' : 'Da aggiungere',
-          empty: !examiners.length,
-          onPress: readOnly ? null : () => { if (!busy) openExaminers(); },
-          testID: 'exam-manage-examiners',
-        }}
-      />
-      )}
-
+      {/* REG-1005: niente riquadro a due metà (ripeteva esaminatore e numero di
+          allievi): ogni dato sta in una riga sola, uguale su guida e teoria. */}
       <ListSection flush detail style={s.rows}>
         {(
           <ListRow
             key="allievi"
             icon="people"
-            label={realAppts.length ? `Allievi · ${realAppts.length}` : 'Allievi'}
+            label="Allievi"
             subtitle={
               realAppts.length ? (
                 <View style={s.facesRow}>
@@ -468,9 +450,8 @@ export default function ExamManageScreen() {
                       </View>
                     ))}
                   </View>
-                  {toRecord > 0 ? (
-                    <Text style={[s.facesTx, s.todo]} numberOfLines={1}>{toRecord === 1 ? '1 esito da registrare' : `${toRecord} esiti da registrare`}</Text>
-                  ) : realAppts.length > 4 ? (
+                  {/* Gli esiti da registrare li dice già lo stato sotto il titolo. */}
+                  {realAppts.length > 4 ? (
                     <Text style={s.facesTx}>+{realAppts.length - 4}</Text>
                   ) : null}
                 </View>
@@ -481,6 +462,13 @@ export default function ExamManageScreen() {
             testID="exam-manage-students"
           />
         )}
+        <ListRow
+          key="accompagnatore"
+          icon="person"
+          label="Accompagnatore"
+          subtitle={seed.instructorName ?? (isTheory ? 'Nessuno' : 'Da assegnare')}
+          testID="exam-manage-instructor"
+        />
         {/* Tiziano 13/12: l'esaminatore si cambia in modo evidente, con la
             riga e il chevron come gli altri dati (il riquadro resta toccabile). */}
         {!isTheory && (!readOnly || examiners.length) ? (
@@ -564,6 +552,5 @@ const s = StyleSheet.create({
   sub: { ...V2_TYPE.callout, marginTop: ab(4) },
   state: { ...V2_TYPE.callout, marginTop: ab(12) },
   todo: { fontFamily: V2_FONT.semibold, color: V2.ink },
-  pair: { marginTop: ab(24) },
-  rows: { marginTop: ab(12) },
+  rows: { marginTop: ab(24) },
 });
