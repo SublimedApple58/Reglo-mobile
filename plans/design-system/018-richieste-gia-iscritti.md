@@ -86,10 +86,9 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
   del fascicolo, che il passo fa già al salvataggio. «In verifica» l'allievo non lo vede mai.
 - Senza più richieste aperte la risposta torna `{ enabled: false }` (anche se la segreteria deve ancora guardare):
   la Home torna quella di sempre da sola.
-- **Ultima richiesta salvata** (il passo ha salvato con `scope: "requests"` e la rilettura dà `enabled: false`): alla
-  chiusura del passo, un piccolo momento a pagina (`Moment`, icona 3D, «Fatto»,
-  riga «L'autoscuola lo ricontrolla.», `fixedLine` di oggi, va via da solo o al tocco). Poi la Home torna quella di
-  sempre, senza card del fascicolo. Niente coriandoli: non è l'iscrizione. Momento sì o no: domanda 5, a Tiziano.
+- **Ultima richiesta salvata** (Tiziano 26/12, domanda 5): **niente momento finale**. Al ritorno in Home la card
+  mostra per un attimo «Inviato, la segreteria ricontrolla» (cambio di testo in dissolvenza) e poi se ne va con
+  `GrowIn` al contrario, in modo morbido. Niente pagine in più, niente coriandoli.
 - La segreteria rimanda indietro di nuovo: nuova push, la card torna.
 - Lato web la voce inviata passa in «Fascicoli da approvare»; nell'app esce subito (contratto). L'allievo non vede
   mai «in verifica» per queste voci.
@@ -118,8 +117,9 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
   blocco.
 - Link diretti `fascicolo/<voce>` (push vecchie, avvisi): aprono il passo solo se c'è una richiesta aperta su quella
   voce, altrimenti la Home.
-- Profilo «I miei dati» e «I miei documenti»: restano come oggi per chi ha il fascicolo spento (da confermare col
-  contratto, vedi domande).
+- Profilo «I miei documenti» (Tiziano 26/12, domanda 3): mostra **ciò che l'allievo ha già, in sola lettura**, senza
+  voci vuote da compilare né CTA. Si riusa la pagina di oggi (`profilo-documenti`), togliendo per questo caso le righe
+  vuote e i comandi.
 
 ## Cosa si riusa
 - Logica pura: `dossierFixes`, `fixCta`, `fixSentence`, `reasonLabel` (`src/fascicolo/redo.ts`), `dossierSlot`
@@ -173,10 +173,15 @@ Cosa cambia nell'app (fase 3):
    anagrafica, residenza, contratto e genitore, che per i già iscritti valgono su carta.
 2. ~~Forma della risposta?~~ **Chiusa dal contratto**: `enabled: true` + `scope: "requests"` con le sole voci
    richieste, solo con `?supports=requests`.
-3. Profilo «I miei documenti» per chi ha solo richieste: mostra le voci richieste o resta com'è? **A Tiziano.**
+3. ~~Profilo «I miei documenti»?~~ **Chiusa (Tiziano 26/12)**: ciò che ha già, in sola lettura, senza voci vuote.
 4. ~~Notifica all'attivazione del fascicolo?~~ **Chiusa (Tiziano 26/12): sì**, `fascicolo_activated` «Completa il
    tuo fascicolo» (sezione 4).
-5. Momento finale dopo l'ultima richiesta, o basta che la card sparisca? **A Tiziano.**
+5. ~~Momento finale?~~ **Chiusa (Tiziano 26/12)**: niente momento; «Inviato, la segreteria ricontrolla» e la card
+   sparisce in modo morbido.
+
+**Regola di Tiziano (26/12)**: prima di disegnare si verifica cosa c'è GIÀ nell'app (card della Home, passi,
+«I miei documenti», notifiche, componenti v2) e lo si riusa o allinea. Nelle anteprime ogni pezzo dice se è
+esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
 
 ## Fasi
 1. **Contratto**: leggere il contratto di «Sviluppo Reglo», allineare questo piano e chiudere le domande 1-2. ✅ (26/12)
@@ -199,16 +204,14 @@ Cosa cambia nell'app (fase 3):
   attivazione parziale = `scope: "requests"` con N voci (Home da 1 a N, varianti A/B); «Disattiva il fascicolo» =
   `enabled: false`, la card esce con `GrowIn` senza scatti; voce inviata fuori subito dall'app (sul web in
   «Fascicoli da approvare»).
-- **In corso**: niente. Si aspettano le risposte di Tiziano alle domande 3 («I miei documenti») e 5 (momento finale),
-  e il contratto aggiornato per l'attivazione parziale (quale push arriva).
-- **Prossimo passo**: con le risposte, fase 2. Anteprime in `/tmp/hiro-anteprime/fascicolo-rifare/` con dati finti
-  della forma del contratto (`scope: "requests"`):
-  - Home con 1 richiesta da rifare, 1 da caricare, 3 richieste (variante A), 6 richieste (variante B) e la pagina
-    delle sole richieste;
-  - passo con la nota;
-  - riga e push «Una cosa da caricare» e «Completa il tuo fascicolo»;
-  - momento finale solo se Tiziano lo vuole;
-  - Home di oggi di un già iscritto con le X.
+- **Fatto (26/12, notte)**: domande 3 e 5 chiuse da Tiziano; regola «prima verifica l'esistente» nel piano.
+- **In corso**: fase 2, anteprime (la push dell'attivazione parziale non cambia la UI: non si aspetta). Da fare:
+  - Home con 1 voce, con 3 voci (variante A) e con 4 o più (variante B);
+  - un passo «Carica …» col motivo;
+  - «I miei documenti» in sola lettura;
+  - la Home di oggi accanto;
+  - per ogni pezzo: esistente (riusato o ritoccato) o nuovo, e perché.
+- **Prossimo passo**: tavola in `/tmp/hiro-anteprime/fascicolo-rifare/`, HIRO_SHOT, ok di Tiziano.
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
