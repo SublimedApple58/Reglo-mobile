@@ -33,7 +33,7 @@ Backend e web: `../../reglo/docs/features/presenze-teoria.md` (in prod, main f61
    (prime 3, `TheoryLessonRow` in sola lettura) e «Mostra tutte (N)» → form sheet
    `theory-lessons` (`TheoryLessonsSheet`, registrata negli stack home, notes e road).
 4. **Allievo, Profilo**: riga «Lezioni di teoria» → pagina spinta `settings/lezioni-teoria`
-   (`MyTheoryLessonsScreen`, `PushPage`, «N lezioni»).
+   (`MyTheoryLessonsScreen`, `PushPage`, solo il titolo: niente sottotitolo col numero).
 
 ## Dati e fluidità
 - Query in `src/hooks/queries/useTheoryAttendance.ts`; chiavi `theoryAttendance`,

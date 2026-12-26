@@ -8,8 +8,8 @@ import { V2_TYPE, ab } from '../theme/v2';
 /**
  * REG-1004 — «Lezioni di teoria» del Profilo allievo: le lezioni a cui
  * l'autoscuola ha segnato la presenza (solo confermate), dalla più recente.
- * Pagina spinta come «I tuoi dati» (header che collassa), il numero come riga
- * sotto il titolo, righe in sola lettura. I dati li legge il Profilo
+ * Pagina spinta come «I tuoi dati» (header che collassa), solo il titolo
+ * (niente sottotitolo col numero), righe in sola lettura. I dati li legge il Profilo
  * all'apertura (cache persistita): di solito la pagina si apre già piena,
  * altrimenti gli ossi con la forma delle righe e poi la dissolvenza.
  */
@@ -18,12 +18,7 @@ export function MyTheoryLessonsScreen() {
   const data = q.data;
   const n = data?.count ?? 0;
   return (
-    <PushPage
-      title="Lezioni di teoria"
-      lead={data && n > 0 ? (n === 1 ? '1 lezione' : `${n} lezioni`) : null}
-      leadPending={!data}
-      testID="my-theory-lessons"
-    >
+    <PushPage title="Lezioni di teoria" testID="my-theory-lessons">
       <Cascade still pending={!data}>
         <CascadeItem index={0} bones={<SkDetailRows n={4} icon={false} />}>
           {data && n > 0 ? (
