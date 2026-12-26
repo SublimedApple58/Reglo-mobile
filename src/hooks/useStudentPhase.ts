@@ -1,7 +1,7 @@
 import { useSession } from '../context/SessionContext';
 import { useMyPhase } from './queries/useMyPhase';
 import { isStudent as isStudentRole } from '../utils/roles';
-import type { AutoscuolaStudentPhase, LicensePath, ObtainedLicense } from '../types/regloApi';
+import type { AutoscuolaStudentPhase, LicensePath, ObtainedLicense, StudentExamResult, StudentNextExam } from '../types/regloApi';
 
 type UseStudentPhaseResult = {
   /** Effective phase for the current user. Defaults to PRATICA for students until data loads. Null for non-students. */
@@ -44,6 +44,14 @@ type UseStudentPhaseResult = {
    * Vuoto su backend vecchi → nessun filtro, come prima.
    */
   licensePaths: LicensePath[];
+  /**
+   * REG-1005 — il prossimo esame per tipo, dall'agenda (null se non c'è o se
+   * il backend è di prima), gli esiti col tentativo e la scadenza del foglio rosa.
+   */
+  nextTheoryExam: StudentNextExam | null;
+  nextDrivingExam: StudentNextExam | null;
+  examResults: StudentExamResult[];
+  pinkSheetExpiresAt: string | null;
   loading: boolean;
 };
 
@@ -65,14 +73,26 @@ export const useStudentPhase = (): UseStudentPhaseResult => {
       needsLicensePath: false,
       obtainedLicenses: [],
       licensePaths: [],
+      nextTheoryExam: null,
+      nextDrivingExam: null,
+      examResults: [],
+      pinkSheetExpiresAt: null,
       loading: false,
     };
   }
 
+  // REG-1005: la data dell'esame viene dall'agenda (l'esame vero) quando il
+  // backend la manda; sennò dalla pratica, come prima.
+  const nextTheoryExam = data?.nextTheoryExam ?? null;
+  const nextDrivingExam = data?.nextDrivingExam ?? null;
   return {
     phase: data?.phase ?? 'PRATICA',
-    theoryExamAt: data?.theoryExamAt ?? null,
-    drivingExamAt: data?.drivingExamAt ?? null,
+    theoryExamAt: nextTheoryExam?.startsAt ?? data?.theoryExamAt ?? null,
+    drivingExamAt: nextDrivingExam?.startsAt ?? data?.drivingExamAt ?? null,
+    nextTheoryExam,
+    nextDrivingExam,
+    examResults: data?.examResults ?? [],
+    pinkSheetExpiresAt: data?.pinkSheetExpiresAt ?? null,
     phasesEnabled: data?.phasesEnabled ?? ['PRATICA'],
     hasQuizAccess: Boolean(data?.hasQuizAccess),
     autoAssignQuizOnSignup: Boolean(data?.autoAssignQuizOnSignup),

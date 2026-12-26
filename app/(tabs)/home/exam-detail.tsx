@@ -5,6 +5,8 @@ import { formatDay, formatTime } from '../../../src/utils/date';
 import { EXAM_TIME_TBD, examTimeIsTbd } from '../../../src/utils/examTime';
 import { examLabelForType, isTheoryExam } from '../../../src/utils/examKind';
 import { FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
+import { useStudentPhase } from '../../../src/hooks/useStudentPhase';
+import { asExamOutcome, EXAM_OUTCOME_LABELS } from '../../../src/utils/examOutcome';
 import { formatInstructorNames } from '../../../src/utils/coInstructors';
 
 /**
@@ -17,6 +19,7 @@ import { formatInstructorNames } from '../../../src/utils/coInstructors';
  */
 export default function ExamDetailScreen() {
   const data = useSyncExternalStore(examDetailStore.subscribe, examDetailStore.get);
+  const { pinkSheetExpiresAt } = useStudentPhase();
 
   useEffect(() => {
     return () => {
@@ -36,6 +39,7 @@ export default function ExamDetailScreen() {
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}${placeId}`).catch(() => null);
   };
   const theory = isTheoryExam(exam.type);
+  const outcome = asExamOutcome(exam.examOutcome);
   const phone = exam.instructor?.phone;
   // REG-585: con due accompagnatori il numero è uno solo: si dice di chi è.
   const phoneOwner = exam.instructor?.name?.trim().split(/\s+/)[0];
@@ -83,6 +87,12 @@ export default function ExamDetailScreen() {
           chevron={canOpenMap}
           testID="exam-location"
         />
+        {/* REG-1005: l'esito registrato (si arriva qui anche dalla notifica «si riprova»). */}
+        {outcome ? <ListRow icon="flag" label="Esito" value={EXAM_OUTCOME_LABELS[outcome]} testID="exam-outcome" /> : null}
+        {/* REG-1005: all'esame di guida serve il foglio rosa, che scade. */}
+        {!theory && pinkSheetExpiresAt ? (
+          <ListRow icon="document" label="Foglio rosa" value={`Fino al ${formatDay(pinkSheetExpiresAt)}`} testID="exam-pink-sheet" />
+        ) : null}
       </ListSection>
     </FormSheet>
   );
