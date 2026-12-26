@@ -205,13 +205,22 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   `enabled: false`, la card esce con `GrowIn` senza scatti; voce inviata fuori subito dall'app (sul web in
   «Fascicoli da approvare»).
 - **Fatto (26/12, notte)**: domande 3 e 5 chiuse da Tiziano; regola «prima verifica l'esistente» nel piano.
-- **In corso**: fase 2, anteprime (la push dell'attivazione parziale non cambia la UI: non si aspetta). Da fare:
-  - Home con 1 voce, con 3 voci (variante A) e con 4 o più (variante B);
-  - un passo «Carica …» col motivo;
-  - «I miei documenti» in sola lettura;
-  - la Home di oggi accanto;
-  - per ogni pezzo: esistente (riusato o ritoccato) o nuovo, e perché.
-- **Prossimo passo**: tavola in `/tmp/hiro-anteprime/fascicolo-rifare/`, HIRO_SHOT, ok di Tiziano.
+- **Fatto (26/12, notte)**: fase 2, anteprime nell'app vera (bundle di produzione, dati finti, scena con
+  `PracticeHome` perché nel simulatore c'è un account istruttore). Tavola
+  `/tmp/hiro-anteprime/fascicolo-rifare/018/tavola-018.png` (copia in `.hiro-backup/fascicolo-rifare/018-tavola/`):
+  - Home oggi | 1 richiesta | 3 (variante A) | 6 (variante B);
+  - passo «Carica il certificato» col motivo;
+  - Profilo › Documenti in sola lettura;
+  - per ogni pezzo: esistente, ritoccato o nuovo.
+  Scelte proposte nella tavola:
+  - etichetta unica «Te lo chiede la segreteria», con l'icona a linea che distingue rifare e caricare;
+  - variante B senza pagina nuova: il tocco apre la prima voce e la card scala da sola;
+  - motivo anche sulla prima schermata del passo.
+  Codice d'anteprima in `refs/hiro/018-anteprime` (10f47ea5): la logica pura (`dossierRequests`,
+  `requestsHomeState`, tipi) è riusabile nella fase 3; il resto è FORZATURA LOCALE.
+- **In corso**: niente, si aspetta l'ok di Tiziano sulla tavola.
+- **Prossimo passo**: con l'ok, fase 3 (logica e tipi): ripartire dal ref, togliere scena e dati finti, test in
+  `tests/` del fascicolo, `?supports=requests` in `getMyDossier`.
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
