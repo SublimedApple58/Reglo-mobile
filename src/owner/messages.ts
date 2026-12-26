@@ -1,7 +1,7 @@
 import type { MessageChannel, MessageChannelKey, SchoolSettings } from './schoolSettings';
 
 /** Quando parte un promemoria (i soli messaggi che hanno un «quando»). */
-export type WhenKind = 'student-minutes' | 'instructor-minutes' | 'morning' | 'day-before';
+export type WhenKind = 'student-minutes' | 'instructor-minutes' | 'morning' | 'day-before' | 'two-days-before';
 
 export type SchoolMessage = {
   key: MessageChannelKey;
@@ -19,6 +19,7 @@ export const STUDENT_REMINDERS: SchoolMessage[] = [
   { key: 'appointment_reminder_student', title: 'Prima della guida', lead: "Il promemoria all'allievo prima di ogni guida.", reminder: true, when: 'student-minutes' },
   { key: 'morning_reminder_student', title: 'La mattina della guida', lead: "Il promemoria all'allievo la mattina della guida.", reminder: true, when: 'morning' },
   { key: 'day_before_reminder_student', title: 'Il giorno prima', lead: "Il promemoria all'allievo il giorno prima della guida.", reminder: true, when: 'day-before' },
+  { key: 'two_days_before_reminder_student', title: 'Due giorni prima', lead: "Il promemoria all'allievo due giorni prima della guida.", reminder: true, when: 'two-days-before' },
 ];
 export const STUDENT_NOTICES: SchoolMessage[] = [
   { key: 'appointment_created', title: 'Guida fissata', lead: 'Più guide fissate di fila arrivano in un messaggio solo.' },
@@ -55,6 +56,7 @@ export function whenValue(s: SchoolSettings | undefined, kind: WhenKind | undefi
   if (kind === 'instructor-minutes') return { minutes: Number(s?.instructorReminderMinutes) || 60, time: '' };
   if (kind === 'morning') return { minutes: 0, time: s?.studentReminderMorningTime ?? '08:00' };
   if (kind === 'day-before') return { minutes: 0, time: s?.studentReminderDayBeforeTime ?? '18:00' };
+  if (kind === 'two-days-before') return { minutes: 0, time: s?.studentReminderTwoDaysBeforeTime ?? '19:00' };
   return { minutes: 0, time: '' };
 }
 

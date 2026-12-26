@@ -34,7 +34,9 @@ ordine come le Impostazioni dell'account del web (`CONFIG_PANE_GROUPS`/`PANE_GRO
   Sede e luoghi (`locations`).
 - **Guide e allievi**: Prenotazioni e allievi (`more/school-students` → Prenotazioni · Limiti · Guide e app allievi ·
   Crediti e annullamenti · Festività e chiusure) · Policy tipi guida (`school-lesson-types`) · Pagellino · Reglo Road
-  (se acceso) · Promemoria e notifiche.
+  (se acceso) · Promemoria e notifiche (`more/school-reminders`, righe in `src/owner/messages.ts`; promemoria agli
+  allievi: Prima della guida · La mattina · Il giorno prima · Due giorni prima, quest'ultima dal REG-1003, spenta
+  di default, ore 19:00, `studentReminderTwoDaysBefore*`).
 - **Staff e veicoli**: Istruttori (in cima alla pagina: Utenti · Ore di guida del team) · Veicoli (se attivi) · Aspetto.
 - **Servizi**: Segretaria (solo se abilitata; il gruppo sparisce se vuoto).
 - **Piano**: Abbonamento · Contratto e fattura (web).

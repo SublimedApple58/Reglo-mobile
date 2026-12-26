@@ -28,6 +28,7 @@ export type MessageChannelKey =
   | 'appointment_reminder_student'
   | 'morning_reminder_student'
   | 'day_before_reminder_student'
+  | 'two_days_before_reminder_student'
   | 'appointment_created'
   | 'appointment_cancelled'
   | 'appointment_rescheduled'
@@ -51,6 +52,9 @@ export type SchoolSettings = Omit<AutoscuolaSettings, 'appBookingActors'> & {
   studentReminderMorningTime?: string;
   studentReminderDayBeforeEnabled?: boolean;
   studentReminderDayBeforeTime?: string;
+  /** REG-1003: spento di default, ora di default 19:00. */
+  studentReminderTwoDaysBeforeEnabled?: boolean;
+  studentReminderTwoDaysBeforeTime?: string;
   instructorReminderEnabled?: boolean;
   messageChannels?: Partial<Record<MessageChannelKey, string[]>>;
   /** Nel PATCH si chiama `channelsByMessage`. */

@@ -59,6 +59,7 @@ export function SchoolMessageSheet() {
       if (msg.when === 'instructor-minutes') patch.instructorReminderMinutes = draft.minutes as SchoolSettingsPatch['instructorReminderMinutes'];
       if (msg.when === 'morning') patch.studentReminderMorningTime = draft.time;
       if (msg.when === 'day-before') patch.studentReminderDayBeforeTime = draft.time;
+      if (msg.when === 'two-days-before') patch.studentReminderTwoDaysBeforeTime = draft.time;
     }
     if (!sameChannels) patch.channelsByMessage = { [msg.key]: nextChannels };
     const ok = await save(patch);
@@ -101,7 +102,7 @@ export function SchoolMessageSheet() {
               />
             ) : (
               <ListRow
-                label={msg.when === 'morning' ? 'La mattina alle' : 'Il giorno prima alle'}
+                label={msg.when === 'morning' ? 'La mattina alle' : msg.when === 'two-days-before' ? 'Due giorni prima alle' : 'Il giorno prima alle'}
                 value={draft.time}
                 onPress={() =>
                   pickOne({

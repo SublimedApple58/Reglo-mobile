@@ -36,7 +36,7 @@ export function SchoolRemindersScreen() {
   return (
     <PushPage title="Promemoria e notifiche" testID="school-reminders">
       <Cascade still pending={pending}>
-        <CascadeItem index={0} bones={<SkListSection first rows={[2, 2, 2]} />}>
+        <CascadeItem index={0} bones={<SkListSection first rows={[2, 2, 2, 2]} />}>
           <SettingsGroup title="Promemoria agli allievi" first items={STUDENT_REMINDERS.map(row)} />
         </CascadeItem>
         <CascadeItem index={1} bones={<SkListSection rows={[2, 2, 2, 2, 2]} />}>
