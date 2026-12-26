@@ -25,6 +25,10 @@ import {
 import { useTheoryPrefetch } from "../hooks/queries/useTheory";
 import { examDetailStore } from "../stores/examDetailStore";
 import { examFromPhase } from "../utils/examNotification";
+import { ExamTimeline, ExamTripCard } from "./allievoHome/ExamUpcoming";
+
+/** REG-1005: anteprima delle due card copiate da Viaggi di Airbnb; dopo la scelta di Tiziano resta solo quella scelta. */
+const EXAM_CARD_VARIANT = "B" as "A" | "B" | "old";
 import {
   Button,
   Carousel,
@@ -194,6 +198,14 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   }, [prefetch, router]);
   // REG-1005: la card apre il dettaglio dell'esame (lo stesso form sheet della card della Pratica), costruito
   // dalla fase già in cache: niente rete al tocco. Col backend di prima (solo la data) la card non si apre.
+  // REG-1005: l'esame in arrivo per le card copiate da Viaggi. Col backend di prima c'è solo la data.
+  const upcoming = useMemo(
+    () =>
+      theoryExamAt && daysLeft !== null
+        ? { startsAt: theoryExamAt, endsAt: nextTheoryExam?.endsAt ?? null, place: nextTheoryExam?.place ?? null, days: daysLeft }
+        : null,
+    [theoryExamAt, daysLeft, nextTheoryExam],
+  );
   const openExamDetail = useMemo(() => {
     if (!nextTheoryExam || daysLeft === null) return undefined;
     return () => {
@@ -331,14 +343,24 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 </View>
               }
             >
-              <ExamHero
-                days={daysLeft}
-                when={examWhen}
-                readiness={readiness}
-                sessions={sessions}
-                onStart={openExam}
-                onOpen={openExamDetail}
-              />
+              {upcoming && EXAM_CARD_VARIANT !== "old" ? (
+                <View style={homeStyles.pad}>
+                  {EXAM_CARD_VARIANT === "A" ? (
+                    <ExamTripCard exam={upcoming} onOpen={openExamDetail} onSimulate={openExam} />
+                  ) : (
+                    <ExamTimeline exam={upcoming} readiness={readiness} onOpen={openExamDetail} onSimulate={openExam} />
+                  )}
+                </View>
+              ) : (
+                <ExamHero
+                  days={daysLeft}
+                  when={examWhen}
+                  readiness={readiness}
+                  sessions={sessions}
+                  onStart={openExam}
+                  onOpen={openExamDetail}
+                />
+              )}
             </CascadeItem>
             <CascadeItem
               index={step++}
