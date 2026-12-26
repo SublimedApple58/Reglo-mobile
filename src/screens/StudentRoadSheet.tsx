@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
 import { studentSheetStack } from '../utils/studentSheetRoute';
-import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, SkCard, SkDetailRows, SkStatBox, SkText, SkThumbSection, StatBox } from '../components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, ListRow, ListSection, SkCard, SkDetailRows, SkText, SkThumbSection } from '../components/v2';
 import { HomeHotspotDisc, HomeHotspotPin } from '../components/road/RoadMapParts';
 import { RoadVectorMap } from '../components/road/RoadVectorMap';
 import { hasMapLibre } from '../road/maplibre';
@@ -43,14 +43,18 @@ function pagellinoTodo(it: RoadStudentItem): boolean | null {
   const ev = it.evaluation;
   return ev ? ev.done === 0 : null;
 }
+/** «pagellino fatto» o, a metà, «pagellino 3 voci su 5»: mai «3 su 5» da solo, che nel Percorso è un voto. */
+function pagellinoDone(ev: { done: number; total: number }) {
+  return ev.done >= ev.total ? 'pagellino fatto' : `pagellino ${ev.done} ${ev.done === 1 ? 'voce' : 'voci'} su ${ev.total}`;
+}
 
 /**
  * REG-663 (piano 005) — «Road»: tutto Road di un allievo, dalla riga «Road»
  * della sua scheda. Dati dalla cache del dettaglio allievo
  * (`useRoadStudent`): al tocco non parte nessuna chiamata.
  *
- * v2 (12/12/2026): titolo a sinistra senza sottotitolo; i tre numeri nel
- * riquadro grigio a colonne (come «Check-in / Check-out» di Airbnb); la mappa
+ * v2 (12/12/2026): titolo a sinistra; i tre numeri in una riga nera sotto
+ * (fase 4 del piano road/001, 26/12: via il riquadro grigio); la mappa
  * dei punti critici piatta, raggio 20, senza ombra (montata dopo la salita del
  * foglio); punti critici e «Da migliorare» come righe di dettaglio senza fili;
  * le guide come le righe dei viaggi di Airbnb: miniatura quadrata col
@@ -96,16 +100,16 @@ export function StudentRoadSheet() {
       </Text>
     ) : (
       <>
-        <CascadeItem index={0} bones={<SkStatBox top={ab(24)} />}>
+        {/* Fase 4 (piano road/001): i totali in tipografia, neri sotto il titolo, come `RoadHead` del web (via il riquadro). */}
+        <CascadeItem index={0} bones={<SkText w={ab(230)} line={22} h={13} style={s.facts} />}>
           {!loading ? (
-            <StatBox
-              style={s.stats}
-              items={[
-                { value: formatKm(totals.meters), unit: 'km', label: 'Distanza' },
-                { value: hoursOf(totals.sec), unit: totals.sec < 3600 ? 'min' : 'h', label: 'Di guida' },
-                { value: String(totals.markers), label: 'Segnalazioni' },
-              ]}
-            />
+            <Text style={s.facts} testID="student-road-facts">
+              {[
+                `${formatKm(totals.meters)} km`,
+                `${hoursOf(totals.sec)} ${totals.sec < 3600 ? 'min' : 'h'} di guida`,
+                totals.markers === 1 ? '1 segnalazione' : `${totals.markers} segnalazioni`,
+              ].join(' · ')}
+            </Text>
           ) : null}
         </CascadeItem>
         {loading || hotspots.length ? (
@@ -194,7 +198,7 @@ const GuideRow = React.memo(function GuideRow({ item, onOpen }: { item: RoadStud
               {' · '}
               <Text style={s.guideTodo}>pagellino da compilare</Text>
             </>
-          ) : pagellinoTodo(item) === false ? ' · pagellino fatto' : null}
+          ) : pagellinoTodo(item) === false && item.evaluation ? ` · ${pagellinoDone(item.evaluation)}` : null}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={V2.ink2} />
@@ -347,7 +351,7 @@ const s = StyleSheet.create({
   block: { marginTop: ab(16) },
   lead: { ...V2_TYPE.callout, lineHeight: 24 },
   retry: { marginTop: ab(16) },
-  stats: { marginTop: ab(24) },
+  facts: { ...V2_TYPE.callout, color: V2.ink, marginTop: ab(4), fontVariant: ['tabular-nums'] },
   section: { ...V2_TYPE.sectionTitle, marginTop: ab(32), marginBottom: ab(12) },
   boneSection: { marginTop: ab(32), marginBottom: ab(12) },
   map: { height: ab(180), borderRadius: V2_RADIUS, overflow: 'hidden', backgroundColor: V2.fill },

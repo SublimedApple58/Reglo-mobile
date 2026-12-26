@@ -2,19 +2,18 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 
-import { Bone, Button, Cascade, CascadeItem, FormSheet, SkCard, SkStatBox, SkText, SkThumbRow, StatBox } from '../../../src/components/v2';
+import { Button, Cascade, CascadeItem, FormSheet, SkCard, SkText, SkThumbRow, TextLink } from '../../../src/components/v2';
 import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentSheetRoute';
 import { RoadRouteMap, roadMarkerKey } from '../../../src/components/road/RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from '../../../src/components/road/RouteMapFrame';
 import { MARKER_ROW_V2_H, RoadMarkerRow, toMarkerItem } from '../../../src/components/road/RoadMarkerList';
-import { countSentiments } from '../../../src/components/road/RoadSentiment';
 import { roadRouteMapStore } from '../../../src/road/routeMapStore';
 import { retryRoadPercorso } from '../../../src/road/openRoadPercorso';
 import { guardPercorsoEdit } from '../../../src/road/percorsoEdit';
 import { openRoadMarkerSheet } from '../../../src/road/markerEdit';
-import { formatKm, formatMinutes } from '../../../src/road/format';
-import { formatShortDay, formatTimeRange } from '../../../src/utils/date';
-import { V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
+import { formatHm, formatKm, formatMinutes } from '../../../src/road/format';
+import { formatShortDay, formatTime } from '../../../src/utils/date';
+import { V2, V2_GUTTER, V2_TYPE, ab } from '../../../src/theme/v2';
 
 /** Le prime righe; l'elenco intero con la mappa è «Mostra tutte» (REG-715). */
 const MAX_MARKERS = 3;
@@ -28,10 +27,13 @@ const MAX_MARKERS = 3;
  * v2 (12/12/2026), come il foglio «Guida»: titolo = il giorno corto
  * («Mar 10 nov»), sotto l'orario e chi c'era in grigio (niente sottotitolo di
  * testata); la mappa piatta raggio 20 col tasto «espandi» in alto a destra
- * come la mappa di un annuncio Airbnb (tocco = mappa grande); i numeri nel
- * riquadro grigio a colonne; le segnalazioni come righe di dettaglio col segno
- * in parole, «Mostra tutte» secondario; «Aggiungi segnalazione» secondario nel
- * footer.
+ * come la mappa di un annuncio Airbnb (tocco = mappa grande).
+ *
+ * Calmo (piano road/001 fase 4, 26/12/2026, come il dettaglio guida del web):
+ * niente riquadro dei numeri (km e minuti in nero sotto l'orario), «Aggiungi»
+ * come link accanto a «Segnalazioni» (niente footer), il pagellino a voci
+ * «4 su 5», e in fondo in piccolo le note di servizio (mezzo, chi ha compilato
+ * il pagellino, chiusura automatica).
  */
 export default function RoadPercorsoSheet() {
   const router = useRouter();
@@ -72,18 +74,39 @@ export default function RoadPercorsoSheet() {
   }
 
   const lesson = detail?.lesson ?? null;
-  const who = lesson ? [lesson.instructor?.name ?? null, lesson.vehicle?.name ?? null].filter(Boolean).join(' · ') : '';
   const markers = detail?.markers ?? [];
   const shown = markers.slice(0, MAX_MARKERS);
   const more = markers.length - shown.length;
-  const { good, bad } = countSentiments(markers);
-  const moods = [good ? `${good} ${good === 1 ? 'fatta bene' : 'fatte bene'}` : null, bad ? `${bad} da migliorare` : null]
-    .filter(Boolean)
-    .join(' · ');
   // REG-832: a guida finita le segnalazioni si correggono da qui («⋯») e se ne
   // aggiungono (mirino). Sulla guida di un collega prima l'avviso nativo.
   const editable = detail?.edit?.allowed === true;
   const canAdd = !!detail && editable && detail.track.length >= 2;
+  // Piano road/001 fase 4, come `RoadSessionDetail` del web (6549e296): tre livelli.
+  // 1) testata: il giorno, sotto orario e istruttore in grigio, i numeri in nero (niente riquadro);
+  // 2) segnalazioni e pagellino; 3) in fondo, piccole, le note di servizio.
+  const sub = detail && lesson
+    ? [
+        // Solo l'orario: i minuti stanno una volta sola, nei numeri sotto (quelli guidati, non quelli prenotati).
+        `${formatTime(detail.startedAt)} – ${formatTime(detail.endedAt ?? lesson.endsAt)}`,
+        lesson.instructor?.name ?? null,
+      ].filter(Boolean).join(' · ')
+    : '';
+  const facts = detail ? `${formatKm(detail.distanceMeters)} km · ${formatMinutes(detail.durationSec)} min` : '';
+  // Pagellino della guida (nei gruppi è per allievo: resta nel resoconto).
+  const evaluation = detail && detail.mode !== 'group' ? detail.evaluation ?? null : null;
+  const vehicle = lesson?.vehicle ? [lesson.vehicle.name, lesson.vehicle.plate?.toUpperCase() ?? null].filter(Boolean).join(' ') : null;
+  const fineprint = detail
+    ? [
+        vehicle,
+        !shown.length && !canAdd ? 'Nessuna segnalazione' : null,
+        detail.mode === 'group'
+          ? null
+          : evaluation
+            ? `Pagellino di ${firstName(lesson?.instructor?.name) || 'Istruttore'}, ${formatHm(evaluation.updatedAt)}`
+            : 'Pagellino non compilato',
+        detail.status === 'abandoned' || detail.autoClosed ? 'Chiusa in automatico' : null,
+      ].filter(Boolean).join(' · ')
+    : '';
   const onMore = (key: string) => {
     const m = detail?.markers.find((x) => roadMarkerKey(x) === key);
     if (!detail || !m) return;
@@ -101,24 +124,16 @@ export default function RoadPercorsoSheet() {
     <Cascade pending={!detail}>
     <FormSheet
       contentKey="ready"
-      cta={
-        !detail ? (
-          // REG-832: il posto di «Aggiungi segnalazione» c'è da subito nel footer.
-          <Bone w="100%" h={ab(40)} r={12} />
-        ) : canAdd ? (
-          <Button label="Aggiungi segnalazione" variant="secondary" onPress={onAdd} testID="road-percorso-add" />
-        ) : undefined
-      }
       testID="road-percorso"
     >
       <Text style={s.title} accessibilityRole="header">
         {detail ? formatShortDay(detail.startedAt) : hint ? formatShortDay(hint.startedAt) : 'Percorso'}
       </Text>
-      <CascadeItem index={0} bones={<PercorsoBones who={detail ? !!who : true} rows={detail ? shown.length : 2} moods={detail ? !!moods : true} />}>
+      <CascadeItem index={0} bones={<PercorsoBones rows={detail ? shown.length : 2} section={detail ? shown.length > 0 || canAdd : true} />}>
         {detail && lesson ? (
           <>
-        <Text style={s.lead}>{formatTimeRange(detail.startedAt, detail.endedAt ?? lesson.endsAt)}</Text>
-        {who ? <Text style={s.who} numberOfLines={1}>{who}</Text> : null}
+        <Text style={s.lead} numberOfLines={1}>{sub}</Text>
+        <Text style={s.facts}>{facts}</Text>
 
         {/*
           §4.1: niente zoom qui. Il foglio «Percorso» è un form sheet: una rotta
@@ -140,26 +155,23 @@ export default function RoadPercorsoSheet() {
           />
         </RouteMapFrame>
 
-        <StatBox
-          style={s.stats}
-          items={[
-            { value: formatKm(detail.distanceMeters), unit: 'km', label: 'Distanza' },
-            { value: formatMinutes(detail.durationSec), unit: 'min', label: 'Di guida' },
-            { value: String(detail.markers.length), label: 'Segnalazioni' },
-          ]}
-        />
-
-        <Text style={s.section}>Segnalazioni</Text>
-        {moods ? <Text style={s.moods}>{moods}</Text> : null}
+        {shown.length || canAdd ? (
+          <View style={s.sectionHead}>
+            <Text style={s.sectionTitle} numberOfLines={1}>
+              {shown.length ? `Segnalazioni · ${markers.length}` : 'Nessuna segnalazione'}
+            </Text>
+            {canAdd ? (
+              <TextLink action="Aggiungi" size="sm" align="left" onPress={onAdd} testID="road-percorso-add" />
+            ) : null}
+          </View>
+        ) : null}
         {shown.length ? (
           <View style={s.rows}>
             {shown.map((m, i) => (
               <RoadMarkerRow key={roadMarkerKey(m)} item={toMarkerItem(m)} index={i} onMore={editable ? onMore : undefined} look="v2" />
             ))}
           </View>
-        ) : (
-          <Text style={s.lead}>Nessuna segnalazione in questa guida.</Text>
-        )}
+        ) : null}
         {more > 0 ? (
           <Button
             label={`Mostra tutte (${detail.markers.length})`}
@@ -170,6 +182,27 @@ export default function RoadPercorsoSheet() {
             testID="road-percorso-all"
           />
         ) : null}
+
+        {evaluation?.items.length ? (
+          <View testID="road-percorso-pagellino">
+            <View style={s.sectionHead}>
+              <Text style={s.sectionTitle}>Pagellino</Text>
+            </View>
+            <View style={s.evalList}>
+              {evaluation.items.map((it) => {
+                const none = it.notApplicable || it.score == null;
+                return (
+                  <View key={it.label} style={s.evalRow}>
+                    <Text style={s.evalLabel} numberOfLines={1}>{it.label}</Text>
+                    <Text style={[s.evalValue, none && s.evalNone]}>{none ? 'Non valutata' : `${it.score} su ${it.scaleMax}`}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {fineprint ? <Text style={s.fineprint} testID="road-percorso-fineprint">{fineprint}</Text> : null}
           </>
         ) : null}
       </CascadeItem>
@@ -178,18 +211,23 @@ export default function RoadPercorsoSheet() {
   );
 }
 
-/** Gli ossi del «Percorso» alle quote vere: riga 16/22 (4), chi c'era (2), mappa a tutta larghezza (24), numeri (16), titolo (32), righe 72. */
-function PercorsoBones({ who = true, rows = 2, moods = true }: { who?: boolean; rows?: number; moods?: boolean }) {
+/** «Marco Rossi» → «Marco». */
+const firstName = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] ?? '';
+
+/** Gli ossi del «Percorso» alle quote vere: orario e istruttore (4), numeri (2), mappa a tutta larghezza (24), sezione (32), righe. */
+function PercorsoBones({ rows = 2, section = true }: { rows?: number; section?: boolean }) {
   return (
     <View testID="road-percorso-skeleton">
-      <SkText w={ab(120)} line={22} h={13} style={s.lead} />
-      {who ? <SkText w={ab(180)} line={22} h={13} style={s.who} /> : null}
+      <SkText w={ab(180)} line={22} h={13} style={s.lead} />
+      <SkText w={ab(110)} line={22} h={13} style={s.facts} />
       <View style={[s.mapOuter, s.skMap]}>
         <SkCard h={ROUTE_MAP_H} r={0} />
       </View>
-      <SkStatBox cols={3} top={ab(16)} />
-      <SkText w={130} line={24} h={16} style={s.section} />
-      {moods ? <SkText w={ab(150)} line={18} h={11} style={s.moods} /> : null}
+      {section ? (
+        <View style={s.sectionHead}>
+          <SkText w={150} line={24} h={16} />
+        </View>
+      ) : null}
       <View style={s.rows}>
         {Array.from({ length: rows }, (_, i) => <SkThumbRow key={i} i={i} small pad={(MARKER_ROW_V2_H - ab(48)) / 2} />)}
       </View>
@@ -200,13 +238,28 @@ function PercorsoBones({ who = true, rows = 2, moods = true }: { who?: boolean; 
 const s = StyleSheet.create({
   title: { ...V2_TYPE.title },
   lead: { ...V2_TYPE.callout, marginTop: ab(4) },
-  who: { ...V2_TYPE.callout, marginTop: 2 },
+  // I numeri della guida in tipografia, neri (come `RoadHead` del web: «0,7 km · 12 min»).
+  facts: { ...V2_TYPE.callout, color: V2.ink, marginTop: 2, fontVariant: ['tabular-nums'] },
   retry: { marginTop: ab(16) },
   mapOuter: { marginTop: ab(24) },
   skMap: { marginHorizontal: -V2_GUTTER },
-  stats: { marginTop: ab(16) },
-  section: { ...V2_TYPE.sectionTitle, marginTop: ab(32) },
-  moods: { ...V2_TYPE.meta, marginTop: ab(4) },
-  rows: { marginTop: ab(8) },
+  // Titolo di sezione con l'azione leggera a destra (`RoadSection` + `RoadTextAction` del web).
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ab(12), minHeight: 44, marginTop: ab(24) },
+  sectionTitle: { ...V2_TYPE.sectionTitle, flex: 1, minWidth: 0 },
+  rows: { marginTop: ab(4) },
   all: { marginTop: ab(16) },
+  evalList: { marginTop: ab(4) },
+  evalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ab(12), paddingVertical: ab(7) },
+  evalLabel: { ...V2_TYPE.callout, flex: 1, minWidth: 0 },
+  evalValue: { ...V2_TYPE.callout, color: V2.ink, fontVariant: ['tabular-nums'] },
+  evalNone: { color: V2.ink2 },
+  // Le note di servizio: in fondo, piccole, dopo un filo (`RoadFineprint` del web).
+  fineprint: {
+    ...V2_TYPE.meta,
+    lineHeight: 20,
+    marginTop: ab(24),
+    paddingTop: ab(16),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: V2.line,
+  },
 });
