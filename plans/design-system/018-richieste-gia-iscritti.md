@@ -230,9 +230,19 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
     `fascicolo_activated`: rilettura e Home;
   - test `tests/dossier/requests.test.ts` (96/96 col resto del fascicolo), `tsc` pulito.
   La domanda su «Documenti» a fascicolo spento la fa Hiro a «Sviluppo Reglo».
-- **In corso**: fase 4, interfaccia (Home Pratica e Teoria, card con etichetta e icone, riepilogo col timbro, passo
-  senza barra, motivo nella prima schermata, «Inviato» dopo l'ultima).
-- **Prossimo passo**: fase 4 senza fermarsi (Tiziano), poi catture affiancate alla tavola (HIRO_SHOT).
+- **Fatto (26/12, notte)**: fase 4 (a47d982a). Card della richiesta e riepilogo «L'autoscuola ti chiede N cose» da 2
+  voci (timbro, pattern di «Ti mancano X»), card in `GrowIn` e testo in `SmoothSwap` nelle due Home, passo senza
+  linea del percorso, motivo nella prima schermata del certificato, «Inviato» (etichetta «Fatto», 092fd2a1) dopo
+  l'ultima. Fase 5 in parte: catture col bundle di produzione e tavola affiancata
+  `/tmp/hiro-anteprime/fascicolo-rifare/018/tavola-018-finale.png` (copia in `.hiro-backup/fascicolo-rifare/018-finali/`),
+  doc in `docs/features/fascicolo.md` e `docs/impact-map.md`. Scena di prova tolta dal codice.
+- **In corso**: niente. Si aspetta l'ok di Tiziano sulla tavola finale.
+- **Prossimo passo**:
+  - registrare le transizioni (3 → 2 richieste, «Inviato» che esce, card che entra): non fatte per il disco pieno
+    (26/12). Serve una build con la scena di prova (`refs/hiro/018-anteprime` + scena `sent`), con più di 1,5 GB liberi;
+  - poi, con l'ok di Tiziano e il backend in prod, merge e OTA (mai senza ok).
+  - Da notare: il titolo del riepilogo va su due righe, quindi la card è più alta di quella singola. Se Tiziano
+    vuole la stessa altezza, la variante corta è «Ti chiede N cose».
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);

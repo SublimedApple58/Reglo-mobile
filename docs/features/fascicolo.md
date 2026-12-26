@@ -153,3 +153,46 @@ Il via si dà anche a fascicolo incompleto e si può togliere. In home le card d
 - «Una cosa da rifare» (push `fascicolo_redo` e riga delle Notifiche) apre il percorso in modo `fix` **solo se** il fascicolo ha davvero voci da rifare (`hasDossierFixes` in `src/fascicolo/access.ts`; `useFixDossier` restituisce `false` se non apre). La push aspetta il fascicolo riletto; la riga delle Notifiche legge la cache. Fascicolo spento per l'app (modulo spento o già iscritto «da non disturbare», REG-872) = si resta dove si è; tutto già rifatto = dalla riga si apre «Il tuo fascicolo». Prima si apriva `/iscrizione` sullo skeleton e si richiudeva da sola (prod 26/12, allieva già iscritta con «Chiedi di rifare» fatto dal web).
 - «Rifai la firma» dalla home apre `home/fascicolo-firma-passo` (`SignatureStep` in `StepRedoNotice`, col motivo); `home/fascicolo-firma` resta il pad orizzontale di Profilo › Firma.
 - Documenti in più (`other:<chiave>`) dalla home: `home/fascicolo-altro?requisito=other:<chiave>` (`ExtraDocumentStep` in `StepRedoNotice`), via `dossierStepRoute`.
+
+## Già iscritti «da non disturbare»: solo le richieste della segreteria (piano 018, 26/12/2026)
+Piano `plans/design-system/018-richieste-gia-iscritti.md`, contratto di «Sviluppo Reglo» in
+`reglo/plans/gestionale/012-fascicolo-richieste-singole.md` (worktree `students-pending-photo`), tavola approvata
+da Tiziano il 26/12/2026.
+
+- **Contratto**: l'app chiede `GET /api/autoscuole/me/fascicolo?supports=requests` (`getMyDossier`). Un già iscritto
+  con almeno una richiesta aperta riceve `enabled: true` + `scope: "requests"`: `items`, `extraDocuments` e
+  `outstanding` hanno SOLO le voci chieste. Le cose da caricare stanno in `outstanding.todo[]` con `target`,
+  `requestedAt`, `requestedBy`, `note`, `message`; con `scope: "full"` gli stessi campi sono null se nessuno l'ha
+  chiesta. Una voce rifatta o caricata esce subito; senza richieste aperte si torna a `{ enabled: false }`. Le app
+  senza il parametro continuano a ricevere `{ enabled: false }`.
+- **Logica pura** (`src/fascicolo/requests.ts`, test `tests/dossier/requests.test.ts`):
+  - `dossierRequests`: prima le cose da rifare, poi quelle da caricare nell'ordine dei passi, i documenti in più in
+    fondo. Il passo si ricava da `target` (`stepOfTarget`), mai da `key`. Una richiesta per passo.
+  - `requestsHomeState`: una voce = la card della richiesta («Carica il certificato medico» e la nota fra
+    virgolette); da 2 in su = UNA card di riepilogo «L'autoscuola ti chiede N cose» con i nomi delle voci e il timbro
+    di «Ti mancano X». Etichetta «Te lo chiede la segreteria», mai righe sotto. La scala resta `dossierSlot`:
+    protagonista, oppure card sotto una guida o un esame vicini.
+  - `requestStepFor`, `requestOpensStep`: il passo di una push, di una riga o di un link diretto solo se quella
+    richiesta è ancora aperta, altrimenti la Home.
+  - `redoNotificationTitle`/`Body`, `activatedNotificationBody`: i testi delle notifiche.
+- **Mai percorso con `scope: "requests"`**: `hasDossierFixes` = false, `enrollmentOpening({ requests })` = `leave`;
+  `useContinueDossier` porta alla Home; le rotte `fascicolo/` e `fascicolo/[voce]` non mostrano l'elenco: aprono il
+  passo chiesto oppure tornano alla Home.
+- **Notifiche**: `fascicolo_redo` con `data.requestKind` (`redo` | `missing`; assente = `redo`). Il titolo è «Una
+  cosa da rifare» o «Una cosa da caricare», il testo è `message` del server. Il tocco (push e riga) passa da
+  `useOpenDossierRequest` (`DossierHomeEntry.tsx`) e va al passo a sé sopra la Home. `fascicolo_activated` («Completa
+  il tuo fascicolo», `data.mode` full | partial) rilegge il fascicolo e porta alla Home; è dichiarato in `supports`
+  del recupero.
+- **Passo di una richiesta**: la rotta lo avvolge in `StepRedoNotice`, che dà il motivo (frase della cosa da rifare,
+  oppure nota o frase del server della cosa da caricare) e `useIsRequestStep()`: `DossierStepShell` non mostra la linea
+  del percorso, resta il filo sottile sopra il piede. Il certificato mostra il motivo anche nella prima schermata,
+  prima della foto.
+- **«Inviato»**: quando la richiesta del passo si chiude salvando (il passo rilegge il fascicolo prima di chiudersi),
+  `StepRedoNotice` lo segna (`src/fascicolo/requestSent.ts`). Se era l'ultima, al ritorno in primo piano
+  `useHomeDossierState` (Home Pratica e Teoria) mostra per 1,8 s la card «Fatto · Inviato · La segreteria lo
+  ricontrolla», poi la lascia andare. Niente momento a pagina intera (`useDoneMoment` salta lo `scope: "requests"`).
+  Una disattivazione del fascicolo non passa di qui: la card se ne va e basta.
+- **Fluidità**: le card del fascicolo nelle due Home sono sempre montate in `GrowIn`; il cambio di testo da una
+  richiesta all'altra passa da `SmoothSwap` (chiave = il titolo; in Pratica `primaryKey` = `redo:<titolo>`).
+- **Aperto**: Profilo › Documenti a fascicolo spento dipende da come rispondono le letture dei documenti (domanda di
+  Hiro a «Sviluppo Reglo»): oggi `useMyProfileData` le fa solo a fascicolo acceso.

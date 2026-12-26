@@ -398,6 +398,7 @@ When `../reglo/` backend changes:
 - Foto e firma del fascicolo riusano `more/profile-edit` (`ProfilePhotoEditor`) e `settings/signature`: chi cambia quelle schermate controlli anche `home/fascicolo-foto` e `home/fascicolo-firma`.
 - Quando arrivano i passi REG-853…860: aggiungere la schermata della voce in `dossierScreenFor` (la riga prende la freccia e può diventare protagonista).
 - Push «correggi questo dato» (003 #20): `NotificationOverlay` deve portare a `dossierLink(voce, campo)`.
+- Piano 018 (richieste della segreteria ai già iscritti): `getMyDossier` manda `?supports=requests`; con `scope: "requests"` passano da `src/fascicolo/requests.ts` la Home (`homeDossierState` → `useHomeDossierState`), le notifiche (`DossierRedoPush`, `NotificationInboxScreen`: `requestKind`, `fascicolo_activated`), le rotte `fascicolo/` e `fascicolo/[voce]`, `enrollmentOpening`, `useContinueDossier`, `StepRedoNotice` e `DossierStepShell` (niente linea del percorso). Se il backend cambia `outstanding.todo` o il `data` delle push `fascicolo_redo`/`fascicolo_activated`, allineare `regloApi.ts`/`notifications.ts` e `tests/dossier/requests.test.ts`.
 
 ## REG-825 — foglio «Guida» unico (2/12/2026)
 - `lessonDetailsStore.guide` è seminato solo da `StudentNotesDetailScreen.openDetails`; lo aprono la riga `LessonHistoryRow` (scheda e «Vedi tutte») e il registro Pagamenti (`studentPaymentsStore.onOpenLesson`). Chi cambia il seed controlli tutti e tre gli ingressi.
