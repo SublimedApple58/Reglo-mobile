@@ -29,8 +29,21 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
     l'autoscuola per i documenti in più).
   - Sotto, il motivo o la nota della segreteria fra virgolette, su una riga sola. Senza motivo né nota: «Te lo chiede
     l'autoscuola». Chevron, tocco = il passo.
-- **Più richieste**: la prima è la card; sotto, le altre in righe calme (`DossierRow`, «Da fare» o «Da rifare» in
-  nero), al massimo 3 più «Mostra tutte». Niente timbro, niente «Ti mancano X»: non deve sembrare un fascicolo.
+- **Più richieste, da 2 a N** (Tiziano 26/12: la segreteria può attivare il fascicolo anche solo per alcune voci;
+  arriva come `scope: "requests"` con più voci insieme, fino a tutte e 7 le voci chiedibili più i documenti in più).
+  La card deve reggere da 1 a N senza cambiare forma di colpo. Due varianti da decidere con le anteprime:
+  - **A — prima card + righe**: la prima richiesta è la card; sotto, le altre in righe calme (`DossierRow`, «Da fare»
+    o «Da rifare» in nero), al massimo 3 più «Mostra tutte», che apre una pagina con le sole richieste (mai l'elenco
+    del fascicolo).
+  - **B — una card di riepilogo**: da 2 voci in su UNA card «L'autoscuola ti chiede 3 cose», con i nomi sotto su una
+    riga e l'icona 3D del fascicolo; il tocco apre la pagina delle sole richieste, una riga per voce, tocco = passo.
+  Proposta: **A fino a 3 voci, B da 4 in su** (con tante voci la Home non si riempie di righe). In entrambe niente
+  timbro e niente «Ti mancano X».
+- Ordine delle voci: prima le cose da rifare, poi quelle da caricare, ognuna nell'ordine dei passi (`ENROLL_ORDER`),
+  i documenti in più in fondo (`dossierFixes`).
+- Passando da N a N−1 (una voce salvata) la card non scatta: cambia solo il testo, in dissolvenza; le righe che
+  restano non si rimontano (chiave = la voce). Da 4 a 3 voci, dove B diventa A, il passaggio va guardato nelle
+  anteprime e nella registrazione.
 - Nessuna pillola o badge, nessuna card in più (il motivo sta in tipografia, regola «UNA card»).
 - La card condizionale entra ed esce con `GrowIn` (altezza e dissolvenza). Niente skeleton: è una card condizionale in
   cima. I dati arrivano dalla query persistita del fascicolo, quindi la card c'è al primo disegno.
@@ -78,10 +91,27 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
   riga «L'autoscuola lo ricontrolla.», `fixedLine` di oggi, va via da solo o al tocco). Poi la Home torna quella di
   sempre, senza card del fascicolo. Niente coriandoli: non è l'iscrizione. Momento sì o no: domanda 5, a Tiziano.
 - La segreteria rimanda indietro di nuovo: nuova push, la card torna.
-- **Fascicolo attivato** dalla segreteria: l'allievo passa al comportamento del piano 017 (card «Ti mancano X»,
-  «Il tuo fascicolo», eventuale «Blocca app»), senza schermata d'attesa né benvenuto. La risposta diventa
-  `scope: "full"`. La push `fascicolo_activated` («Completa il tuo fascicolo») il backend la manda solo se Tiziano
-  la vuole (domanda 4). Se sì, l'app la dichiara in `supports` delle notifiche e il tocco porta alla Home.
+- Lato web la voce inviata passa in «Fascicoli da approvare»; nell'app esce subito (contratto). L'allievo non vede
+  mai «in verifica» per queste voci.
+- **Fascicolo attivato (tutto)** dalla segreteria: l'allievo passa al comportamento del piano 017 (card «Ti mancano
+  X», «Il tuo fascicolo», eventuale «Blocca app»), senza schermata d'attesa né benvenuto. La risposta diventa
+  `scope: "full"`.
+  - **Push `fascicolo_activated`, «Completa il tuo fascicolo»: sì** (Tiziano 26/12, domanda 4). L'app la dichiara
+    in `supports` delle notifiche (riga di recupero nell'elenco). All'arrivo rilegge il fascicolo, come
+    `fascicolo_approved`; il tocco porta alla Home, dove c'è già la card del fascicolo.
+- **Fascicolo attivato in parte** (solo alcune voci): arriva come `scope: "requests"` con più voci, ed è la Home a
+  N voci qui sopra. Quale push arriva in questo caso (`fascicolo_activated` o una `fascicolo_redo` per voce) e con
+  quale testo: **da confermare nel contratto aggiornato**, che Hiro gira appena c'è.
+- **«Disattiva il fascicolo»** (Tiziano 26/12): chiude tutto, l'app riceve `{ enabled: false }`.
+  - La card se ne va **senza scatti**: `GrowIn` al contrario (altezza a 0 e dissolvenza), il resto della Home sale
+    insieme, niente rimontaggi.
+  - Succede alla prima rilettura del fascicolo (ritorno in primo piano, Home montata con `refetchOnMount`, push). Se
+    la disattivazione non ha una push, la card resta fino alla rilettura successiva: va bene così, niente polling.
+  - Passo aperto mentre il fascicolo viene disattivato: il passo resta usabile (salva con le API di sempre). Alla
+    chiusura la Home non ha più la card e niente momento finale (il momento c'è solo se la rilettura dopo un
+    salvataggio dà `enabled: false` partendo da `scope: "requests"` con UNA voce, cioè proprio quella salvata).
+  - `{ enabled: false }` non cancella le righe nell'elenco notifiche: un tocco su una vecchia «Una cosa da rifare»
+    porta alla Home (fix del 26/12).
 
 ### 5. Cosa NON vede (fascicolo spento, anche con richieste aperte)
 - L'elenco «Il tuo fascicolo», il conteggio «3 di 7», la card «Continua», il percorso `/iscrizione`, la schermata di
@@ -144,7 +174,8 @@ Cosa cambia nell'app (fase 3):
 2. ~~Forma della risposta?~~ **Chiusa dal contratto**: `enabled: true` + `scope: "requests"` con le sole voci
    richieste, solo con `?supports=requests`.
 3. Profilo «I miei documenti» per chi ha solo richieste: mostra le voci richieste o resta com'è? **A Tiziano.**
-4. Notifica all'attivazione del fascicolo (`fascicolo_activated`, «Completa il tuo fascicolo»): sì o no? **A Tiziano.**
+4. ~~Notifica all'attivazione del fascicolo?~~ **Chiusa (Tiziano 26/12): sì**, `fascicolo_activated` «Completa il
+   tuo fascicolo» (sezione 4).
 5. Momento finale dopo l'ultima richiesta, o basta che la card sparisca? **A Tiziano.**
 
 ## Fasi
@@ -164,16 +195,28 @@ Cosa cambia nell'app (fase 3):
 - **Fatto**: ricognizione (home Pratica e Teoria, `DossierHomeEntry`, passi a sé, notifiche, piano 017), piano scritto.
 - **Fatto (26/12)**: fase 1. Contratto definitivo letto e riportato nella sezione «Contratto»; domande 1-2 chiuse;
   rischio delle app vecchie chiuso da `?supports=requests`; notifiche allineate a `fascicolo_redo` + `data.kind`.
-- **In corso**: niente, si aspettano le risposte di Tiziano alle domande 3, 4 e 5 (girate da Hiro).
+- **Fatto (26/12, sera)**: risposte di Tiziano riportate nel piano: push `fascicolo_activated` sì (domanda 4);
+  attivazione parziale = `scope: "requests"` con N voci (Home da 1 a N, varianti A/B); «Disattiva il fascicolo» =
+  `enabled: false`, la card esce con `GrowIn` senza scatti; voce inviata fuori subito dall'app (sul web in
+  «Fascicoli da approvare»).
+- **In corso**: niente. Si aspettano le risposte di Tiziano alle domande 3 («I miei documenti») e 5 (momento finale),
+  e il contratto aggiornato per l'attivazione parziale (quale push arriva).
 - **Prossimo passo**: con le risposte, fase 2. Anteprime in `/tmp/hiro-anteprime/fascicolo-rifare/` con dati finti
-  della forma del contratto (`scope: "requests"`): Home con una richiesta da rifare, una da caricare, tre richieste;
-  passo con la nota; riga e push «Una cosa da caricare»; momento finale solo se Tiziano lo vuole; Home di oggi di un
-  già iscritto con le X.
+  della forma del contratto (`scope: "requests"`):
+  - Home con 1 richiesta da rifare, 1 da caricare, 3 richieste (variante A), 6 richieste (variante B) e la pagina
+    delle sole richieste;
+  - passo con la nota;
+  - riga e push «Una cosa da caricare» e «Completa il tuo fascicolo»;
+  - momento finale solo se Tiziano lo vuole;
+  - Home di oggi di un già iscritto con le X.
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
   - si riusano i passi a sé e la scala di Home del piano 017 (meno superfici nuove, stessa esperienza degli altri
-    allievi).
+    allievi);
+  - push `fascicolo_activated` sì (Tiziano 26/12);
+  - attivazione anche parziale, come `scope: "requests"` con più voci: la Home regge da 1 a N (Tiziano 26/12);
+  - «Disattiva il fascicolo» = `enabled: false`, la card esce senza scatti (Tiziano 26/12).
 - **File toccati**: solo questo piano (nessun codice).
 - **Worktree**: `reglo-mobile-worktrees/fascicolo-rifare`, branch `fix/fascicolo-rifare` (già in master fino a
   320d7cfa). Il suo `node_modules` è un collegamento a `road-v2`.
