@@ -141,7 +141,8 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Session**: `refreshMe()` dopo ogni upload; `user.photoUrl/signatureUrl` arrivano SOLO da `/api/mobile/me`
 - → **API Layer**: `apiClient` ora supporta `FormData` (ogni futura modifica al client deve preservare il branch multipart)
 - → **Backend web**: download originale/portale nel dettaglio allievo (vedi `reglo/docs/features/student-photo-signature.md`)
-- ⚠️ **Build nativa richiesta**: `expo-image-picker` non è nel binario 2.1.0 → NO OTA finché non si builda con bump runtime
+- → **Immagini in JPEG** (26/12/2026): ogni immagine caricata (foto, documenti del fascicolo, foto profilo; libreria, fotocamera, `takePictureAsync`) passa da `src/utils/jpegImage.ts` (`LIBRARY_JPEG`, `CAMERA_JPEG`, `CAPTURE_JPEG`, `jpegFile`/`imageTypeOf`); `uploadDocumentImage` prende il tipo dal file. Chi aggiunge un nuovo punto di caricamento usa lo stesso helper.
+- `expo-image-picker` ed `expo-camera` sono nei binari attuali (runtime 2.5.1): modifiche solo JS a questa feature vanno in OTA; un modulo nativo nuovo (es. `expo-image-manipulator`) richiede invece una build nativa.
 
 ### Associazione istruttore via QR (REG-451)
 - → **Settings**: riga "Scansiona QR" nel Profilo allievo.
