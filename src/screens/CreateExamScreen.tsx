@@ -346,7 +346,7 @@ export const CreateExamScreen = () => {
               />
             </View>
           ) : null}
-          <ListSection flush first={!canChooseKind} detail>
+          <ListSection flush first detail>
             <ListRow
               key="allievi"
               icon="people"
@@ -424,7 +424,7 @@ export const CreateExamScreen = () => {
 const s = StyleSheet.create({
   empty: { backgroundColor: '#FFFFFF', height: 1 },
   notes: { marginTop: ab(16) },
-  kind: { marginTop: ab(8), marginBottom: ab(8) },
+  kind: { marginTop: ab(8), marginBottom: ab(16) },
 });
 
 const NO_COMPANION = '__none__';

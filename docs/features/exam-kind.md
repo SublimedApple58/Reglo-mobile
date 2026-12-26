@@ -20,3 +20,6 @@ Due tipi d'appuntamento d'esame: `esame` (guida, come prima) ed `esame_teoria` (
 - `home/exam-detail` (allievo): titolo per tipo, accompagnatore solo se c'è (teoria), riga «Esito», «Foglio rosa · Fino al …» sulla guida.
 - `useStudentPhase`: `nextTheoryExam`, `nextDrivingExam`, `examResults`, `pinkSheetExpiresAt` da `/me`; `theoryExamAt`/`drivingExamAt` preferiscono la data dell'esame in agenda.
 - Notifiche: `exam_failed` (vedi [notifications.md](notifications.md)); `examKind` nei dati di `exam_scheduled`, `appointment_rescheduled`, `appointment_cancelled` per dire quale esame.
+
+## Celle strette (verificato a schermo il 26/12)
+Sotto i 72 pt di larghezza (settimana a 6–7 colonne) neanche «Es. guida» entra: la guida resta «Esame» come prima, la teoria mostra solo il segno del libro (il viola dice esame, il libro dice teoria). La riga degli esami senza accompagnatore nel giorno della scuola dice solo tipo, ora e «senza accompagnatore» (gli allievi si vedono aprendo l'esame).

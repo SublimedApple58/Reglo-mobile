@@ -814,9 +814,11 @@ const WeekPage = React.memo(function WeekPage({
                     tipo lo dicono colore e icona, le parole restano nello sheet. */}
                 <View style={styles.eventHead}>
                   {showSign ? <Ionicons name={examSign(kind)} size={11} color={EXAM_LOOK.text} /> : null}
-                  {!box.tiny ? (
+                  {/* Teoria sotto i 72 pt: basta il segno del libro (accanto non entra nemmeno «Esame»). */}
+                  {!box.tiny && !(kind === 'theory' && !box.narrow && box.width < 72) ? (
                     <Text style={[styles.eventCount, { color: EXAM_LOOK.text }]} numberOfLines={1}>
-                      {box.narrow ? (examCount > 0 ? examCount : '') : examLabel(kind, box.width < 96 ? 'short' : 'cell')}
+                      {/* Sotto i 72 pt (settimana) neanche «Es. guida» entra: resta «Esame» come prima, la teoria la dice il segno del libro. */}
+                      {box.narrow ? (examCount > 0 ? examCount : '') : box.width < 72 ? 'Esame' : examLabel(kind, box.width < 96 ? 'short' : 'cell')}
                     </Text>
                   ) : null}
                   {/* Niente catena «con un collega» (piano 021): il collega si vede aprendo l'esame. */}

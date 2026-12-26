@@ -294,7 +294,8 @@ const SchoolColumn = React.memo(function SchoolColumn({
           <EventBlock
             key={`e-${a0.id}`}
             look={EXAM_LOOK}
-            title={examLabel(examKindOf(a0.type) ?? 'driving', b.big ? 'full' : b.width < 96 ? 'short' : 'cell')}
+            // Sotto i 72 pt resta «Esame» come prima (la teoria la dice il segno del libro).
+            title={b.big ? examLabel(examKindOf(a0.type) ?? 'driving') : b.width < 72 ? 'Esame' : examLabel(examKindOf(a0.type) ?? 'driving', b.width < 96 ? 'short' : 'cell')}
             sign={examKindOf(a0.type) === 'theory' ? 'book' : undefined}
             sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${plural(n, 'allievo', 'allievi')}` : `${fmtMin(sm)} · ${plural(n, 'allievo', 'allievi')}`}
             people={people}
@@ -793,7 +794,7 @@ export function SchoolDayColumns({
           )}
           {loose.map((appts) => {
             const a0 = appts[0];
-            const k = appts.filter((a) => !isExamPlaceholder(a)).length;
+            // Una riga sola che entra a 390 pt: chi va all'esame si vede aprendolo.
             const when = a0.endsAt ? fmtMin(minutesOf(a0.startsAt)) : 'orario da definire';
             return (
               <Pressable
@@ -803,7 +804,7 @@ export function SchoolDayColumns({
                 accessibilityRole="button"
               >
                 <Text style={s.note} numberOfLines={1}>
-                  <Text style={s.noteStrong}>{examLabelForType(a0.type, 'cell')}</Text> · {when} · senza accompagnatore · {plural(k, 'allievo', 'allievi')}
+                  <Text style={s.noteStrong}>{examLabelForType(a0.type, 'cell')}</Text> · {when} · senza accompagnatore
                 </Text>
               </Pressable>
             );
