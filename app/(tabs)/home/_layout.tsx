@@ -44,6 +44,9 @@ export default function HomeLayout() {
         <Stack.Screen name="profilo-dati" />
         <Stack.Screen name="profilo-documenti" />
         <Stack.Screen name="fascicolo-firma" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        {/* 26/12/2026: «Rifai la firma» e i documenti in più aperti dalla home, col motivo della segreteria. */}
+        <Stack.Screen name="fascicolo-firma-passo" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+        <Stack.Screen name="fascicolo-altro" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         {/* REG-853…860: i passi del fascicolo (a tutto schermo, X per uscire) e i loro fogli. */}
         <Stack.Screen name="fascicolo-tessera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen name="fascicolo-luogo" options={FORM_SHEET} />

@@ -4,7 +4,9 @@ import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { RowCard, type LineIconName } from '../v2';
 import { useSession } from '../../context/SessionContext';
+import { hasDossierFixes } from '../../fascicolo/access';
 import { studentProgress } from '../../fascicolo/doneMoment';
+import { isExtraStep } from '../../fascicolo/extraDocument';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
 import { dossierFixes, extraRedos, fixCta, fixSentence, type DossierFix } from '../../fascicolo/redo';
 import { useContinueDossier } from '../../fascicolo/useContinueDossier';
@@ -13,7 +15,7 @@ import { onAppBlocked } from '../../services/apiClient';
 import { notificationEvents } from '../../services/notificationEvents';
 import { subscribePushIntent } from '../../services/pushNotifications';
 import { VITA_ART } from '../../theme/vitaArt';
-import type { StudentDossierExtraDocument, StudentDossierItem } from '../../types/regloApi';
+import type { StudentDossierExtraDocument, StudentDossierItem, StudentDossierPayload } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
 import { CardChevron, DossierHomeCard, DossierList, DossierRow } from './DossierParts';
 import type { DossierHomeState, DossierSlot } from '../../screens/allievoHome/homeModel';
@@ -30,12 +32,21 @@ export const FIX_ART = VITA_ART.avvertenza;
  * passi, in fila.
  */
 
-/** Apre il percorso sui soli passi rimandati. */
+/**
+ * Apre il percorso sui soli passi rimandati, se nel fascicolo in cache ce ne sono. Restituisce `false` se non
+ * l'ha aperto (fascicolo spento per l'app o tutto già rifatto): chi chiama decide cosa mostrare, niente salto in
+ * `/iscrizione` che si richiude da solo (26/12/2026).
+ */
 export function useFixDossier() {
-  const { user } = useSession();
+  const { user, activeCompanyId } = useSession();
+  const queryClient = useQueryClient();
   return useCallback(() => {
-    if (user?.id) void enrollmentStore.start({ userId: user.id, offset: 0, fix: true });
-  }, [user?.id]);
+    if (!user?.id) return false;
+    const cached = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
+    if (!hasDossierFixes(cached)) return false;
+    void enrollmentStore.start({ userId: user.id, offset: 0, fix: true });
+    return true;
+  }, [activeCompanyId, queryClient, user?.id]);
 }
 
 /** L'icona 3D del passo da rifare (anteprima 009 fascicolo/02: la foto = polaroid). */
@@ -150,9 +161,15 @@ export function DossierRedoPush() {
         return;
       }
       if (intent !== 'fascicolo_redo') return;
-      void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+      const reread = queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
       notificationEvents.requestRefresh();
-      if (tapped) void enrollmentStore.start({ userId, offset: 0, fix: true });
+      if (!tapped) return;
+      // Il percorso si apre solo se il fascicolo appena riletto ha davvero voci da rifare (26/12/2026): spento per
+      // l'app (già iscritto «da non disturbare») o già rifatto = si resta dove si è, niente skeleton che si richiude.
+      void reread.then(() => {
+        const fresh = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
+        if (hasDossierFixes(fresh)) void enrollmentStore.start({ userId, offset: 0, fix: true });
+      });
     });
   }, [activeCompanyId, queryClient, router, student, userId]);
   // REG-981 «Blocca app»: il server rifiuta un'azione nuova (prenotazione…) perché l'app è bloccata. Si rilegge
@@ -176,12 +193,16 @@ const STEP_ROUTE: Record<string, string> = {
   permit: '/(tabs)/home/fascicolo-permesso',
   residence: '/(tabs)/home/fascicolo-residenza',
   photo: '/(tabs)/home/fascicolo-foto',
-  signature: '/(tabs)/home/fascicolo-firma',
+  // Il passo della firma col motivo della segreteria, non il pad orizzontale di Profilo › Firma (26/12/2026).
+  signature: '/(tabs)/home/fascicolo-firma-passo',
   medical: '/(tabs)/home/fascicolo-certificato',
   guardian: '/(tabs)/home/fascicolo-genitore',
   contract: '/(tabs)/home/fascicolo-contratto',
 };
-export const dossierStepRoute = (step: string) => STEP_ROUTE[step] ?? '/(tabs)/home/fascicolo';
+/** Un documento in più (`other:<chiave>`) ha il suo passo, con la chiave nella rotta (26/12/2026). */
+export const dossierStepRoute = (step: string) =>
+  STEP_ROUTE[step] ??
+  (isExtraStep(step) ? `/(tabs)/home/fascicolo-altro?requisito=${encodeURIComponent(step)}` : '/(tabs)/home/fascicolo');
 export const dossierStepArt = (step: string) => FIX_STEP_ART[step as EnrollStepKey] ?? VITA_ART.tessera;
 /** L'icona a linea della voce nelle righe del fascicolo (anteprime REG-981: certificato, casa, macchina foto). */
 export const dossierStepIcon = (step: string): LineIconName =>
