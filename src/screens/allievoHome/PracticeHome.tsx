@@ -37,7 +37,7 @@ import { durationWords, lessonMinutes, lessonStatus, LESSON_STATUS_LINE } from '
 import { Cascade, CascadeItem, EmptyMoment, GrowIn, LoadingDots, PhotoLabel, PlusGlyph, PressableScale, SectionHeader, SkEmptyMoment, SkHomePrimary, SkRail, SmoothSwap, useBonesShape } from '../../components/v2';
 import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
-import { DossierHomeBlock, dossierStepArt } from '../../components/fascicolo/DossierHomeEntry';
+import { DossierHomeBlock, redoCardLook } from '../../components/fascicolo/DossierHomeEntry';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -161,6 +161,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
   // piccolo con l'icona, titolo, riga e al massimo un'azione grigia, poi «Le tue ultime guide» in righe. Con la
   // prenotazione dall'app spenta o «solo eccezioni» niente capsula e niente spiegazione (design-system §3.4bis).
   const moment = model ? momentOf(model.primary) : null;
+  const dossierBlockOn = !!(model?.dossier && dossier && onDossier && (model.dossier.card || model.dossier.rows.length));
   const momentBones = useBonesShape(
     moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 56 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
   );
@@ -248,13 +249,16 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
           </CascadeItem>
 
           {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}
-          {model?.dossier && dossier && onDossier && (model.dossier.card || model.dossier.rows.length) ? (
-            <CascadeItem index={step++} style={s.dossierBlock}>
-              <View style={s.pad}>
-                <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
-              </View>
-            </CascadeItem>
-          ) : null}
+          {/* Piano 018: card condizionale, sempre montata: entra ed esce con GrowIn (niente scatti). */}
+          <CascadeItem index={step++}>
+            <GrowIn show={dossierBlockOn}>
+              {dossierBlockOn && model?.dossier && dossier && onDossier ? (
+                <View style={[s.pad, s.dossierBlock]}>
+                  <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
+                </View>
+              ) : null}
+            </GrowIn>
+          </CascadeItem>
 
           {/* Piano 022 H: la sezione resta montata; arriva o se ne va con GrowIn (spazio che si apre, dissolvenza),
               la riga singola diventa fila (e viceversa) con SmoothSwap, una tessera nuova entra al suo posto mentre
@@ -534,13 +538,16 @@ function heroText(card: HeroCard): HeroText {
 
 /** REG-981: «Rifai la foto» protagonista, nella stessa card della prossima guida (livello 1). */
 export function redoHeroText(card: Extract<PrimaryCard, { kind: 'redo' }>, onDossier: (step: string) => void): HeroText {
+  // Piano 018: le richieste della segreteria hanno la loro etichetta e l'icona a linea di cosa si fa (tavola approvata).
+  const look = redoCardLook(card);
   return {
-    icon: 'arrow-undo-outline',
-    label: 'Da rifare · te lo chiede la segreteria',
+    icon: look.icon,
+    label: card.label ?? 'Da rifare · te lo chiede la segreteria',
     title: card.title,
-    sub: `«${card.reason}»`,
-    art: dossierStepArt(card.step),
-    action: () => onDossier(card.step),
+    sub: look.sub,
+    art: look.art,
+    // «Inviato» non si tocca: sta lì un attimo e se ne va.
+    action: card.ask === 'sent' ? null : () => onDossier(card.step),
     testID: 'home-redo-card',
   };
 }
@@ -693,6 +700,8 @@ function primaryKey(model: HomeModel | null, moment: MomentSpec | null) {
   const p = model.primary;
   if (p.kind === 'next') return `next:${p.lesson.id}`;
   if (p.kind === 'offer') return `offer:${p.offer.id ?? ''}`;
+  // Piano 018: da una richiesta all'altra («3 cose» → «2 cose», poi «Inviato») il testo cambia in dissolvenza.
+  if (p.kind === 'redo') return `redo:${p.title}`;
   return p.kind;
 }
 

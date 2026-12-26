@@ -31,7 +31,7 @@ import {
 } from "../../flow/motion";
 import { V2, V2_GUTTER, V2_HEADER_INSET, V2_STEP_SUBTITLE, V2_STEP_TITLE, V2_TYPE, ab } from "../../theme/v2";
 import { useDossierFlow } from "../dossierFlow";
-import { useRedoNotice } from "../redoNotice";
+import { useIsRequestStep, useRedoNotice } from "../redoNotice";
 import type { WarmArtName } from "../../flow/warm";
 
 /**
@@ -116,6 +116,7 @@ export function DossierStepShell({
   // Uscita verso il passo dopo: il contenuto scorre via come fra due schermate dello stesso passo.
   const firstKey = useRef(stepKey);
   const redoNotice = useRedoNotice();
+  const requestStep = useIsRequestStep();
   const notice = redoNotice && stepKey === firstKey.current ? redoNotice : null;
   const leaving = flow?.leaving;
   const leaveStyle = useAnimatedStyle(() => {
@@ -210,6 +211,10 @@ export function DossierStepShell({
       <Animated.View style={[s.foot, Platform.OS === "ios" && liftStyle]}>
         {phase ? (
           <PhaseBars phase={phase.phase} fill={phaseFill} />
+        ) : requestStep ? (
+          // Piano 018 (Tiziano 26/12): una richiesta a sé della segreteria non ha percorso, quindi niente linea di
+          // avanzamento; resta il filo sottile sopra il piede fisso, come nei fogli.
+          <View style={s.hairline} />
         ) : (
           <View style={s.track}>
             <Animated.View style={[s.fill, fillStyle]} />
@@ -407,6 +412,7 @@ const s = StyleSheet.create({
   error: { ...V2_TYPE.meta, color: V2.danger, marginTop: ab(16) },
   foot: { backgroundColor: V2.bg },
   track: { height: 2, backgroundColor: V2.lineStrong, overflow: "hidden" },
+  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: V2.line },
   fill: { height: 2, width: "100%", backgroundColor: V2.ink, transformOrigin: "left" },
   bottom: { paddingHorizontal: V2_GUTTER, paddingTop: ab(16), gap: ab(4), backgroundColor: V2.bg },
   link: { minHeight: 44, justifyContent: "center" },

@@ -50,7 +50,7 @@ import { doneLessonStore } from '../stores/doneLessonStore';
 import { isCompanyManualMode } from '../utils/lessonPayments';
 import { isAwaitingOutcome, isDoneLesson, isExamLesson, isPastLesson, lessonStatus } from '../utils/studentLessons';
 import { dossierStepRoute } from '../components/fascicolo/DossierHomeEntry';
-import { homeDossierState } from '../fascicolo/access';
+import { useHomeDossierState } from '../fascicolo/useHomeDossierState';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
 import { examDetailStore } from '../stores/examDetailStore';
@@ -1605,7 +1605,8 @@ export const AllievoHomeScreen = () => {
   // Senza il via l'allievo non arriva qui (cancello di AuthGate). REG-981: col via anche a fascicolo incompleto,
   // la home resta la home e dice cosa manca o cosa rifare (protagonista «Rifai la foto» se non c'è una guida
   // vicina, sotto al massimo UNA card del fascicolo e le altre voci in righe). Il tocco apre dritto la voce.
-  const dossierState = useMemo(() => homeDossierState(dossierQuery.data), [dossierQuery.data]);
+  // Piano 018: con le sole richieste della segreteria, dopo l'ultima la card dice «Inviato» per un attimo.
+  const dossierState = useHomeDossierState(dossierQuery.data);
   const openDossierStep = useCallback((step: string) => router.push(dossierStepRoute(step) as never), [router]);
 
   // ── «Le tue ultime guide»: lo storico della tab Guide (stessa chiave, stessa cache) ──

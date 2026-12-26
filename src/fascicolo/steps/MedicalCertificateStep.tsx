@@ -208,6 +208,8 @@ export function MedicalCertificateStep() {
           error={error}
           testID="medical-step"
         >
+          {/* Piano 018: chiesto dalla segreteria e non ancora caricato, il motivo sta qui (la foto ancora non c'è). */}
+          <RedoReason style={s.askReason} />
           <DashedFrame variant="sheet" label="La ricevuta, qui dentro" />
         </DossierStep>
       </DossierStepShell>
@@ -313,6 +315,7 @@ export function MedicalCertificateStep() {
 const THUMB_W = 96;
 const s = StyleSheet.create({
   protocolRow: { flexDirection: 'row', alignItems: 'flex-end', gap: ab(12) },
+  askReason: { marginTop: 0, marginBottom: ab(16) },
   // La ricevuta fotografata: piatta, grigio di fondo mentre arriva, raggio 12.
   thumb: { width: THUMB_W, height: THUMB_W / 0.86, borderRadius: 12, backgroundColor: '#F7F7F7', overflow: 'hidden' },
   thumbImage: { ...StyleSheet.absoluteFillObject, borderRadius: 12 },

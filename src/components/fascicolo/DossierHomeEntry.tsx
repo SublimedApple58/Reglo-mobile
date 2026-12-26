@@ -20,7 +20,8 @@ import { VITA_ART } from '../../theme/vitaArt';
 import type { StudentDossierExtraDocument, StudentDossierItem, StudentDossierPayload } from '../../types/regloApi';
 import { isStudent } from '../../utils/roles';
 import { CardChevron, DossierHomeCard, DossierList, DossierRow } from './DossierParts';
-import type { DossierHomeState, DossierSlot } from '../../screens/allievoHome/homeModel';
+import type { DossierHomeState, DossierRedoCard, DossierSlot } from '../../screens/allievoHome/homeModel';
+import { Ionicons } from '@expo/vector-icons';
 import type { EnrollStepKey } from '../../fascicolo/enrollment';
 
 /** «Da sistemare»: l'avvertenza, non la campanella (la campanella vuol dire notifica). */
@@ -242,6 +243,31 @@ export const dossierStepRoute = (step: string) =>
   STEP_ROUTE[step] ??
   (isExtraStep(step) ? `/(tabs)/home/fascicolo-altro?requisito=${encodeURIComponent(step)}` : '/(tabs)/home/fascicolo');
 export const dossierStepArt = (step: string) => FIX_STEP_ART[step as EnrollStepKey] ?? VITA_ART.tessera;
+/**
+ * Come si presenta la card «Rifai la foto» e, piano 018 (tavola approvata da Tiziano il 26/12/2026), quelle delle
+ * richieste della segreteria, uguale nella protagonista e nella card piccola:
+ * - rifare: freccia indietro, icona 3D del passo, motivo fra virgolette;
+ * - caricare: nuvola col caricamento, icona 3D del passo, nota fra virgolette;
+ * - riepilogo di più richieste: il timbro di «Ti mancano X» e i nomi delle voci, senza virgolette;
+ * - «Inviato» dopo l'ultima: la spunta, l'icona del passo appena fatto, la riga senza virgolette.
+ */
+export function redoCardLook(card: DossierRedoCard): {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  art: ImageSourcePropType;
+  sub: string;
+} {
+  switch (card.ask) {
+    case 'missing':
+      return { icon: 'cloud-upload-outline', art: dossierStepArt(card.step), sub: `«${card.reason}»` };
+    case 'many':
+      return { icon: 'documents-outline', art: VITA_ART.iscrizione, sub: card.reason };
+    case 'sent':
+      return { icon: 'checkmark-circle-outline', art: dossierStepArt(card.step), sub: card.reason };
+    default:
+      return { icon: 'arrow-undo-outline', art: dossierStepArt(card.step), sub: `«${card.reason}»` };
+  }
+}
+
 /** L'icona a linea della voce nelle righe del fascicolo (anteprime REG-981: certificato, casa, macchina foto). */
 export const dossierStepIcon = (step: string): LineIconName =>
   step === 'medical' ? 'medical' : step === 'residence' ? 'home' : step === 'photo' || step === 'signature' ? 'camera' : 'document';
@@ -267,12 +293,12 @@ export function DossierHomeBlock({
     <View>
       {slot.card === 'redo' && redo ? (
         <RowCard
-          icon={dossierStepArt(redo.step)}
+          icon={redoCardLook(redo).art}
           title={redo.title}
-          subtitle={`«${redo.reason}»`}
+          subtitle={redoCardLook(redo).sub}
           subtitleLines={1}
-          onPress={() => onOpen(redo.step)}
-          trailing={<CardChevron />}
+          onPress={redo.ask === 'sent' ? undefined : () => onOpen(redo.step)}
+          trailing={redo.ask === 'sent' ? undefined : <CardChevron />}
           testID="home-dossier-redo"
         />
       ) : slot.card === 'missing' && state.missing.length ? (

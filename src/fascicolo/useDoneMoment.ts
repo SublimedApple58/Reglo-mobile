@@ -35,6 +35,12 @@ export function useDoneMoment(data: StudentDossierPayload | undefined) {
 
   useEffect(() => {
     if (!focused || !activeCompanyId || !data || !data.enabled) return;
+    // Piano 018: le sole richieste della segreteria non hanno il momento «fascicolo completo» (Tiziano 26/12):
+    // dopo l'ultima la card dice «Inviato» (`useHomeDossierState`). Il conteggio non vale per il fascicolo di poi.
+    if (data.scope === 'requests') {
+      lastOpen.delete(activeCompanyId);
+      return;
+    }
     const now = studentOpenCount(data.items);
     const before = lastOpen.get(activeCompanyId);
     lastOpen.set(activeCompanyId, now);

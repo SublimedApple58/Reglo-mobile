@@ -211,3 +211,16 @@ test('notifiche: `requestKind` sceglie il titolo; senza (push vecchie) vale «re
   assert.match(activatedNotificationBody({ mode: 'partial' }), /alcune cose/);
   assert.match(activatedNotificationBody({ mode: 'full' }), /completare il fascicolo/);
 });
+
+test('«Inviato»: solo dopo l’ultima richiesta salvata da poco, una volta sola', async () => {
+  const { markRequestSent, takeLastRequestSent } = await import('../../src/fascicolo/requestSent');
+  markRequestSent('medical', 0, 1_000);
+  assert.equal(takeLastRequestSent(2_000), 'medical');
+  assert.equal(takeLastRequestSent(2_000), null);
+  // Ne restano altre: la card scala, niente «Inviato».
+  markRequestSent('photo', 2, 1_000);
+  assert.equal(takeLastRequestSent(2_000), null);
+  // Segno vecchio (disattivazione molto dopo): niente.
+  markRequestSent('photo', 0, 1_000);
+  assert.equal(takeLastRequestSent(60_000), null);
+});

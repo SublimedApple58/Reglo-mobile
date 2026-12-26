@@ -11,7 +11,7 @@ import { useRouter, type Href } from "expo-router";
 import { useSession } from "../context/SessionContext";
 import { useStudentPhase } from "../hooks/useStudentPhase";
 import { useMyDossier } from "../hooks/queries/useMyDossier";
-import { homeDossierState } from "../fascicolo/access";
+import { useHomeDossierState } from "../fascicolo/useHomeDossierState";
 import { DossierHomeBlock, dossierStepRoute } from "../components/fascicolo/DossierHomeEntry";
 import { dossierSlot } from "./allievoHome/homeModel";
 import { Hero, redoHeroText } from "./allievoHome/PracticeHome";
@@ -28,6 +28,7 @@ import {
   Carousel,
   Cascade,
   CascadeItem,
+  GrowIn,
   ListRow,
   PressableScale,
   RowCard,
@@ -37,6 +38,7 @@ import {
   SkRowCards,
   SkStatSection,
   SkText,
+  SmoothSwap,
   StatBox,
   TabPage,
 } from "../components/v2";
@@ -268,27 +270,44 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   // REG-981: il fascicolo dopo il via. «Rifai la foto» è la protagonista, ma un esame entro 7 giorni resta sopra
   // (allora il fascicolo scende a card piccola). Stesse regole della home Pratica (`dossierSlot`).
-  const dossierState = homeDossierState(dossierQuery.data);
+  // Piano 018: con le sole richieste della segreteria, dopo l'ultima la card dice «Inviato» per un attimo.
+  const dossierState = useHomeDossierState(dossierQuery.data);
   const dossierSlotNow = dossierSlot(dossierState, examFixed && (daysLeft ?? 99) <= 7);
   const openStep = (st: string) => router.push(dossierStepRoute(st) as never);
+  const dossierHeroOn = dossierSlotNow?.hero === 'redo' && !!dossierState?.redo;
+  const dossierBlockOn = !!dossierSlotNow && !!dossierState && (!!dossierSlotNow.card || dossierSlotNow.rows.length > 0);
 
   let step = 0;
   return (
     <TabPage refreshing={refreshing} onRefresh={onRefresh} testID="theory-home">
       {/* Piano 023 M: solo opacità (card con l'ombra: l'ombra definitiva sfuma con la card, come Airbnb). */}
       <Cascade fast={!loading} pending={loading} fadeOnly>
-        {dossierSlotNow?.hero === 'redo' && dossierState?.redo ? (
-          <CascadeItem pop index={step++}>
-            <Hero text={redoHeroText({ kind: 'redo', ...dossierState.redo }, openStep)} />
-          </CascadeItem>
-        ) : null}
-        {dossierSlotNow && dossierState && (dossierSlotNow.card || dossierSlotNow.rows.length) ? (
-          <CascadeItem index={step++} style={[t.dossierBlock, dossierSlotNow.hero ? t.dossierUnderHero : null]}>
-            <View style={homeStyles.pad}>
-              <DossierHomeBlock state={dossierState} slot={dossierSlotNow} onOpen={openStep} />
-            </View>
-          </CascadeItem>
-        ) : dossierSlotNow?.hero ? <View style={t.dossierGap} /> : null}
+        {/* Piano 018: le card del fascicolo sono condizionali in cima: entrano ed escono con GrowIn (sempre
+            montate, niente scatti); da una richiesta all'altra («3 cose» → «2 cose» → «Inviato») il testo cambia
+            in dissolvenza (SmoothSwap). */}
+        <CascadeItem pop index={step++}>
+          <GrowIn show={dossierHeroOn}>
+            {dossierHeroOn && dossierState?.redo ? (
+              <SmoothSwap swapKey={dossierState.redo.title}>
+                <Hero text={redoHeroText({ kind: 'redo', ...dossierState.redo }, openStep)} />
+              </SmoothSwap>
+            ) : null}
+          </GrowIn>
+        </CascadeItem>
+        <CascadeItem index={step++}>
+          <GrowIn show={dossierBlockOn}>
+            {dossierBlockOn && dossierSlotNow && dossierState ? (
+              <View style={[t.dossierBlock, dossierSlotNow.hero ? t.dossierUnderHero : null]}>
+                <View style={homeStyles.pad}>
+                  <DossierHomeBlock state={dossierState} slot={dossierSlotNow} onOpen={openStep} />
+                </View>
+              </View>
+            ) : null}
+          </GrowIn>
+          <GrowIn show={dossierHeroOn && !dossierBlockOn}>
+            <View style={t.dossierGap} />
+          </GrowIn>
+        </CascadeItem>
         {examFixed ? (
           <>
             {/* Esame fissato: la card dell'esame è la protagonista unica (entra col «pop» di Airbnb, piano 023 M). */}
