@@ -4,7 +4,9 @@ import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { RowCard, type LineIconName } from '../v2';
 import { useSession } from '../../context/SessionContext';
-import { hasDossierFixes } from '../../fascicolo/access';
+import { hasDossierFixes, stepOfItem } from '../../fascicolo/access';
+import { isRequestsScope, requestStepFor } from '../../fascicolo/requests';
+import type { DossierRedoData } from '../../types/notifications';
 import { studentProgress } from '../../fascicolo/doneMoment';
 import { isExtraStep } from '../../fascicolo/extraDocument';
 import { enrollmentStore } from '../../fascicolo/enrollmentStore';
@@ -47,6 +49,29 @@ export function useFixDossier() {
     void enrollmentStore.start({ userId: user.id, offset: 0, fix: true });
     return true;
   }, [activeCompanyId, queryClient, user?.id]);
+}
+
+/**
+ * Piano 018 — il tocco su «Una cosa da rifare / da caricare» (push o riga dell'elenco) con le sole richieste della
+ * segreteria (`scope: "requests"`): dritto al passo di quella richiesta, a sé sopra la Home; mai `/iscrizione`.
+ * Richiesta già soddisfatta o ritirata = la Home. Restituisce `false` se il fascicolo in cache non è di sole
+ * richieste: chi chiama fa come sempre.
+ */
+export function useOpenDossierRequest() {
+  const { activeCompanyId } = useSession();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useCallback(
+    (data: Pick<DossierRedoData, 'target' | 'item' | 'field'> | null | undefined) => {
+      const cached = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
+      if (!isRequestsScope(cached)) return false;
+      const step = requestStepFor(cached, data, stepOfItem);
+      if (step) router.push(dossierStepRoute(step) as never);
+      else router.navigate('/(tabs)/home');
+      return true;
+    },
+    [activeCompanyId, queryClient, router],
+  );
 }
 
 /** L'icona 3D del passo da rifare (anteprima 009 fascicolo/02: la foto = polaroid). */
@@ -144,10 +169,21 @@ export function DossierRedoPush() {
   const segmentsNow = useSegments();
   const segmentsRef = useRef(segmentsNow);
   segmentsRef.current = segmentsNow;
+  const openRequest = useOpenDossierRequest();
+  const openRequestRef = useRef(openRequest);
+  openRequestRef.current = openRequest;
   useEffect(() => {
     if (!student || !userId) return;
-    return subscribePushIntent((intent, _data, tapped) => {
+    return subscribePushIntent((intent, data, tapped) => {
       const segments = segmentsRef.current as unknown as string[];
+      // Piano 018: «Completa il tuo fascicolo» (la segreteria ha attivato il fascicolo, tutto o solo alcune voci).
+      // Si rilegge il fascicolo, come per il via; il tocco porta alla Home, dove c'è già la card.
+      if (intent === 'fascicolo_activated') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
+        notificationEvents.requestRefresh();
+        if (tapped && segments[0] === '(tabs)') router.navigate('/(tabs)/home');
+        return;
+      }
       // «Fascicolo approvato» (o il cambio di fase che lo approva): il cancello si rilegge e si entra nella home.
       // REG-981: anche a fascicolo incompleto (`incomplete: true`): la home dice cosa manca. «Accesso sospeso»
       // (`fascicolo_revoked`): il cancello si rilegge e l'AuthGate porta alla schermata di blocco. In entrambi i
@@ -167,6 +203,8 @@ export function DossierRedoPush() {
       // Il percorso si apre solo se il fascicolo appena riletto ha davvero voci da rifare (26/12/2026): spento per
       // l'app (già iscritto «da non disturbare») o già rifatto = si resta dove si è, niente skeleton che si richiude.
       void reread.then(() => {
+        // Piano 018: con le sole richieste dritti al passo di quella richiesta (o alla Home se non c'è più).
+        if (openRequestRef.current(data as DossierRedoData | undefined)) return;
         const fresh = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
         if (hasDossierFixes(fresh)) void enrollmentStore.start({ userId, offset: 0, fix: true });
       });

@@ -218,14 +218,21 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - motivo anche sulla prima schermata del passo.
   Codice d'anteprima in `refs/hiro/018-anteprime` (10f47ea5): la logica pura (`dossierRequests`,
   `requestsHomeState`, tipi) è riusabile nella fase 3; il resto è FORZATURA LOCALE.
-- **In corso**: niente, si aspetta l'ok di Tiziano sulla tavola. Domande aperte nella tavola:
-  - icona della variante B (timbro di «Ti mancano X»);
-  - variante B senza pagina «Mostra tutte»;
-  - linea di avanzamento da togliere nel passo con una richiesta sola.
-  Da chiedere a «Sviluppo Reglo»: le letture di «Documenti» (`/api/students/me/documents`, certificato, contratto)
-  rispondono anche a fascicolo spento? Oggi `useMyProfileData` le fa solo a fascicolo acceso.
-- **Prossimo passo**: con l'ok, fase 3 (logica e tipi): ripartire dal ref, togliere scena e dati finti, test in
-  `tests/` del fascicolo, `?supports=requests` in `getMyDossier`.
+- **Fatto (26/12)**: tavola approvata da Tiziano (decisioni sotto). Fase 3, logica e tipi:
+  - `getMyDossier` con `?supports=requests`; tipi `scope` e `todo` con la richiesta; `requestKind` e
+    `fascicolo_activated` nelle notifiche (anche in `supports` del recupero);
+  - `src/fascicolo/requests.ts` (puro): `dossierRequests` (prima da rifare, poi da caricare, documenti in più in
+    fondo), `requestsHomeState` (1 = card della richiesta, da 2 = riepilogo), passo per push e link diretti, testi
+    delle notifiche;
+  - mai percorso con `scope: requests`: `homeDossierState`, `hasDossierFixes`, `enrollmentOpening` (`requests`),
+    `useContinueDossier`, rotte `fascicolo/` e `fascicolo/[voce]` (passo solo se chiesto, se no Home);
+  - push `fascicolo_redo` e righe dell'elenco: dritti al passo della richiesta (`useOpenDossierRequest`);
+    `fascicolo_activated`: rilettura e Home;
+  - test `tests/dossier/requests.test.ts` (96/96 col resto del fascicolo), `tsc` pulito.
+  La domanda su «Documenti» a fascicolo spento la fa Hiro a «Sviluppo Reglo».
+- **In corso**: fase 4, interfaccia (Home Pratica e Teoria, card con etichetta e icone, riepilogo col timbro, passo
+  senza barra, motivo nella prima schermata, «Inviato» dopo l'ultima).
+- **Prossimo passo**: fase 4 senza fermarsi (Tiziano), poi catture affiancate alla tavola (HIRO_SHOT).
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
@@ -234,6 +241,16 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - push `fascicolo_activated` sì (Tiziano 26/12);
   - attivazione anche parziale, come `scope: "requests"` con più voci: la Home regge da 1 a N (Tiziano 26/12);
   - «Disattiva il fascicolo» = `enabled: false`, la card esce senza scatti (Tiziano 26/12).
-- **File toccati**: solo questo piano (nessun codice).
+  - **Tavola 018 APPROVATA** (Tiziano 26/12, notte):
+    - più richieste = **variante B già da 2 voci**: UNA card di riepilogo «L'autoscuola ti chiede N cose», niente
+      righe sotto, con la card/il pattern del fascicolo normale di oggi (`DossierHomeBlock`, card «missing»), non
+      un componente nuovo. Una voce sola = la card della singola richiesta;
+    - nel passo di una richiesta singola la barra di avanzamento del percorso in basso va TOLTA;
+    - finita la fase 3 si va avanti con la fase 4 senza fermarsi; poi catture finali affiancate alla tavola
+      (HIRO_SHOT, in `/tmp/hiro-anteprime/fascicolo-rifare/`).
+  - Il campo della push è `data.requestKind` (`redo` | `missing`), non `data.kind` (che è il tipo della push):
+    contratto aggiornato di «Sviluppo Reglo». `fascicolo_activated` ha `data: { mode: full|partial, targets,
+    activatedAt }`; la parziale non manda le `fascicolo_redo` delle sue voci, il tocco porta alla Home.
+- **File toccati** (fase 3): `src/types/regloApi.ts`, `src/types/notifications.ts`, `src/services/regloApi.ts`, `src/fascicolo/{requests,access,redo,enrollment,useContinueDossier}.ts`, `src/screens/allievoHome/homeModel.ts`, `src/screens/enrollment/EnrollmentFlow.tsx`, `src/components/fascicolo/DossierHomeEntry.tsx`, `src/screens/NotificationInboxScreen.tsx`, `app/(tabs)/home/fascicolo/{index,[voce]}.tsx`, `tests/dossier/requests.test.ts`.
 - **Worktree**: `reglo-mobile-worktrees/fascicolo-rifare`, branch `fix/fascicolo-rifare` (già in master fino a
   320d7cfa). Il suo `node_modules` è un collegamento a `road-v2`.

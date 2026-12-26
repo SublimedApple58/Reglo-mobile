@@ -179,6 +179,21 @@ export type DossierRedoData = {
   target?: string | null;
   message?: string | null;
   requestedAt?: string | null;
+  /**
+   * Piano 018: `redo` = rifare ciò che c'è («Una cosa da rifare»); `missing` = caricare ciò che manca
+   * («Una cosa da caricare»). Non è `kind`: `data.kind` è il tipo della push. Assente (push vecchie) = `redo`.
+   */
+  requestKind?: 'redo' | 'missing' | null;
+};
+
+/**
+ * Piano 018 — la segreteria ha attivato il fascicolo a un già iscritto («Completa il tuo fascicolo»): tutto
+ * (`full`) o solo alcune voci (`partial`, che per l'app sono richieste come le altre). Il tocco porta alla Home.
+ */
+export type DossierActivatedData = {
+  mode?: 'full' | 'partial' | null;
+  targets?: string[] | null;
+  activatedAt?: string | null;
 };
 
 /** REG-866 — la segreteria ha approvato il fascicolo: si entra nella home. */
@@ -196,6 +211,7 @@ export type NotificationItem =
   | { kind: 'fascicolo_redo'; id: string; data: DossierRedoData }
   | { kind: 'fascicolo_approved'; id: string; data: DossierApprovedData }
   | { kind: 'fascicolo_revoked'; id: string; data: DossierRevokedData }
+  | { kind: 'fascicolo_activated'; id: string; data: DossierActivatedData }
   | { kind: 'waitlist'; id: string; data: AutoscuolaWaitlistOfferWithSlot }
   | { kind: 'group_lesson_invite'; id: string; data: GroupLessonInvite }
   | { kind: 'swap'; id: string; data: AutoscuolaSwapOfferWithDetails }

@@ -344,6 +344,7 @@ export function EnrollmentFlow() {
       steps: plan.steps.length,
       fixes: fixes.length,
       revoked: dossierAccess(fresh) === 'revoked',
+      requests: fresh.enabled && fresh.scope === 'requests',
       marker,
     });
     const offset = marker?.offset ?? 0;

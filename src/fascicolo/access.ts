@@ -1,6 +1,7 @@
 import type { StudentDossierOutstanding, StudentDossierPayload } from '../types/regloApi';
 import type { DossierHomeState } from '../screens/allievoHome/homeModel';
 import { dossierFixes, extraRedos, fixCta, fixSentence } from './redo';
+import { dossierRequests, requestsHomeState } from './requests';
 
 /**
  * REG-981 — il fascicolo dopo il via (decisioni di Tiziano, 17/12/2026). Il via si dà anche a fascicolo
@@ -82,6 +83,8 @@ export function outstandingOf(payload: EnabledDossier): StudentDossierOutstandin
 /** Lo stato della home dal fascicolo letto: solo a via dato e con qualcosa da fare. */
 export function homeDossierState(payload: StudentDossierPayload | null | undefined): DossierHomeState | null {
   if (!payload || !payload.enabled || dossierAccess(payload) !== 'inside') return null;
+  // Piano 018: già iscritto «da non disturbare» = solo le richieste della segreteria, mai «Ti mancano X».
+  if (payload.scope === 'requests') return requestsHomeState(dossierRequests(outstandingOf(payload)));
   return homeStateOf(outstandingOf(payload));
 }
 
@@ -91,7 +94,8 @@ export function homeDossierState(payload: StudentDossierPayload | null | undefin
  * percorso si aprirebbe per un attimo sullo skeleton e si richiuderebbe da solo (26/12/2026).
  */
 export function hasDossierFixes(payload: StudentDossierPayload | null | undefined): boolean {
-  if (!payload || !payload.enabled) return false;
+  // Piano 018: con le sole richieste (`scope: "requests"`) il percorso non esiste: si apre il passo a sé.
+  if (!payload || !payload.enabled || payload.scope === 'requests') return false;
   return dossierFixes(payload.items, extraRedos(payload.extraDocuments)).length > 0;
 }
 

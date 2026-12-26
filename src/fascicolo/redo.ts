@@ -20,6 +20,22 @@ const STEP_OF: Record<string, EnrollStepKey> = {
   medical_certificate: 'medical',
 };
 
+/** Piano 018: la voce chiesta (`target` del contratto) → il suo passo; `other:<chiave>` ha il passo suo. */
+export const stepOfTarget = (target: string): EnrollStep | null =>
+  isOther(target) ? target : (STEP_OF[target] ?? null);
+
+/**
+ * Piano 018: il nome breve di una voce nel riepilogo di più richieste («Foto · Firma · Certificato medico»).
+ * Un documento in più si chiama come l'ha chiamato l'autoscuola (`label`), o «Documento».
+ */
+export const stepShortName = (step: string, label?: string | null): string => {
+  if (isOther(step)) return label?.trim() || 'Documento';
+  const what = WHAT[step as EnrollStepKey];
+  if (!what) return 'Documento';
+  const bare = what.replace(/^(La |Il |Lo |L')/, '');
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
+};
+
 /** Come si chiama la cosa da rifare, nella card e nelle frasi. */
 const WHAT: Record<EnrollStepKey, string> = {
   tax: 'La tessera sanitaria',

@@ -358,8 +358,10 @@ export const createRegloApi = (baseUrl?: string) => {
     getMyPhase: async () =>
       client.request<StudentPhasePayload>('/api/autoscuole/me'),
     // REG-862 — il fascicolo (modulo «Gestionale»): voci, «5 di 8», link ai campi.
+    // Piano 018: `supports=requests` = l'app sa mostrare le sole richieste della segreteria ai già iscritti
+    // «da non disturbare» (`scope: "requests"`); senza, il server risponde come alle app di prima.
     getMyDossier: async () =>
-      client.request<StudentDossierPayload>('/api/autoscuole/me/fascicolo'),
+      client.request<StudentDossierPayload>('/api/autoscuole/me/fascicolo', { params: { supports: 'requests' } }),
     // REG-410 — a self-registered student sets their OWN license path at first
     // access (self-scoped, mirrors the owner-side setter on the web).
     setLicensePath: async (input: { licenseCategory: string; transmission: string }) =>
@@ -683,7 +685,8 @@ export const createRegloApi = (baseUrl?: string) => {
         // REG-742: più kind separati da virgola (i params non ripetono la chiave).
         // REG-865/866: «Una cosa da rifare» e «Fascicolo approvato» (flusso unico, 10/12).
         // Piano titolare/001 fase 4: «X ha annullato» nella campanella del titolare.
-        params: { limit: String(limit), supports: 'appointment_created,student_booked,student_cancellation,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked' },
+        // Piano 018: «Completa il tuo fascicolo» (`fascicolo_activated`).
+        params: { limit: String(limit), supports: 'appointment_created,student_booked,student_cancellation,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked,fascicolo_activated' },
       }),
 
     getOverview: async () => client.request<AutoscuolaOverview>('/api/autoscuole/overview'),

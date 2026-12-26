@@ -87,10 +87,25 @@ export type HomeInput = {
   dossier?: DossierHomeState | null;
 };
 
+/**
+ * La card «Rifai la foto» (REG-981) e, piano 018, quelle delle richieste della segreteria: `label` = l'etichetta
+ * sopra il titolo; `ask` = che richiesta è (`redo` rifare, `missing` caricare, `many` il riepilogo di più
+ * richieste, `sent` «Inviato» dopo l'ultima). Il riepilogo e «Inviato» hanno il sottotitolo senza virgolette.
+ */
+export type DossierRedoCard = {
+  step: string;
+  title: string;
+  reason: string;
+  label?: string;
+  ask?: 'redo' | 'missing' | 'many' | 'sent';
+};
+
 /** REG-981: cosa resta del fascicolo dopo il via. `redo` = la segreteria l'ha rimandato (col motivo); `missing` = voci mai fatte. */
 export type DossierHomeState = {
-  redo: { step: string; title: string; reason: string } | null;
+  redo: DossierRedoCard | null;
   missing: { key: string; step: string; label: string }[];
+  /** Piano 018: solo le richieste della segreteria (già iscritto «da non disturbare»): UNA card, mai righe. */
+  requests?: boolean;
 };
 
 /**
@@ -119,7 +134,7 @@ export type PrimaryCard =
     }
   | { kind: 'next'; lesson: HomeLesson; meta: string; swapAsked: boolean }
   /** REG-981: «Rifai la foto» protagonista (nessun appuntamento vicino). */
-  | { kind: 'redo'; title: string; reason: string; step: string }
+  | ({ kind: 'redo' } & DossierRedoCard)
   | { kind: 'offer'; offer: HomeOffer }
   /** `credits`: la riga «Hai 3 guide di credito.» del momento della Home vuota (null senza crediti contati). */
   | { kind: 'book'; line: string; credits: string | null }

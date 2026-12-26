@@ -184,10 +184,12 @@ export function enrollmentOpening(input: {
   fixes: number;
   /** REG-981: il via è stato tolto (`access.status === 'revoked'`): si apre sulla schermata di blocco. */
   revoked?: boolean;
+  /** Piano 018: fascicolo di sole richieste (`scope: "requests"`): il percorso non esiste, si torna alla home. */
+  requests?: boolean;
   marker: { fresh?: boolean; quiet?: boolean; fix?: boolean; awaiting?: boolean; paused?: boolean } | null;
 }): EnrollmentOpening {
   const { marker } = input;
-  if (!input.enabled) return 'leave';
+  if (!input.enabled || input.requests) return 'leave';
   if (marker?.fix && input.fixes > 0) return 'fix';
   // Via tolto: niente benvenuto né «Rieccoti», si sta sulla schermata di blocco (la scena d'attesa la mostra).
   if (input.pending && input.revoked) return 'waiting';

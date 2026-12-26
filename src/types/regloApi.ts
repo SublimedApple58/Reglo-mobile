@@ -108,6 +108,13 @@ export type StudentDossierPayload =
   | { enabled: false }
   | {
       enabled: true;
+      /**
+       * Piano 018 (solo con `?supports=requests`): `full` = il fascicolo di sempre (nuovo iscritto o fascicolo
+       * attivato); `requests` = già iscritto «da non disturbare» con richieste aperte della segreteria: `items`,
+       * `extraDocuments` e `outstanding` hanno SOLO le voci richieste, e non c'è mai percorso né «Continua».
+       * Assente = server precedente, come `full`.
+       */
+      scope?: 'full' | 'requests';
       done: number;
       total: number;
       complete: boolean;
@@ -156,7 +163,22 @@ export type StudentDossierAccess = {
 export type StudentDossierOutstanding = {
   any: boolean;
   /** Voci mai completate (non rimandate). `field` = il primo campo da aprire. */
-  todo: Array<{ key: StudentDossierItemKey; title: string; field: string | null }>;
+  todo: Array<{
+    /** Anche un documento in più (`other:<chiave>`) chiesto dalla segreteria (piano 018). */
+    key: StudentDossierItemKey | `other:${string}`;
+    title: string;
+    field: string | null;
+    /**
+     * Piano 018: la richiesta «da caricare» della segreteria. `target` = la voce chiesta (`photo`, `identity`,
+     * `other:<chiave>`…): il passo si ricava da lì, non da `key`. `requestedAt` null (o assente) = voce che manca
+     * ma nessuno l'ha chiesta (solo con `scope: "full"`). `message` = frase pronta del server.
+     */
+    target?: string | null;
+    requestedAt?: string | null;
+    requestedBy?: string | null;
+    note?: string | null;
+    message?: string | null;
+  }>;
   /** Voci rimandate dalla segreteria e non ancora rifatte, anche i documenti in più (`other:<chiave>`). */
   redo: Array<StudentDossierRedo & { key: StudentDossierItemKey | `other:${string}` }>;
   /** Voci che aspettano altri (oggi solo la firma del genitore): niente da fare per l'allievo. */

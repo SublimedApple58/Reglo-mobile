@@ -8,7 +8,8 @@ import { useSession } from '../context/SessionContext';
 import { queryKeys } from '../hooks/queries/queryKeys';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { notificationEvents } from '../services/notificationEvents';
-import { useFixDossier } from '../components/fascicolo/DossierHomeEntry';
+import { useFixDossier, useOpenDossierRequest } from '../components/fascicolo/DossierHomeEntry';
+import { ACTIVATED_TITLE, activatedNotificationBody, redoNotificationBody, redoNotificationTitle } from '../fascicolo/requests';
 import {
   loadInbox,
   saveInbox,
@@ -74,7 +75,10 @@ const getTitle = (item: PersistedNotification): string => {
     case 'theory_quiz_inactivity':
       return 'Riprendi lo studio';
     case 'fascicolo_redo':
-      return 'Una cosa da rifare';
+      // Piano 018: «Una cosa da caricare» se la segreteria chiede una voce che manca (`requestKind: missing`).
+      return redoNotificationTitle(item.data);
+    case 'fascicolo_activated':
+      return ACTIVATED_TITLE;
     case 'fascicolo_approved':
       return 'Fascicolo approvato';
     case 'fascicolo_revoked':
@@ -171,10 +175,10 @@ const getSubtitle = (item: PersistedNotification): string => {
     case 'theory_quiz_inactivity':
       return `Sono ${item.data.inactiveDays} giorni che non studi`;
     case 'fascicolo_redo':
-      // La frase pronta del server («Foto da rifare: il viso non si vede bene. …»).
-      return typeof item.data?.message === 'string' && item.data.message.trim()
-        ? item.data.message.trim()
-        : "L'autoscuola ti ha rimandato indietro una voce del fascicolo.";
+      // La frase pronta del server («Foto da rifare: il viso non si vede bene. …», «Foto da caricare. …»).
+      return redoNotificationBody(item.data);
+    case 'fascicolo_activated':
+      return activatedNotificationBody(item.data);
     case 'fascicolo_approved':
       // REG-981: il via a fascicolo incompleto (solo dalla push: nel recupero non c'è).
       return item.data?.incomplete
@@ -308,7 +312,8 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGr
 
   const title = getTitle(item);
   const subtitle = getSubtitle(item);
-  const person = personOf(item);
+  // Il `kind` di una riga salvata è uno di quelli di `NotificationItem` (con 26 tipi TypeScript non lo verifica da solo).
+  const person = personOf(item as NotificationItem);
   // REG-830: «Guida di … modificata» è una frase intera (chi, cosa, quale
   // guida): tagliata non dice niente, quindi ha una riga in più.
   const roomy = item.kind === 'lesson_edited_by_colleague';
@@ -440,6 +445,7 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
   }, [reload]);
 
   const fixDossier = useFixDossier();
+  const openRequest = useOpenDossierRequest();
   const queryClient = useQueryClient();
   const { activeCompanyId } = useSession();
   const handleTap = useCallback(
@@ -464,6 +470,8 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       // niente da rifare (già rifatto) si apre «Il tuo fascicolo», dove si vede a che punto è; se il fascicolo per
       // l'app è spento (già iscritto «da non disturbare») si resta qui. Mai il percorso che si richiude (26/12/2026).
       if (item.kind === 'fascicolo_redo') {
+        // Piano 018: con le sole richieste della segreteria si va dritti al passo (o alla Home se è già fatto).
+        if (openRequest(item.data)) return;
         if (fixDossier()) return;
         const cached = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
         if (cached?.enabled) router.push('/(tabs)/home/fascicolo');
@@ -472,7 +480,8 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
 
       // REG-981: il via (anche a fascicolo incompleto) porta alla home, dove si vede cosa manca; il via tolto
       // rilegge il fascicolo e il cancello porta alla schermata di blocco.
-      if (item.kind === 'fascicolo_approved' || item.kind === 'fascicolo_revoked') {
+      // Piano 018: «Completa il tuo fascicolo» porta alla Home, dove c'è la card.
+      if (item.kind === 'fascicolo_approved' || item.kind === 'fascicolo_revoked' || item.kind === 'fascicolo_activated') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
         router.navigate('/(tabs)/home');
         return;
