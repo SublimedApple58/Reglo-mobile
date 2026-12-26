@@ -65,8 +65,9 @@ export function ExamTimeline({
   onSimulate: () => void;
 }) {
   const d = new Date(exam.startsAt);
-  // Come «5:00 PM · By Raja»: quando sulla prima riga, il luogo sulla seconda (mai spezzato a metà).
-  const sub = [`${whenWord(exam.days)} · ${timeText(exam)}`, exam.place].filter(Boolean).join('\n');
+  // Come «5:00 PM · By Raja»: una riga sola sotto il titolo (regola fissa delle righe-card, max 2 righe), troncata
+  // coi puntini. Il giorno lo dice già il tondo «Dom 27».
+  const sub = [timeText(exam), exam.place].filter(Boolean).join(' · ');
   return (
     <View testID="theory-exam-hero">
       <View style={b.row}>
@@ -78,7 +79,7 @@ export function ExamTimeline({
           <View style={b.wire} />
         </View>
         <View style={b.cardCol}>
-          <RowCard icon={QUIZ_ART.exam} title="Esame di teoria" subtitle={sub} subtitleLines={2} onPress={onOpen} testID="theory-exam-open" />
+          <RowCard icon={QUIZ_ART.exam} title="Esame di teoria" subtitle={sub} onPress={onOpen} testID="theory-exam-open" />
         </View>
       </View>
       <View style={b.row}>
