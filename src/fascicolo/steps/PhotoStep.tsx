@@ -15,6 +15,8 @@ import { invalidateUserPhoto } from '../../services/userPhotos';
 import { V2_FONT } from '../../theme/fonts';
 import { V2 } from '../../theme/v2';
 import * as Haptics from '../../utils/haptics';
+import { imageFileFor } from '../../utils/imageFile';
+import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 
@@ -89,9 +91,9 @@ export function PhotoStep() {
   };
 
   const fromLibrary = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+    const result = await ImagePicker.launchImageLibraryAsync(LIBRARY_JPEG);
     const asset = result.canceled ? null : result.assets[0];
-    if (asset) review({ uri: asset.uri, name: asset.fileName ?? 'foto.jpg', type: asset.mimeType ?? 'image/jpeg' });
+    if (asset) review(imageFileFor(asset.uri, 'foto'));
   };
 
   const openCamera = async () => {

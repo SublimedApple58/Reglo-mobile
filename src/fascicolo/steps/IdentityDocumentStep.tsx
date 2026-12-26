@@ -32,6 +32,7 @@ import {
   type Side,
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
+import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
 import { useDossierExit } from '../dossierFlow';
 import { useRedoNotice } from '../redoNotice';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
@@ -175,7 +176,7 @@ export function IdentityDocumentStep() {
     Keyboard.dismiss();
     setDateOpen(false);
     setError(null);
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 }).catch(() => null);
+    const picked = await ImagePicker.launchImageLibraryAsync(LIBRARY_JPEG).catch(() => null);
     const uri = picked && !picked.canceled ? picked.assets[0]?.uri : null;
     if (uri) change({ [target]: { uri } } as Partial<IdentityDraft>);
   };

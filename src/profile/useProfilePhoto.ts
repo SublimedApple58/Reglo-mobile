@@ -4,6 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { invalidateUserPhoto } from '../services/userPhotos';
+import { imageFileFor } from '../utils/imageFile';
+import { LIBRARY_JPEG } from '../utils/imagePickerOptions';
 
 /**
  * REG-966 — cambiare la foto profilo dal bollino della fotocamera nella
@@ -18,11 +20,7 @@ export function useProfilePhoto() {
     async (asset: ImagePicker.ImagePickerAsset) => {
       setUploading(true);
       try {
-        await regloApi.uploadProfilePhoto({
-          uri: asset.uri,
-          name: asset.fileName ?? 'foto-profilo.jpg',
-          type: asset.mimeType ?? 'image/jpeg',
-        });
+        await regloApi.uploadProfilePhoto(imageFileFor(asset.uri, 'foto-profilo'));
         await refreshMe();
         if (user?.id) invalidateUserPhoto(user.id);
       } catch (error) {
@@ -35,7 +33,7 @@ export function useProfilePhoto() {
   );
 
   const fromLibrary = useCallback(async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+    const result = await ImagePicker.launchImageLibraryAsync(LIBRARY_JPEG);
     if (!result.canceled && result.assets[0]) await upload(result.assets[0]);
   }, [upload]);
 

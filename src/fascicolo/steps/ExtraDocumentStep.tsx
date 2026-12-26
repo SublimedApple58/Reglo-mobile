@@ -30,6 +30,7 @@ import {
 } from '../extraDocument';
 import { shownNumber } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
+import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 import { DocSlot, StepSelect } from './StepParts';
 
@@ -68,7 +69,7 @@ const errorText = (e: unknown) => {
 
 /** Una foto già fatta, dalla libreria del telefono. */
 async function pickPhoto(): Promise<string | null> {
-  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+  const picked = await ImagePicker.launchImageLibraryAsync(LIBRARY_JPEG);
   return picked.canceled ? null : (picked.assets[0]?.uri ?? null);
 }
 
