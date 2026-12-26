@@ -15,6 +15,7 @@ import { useWhatsAppAlerts } from '../profile/useWhatsAppAlerts';
 import { WhatsAppWaitNote } from '../profile/WhatsAppWaitNote';
 import { useMyProfileData } from '../hooks/queries/useMyProfileData';
 import { useMyStudentAvailability } from '../hooks/queries/useMyStudentAvailability';
+import { useMyTheoryLessons } from '../hooks/queries/useTheoryAttendance';
 import { useStudentRecap } from '../hooks/useStudentHistory';
 import { useStudentPhase } from '../hooks/useStudentPhase';
 import { useSession } from '../context/SessionContext';
@@ -44,6 +45,8 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const { user, companies, activeCompanyId, refreshMe, signOut, autoscuolaRole } = useSession();
   // REG-802: disponibilità a fasce. In attesa la riga non c'è: niente lettura.
   const availabilityQ = useMyStudentAvailability(!awaiting);
+  // REG-1004: lette all'apertura del Profilo, così «Lezioni di teoria» si apre già piena.
+  useMyTheoryLessons(!awaiting);
 
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: ToastTone } | null>(null);
@@ -163,7 +166,7 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
   const pending =
     (!!stats && !stats[0]?.value) || profileData.deciding || profileData.loading || (!awaiting && availabilityQ.isLoading);
   const contactRows = [...(profileData.gestionale || profileData.deciding ? [] : [1 as const]), 1 as const, ...(user?.email ? [1 as const] : []), 1 as const];
-  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [1 as const, 1 as const]), 1 as const, 1 as const];
+  const prefRows = [...(showLessonsRow ? [1 as const] : []), ...(awaiting ? [] : [1 as const, 1 as const, 1 as const]), 1 as const, 1 as const];
 
   return (
     <>
@@ -270,6 +273,11 @@ export const SettingsScreen = ({ awaiting = false }: { awaiting?: boolean } = {}
               {showLessonsRow ? (
                 <ListRow key="guide" icon="car" label="Le tue guide" onPress={() => router.push('/(tabs)/settings/le-tue-guide')} testID="profile-lessons" />
               ) : null}
+              {/* REG-1004: le lezioni di teoria a cui è stato presente; riga sempre lì (niente salti all'arrivo dei
+                  dati), la pagina li ha già letti (`useMyTheoryLessons` sopra). */}
+              {awaiting ? null : (
+                <ListRow key="teoria" icon="people" label="Lezioni di teoria" onPress={() => router.push('/(tabs)/settings/lezioni-teoria')} testID="profile-theory-lessons" />
+              )}
               {/* REG-966: in attesa non si prenota né ci si associa all'istruttore. */}
               {awaiting ? null : (
                 <ListRow key="disponibilita" icon="clock" label="Disponibilità" onPress={() => router.push('/(tabs)/settings/availability')} testID="profile-availability" />

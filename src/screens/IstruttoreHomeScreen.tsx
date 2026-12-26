@@ -86,6 +86,7 @@ import { useAutoscuolaSettings } from '../hooks/queries/useAutoscuolaSettings';
 import { useInstructorSettings } from '../hooks/queries/useInstructorSettings';
 import { useAgendaBootstrap } from '../hooks/queries/useAgendaBootstrap';
 import { useHolidays } from '../hooks/queries/useHolidays';
+import { usePrefetchTheoryAttendance } from '../hooks/queries/useTheoryAttendance';
 import { queryKeys, STALE_TIMES } from '../hooks/queries/queryKeys';
 
 import { AvailabilityButton, InboxBellButton } from '../components/InboxBellButton';
@@ -970,6 +971,23 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const personalBlocks = personalSlice?.blocks ?? NO_BLOCKS;
   const allAppts = allSlice?.appointments ?? NO_APPTS;
   const allBlocks = allSlice?.blocks ?? NO_BLOCKS;
+  // REG-1004: presenti delle teoriche vicine al giorno a schermo (da ieri a 7 giorni), letti a schermo fermo,
+  // così la riga «Presenti» del foglio della lezione ha già il numero al tocco.
+  const prefetchTheoryAttendance = usePrefetchTheoryAttendance();
+  const theoryIdsKey = useMemo(() => {
+    const from = new Date(selectedDate); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - 1);
+    const to = new Date(from); to.setDate(to.getDate() + 9);
+    const ids = new Set<string>();
+    for (const b of [...personalBlocks, ...allBlocks]) {
+      if (blockKindOf(b.reason) !== 'theory') continue;
+      const t = new Date(b.startsAt).getTime();
+      if (t >= from.getTime() && t < to.getTime()) ids.add(b.id);
+    }
+    return [...ids].sort().join(',');
+  }, [personalBlocks, allBlocks, selectedDate]);
+  useEffect(() => {
+    if (theoryIdsKey) prefetchTheoryAttendance(theoryIdsKey.split(','));
+  }, [theoryIdsKey, prefetchTheoryAttendance]);
   // Skeleton finché un ambito non è mai arrivato (o la finestra nuova è in caricamento e non c'è niente da mostrare).
   const sliceLoading = (slice: ScopeSlice | undefined) =>
     !slice || ((initialLoading || rangeLoading) && slice.appointments.length === 0);
@@ -2296,11 +2314,16 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       reason: block.reason ?? undefined,
       description: block.description ?? undefined,
       instructorId: block.instructorId,
+      // REG-1004: presenti della teorica (allievi già in memoria; il server accetta il titolare o l'istruttore
+      // della lezione, quindi agli altri la riga mostra solo il numero).
+      ...(kind === 'theory'
+        ? { attendanceStudents: students, canEditAttendance: office || (!!instructorId && block.instructorId === instructorId) }
+        : {}),
       onApplied: async () => { await loadData(); },
       onDone: (message) => { setToast({ text: message, tone: 'success' }); },
     });
     router.push(kind === 'theory' ? '/(tabs)/home/theory-lesson' : '/(tabs)/home/block-slot');
-  }, [loadData, router]);
+  }, [loadData, router, students, office, instructorId]);
 
   // Tap su un blocco in agenda: teorica/generico → modifica; malattia/ferie →
   // rimozione (hanno flussi propri, niente edit).

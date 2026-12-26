@@ -92,6 +92,7 @@ export default function HomeLayout() {
         <Stack.Screen name="new-booking" options={FORM_SHEET} />
         <Stack.Screen name="block-slot" options={FORM_SHEET} />
         <Stack.Screen name="theory-lesson" options={FORM_SHEET} />
+        <Stack.Screen name="theory-attendance" options={FORM_SHEET} />
         <Stack.Screen name="sick-leave" options={FORM_SHEET} />
         <Stack.Screen name="select-date-range" options={FORM_SHEET} />
         <Stack.Screen name="create-exam" options={FORM_SHEET} />
@@ -118,6 +119,7 @@ export default function HomeLayout() {
         {/* REG-802: disponibilità dell'allievo, sola lettura per lo staff. */}
         <Stack.Screen name="student-availability" options={FORM_SHEET} />
         <Stack.Screen name="lesson-history" options={FORM_SHEET} />
+        <Stack.Screen name="theory-lessons" options={FORM_SHEET} />
         <Stack.Screen name="student-pagellino" options={FORM_SHEET} />
         {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
         <Stack.Screen name="select-options-long" options={FORM_SHEET} />

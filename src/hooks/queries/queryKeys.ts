@@ -111,6 +111,13 @@ export const queryKeys = {
   // ── Instructor availability editor ──
   /** REG-802: disponibilità a fasce dell'allievo (le sue). */
   studentAvailability: (companyId: string | null) => ['student-availability', companyId] as const,
+  /** REG-1004: presenti di una lezione teorica (staff). */
+  theoryAttendance: (companyId: string | null, blockId: string | null) => ['theory-attendance', companyId, blockId] as const,
+  /** REG-1004: lezioni di teoria seguite da un allievo (scheda allievo dello staff). */
+  studentTheoryLessons: (companyId: string | null, studentId: string | null) =>
+    ['student-theory-lessons', companyId, studentId] as const,
+  /** REG-1004: le lezioni di teoria dell'allievo (Profilo). */
+  myTheoryLessons: (companyId: string | null) => ['my-theory-lessons', companyId] as const,
 
   defaultAvailability: (companyId: string | null, instructorId: string | null) =>
     ['default-availability', companyId, instructorId] as const,
