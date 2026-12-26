@@ -241,7 +241,9 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - transizioni registrate il 26/12 col bundle di produzione (scena in `refs/hiro/018-catture`, `s=trans`):
     3 → 2, 2 → «Inviato», «Inviato» → Home di sempre. Nessun buco oltre 40 ms; ogni cambio dura ~340 ms
     (`SmoothSwap` condiviso: 120 ms in uscita, ~50 ms di card vuota mentre React cambia il testo, 200 ms in entrata).
-    Per stare in 200-300 ms va accorciato `SmoothSwap`, che usano tutte le Home: si aspetta la scelta di Tiziano.
+    Deciso (Hiro, 26/12): `SmoothSwap` resta così, 340 ms vanno bene; non si cambia il ritmo delle Home.
+  - In attesa: ok di Tiziano sulle catture finali e backend in prod; poi, solo col via di Hiro, merge su master e
+    OTA 2.5.1.
     Video in `.hiro-backup/fascicolo-rifare/018-finali/`;
   - poi, con l'ok di Tiziano e il backend in prod, merge e OTA (mai senza ok).
   - Titolo del riepilogo corretto in «N cose da sistemare» (una riga, come la variante B approvata): da ricatturare
