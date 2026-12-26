@@ -46,6 +46,7 @@ import { setBookingOrigin, setCapsuleRect } from '../../flow/bookingOrigin';
 import { capsuleHidden, searchProgress } from '../../flow/bookingSearch';
 import { isMotoLicenseCategory } from '../../utils/license';
 import { monthShort, timeRangeWords, weekdayWord } from '../../utils/studentLessons';
+import { isAnyExam } from '../../utils/examKind';
 import {
   lessonWho,
   longDay,
@@ -748,7 +749,7 @@ const DoneTile = memo(function DoneTile({
   onAction: (a: HomeAction) => void;
 }) {
   const completed = lessonStatus(lesson) === 'completed';
-  const fetchable = road.visible && completed && !lesson.groupLessonId && lesson.type !== 'esame';
+  const fetchable = road.visible && completed && !lesson.groupLessonId && !isAnyExam(lesson.type);
   const detail = useQuery({
     queryKey: roadForAppointmentKey(road.companyId, lesson.id),
     queryFn: () => fetchRoadForAppointment(lesson.id),
@@ -822,7 +823,7 @@ const DoneRow = memo(function DoneRow({
   onAction: (a: HomeAction) => void;
 }) {
   const completed = lessonStatus(lesson) === 'completed';
-  const fetchable = road.visible && completed && !lesson.groupLessonId && lesson.type !== 'esame';
+  const fetchable = road.visible && completed && !lesson.groupLessonId && !isAnyExam(lesson.type);
   const detail = useQuery({
     queryKey: roadForAppointmentKey(road.companyId, lesson.id),
     queryFn: () => fetchRoadForAppointment(lesson.id),

@@ -1,4 +1,5 @@
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
+import { isAnyExam } from '../utils/examKind';
 
 /**
  * Piano titolare/001 fase 7: guide annullate da sostituire (REG-623), stessa regola dell'agenda web
@@ -19,7 +20,7 @@ const instructorOf = (a: Appt) => a.instructorId ?? a.instructor?.id ?? null;
 function isCandidate(a: Appt) {
   if ((a.status ?? '').toLowerCase() !== 'cancelled') return false;
   if (a.agendaDismissedAt) return false;
-  if (a.type === 'esame' || a.type === 'group_lesson' || a.groupLessonId) return false;
+  if (isAnyExam(a.type) || a.type === 'group_lesson' || a.groupLessonId) return false;
   if (!instructorOf(a)) return false;
   const studentId = a.student?.id ?? '';
   if (!studentId || studentId.startsWith('exam-empty') || studentId.startsWith('gl-empty')) return false;

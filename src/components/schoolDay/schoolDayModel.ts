@@ -1,6 +1,7 @@
 import type { AutoscuolaAppointmentWithRelations, AutoscuolaAvailabilitySlot, InstructorBlock } from '../../types/regloApi';
 import { lessonInvolvesInstructor } from '../../utils/coInstructors';
-import { blockKindOf } from '../../utils/weeklyAgenda';
+import { blockKindOf, examSlotKey } from '../../utils/weeklyAgenda';
+import { examKindOf, isAnyExam } from '../../utils/examKind';
 import type { AvailWindow, SchoolAvailability, SchoolInstructor } from './types';
 
 /**
@@ -83,9 +84,10 @@ export function buildSchoolDay(
     for (const a of ofDay) {
       if (!lessonInvolvesInstructor(a, ins.id)) continue;
       const status = (a.status ?? '').trim().toLowerCase();
-      if (a.type === 'esame') {
+      if (isAnyExam(a.type)) {
         if (!a.endsAt) { if (status !== 'cancelled') timeless.push(a); continue; }
-        const k = slotKey(a);
+        // REG-1005: teoria e guida alla stessa ora restano due blocchi.
+        const k = `${slotKey(a)}|${examKindOf(a.type)}`;
         const arr = examMap.get(k); if (arr) arr.push(a); else examMap.set(k, [a]);
       } else if (a.type === 'group_lesson') {
         const k = a.groupLessonId ?? slotKey(a);
@@ -124,6 +126,27 @@ export function buildSchoolDay(
 }
 
 export const emptyInstructorDay = () => EMPTY_DAY;
+
+/**
+ * REG-1005: esami senza accompagnatore (la teoria può non averne). Non stanno in
+ * nessuna colonna: una riga sopra le colonne, come gli esami senza orario.
+ * Un esame con più allievi = un gruppo.
+ */
+export function unaccompaniedExams(
+  date: Date,
+  appointments: AutoscuolaAppointmentWithRelations[],
+): AutoscuolaAppointmentWithRelations[][] {
+  const map = new Map<string, AutoscuolaAppointmentWithRelations[]>();
+  for (const a of appointments) {
+    if (!isAnyExam(a.type) || a.instructorId || a.instructor?.id) continue;
+    if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
+    if (!sameDay(new Date(a.startsAt), date)) continue;
+    const k = examSlotKey(a);
+    const arr = map.get(k);
+    if (arr) arr.push(a); else map.set(k, [a]);
+  }
+  return [...map.values()].sort((x, y) => x[0].startsAt.localeCompare(y[0].startsAt));
+}
 
 /**
  * Slot da 30' di `availability/slots` (senza ownerId = tutti gli istruttori)

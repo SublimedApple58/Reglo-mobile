@@ -63,7 +63,8 @@ import { VITA_ART } from '../theme/vitaArt';
 import { useOwnerAgendaExtras } from '../hooks/queries/useOwnerAgendaExtras';
 import { cancelledLessonsStore, dayNoteStore } from '../stores/cancelledLessonsStore';
 import { primaryCtaShadow } from '../components/GradientCTA';
-import { blockKindOf } from '../utils/weeklyAgenda';
+import { blockKindOf, examSlotKey } from '../utils/weeklyAgenda';
+import { examLabelForType, isAnyExam, isDrivingExam, isTheoryExam } from '../utils/examKind';
 import { examManageStore } from '../stores/examManageStore';
 import { fetchGroupLesson, groupLessonManageStore } from '../stores/groupLessonManageStore';
 import { ToastNotice, ToastTone } from '../components/ToastNotice';
@@ -1217,8 +1218,8 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const timelineStatusConfig = (status: string, type?: string | null, opts?: { mandatoryLesson?: boolean }) => {
     const s = normalizeStatus(status);
     // Exam: distinctive purple/indigo theme, overrides normal status visuals
-    if (type === 'esame' && s !== 'cancelled' && s !== 'no_show') {
-      return { border: '#7C3AED', badgeBg: '#F1F1F1', badgeText: '#6D28D9', label: 'ESAME', isExam: true as const };
+    if (isAnyExam(type) && s !== 'cancelled' && s !== 'no_show') {
+      return { border: '#7C3AED', badgeBg: '#F1F1F1', badgeText: '#6D28D9', label: examLabelForType(type, 'cell') ?? 'Esame', isExam: true as const };
     }
     // Group lesson: teal theme (mirrors the agenda card accent).
     if (type === 'group_lesson' && s !== 'cancelled' && s !== 'no_show') {
@@ -1249,11 +1250,20 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     return single ? [single] : [];
   };
 
+  const openExamFromAgendaRef = useRef<((appts: AutoscuolaAppointmentWithRelations[]) => void) | null>(null);
   const openLessonDrawer = (lesson: AutoscuolaAppointmentWithRelations) => {
     // Group-lesson seats are not managed via the normal "Gestisci guida" modal —
     // they open the dedicated "Gestisci guida di gruppo" page sheet instead.
     if (lesson.type === 'group_lesson' && lesson.groupLessonId) {
       openGroupLessonManage(lesson.groupLessonId);
+      return;
+    }
+    // REG-1005: l'esame di teoria non è mai una guida (niente presenza,
+    // pagamento, Road): si apre sempre il foglio dell'esame, con tutte le sue righe.
+    if (isTheoryExam(lesson.type)) {
+      const slot = examSlotKey(lesson);
+      const rows = appointments.filter((a) => examSlotKey(a) === slot && normalizeStatus(a.status) !== 'cancelled');
+      openExamFromAgendaRef.current?.(rows.length ? rows : [lesson]);
       return;
     }
     setSheetLesson(lesson);
@@ -1649,7 +1659,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       const isTitolare = autoscuolaRole === 'OWNER' || autoscuolaRole === 'INSTRUCTOR_OWNER';
       const withinWindow =
         Date.now() - new Date(lesson.startsAt).getTime() <= CONCLUDED_INSTRUCTOR_CHANGE_DAYS * 86_400_000;
-      if (!isTitolare || lesson.type === 'esame') {
+      if (!isTitolare || isAnyExam(lesson.type)) {
         Alert.alert('Guida non modificabile', "Solo il titolare può cambiare l'istruttore di una guida conclusa.");
         return;
       }
@@ -1731,7 +1741,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const needsFaultQuestion = useCallback(
     (lesson: AutoscuolaAppointmentWithRelations) => {
       const type = (lesson.type ?? '').trim().toLowerCase();
-      if (type === 'esame' || type === 'group_lesson' || lesson.groupLessonId) return false;
+      if (isAnyExam(type) || type === 'group_lesson' || lesson.groupLessonId) return false;
       const status = (lesson.status ?? '').trim().toLowerCase();
       if (status !== 'scheduled' && status !== 'confirmed') return false;
       if (new Date(lesson.startsAt).getTime() <= Date.now()) return false;
@@ -1884,7 +1894,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
     if (['scheduled', 'confirmed', 'proposal'].includes(status) && startsFuture) {
       menuOptions.push({ key: 'sposta', label: 'Sposta' });
     }
-    if ((status === 'scheduled' || status === 'confirmed') && startsFuture && lesson.type !== 'esame') {
+    if ((status === 'scheduled' || status === 'confirmed') && startsFuture && !isAnyExam(lesson.type)) {
       menuOptions.push({ key: 'scambia', label: 'Scambia' });
     }
     // "Elimina" (permanent delete) is always available — future, past or live.
@@ -2035,7 +2045,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
   const buildGuideData = (lesson: AutoscuolaAppointmentWithRelations, snap: ManageLessonData): LessonDetailsData => {
     const status = normalizeStatus(lesson.status);
     const studentName = `${lesson.student?.firstName ?? ''} ${lesson.student?.lastName ?? ''}`.trim() || 'Allievo';
-    const isExam = lesson.type === 'esame';
+    const isExam = isAnyExam(lesson.type);
     const concluded = status === 'completed' || status === 'no_show' || status === 'checked_in';
     const isTitolare = autoscuolaRole === 'OWNER' || autoscuolaRole === 'INSTRUCTOR_OWNER';
     const withinWindow = Date.now() - new Date(lesson.startsAt).getTime() <= CONCLUDED_INSTRUCTOR_CHANGE_DAYS * 86_400_000;
@@ -2218,7 +2228,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
         if (a.instructorId !== source.instructorId) return false;
         if (a.status !== 'scheduled' && a.status !== 'confirmed') return false;
         if (new Date(a.startsAt).getTime() <= nowTs) return false;
-        if (a.type === 'esame') return false;
+        if (isAnyExam(a.type)) return false;
         return true;
       })
       .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
@@ -2465,8 +2475,9 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       const status = (a.status ?? '').trim().toLowerCase();
       if (status === 'cancelled' || !a.studentId || !bookable.has(a.studentId)) continue;
       const t = new Date(a.startsAt).getTime();
-      if (a.type === 'esame') {
-        if (t > nowMs && t - nowMs < 21 * DAY) exam.set(a.studentId, Math.min(exam.get(a.studentId) ?? Infinity, t));
+      if (isAnyExam(a.type)) {
+        // Il suggerimento «esame vicino» vale solo per l'esame di guida.
+        if (isDrivingExam(a.type) && t > nowMs && t - nowMs < 21 * DAY) exam.set(a.studentId, Math.min(exam.get(a.studentId) ?? Infinity, t));
         continue;
       }
       if (a.type === 'group_lesson') continue;
@@ -2660,6 +2671,7 @@ export const IstruttoreHomeScreen = ({ ownerMode = false }: { ownerMode?: boolea
       appointments: appts,
     });
   }, [openExamManage]);
+  openExamFromAgendaRef.current = openExamFromAgenda;
 
   // Piano 018 fase 6 (ok di Tiziano 18/12/2026): account senza profilo istruttore = stato vuoto v2 a pagina
   // bianca (`EmptyMoment`, clessidra 3D), al posto di `Screen` + `Card` vecchi.

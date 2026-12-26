@@ -21,7 +21,9 @@ export const LESSON_TYPE_LABEL_MAP: Record<string, string> = {
   parcheggio: 'Parcheggio',
   altro: 'Altro',
   guida: 'Guida',
-  esame: 'Esame',
+  // REG-1005: parole di `examLabel` (examKind.ts).
+  esame: 'Esame di guida',
+  esame_teoria: 'Esame di teoria',
 };
 
 export const resolveAppointmentTypes = (

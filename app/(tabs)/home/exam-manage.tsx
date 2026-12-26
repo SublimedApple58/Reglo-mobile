@@ -17,6 +17,11 @@ import { V2_FONT } from '../../../src/theme/fonts';
 import { useRoadSelector } from '../../../src/road/roadStore';
 import { enterRoadExam } from '../../../src/road/roadActions';
 import { useCachedFetch } from '../../../src/hooks/queries/useCachedFetch';
+import { useBackendKnowsTheoryExam } from '../../../src/hooks/queries/useAutoscuolaSettings';
+import { isExamPlaceholder } from '../../../src/utils/weeklyAgenda';
+import { examKindOf, examLabel, examTypeFor } from '../../../src/utils/examKind';
+import { asExamOutcome, EXAM_OUTCOME_LABELS, examEffectLine, type ExamOutcome } from '../../../src/utils/examOutcome';
+import { examVehicleLabel, openExamVehiclePicker } from '../../../src/utils/examVehicle';
 
 const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const MO = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -26,10 +31,6 @@ const fmtTime = (iso: string) => { const d = new Date(iso); return `${pad(d.getH
 /** «a tutti e due», «a tutti e tre»…: in lettere fino a dieci. */
 const COUNT_WORDS = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci'];
 const countWord = (n: number) => COUNT_WORDS[n] ?? String(n);
-// Studentless placeholder row for an exam created before its participants are
-// known (backend keeps it so the empty slot survives). Never shown as a student.
-const isExamPlaceholder = (a: AutoscuolaAppointmentWithRelations) =>
-  (a.type ?? '').toLowerCase() === 'esame' && !a.studentId;
 const studentName = (a: AutoscuolaAppointmentWithRelations) =>
   `${a.student?.firstName ?? ''} ${a.student?.lastName ?? ''}`.trim() || 'Allievo';
 
@@ -63,8 +64,21 @@ export default function ExamManageScreen() {
   }, [appts]);
   const roadEnabled = useRoadSelector((st) => st.roadEnabled);
   const [startingExam, setStartingExam] = useState(false);
+  // REG-1005: «Assente» e auto solo col backend che li conosce (`examKinds`).
+  const knowsNewExam = useBackendKnowsTheoryExam();
+  // Auto dell'esame di guida: stato locale aggiornato a risposta del BE.
+  const [vehicle, setVehicle] = useState<{ id: string; name: string } | null>(() => {
+    const a = seed?.appointments.find((x) => x.vehicleId || x.vehicle);
+    const id = a?.vehicleId ?? a?.vehicle?.id ?? null;
+    return id ? { id, name: a?.vehicle ? examVehicleLabel(a.vehicle) : 'Auto' } : null;
+  });
 
   if (!seed) return <View style={s.empty} />;
+
+  // REG-1005: tipo dell'esame dalle righe (tutte uguali). Teoria = niente Road
+  // Exam, esaminatori, colleghi né auto; accompagnatore facoltativo.
+  const kind = examKindOf(seed.appointments[0]?.type) ?? 'driving';
+  const isTheory = kind === 'theory';
 
   const onChanged = seed.onChanged;
   const readOnly = seed.readOnly === true;
@@ -73,7 +87,7 @@ export default function ExamManageScreen() {
   const realAppts = appts.filter((a) => !isExamPlaceholder(a));
   // R4: Road Exam il giorno dell'esame, con Road acceso (il server controlla chi può).
   const roadExamToday =
-    roadEnabled && !!startsAt && new Date(startsAt).toDateString() === new Date().toDateString() && appts.some((a) => !a.id.startsWith('pending-'));
+    !isTheory && roadEnabled && !!startsAt && new Date(startsAt).toDateString() === new Date().toDateString() && appts.some((a) => !a.id.startsWith('pending-'));
   const startExamRoad = async () => {
     if (startingExam) return;
     setStartingExam(true);
@@ -121,6 +135,22 @@ export default function ExamManageScreen() {
       },
     });
     router.push('/(tabs)/home/exam-examiners');
+  };
+
+  // REG-1005 (D8): auto dell'esame di guida. Il server dice se è occupata.
+  const openVehicle = async () => {
+    const list = await cachedFetch.vehicles().catch(() => []);
+    openExamVehiclePicker(router, list, vehicle?.id ?? null, async (vehicleId) => {
+      if ((vehicleId ?? null) === (vehicle?.id ?? null)) return;
+      try {
+        await regloApi.updateExamDetails({ appointmentIds: allIds(), vehicleId });
+        const v = vehicleId ? list.find((x) => x.id === vehicleId) : null;
+        setVehicle(v ? { id: v.id, name: examVehicleLabel(v) } : null);
+        onChanged?.();
+      } catch (err) {
+        Alert.alert('Non è andata', err instanceof Error ? err.message : 'Impossibile salvare l’auto.');
+      }
+    });
   };
 
   const openNotes = () => {
@@ -196,7 +226,7 @@ export default function ExamManageScreen() {
    */
   const doOutcome = async (
     a: AutoscuolaAppointmentWithRelations,
-    outcome: 'idoneo' | 'respinto' | null,
+    outcome: ExamOutcome | null,
   ) => {
     if (a.id.startsWith('pending-')) return;
     setBusy(true);
@@ -204,7 +234,12 @@ export default function ExamManageScreen() {
       const res = await regloApi.setExamOutcome(a.id, outcome);
       setAppts((p) => p.map((x) => (x.id === a.id ? { ...x, examOutcome: outcome } : x)));
       onChanged();
-      if (outcome === 'idoneo' && res?.data?.promoted) {
+      // REG-1005: cosa ha fatto l'esito lo dice il server (`effects`); col
+      // backend di prima resta il vecchio `promoted` della guida.
+      const effect = examEffectLine(res?.effects);
+      if (outcome === 'idoneo' && effect) {
+        Alert.alert(isTheory ? 'Teoria superata' : 'Esame superato', `${studentName(a)}: ${effect.charAt(0).toLowerCase()}${effect.slice(1)}`);
+      } else if (outcome === 'idoneo' && res?.promoted) {
         Alert.alert('Esame superato', `${studentName(a)} è ora patentato.`);
       }
     } catch (err) {
@@ -223,19 +258,22 @@ export default function ExamManageScreen() {
   const onStudentMenu = (a: AutoscuolaAppointmentWithRelations) => {
     if (readOnly) { openStudent(a); return; }
     const canRemove = realAppts.length > 1;
-    const current = a.examOutcome === 'idoneo' || a.examOutcome === 'respinto' ? a.examOutcome : null;
+    const current = asExamOutcome(a.examOutcome);
+    // «Assente» (REG-1005) solo col backend che lo conosce: quello di prima lo
+    // leggerebbe come «togli l'esito».
+    const choices: ExamOutcome[] = knowsNewExam ? ['idoneo', 'respinto', 'assente'] : ['idoneo', 'respinto'];
     lessonActionsStore.set({
       title: studentName(a),
-      lead: current ? `Esito: ${current === 'idoneo' ? 'idoneo' : 'respinto'}.` : null,
+      lead: current ? `Esito: ${EXAM_OUTCOME_LABELS[current].toLowerCase()}.` : null,
       actions: [
-        ...(started && current !== 'idoneo' ? [{ key: 'idoneo', label: 'Idoneo' }] : []),
-        ...(started && current !== 'respinto' ? [{ key: 'respinto', label: 'Respinto' }] : []),
+        ...(started ? choices.filter((c) => c !== current).map((c) => ({ key: c, label: EXAM_OUTCOME_LABELS[c] })) : []),
         ...(current ? [{ key: 'togli', label: 'Togli esito' }] : []),
         { key: 'scheda', label: 'Apri scheda allievo' },
-        ...(canRemove ? [{ key: 'rimuovi', label: 'Rimuovi dall’esame', danger: true }] : []),
+        // Con un esito l'allievo non si toglie (il server rifiuterebbe l'annullamento).
+        ...(canRemove && !current ? [{ key: 'rimuovi', label: 'Rimuovi dall’esame', danger: true }] : []),
       ],
       onPick: (key) => {
-        if (key === 'idoneo' || key === 'respinto') void doOutcome(a, key);
+        if (key === 'idoneo' || key === 'respinto' || key === 'assente') void doOutcome(a, key);
         else if (key === 'togli') void doOutcome(a, null);
         else if (key === 'scheda') openStudent(a);
         else if (key === 'rimuovi') {
@@ -311,7 +349,9 @@ export default function ExamManageScreen() {
         endsAt: endsAt ?? undefined,
         instructorId: seed.instructorId ?? undefined,
         notes: notes ?? undefined,
-        examiners,
+        // REG-1005: un esame di teoria esiste solo sul backend nuovo, che conosce `kind`.
+        ...(isTheory ? { kind: 'theory' as const } : { examiners }),
+        ...(!isTheory && vehicle && knowsNewExam ? { vehicleId: vehicle.id } : {}),
       });
       onChanged();
       // Optimistic append so the open sheet reflects the additions immediately.
@@ -323,7 +363,7 @@ export default function ExamManageScreen() {
           studentId: id,
           startsAt,
           endsAt,
-          type: 'esame',
+          type: examTypeFor(kind),
           status: 'scheduled',
           student: { firstName: firstName ?? '', lastName: rest.join(' ') },
         } as unknown as AutoscuolaAppointmentWithRelations;
@@ -338,7 +378,9 @@ export default function ExamManageScreen() {
 
   const timeLabel = endsAt ? `${fmtTime(startsAt)} – ${fmtTime(endsAt)}` : 'Orario da definire';
   const started = !!endsAt && Date.now() >= new Date(startsAt).getTime();
-  const toRecord = started ? realAppts.filter((a) => a.examOutcome !== 'idoneo' && a.examOutcome !== 'respinto').length : 0;
+  const toRecord = started ? realAppts.filter((a) => !asExamOutcome(a.examOutcome)).length : 0;
+  // REG-1005 (1.6): un esame con un esito non si annulla (prima si toglie l'esito).
+  const hasOutcome = realAppts.some((a) => !!asExamOutcome(a.examOutcome));
   const luck = realAppts.length === 0 || started
     ? null
     : realAppts.length === 1 ? 'In bocca al lupo.' : `In bocca al lupo a tutti e ${countWord(realAppts.length)}.`;
@@ -377,7 +419,7 @@ export default function ExamManageScreen() {
         ) : undefined
       }
     >
-      <Text style={s.title} accessibilityRole="header">Esame di guida</Text>
+      <Text style={s.title} accessibilityRole="header">{examLabel(kind)}</Text>
       <Text style={s.sub}>{startsAt ? `${fmtDay(startsAt)} · ${timeLabel}` : timeLabel}</Text>
       <Text style={s.state}>
         {started ? 'Finito' : 'In programma'}
@@ -389,6 +431,14 @@ export default function ExamManageScreen() {
         ) : null}
       </Text>
 
+      {isTheory ? (
+        // Teoria: niente esaminatori; l'accompagnatore è facoltativo.
+        <InfoPair
+          style={s.pair}
+          left={{ title: 'Accompagnatore', value: seed.instructorName ?? 'Nessuno', empty: !seed.instructorName }}
+          right={{ title: 'Allievi', value: realAppts.length ? String(realAppts.length) : 'Nessuno', empty: !realAppts.length }}
+        />
+      ) : (
       <InfoPair
         style={s.pair}
         left={{ title: 'Accompagnatore', value: seed.instructorName ?? 'Da assegnare', empty: !seed.instructorName }}
@@ -400,6 +450,7 @@ export default function ExamManageScreen() {
           testID: 'exam-manage-examiners',
         }}
       />
+      )}
 
       <ListSection flush detail style={s.rows}>
         {(
@@ -432,7 +483,7 @@ export default function ExamManageScreen() {
         )}
         {/* Tiziano 13/12: l'esaminatore si cambia in modo evidente, con la
             riga e il chevron come gli altri dati (il riquadro resta toccabile). */}
-        {!readOnly || examiners.length ? (
+        {!isTheory && (!readOnly || examiners.length) ? (
           <ListRow
             key="esaminatore"
             icon="person"
@@ -453,7 +504,19 @@ export default function ExamManageScreen() {
           onPress={readOnly ? undefined : () => { if (!busy) openTimePicker(); }}
           testID="exam-manage-time"
         />
-        {!readOnly || coNames ? (
+        {/* REG-1005 (D8): auto facoltativa, solo sull'esame di guida e col backend nuovo. */}
+        {!isTheory && ((knowsNewExam && !readOnly) || vehicle) ? (
+          <ListRow
+            key="auto"
+            icon="car"
+            label="Auto"
+            subtitle={vehicle?.name ?? 'Nessuna'}
+            chevron={!readOnly && knowsNewExam}
+            onPress={readOnly || !knowsNewExam ? undefined : () => { if (!busy) void openVehicle(); }}
+            testID="exam-manage-vehicle"
+          />
+        ) : null}
+        {!isTheory && (!readOnly || coNames) ? (
           <ListRow
             key="colleghi"
             icon="people"
@@ -475,7 +538,7 @@ export default function ExamManageScreen() {
             testID="exam-manage-notes"
           />
         ) : null}
-        {!readOnly ? (
+        {!readOnly && !hasOutcome ? (
           <ListRow key="annulla" icon="trash" label="Annulla esame" danger onPress={cancelExam} testID="exam-manage-cancel" />
         ) : null}
       </ListSection>

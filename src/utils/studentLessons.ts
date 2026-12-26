@@ -4,6 +4,7 @@ import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { TONE } from '../components/ledger/LedgerUI';
 import { CLAY } from '../theme/clay';
 import { isLessonUnpaid } from './lessonPayments';
+import { isAnyExam } from './examKind';
 
 /**
  * REG-786 — tab «Guide» dell'allievo: cosa è una guida fatta, in arrivo,
@@ -25,7 +26,8 @@ const DONE_STATUSES = new Set(['completed', 'checked_in']);
 const AWAITING_STATUSES = new Set(['scheduled', 'confirmed', 'pending_review']);
 
 export const lessonStatus = (l: { status?: string | null }) => norm(l.status);
-export const isExamLesson = (l: { type?: string | null }) => norm(l.type) === 'esame';
+/** Uno dei due esami (REG-1005: anche la teoria). */
+export const isExamLesson = (l: { type?: string | null }) => isAnyExam(l.type);
 
 const endMs = (l: { startsAt: string; endsAt?: string | null }) =>
   l.endsAt ? new Date(l.endsAt).getTime() : new Date(l.startsAt).getTime() + 3600000;

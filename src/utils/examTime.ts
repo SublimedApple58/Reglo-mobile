@@ -13,13 +13,15 @@
  * sono attaccate a quello. Il marcatore giusto qui è `!endsAt`.
  */
 
+import { isAnyExam } from './examKind';
+
 export const EXAM_TIME_TBD = 'Orario da definire';
 export const EXAM_TIME_TBD_SHORT = 'orario da definire';
 
 type TimedAppointment = { type?: string | null; endsAt?: string | null };
 
-const isExam = (appt: TimedAppointment) =>
-  (appt.type ?? '').trim().toLowerCase() === 'esame';
+/** REG-1005: anche l'esame di teoria può avere l'orario da definire. */
+const isExam = (appt: TimedAppointment) => isAnyExam(appt.type);
 
 /** L'orario è stato definito dall'autoscuola? */
 export const examTimeKnown = (appt: TimedAppointment) => Boolean(appt.endsAt);

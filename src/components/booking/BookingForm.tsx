@@ -31,6 +31,7 @@ import { loadLastBookingSelection, saveLastBookingSelection, type LastBookingSel
 import { isMotoLicenseCategory, vehicleServesStudent, licenseCategoryLabel, pathPhrase, transmissionLabel } from '../../utils/license';
 import { MOTO_LESSON_TYPES, MOTO_LESSON_TYPE_LABELS, MOTO_LESSON_TYPE_HINTS, type MotoLessonType } from '../../utils/motoLessonType';
 import { retimeGhost } from '../agenda/ghost';
+import { isAnyExam } from '../../utils/examKind';
 
 type Entry = { id: string; date: Date; startTime: Date; duration: number };
 
@@ -856,7 +857,7 @@ export function BookingForm({ variant = 'full' }: { variant?: 'full' | 'quick' }
 
   // REG-725: luogo ambiguo e non scelto → la guida non si prenota finché non
   // lo si sceglie (il server rifiuta con la stessa regola). Gli esami no.
-  const locationRequired = locationUnset && lessonTypes[0] !== 'esame';
+  const locationRequired = locationUnset && !isAnyExam(lessonTypes[0]);
   const locationRequiredText = locationRequired
     ? `Scegli il luogo: più luoghi ${priorityTitle(selectedStudent, selectedVehicle).replace(/^Fanno /, 'fanno ')}.`
     : null;

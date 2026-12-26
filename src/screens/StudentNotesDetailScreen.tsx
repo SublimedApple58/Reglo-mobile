@@ -26,6 +26,8 @@ import { Bone, Button, Cascade, CascadeItem, Face, FormSheet, LineIcon, ListRow,
 import { HERO_FACE } from '../components/v2/ProfileHeroCard';
 import { V2, V2_CTA_HEIGHT, V2_CTA_RADIUS, V2_GAP, V2_THUMB, V2_TYPE, ab } from '../theme/v2';
 import { EXAM_TIME_TBD, examTimeIsTbd, examTimeKnown } from '../utils/examTime';
+import { examKindOf, examLabelForType, isAnyExam } from '../utils/examKind';
+import { useBackendKnowsTheoryExam } from '../hooks/queries/useAutoscuolaSettings';
 import { VITA_ART } from '../theme/vitaArt';
 import {
   AutoscuolaAppointmentWithRelations,
@@ -312,6 +314,9 @@ export const StudentNotesDetailScreen = () => {
   // effetto lato server. Qui l'istruttore arriva a mente fredda — l'esame di
   // ieri si chiude da dove si guarda l'allievo, non solo dall'agenda.
   const [outcomeSavingId, setOutcomeSavingId] = useState<string | null>(null);
+  // REG-1005: «Assente» solo col backend che lo conosce (letto al tocco).
+  const knowsTheoryRef = useRef(false);
+  knowsTheoryRef.current = useBackendKnowsTheoryExam();
 
   const recordOutcome = useCallback(
     (appt: AutoscuolaAppointmentWithRelations) => {
@@ -320,6 +325,7 @@ export const StudentNotesDetailScreen = () => {
       askExamOutcome({
         title: name ? String(name) : 'Esito esame',
         current,
+        allowAbsent: knowsTheoryRef.current,
         // Android: foglio di scelta nello stack della scheda (home, notes o Road).
         android: { router, stackBase: studentSheetHref(studentSheetStack(segments), '').replace(/\/$/, '') },
         onPick: async (outcome: ExamOutcome | null) => {
@@ -371,7 +377,8 @@ export const StudentNotesDetailScreen = () => {
       const startMs = new Date(appt.startsAt).getTime();
       const typeLc = (appt.type ?? '').toLowerCase();
       const isGroup = typeLc === 'group_lesson' || !!appt.groupLessonId;
-      const isExam = typeLc === 'esame';
+      const isExam = isAnyExam(typeLc);
+      const examWord = examLabelForType(typeLc) ?? 'Esame';
       // Esito solo sulle guide individuali (non gruppi né esami): la presenza dei
       // gruppi è di gruppo (non per-partecipante) e gli esami hanno il loro esito.
       const canSetOutcome =
@@ -395,7 +402,7 @@ export const StudentNotesDetailScreen = () => {
           // veicolo stanno nel riquadro grigio del foglio.
           title: formatShortDay(appt.startsAt),
           subtitle: isExam
-            ? examTimeIsTbd(appt) ? 'Esame · orario da definire' : `Esame · ${formatTime(appt.startsAt)}`
+            ? examTimeIsTbd(appt) ? `${examWord} · orario da definire` : `${examWord} · ${formatTime(appt.startsAt)}`
             : [
                 appt.endsAt ? `${formatTime(appt.startsAt)} – ${formatTime(appt.endsAt)}` : formatTime(appt.startsAt),
                 isGroup ? 'Guida di gruppo' : formatLessonDuration(appt.startsAt, appt.endsAt),
@@ -741,24 +748,28 @@ export const StudentNotesDetailScreen = () => {
     const today = startOfDay(new Date());
     const list: UpcomingExam[] = [];
     for (const appt of appointments) {
-      if ((appt.type ?? '').toLowerCase() !== 'esame') continue;
+      // REG-1005: anche l'esame di teoria vero, dall'agenda.
+      const examKind = examKindOf(appt.type);
+      if (!examKind) continue;
+      if ((appt.status ?? '').toLowerCase() === 'cancelled') continue;
       // L'esame senza orario ha startsAt a mezzanotte: conta il giorno.
       if (startOfDay(new Date(appt.startsAt)) < today) continue;
       if (appt.endsAt && new Date(appt.endsAt).getTime() < Date.now()) continue;
       list.push({
-        kind: 'guida',
+        kind: examKind === 'theory' ? 'teoria' : 'guida',
         startsAt: appt.startsAt,
         timeKnown: examTimeKnown(appt),
         place: appt.location?.name ?? null,
         examiners: appt.examiners ?? [],
       });
     }
-    const bookedDays = new Set(list.map((e) => startOfDay(new Date(e.startsAt))));
+    const bookedDays = new Set(list.map((e) => `${e.kind}|${startOfDay(new Date(e.startsAt))}`));
     for (const c of cases) {
       for (const [kind, date] of [['guida', c.drivingExamAt], ['teoria', c.theoryExamAt]] as const) {
         if (!date) continue;
         const day = startOfDay(new Date(date));
-        if (day < today || (kind === 'guida' && bookedDays.has(day))) continue;
+        // La data della pratica è lo specchio dell'agenda: niente doppioni.
+        if (day < today || bookedDays.has(`${kind}|${day}`)) continue;
         list.push({ kind, startsAt: date, timeKnown: false, place: null, examiners: [] });
       }
     }

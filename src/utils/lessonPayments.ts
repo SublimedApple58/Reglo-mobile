@@ -1,4 +1,5 @@
 import type { AutoscuolaAppointment, AutoscuolaSettings } from '../types/regloApi';
+import { ANY_EXAM_TYPES } from './examKind';
 
 /**
  * Pagamento manuale delle guide (REG-450) — lato istruttore/titolare.
@@ -18,7 +19,7 @@ const DONE_STATUSES = ['completed', 'checked_in'];
 /** Guide saltate: contano solo se l'autoscuola ha deciso di addebitare la penale. */
 const MISSED_STATUSES = ['cancelled', 'no_show'];
 /** Tipi che non usano mai crediti: posti in guida di gruppo ed esami. */
-const NO_CREDIT_TYPES = ['group_lesson', 'esame'];
+const NO_CREDIT_TYPES: string[] = ['group_lesson', ...ANY_EXAM_TYPES];
 
 /**
  * L'autoscuola incassa a mano quando NON usa i pagamenti automatici Stripe e

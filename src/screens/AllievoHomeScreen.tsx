@@ -60,6 +60,7 @@ import { bookingFlowStore } from '../stores/bookingFlowStore';
 
 import { formatDrivingTime, formatTime } from '../utils/date';
 import { examTimeIsTbd } from '../utils/examTime';
+import { isAnyExam } from '../utils/examKind';
 import { useStudentSwaps } from '../hooks/useStudentSwaps';
 import { useHeldUpcoming } from './allievoHome/homeMotion';
 import { slotLocationParam } from '../utils/slotLocation';
@@ -820,7 +821,7 @@ export const AllievoHomeScreen = () => {
     // teal section (see `upcomingGroupLessons`), not the hero/mini cards.
     const lessons = confirmed.filter((item) => {
       const t = (item.type ?? '').trim().toLowerCase();
-      return t !== 'esame' && t !== 'group_lesson';
+      return !isAnyExam(t) && t !== 'group_lesson';
     });
 
     // First: find any lesson currently in progress (startsAt <= now < endsAt)
@@ -908,7 +909,7 @@ export const AllievoHomeScreen = () => {
   const examDatesSet = useMemo(() => {
     const set = new Set<string>();
     for (const appt of appointments) {
-      if (appt.type !== 'esame') continue;
+      if (!isAnyExam(appt.type)) continue;
       const status = (appt.status ?? '').trim().toLowerCase();
       if (status === 'cancelled') continue;
       const d = new Date(appt.startsAt);
@@ -921,7 +922,8 @@ export const AllievoHomeScreen = () => {
     const now = new Date();
     return appointments
       .filter((appt) => {
-        if (appt.type !== 'esame') return false;
+        // REG-1005: tutti e due gli esami (in Pratica di solito c'è solo quello di guida).
+        if (!isAnyExam(appt.type)) return false;
         const status = (appt.status ?? '').trim().toLowerCase();
         if (status === 'cancelled') return false;
         return new Date(appt.startsAt) >= now;
@@ -1414,7 +1416,7 @@ export const AllievoHomeScreen = () => {
     // Group-lesson seats and exams are never swappable (the BE rejects them
     // too): a swap would bypass the group opt-in/seat rules.
     const type = (lesson.type ?? '').trim().toLowerCase();
-    const swappableType = !lesson.groupLessonId && type !== 'group_lesson' && type !== 'esame';
+    const swappableType = !lesson.groupLessonId && type !== 'group_lesson' && !isAnyExam(type);
     lessonDetailStore.set({
       lesson,
       canSwap: swappableType && isFutureActive && ['scheduled', 'confirmed'].includes(status) && !!(bookingOptions?.swapEnabled ?? settings?.swapEnabled),
@@ -1546,7 +1548,7 @@ export const AllievoHomeScreen = () => {
       const status = (a.status ?? '').trim().toLowerCase();
       const type = (a.type ?? '').trim().toLowerCase();
       const t = new Date(a.startsAt).getTime();
-      return status !== 'cancelled' && type !== 'esame' && t >= monday && t < next;
+      return status !== 'cancelled' && !isAnyExam(type) && t >= monday && t < next;
     });
     const starts = week.map((a) => new Date(a.startsAt)).sort((a, b) => a.getTime() - b.getTime());
     const ahead = starts.filter((d) => d.getTime() > now.getTime());

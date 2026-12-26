@@ -194,10 +194,40 @@ export type StudentDossierExtraDocument = {
   redo: StudentDossierRedo | null;
 };
 
+/** REG-1005 — il prossimo esame di un tipo, letto dall'agenda (`/me`). */
+export type StudentNextExam = {
+  appointmentId: Uuid;
+  kind: 'driving' | 'theory';
+  startsAt: IsoDate;
+  /** null = orario da definire. */
+  endsAt: IsoDate | null;
+  place: string | null;
+  examiners?: string[];
+  /** null = senza accompagnatore. */
+  instructorName: string | null;
+  vehicleName?: string | null;
+};
+
+/** REG-1005 (D5) — un esito d'esame dell'allievo, dal più recente. */
+export type StudentExamResult = {
+  appointmentId: Uuid;
+  kind: 'driving' | 'theory';
+  startsAt: IsoDate;
+  outcome: 'idoneo' | 'respinto' | 'assente';
+  outcomeAt: IsoDate | null;
+  attempt: number | null;
+};
+
 export type StudentPhasePayload = {
   phase: AutoscuolaStudentPhase;
   theoryExamAt: IsoDate | null;
   drivingExamAt: IsoDate | null;
+  /** REG-1005: assenti sul backend di prima → si ripiega su `theoryExamAt` / agenda. */
+  nextTheoryExam?: StudentNextExam | null;
+  nextDrivingExam?: StudentNextExam | null;
+  examResults?: StudentExamResult[];
+  pinkSheetIssuedAt?: IsoDate | null;
+  pinkSheetExpiresAt?: IsoDate | null;
   /**
    * Active phases at the autoscuola level. New since the quiz-seats /
    * student-phase commercial rollout. Older backend versions may not return
@@ -591,7 +621,7 @@ export type AutoscuolaAppointment = {
    * registrato. L'istruttore lo segna dal foglio esame; un idoneo porta
    * l'allievo a PATENTATO lato server.
    */
-  examOutcome?: 'idoneo' | 'respinto' | null;
+  examOutcome?: 'idoneo' | 'respinto' | 'assente' | null;
   /** REG-640: esaminatori esterni dell'esame (nomi liberi), uguali su tutte le righe. */
   examiners?: string[];
   notes: string | null;
@@ -1361,6 +1391,11 @@ export type SelectCompanyInput = { companyId: Uuid };
  */
 export type UpdateProfileInput = { name?: string; firstName?: string; lastName?: string; phone?: string };
 export type AutoscuolaSettings = {
+  /**
+   * REG-1005: gli esami che il backend sa creare. Assente = backend di prima,
+   * che non conosce l'esame di teoria né «assente» (vedi `backendKnowsTheoryExam`).
+   */
+  examKinds?: Array<'driving' | 'theory'>;
   availabilityWeeks: number;
   studentReminderMinutes: 120 | 60 | 30 | 20 | 15;
   instructorReminderMinutes: 120 | 60 | 30 | 20 | 15;

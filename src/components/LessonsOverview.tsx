@@ -18,6 +18,7 @@ import { V2, V2_GUTTER, V2_TYPE, ab } from '../theme/v2';
 import type { AutoscuolaAppointmentWithRelations } from '../types/regloApi';
 import { pathNoun } from '../utils/license';
 import { isAwaitingOutcome, isPastLesson } from '../utils/studentLessons';
+import { examLabelForType, isAnyExam } from '../utils/examKind';
 
 /**
  * Vista "Le tue guide" dell'allievo: quattro filtri — Tutte, Future,
@@ -411,7 +412,8 @@ const LessonLayers = React.memo(function LessonLayers({
 
 /** Lo stato della guida in una parola. */
 function lessonState(lesson: AutoscuolaAppointmentWithRelations): string {
-  if (lesson.type === 'esame') return 'Esame';
+  const exam = examLabelForType(lesson.type);
+  if (exam) return exam;
   if (isNoShow(lesson)) return 'Assente';
   if (isCancelledByStudent(lesson)) return 'Annullata';
   if (isDone(lesson)) return 'Svolta';
@@ -441,7 +443,7 @@ function LessonRow({
       if (late) return 'Annullata tardi';
       return who;
     }
-    if (lesson.type === 'esame') return lesson.location?.name ?? null;
+    if (isAnyExam(lesson.type)) return lesson.location?.name ?? null;
     // REG-705e: il luogo prima di chi guida, quando la guida ne ha uno.
     return lesson.location?.name ? `${lesson.location.name} · ${who}` : who;
   })();
@@ -449,7 +451,7 @@ function LessonRow({
   // In «Non svolte» lo stato («Annullata» / «Assente») apre la riga grigia: lì ci sono due casi. Negli altri
   // filtri lo dice il filtro (l'esame resta detto). «Annullata tardi …» lo dice già da sé.
   const saysItself = !!detail && detail.startsWith('Annullata');
-  const subtitle = [(showState && !saysItself) || lesson.type === 'esame' ? state : null, detail]
+  const subtitle = [(showState && !saysItself) || isAnyExam(lesson.type) ? state : null, detail]
     .filter((x, i, arr) => x && arr.indexOf(x) === i)
     .join(' · ');
   const title = [capitalize(formatDay(lesson.startsAt)), formatTime(lesson.startsAt), formatLessonDuration(lesson.startsAt, lesson.endsAt)]

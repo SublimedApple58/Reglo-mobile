@@ -3,6 +3,7 @@ import { Linking, View } from 'react-native';
 import { examDetailStore } from '../../../src/stores/examDetailStore';
 import { formatDay, formatTime } from '../../../src/utils/date';
 import { EXAM_TIME_TBD, examTimeIsTbd } from '../../../src/utils/examTime';
+import { examLabelForType, isTheoryExam } from '../../../src/utils/examKind';
 import { FormSheet, InfoPair, ListRow, ListSection } from '../../../src/components/v2';
 import { formatInstructorNames } from '../../../src/utils/coInstructors';
 
@@ -34,6 +35,7 @@ export default function ExamDetailScreen() {
     const placeId = loc?.placeId ? `&query_place_id=${loc.placeId}` : '';
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}${placeId}`).catch(() => null);
   };
+  const theory = isTheoryExam(exam.type);
   const phone = exam.instructor?.phone;
   // REG-585: con due accompagnatori il numero è uno solo: si dice di chi è.
   const phoneOwner = exam.instructor?.name?.trim().split(/\s+/)[0];
@@ -46,20 +48,23 @@ export default function ExamDetailScreen() {
         : `Tra ${countdown.days} giorni`;
 
   return (
-    <FormSheet title="Esame di guida" subtitle={subtitle} testID="exam-detail-sheet">
+    <FormSheet title={examLabelForType(exam.type) ?? 'Esame di guida'} subtitle={subtitle} testID="exam-detail-sheet">
       <InfoPair
         left={{ title: 'Giorno', value: formatDay(exam.startsAt) }}
         // REG-604: esame senza orario → non la mezzanotte segnaposto.
         right={{ title: 'Ora', value: examTimeIsTbd(exam) ? EXAM_TIME_TBD : formatTime(exam.startsAt) }}
       />
       <ListSection detail flush>
-        <ListRow
-          icon="person"
-          label={(exam.coInstructors?.length ?? 0) > 0 ? 'Ti accompagnano' : 'Ti accompagna'}
-          value={formatInstructorNames(exam.instructor?.name, exam.coInstructors) ?? 'Da assegnare'}
-          valueEmpty={!exam.instructor?.name}
-          testID="exam-instructor"
-        />
+        {/* REG-1005: alla teoria si può andare senza accompagnatore: la riga c'è solo se c'è. */}
+        {!theory || exam.instructor?.name ? (
+          <ListRow
+            icon="person"
+            label={(exam.coInstructors?.length ?? 0) > 0 ? 'Ti accompagnano' : 'Ti accompagna'}
+            value={formatInstructorNames(exam.instructor?.name, exam.coInstructors) ?? 'Da assegnare'}
+            valueEmpty={!exam.instructor?.name}
+            testID="exam-instructor"
+          />
+        ) : null}
         {phone ? (
           <ListRow
             icon="phone"
@@ -69,7 +74,7 @@ export default function ExamDetailScreen() {
             testID="exam-call"
           />
         ) : null}
-        {exam.vehicle?.name ? <ListRow icon="car" label="Auto" value={exam.vehicle.name} testID="exam-vehicle" /> : null}
+        {!theory && exam.vehicle?.name ? <ListRow icon="car" label="Auto" value={exam.vehicle.name} testID="exam-vehicle" /> : null}
         <ListRow
           icon="pin"
           label={loc?.name ?? "Sede dell'autoscuola"}

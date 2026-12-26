@@ -71,6 +71,11 @@ export function guideLook(appt: AutoscuolaAppointmentWithRelations, config: Agen
 
 /** Esami: il viola del blocco esame della web app (tavola 34). */
 export const EXAM_LOOK: AgendaLook = fromHex('#8B5CF6');
+/**
+ * REG-1005 (D7): i due esami hanno lo stesso viola; li distingue il segno.
+ * Guida = tocco di laurea (come prima), teoria = libro (come il web).
+ */
+export const examSign = (kind: 'driving' | 'theory') => (kind === 'theory' ? 'book' : 'school') as 'book' | 'school';
 /** Riserva per i gruppi senza un posto leggibile: verde foglia / ambra moto. */
 export const GROUP_LOOK: AgendaLook = fromHex('#2FA36B');
 export const GROUP_MOTO_LOOK: AgendaLook = fromHex('#F5A524');

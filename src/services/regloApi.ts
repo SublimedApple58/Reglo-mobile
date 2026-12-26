@@ -447,8 +447,13 @@ export const createRegloApi = (baseUrl?: string) => {
         body: input,
       }),
 
-    createExam: async (input: { studentIds: string[]; startsAt: string; endsAt?: string; instructorId?: string; notes?: string; examiners?: string[] }) =>
-      client.request<{ count: number }>('/api/autoscuole/exam', {
+    /**
+     * REG-1005: `kind` e `vehicleId` li conosce solo il backend nuovo (`examKinds`
+     * in /settings). Il backend di prima li scarta: `kind: 'theory'` si manda
+     * SOLO se `backendKnowsTheoryExam`, altrimenti nascerebbe un esame di guida.
+     */
+    createExam: async (input: { studentIds: string[]; startsAt: string; endsAt?: string; instructorId?: string; notes?: string; examiners?: string[]; kind?: 'driving' | 'theory'; vehicleId?: string | null }) =>
+      client.request<{ count: number; kind?: 'driving' | 'theory' }>('/api/autoscuole/exam', {
         method: 'POST',
         body: input,
       }),
@@ -474,7 +479,7 @@ export const createRegloApi = (baseUrl?: string) => {
      * né `coInstructorIds` il BE la legge come modifica dei dettagli. Un campo
      * assente resta com'è.
      */
-    updateExamDetails: async (input: { appointmentIds: string[]; notes?: string | null; examiners?: string[] }) =>
+    updateExamDetails: async (input: { appointmentIds: string[]; notes?: string | null; examiners?: string[]; vehicleId?: string | null }) =>
       client.request<unknown>('/api/autoscuole/exam', {
         method: 'PATCH',
         body: input,
@@ -686,7 +691,7 @@ export const createRegloApi = (baseUrl?: string) => {
         // REG-865/866: «Una cosa da rifare» e «Fascicolo approvato» (flusso unico, 10/12).
         // Piano titolare/001 fase 4: «X ha annullato» nella campanella del titolare.
         // Piano 018: «Completa il tuo fascicolo» (`fascicolo_activated`).
-        params: { limit: String(limit), supports: 'appointment_created,student_booked,student_cancellation,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked,fascicolo_activated' },
+        params: { limit: String(limit), supports: 'appointment_created,student_booked,student_cancellation,lesson_edited_by_colleague,fascicolo_redo,fascicolo_approved,fascicolo_revoked,fascicolo_activated,exam_failed' },
       }),
 
     getOverview: async () => client.request<AutoscuolaOverview>('/api/autoscuole/overview'),
@@ -842,9 +847,14 @@ export const createRegloApi = (baseUrl?: string) => {
      */
     setExamOutcome: async (
       appointmentId: string,
-      outcome: 'idoneo' | 'respinto' | null,
+      outcome: 'idoneo' | 'respinto' | 'assente' | null,
     ) =>
-      client.request<{ success: boolean; message?: string; data?: { promoted?: boolean } }>(
+      // `request` restituisce già `data`. REG-1005: `examKind` ed `effects` solo dal backend nuovo.
+      client.request<{
+        promoted?: boolean;
+        examKind?: 'driving' | 'theory';
+        effects?: { phase: 'PRATICA' | 'PATENTATO' | null; pinkSheetExpiresAt: string | null; attempt: number | null };
+      } | null>(
         `/api/autoscuole/appointments/${appointmentId}/exam-outcome`,
         { method: 'POST', body: { outcome } },
       ),

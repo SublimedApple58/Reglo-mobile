@@ -53,6 +53,8 @@ export type AppointmentRescheduledData = {
    */
   isExam?: boolean;
   timeSet?: boolean;
+  /** REG-1005: quale esame (solo se `isExam`). */
+  examKind?: 'driving' | 'theory';
 };
 
 export type AppointmentCancelledData = {
@@ -63,6 +65,8 @@ export type AppointmentCancelledData = {
   /** REG-604: vedi `AppointmentRescheduledData`. */
   isExam?: boolean;
   timeSet?: boolean;
+  /** REG-1005: quale esame (solo se `isExam`). */
+  examKind?: 'driving' | 'theory';
 };
 
 /**
@@ -77,6 +81,20 @@ export type ExamScheduledData = {
   startsAt: string;
   timeSet?: boolean;
   reason?: 'created' | 'time_set';
+  /** REG-1005: quale esame. Assente (backend o posta di prima) = guida. */
+  examKind?: 'driving' | 'theory';
+};
+
+/**
+ * REG-1005 (D5) — esame respinto: push all'allievo al primo «Respinto».
+ * Nel recupero dal server solo con `?supports=exam_failed`. Il tocco apre il
+ * dettaglio dell'esame.
+ */
+export type ExamFailedData = {
+  appointmentId: string;
+  examKind?: 'driving' | 'theory';
+  startsAt: string;
+  attempt?: number;
 };
 
 /**
@@ -229,6 +247,7 @@ export type NotificationItem =
   | { kind: 'student_phase_change'; id: string; data: StudentPhaseChangeData }
   | { kind: 'exam_ready_nudge'; id: string; data: ExamReadyNudgeData }
   | { kind: 'exam_scheduled'; id: string; data: ExamScheduledData }
+  | { kind: 'exam_failed'; id: string; data: ExamFailedData }
   | { kind: 'appointment_created'; id: string; data: AppointmentCreatedData }
   | { kind: 'student_booked'; id: string; data: StudentBookedData }
   | { kind: 'student_cancellation'; id: string; data: StudentCancellationData }

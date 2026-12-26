@@ -88,7 +88,8 @@ export const AppearanceSettingsScreen = () => {
           agendaColorOverrides: next.overrides,
           agendaColorExceptions: next.exceptions,
         });
-        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), updated);
+        // Fusione col GET: la PATCH non ridà i campi di sola lettura (REG-1005 `examKinds`).
+        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), (prev: object | undefined) => ({ ...(prev ?? {}), ...(updated ?? {}) }));
       } catch {
         setToast({ text: 'Errore nel salvataggio', tone: 'danger' });
         const cfg = resolveAgendaColorConfig(settingsQ.data);
@@ -122,7 +123,8 @@ export const AppearanceSettingsScreen = () => {
           automaticLessonMarker: next.enabled,
           automaticLessonMarkerColor: next.color,
         });
-        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), updated);
+        // Fusione col GET: la PATCH non ridà i campi di sola lettura (REG-1005 `examKinds`).
+        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), (prev: object | undefined) => ({ ...(prev ?? {}), ...(updated ?? {}) }));
       } catch {
         setToast({ text: 'Errore nel salvataggio', tone: 'danger' });
         setMarker(resolveAgendaColorConfig(settingsQ.data).automaticMarker);
@@ -139,7 +141,8 @@ export const AppearanceSettingsScreen = () => {
       setSaving(true);
       try {
         const updated = await regloApi.updateAgendaColorSettings({ agendaShowVehicle: next });
-        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), updated);
+        // Fusione col GET: la PATCH non ridà i campi di sola lettura (REG-1005 `examKinds`).
+        queryClient.setQueryData(queryKeys.autoscuolaSettings(activeCompanyId), (prev: object | undefined) => ({ ...(prev ?? {}), ...(updated ?? {}) }));
       } catch {
         setToast({ text: 'Errore nel salvataggio', tone: 'danger' });
         setShowVehicle(settingsQ.data?.agendaShowVehicle === true);

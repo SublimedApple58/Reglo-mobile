@@ -1,5 +1,6 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { regloApi } from '../services/regloApi';
+import { isAnyExam } from '../utils/examKind';
 
 /**
  * Percorso Road di una guida (dettaglio guida dell'istruttore), in cache React
@@ -22,7 +23,7 @@ export function prefetchRoadForAppointment(
   lesson: { id: string; startsAt: string; type?: string | null; groupLessonId?: string | null },
   roadEnabled: boolean,
 ) {
-  if (!roadEnabled || !hasStarted(lesson.startsAt) || lesson.type === 'esame' || lesson.groupLessonId) return;
+  if (!roadEnabled || !hasStarted(lesson.startsAt) || isAnyExam(lesson.type) || lesson.groupLessonId) return;
   void queryClient.prefetchQuery({
     queryKey: roadAppointmentKey(lesson.id),
     queryFn: () => fetchRoad(lesson.id),

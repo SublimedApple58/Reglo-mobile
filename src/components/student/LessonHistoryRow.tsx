@@ -13,6 +13,7 @@ import { formatKm } from '../../road/format';
 import { trackRegion } from '../road/RoadTabParts';
 import { RouteTile } from '../studentLesson/RouteThumb';
 import type { AutoscuolaAppointmentWithRelations, RoadStudentItem } from '../../types/regloApi';
+import { examLabelForType, isAnyExam } from '../../utils/examKind';
 
 /**
  * REG-785: allievo assente. La riga si attenua (data e dettagli più chiari) e
@@ -36,7 +37,7 @@ function whenLabel(appt: AutoscuolaAppointmentWithRelations) {
 export function lessonNeedsPresence(appt: AutoscuolaAppointmentWithRelations, now = Date.now()) {
   const status = (appt.status ?? '').trim().toLowerCase();
   const typeLc = (appt.type ?? '').trim().toLowerCase();
-  if (typeLc === 'esame' || typeLc === 'group_lesson' || appt.groupLessonId) return false;
+  if (isAnyExam(typeLc) || typeLc === 'group_lesson' || appt.groupLessonId) return false;
   if (status === 'pending_review') return true;
   if (status !== 'scheduled' && status !== 'confirmed') return false;
   const end = appt.endsAt ? new Date(appt.endsAt).getTime() : new Date(appt.startsAt).getTime();
@@ -85,15 +86,15 @@ export const LessonHistoryRow = React.memo(function LessonHistoryRow({
   // della lista.
   const [noShowAtMount] = useState(noShow);
   const typeLc = (appt.type ?? '').trim().toLowerCase();
-  const isExam = typeLc === 'esame';
+  const isExam = isAnyExam(typeLc);
   const isGroup = typeLc === 'group_lesson' || !!appt.groupLessonId;
   const isMotoGroup = appt.groupLessonKind === 'moto';
   const motoType = asMotoLessonType(appt.motoLessonType);
   const allTypes = (appt.types?.length ? appt.types : (appt.type ? [appt.type] : []))
-    .filter((t: string) => t !== 'guida' && t !== 'group_lesson' && t.toLowerCase() !== 'esame')
+    .filter((t: string) => t !== 'guida' && t !== 'group_lesson' && !isAnyExam(t))
     .map((t: string) => t.charAt(0).toUpperCase() + t.slice(1));
   const kind = isExam
-    ? 'Esame'
+    ? examLabelForType(typeLc) ?? 'Esame'
     : isGroup
       ? `${isMotoGroup ? 'Gruppo moto' : 'Guida di gruppo'}${appt.groupLessonCapacity ? ` · ${appt.groupLessonFilled ?? 0}/${appt.groupLessonCapacity}` : ''}`
       : [...allTypes, motoType ? MOTO_LESSON_TYPE_LABELS[motoType] : null].filter(Boolean).join(' · ');

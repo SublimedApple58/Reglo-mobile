@@ -21,7 +21,8 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { asMotoLessonType, MOTO_LESSON_TYPE_ICON } from '../utils/motoLessonType';
 import * as Haptics from '../utils/haptics';
-import { isExamPlaceholder, BLOCK_PRESENTATION, blockKindOf } from '../utils/weeklyAgenda';
+import { isExamPlaceholder, examSlotKey, BLOCK_PRESENTATION, blockKindOf } from '../utils/weeklyAgenda';
+import { examKindOf, examLabel, examLabelForType, isAnyExam } from '../utils/examKind';
 import { EventFaces, eventFacesMinHeight, eventPeople, isGroupEmptySeat } from './agenda/EventFaces';
 import { BlockTitle } from './agenda/BlockTitle';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../types/regloApi';
@@ -32,7 +33,7 @@ import {
   resolveAgendaColorConfig,
   type AgendaColorConfig,
 } from '../utils/agendaColors';
-import { EXAM_LOOK as V2_EXAM, NO_SHOW_INK, agendaBlockShadow, blockLabel, groupLook, guideLook } from '../utils/agendaLook';
+import { EXAM_LOOK as V2_EXAM, examSign, NO_SHOW_INK, agendaBlockShadow, blockLabel, groupLook, guideLook } from '../utils/agendaLook';
 import { V2 } from '../theme/v2';
 import { StripeFill, PAUSE_EDGE } from './agenda/StripeFill';
 import { DayLetter, DayNumber } from './agenda/DayNumber';
@@ -357,15 +358,16 @@ const WeekPage = React.memo(function WeekPage({
   const eventsByCol = useMemo(() => {
     const slotKey = (a: AutoscuolaAppointmentWithRelations) => `${a.startsAt}|${a.endsAt ?? ''}|${a.instructorId ?? ''}`;
     return weekDays.map((_day, colIdx) => {
+      // REG-1005: teoria e guida alla stessa ora restano due blocchi (`examSlotKey`).
       const guide: AutoscuolaAppointmentWithRelations[] = [];
       const timeless: AutoscuolaAppointmentWithRelations[] = [];
       const examMap = new Map<string, AutoscuolaAppointmentWithRelations[]>();
       const groupMap = new Map<string, AutoscuolaAppointmentWithRelations[]>();
       for (const a of appointmentsByCol[colIdx]) {
         const status = (a.status ?? '').trim().toLowerCase();
-        if (a.type === 'esame') {
+        if (isAnyExam(a.type)) {
           if (!a.endsAt) { if (status !== 'cancelled') timeless.push(a); continue; }
-          const k = slotKey(a);
+          const k = examSlotKey(a);
           const arr = examMap.get(k); if (arr) arr.push(a); else examMap.set(k, [a]);
         } else if (a.type === 'group_lesson') {
           const k = a.groupLessonId ?? slotKey(a);
@@ -427,7 +429,7 @@ const WeekPage = React.memo(function WeekPage({
       const occupied: Array<[number, number]> = [];
       for (const a of appointmentsByCol[colIdx]) {
         if ((a.status ?? '').trim().toLowerCase() === 'cancelled') continue;
-        if (a.type === 'esame' && !a.endsAt) continue; // timeless exam: no real time block
+        if (isAnyExam(a.type) && !a.endsAt) continue; // timeless exam: no real time block
         const s = new Date(a.startsAt);
         const sm = s.getHours() * 60 + s.getMinutes();
         let em = sm + 60;
@@ -491,7 +493,7 @@ const WeekPage = React.memo(function WeekPage({
       const a0 = appts[0];
       const n = appts.filter((a) => !isExamPlaceholder(a)).length;
       add(`e:${a0.id}`, span(a0.startsAt, a0.endsAt), a0.instructorId, a0.instructor?.name,
-        `Esame · ${n} ${n === 1 ? 'allievo' : 'allievi'}`, () => onPressExam?.(appts));
+        `${examLabelForType(a0.type) ?? 'Esame'} · ${n} ${n === 1 ? 'allievo' : 'allievi'}`, () => onPressExam?.(appts));
     }
     for (const { groupLessonId, appts } of groups) {
       const a0 = appts[0];
@@ -588,22 +590,27 @@ const WeekPage = React.memo(function WeekPage({
             if (!timeless.length) return null;
             const day = weekDays[colIdx];
             const dayLabel = day.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
-            const n = timeless.filter((a) => !isExamPlaceholder(a)).length;
-            return (
-              <Pressable
-                key={`tl-${colIdx}`}
-                onPress={() => onPressExam?.(timeless)}
-                style={({ pressed }) => [styles.examBanner, { backgroundColor: EXAM_LOOK.bg, boxShadow: tintShadow(EXAM_LOOK.glow) }, pressed && { opacity: 0.8 }]}
-              >
-                <Ionicons name="school" size={16} color={EXAM_LOOK.text} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.examBannerLabel, { color: EXAM_LOOK.sub }]}>Esame · {dayLabel}</Text>
-                  <Text style={[styles.examBannerTitle, { color: EXAM_LOOK.text }]} numberOfLines={1}>
-                    {n === 0 ? 'Nessun allievo' : `${n} ${n === 1 ? 'allievo' : 'allievi'}`} · Orario da definire
-                  </Text>
-                </View>
-              </Pressable>
-            );
+            // REG-1005: un banner per tipo d'esame (teoria e guida non si mescolano).
+            return (['driving', 'theory'] as const).map((kind) => {
+              const list = timeless.filter((a) => (examKindOf(a.type) ?? 'driving') === kind);
+              if (!list.length) return null;
+              const n = list.filter((a) => !isExamPlaceholder(a)).length;
+              return (
+                <Pressable
+                  key={`tl-${colIdx}-${kind}`}
+                  onPress={() => onPressExam?.(list)}
+                  style={({ pressed }) => [styles.examBanner, { backgroundColor: EXAM_LOOK.bg, boxShadow: tintShadow(EXAM_LOOK.glow) }, pressed && { opacity: 0.8 }]}
+                >
+                  <Ionicons name={examSign(kind)} size={16} color={EXAM_LOOK.text} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.examBannerLabel, { color: EXAM_LOOK.sub }]}>{examLabel(kind)} · {dayLabel}</Text>
+                    <Text style={[styles.examBannerTitle, { color: EXAM_LOOK.text }]} numberOfLines={1}>
+                      {n === 0 ? 'Nessun allievo' : `${n} ${n === 1 ? 'allievo' : 'allievi'}`} · Orario da definire
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            });
           })}
         </View>
       )}
@@ -789,6 +796,9 @@ const WeekPage = React.memo(function WeekPage({
             const examInitials = showInstructor ? instructorInitials(a0.instructor?.name ?? (a0.instructorId ? instructorDirectory[a0.instructorId]?.name : null)) : '';
             const examStudents = appts.filter((a) => !isExamPlaceholder(a));
             const examCount = examStudents.length;
+            const kind = examKindOf(a0.type) ?? 'driving';
+            // Il segno si vede sempre sulla teoria; sulla guida solo nelle colonne strette (come prima).
+            const showSign = box.narrow || kind === 'theory';
             return (
               <Pressable
                 key={`exam-${colIdx}-${a0.id}`}
@@ -803,10 +813,10 @@ const WeekPage = React.memo(function WeekPage({
                 {/* In colonna da ~39pt utili il titolo a parole non ci sta: il
                     tipo lo dicono colore e icona, le parole restano nello sheet. */}
                 <View style={styles.eventHead}>
-                  {box.narrow ? <Ionicons name="school" size={11} color={EXAM_LOOK.text} /> : null}
+                  {showSign ? <Ionicons name={examSign(kind)} size={11} color={EXAM_LOOK.text} /> : null}
                   {!box.tiny ? (
                     <Text style={[styles.eventCount, { color: EXAM_LOOK.text }]} numberOfLines={1}>
-                      {box.narrow ? (examCount > 0 ? examCount : '') : 'Esame'}
+                      {box.narrow ? (examCount > 0 ? examCount : '') : examLabel(kind, box.width < 96 ? 'short' : 'cell')}
                     </Text>
                   ) : null}
                   {/* Niente catena «con un collega» (piano 021): il collega si vede aprendo l'esame. */}

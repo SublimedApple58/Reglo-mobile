@@ -29,6 +29,11 @@ import { lessonEditedBody } from '../utils/lessonEdited';
 import { openEditedLesson } from '../utils/openEditedLesson';
 import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
 import { pathNoun } from '../utils/license';
+import { asExamKind, examLabel, examNounFor } from '../utils/examKind';
+import { examFailedTitle, openExamFromNotification } from '../utils/examNotification';
+
+/** REG-1005: «Esame di teoria» / «Esame di guida»; senza `examKind` (posta di prima) «Esame». */
+const examWord = (kind: unknown) => (kind === 'theory' || kind === 'driving' ? examLabel(kind) : 'Esame');
 
 const getTitle = (item: PersistedNotification): string => {
   switch (item.kind) {
@@ -60,10 +65,11 @@ const getTitle = (item: PersistedNotification): string => {
     case 'sick_leave_cancelled':
       return 'Guida cancellata';
     // REG-604: lo stesso kind serve guide ed esami — il payload dice quale.
+    // REG-1005: con `examKind` si dice quale esame; senza (posta di prima) resta «Esame».
     case 'appointment_rescheduled':
-      return item.data.isExam ? 'Esame spostato' : 'Guida spostata';
+      return item.data.isExam ? `${examWord(item.data.examKind)} spostato` : 'Guida spostata';
     case 'appointment_cancelled':
-      return item.data.isExam ? 'Esame annullato' : 'Guida annullata';
+      return item.data.isExam ? `${examWord(item.data.examKind)} annullato` : 'Guida annullata';
     case 'availability_published':
       return 'Disponibilità pubblicate';
     case 'appointment_location_changed':
@@ -103,7 +109,12 @@ const getTitle = (item: PersistedNotification): string => {
         ? "1 allievo pronto per l'esame"
         : `${item.data.count} allievi pronti per l'esame`;
     case 'exam_scheduled':
-      return item.data.reason === 'time_set' ? "Orario dell'esame definito" : 'Esame fissato';
+      if (item.data.reason === 'time_set') {
+        return item.data.examKind ? `Orario dell'${examNounFor(item.data.examKind)} definito` : "Orario dell'esame definito";
+      }
+      return `${examWord(item.data.examKind)} fissato`;
+    case 'exam_failed':
+      return examFailedTitle(asExamKind(item.data.examKind));
     // REG-758: più guide fissate di fila arrivano in un avviso solo.
     case 'appointment_created':
       if (item.data.count > 1) return `${item.data.count} guide fissate`;
@@ -156,6 +167,8 @@ const getSubtitle = (item: PersistedNotification): string => {
       return `${formatDay(item.data.startsAt)} · ${item.data.newLocationName}`;
     case 'exam_scheduled':
       return whenLabel({ ...item.data, isExam: true });
+    case 'exam_failed':
+      return item.data.startsAt ? `Esame del ${formatDay(item.data.startsAt)}` : '';
     case 'appointment_created':
       return item.data.count > 1 ? `La prima: ${whenLabel(item.data)}` : whenLabel(item.data);
     case 'student_booked':
@@ -484,6 +497,12 @@ export const NotificationInboxScreen = ({ asTab = false }: { asTab?: boolean } =
       if (item.kind === 'fascicolo_approved' || item.kind === 'fascicolo_revoked' || item.kind === 'fascicolo_activated') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.studentDossier(activeCompanyId) });
         router.navigate('/(tabs)/home');
+        return;
+      }
+
+      // REG-1005: esame respinto → il dettaglio di quell'esame.
+      if (item.kind === 'exam_failed') {
+        openExamFromNotification(router, queryClient, item.data?.appointmentId);
         return;
       }
 

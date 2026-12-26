@@ -27,6 +27,7 @@ import { NotificationItem, ConfirmationData, AvailableSlotsData, PersistedNotifi
 import { colors } from '../theme';
 import { readAcceptedOfferIds } from '../screens/bookingExceptionParts';
 import { openPassaguida, openUpcomingLessons } from '../utils/openPassaguida';
+import { openExamFromNotification } from '../utils/examNotification';
 import { V2 } from '../theme/v2';
 import { V2_FONT } from '../theme/fonts';
 
@@ -463,6 +464,8 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
             // REG-604: dicono all'inbox se è un esame e se l'orario esiste.
             isExam: data?.isExam === true,
             timeSet: data?.timeSet !== false,
+            // REG-1005: quale esame (assente = guida, come prima).
+            ...(data?.examKind === 'theory' || data?.examKind === 'driving' ? { examKind: data.examKind } : {}),
           },
           receivedAt: new Date().toISOString(),
           read: false,
@@ -486,6 +489,8 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
             startsAt: String(data?.startsAt ?? ''),
             isExam: data?.isExam === true,
             timeSet: data?.timeSet !== false,
+            // REG-1005: quale esame (assente = guida, come prima).
+            ...(data?.examKind === 'theory' || data?.examKind === 'driving' ? { examKind: data.examKind } : {}),
           },
           receivedAt: new Date().toISOString(),
           read: false,
@@ -515,6 +520,7 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
             startsAt: String(data?.startsAt ?? ''),
             timeSet: data?.timeSet !== false,
             reason: data?.reason === 'time_set' ? 'time_set' : 'created',
+            ...(data?.examKind === 'theory' || data?.examKind === 'driving' ? { examKind: data.examKind } : {}),
           },
           receivedAt: new Date().toISOString(),
           read: false,
@@ -526,6 +532,35 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
         saveInbox(merged);
         notificationEvents.emitInboxUpdated();
         notificationEvents.emitDataChanged();
+        return;
+      }
+      /**
+       * REG-1005 (D5): esame respinto. Solo posta, niente drawer (il testo della
+       * push lo decide il backend). Id stabile, uguale a quello del recupero dal
+       * server (`exam_failed_<appuntamento>`): la stessa notizia non compare due volte.
+       */
+      if (intent === 'exam_failed') {
+        const persisted: PersistedNotification = {
+          kind: 'exam_failed',
+          id: `exam_failed_${data?.appointmentId ?? ''}`,
+          data: {
+            appointmentId: String(data?.appointmentId ?? ''),
+            examKind: data?.examKind === 'theory' ? 'theory' : 'driving',
+            startsAt: String(data?.startsAt ?? ''),
+            ...(Number(data?.attempt) > 0 ? { attempt: Number(data?.attempt) } : {}),
+          },
+          receivedAt: new Date().toISOString(),
+          read: false,
+          dismissed: false,
+        };
+        const merged = mergeFromApi(inboxRef.current, [persisted]);
+        inboxRef.current = merged;
+        setInboxItems(merged);
+        saveInbox(merged);
+        notificationEvents.emitInboxUpdated();
+        // L'esito cambia la home (fase, prossimo esame): si rileggono i dati.
+        notificationEvents.emitDataChanged();
+        if (tapped) openExamFromNotification(router, queryClient, persisted.data.appointmentId);
         return;
       }
       /**
@@ -570,6 +605,8 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
             newLocationName: String(data?.newLocationName ?? ''),
             isExam: data?.isExam === true,
             timeSet: data?.timeSet !== false,
+            // REG-1005: quale esame (assente = guida, come prima).
+            ...(data?.examKind === 'theory' || data?.examKind === 'driving' ? { examKind: data.examKind } : {}),
           },
           receivedAt: new Date().toISOString(),
           read: false,
@@ -895,6 +932,8 @@ export const NotificationOverlay = ({ isStudent, isInstructor = false, isOwner =
             // REG-604: dicono all'inbox se è un esame e se l'orario esiste.
             isExam: data?.isExam === true,
             timeSet: data?.timeSet !== false,
+            // REG-1005: quale esame (assente = guida, come prima).
+            ...(data?.examKind === 'theory' || data?.examKind === 'driving' ? { examKind: data.examKind } : {}),
           },
           receivedAt: new Date().toISOString(),
           read: false,

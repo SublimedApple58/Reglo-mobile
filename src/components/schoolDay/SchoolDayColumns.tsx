@@ -15,6 +15,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '../../utils/haptics';
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../../types/regloApi';
 import { useAutoscuolaSettings } from '../../hooks/queries/useAutoscuolaSettings';
@@ -48,7 +49,8 @@ import {
   type GhostGeometry,
   type GhostInfo,
 } from '../agenda/ghost';
-import { buildSchoolDay, emptyInstructorDay, minutesOf, toDateKey, type InstructorDay } from './schoolDayModel';
+import { buildSchoolDay, emptyInstructorDay, minutesOf, toDateKey, unaccompaniedExams, type InstructorDay } from './schoolDayModel';
+import { examKindOf, examLabel, examLabelForType, isAnyExam } from '../../utils/examKind';
 import type { AvailWindow, SchoolDayViewProps, SchoolInstructor } from './types';
 import { useStableCallback } from '../../hooks/useStableCallback';
 
@@ -109,7 +111,7 @@ const studentName = (a: AutoscuolaAppointmentWithRelations) =>
 /** Tipi della guida a parole («Manovre»), senza il generico «Guida». */
 const lessonTypesLabel = (a: AutoscuolaAppointmentWithRelations) =>
   resolveAppointmentTypes(a)
-    .filter((x) => !['guida', 'esame', 'group_lesson'].includes(x.trim().toLowerCase()))
+    .filter((x) => !isAnyExam(x) && !['guida', 'group_lesson'].includes(x.trim().toLowerCase()))
     .map(formatLessonType)
     .join(', ');
 
@@ -197,7 +199,7 @@ const SchoolColumn = React.memo(function SchoolColumn({
     for (const a of day.guide) add(`g:${a.id}`, spanOf(a.startsAt, a.endsAt), studentName(a), () => onPressAppointment(a));
     for (const appts of day.exams) {
       const n = appts.filter((a) => !isExamPlaceholder(a)).length;
-      add(`e:${appts[0].id}`, spanOf(appts[0].startsAt, appts[0].endsAt), `Esame · ${plural(n, 'allievo', 'allievi')}`, () => onPressExam(appts));
+      add(`e:${appts[0].id}`, spanOf(appts[0].startsAt, appts[0].endsAt), `${examLabelForType(appts[0].type) ?? 'Esame'} · ${plural(n, 'allievo', 'allievi')}`, () => onPressExam(appts));
     }
     for (const g of day.groups) {
       const a0 = g.appts[0];
@@ -292,7 +294,8 @@ const SchoolColumn = React.memo(function SchoolColumn({
           <EventBlock
             key={`e-${a0.id}`}
             look={EXAM_LOOK}
-            title={b.big ? 'Esame di guida' : 'Esame'}
+            title={examLabel(examKindOf(a0.type) ?? 'driving', b.big ? 'full' : b.width < 96 ? 'short' : 'cell')}
+            sign={examKindOf(a0.type) === 'theory' ? 'book' : undefined}
             sub={b.big ? `${fmtMin(sm)} – ${fmtMin(em)} · ${plural(n, 'allievo', 'allievi')}` : `${fmtMin(sm)} · ${plural(n, 'allievo', 'allievi')}`}
             people={people}
             top={topOf(sm)}
@@ -483,10 +486,12 @@ const GuideBlock = React.memo(function GuideBlock({
 
 /** Esame e guida di gruppo: tipo a parole, conteggio e ora. */
 const EventBlock = React.memo(function EventBlock({
-  look, title, sub, top, height, left, width, big, onPress, people, free,
+  look, title, sub, top, height, left, width, big, onPress, people, free, sign,
 }: {
   look: AgendaLook;
   title: string;
+  /** REG-1005 (D7): segno dell'esame di teoria (libro) davanti al titolo. */
+  sign?: 'book';
   sub: string;
   top: number; height: number; left: number; width: number;
   big: boolean;
@@ -513,12 +518,14 @@ const EventBlock = React.memo(function EventBlock({
     >
       {oneLine ? (
         <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>
-          {title}{big ? '  ' : ' '}
+          {sign ? <Ionicons name={sign} size={11} color={look.text} /> : null}{sign ? ' ' : ''}{title}{big ? '  ' : ' '}
           <Text style={[big ? s.bigSub : s.blkSub, { color: look.sub }]}>{sub}</Text>
         </Text>
       ) : (
         <>
-          <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>{title}</Text>
+          <Text style={[big ? s.bigName : s.blkName, { color: look.text }]} numberOfLines={1}>
+            {sign ? <Ionicons name={sign} size={11} color={look.text} /> : null}{sign ? ' ' : ''}{title}
+          </Text>
           <Text style={[big ? s.bigSub : s.blkSub, { color: look.sub }]} numberOfLines={1}>{sub}</Text>
           {faces ? (
             <EventFaces
@@ -593,6 +600,12 @@ export function SchoolDayColumns({
     [dateKey, instructors, appointments, instructorBlocks],
   );
   const dayOf = useCallback((id: string) => model.get(id) ?? emptyInstructorDay(), [model]);
+  // REG-1005: esami senza accompagnatore (teoria): nessuna colonna, una riga sopra.
+  const loose = useMemo(
+    () => unaccompaniedExams(date, appointments),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dateKey, appointments],
+  );
 
   // Colore dei blocchi = «Aspetto agenda» (un solo punto: agendaLook).
   const agendaSettings = useAutoscuolaSettings();
@@ -756,20 +769,41 @@ export function SchoolDayColumns({
 
   return (
     <View style={s.root}>
-      {holiday || timeless.length ? (
+      {holiday || timeless.length || loose.length ? (
         <View style={s.notes}>
           {holiday ? <Text style={s.note}>Giorno festivo</Text> : null}
-          {timeless.map(({ ins, appts }) => {
+          {timeless.flatMap(({ ins, appts }) =>
+            (['driving', 'theory'] as const).map((kind) => {
+              const list = appts.filter((a) => (examKindOf(a.type) ?? 'driving') === kind);
+              if (!list.length) return null;
+              const k = list.filter((a) => !isExamPlaceholder(a)).length;
+              return (
+                <Pressable
+                  key={`tl-${ins.id}-${kind}`}
+                  onPress={() => onPressExam(list)}
+                  style={({ pressed }) => [s.examRow, pressed && { opacity: 0.6 }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={s.note} numberOfLines={1}>
+                    <Text style={s.noteStrong}>{examLabel(kind, 'cell')}</Text> · orario da definire · {ins.isMe ? 'tu' : instructorShortName(ins.name)} con {plural(k, 'allievo', 'allievi')}
+                  </Text>
+                </Pressable>
+              );
+            }),
+          )}
+          {loose.map((appts) => {
+            const a0 = appts[0];
             const k = appts.filter((a) => !isExamPlaceholder(a)).length;
+            const when = a0.endsAt ? fmtMin(minutesOf(a0.startsAt)) : 'orario da definire';
             return (
               <Pressable
-                key={`tl-${ins.id}`}
+                key={`lo-${a0.id}`}
                 onPress={() => onPressExam(appts)}
                 style={({ pressed }) => [s.examRow, pressed && { opacity: 0.6 }]}
                 accessibilityRole="button"
               >
                 <Text style={s.note} numberOfLines={1}>
-                  <Text style={s.noteStrong}>Esame</Text> · orario da definire · {ins.isMe ? 'tu' : instructorShortName(ins.name)} con {plural(k, 'allievo', 'allievi')}
+                  <Text style={s.noteStrong}>{examLabelForType(a0.type, 'cell')}</Text> · {when} · senza accompagnatore · {plural(k, 'allievo', 'allievi')}
                 </Text>
               </Pressable>
             );

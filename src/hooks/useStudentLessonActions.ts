@@ -8,6 +8,7 @@ import { useCancelAppointment } from './mutations/useCancelAppointment';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
 import type { AutoscuolaAppointmentWithRelations, AutoscuolaSettings } from '../types/regloApi';
+import { isAnyExam } from '../utils/examKind';
 
 type Notice = (text: string, tone: 'success' | 'info' | 'danger') => void;
 
@@ -114,7 +115,7 @@ export function useStudentLessonActions({
       const status = (lesson.status ?? '').trim().toLowerCase();
       const type = (lesson.type ?? '').trim().toLowerCase();
       const future = new Date(lesson.startsAt).getTime() > Date.now();
-      const swappable = type !== 'group_lesson' && type !== 'esame';
+      const swappable = type !== 'group_lesson' && !isAnyExam(type);
       lessonDetailStore.set({
         lesson,
         canSwap: swappable && future && ['scheduled', 'confirmed'].includes(status) && swapEnabled,

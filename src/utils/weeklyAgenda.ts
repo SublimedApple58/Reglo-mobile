@@ -1,6 +1,7 @@
 import type { AutoscuolaAppointmentWithRelations, InstructorBlock } from '../types/regloApi';
 import { asMotoLessonType, type MotoLessonType } from './motoLessonType';
 import { unionCoInstructors } from './coInstructors';
+import { examKindOf, examLabelForType, isAnyExam, type ExamKind } from './examKind';
 
 // ─────────────────────────────────────────────────────────────
 // Pure data layer for the weekly "control in words" overview.
@@ -40,8 +41,8 @@ export type LessonBadge = { label: string; bg: string; text: string; isExam: boo
 // Mirrors timelineStatusConfig in IstruttoreHomeScreen (mono-navy palette).
 export const lessonBadge = (a: AutoscuolaAppointmentWithRelations): LessonBadge => {
   const s = norm(a.status);
-  if (a.type === 'esame' && s !== 'cancelled' && s !== 'no_show') {
-    return { label: 'Esame', bg: '#F2F2F0', text: '#111111', isExam: true };
+  if (isAnyExam(a.type) && s !== 'cancelled' && s !== 'no_show') {
+    return { label: examLabelForType(a.type, 'cell') ?? 'Esame', bg: '#F2F2F0', text: '#111111', isExam: true };
   }
   if (s === 'pending_review') return { label: 'Da confermare', bg: '#FFF7ED', text: '#EA580C', isExam: false };
   if (s === 'checked_in') return { label: 'In corso', bg: '#F0F0F0', text: '#111111', isExam: false };
@@ -57,8 +58,17 @@ export const lessonBadge = (a: AutoscuolaAppointmentWithRelations): LessonBadge 
 
 // Studentless placeholder row for an exam created before its participants are
 // known (backend keeps it so the empty slot survives). Counts as 0 students.
-export const isExamPlaceholder = (a: AutoscuolaAppointmentWithRelations) =>
-  a.type === 'esame' && !a.studentId;
+export const isExamPlaceholder = (a: { type?: string | null; studentId?: string | null }) =>
+  isAnyExam(a.type) && !a.studentId;
+
+/**
+ * Chiave del blocco d'esame (inizio|fine|accompagnatore|tipo): un esame con più
+ * allievi è UN blocco; teoria e guida alla stessa ora restano due (REG-1005).
+ * Il tipo si aggiunge solo per la teoria, così le chiavi della guida restano
+ * quelle di prima (stato salvato, store aperti).
+ */
+export const examSlotKey = (a: { startsAt: string; endsAt?: string | null; instructorId?: string | null; type?: string | null }) =>
+  `${a.startsAt}|${a.endsAt ?? ''}|${a.instructorId ?? ''}${examKindOf(a.type) === 'theory' ? '|teoria' : ''}`;
 
 export type DayLessonRow = {
   appt: AutoscuolaAppointmentWithRelations;
@@ -120,6 +130,8 @@ export type DayExamGroup = {
   endMin: number;
   durationMin: number;
   count: number;
+  /** REG-1005: teoria e guida alla stessa ora restano due blocchi. */
+  kind: ExamKind;
   // REG-585/589: anche qui il principale + i colleghi. Il gruppo è una struttura
   // più povera della riga appuntamento: ogni campo nuovo va riportato a mano.
   instructorId: string | null;
@@ -187,7 +199,7 @@ export function computeDayPlan(
 
   for (const a of appointments) {
     if (norm(a.status) === 'cancelled' || !sameDay(date, a.startsAt)) continue;
-    const isExam = a.type === 'esame';
+    const isExam = isAnyExam(a.type);
     const isGroup = a.type === 'group_lesson';
     if (isExam && !a.endsAt) { timelessExamCount += 1; continue; }
     const startMin = startMinutesOf(a.startsAt);
@@ -231,15 +243,15 @@ export function computeDayPlan(
   // timeline — so a multi-student exam renders as ONE block, not duplicates.
   const examGroupMap = new Map<string, DayLessonRow[]>();
   for (const r of examRows) {
-    const a = r.appt;
-    const key = `${a.startsAt}|${a.endsAt ?? ''}|${a.instructorId ?? ''}`;
+    const key = examSlotKey(r.appt);
     const list = examGroupMap.get(key) ?? [];
     list.push(r);
     examGroupMap.set(key, list);
   }
   const examGroups: DayExamGroup[] = [...examGroupMap.values()]
     .map((rowsG) => ({
-      id: `${rowsG[0].appt.startsAt}|${rowsG[0].appt.endsAt ?? ''}|${rowsG[0].appt.instructorId ?? ''}`,
+      id: examSlotKey(rowsG[0].appt),
+      kind: examKindOf(rowsG[0].appt.type) ?? 'driving',
       startMin: rowsG[0].startMin,
       endMin: rowsG[0].endMin,
       durationMin: rowsG[0].durationMin,

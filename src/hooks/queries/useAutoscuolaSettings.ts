@@ -3,8 +3,15 @@ import { useSession } from '../../context/SessionContext';
 import { regloApi } from '../../services/regloApi';
 import type { AutoscuolaSettings } from '../../types/regloApi';
 import { queryKeys, STALE_TIMES } from './queryKeys';
+import { backendKnowsTheoryExam } from '../../utils/examKind';
 
 export const autoscuolaSettingsQueryKey = queryKeys.autoscuolaSettings;
+
+/**
+ * REG-1005: il backend sa creare l'esame di teoria e registrare «Assente»?
+ * Falso finché le impostazioni non arrivano o col backend di prima.
+ */
+export const useBackendKnowsTheoryExam = () => backendKnowsTheoryExam(useAutoscuolaSettings().data);
 
 export const useAutoscuolaSettings = () => {
   const { activeCompanyId } = useSession();

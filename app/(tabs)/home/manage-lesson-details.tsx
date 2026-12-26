@@ -9,6 +9,7 @@ import { studentSheetHref, studentSheetStack } from '../../../src/utils/studentS
 import { formatDay, formatShortDay, formatTime, formatTimeRange } from '../../../src/utils/date';
 import { StarRating } from '../../../src/components/StarRating';
 import { scoreWord } from '../../../src/utils/studentLessons';
+import { isAnyExam } from '../../../src/utils/examKind';
 import { LESSON_TYPE_OPTIONS, resolveInitialLessonTypes } from '../../../src/utils/lessonTypes';
 import {
   EVALUATION_NOT_APPLICABLE_LABEL,
@@ -368,7 +369,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   const ratedCount = evalRows.filter((item) => legacyNa[item.id] || scores[item.id] != null).length;
   const showTypes =
     !road &&
-    lessonTypeLc !== 'group_lesson' && lessonTypeLc !== 'esame' && !lesson.groupLessonId && !isMotoLesson;
+    lessonTypeLc !== 'group_lesson' && !isAnyExam(lessonTypeLc) && !lesson.groupLessonId && !isMotoLesson;
 
 
   /**
@@ -622,7 +623,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
   }
   const needsFault = (() => {
     const tl = lessonTypeLc;
-    if (tl === 'esame' || tl === 'group_lesson' || lesson.groupLessonId) return false;
+    if (isAnyExam(tl) || tl === 'group_lesson' || lesson.groupLessonId) return false;
     if (statusLc !== 'scheduled' && statusLc !== 'confirmed') return false;
     if (!future || !lesson.penaltyCutoffAt) return false;
     return Date.now() > new Date(lesson.penaltyCutoffAt).getTime();
@@ -940,7 +941,7 @@ function ManageLessonDetails({ store }: { store: LessonDetailsStore }) {
             />
           ) : null}
 
-          {!roadRow && agenda && !agenda.roadPlan && lessonTypeLc !== 'esame' && !lesson.groupLessonId ? (
+          {!roadRow && agenda && !agenda.roadPlan && !isAnyExam(lessonTypeLc) && !lesson.groupLessonId ? (
             <AgendaRoadRow router={router} appointmentId={lesson.id} startsAt={lesson.startsAt} enabled={agenda.roadEnabled} />
           ) : null}
 
