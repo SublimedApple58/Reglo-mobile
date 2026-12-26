@@ -238,8 +238,11 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   doc in `docs/features/fascicolo.md` e `docs/impact-map.md`. Scena di prova tolta dal codice.
 - **In corso**: niente. Si aspetta l'ok di Tiziano sulla tavola finale.
 - **Prossimo passo**:
-  - registrare le transizioni (3 → 2 richieste, «Inviato» che esce, card che entra): non fatte per il disco pieno
-    (26/12). Serve una build con la scena di prova (`refs/hiro/018-anteprime` + scena `sent`), con più di 1,5 GB liberi;
+  - transizioni registrate il 26/12 col bundle di produzione (scena in `refs/hiro/018-catture`, `s=trans`):
+    3 → 2, 2 → «Inviato», «Inviato» → Home di sempre. Nessun buco oltre 40 ms; ogni cambio dura ~340 ms
+    (`SmoothSwap` condiviso: 120 ms in uscita, ~50 ms di card vuota mentre React cambia il testo, 200 ms in entrata).
+    Per stare in 200-300 ms va accorciato `SmoothSwap`, che usano tutte le Home: si aspetta la scelta di Tiziano.
+    Video in `.hiro-backup/fascicolo-rifare/018-finali/`;
   - poi, con l'ok di Tiziano e il backend in prod, merge e OTA (mai senza ok).
   - Titolo del riepilogo corretto in «N cose da sistemare» (una riga, come la variante B approvata): da ricatturare
     insieme alle transizioni, perché la ricattura richiede una build con la scena di prova.
