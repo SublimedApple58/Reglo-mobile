@@ -95,12 +95,13 @@ export function dossierRequests(o: StudentDossierOutstanding | null | undefined)
 /** L'etichetta sopra il titolo della card, per tutte le richieste (tavola 018 approvata). */
 export const REQUESTS_LABEL = 'Te lo chiede la segreteria';
 
-export const requestsSummaryTitle = (n: number) => `L'autoscuola ti chiede ${n} cose`;
+/** Il titolo del riepilogo, identico alla variante B approvata (tavola 018): su una riga. */
+export const requestsSummaryTitle = (n: number) => `${n} cose da sistemare`;
 
 /**
  * La Home con le sole richieste (tavola 018 approvata da Tiziano, 26/12/2026): UNA card sempre, mai righe sotto.
  * - una richiesta: la card della richiesta («Carica il certificato medico» + la nota fra virgolette);
- * - da 2 in su: il riepilogo «L'autoscuola ti chiede N cose» coi nomi delle voci, come la card «Ti mancano X»
+ * - da 2 in su: il riepilogo «N cose da sistemare» coi nomi delle voci, come la card «Ti mancano X»
  *   del fascicolo di oggi; il tocco apre la prima, e la card scala da sola.
  * La scala (protagonista o card sotto un appuntamento vicino) resta quella di `dossierSlot`.
  */

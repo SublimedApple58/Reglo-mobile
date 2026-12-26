@@ -140,9 +140,9 @@ test('Home, una richiesta: la card della richiesta, protagonista senza appuntame
   assert.deepEqual(dossierSlot(state, true), { hero: null, card: 'redo', rows: [] });
 });
 
-test('Home, da 2 richieste in su: UNA card di riepilogo «L’autoscuola ti chiede N cose», mai righe sotto (tavola 018)', () => {
+test('Home, da 2 richieste in su: UNA card di riepilogo «N cose da sistemare», mai righe sotto (tavola 018)', () => {
   const state = homeDossierState(requestsPayload(out([MEDICAL, HEALTH], [PHOTO_REDO])));
-  assert.equal(state?.redo?.title, "L'autoscuola ti chiede 3 cose");
+  assert.equal(state?.redo?.title, '3 cose da sistemare');
   assert.equal(state?.redo?.reason, 'Foto · Tessera sanitaria · Certificato medico');
   assert.equal(state?.redo?.ask, 'many');
   // Il tocco apre la prima, nell'ordine: prima da rifare.
@@ -150,7 +150,7 @@ test('Home, da 2 richieste in su: UNA card di riepilogo «L’autoscuola ti chie
   assert.deepEqual(state?.missing, []);
   assert.deepEqual(dossierSlot(state, false), { hero: 'redo', card: null, rows: [] });
   assert.deepEqual(dossierSlot(state, true), { hero: null, card: 'redo', rows: [] });
-  assert.equal(requestsHomeState(dossierRequests(out([MEDICAL, HEALTH])))?.redo?.title, "L'autoscuola ti chiede 2 cose");
+  assert.equal(requestsHomeState(dossierRequests(out([MEDICAL, HEALTH])))?.redo?.title, '2 cose da sistemare');
 });
 
 test('Home: nessuna richiesta aperta = niente card; mai «Ti mancano X» con le sole richieste', () => {

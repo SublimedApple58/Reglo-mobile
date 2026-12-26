@@ -169,7 +169,7 @@ da Tiziano il 26/12/2026.
   - `dossierRequests`: prima le cose da rifare, poi quelle da caricare nell'ordine dei passi, i documenti in più in
     fondo. Il passo si ricava da `target` (`stepOfTarget`), mai da `key`. Una richiesta per passo.
   - `requestsHomeState`: una voce = la card della richiesta («Carica il certificato medico» e la nota fra
-    virgolette); da 2 in su = UNA card di riepilogo «L'autoscuola ti chiede N cose» con i nomi delle voci e il timbro
+    virgolette); da 2 in su = UNA card di riepilogo «N cose da sistemare» (su una riga, come la variante B approvata) con i nomi delle voci e il timbro
     di «Ti mancano X». Etichetta «Te lo chiede la segreteria», mai righe sotto. La scala resta `dossierSlot`:
     protagonista, oppure card sotto una guida o un esame vicini.
   - `requestStepFor`, `requestOpensStep`: il passo di una push, di una riga o di un link diretto solo se quella

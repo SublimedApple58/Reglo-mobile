@@ -230,7 +230,7 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
     `fascicolo_activated`: rilettura e Home;
   - test `tests/dossier/requests.test.ts` (96/96 col resto del fascicolo), `tsc` pulito.
   La domanda su «Documenti» a fascicolo spento la fa Hiro a «Sviluppo Reglo».
-- **Fatto (26/12, notte)**: fase 4 (a47d982a). Card della richiesta e riepilogo «L'autoscuola ti chiede N cose» da 2
+- **Fatto (26/12, notte)**: fase 4 (a47d982a). Card della richiesta e riepilogo «N cose da sistemare» da 2
   voci (timbro, pattern di «Ti mancano X»), card in `GrowIn` e testo in `SmoothSwap` nelle due Home, passo senza
   linea del percorso, motivo nella prima schermata del certificato, «Inviato» (etichetta «Fatto», 092fd2a1) dopo
   l'ultima. Fase 5 in parte: catture col bundle di produzione e tavola affiancata
@@ -241,8 +241,8 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - registrare le transizioni (3 → 2 richieste, «Inviato» che esce, card che entra): non fatte per il disco pieno
     (26/12). Serve una build con la scena di prova (`refs/hiro/018-anteprime` + scena `sent`), con più di 1,5 GB liberi;
   - poi, con l'ok di Tiziano e il backend in prod, merge e OTA (mai senza ok).
-  - Da notare: il titolo del riepilogo va su due righe, quindi la card è più alta di quella singola. Se Tiziano
-    vuole la stessa altezza, la variante corta è «Ti chiede N cose».
+  - Titolo del riepilogo corretto in «N cose da sistemare» (una riga, come la variante B approvata): da ricatturare
+    insieme alle transizioni, perché la ricattura richiede una build con la scena di prova.
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
@@ -252,7 +252,8 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - attivazione anche parziale, come `scope: "requests"` con più voci: la Home regge da 1 a N (Tiziano 26/12);
   - «Disattiva il fascicolo» = `enabled: false`, la card esce senza scatti (Tiziano 26/12).
   - **Tavola 018 APPROVATA** (Tiziano 26/12, notte):
-    - più richieste = **variante B già da 2 voci**: UNA card di riepilogo «L'autoscuola ti chiede N cose», niente
+    - più richieste = **variante B già da 2 voci**: UNA card di riepilogo «N cose da sistemare» (titolo identico alla variante B approvata, su una riga: Tiziano
+      26/12, al confronto con la tavola finale), niente
       righe sotto, con la card/il pattern del fascicolo normale di oggi (`DossierHomeBlock`, card «missing»), non
       un componente nuovo. Una voce sola = la card della singola richiesta;
     - nel passo di una richiesta singola la barra di avanzamento del percorso in basso va TOLTA;
