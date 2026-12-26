@@ -33,7 +33,8 @@ const STEPS = [
   // «Iscrizione», non «In attesa»: accanto a «Sei dei nostri» la parola attesa contraddiceva il titolo.
   { key: 'AWAITING', title: 'Iscrizione', now: 'Sei qui', later: '', art: VITA_ART.orologio },
   { key: 'TEORIA', title: 'Teoria', now: '', later: "Quiz e lezioni per l'esame di teoria", art: NOTES_ART },
-  { key: 'PRATICA', title: 'Foglio rosa', now: '', later: 'Cominci le guide', art: VITA_ART.volante },
+  // Un concetto = un'icona: il foglio rosa ha la sua (piano allievi/005, 26/12/2026), il volante resta alla guida.
+  { key: 'PRATICA', title: 'Foglio rosa', now: '', later: 'Cominci le guide', art: VITA_ART.fogliorosa },
   { key: 'PATENTATO', title: 'Patente', now: '', later: "L'esame di guida, e ci sei", art: VITA_ART.esame },
 ] as const;
 
