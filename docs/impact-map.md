@@ -195,6 +195,14 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Home allievo**: `useStudentPhase` (`nextTheoryExam`, `examResults`, foglio rosa).
 - Dettagli: [exam-kind.md](features/exam-kind.md).
 
+### «Il tuo percorso» (piano allievi/005)
+- → **Home allievo** (attesa, teoria, pratica, patentato) e **Profilo**: ingressi da `TimelineEntry`; `HomeFrame` ha `fill`.
+- → **Dettaglio allievo staff**: sezione «Tappe»; la riga-card dell'esame resta solo senza timeline; il tocco sulla prima guida usa `openDetails`.
+- → **Foglio esame** (`exam-detail`) e **foglio guida** (`lesson-detail`): aperti sopra il foglio, ora registrati anche in notes/settings.
+- → **SheetScaffold**: `list` accetta `initialScrollIndex`. **RowCard**: prop `muted`.
+- → **Backend**: contratto in `plans/allievi/005-spec-timeline-backend.md`; senza endpoint in produzione tutto resta nascosto.
+- Dettagli: [il-tuo-percorso.md](features/il-tuo-percorso.md).
+
 ### Esito esame (REG-513)
 - → **Foglio esame istruttore** (`home/exam-manage`): pastiglia sulla riga + "Registra esito" nel menu •••. Non chiede il numero di patente (lo inserisce il web).
 - → **Dettaglio allievo** (`StudentNotesDetailScreen`, rotte `home/student-detail` + `notes/[studentId]`): pastiglia dell'esito sulla riga dell'esame nello storico, toccabile per registrarlo/cambiarlo. Ricarica `loadData()` dopo il salvataggio (la fase in testa cambia insieme all'esito). Menu e regole condivisi in `src/utils/examOutcome.ts`.

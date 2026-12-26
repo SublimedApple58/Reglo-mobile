@@ -8,6 +8,8 @@ type TimelineSheetData = {
   title: string;
   /** Staff: apre il foglio guida di quell'appuntamento (lo stesso di «Storico guide»); false se non c'è. */
   openLesson?: (appointmentId: string) => boolean;
+  /** Staff: la guida c'è nella scheda? Senza, la riga non ha il chevron (non si propone ciò che non si apre). */
+  hasLesson?: (appointmentId: string) => boolean;
 };
 
 let _data: TimelineSheetData | null = null;

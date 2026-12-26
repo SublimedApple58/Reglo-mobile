@@ -861,11 +861,18 @@ export const StudentNotesDetailScreen = () => {
     },
     [allAppointments, openDetails],
   );
+  const hasLessonById = useCallback((id: string) => allAppointments.some((a) => a.id === id), [allAppointments]);
   const openTimeline = useCallback(() => {
     if (!timelineStack) return;
-    timelineSheetStore.set({ viewer: 'staff', studentId: String(studentId), title: `Tappe di ${firstName}`, openLesson: openLessonById });
+    timelineSheetStore.set({
+      viewer: 'staff',
+      studentId: String(studentId),
+      title: `Tappe di ${firstName}`,
+      openLesson: openLessonById,
+      hasLesson: hasLessonById,
+    });
     timelineRouter.push(`/(tabs)/${timelineStack}/percorso` as never);
-  }, [timelineStack, studentId, firstName, openLessonById, timelineRouter]);
+  }, [timelineStack, studentId, firstName, openLessonById, hasLessonById, timelineRouter]);
   const openTimelineItem = useCallback(
     (item: TimelineItem) => {
       if (!timelineStack) return;
@@ -875,8 +882,8 @@ export const StudentNotesDetailScreen = () => {
     [timelineStack, openLessonById, timelineRouter, timelineQc],
   );
   const canOpenTimelineItem = useCallback(
-    (item: TimelineItem) => item.kind !== 'first_lesson' || allAppointments.some((a) => a.id === item.ref?.id),
-    [allAppointments],
+    (item: TimelineItem) => item.kind !== 'first_lesson' || hasLessonById(item.ref?.id ?? ''),
+    [hasLessonById],
   );
 
   // Seed del foglio «Tutte le guide»: ripubblicato a ogni ricarica, così il

@@ -54,9 +54,15 @@ export function TimelineSheet() {
     },
     [staff, openLesson, router, queryClient, stack],
   );
+  const hasLesson = ctx?.hasLesson;
   const canOpen = useCallback(
-    (item: TimelineItem) => (item.kind !== 'first_lesson' ? true : staff ? !!openLesson : timelineLessonCached(queryClient, item)),
-    [staff, openLesson, queryClient],
+    (item: TimelineItem) =>
+      item.kind !== 'first_lesson'
+        ? true
+        : staff
+          ? !!openLesson && !!hasLesson?.(item.ref?.id ?? '')
+          : timelineLessonCached(queryClient, item),
+    [staff, openLesson, hasLesson, queryClient],
   );
 
   const label = path?.label ?? '';

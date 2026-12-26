@@ -93,16 +93,34 @@ card gemella in Guide, ingresso in Home. Sezione «Tappe» dello staff approvata
 - Patentato: sezione «Il tuo percorso ›» con le ultime tre tappe sotto i complimenti → foglio aperto in fondo.
 - Pratica: riga-card sotto la card protagonista della Home (prossima tappa; con l'esame protagonista dice l'ultima
   tappa); tab Guide torna com'è oggi.
+**Giro 4 approvato (26/12)** con «Esci dall'app» in fondo per il patentato; aggiunta di Tiziano: in PRATICA un pezzo di
+filo già aperto (tavola i0) → scelto: SEMPRE, dopo «Prossime guide».
+**Fase 3 fatta (27/12)**, insieme a 4, 5, 6 (Hiro: «fai tutto di fila»):
+- Spec backend `plans/allievi/005-spec-timeline-backend.md` (commit 17eeb6bf) da passare a «Sviluppo Reglo».
+- Mobile (commit 92daa647 + fix «Prima guida» senza guida in scheda): tipi, adattatore `src/services/timeline.ts`
+  (404 → dati finti in `__DEV__`, null in produzione), query, `Timeline.tsx`, foglio `percorso` (home/notes/settings),
+  ingressi per fase, sezione «Tappe» staff. Doc `docs/features/il-tuo-percorso.md`.
+- Verifica: tsc pulito; catture col bundle di produzione e dati finti (titolare di staging nel simulatore, Home allievo da
+  una rotta di prova FORZATURA LOCALE, tolta; ref `refs/hiro/005-catture-blob`), affiancate alle tavole:
+  `/tmp/hiro-anteprime/timeline/j1-pratica.png`, `j2-patentato-attesa.png`, `j3-foglio.png`, `j4-staff.png` (copie in
+  `~/Developer/reglo/.hiro-backup/timeline-005/catture/`). Simulatore ripristinato (app e dati) e spento.
+- NON catturati: Home teoria e Profilo (riga-card): con l'account titolare non si montano; non registrato il video delle
+  transizioni (Fase 7).
 **In corso**: niente.
-**Prossimo passo**: aspettare l'ok di Tiziano sulle tavole del giro 4. Poi Fase 3 (contratto backend, con le regole
-d'ordine e i casi limite qui sopra: il backend dà la lista già ordinata con `at|null`, stato e attributi di scadenza).
-Poi: Fase 3 contratto per
-Sviluppo Reglo SOLO con le tappe scelte (item {id, kind, at|null, temporal, title, subtitle, outcome, attempt,
-ref{type,id}}, risposta {items, now}; un endpoint per l'allievo e uno per lo staff, stesso costruttore).
+**Prossimo passo**: ok di Tiziano sulle catture; il backend implementa la spec; poi Fase 7 (video delle transizioni col
+bundle di produzione, catture di teoria e Profilo con un allievo vero, OTA solo col via e dopo REG-1004/merge master).
 **Decisioni**: (proposte, da confermare) il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
 (titolo + una riga, troncata). Un solo tondo lime: il prossimo giorno con qualcosa (Airbnb usa il rosa per il giorno in
 corso); gli altri tondi grigi #F2F2F2 col numero grigio; pallino grigio 12 per la seconda riga dello stesso giorno. La card
 della Home resta la A (stessa card in testa alla pagina nella proposta 2, «Indicazioni» al posto di «Get directions»).
-**File toccati**: questo piano; `assets/vita/foglio-rosa*.png`, `src/theme/vitaArt.ts`, `docs/design-system.md`, `src/screens/AllievoAwaitingScreen.tsx`.
+Fase 3: il foglio si apre con `initialScrollIndex` sulla riga prima della prossima tappa (con poche tappe arriva in fondo);
+il titolo di sezione usa la freccia tonda delle altre sezioni della Home (non il «›» disegnato nelle tavole), per coerenza.
+**File toccati**: questo piano e la spec; `assets/vita/foglio-rosa*.png`, `assets/timeline/*`, `src/theme/vitaArt.ts`,
+`docs/design-system.md`, `docs/features/il-tuo-percorso.md`, `docs/INDEX.md`, `docs/impact-map.md`, `src/types/regloApi.ts`,
+`src/services/{regloApi,timeline}.ts`, `src/hooks/queries/{queryKeys,useTimeline}.ts`, `src/components/v2/{Timeline,RowCard}.tsx`,
+`src/components/SheetScaffold.tsx`, `src/components/timeline/TimelineEntry.tsx`, `src/screens/{TimelineSheet,
+AllievoAwaitingScreen,AllievoTheoryHomeScreen,AllievoLicensedScreen,SettingsScreen,StudentNotesDetailScreen}.tsx`,
+`src/screens/allievoHome/PracticeHome.tsx`, `src/stores/timelineSheetStore.ts`, `src/utils/{timelineText,timelineOpen}.ts`,
+`app/(tabs)/{home,notes,settings}/_layout.tsx` + `percorso.tsx`, `notes|settings/exam-detail.tsx`, `settings/lesson-detail.tsx`.
