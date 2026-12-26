@@ -196,7 +196,8 @@ export const RoadVectorMap = forwardRef<
   // Di notte niente rilievo (stile piatto, come la guida in corso).
   const relief = reliefProp && !night;
   /** L'assetto del plastico: ogni movimento lo tiene (o lo raggiunge, se si partiva dall'alto). */
-  const tilt = relief ? { pitch: ROAD_PITCH, bearing: ROAD_BEARING } : { pitch: 0, bearing: 0 };
+  // La camera nativa di iOS scarta gli angoli negativi (`heading >= 0`): -14° va dato come 346°.
+  const tilt = relief ? { pitch: ROAD_PITCH, bearing: (ROAD_BEARING + 360) % 360 } : { pitch: 0, bearing: 0 };
   useImperativeHandle(ref, () => ({
     fit: (pts, padding, durationMs = 0) => {
       if (!pts.length) return;
