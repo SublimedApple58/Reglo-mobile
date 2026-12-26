@@ -3,7 +3,6 @@ import { useIsFocused } from '@react-navigation/native';
 import type { StudentDossierPayload } from '../types/regloApi';
 import type { DossierHomeState } from '../screens/allievoHome/homeModel';
 import { homeDossierState } from './access';
-import { REQUESTS_LABEL } from './requests';
 import { takeLastRequestSent } from './requestSent';
 
 /** Quanto resta «Inviato» prima che la card se ne vada (cambio di testo in dissolvenza, poi via). */
@@ -12,7 +11,8 @@ const SENT_MS = 1800;
 /** La card «Inviato» al posto dell'ultima richiesta (piano 018, domanda 5: niente momento a pagina intera). */
 export const sentState = (step: string): DossierHomeState => ({
   requests: true,
-  redo: { step, title: 'Inviato', reason: 'La segreteria lo ricontrolla', label: REQUESTS_LABEL, ask: 'sent' },
+  // L'etichetta non è più «Te lo chiede la segreteria»: la cosa è fatta.
+  redo: { step, title: 'Inviato', reason: 'La segreteria lo ricontrolla', label: 'Fatto', ask: 'sent' },
   missing: [],
 });
 
