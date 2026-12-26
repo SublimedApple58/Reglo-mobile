@@ -51,6 +51,9 @@ const hhmm = (iso: string) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+/** «1 ora», «4 ore», «4,5 ore». */
+const hours = (h: number) => `${String(Math.round(h * 10) / 10).replace('.', ',')} ${h === 1 ? 'ora' : 'ore'}`;
+
 function examText(item: TimelineItem, noun: 'teoria' | 'guida') {
   const attempt = item.attempt ?? 1;
   const title = attempt > 1 ? `${ORDINAL_CAP[attempt] ?? `${attempt}°`} esame di ${noun}` : `Esame di ${noun}`;
@@ -80,8 +83,13 @@ export function timelineRowText(item: TimelineItem, licenseLabel: string): Timel
       return t('Iscrizione', before ?? item.schoolName ?? 'La tua autoscuola');
     case 'dossier_complete':
       return t('Fascicolo completo', item.state === 'done' ? 'Documenti e contratto approvati' : 'Documenti e contratto da completare');
-    case 'theory_lessons':
-      return t('Lezioni di teoria', item.count ? `Presente a ${item.count.done} lezioni su ${item.count.total}` : "Appena l'autoscuola ti attiva");
+    case 'theory_lessons': {
+      // Il server conosce solo le presenze, non quante lezioni ci sono in tutto: il totale si dice solo se è davvero di più.
+      const c = item.count;
+      if (!c) return t('Lezioni di teoria', "Appena l'autoscuola ti attiva");
+      const n = `${c.done} ${c.done === 1 ? 'lezione' : 'lezioni'}`;
+      return t('Lezioni di teoria', c.total > c.done ? `Presente a ${c.done} lezioni su ${c.total}` : `Presente a ${n}`);
+    }
     case 'theory_ready':
       return t("Pronto per l'esame di teoria", item.count ? `${item.count.done} simulazioni superate di fila` : 'Simulazioni superate');
     case 'theory_exam':
@@ -93,11 +101,14 @@ export function timelineRowText(item: TimelineItem, licenseLabel: string): Timel
       return t('Prima guida', item.instructorName ? `Con ${item.instructorName}` : item.state === 'done' ? (before ?? 'Fatta') : 'Con il foglio rosa');
     case 'required_lessons': {
       if (item.state === 'done') return t('Guide obbligatorie fatte', 'Autostrada, extraurbana e notturna');
+      // Il server conta le ORE (0–6, anche mezz'ore); `missing` oggi è sempre null.
       const c = item.count;
       const miss = item.missing?.length ? `: ${item.missing.length === 1 ? 'manca' : 'mancano'} ${item.missing.join(' e ')}` : '';
-      return t('Guide obbligatorie', c ? `Fatte ${c.done} su ${c.total}${miss}` : 'Autostrada, extraurbana e notturna');
+      return t('Guide obbligatorie', c ? `${hours(c.done)} su ${c.total}${miss}` : 'Autostrada, extraurbana e notturna');
     }
     case 'driving_ready':
+      // Ancora da segnare (il server la manda anche futura): non si dice «segnata».
+      if (item.state !== 'done') return t("Pronto per l'esame", "La segna l'istruttore");
       return t("Pronto per l'esame", item.markedBy ? `Segnata da ${item.markedBy.name}` : 'Segnata dalla scuola');
     case 'driving_exam':
       return { ...examText(item, 'guida'), icon, muted };

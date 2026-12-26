@@ -1,6 +1,6 @@
 import { RegloApiError } from './apiClient';
 import { regloApi } from './regloApi';
-import type { TimelineItem, TimelinePayload } from '../types/regloApi';
+import type { TimelineItem, TimelineKind, TimelinePayload } from '../types/regloApi';
 
 /**
  * Adattatore della timeline «Il tuo percorso» (piano allievi/005, spec `plans/allievi/005-spec-timeline-backend.md`).
@@ -24,10 +24,25 @@ async function withFallback(load: () => Promise<TimelinePayload>, mock: () => Ti
   }
 }
 
-export const fetchMyTimeline = (phase: StudentPhaseKey) => withFallback(() => regloApi.getMyTimeline(), () => mockForPhase(phase));
+/** I kind che l'app sa disegnare: una tappa nuova o sconosciuta dal server si salta (niente icona né frase = niente riga). */
+const KNOWN: ReadonlySet<TimelineKind> = new Set<TimelineKind>([
+  'enrollment', 'dossier_complete', 'theory_lessons', 'theory_ready', 'theory_exam', 'pink_sheet',
+  'first_lesson', 'required_lessons', 'driving_ready', 'driving_exam', 'license',
+]);
+/** Risposta vera (backend REG-1005): si tengono solo le tappe note; un percorso rimasto vuoto sparisce. */
+export function sanitizeTimeline(p: TimelinePayload | null): TimelinePayload | null {
+  if (!p || !Array.isArray(p.paths)) return p;
+  const paths = p.paths
+    .map((path) => ({ ...path, items: (path.items ?? []).filter((i) => KNOWN.has(i.kind)) }))
+    .filter((path) => path.items.length > 0);
+  return { ...p, paths };
+}
+
+export const fetchMyTimeline = (phase: StudentPhaseKey) =>
+  withFallback(() => regloApi.getMyTimeline(), () => mockForPhase(phase)).then(sanitizeTimeline);
 
 export const fetchStudentTimeline = (studentId: string) =>
-  withFallback(() => regloApi.getStudentTimeline(studentId), () => mockStaff());
+  withFallback(() => regloApi.getStudentTimeline(studentId), () => mockStaff()).then(sanitizeTimeline);
 
 /* ── Dati finti: le tappe delle tavole (Giulia in pratica, Marco in teoria, Aurora in attesa e patentata) ──── */
 
@@ -38,12 +53,11 @@ const one = (items: TimelineItem[], label = 'Patente B'): TimelinePayload => ({ 
 const PRATICA: TimelineItem[] = [
   { id: 'enrollment', kind: 'enrollment', at: d('2026-09-14'), state: 'done', schoolName: 'Autoscuola Reglo Torino' },
   { id: 'dossier', kind: 'dossier_complete', at: d('2026-10-12'), state: 'done' },
-  { id: 'theory-lessons', kind: 'theory_lessons', at: d('2026-10-30'), state: 'done', count: { done: 22, total: 24 } },
-  { id: 'theory-ready', kind: 'theory_ready', at: d('2026-11-06'), state: 'done' },
+  { id: 'theory-lessons', kind: 'theory_lessons', at: d('2026-10-30'), state: 'done', count: { done: 22, total: 22 } },
   { id: 'exam:t1', kind: 'theory_exam', at: d('2026-11-26'), state: 'done', attempt: 1, outcome: 'passed', place: 'Motorizzazione di Torino', ref: { type: 'exam', id: 'mock-t1' } },
   { id: 'pink:1', kind: 'pink_sheet', at: d('2026-11-26'), state: 'done', validUntil: d('2027-11-26') },
   { id: 'first-lesson', kind: 'first_lesson', at: d('2026-12-01'), state: 'done', instructorName: 'Luca Bianchi', ref: { type: 'lesson', id: 'mock-l1' } },
-  { id: 'required', kind: 'required_lessons', at: d('2026-12-21'), state: 'done', count: { done: 3, total: 3 } },
+  { id: 'required', kind: 'required_lessons', at: d('2026-12-21'), state: 'done', count: { done: 6, total: 6 }, missing: null },
   { id: 'exam:g1', kind: 'driving_exam', at: '2027-01-14T08:30:00.000Z', state: 'next', attempt: 1, place: 'Motorizzazione di Torino', ref: { type: 'exam', id: 'mock-g1' } },
   { id: 'license', kind: 'license', at: null, state: 'upcoming', deadline: d('2027-11-26') },
 ];
@@ -51,8 +65,7 @@ const PRATICA: TimelineItem[] = [
 const TEORIA: TimelineItem[] = [
   { id: 'enrollment', kind: 'enrollment', at: d('2026-11-02'), state: 'done', schoolName: 'Autoscuola Reglo Torino' },
   { id: 'dossier', kind: 'dossier_complete', at: d('2026-11-06'), state: 'done' },
-  { id: 'theory-lessons', kind: 'theory_lessons', at: d('2026-12-14'), state: 'done', count: { done: 20, total: 24 } },
-  { id: 'theory-ready', kind: 'theory_ready', at: d('2026-12-18'), state: 'done' },
+  { id: 'theory-lessons', kind: 'theory_lessons', at: d('2026-12-14'), state: 'done', count: { done: 20, total: 20 } },
   { id: 'exam:t1', kind: 'theory_exam', at: '2027-01-14T08:00:00.000Z', state: 'next', attempt: 1, place: 'Motorizzazione di Torino', ref: { type: 'exam', id: 'mock-t1' } },
   { id: 'pink:1', kind: 'pink_sheet', at: null, state: 'upcoming' },
   { id: 'first-lesson', kind: 'first_lesson', at: null, state: 'upcoming' },
@@ -87,7 +100,7 @@ const STAFF: TimelineItem[] = [
   { id: 'exam:t1', kind: 'theory_exam', at: d('2026-11-26'), state: 'done', attempt: 2, outcome: 'passed', ref: { type: 'exam', id: 'mock-t1' } },
   { id: 'pink:1', kind: 'pink_sheet', at: d('2026-11-26'), state: 'done', validUntil: d('2027-11-26') },
   { id: 'first-lesson', kind: 'first_lesson', at: d('2026-12-01'), state: 'done', instructorName: 'Luca Bianchi', ref: { type: 'lesson', id: 'mock-l1' } },
-  { id: 'required', kind: 'required_lessons', at: d('2026-12-21'), state: 'done', count: { done: 3, total: 3 } },
+  { id: 'required', kind: 'required_lessons', at: d('2026-12-21'), state: 'done', count: { done: 6, total: 6 }, missing: null },
   { id: 'ready', kind: 'driving_ready', at: d('2026-12-22'), state: 'done', markedBy: { name: 'Luca Bianchi', at: d('2026-12-22') } },
   { id: 'exam:g1', kind: 'driving_exam', at: '2027-01-14T08:30:00.000Z', state: 'next', attempt: 1, place: 'Motorizzazione di Torino', ref: { type: 'exam', id: 'mock-g1' } },
   { id: 'license', kind: 'license', at: null, state: 'upcoming', deadline: d('2027-11-26') },

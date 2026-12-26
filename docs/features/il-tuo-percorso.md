@@ -11,6 +11,11 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
 - Adattatore `src/services/timeline.ts`: l'app parla solo con lui. Endpoint assente (404/405/501): in `__DEV__` dati finti
   per fase (`timelineMock`), in produzione `null` → gli ingressi non si mostrano (Home in attesa: tornano le 4 righe di prima;
   dettaglio staff: torna la riga-card dell'esame). Quando l'endpoint esce non cambia altro.
+- Endpoint vero (backend REG-1005, `reglo` a18799ad + 86cfe214), differenze dalla spec gestite in `sanitizeTimeline` e
+  `timelineText.ts`: `theory_ready` non arriva (la tappa semplicemente non c'è; un kind sconosciuto si salta);
+  `required_lessons` conta le ORE (0–6, anche mezz'ore, «4,5 ore su 6»), `missing` sempre null; `theory_lessons` arriva
+  solo con almeno una presenza e `total = done` (si dice «Presente a 20 lezioni», senza totale); `license` può non avere
+  `deadline` («Dopo l'esame di guida»); `driving_ready` futura = «La segna l'istruttore».
 - Query `useMyTimeline` / `useStudentTimeline` (`src/hooks/queries/useTimeline.ts`), cache persistita, staleTime 2 min,
   chiavi `queryKeys.timelineMe/timelineStudent`.
 
