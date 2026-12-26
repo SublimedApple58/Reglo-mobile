@@ -33,3 +33,4 @@ Nella posta le notizie d'esame senza volto (`exam_scheduled`, `exam_failed`, `th
 - `examDetailStore` accetta `ExamDetailExam` (un appuntamento ci sta così com'è). Dalla fase: niente telefono né mappa, solo il nome del luogo. Senza luogo, sulla teoria e sugli esiti la riga del luogo non c'è (niente «Sede dell'autoscuola»).
 - Il tocco su una notifica d'esame cerca l'esame prima tra gli appuntamenti in cache, poi nella fase (`nextTheoryExam`, `nextDrivingExam`, `examResults`), e solo dopo va in Home. Test: `tests/home/examFromPhase.test.ts`.
 - «Crea esame» del foglio Nuovo esame è `Button variant="brand"` (lime, testo `onBrand` semibold, tre puntini), per guida e teoria.
+- Il foglio `home/exam-detail` non ha più il sottotitolo «Domani / Tra N giorni» (guida e teoria): il giorno sta nel riquadro Giorno · Ora e la card da cui si apre lo dice in grande.

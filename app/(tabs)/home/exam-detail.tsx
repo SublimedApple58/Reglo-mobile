@@ -11,8 +11,8 @@ import { formatInstructorNames } from '../../../src/utils/coInstructors';
 
 /**
  * «Esame di guida» dalla card della Home (piano 004 fase 5): form sheet v2
- * come il dettaglio di una prenotazione di Airbnb. Titolo del foglio, il
- * conto alla rovescia come sottotitolo, il riquadro grigio Giorno · Ora
+ * come il dettaglio di una prenotazione di Airbnb. Titolo del foglio (dal
+ * 26/12 senza sottotitolo), il riquadro grigio Giorno · Ora
  * (`InfoPair`), poi le righe di dettaglio senza fili: accompagnatore (col
  * numero da chiamare), auto, luogo (apre le mappe se il punto è preciso).
  * Via l'alone viola, l'icona 3D e la card incassata del vecchio foglio.
@@ -29,7 +29,7 @@ export default function ExamDetailScreen() {
 
   if (!data) return <View />;
 
-  const { exam, countdown } = data;
+  const { exam } = data;
   const loc = exam.location;
   const lat = typeof loc?.latitude === 'number' ? loc.latitude : loc?.latitude ? Number(loc.latitude) : null;
   const lng = typeof loc?.longitude === 'number' ? loc.longitude : loc?.longitude ? Number(loc.longitude) : null;
@@ -43,16 +43,11 @@ export default function ExamDetailScreen() {
   const phone = exam.instructor?.phone;
   // REG-585: con due accompagnatori il numero è uno solo: si dice di chi è.
   const phoneOwner = exam.instructor?.name?.trim().split(/\s+/)[0];
-  const subtitle = !countdown
-    ? undefined
-    : countdown.days === 0
-      ? 'Oggi'
-      : countdown.days === 1
-        ? 'Domani'
-        : `Tra ${countdown.days} giorni`;
+  // REG-1005 (26/12): niente sottotitolo «Domani / Tra N giorni»: il giorno sta già nel riquadro e la card
+  // da cui si apre lo dice in grande. Un dato in un posto solo.
 
   return (
-    <FormSheet title={examLabelForType(exam.type) ?? 'Esame di guida'} subtitle={subtitle} testID="exam-detail-sheet">
+    <FormSheet title={examLabelForType(exam.type) ?? 'Esame di guida'} testID="exam-detail-sheet">
       <InfoPair
         left={{ title: 'Giorno', value: formatDay(exam.startsAt) }}
         // REG-604: esame senza orario → non la mezzanotte segnaposto.
