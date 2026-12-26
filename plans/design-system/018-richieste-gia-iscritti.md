@@ -1,7 +1,9 @@
 # 018 — Già iscritti «non disturbarli»: solo le richieste della segreteria (mobile)
 
-Decisione di Tiziano, 26/12/2026 («strada 2»). Web e backend li fa «Sviluppo Reglo», che scriverà il contratto API di
-`/api/autoscuole/me/fascicolo` per questo caso: **qui niente codice finché il contratto non c'è**. Precedenti: piano 017
+Decisione di Tiziano, 26/12/2026 («strada 2»). Web e backend li fa «Sviluppo Reglo». **Contratto API definitivo
+(26/12)**: §«Contratto API» di
+`~/Developer/reglo/reglo-worktrees/students-pending-photo/plans/gestionale/012-fascicolo-richieste-singole.md`,
+riassunto qui sotto nella sezione «Contratto». Precedenti: piano 017
 (REG-981, via a fascicolo incompleto), la diagnosi `/tmp/hiro-anteprime/fascicolo-rifare/diagnosi.md` e i 3 fix in prod
 (master 320d7cfa, OTA 2.5.1).
 
@@ -54,24 +56,32 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
   richiesta), mai proporre ciò che il server rifiuterebbe, firma col dito a pagina ferma.
 
 ### 3. Notifiche
-- Push e riga nell'elenco: per le cose da rifare resta «Una cosa da rifare» (`fascicolo_redo`); per le cose da
-  caricare serve un tipo nuovo o un campo nel payload (es. `fascicolo_request`), da decidere nel contratto.
-- **Tocco = dritto al passo di quella richiesta** (rotta a sé, sopra la Home). **Mai `/iscrizione`**: per chi ha il
-  fascicolo spento il percorso non esiste.
+- Push e riga nell'elenco: **una sola famiglia, `fascicolo_redo`** (contratto). Nel `data` c'è `kind`:
+  - `"redo"`: titolo «Una cosa da rifare», come oggi;
+  - `"missing"`: titolo «Una cosa da caricare»; `message` è la frase pronta del server, «Foto da caricare. <nota>».
+  Il testo della riga nell'elenco viene da `message` quando c'è, altrimenti da `kind`. Senza `kind` (push vecchie)
+  vale «redo».
+- **Tocco = dritto al passo di quella richiesta** (rotta a sé sopra la Home, `data.target` o `data.item` più
+  `data.field`). **Mai `/iscrizione`**: con `scope: "requests"` il percorso non esiste. Con `scope: "full"` resta il
+  comportamento di oggi (percorso in modo `fix` per le cose da rifare).
 - Richiesta già soddisfatta o ritirata: il tocco porta alla Home, senza errori e senza skeleton che si chiude (lo fa
   già il fix del 26/12).
 - La push rilegge il fascicolo (come oggi), così la card in Home c'è quando l'allievo apre l'app.
 
 ### 4. Quando ha risposto a tutto
-- Ogni richiesta salvata diventa «in verifica» lato server: in Home quella card sparisce. Lo stato «in verifica»
-  l'allievo non lo vede: per lui la cosa è fatta.
-- **Ultima richiesta salvata**: alla chiusura del passo, un piccolo momento a pagina (`Moment`, icona 3D, «Fatto»,
+- Contratto: una voce rifatta o caricata **esce subito** da `items` e `outstanding`. La card sparisce alla rilettura
+  del fascicolo, che il passo fa già al salvataggio. «In verifica» l'allievo non lo vede mai.
+- Senza più richieste aperte la risposta torna `{ enabled: false }` (anche se la segreteria deve ancora guardare):
+  la Home torna quella di sempre da sola.
+- **Ultima richiesta salvata** (il passo ha salvato con `scope: "requests"` e la rilettura dà `enabled: false`): alla
+  chiusura del passo, un piccolo momento a pagina (`Moment`, icona 3D, «Fatto»,
   riga «L'autoscuola lo ricontrolla.», `fixedLine` di oggi, va via da solo o al tocco). Poi la Home torna quella di
-  sempre, senza card del fascicolo. Niente coriandoli: non è l'iscrizione.
+  sempre, senza card del fascicolo. Niente coriandoli: non è l'iscrizione. Momento sì o no: domanda 5, a Tiziano.
 - La segreteria rimanda indietro di nuovo: nuova push, la card torna.
 - **Fascicolo attivato** dalla segreteria: l'allievo passa al comportamento del piano 017 (card «Ti mancano X»,
-  «Il tuo fascicolo», eventuale «Blocca app»), senza schermata d'attesa né benvenuto. Una notifica che spieghi il
-  cambio va decisa nel contratto (proposta: «L'autoscuola ti ha chiesto di completare il fascicolo»).
+  «Il tuo fascicolo», eventuale «Blocca app»), senza schermata d'attesa né benvenuto. La risposta diventa
+  `scope: "full"`. La push `fascicolo_activated` («Completa il tuo fascicolo») il backend la manda solo se Tiziano
+  la vuole (domanda 4). Se sì, l'app la dichiara in `supports` delle notifiche e il tocco porta alla Home.
 
 ### 5. Cosa NON vede (fascicolo spento, anche con richieste aperte)
 - L'elenco «Il tuo fascicolo», il conteggio «3 di 7», la card «Continua», il percorso `/iscrizione`, la schermata di
@@ -90,29 +100,56 @@ dedicato per ciascuna, notifica. Mai l'elenco del fascicolo, mai «Ti mancano 7 
 - Niente di nuovo da disegnare a parte i titoli «Carica …»/«Fotografa …» e il momento finale. Le anteprime servono
   per confermare scala, testi e momento.
 
-## Contratto: cosa serve all'app (proposta da girare a «Sviluppo Reglo»)
-Proposta preferita, perché riusa tutta la macchina di oggi: per chi ha il fascicolo spento ma richieste aperte,
-`GET /me/fascicolo` risponde
-`{ enabled: true, scope: "requests", access: { status: "inside" }, gate: "approved", items: [solo le voci richieste], extraDocuments: [...], outstanding: { todo, redo, waiting: [] } }`.
-- **Rifare**: `redo` come oggi. **Caricare**: `todo` con `requestedAt`, `requestedBy`, `note` (oggi `todo` non li ha).
-- Senza richieste: `{ enabled: false }` come oggi. Fascicolo attivato: risposta piena, senza `scope`.
-- L'app legge `scope` in modo tollerante: un'app vecchia (senza questo piano) vedrebbe `enabled: true` con poche voci.
-  **Rischio**: `useContinueDossier` e il cancello potrebbero aprire il percorso. Da verificare sulle app già
-  installate: se servisse, il backend manda `scope: "requests"` solo dalla versione con questo piano
-  (`x-app-version`).
-- Push: `fascicolo_redo` (rifare) e un tipo per «caricare», con `data.voce` e `data.campo` (link REG-877) per aprire
-  dritto il passo.
+## Contratto (definitivo, «Sviluppo Reglo» 26/12)
+Testo completo: §«Contratto API» di `reglo-worktrees/students-pending-photo/plans/gestionale/012-fascicolo-richieste-singole.md`.
+Cosa conta per l'app:
 
-## Domande aperte (per il contratto o per Tiziano)
-1. Quali voci si possono chiedere «da caricare»? Proposta: foto, firma, documento d'identità, permesso, tessera,
-   certificato, documenti in più. Restano fuori residenza, contratto e genitore (per i già iscritti valgono su carta).
-2. Forma della risposta: `scope: "requests"` (proposta sopra) o `enabled: false` con un elenco `requests` a parte?
-3. Profilo «I miei documenti» per chi ha solo richieste: mostra le voci richieste o resta com'è?
-4. Notifica all'attivazione del fascicolo: sì/no e con quale testo.
-5. Momento finale dopo l'ultima richiesta: lo vuole Tiziano o basta che la card sparisca?
+- **Come si chiede**: `GET /api/autoscuole/me/fascicolo?supports=requests`, niente header di versione. Senza il
+  parametro, cioè le app installate oggi, la risposta resta quella di oggi: un già iscritto riceve `{ enabled: false }`
+  e, con il fix del 26/12, resta sulla Home. **Il rischio delle app vecchie è chiuso**: `scope: "requests"` arriva
+  solo a chi lo chiede.
+- **Le risposte** (con `supports=requests`):
+  - modulo spento, oppure già iscritto senza richieste aperte: `{ enabled: false }`;
+  - nuovo iscritto o fascicolo attivato: la risposta di oggi più `scope: "full"`;
+  - già iscritto con almeno una richiesta aperta: `enabled: true`, `scope: "requests"`, `gate: "approved"`,
+    `access.status: "inside"`. `items` ed `extraDocuments` contengono solo le voci richieste, e `done`, `total`,
+    `complete` contano solo quelle.
+- **`outstanding`**:
+  - `redo[]`: shape di oggi (`key`, `target`, `field`, `reasons`, `note`, `message`, `requestedAt`, `requestedBy`);
+  - `todo[]`: shape di oggi (`key`, che può essere anche `other:<chiave>`, `title`, `field`) più `target`,
+    `requestedAt`, `requestedBy`, `note`, `message`. Con `scope: "full"` questi campi sono `null` quando la voce
+    manca ma nessuno l'ha chiesta;
+  - `waiting[]`: sempre vuoto con `scope: "requests"`.
+- **Voce → passo**: da `target` con la mappa di `src/fascicolo/redo.ts` (`STEP_OF`), che ha già tutte le voci
+  chiedibili: `photo`, `signature`, `identity`, `residence_permit`, `health_card`, `medical_certificate`,
+  `other:<chiave>`. Per le richieste «da caricare» si usa `target`, non `key` (la voce `identity_document` copre due
+  passi).
+- **Rifatta o caricata**: esce subito. Senza richieste aperte si torna a `{ enabled: false }`.
+- **Push**: `fascicolo_redo` con `data.kind: "redo" | "missing"` (sezione 3). Recupero:
+  `GET /api/autoscuole/notifications?supports=fascicolo_redo`, stesse righe con `kind`.
+
+Cosa cambia nell'app (fase 3):
+- `getMyDossier` aggiunge `?supports=requests`. I tipi in `regloApi.ts`: `scope?: "full" | "requests"`, e in
+  `todo[]` i campi `target`, `requestedAt`, `requestedBy`, `note`, `message` facoltativi.
+- **`scope: "requests"` = mai percorso**: `useContinueDossier`, il cancello in `app/_layout.tsx`, `enrollmentOpening`,
+  `useFixDossier` e la card «Il tuo fascicolo» (`FascicoloScreen`, `DossierHomeCard`) non devono scattare. In Home la
+  scala `dossierSlot` riceve le richieste (redo + todo richiesti), mai «Ti mancano X».
+- Una cosa «da caricare» richiesta vale come un «redo» nella scala della Home, con titolo «Carica …»/«Fotografa …» e la
+  nota o il `message` come riga.
+
+## Domande
+1. ~~Quali voci si possono chiedere «da caricare»?~~ **Chiusa dal contratto**: tutte, da rifare e mancanti: `photo`,
+   `signature`, `identity`, `residence_permit`, `health_card`, `medical_certificate`, `other:<chiave>`. Fuori
+   anagrafica, residenza, contratto e genitore, che per i già iscritti valgono su carta.
+2. ~~Forma della risposta?~~ **Chiusa dal contratto**: `enabled: true` + `scope: "requests"` con le sole voci
+   richieste, solo con `?supports=requests`.
+3. Profilo «I miei documenti» per chi ha solo richieste: mostra le voci richieste o resta com'è? **A Tiziano.**
+4. Notifica all'attivazione del fascicolo (`fascicolo_activated`, «Completa il tuo fascicolo»): sì o no? **A Tiziano.**
+5. Momento finale dopo l'ultima richiesta, o basta che la card sparisca? **A Tiziano.**
 
 ## Fasi
-1. **Contratto**: leggere il contratto di «Sviluppo Reglo», allineare questo piano e rispondere alle domande aperte.
+1. **Contratto**: leggere il contratto di «Sviluppo Reglo», allineare questo piano e chiudere le domande 1-2. ✅ (26/12)
+   Le domande 3-5 spettano a Tiziano: le anteprime partono dopo le sue risposte.
 2. **Anteprime** (regola frontend): Home con una richiesta da rifare, una da caricare, tre richieste; passo con la nota
    della segreteria; notifica; momento finale. Più la Home di oggi di un già iscritto, con le X su cosa cambia.
    Tavola in `/tmp/hiro-anteprime/fascicolo-rifare/`, ok di Tiziano.
@@ -125,9 +162,13 @@ Proposta preferita, perché riusa tutta la macchina di oggi: per chi ha il fasci
 
 ## Stato
 - **Fatto**: ricognizione (home Pratica e Teoria, `DossierHomeEntry`, passi a sé, notifiche, piano 017), piano scritto.
-- **In corso**: niente, si aspetta il contratto API di «Sviluppo Reglo».
-- **Prossimo passo**: alla consegna del contratto, fase 1: confrontarlo con «Contratto: cosa serve all'app» e
-  «Domande aperte», aggiornare questo piano e chiedere a Tiziano solo ciò che il contratto non chiude.
+- **Fatto (26/12)**: fase 1. Contratto definitivo letto e riportato nella sezione «Contratto»; domande 1-2 chiuse;
+  rischio delle app vecchie chiuso da `?supports=requests`; notifiche allineate a `fascicolo_redo` + `data.kind`.
+- **In corso**: niente, si aspettano le risposte di Tiziano alle domande 3, 4 e 5 (girate da Hiro).
+- **Prossimo passo**: con le risposte, fase 2. Anteprime in `/tmp/hiro-anteprime/fascicolo-rifare/` con dati finti
+  della forma del contratto (`scope: "requests"`): Home con una richiesta da rifare, una da caricare, tre richieste;
+  passo con la nota; riga e push «Una cosa da caricare»; momento finale solo se Tiziano lo vuole; Home di oggi di un
+  già iscritto con le X.
 - **Decisioni**:
   - strada 2 di Tiziano (26/12): richieste singole o fascicolo attivato;
   - solo richieste, mai l'elenco del fascicolo (Tiziano 26/12);
