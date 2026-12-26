@@ -8,6 +8,7 @@ import { ANDROID_DAY_STYLE } from '../../road/night';
 import { hasMapLibre } from '../../road/maplibre';
 import { RoadVectorMap, type RoadVectorMapRef, type RoadVectorPin } from './RoadVectorMap';
 import { V2_FONT } from '../../theme/fonts';
+import { ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
 
 type Pt = { lat: number; lng: number };
 
@@ -36,7 +37,7 @@ export const RoadPlanMap = React.memo(function RoadPlanMap(props: PlanMapProps) 
 });
 
 /**
- * Il giro su MapLibre: linea nera, sede (disco) e tappe numerate, nessuna
+ * Il giro su MapLibre: linea grafite, sede (disco) e tappe numerate, nessuna
  * scritta (i numeri sono quelli della lista). Inquadratura su tutto il giro.
  */
 function RoadPlanVectorMap({ line, stops, start, interactive = false, small = false, edgePadding = 24, onReady }: PlanMapProps) {
@@ -48,23 +49,27 @@ function RoadPlanVectorMap({ line, stops, start, interactive = false, small = fa
   const lines = useMemo(
     () =>
       line && line.length >= 2
-        ? [{ id: 'plan-line', coords: line.map(([latitude, longitude]) => ({ latitude, longitude })), color: '#111111', width: small ? 3 : 5 }]
+        ? [
+            {
+              id: 'plan-line',
+              coords: line.map(([latitude, longitude]) => ({ latitude, longitude })),
+              color: ROUTE_INK,
+              width: small ? 3 : 5,
+              casing: { color: ROUTE_HALO, width: small ? 6 : 9 },
+            },
+          ]
         : [],
     [line, small],
   );
   const pins = useMemo<RoadVectorPin[]>(() => {
     const out: RoadVectorPin[] = [];
-    if (start) out.push({ id: 'plan-start', lat: start.lat, lng: start.lng, node: <View style={[s.start, small && s.startSmall]} pointerEvents="none" /> });
+    if (start) out.push({ id: 'plan-start', lat: start.lat, lng: start.lng, node: <PlanStart small={small} /> });
     stops.forEach((x, i) =>
       out.push({
         id: `plan-stop-${i}`,
         lat: x.lat,
         lng: x.lng,
-        node: (
-          <View style={[s.num, small && s.numSmall]} pointerEvents="none">
-            <Text style={[s.numTx, small && s.numTxSmall]}>{i + 1}</Text>
-          </View>
-        ),
+        node: <PlanNum n={i + 1} small={small} />,
       }),
     );
     return out;
@@ -85,7 +90,7 @@ function RoadPlanVectorMap({ line, stops, start, interactive = false, small = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
   return (
-    <RoadVectorMap ref={ref} initial={initial} lines={lines} pins={pins} interactive={interactive} onReady={onReady} />
+    <RoadVectorMap ref={ref} relief={interactive} initial={initial} lines={lines} pins={pins} interactive={interactive} onReady={onReady} />
   );
 }
 
@@ -151,7 +156,10 @@ const RoadPlanAppleMap = React.memo(function RoadPlanAppleMap({
       userInterfaceStyle="light"
     >
       {coords.length >= 2 ? (
-        <Polyline coordinates={coords} strokeColor="#111111" strokeWidth={small ? 3 : 5} lineCap="round" lineJoin="round" zIndex={1} />
+        <>
+          <Polyline coordinates={coords} strokeColor={ROUTE_HALO} strokeWidth={small ? 6 : 9} lineCap="round" lineJoin="round" zIndex={1} />
+          <Polyline coordinates={coords} strokeColor={ROUTE_INK} strokeWidth={small ? 3 : 5} lineCap="round" lineJoin="round" zIndex={1} />
+        </>
       ) : null}
       {start ? <StartMarker lat={start.lat} lng={start.lng} small={small} /> : null}
       {stops.map((x, i) => (
@@ -168,37 +176,63 @@ const NumMarker = React.memo(function NumMarker({ lat, lng, n, small }: { lat: n
   const coordinate = useMemo(() => ({ latitude: lat, longitude: lng }), [lat, lng]);
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} zIndex={3}>
-      <View style={[s.num, small && s.numSmall]} pointerEvents="none">
-        <Text style={[s.numTx, small && s.numTxSmall]}>{n}</Text>
-      </View>
+      <PlanNum n={n} small={small} />
     </Marker>
   );
 });
+
+/** Tappa numerata, come la Road web (`.road-num b`): disco bianco, numero #222, ombra calda. */
+function PlanNum({ n, small }: { n: number; small: boolean }) {
+  return (
+    <View style={s.wrap} pointerEvents="none">
+      <View style={[s.num, small && s.numSmall]}>
+        <Text style={[s.numTx, small && s.numTxSmall]}>{n}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** La sede del giro: il capo di partenza dei percorsi (bianco con l'anello grafite). */
+function PlanStart({ small }: { small: boolean }) {
+  return (
+    <View style={s.wrap} pointerEvents="none">
+      <View style={[s.start, small && s.startSmall]} />
+    </View>
+  );
+}
 
 const StartMarker = React.memo(function StartMarker({ lat, lng, small }: { lat: number; lng: number; small: boolean }) {
   const coordinate = useMemo(() => ({ latitude: lat, longitude: lng }), [lat, lng]);
   return (
     <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} zIndex={2}>
-      <View style={[s.start, small && s.startSmall]} pointerEvents="none" />
+      <PlanStart small={small} />
     </Marker>
   );
 });
 
 const s = StyleSheet.create({
+  // Posto per l'ombra (il marker si ritaglia sulla sua vista).
+  wrap: { padding: 7 },
   num: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#111111',
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2.5,
-    borderColor: '#FFFFFF',
-    boxShadow: '0px 2px 6px rgba(0,0,0,0.3)',
+    boxShadow: '0px 2px 7px rgba(60,44,12,0.28)',
   },
-  numSmall: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
-  numTx: { color: '#FFFFFF', fontSize: 13, fontFamily: V2_FONT.semibold, fontVariant: ['tabular-nums'] },
+  numSmall: { width: 20, height: 20, borderRadius: 10 },
+  numTx: { color: '#222222', fontSize: 12.5, fontFamily: V2_FONT.semibold, fontVariant: ['tabular-nums'] },
   numTxSmall: { fontSize: 10.5 },
-  start: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 4, borderColor: '#111111' },
-  startSmall: { width: 11, height: 11, borderRadius: 5.5, borderWidth: 3 },
+  start: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: ROUTE_INK,
+    boxShadow: '0px 0px 0px 2px #FFFFFF, 0px 1px 5px 2px rgba(60,44,12,0.3)',
+  },
+  startSmall: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
 });

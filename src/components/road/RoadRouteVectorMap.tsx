@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { V2 } from '../../theme/v2';
+import { ROUTE_DASH, ROUTE_EXTENT, ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { markerExtent } from '../../road/markerExtent';
 import { arrowCovered, arrowsAlong, RouteEndView, MarkerDiscSelectedView, MarkerDiscView, StopGlyph } from './RoadMapParts';
@@ -14,8 +14,11 @@ type LatLng = { latitude: number; longitude: number };
 /** Zoom (scala Google, come react-native-maps) sulla segnalazione scelta: ~400 m. */
 const FOCUS_ZOOM = 16.6;
 const FLY_MS = 300;
+/** `rise`: dopo la dissolvenza del disegno (320 ms) la mappa si inclina in 450 ms. */
+const RISE_DELAY_MS = 340;
+const RISE_MS = 450;
 /** Tratto di una segnalazione «zona»: solo la linea rossa, niente alone (mappe di Road). */
-const EXTENT_INK = 'rgba(220,38,38,0.9)';
+const EXTENT_INK = ROUTE_EXTENT;
 
 /**
  * Piano 002 — `RoadRouteMap` su MapLibre: la stessa mappa del percorso di una
@@ -46,6 +49,9 @@ export function RoadRouteVectorMap({
   ghost = true,
   under,
   camera,
+  relief: reliefProp,
+  rise = false,
+  exam = false,
   onRendered,
 }: RoadRouteMapProps) {
   const ref = useRef<RoadVectorMapRef>(null);
@@ -55,8 +61,9 @@ export function RoadRouteVectorMap({
   const insetTop = insets?.top ?? 0;
   const insetBottom = insets?.bottom ?? 0;
   const cameraRef = useRef(camera);
-  const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night });
+  const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night, exam });
   const hasPress = !!onPressMarker;
+  const relief = reliefProp ?? ((interactive || hasPress) && !camera);
 
   const fitPadding = useMemo(
     () => ({ top: edgePadding + 26, right: edgePadding, bottom: edgePadding, left: edgePadding }),
@@ -70,19 +77,21 @@ export function RoadRouteVectorMap({
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
 
+  // `rise`: finché la mappa non si è alzata resta ferma sull'inquadratura piatta del disegno sotto.
+  const risen = useRef(!(rise && relief));
   const place = useCallback(
-    (animated: boolean) => {
+    (animated: boolean, ms = FLY_MS) => {
       // Camera fissa (copertina): l'inquadratura la decide chi la passa.
-      if (cameraRef.current) return;
+      if (cameraRef.current || !risen.current) return;
       const sel = selectedRef.current;
       arrowsRef.current?.hide();
       if (sel) {
-        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? FLY_MS : 0 });
+        ref.current?.animateCamera({ center: { latitude: sel.lat, longitude: sel.lng }, zoom: FOCUS_ZOOM }, { duration: animated ? ms : 0 });
       } else if (data.all.length >= 2) {
         ref.current?.fit(
           data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })),
           fitPadding,
-          animated ? FLY_MS : 0,
+          animated ? ms : 0,
         );
       }
     },
@@ -102,9 +111,9 @@ export function RoadRouteVectorMap({
   const initial = useMemo(
     () =>
       camera
-        ? { center: camera.center, zoom: camera.zoom }
+        ? { center: camera.center, zoom: camera.zoom, flat: true }
         : data.all.length
-        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003 }
+        ? { fit: data.all.map((p) => ({ lat: p.latitude, lng: p.longitude })), padding: fitPadding, minSpan: 0.003, flat: !risen.current }
         : { center: { lat: 45.0703, lng: 7.6869 }, zoom: 13 },
     // Inquadratura di partenza: quella del primo montaggio.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +132,7 @@ export function RoadRouteVectorMap({
       <RoadVectorMap
         ref={ref}
         night={night}
+        relief={relief}
         initial={initial}
         inset={camera ? undefined : inset}
         lines={lines}
@@ -132,7 +142,15 @@ export function RoadRouteVectorMap({
         onUserMove={() => arrowsRef.current?.hide()}
         onRegion={() => arrowsRef.current?.place()}
         onReady={() => setTimeout(() => arrowsRef.current?.place(), 150)}
-        onRendered={onRendered}
+        onRendered={() => {
+          onRendered?.();
+          if (risen.current) return;
+          // Il disegno piatto ha lasciato il posto alla mappa (dissolvenza di chi la monta): ora si alza.
+          setTimeout(() => {
+            risen.current = true;
+            place(true, RISE_MS);
+          }, RISE_DELAY_MS);
+        }}
       />
       <RoadArrowLayer key={sig} ref={arrowsRef} mapRef={ref} arrows={data.arrows} sizeRef={size} />
     </View>
@@ -161,7 +179,8 @@ export function useRouteScene({
   selectedId = null,
   onPressMarker,
   night,
-}: Pick<RoadRouteMapProps, 'track' | 'markers' | 'stops' | 'ink' | 'interactive' | 'segments' | 'ghost' | 'under' | 'selectedId' | 'onPressMarker'> & {
+  exam = false,
+}: Pick<RoadRouteMapProps, 'track' | 'markers' | 'stops' | 'ink' | 'interactive' | 'segments' | 'ghost' | 'under' | 'selectedId' | 'onPressMarker' | 'exam'> & {
   night: boolean;
 }) {
   const width = interactive ? 6 : 5;
@@ -193,51 +212,86 @@ export function useRouteScene({
     const trackLine = (id: string, coords: LatLng[], color?: string): VectorLineSpec => ({
       id,
       coords,
-      color: color ?? (night ? '#F2F2F2' : V2.ink),
+      color: color ?? (night ? '#F2F2F2' : ROUTE_INK),
       width,
       casing: {
-        color: night ? '#0A0A0A' : '#FFFFFF',
-        width: color || night ? width + 5 : width + 3,
+        color: night ? '#0A0A0A' : ROUTE_HALO,
+        width: color || night ? width + 5 : width + 4,
       },
     });
     const out: VectorLineSpec[] = [];
     if (data.underCoords.length > 1) {
-      out.push({ id: 'route-under', coords: data.underCoords, color: night ? GHOST_INK_NIGHT : UNDER_INK, width: interactive ? 4 : 3.5 });
+      // Il resto dell'uscita: grafite chiara sul suo alone, come gli strati «soft» del web.
+      const w = interactive ? 3.5 : 3;
+      out.push({
+        id: 'route-under',
+        coords: data.underCoords,
+        color: night ? GHOST_INK_NIGHT : UNDER_INK,
+        width: w,
+        casing: night ? undefined : { color: ROUTE_HALO, width: w + 3 },
+      });
     }
-    if (!(data.segs && !ghost)) out.push(trackLine('route-track', data.coords, data.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink));
+    if (exam) {
+      // R4 Road Exam: tratteggio grafite sull'alone bianco come i percorsi d'esame del web (26/12/2026, via il viola).
+      out.push({
+        id: 'route-track',
+        coords: data.coords,
+        color: night ? '#F2F2F2' : ROUTE_DASH,
+        width: 3,
+        casing: { color: night ? '#0A0A0A' : ROUTE_HALO, width: 6.5 },
+        dash: [2.2, 1.5],
+      });
+    } else if (!(data.segs && !ghost)) out.push(trackLine('route-track', data.coords, data.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink));
     (data.segs ?? []).forEach((pts, i) => out.push(trackLine(`route-seg-${i}`, pts, ink)));
     data.extents.forEach((pts, i) => out.push({ id: `route-ext-${i}`, coords: pts, color: EXTENT_INK, width: interactive ? 4.5 : 3.5 }));
     return out;
-  }, [data, night, ink, ghost, interactive, width]);
+  }, [data, night, ink, ghost, interactive, width, exam]);
 
   const pressRef = useRef(onPressMarker);
   pressRef.current = onPressMarker;
   const hasPress = !!onPressMarker;
-  const pins = useMemo<RoadVectorPin[]>(() => {
-    const out: RoadVectorPin[] = [];
+  /*
+   * Fase 3 (piano road/001): i segnaposti si costruiscono UNA volta per percorso e
+   * restano gli stessi oggetti; accendere una scelta cambia solo il suo (e quello
+   * spento), quindi `VectorPin` in memo ridisegna due segnaposti, non tutti.
+   * Ordine dal basso (Tiziano 26/12/2026): soste, segnalazioni, partenza e
+   * arrivo SOPRA le segnalazioni (guide che tornano in sede), la scelta in cima.
+   */
+  const base = useMemo(() => {
     const { coords } = data;
-    if (coords.length > 1) {
-      out.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
-      const last = coords[coords.length - 1];
-      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, anchor: 'bottom', node: <RouteEndView kind="end" /> });
-    }
-    for (const st of stops ?? []) out.push({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> });
-    // La scelta per ultima: sopra le altre.
-    const sorted = [...markers].sort((a, b) => Number(roadMarkerKey(a) === selectedId) - Number(roadMarkerKey(b) === selectedId));
-    for (const m of sorted) {
+    const under: RoadVectorPin[] = (stops ?? []).map((st) => ({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> }));
+    const marks = markers.map((m) => {
       const k = roadMarkerKey(m);
-      const sel = k === selectedId;
-      out.push({
-        id: `m-${k}`,
-        lat: m.lat,
-        lng: m.lng,
-        node: sel ? <MarkerDiscSelectedView kind={m.kind} sentiment={m.sentiment ?? null} /> : <MarkerDiscView kind={m.kind} sentiment={m.sentiment ?? null} />,
-        onPress: hasPress ? () => pressRef.current?.(k) : undefined,
-      });
+      return {
+        key: k,
+        pin: {
+          id: `m-${k}`,
+          lat: m.lat,
+          lng: m.lng,
+          node: <MarkerDiscView kind={m.kind} sentiment={m.sentiment ?? null} />,
+          onPress: hasPress ? () => pressRef.current?.(k) : undefined,
+        } as RoadVectorPin,
+        selectedNode: <MarkerDiscSelectedView kind={m.kind} sentiment={m.sentiment ?? null} />,
+      };
+    });
+    const ends: RoadVectorPin[] = [];
+    if (coords.length > 1) {
+      ends.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
+      const last = coords[coords.length - 1];
+      ends.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, node: <RouteEndView kind="end" /> });
     }
-    return out;
+    return { under, marks, ends };
     // `stops` e `markers` stanno nella firma.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, selectedId, hasPress]);
+  }, [sig, hasPress]);
+  const pins = useMemo<RoadVectorPin[]>(() => {
+    const chosen = base.marks.find((m) => m.key === selectedId) ?? null;
+    return [
+      ...base.under,
+      ...base.marks.filter((m) => m !== chosen).map((m) => m.pin),
+      ...base.ends,
+      ...(chosen ? [{ ...chosen.pin, node: chosen.selectedNode }] : []),
+    ];
+  }, [base, selectedId]);
   return { sig, data, lines, pins };
 }

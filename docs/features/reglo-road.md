@@ -733,7 +733,7 @@ Piano e decisioni: `reglo/plans/road/011-road-gruppo.md` (› «Decisioni antepr
 
 Anteprime approvate da Tiziano il 3/12 (`/tmp/hiro-anteprime/reg-832/`). A guida finita le segnalazioni si aggiungono, si spostano, si cambiano e si eliminano dal foglio «Percorso», quindi da dettaglio allievo, dettaglio guida e tab Road. Backend: `../reglo/docs/features/reglo-road.md` › REG-832.
 
-- **Foglio «Percorso»** (`app/(tabs)/home/road-percorso.tsx`): con `detail.edit.allowed` ogni riga si tocca per intero, con «›» (`RoadMarkerRow onMore`), e apre il foglio «Segnalazione» di R3, e sotto l'elenco c'è «Aggiungi segnalazione» (`ClayButton` secondario, solo se la guida ha un percorso). Il bottone sta nel footer del foglio (`FormSheet cta`, §13.2.1): sotto resta solo il respiro del sistema. Durante il caricamento il footer c'è già (scheletro alto 54): senza, il foglio cresceva all'arrivo dei dati e restava una fascia grigia in fondo. «Tutte le N segnalazioni» (`RoadMarkersSheet`, `source="percorso"`) fa lo stesso. Uscite di gruppo e Road Exam restano in sola lettura (`edit` assente o `allowed: false`).
+- **Foglio «Percorso»** (`app/(tabs)/home/road-percorso.tsx`): con `detail.edit.allowed` ogni riga si tocca per intero, con «›» (`RoadMarkerRow onMore`), e apre il foglio «Segnalazione» di R3. Dal 26/12/2026 (piano `plans/road/001`, fase 4, come `RoadSessionDetail` del web) il foglio è «calmo» a tre livelli: testata = giorno, sotto orario e istruttore in grigio e «18,8 km · 55 min» in nero (via la `StatBox`); poi «Segnalazioni · N» con «Aggiungi» come link sottolineato a destra (`TextLink`, solo se la guida ha un percorso: niente più footer né CTA), il pagellino a voci «4 su 5» / «Non valutata» (non nei gruppi); in fondo, piccole dopo un filo, le note di servizio (mezzo con targa, «Pagellino di Nome, ora» o «Pagellino non compilato», «Chiusa in automatico»). Nel foglio «Road» dell'allievo (`StudentRoadSheet`) i totali sono una riga nera sotto il titolo e le guide dicono «pagellino fatto» / «pagellino 3 voci su 5». «Tutte le N segnalazioni» (`RoadMarkersSheet`, `source="percorso"`) fa lo stesso. Uscite di gruppo e Road Exam restano in sola lettura (`edit` assente o `allowed: false`).
 - **Modifica** (`src/road/markerEdit.ts`): `MarkerEditTarget.percorso = { stack }`. La segnalazione si legge da `roadRouteMapStore`, si scrive direttamente sul server (niente coda offline: a guida finita un errore si mostra) e poi si rilegge il percorso (`refreshRoadPercorso`, che aggiorna anche la cache di `openRoadPercorso`). Niente aggiornamento ottimistico. I fogli si aprono nello stack da cui si arriva (`markerEditHref`): rotte `road-segnalazione` e `road-sposta` in home, notes e drive (re-export di `app/road/segnalazione` e `sposta`); dentro Road restano `/road/segnalazione` e `/road/sposta`.
 - **Aggiunta in due passi** (rotte `road-aggiungi` e `road-aggiungi-tipo` nei quattro stack):
   1. `src/screens/RoadAddMarkerScreen.tsx` — «Dove è successo?»: mirino fisso, si muove la mappa (come «Sposta»); percorso e segnalazioni esistenti sono figli fissi della MapView. In basso la via (`Location.reverseGeocodeAsync`, o «Sul percorso») e «Passato qui alle HH:MM» da `passageNear` (`src/road/markerExtent.ts`, gemella di `passageTimeMs` del server). Oltre 40 m dal percorso (`ANCHOR_MAX_M`): «Fuori dal percorso» e «Metti qui» spento.
@@ -825,6 +825,22 @@ stile unico pastello della tavola 49 A). Regole visive in `design-system.md` §1
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple), margini della copertina,
   tratteggio, `FOCUS_ZOOM` e zoom di «Sposta»/«Aggiungi» (15,5–16,3), frecce del verso, bordo delle
   linee sotto la linea.
+- **Controllo a schermo del piano `plans/road/001`, fase 5** (26/12/2026, iPhone 17 Pro, Release 2.5.1 col
+  bundle del ramo, sessione prod in sola lettura):
+  - Punti critici: con `hotspotsStore` già scaldato dalla tab Road la mappa nasce inquadrata sui punti
+    (`initial.fit`, inclinata), niente più primo fotogramma su Torino (`FALLBACK` resta solo a cache vuota).
+  - Raffica di tocchi sui periodi e su «mostra tutti»: ogni movimento parte dalla posa reale, niente salti.
+  - Mirino di «Aggiungi» con la mappa inclinata: centro della camera = mirino; sul tracciato «Passato qui
+    alle …», spostato fuori «Fuori dal percorso» e la CTA sparisce. «Sposta» usa lo stesso schema (letto
+    nel codice).
+  - «Rise» del percorso a tutto schermo: sulla guida corta (0,7 km) si alza in dissolvenza, con edifici 3D
+    e alberelli. Corretto un difetto: la partenza piatta con `fit` non fissava la posa, il regista
+    prendeva la prima posa finta della mappa (0,0, zoom 0,77) e il «rise» partiva come un `fly` da mezzo
+    mondo. Ora ogni partenza `fit` aspetta la misura.
+  - **Aperto**: sulla guida lunga (18,8 km, zoom ~13) la camera nativa arriva a 42°/346° (lo dicono gli
+    eventi) ma la vista resta disegnata piatta finché non la si tocca; sulla guida corta la mappa entra
+    di colpo, senza la dissolvenza, dopo ~1 s di disegno fermo. Non dipende dalle frecce né dal ritardo
+    del «rise» (provati). Può essere il simulatore (MapLibre su Metal simulato): da guardare sul telefono.
 
 - 13/12 sera: copertina con UN segnaposto (Tiziano: «si dovrà vedere la sede»): sede = casa a linea su cerchio bianco 40 con ombra morbida (`CoverPin`, icona `home`); senza sede, puntino nero col bordo bianco sulla posizione. Riquadro ~2 km (`COVER_SPAN` 0.018), segnaposto al centro della parte visibile fra testata e foglio. MapLibre: pin della mappa; mappa Apple di riserva: vista sopra la MapView (mai figli che cambiano).
 

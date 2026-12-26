@@ -5,6 +5,7 @@ import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { V2, V2_RADIUS_SMALL, V2_THUMB, ab } from '../../theme/v2';
 import type { RoadDetail } from '../../types/regloApi';
 import { backdropSeed, MINI_MAP, MiniMapBackdrop } from '../road/MiniMapBackdrop';
+import { ROUTE_HALO, ROUTE_INK, ROUTE_SOFT } from '../../road/mapStyle';
 
 /**
  * Il tracciato di una guida disegnato (nessuna mappa): la miniatura della
@@ -93,15 +94,14 @@ export const RouteArt = memo(function RouteArt({
   const r = useMemo(() => routePath(track, segments, under, w, h, pad), [track, segments, under, w, h, pad]);
   return (
     <Svg width={w} height={h}>
-      {r.under ? <Path d={r.under} stroke="rgba(34,34,34,0.22)" strokeWidth={2.4 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
-      <Path d={r.d} stroke="#FFFFFF" strokeWidth={7 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d={r.d} stroke={V2.ink} strokeWidth={3 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {/* I capi: lime pieno e brillante con l'anello bianco (come il bordo del
-          tracciato), che lo stacca dal nero: il lime non tocca mai il nero
-          (Tiziano 13/12/2026). Niente punto al centro: la partenza è un lime
-          un po' più scuro (`limeEdge`), l'arrivo lime pieno. */}
-      <Circle cx={r.start[0]} cy={r.start[1]} r={5 * k} fill={V2.brandEdge} stroke="#FFFFFF" strokeWidth={2 * k} />
-      <Circle cx={r.end[0]} cy={r.end[1]} r={5.5 * k} fill={V2.brand} stroke="#FFFFFF" strokeWidth={2 * k} />
+      {r.under ? <Path d={r.under} stroke={ROUTE_SOFT} strokeWidth={2.4 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      <Path d={r.d} stroke={ROUTE_HALO} strokeWidth={7 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={r.d} stroke={ROUTE_INK} strokeWidth={2.6 * k} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {/* I capi come la miniatura web (`RouteTile.tsx`) e i segnaposti delle
+          mappe: partenza bianca con l'anello grafite, arrivo lime con l'anello
+          bianco che lo stacca dalla grafite (il lime non tocca mai il nero). */}
+      <Circle cx={r.start[0]} cy={r.start[1]} r={3.6 * k} fill="#FFFFFF" stroke={ROUTE_INK} strokeWidth={2 * k} />
+      <Circle cx={r.end[0]} cy={r.end[1]} r={4.4 * k} fill={V2.brand} stroke="#FFFFFF" strokeWidth={2 * k} />
     </Svg>
   );
 });

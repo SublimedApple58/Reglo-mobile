@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import MapView, { Polyline } from 'react-native-maps';
 import { markerExtent } from '../../road/markerExtent';
+import { ROUTE_EXTENT, ROUTE_SOFT } from '../../road/mapStyle';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { RoadMarker, RoadStop } from '../../types/regloApi';
 import { arrowCovered, arrowsAlong, RoadEndpointDot, RoadMarkerPin, RoadPinBody, RoadStopMarker, RoadTrack, ROAD_PIN_POINT_Y } from './RoadMapParts';
@@ -55,8 +56,9 @@ const FLY_MS = 300;
  * (punti del percorso, segnalazioni e loro segno, soste).
  */
 /** REG-801: il percorso dell'uscita sotto i tratti dell'allievo. */
-export const GHOST_INK = 'rgba(17,17,17,0.22)';
-export const UNDER_INK = 'rgba(17,17,17,0.30)';
+// Come il web (strati «soft»): lo sfondo del percorso è grafite chiara, non nero trasparente.
+export const GHOST_INK = ROUTE_SOFT;
+export const UNDER_INK = ROUTE_SOFT;
 export const GHOST_INK_NIGHT = 'rgba(242,242,242,0.28)';
 
 export function dataSignature(track: Array<[number, number, number]>, markers: RoadMarker[], stops?: RoadStop[]) {
@@ -114,6 +116,7 @@ function RoadRouteAppleMap({
   segments,
   ghost = true,
   under,
+  exam = false,
   onRendered,
 }: {
   /**
@@ -122,6 +125,16 @@ function RoadRouteAppleMap({
    * Il ripiego react-native-maps la ignora.
    */
   camera?: { center: { lat: number; lng: number }; zoom: number };
+  /**
+   * Il plastico in rilievo (MapLibre, 26/12/2026). Di default solo le mappe
+   * grandi: interattive o con le segnalazioni da toccare, senza camera fissa.
+   */
+  relief?: boolean;
+  /**
+   * Col rilievo: parte dall'alto, uguale al disegno piatto che c'è sotto
+   * (`RouteCoverArt`), e si inclina a tessere pronte. Niente stacchi.
+   */
+  rise?: boolean;
   /** La mappa ha finito di disegnare le tessere della prima inquadratura. */
   onRendered?: () => void;
   /**
@@ -143,8 +156,13 @@ function RoadRouteAppleMap({
   markers: RoadMarker[];
   /** REG-665: soste ≥ 5 min (capsula «Sosta X min» se `labeled`). */
   stops?: RoadStop[];
-  /** R4: colore della linea (Road Exam = viola). */
+  /** Colore della linea passato da fuori (guide fantasma); assente = grafite di Road. */
   ink?: string;
+  /**
+   * R4 Road Exam: il percorso d'esame tratteggiato in grafite, come la Road web
+   * (Tiziano 26/12/2026: via il viola).
+   */
+  exam?: boolean;
   interactive?: boolean;
   /** Segnalazioni con etichetta (mappa a tutto schermo). */
   labeled?: boolean;
@@ -375,22 +393,22 @@ function RoadRouteAppleMap({
           <Polyline
             coordinates={frozen.under}
             strokeColor={night ? GHOST_INK_NIGHT : UNDER_INK}
-            strokeWidth={interactive ? 4 : 3.5}
+            strokeWidth={interactive ? 3.5 : 3}
             lineCap="round"
             lineJoin="round"
             zIndex={1}
           />
         ) : null}
         {frozen.segs && !ghost ? null : (
-          <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
+          <RoadTrack coordinates={frozen.coords} width={exam ? 3 : interactive ? 6 : 5} night={night} dashed={exam} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
         )}
         {(frozen.segs ?? []).map((pts, i) => (
           <RoadTrack key={`seg-${i}`} coordinates={pts} width={interactive ? 6 : 5} night={night} ink={ink} />
         ))}
         {frozen.extents.map((pts, i) => (
           <React.Fragment key={`ext-${i}`}>
-            <Polyline coordinates={pts} strokeColor="rgba(220,38,38,0.22)" strokeWidth={interactive ? 14 : 11} lineCap="round" lineJoin="round" zIndex={3} />
-            <Polyline coordinates={pts} strokeColor="rgba(220,38,38,0.9)" strokeWidth={interactive ? 4.5 : 3.5} lineCap="round" lineJoin="round" zIndex={3} />
+            <Polyline coordinates={pts} strokeColor="rgba(193,53,21,0.2)" strokeWidth={interactive ? 14 : 11} lineCap="round" lineJoin="round" zIndex={3} />
+            <Polyline coordinates={pts} strokeColor={ROUTE_EXTENT} strokeWidth={interactive ? 4.5 : 3.5} lineCap="round" lineJoin="round" zIndex={3} />
           </React.Fragment>
         ))}
         {frozen.coords.length > 1 ? <RoadEndpointDot coordinate={frozen.coords[0]} kind="start" look="route" /> : null}

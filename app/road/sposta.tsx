@@ -90,6 +90,7 @@ export default function SpostaScreen() {
           <RoadVectorMap
             initial={{ center: start, zoom: MOVE_ZOOM }}
             interactive
+            relief
             pins={[{ id: 'move-ghost', lat: start.lat, lng: start.lng, node: ghost }]}
             onUserMove={onChange}
             onRegion={(r) => onDone({ latitude: r.center[1], longitude: r.center[0], latitudeDelta: 0, longitudeDelta: 0 })}
