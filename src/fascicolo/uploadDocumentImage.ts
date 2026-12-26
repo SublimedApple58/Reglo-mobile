@@ -1,5 +1,5 @@
 import { regloApi } from '../services/regloApi';
-import { imageTypeOf } from '../utils/imageFile';
+import { imageTypeOf } from '../utils/jpegImage';
 
 /**
  * REG-849/854 — carica una foto del documento direttamente su R2 con l'URL

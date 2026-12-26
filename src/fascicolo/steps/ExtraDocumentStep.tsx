@@ -30,7 +30,7 @@ import {
 } from '../extraDocument';
 import { shownNumber } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
+import { CAMERA_JPEG, LIBRARY_JPEG } from '../../utils/jpegImage';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 import { DocSlot, StepSelect } from './StepParts';
 
@@ -82,7 +82,7 @@ async function takePhoto(): Promise<string | null> {
   try {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (permission.granted) {
-      const shot = await ImagePicker.launchCameraAsync({ quality: 0.85 });
+      const shot = await ImagePicker.launchCameraAsync(CAMERA_JPEG);
       return shot.canceled ? null : (shot.assets[0]?.uri ?? null);
     }
   } catch {

@@ -10,6 +10,7 @@ import { useSession } from '../../context/SessionContext';
 import { formatItalianDate } from '../../dossier/documentReading';
 import { queryKeys } from '../../hooks/queries/queryKeys';
 import { isDocumentScannerAvailable, scanDocumentPages } from '../../../modules/document-scanner/src';
+import { CAMERA_JPEG } from '../../utils/jpegImage';
 import { RegloApiError } from '../../services/apiClient';
 import { regloApi } from '../../services/regloApi';
 import { ab } from '../../theme/v2';
@@ -133,7 +134,7 @@ export function MedicalCertificateStep() {
         uri = scanned.cancelled ? null : (scanned.pages[0]?.uri ?? null);
       } else {
         // Binario senza scanner: la fotocamera di sempre.
-        const shot = await ImagePicker.launchCameraAsync({ quality: 0.85 });
+        const shot = await ImagePicker.launchCameraAsync(CAMERA_JPEG);
         uri = shot.canceled ? null : (shot.assets[0]?.uri ?? null);
       }
     } catch {

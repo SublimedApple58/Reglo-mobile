@@ -32,7 +32,7 @@ import {
   type Side,
 } from '../identityDocument';
 import { uploadDocumentImage } from '../uploadDocumentImage';
-import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
+import { CAMERA_JPEG, LIBRARY_JPEG } from '../../utils/jpegImage';
 import { useDossierExit } from '../dossierFlow';
 import { useRedoNotice } from '../redoNotice';
 import { clearIdentityDraft, loadIdentityDraft, saveIdentityDraft } from '../identityDraftStore';
@@ -156,7 +156,7 @@ export function IdentityDocumentStep() {
     setError(null);
     // Binario senza scanner: la fotocamera di sempre, numero e scadenza a mano.
     if (scanner.phase === 'unavailable') {
-      const shot = await ImagePicker.launchCameraAsync({ quality: 0.85 });
+      const shot = await ImagePicker.launchCameraAsync(CAMERA_JPEG);
       if (shot.canceled || !shot.assets[0]) return;
       change({ [side]: { uri: shot.assets[0].uri } } as Partial<IdentityDraft>);
       return;

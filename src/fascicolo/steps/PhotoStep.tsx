@@ -15,8 +15,7 @@ import { invalidateUserPhoto } from '../../services/userPhotos';
 import { V2_FONT } from '../../theme/fonts';
 import { V2 } from '../../theme/v2';
 import * as Haptics from '../../utils/haptics';
-import { imageFileFor } from '../../utils/imageFile';
-import { LIBRARY_JPEG } from '../../utils/imagePickerOptions';
+import { CAPTURE_JPEG, LIBRARY_JPEG, jpegFile } from '../../utils/jpegImage';
 import { useDossierExit } from '../dossierFlow';
 import { DossierStep, DossierStepShell, useStepDirection, RedoReason } from './DossierStepShell';
 
@@ -93,7 +92,7 @@ export function PhotoStep() {
   const fromLibrary = async () => {
     const result = await ImagePicker.launchImageLibraryAsync(LIBRARY_JPEG);
     const asset = result.canceled ? null : result.assets[0];
-    if (asset) review(imageFileFor(asset.uri, 'foto'));
+    if (asset) review(jpegFile(asset.uri, 'foto'));
   };
 
   const openCamera = async () => {
@@ -187,7 +186,7 @@ export function PhotoStep() {
           onClose={() => setCamera(false)}
           onShot={(uri) => {
             setCamera(false);
-            review({ uri, name: 'foto.jpg', type: 'image/jpeg' });
+            review(jpegFile(uri, 'foto'));
           }}
           onFallback={() => {
             setCamera(false);
@@ -211,7 +210,7 @@ function FaceCamera({ onClose, onShot, onFallback }: { onClose: () => void; onSh
     setBusy(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     try {
-      const photo = await ref.current?.takePictureAsync({ quality: 0.92 });
+      const photo = await ref.current?.takePictureAsync(CAPTURE_JPEG);
       if (photo?.uri) onShot(photo.uri);
       else onFallback();
     } catch {

@@ -12,8 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSession } from '../context/SessionContext';
 import { regloApi } from '../services/regloApi';
 import { invalidateUserPhoto } from '../services/userPhotos';
-import { imageFileFor } from '../utils/imageFile';
-import { LIBRARY_JPEG } from '../utils/imagePickerOptions';
+import { CAMERA_JPEG, LIBRARY_JPEG, jpegFile } from '../utils/jpegImage';
 import { colors } from '../theme/colors';
 import { FadeImage } from './FadeImage';
 import { FaceInitial } from './v2/Face';
@@ -33,7 +32,7 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
   const uploadPickedImage = async (asset: ImagePicker.ImagePickerAsset) => {
     setUploading(true);
     try {
-      await regloApi.uploadProfilePhoto(imageFileFor(asset.uri, 'foto-profilo'));
+      await regloApi.uploadProfilePhoto(jpegFile(asset.uri, 'foto-profilo'));
       await refreshMe();
       if (user?.id) invalidateUserPhoto(user.id);
     } catch (error) {
@@ -59,10 +58,7 @@ export function ProfilePhotoEditor({ size = 128 }: { size?: number }) {
       Alert.alert('Fotocamera non disponibile', 'Concedi il permesso dalle impostazioni.');
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: false,
-      quality: 1,
-    });
+    const result = await ImagePicker.launchCameraAsync(CAMERA_JPEG);
     if (!result.canceled && result.assets[0]) {
       await uploadPickedImage(result.assets[0]);
     }
