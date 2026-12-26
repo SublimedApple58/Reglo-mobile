@@ -76,8 +76,26 @@ stesso foglio). Icona del foglio rosa APPROVATA.
   complimenti, foglio aperto in fondo, tutto grigio), `g5-profilo` (riga-card sotto la card coi numeri, come «Past
   trips»), `g6-staff` (sezione «Tappe»: ultima fatta, prossima, traguardo + «Mostra tutte le tappe»; la riga-card esame
   del dettaglio entra nelle Tappe).
+**Risposte di Tiziano al giro 3 (27/12)**: filo unico ok (da rifinire: tocco per tappa, ordine vero della pratica,
+scadenze come attributo, casi limite). Ingressi ok: attesa (sezione = filo), teoria (riga-card sotto «Allenati»), Profilo
+(riga-card sotto i numeri, per tutti). Cambiano: patentato = anteprima del filo in Home come in attesa; pratica = niente
+card gemella in Guide, ingresso in Home. Sezione «Tappe» dello staff approvata.
+**Giro 4 fatto (27/12, nessun codice)**: tavole `h0-tocco`, `h1-casi`, `h2-patentato`, `h3-pratica` in
+`/tmp/hiro-anteprime/timeline/` (copia `.hiro-backup/timeline-005/tavole/giro4/`, sorgente `src/gen4.py`).
+- Tocco: dal foglio solo foglio sopra foglio; chevron solo su esame di teoria e di guida (exam-detail, ogni tentativo)
+  e prima guida (lesson-detail per l'allievo, manage-lesson-details per lo staff); tutte le altre tappe sono righe ferme.
+  Mai zoom (righe-card con ombra), mai push (finirebbe sotto il foglio).
+- Ordine: fatte per data, future con data per data, future senza data in fondo nell'ordine della pratica. La scadenza
+  del foglio rosa non è più una tappa: «Valido fino al…»/«Scaduto il…» nella riga del foglio rosa e «Esame entro il…»
+  sul traguardo. Stesso giorno sotto un solo giorno (pallino piccolo, causa poi effetto). Ogni tentativo è una tappa.
+  Prossima senza data = pallino lime e icona a colori. Più patenti = un filo per patente col Segmented. Importati
+  senza date = pallino grigio pieno «prima di Reglo» in cima. Esame senza ora = «Ora da definire».
+- Patentato: sezione «Il tuo percorso ›» con le ultime tre tappe sotto i complimenti → foglio aperto in fondo.
+- Pratica: riga-card sotto la card protagonista della Home (prossima tappa; con l'esame protagonista dice l'ultima
+  tappa); tab Guide torna com'è oggi.
 **In corso**: niente.
-**Prossimo passo**: aspettare l'ok di Tiziano sulle tavole del giro 3 (filo, ingressi per fase, sezione staff).
+**Prossimo passo**: aspettare l'ok di Tiziano sulle tavole del giro 4. Poi Fase 3 (contratto backend, con le regole
+d'ordine e i casi limite qui sopra: il backend dà la lista già ordinata con `at|null`, stato e attributi di scadenza).
 Poi: Fase 3 contratto per
 Sviluppo Reglo SOLO con le tappe scelte (item {id, kind, at|null, temporal, title, subtitle, outcome, attempt,
 ref{type,id}}, risposta {items, now}; un endpoint per l'allievo e uno per lo staff, stesso costruttore).
