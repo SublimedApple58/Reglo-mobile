@@ -29,8 +29,12 @@ Lavoro medio: tutto di fila in una sessione, dopo l'ok al piano.
 - Ritocco (26/12/2026): via il sottotitolo «N lezioni» dalla pagina allievo; l'ordine del foglio
   «Presenti» (proposti e presenti in cima, fissato all'apertura) c'era già. Catture 02 e 06 rifatte,
   staging di nuovo a 0 righe, simulatore rimesso com'era.
-- In corso: niente; si aspetta l'ok di Tiziano alle anteprime per OTA/merge.
-- Prossimo passo: dopo l'ok, merge su master e OTA 2.5.1 (ios poi android, `--branch production`).
+- CHIUSO, in produzione (26/12/2026): design approvato da Tiziano; master `c412f4c1` (fast-forward, push);
+  OTA runtime 2.5.1 canale production: iOS gruppo `eb5ce271-b85d-4623-8555-488a7744129b`,
+  Android gruppo `642e056a-a227-42bd-baaf-19a2863fdd63`. Bundle con l'API di prod, niente staging.
+  Worktree, branch, anteprime e backup del simulatore rimossi.
+- In corso: niente.
+- Prossimo passo: nessuno.
 - Note: istruttore puro non apre le teoriche dei colleghi dall'agenda (vede solo la sua), quindi
   la riga in sola lettura non è raggiungibile da lui; stato «Dal quiz in aula» coperto solo dai test.
 - Decisioni (Tiziano 26/12/2026):
