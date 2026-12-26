@@ -218,7 +218,12 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   - motivo anche sulla prima schermata del passo.
   Codice d'anteprima in `refs/hiro/018-anteprime` (10f47ea5): la logica pura (`dossierRequests`,
   `requestsHomeState`, tipi) è riusabile nella fase 3; il resto è FORZATURA LOCALE.
-- **In corso**: niente, si aspetta l'ok di Tiziano sulla tavola.
+- **In corso**: niente, si aspetta l'ok di Tiziano sulla tavola. Domande aperte nella tavola:
+  - icona della variante B (timbro di «Ti mancano X»);
+  - variante B senza pagina «Mostra tutte»;
+  - linea di avanzamento da togliere nel passo con una richiesta sola.
+  Da chiedere a «Sviluppo Reglo»: le letture di «Documenti» (`/api/students/me/documents`, certificato, contratto)
+  rispondono anche a fascicolo spento? Oggi `useMyProfileData` le fa solo a fascicolo acceso.
 - **Prossimo passo**: con l'ok, fase 3 (logica e tipi): ripartire dal ref, togliere scena e dati finti, test in
   `tests/` del fascicolo, `?supports=requests` in `getMyDossier`.
 - **Decisioni**:

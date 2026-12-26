@@ -105,6 +105,8 @@ Dettagli: [docs/git-flow.md](docs/git-flow.md) · staging operativo: `../reglo/d
   rimontate.
 - **Tavole per Tiziano (HIRO_SHOT)** (19/12/2026): nelle catture niente scritte di prova (etichette «Vecchio»/«Nuovo»
   delle rotte di prova e simili): toglile dalla scena o ritaglia.
+- **Prima l'esistente** (Tiziano 26/12/2026): prima di disegnare o modificare, verifica cosa c'è GIÀ nell'app (card della Home, passi del fascicolo, Profilo, notifiche, componenti v2) e riusalo o allinealo, mai rifarlo da capo. Nelle tavole ogni pezzo dice se è esistente, ritoccato o nuovo, e perché serve il nuovo.
+- **Home allievo con un account istruttore nel simulatore** (26/12/2026): non si cambia account; una rotta di prova nello stack della Home monta `PracticeHome` con `homeModel(...)` finto, e il fascicolo finto va messo in cache con `setQueryData` (la query parte solo per gli allievi).
 - **Campi raggruppati** (Nome/Cognome, Email/Password): sempre `FieldGroup` + `position` di `src/components/v2/TextField.tsx`, mai raggi diversi per angolo su un campo col bordo (su iOS lasciano sbavature grigie alla giuntura, 14/12/2026).
 - **Filo di focus dei campi** (14/12/2026): cornice e filo nero sono strati a parte (`FieldChrome` in `TextField.tsx`, usato anche da `PhoneField`/`SelectField`), mai uno stile del riquadro che cambia col focus; il filo entra/esce in dissolvenza 180 ms; ogni bordo ha UN raggio solo (nel gruppo: riquadro ritagliato + barra dritta sul filo).
 - **Pagine spinte = `PushPage`** (anche le pagine del Profilo allievo): header che collassa da sé; un «Salva» fisso va nel suo `footer`, che prende il posto della tab bar (§4.1). Mai `ClayLargeTitleScroll` nelle pagine nuove.
