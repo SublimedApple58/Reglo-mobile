@@ -58,9 +58,27 @@ proporre guardando come Airbnb apre Viaggi. (3) Icona del foglio rosa NUOVA su G
   `t5` B = sezione «Tappe» nella scheda (prossima + ultima, «Mostra tutte le tappe» → stesso foglio), la card esame sparisce.
 - `t6-icona-foglio-rosa.png`: icona Gemini al primo colpo (blocco STILE + 2 reference), scontornata 96 pt; grezzo, prompt
   e PNG in `~/Developer/reglo/.hiro-backup/timeline-005/gemini/`. Non ancora in `assets/` (prima l'ok del design).
+**Risposte di Tiziano al giro 2 (26/12 notte)**: 12 tappe ok, ma VIA «In arrivo · Già fatto»: UN filo continuo senza
+titoli (passate tondo grigio pieno, prossima lime, future senza data pallino vuoto + icona grigia, apertura sulla prossima,
+solo i mesi come divisori). Allievo: NIENTE tab, la timeline è un FORM SHEET; ingressi per fase (Home senza toccare la card
+esame REG-1005, tab Guide in pratica, riga nel Profilo). Staff: scelta la B (sezione «Tappe» + «Mostra tutte le tappe» →
+stesso foglio). Icona del foglio rosa APPROVATA.
+**Giro 3 fatto (26/12 notte, nessun codice della timeline)**:
+- Icona: `assets/vita/foglio-rosa{,@2x,@3x}.png` + `VITA_ART.fogliorosa` + riga nella tabella icone (commit ca105398). Il
+  tesserino (`vita/tessera`) nel codice NON era mai usato per il foglio rosa (solo documenti d'identità; era il segnaposto
+  delle mie anteprime); l'unico posto col foglio rosa disegnato era la tappa «Foglio rosa» dell'attesa, che aveva il
+  volante: ora ha l'icona nuova (commit 2af8c999).
+- Tavole in `/tmp/hiro-anteprime/timeline/` (copia in `.hiro-backup/timeline-005/tavole/giro3/`, sorgente `src/gen3.py`;
+  giro 2 spostato in `giro2/`): `g0-filo` (foglio, filo pieno fino alla prossima e tratteggiato dopo, tondo vuoto per le
+  future con data), `g1-attesa` (la sezione «Il tuo percorso» a 4 righe diventa il filo, titolo con «›» → foglio),
+  `g2-teoria` (riga-card sotto «Allenati», dice l'ultima tappa: l'esame è già nella card sopra), `g3-pratica-guide`
+  (riga-card sotto «Come stai andando»; la Home della pratica non cambia), `g4-patentato` (riga-card sotto i
+  complimenti, foglio aperto in fondo, tutto grigio), `g5-profilo` (riga-card sotto la card coi numeri, come «Past
+  trips»), `g6-staff` (sezione «Tappe»: ultima fatta, prossima, traguardo + «Mostra tutte le tappe»; la riga-card esame
+  del dettaglio entra nelle Tappe).
 **In corso**: niente.
-**Prossimo passo**: aspettare la scelta di Tiziano su lista tappe, ingresso allievo (A/B), ingresso staff (A/B) e icona.
-Poi: icona in `assets/icons3d-ai/foglio-rosa` + riga nella tabella «Un concetto = una sola icona»; Fase 3 contratto per
+**Prossimo passo**: aspettare l'ok di Tiziano sulle tavole del giro 3 (filo, ingressi per fase, sezione staff).
+Poi: Fase 3 contratto per
 Sviluppo Reglo SOLO con le tappe scelte (item {id, kind, at|null, temporal, title, subtitle, outcome, attempt,
 ref{type,id}}, risposta {items, now}; un endpoint per l'allievo e uno per lo staff, stesso costruttore).
 **Decisioni**: (proposte, da confermare) il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
@@ -69,4 +87,4 @@ una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga de
 (titolo + una riga, troncata). Un solo tondo lime: il prossimo giorno con qualcosa (Airbnb usa il rosa per il giorno in
 corso); gli altri tondi grigi #F2F2F2 col numero grigio; pallino grigio 12 per la seconda riga dello stesso giorno. La card
 della Home resta la A (stessa card in testa alla pagina nella proposta 2, «Indicazioni» al posto di «Get directions»).
-**File toccati**: solo questo piano.
+**File toccati**: questo piano; `assets/vita/foglio-rosa*.png`, `src/theme/vitaArt.ts`, `docs/design-system.md`, `src/screens/AllievoAwaitingScreen.tsx`.
