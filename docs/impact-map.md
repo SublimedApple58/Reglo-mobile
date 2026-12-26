@@ -187,6 +187,14 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Backend**: `createExam()`, `getStudents()`, `getInstructorSettings()`
 - → **Pronto per l'esame**: il picker (`select-exam-students`) differenzia i pronti (testo «Pronto per l'esame»; l'ordine non cambia più con la scelta, piano 022 E); flag non vincolante
 
+### Esame di teoria / di guida (REG-1005)
+- → **Crediti, «Da pagare», «Cedi», conteggio settimanale**: tutti passano da `isAnyExam` (`lessonPayments`, `studentLessons`, `useStudentLessonActions`, `BookingForm`, `PracticeHome`, `AllievoHomeScreen`): un esame di teoria non è mai una guida.
+- → **Agenda** (`weeklyAgenda`, `WeeklyAgendaView`, `schoolDay/*`, `IstruttoreHomeScreen`): etichette e segno per tipo, `examSlotKey`, esami senza accompagnatore nel giorno della scuola; il tocco su un esame di teoria apre il foglio esame, mai quello della guida.
+- → **Impostazioni**: `data.examKinds` di GET settings decide cosa proporre; chi scrive in cache dopo una PATCH fonde col valore di prima.
+- → **Notifiche**: `exam_failed` + `examKind` nei titoli d'esame.
+- → **Home allievo**: `useStudentPhase` (`nextTheoryExam`, `examResults`, foglio rosa).
+- Dettagli: [exam-kind.md](features/exam-kind.md).
+
 ### Esito esame (REG-513)
 - → **Foglio esame istruttore** (`home/exam-manage`): pastiglia sulla riga + "Registra esito" nel menu •••. Non chiede il numero di patente (lo inserisce il web).
 - → **Dettaglio allievo** (`StudentNotesDetailScreen`, rotte `home/student-detail` + `notes/[studentId]`): pastiglia dell'esito sulla riga dell'esame nello storico, toccabile per registrarlo/cambiarlo. Ricarica `loadData()` dopo il salvataggio (la fase in testa cambia insieme all'esito). Menu e regole condivisi in `src/utils/examOutcome.ts`.

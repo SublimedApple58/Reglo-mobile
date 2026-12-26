@@ -69,3 +69,8 @@ Documentazione web: `reglo/docs/features/exam-outcome.md`.
 Nel foglio esame v2 gli allievi sono una sola riga «Allievi · n» con i volti sovrapposti (misura degli ospiti Airbnb) e il chevron; a esame finito accanto ai volti c'è «n esiti da registrare» in nero (anche lo stato in testa al foglio lo dice). Il tocco apre il foglio `exam-students` («Allievi»): volto, nome, a destra l'esito in grigio («Da registrare» in nero a esame iniziato), «Aggiungi allievi» in fondo. Il foglio resta allineato all'esame tramite `examStudentsSheetStore`.
 
 Tocco su un allievo = foglio d'azione v2 (`lesson-actions`) col suo nome: **Idoneo** / **Respinto** (solo a esame iniziato), **Togli esito** (se c'è), **Apri scheda allievo**, **Rimuovi dall'esame** (se gli iscritti sono più di uno). Niente più menu «…» né il passaggio «Registra esito». In sola lettura (titolare) il tocco apre direttamente la scheda.
+
+## REG-1005 — «Assente» ed effetti (26/12/2026)
+
+- Terzo esito `assente` (grigio): proposto solo col backend nuovo (`useBackendKnowsTheoryExam`), mostrato comunque se già registrato. Etichette e tinte in `src/utils/examOutcome.ts`; anche il foglio «Allievi» dell'esame (`home/exam-students`) le legge da lì.
+- `setExamOutcome` restituisce `effects`: `examEffectLine` ne fa la riga dell'avviso («Passa in Pratica. Foglio rosa fino al …», «Patente conseguita.»). Col backend di prima resta `promoted`. Vedi [exam-kind.md](exam-kind.md).

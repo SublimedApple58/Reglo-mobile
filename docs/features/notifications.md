@@ -165,3 +165,8 @@ schermi istruttore. Il kind `proposal` non esiste più (né drawer né handler).
 - Kind nuovo `fascicolo_revoked` (`DossierRevokedData` in `src/types/notifications.ts`): titolo «Accesso sospeso», sottotitolo «L'autoscuola ha sospeso il tuo accesso: completa il fascicolo per rientrare.». Dichiarato in `supports` di `getNotifications` (`regloApi.ts`).
 - Push: le ascolta `DossierRedoPush` (non `NotificationOverlay`), come gli altri kind del fascicolo: rilegge il fascicolo e l'elenco dal server; il tocco non apre niente di suo, il cancello porta in home o alla schermata di blocco. In elenco il tocco su `fascicolo_approved`/`fascicolo_revoked` rilegge il fascicolo e porta alla home (da lì l'AuthGate decide).
 - Recupero e invio sono del backend (`reglo`, REG-981). Vedi [flusso-unico.md](flusso-unico.md).
+
+## REG-1005 — esame respinto ed esami per tipo (26/12/2026)
+
+- Kind nuovo `exam_failed` (`ExamFailedData`: `appointmentId`, `examKind`, `startsAt`, `attempt?`), dichiarato in `supports`. Push gestita in `NotificationOverlay` (ruolo allievo): in posta con id `exam_failed_<appuntamento>`, lo stesso del recupero dal server (niente doppioni); il tocco (push o riga) apre `home/exam-detail` dall'appuntamento in cache (`openExamFromNotification`, `src/utils/examNotification.ts`), sennò la Home. Titolo in posta «Esame di teoria: si riprova» / «Esame di guida: si riprova» (copia del testo della push del backend), sottotitolo «Esame del …».
+- `examKind` opzionale in `exam_scheduled`, `appointment_rescheduled`, `appointment_cancelled`: titoli «Esame di teoria fissato/spostato/annullato»; senza (posta di prima) resta «Esame …». Vedi [exam-kind.md](exam-kind.md).
