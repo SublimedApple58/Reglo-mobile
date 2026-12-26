@@ -117,13 +117,15 @@ dati finti locali, nessuna scrittura, niente prod) sul simulatore 2D305CE3: tavo
 veloce dei video (fotogrammi che cambiano): il foglio sale senza salti e si ferma già sulla tappa giusta; dalla Home teoria,
 a cache fredda, il corpo del foglio resta vuoto per 2–3 fotogrammi prima che compaia la lista (dal Profilo, a cache calda,
 c'è subito). Simulatore ripristinato (app originale) e spento; forzature tolte.
+**Design approvato (27/12)**: Tiziano ha approvato anche k1–k3 (Home teoria, Profilo, esame non prenotato). Il lato
+mobile della timeline è CHIUSO. Fix della lista del foglio fatto (commit daf14bfc): `FormSheet` calcola l'offset da
+`getItemLayout`, lo passa come `contentOffset` nativo e monta tutte le righe; righe presenti dal primo fotogramma.
+Anteprime: `/tmp/hiro-anteprime/timeline/` cancellata; tutto (tavole, catture j e k, video, reference Airbnb, sorgenti
+delle tavole, patch della forzatura `forzatura005.patch`) sta in `~/Developer/reglo/.hiro-backup/timeline-005/`.
 **In corso**: niente.
-**Prossimo passo**: il backend implementa la spec (`005-spec-timeline-backend.md`, da «Sviluppo Reglo»); poi merge di
-origin/master nel ramo, dopo REG-1004, e OTA SOLO col via di Tiziano. Da valutare (piccolo): montare la lista del foglio
-prima dell'animazione per togliere i 2–3 fotogrammi vuoti a cache fredda. → FATTO (27/12, commit daf14bfc): la causa era
-`initialScrollIndex` (la FlatList montava all'offset 0, vuoto, e saltava dopo la misura); `FormSheet` ora calcola l'offset da
-`getItemLayout`, lo passa come `contentOffset` nativo e monta tutte le righe. Verifica veloce dalla Home teoria a freddo:
-righe presenti dal primo fotogramma del foglio, nessun salto (`.hiro-backup/timeline-005/catture/fase7/sheet-fix.png`).
+**Prossimo passo**: in attesa SOLO dell'endpoint backend (spec `005-spec-timeline-backend.md`, da «Sviluppo Reglo»).
+Quando c'è: verifica dei tipi contro la risposta vera, poi merge di origin/master nel ramo (dopo REG-1004) e OTA SOLO col
+via di Tiziano. Niente push né OTA prima.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
