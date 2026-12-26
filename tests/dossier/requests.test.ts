@@ -14,6 +14,7 @@ import {
   requestStepFor,
   requestsHomeState,
   requestsOf,
+  requestsRunSteps,
 } from '../../src/fascicolo/requests';
 import { dossierSlot } from '../../src/screens/allievoHome/homeModel';
 import type { StudentDossierOutstanding, StudentDossierPayload } from '../../src/types/regloApi';
@@ -223,4 +224,22 @@ test('«Inviato»: solo dopo l’ultima richiesta salvata da poco, una volta sol
   // Segno vecchio (disattivazione molto dopo): niente.
   markRequestSent('photo', 0, 1_000);
   assert.equal(takeLastRequestSent(60_000), null);
+});
+
+// ── Percorso breve (Tiziano 26/12/2026, dopo la prova con foto e firma) ───────
+const req = (step: string, kind: 'redo' | 'missing' = 'redo') => ({ key: `${kind}:${step}`, step, kind, title: '', line: '', name: '' });
+
+test('percorso breve: da 2 richieste in su, nell\'ordine del fascicolo normale (rifare e caricare insieme)', () => {
+  // La lista della card mette prima le cose da rifare; il percorso segue i passi del fascicolo.
+  assert.deepEqual(requestsRunSteps([req('signature'), req('medical', 'missing'), req('photo', 'missing')]), ['photo', 'signature', 'medical']);
+  assert.deepEqual(requestsRunSteps([req('photo'), req('signature')]), ['photo', 'signature']);
+});
+
+test('percorso breve: i documenti in più in fondo, nell\'ordine del server', () => {
+  assert.deepEqual(requestsRunSteps([req('other:b', 'missing'), req('tax'), req('other:a', 'missing')]), ['tax', 'other:b', 'other:a']);
+});
+
+test('percorso breve: con una richiesta sola (o nessuna) resta il passo a sé', () => {
+  assert.equal(requestsRunSteps([req('photo')]), null);
+  assert.equal(requestsRunSteps([]), null);
 });

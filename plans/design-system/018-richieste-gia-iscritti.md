@@ -236,7 +236,20 @@ esistente (riusato o ritoccato) o nuovo, e perché serve il nuovo.
   l'ultima. Fase 5 in parte: catture col bundle di produzione e tavola affiancata
   `/tmp/hiro-anteprime/fascicolo-rifare/018/tavola-018-finale.png` (copia in `.hiro-backup/fascicolo-rifare/018-finali/`),
   doc in `docs/features/fascicolo.md` e `docs/impact-map.md`. Scena di prova tolta dal codice.
-- **In corso**: niente. Si aspetta l'ok di Tiziano sulla tavola finale.
+- **Fatto (26/12, mattina)**: piano 018 in prod (master d818a37c). **Cambio di Tiziano (26/12 05:15): percorso
+  breve.** Da 2 richieste il tocco sul riepilogo «N cose da sistemare» apre i soli passi chiesti in fila,
+  nell'ordine del fascicolo normale, con la linea di avanzamento del percorso (metà al passo 1 di 2, piena al 2;
+  nessuna scritta in più); salvato un passo si va al successivo, dopo l'ultimo «Inviato» e Home. Una richiesta
+  sola = passo a sé senza linea, come prima. La X esce subito: le voci salvate restano fatte, la card mostra le
+  rimaste. Riusati `StepsRunner` (esportato, prop `phases`/`noticeFor`/`sheetFor`), guscio, linea e `Moment`;
+  nuovi solo `RequestsFlow` + rotta `home/fascicolo-richieste`, `requestsRunSteps`, `requestNoticeOf`,
+  `useOpenDossierStep`. Trovato e corretto in prova: nel Release il secondo passo restava bianco (il guscio nasceva
+  con l'opacità d'uscita del passo prima) → `armed` in `DossierStepShell` (vale anche per l'iscrizione).
+  Motivo del rifare letto anche da `outstanding.redo`. Branch `feat/fascicolo-percorso` (da e31338e6), worktree
+  `reglo-mobile-worktrees/fascicolo-percorso`; catture in `/tmp/hiro-anteprime/fascicolo-percorso/` (copia in
+  `.hiro-backup/fascicolo-percorso/catture/`).
+- **In corso**: niente. Si aspetta il via di Hiro all'OTA del percorso breve (runtime 2.5.1, production, iOS e
+  Android), poi branch su master e push.
 - **Prossimo passo**:
   - transizioni registrate il 26/12 col bundle di produzione (scena in `refs/hiro/018-catture`, `s=trans`):
     3 → 2, 2 → «Inviato», «Inviato» → Home di sempre. Nessun buco oltre 40 ms; ogni cambio dura ~340 ms

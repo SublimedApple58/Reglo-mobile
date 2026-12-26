@@ -4,6 +4,7 @@ import { useDossierFlow } from './dossierFlow';
 import { dossierFixes, extraRedos, fixSentence, stepOfTarget } from './redo';
 import { isRequestsScope, requestsOf } from './requests';
 import { markRequestSent } from './requestSent';
+import type { StudentDossierPayload } from '../types/regloApi';
 
 /**
  * REG-981 — il motivo della segreteria anche fuori dal percorso. Nel percorso (`EnrollmentFlow`) il passo lo riceve
@@ -20,20 +21,28 @@ import { markRequestSent } from './requestSent';
 type Notice = { text: string | null; request: boolean };
 const Ctx = createContext<Notice | null>(null);
 
+/**
+ * Il motivo della segreteria per un passo: la frase della cosa da rifare, o la nota (o la frase del server) della
+ * cosa da caricare. Lo usano il passo aperto da solo (`StepRedoNotice`) e il percorso breve delle richieste.
+ */
+export function requestNoticeOf(data: StudentDossierPayload | null | undefined, step: string): Notice | null {
+  if (!data || !data.enabled) return null;
+  // Con le sole richieste le cose da rifare stanno in `outstanding.redo` (come le legge `dossierRequests`).
+  const redo = [...extraRedos(data.extraDocuments), ...(data.outstanding?.redo ?? [])];
+  const fix = dossierFixes(data.items, redo).find((f) => f.step === step);
+  const request = isRequestsScope(data);
+  if (fix) return { text: fixSentence(fix), request };
+  // Una cosa da caricare chiesta dalla segreteria: la sua nota, o la frase pronta del server.
+  const asked = (data.outstanding?.todo ?? []).find(
+    (t) => t.requestedAt && (t.target ? stepOfTarget(t.target) : t.key) === step,
+  );
+  if (asked) return { text: asked.note?.trim() || asked.message?.trim() || null, request };
+  return request && requestsOf(data).some((r) => r.step === step) ? { text: null, request } : null;
+}
+
 export function StepRedoNotice({ step, children }: { step: string; children: React.ReactNode }) {
   const { data } = useMyDossier();
-  const now = useMemo<Notice | null>(() => {
-    if (!data || !data.enabled) return null;
-    const fix = dossierFixes(data.items, extraRedos(data.extraDocuments)).find((f) => f.step === step);
-    const request = isRequestsScope(data);
-    if (fix) return { text: fixSentence(fix), request };
-    // Una cosa da caricare chiesta dalla segreteria: la sua nota, o la frase pronta del server.
-    const asked = (data.outstanding?.todo ?? []).find(
-      (t) => t.requestedAt && (t.target ? stepOfTarget(t.target) : t.key) === step,
-    );
-    if (asked) return { text: asked.note?.trim() || asked.message?.trim() || null, request };
-    return request && requestsOf(data).some((r) => r.step === step) ? { text: null, request } : null;
-  }, [data, step]);
+  const now = useMemo<Notice | null>(() => requestNoticeOf(data, step), [data, step]);
   const kept = useRef<Notice | null>(null);
   if (kept.current === null && now) kept.current = now;
 

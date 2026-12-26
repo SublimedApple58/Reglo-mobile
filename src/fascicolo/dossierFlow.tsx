@@ -52,6 +52,8 @@ const HOME_SHEETS: Record<DossierSheet, string> = {
   'contratto-testo': '/(tabs)/home/fascicolo-contratto-testo',
   firma: '/(tabs)/home/fascicolo-firma',
 };
+/** I fogli dei passi registrati nello stack della Home (passo da solo e percorso breve delle richieste). */
+export const homeSheet = (name: DossierSheet): Href => HOME_SHEETS[name] as Href;
 
 /**
  * Le uscite di un passo. Da solo: tutto torna indietro (com'era). Nel

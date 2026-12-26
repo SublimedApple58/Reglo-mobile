@@ -13,6 +13,7 @@ import Animated, {
   FadeIn,
   FadeOut,
   ReduceMotion,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -119,8 +120,18 @@ export function DossierStepShell({
   const requestStep = useIsRequestStep();
   const notice = redoNotice && stepKey === firstKey.current ? redoNotice : null;
   const leaving = flow?.leaving;
+  // Il passo nuovo si monta mentre l'uscita del passo prima vale ancora 1 (26/12/2026, piano 018): segue l'uscita solo
+  // dopo averla vista tornare a 0, così nasce visibile. Senza, in Release lo stile prendeva l'opacità 0 al montaggio e
+  // non vedeva l'azzeramento: il secondo passo del percorso restava bianco.
+  const armed = useSharedValue(leaving && leaving.value !== 0 ? 0 : 1);
+  useAnimatedReaction(
+    () => (leaving ? leaving.value : 0),
+    (t) => {
+      if (t === 0 && armed.value === 0) armed.value = 1;
+    },
+  );
   const leaveStyle = useAnimatedStyle(() => {
-    const t = leaving ? leaving.value : 0;
+    const t = leaving && armed.value === 1 ? leaving.value : 0;
     return { opacity: 1 - t, transform: [{ translateX: -FLOW.shift * t * (flow ? flow.leaveDirection.value : 1) }] };
   });
   // Piano 008: in fila nel percorso, l'intestazione a tre tratti con la fase.

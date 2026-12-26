@@ -124,6 +124,20 @@ export function requestsHomeState(list: readonly DossierRequest[]): DossierHomeS
   };
 }
 
+/**
+ * Piano 018, percorso breve (Tiziano 26/12/2026): da 2 richieste in su il tocco sul riepilogo apre i passi chiesti
+ * in fila, NELL'ORDINE DEL FASCICOLO NORMALE (`ENROLL_ORDER`, i documenti in più in fondo nell'ordine del server),
+ * senza distinguere fra rifare e caricare. Con una richiesta sola (o nessuna) niente percorso: `null`.
+ */
+export function requestsRunSteps(list: readonly DossierRequest[]): string[] | null {
+  if (list.length < 2) return null;
+  const order = (step: string) => {
+    const i = (ENROLL_ORDER as readonly string[]).indexOf(step);
+    return i < 0 ? ENROLL_ORDER.length : i;
+  };
+  return list.map((r) => r.step).sort((a, b) => order(a) - order(b));
+}
+
 /** Le richieste del fascicolo letto (vuoto se non è `scope: "requests"`). */
 export const requestsOf = (payload: StudentDossierPayload | null | undefined): DossierRequest[] =>
   isRequestsScope(payload) ? dossierRequests((payload as EnabledDossier).outstanding) : [];

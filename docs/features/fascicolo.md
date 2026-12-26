@@ -172,6 +172,15 @@ da Tiziano il 26/12/2026.
     virgolette); da 2 in su = UNA card di riepilogo «N cose da sistemare» (su una riga, come la variante B approvata) con i nomi delle voci e il timbro
     di «Ti mancano X». Etichetta «Te lo chiede la segreteria», mai righe sotto. La scala resta `dossierSlot`:
     protagonista, oppure card sotto una guida o un esame vicini.
+  - **Percorso breve** (Tiziano 26/12/2026): da 2 richieste in su il tocco sul riepilogo (`useOpenDossierStep` di
+    `DossierHomeEntry`, Home Pratica e Teoria) apre `home/fascicolo-richieste` → `RequestsFlow`: i soli passi chiesti
+    (`requestsRunSteps`, ordine del fascicolo normale `ENROLL_ORDER`, documenti in più in fondo) nello stesso
+    `StepsRunner` di `EnrollmentFlow` senza fasi (`phases={false}`), con la linea unica del guscio (metà al passo 1
+    di 2, piena al 2), motivo per passo da `requestNoticeOf` e fogli di Home (`homeSheet`). Salvato un passo si va
+    dritti al successivo; dopo l'ultimo il `Moment` «Inviato, Nome» (busta, 2,2 s o un tocco) e si torna in Home.
+    La X esce subito senza conferma: ogni passo ha già salvato, la card mostra le voci rimaste. Una richiesta sola
+    = passo a sé come prima. Il guscio (`DossierStepShell`) segue l'uscita del passo prima solo dopo averla vista
+    tornare a 0 (`armed`): senza, in Release il secondo passo nasceva a opacità 0 e restava bianco.
   - `requestStepFor`, `requestOpensStep`: il passo di una push, di una riga o di un link diretto solo se quella
     richiesta è ancora aperta, altrimenti la Home.
   - `redoNotificationTitle`/`Body`, `activatedNotificationBody`: i testi delle notifiche.

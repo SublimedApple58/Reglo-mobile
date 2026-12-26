@@ -119,14 +119,26 @@ function StepFor({ step }: { step: EnrollStep }) {
  * Si monta a ogni corsa (dal benvenuto, dalla ripresa, da «Continua», da «Da
  * sistemare») e chiama `onEnd` quando l'ultimo passo è fatto.
  */
-function StepsRunner({
+export function StepsRunner({
   plan,
   offset,
   items,
   extraRedo,
   onEnd,
   onPause,
+  phases = true,
+  noticeFor,
+  sheetFor = sheet,
 }: {
+  /**
+   * Piano 018 (Tiziano 26/12): il percorso breve delle sole richieste non è l'iscrizione, quindi niente fasi
+   * «Documenti · 1 di 2»: resta la linea unica del guscio, che avanza passo per passo.
+   */
+  phases?: boolean;
+  /** Il motivo della segreteria per il passo (percorso breve delle richieste); assente = dalle voci rimandate. */
+  noticeFor?: (step: EnrollStep) => string | null;
+  /** Dove stanno i fogli dei passi: lo stack del percorso (default) o quello della Home. */
+  sheetFor?: (name: DossierSheet) => Href;
   /** Le richieste sui documenti in più, all'apertura della corsa. */
   extraRedo: readonly StudentDossierRedo[];
   plan: EnrollmentPlan;
@@ -202,19 +214,22 @@ function StepsRunner({
   // Il motivo della segreteria per il passo a schermo, se la voce è stata rimandata.
   const step = plan.steps[index];
   const notice = useMemo(() => {
+    if (noticeFor) return step ? noticeFor(step) : null;
     const fix = dossierFixes(items, extraRedo).find((f) => f.step === step);
     return fix ? fixSentence(fix) : null;
-  }, [extraRedo, items, step]);
+  }, [extraRedo, items, noticeFor, step]);
 
   const flow = useMemo<DossierFlowValue>(
     () => ({
       notice,
       progress: progressAt(index),
-      phase: (() => {
-        const now = phaseAt(index);
-        const prev = fromPhase.current;
-        return { ...now, fromFill: prev && prev.phase === now.phase ? prev.fill : 0 };
-      })(),
+      phase: phases
+        ? (() => {
+            const now = phaseAt(index);
+            const prev = fromPhase.current;
+            return { ...now, fromFill: prev && prev.phase === now.phase ? prev.fill : 0 };
+          })()
+        : undefined,
       fromProgress: fromProgress.current,
       enterDirection,
       leaving,
@@ -223,9 +238,9 @@ function StepsRunner({
       later: () => move(indexRef.current + 1, 1),
       back: index > 0 ? () => move(indexRef.current - 1, -1) : undefined,
       close: onPause,
-      sheet,
+      sheet: sheetFor,
     }),
-    [enterDirection, index, leaveDirection, leaving, move, notice, onPause, phaseAt, progressAt],
+    [enterDirection, index, leaveDirection, leaving, move, notice, onPause, phaseAt, phases, progressAt, sheetFor],
   );
 
   if (!step) return null;

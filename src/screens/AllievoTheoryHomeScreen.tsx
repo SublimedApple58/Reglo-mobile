@@ -12,7 +12,7 @@ import { useSession } from "../context/SessionContext";
 import { useStudentPhase } from "../hooks/useStudentPhase";
 import { useMyDossier } from "../hooks/queries/useMyDossier";
 import { useHomeDossierState } from "../fascicolo/useHomeDossierState";
-import { DossierHomeBlock, dossierStepRoute } from "../components/fascicolo/DossierHomeEntry";
+import { DossierHomeBlock, useOpenDossierStep } from "../components/fascicolo/DossierHomeEntry";
 import { dossierSlot } from "./allievoHome/homeModel";
 import { Hero, redoHeroText } from "./allievoHome/PracticeHome";
 import { useDoneMoment } from "../fascicolo/useDoneMoment";
@@ -273,7 +273,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   // Piano 018: con le sole richieste della segreteria, dopo l'ultima la card dice «Inviato» per un attimo.
   const dossierState = useHomeDossierState(dossierQuery.data);
   const dossierSlotNow = dossierSlot(dossierState, examFixed && (daysLeft ?? 99) <= 7);
-  const openStep = (st: string) => router.push(dossierStepRoute(st) as never);
+  const openStep = useOpenDossierStep();
   const dossierHeroOn = dossierSlotNow?.hero === 'redo' && !!dossierState?.redo;
   const dossierBlockOn = !!dossierSlotNow && !!dossierState && (!!dossierSlotNow.card || dossierSlotNow.rows.length > 0);
 

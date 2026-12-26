@@ -49,7 +49,7 @@ import { studentHistoryParams } from '../hooks/useStudentHistory';
 import { doneLessonStore } from '../stores/doneLessonStore';
 import { isCompanyManualMode } from '../utils/lessonPayments';
 import { isAwaitingOutcome, isDoneLesson, isExamLesson, isPastLesson, lessonStatus } from '../utils/studentLessons';
-import { dossierStepRoute } from '../components/fascicolo/DossierHomeEntry';
+import { useOpenDossierStep } from '../components/fascicolo/DossierHomeEntry';
 import { useHomeDossierState } from '../fascicolo/useHomeDossierState';
 import { lessonDetailStore } from '../stores/lessonDetailStore';
 import { groupLessonStudentStore } from '../stores/groupLessonStudentStore';
@@ -1607,7 +1607,7 @@ export const AllievoHomeScreen = () => {
   // vicina, sotto al massimo UNA card del fascicolo e le altre voci in righe). Il tocco apre dritto la voce.
   // Piano 018: con le sole richieste della segreteria, dopo l'ultima la card dice «Inviato» per un attimo.
   const dossierState = useHomeDossierState(dossierQuery.data);
-  const openDossierStep = useCallback((step: string) => router.push(dossierStepRoute(step) as never), [router]);
+  const openDossierStep = useOpenDossierStep();
 
   // ── «Le tue ultime guide»: lo storico della tab Guide (stessa chiave, stessa cache) ──
   const historyQuery = useAppointments(studentHistoryParams(selectedStudentId));

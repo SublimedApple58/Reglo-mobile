@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { RowCard, type LineIconName } from '../v2';
 import { useSession } from '../../context/SessionContext';
 import { hasDossierFixes, stepOfItem } from '../../fascicolo/access';
-import { isRequestsScope, requestStepFor } from '../../fascicolo/requests';
+import { isRequestsScope, requestStepFor, requestsOf, requestsRunSteps } from '../../fascicolo/requests';
 import type { DossierRedoData } from '../../types/notifications';
 import { studentProgress } from '../../fascicolo/doneMoment';
 import { isExtraStep } from '../../fascicolo/extraDocument';
@@ -50,6 +50,28 @@ export function useFixDossier() {
     void enrollmentStore.start({ userId: user.id, offset: 0, fix: true });
     return true;
   }, [activeCompanyId, queryClient, user?.id]);
+}
+
+/** Piano 018, percorso breve: i soli passi chiesti, in fila (`RequestsFlow`). */
+export const REQUESTS_RUN_ROUTE = '/(tabs)/home/fascicolo-richieste';
+
+/**
+ * Il tocco su una card del fascicolo in Home (protagonista o card piccola). Piano 018 (Tiziano 26/12/2026): con 2
+ * o più richieste della segreteria il riepilogo apre il percorso breve coi soli passi chiesti; con una sola, o col
+ * fascicolo normale, dritto al passo come sempre.
+ */
+export function useOpenDossierStep() {
+  const { activeCompanyId } = useSession();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useCallback(
+    (step: string) => {
+      const cached = queryClient.getQueryData<StudentDossierPayload>(queryKeys.studentDossier(activeCompanyId));
+      const many = requestsRunSteps(requestsOf(cached)) !== null;
+      router.push((many ? REQUESTS_RUN_ROUTE : dossierStepRoute(step)) as never);
+    },
+    [activeCompanyId, queryClient, router],
+  );
 }
 
 /**
