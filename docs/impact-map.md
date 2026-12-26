@@ -229,6 +229,13 @@ When modifying a feature, read its connected features to verify nothing breaks.
 - → **Quick-book**: condivide `BlockForm`/`blockSheetStore` (`kind`); NON nel segmentato quick-book (solo menu ＋)
 - → **Instructor Manage / agenda**: rendering in `IstruttoreHomeScreen` (giornaliera + dot), `DayItinerary`, `WeeklyAgendaView` (`weeklyAgenda.BLOCK_PRESENTATION.theory`) — card piena in tinta, non muted
 - → **Backend**: nessuna modifica; passa dai check di disponibilità esistenti
+- → **Presenze (REG-1004)**: in modifica `BlockForm` mostra la riga «Presenti» (`useTheoryAttendance`); `openBlockEdit` semina `attendanceStudents`/`canEditAttendance` in `blockSheetStore`.
+
+### Presenze alle lezioni di teoria (REG-1004)
+- → **Lezione teorica / agenda**: `IstruttoreHomeScreen` prefetcha le presenze delle teoriche vicine e passa gli allievi al foglio; chi cambia `openBlockEdit` o i campi di `blockSheetStore` controlli `home/theory-attendance`.
+- → **Dettaglio allievo**: sezione «Lezioni di teoria» in `StudentNotesDetailScreen` (CascadeItem 9) + `theory-lessons` registrata negli stack `home`, `notes` e `road` (come `lesson-history`): un nuovo stack della scheda allievo deve registrarla.
+- → **Profilo allievo**: riga in `SettingsScreen` (conta in `prefRows`) → `settings/lezioni-teoria`.
+- → **Backend**: rotte `theory-lessons/[blockId]/attendance`, `students/[id]/theory-attendance`, `me/theory-attendance` (`reglo/docs/features/presenze-teoria.md`). Se cambiano `status`/`source` o la forma delle righe, allineare `regloApi.ts` e `src/utils/theoryAttendance.ts` + test.
 
 ### Pagamenti guide (REG-450)
 - → **Lista Allievi (`InstructorNotesScreen`)**: seconda riga con «N da pagare» (`isLessonUnpaid` sulle guide della lista, manuale da `getAutoscuolaSettings`); nero 600 solo da 3 guide in su. REG-840: con `lessonCreditUnit === 'minutes'` («Le guide si contano: a tempo») scrive «1 h 30 da pagare» (`unpaidLessonMinutes`, gemella di `lessonMinutes` web).

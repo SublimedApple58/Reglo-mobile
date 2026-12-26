@@ -18,13 +18,27 @@ Lavoro medio: tutto di fila in una sessione, dopo l'ok al piano.
 6. Test puri (ordine, sporco), tsc, catture su staging, doc.
 
 ## Stato
-- Fatto: ricognizione, piano approvato (26/12/2026).
-- In corso: punto 1.
-- Prossimo passo: tipi e metodi in `regloApi`, poi cache `src/utils/theoryAttendance.ts`.
+- Fatto (26/12/2026): tutti i punti, commit df34ff8e; tsc pulito, `npm run test:theory` 6/6.
+  Verifica sul simulatore (bundle di produzione su staging, release bundle swap, niente Metro):
+  titolare (PUT vera con 3 presenti, riga «3 presenti», riapertura coi presenti in cima),
+  scheda allievo staff (titolare e istruttore Chiara: «Lezioni di teoria · 1»), allievo
+  (Profilo › «Lezioni di teoria»: «1 lezione»), istruttore-titolare Andrea (riga col chevron,
+  ha tolto le spunte e salvato: lezione di nuovo a 0 righe, verificato in SQL).
+  Video di push/ritorno della pagina allievo e di apertura del foglio «Presenti»: nessun fermo.
+  Simulatore rimesso com'era (app originale + dati) e spento. Catture in /tmp/hiro-anteprime/reg-1004/.
+- In corso: niente; si aspetta l'ok di Tiziano alle anteprime per OTA/merge.
+- Prossimo passo: dopo l'ok, merge su master e OTA 2.5.1 (ios poi android, `--branch production`).
+- Note: istruttore puro non apre le teoriche dei colleghi dall'agenda (vede solo la sua), quindi
+  la riga in sola lettura non è raggiungibile da lui; stato «Dal quiz in aula» coperto solo dai test.
 - Decisioni (Tiziano 26/12/2026):
   - Allievo: riga «Lezioni di teoria» nel Profilo sotto «Le tue guide», pagina spinta.
   - «Presenti» solo in modifica di una teorica, non in creazione.
   - Lezioni dei colleghi per l'istruttore: solo il numero, niente tocco (come il backend).
   - Catture: niente forzatura locale; PUT vere su staging su una lezione degli account di prova, poi elenco rimesso com'era.
   - «Presenti» salva da sé con la PUT (richiesta del brief); il «Salva» della lezione resta per orari e argomento.
-- File toccati: nessuno.
+- File toccati: `src/types/regloApi.ts`, `src/services/regloApi.ts`, `src/hooks/queries/{queryKeys,useTheoryAttendance}.ts`,
+  `src/utils/theoryAttendance.ts`, `src/stores/blockSheetStore.ts`, `src/screens/IstruttoreHomeScreen.tsx`,
+  `src/components/booking/BlockForm.tsx`, `app/(tabs)/home/theory-attendance.tsx`, `src/components/student/TheoryLessonRow.tsx`,
+  `src/screens/StudentNotesDetailScreen.tsx`, `src/screens/TheoryLessonsSheet.tsx`, rotte `theory-lessons` (home, notes, road)
+  e `settings/lezioni-teoria`, `src/screens/SettingsScreen.tsx`, `src/profile/MyTheoryLessonsScreen.tsx`,
+  `tests/theory/attendance.test.ts`, `package.json`, doc `presenze-teoria.md`, `INDEX.md`, `impact-map.md`.
