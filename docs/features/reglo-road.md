@@ -825,6 +825,22 @@ stile unico pastello della tavola 49 A). Regole visive in `design-system.md` §1
   (se non arriva: aree `Pressable` sopra come nel ripiego Apple), margini della copertina,
   tratteggio, `FOCUS_ZOOM` e zoom di «Sposta»/«Aggiungi» (15,5–16,3), frecce del verso, bordo delle
   linee sotto la linea.
+- **Controllo a schermo del piano `plans/road/001`, fase 5** (26/12/2026, iPhone 17 Pro, Release 2.5.1 col
+  bundle del ramo, sessione prod in sola lettura):
+  - Punti critici: con `hotspotsStore` già scaldato dalla tab Road la mappa nasce inquadrata sui punti
+    (`initial.fit`, inclinata), niente più primo fotogramma su Torino (`FALLBACK` resta solo a cache vuota).
+  - Raffica di tocchi sui periodi e su «mostra tutti»: ogni movimento parte dalla posa reale, niente salti.
+  - Mirino di «Aggiungi» con la mappa inclinata: centro della camera = mirino; sul tracciato «Passato qui
+    alle …», spostato fuori «Fuori dal percorso» e la CTA sparisce. «Sposta» usa lo stesso schema (letto
+    nel codice).
+  - «Rise» del percorso a tutto schermo: sulla guida corta (0,7 km) si alza in dissolvenza, con edifici 3D
+    e alberelli. Corretto un difetto: la partenza piatta con `fit` non fissava la posa, il regista
+    prendeva la prima posa finta della mappa (0,0, zoom 0,77) e il «rise» partiva come un `fly` da mezzo
+    mondo. Ora ogni partenza `fit` aspetta la misura.
+  - **Aperto**: sulla guida lunga (18,8 km, zoom ~13) la camera nativa arriva a 42°/346° (lo dicono gli
+    eventi) ma la vista resta disegnata piatta finché non la si tocca; sulla guida corta la mappa entra
+    di colpo, senza la dissolvenza, dopo ~1 s di disegno fermo. Non dipende dalle frecce né dal ritardo
+    del «rise» (provati). Può essere il simulatore (MapLibre su Metal simulato): da guardare sul telefono.
 
 - 13/12 sera: copertina con UN segnaposto (Tiziano: «si dovrà vedere la sede»): sede = casa a linea su cerchio bianco 40 con ombra morbida (`CoverPin`, icona `home`); senza sede, puntino nero col bordo bianco sulla posizione. Riquadro ~2 km (`COVER_SPAN` 0.018), segnaposto al centro della parte visibile fra testata e foglio. MapLibre: pin della mappa; mappa Apple di riserva: vista sopra la MapView (mai figli che cambiano).
 

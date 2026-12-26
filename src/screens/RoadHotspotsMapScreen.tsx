@@ -146,17 +146,19 @@ export default function RoadHotspotsMapScreen() {
 
   // Primo inquadro: tutti i punti, o quello chiesto da chi ha aperto la mappa.
   const framed = useRef(false);
+  // Punti già in cache al primo disegno: la mappa MapLibre nasce inquadrata su di loro (`initial`).
+  const [bornFramed] = useState(() => hasMapLibre() && !!hotspots?.length);
   useEffect(() => {
     if (!ready || !hotspots?.length || framed.current) return;
     framed.current = true;
-    fitAll(false);
+    if (!bornFramed) fitAll(false);
     const want = hotspotMapStore.take();
     const h = want ? hotspots.find((x) => x.key === want) : null;
     if (h) {
       setSelected(h.key);
       setTimeout(() => centerOn(h), 50);
     }
-  }, [ready, hotspots, fitAll, centerOn]);
+  }, [ready, hotspots, fitAll, centerOn, bornFramed]);
   // Cambio periodo: la camera scivola sui punti nuovi.
   const lastShown = useRef(shown);
   useEffect(() => {
@@ -365,6 +367,13 @@ type HotspotsMapProps = {
 };
 /** Respiro dei segnaposti attorno a «tutti i punti» (oltre a barra e foglio). */
 const FIT_PAD = { top: 70, right: 56, bottom: 40, left: 56 };
+/** Margini di «tutti i punti» su MapLibre: barra in alto, foglio in basso, più il respiro. */
+const fitPadding = (c: { topInset: number; sheetVisible: number }) => ({
+  top: c.topInset + FIT_PAD.top,
+  right: FIT_PAD.right,
+  bottom: c.sheetVisible - 24 + FIT_PAD.bottom,
+  left: 10 + FIT_PAD.left,
+});
 
 /**
  * Piano 002 (fase 3) — la mappa in MapLibre, stile della tavola 49 A. I pin
@@ -385,19 +394,21 @@ const HotspotsVectorMap = React.memo(
     useImperativeHandle(ref, () => ({
       fitAll: (animated) => {
         const pts = (listRef.current ?? []).slice(0, MAP_SLOTS);
-        const c = covered.current;
-        mapRef.current?.fit(
-          pts,
-          { top: c.topInset + FIT_PAD.top, right: FIT_PAD.right, bottom: c.sheetVisible - 24 + FIT_PAD.bottom, left: 10 + FIT_PAD.left },
-          animated ? 400 : 0,
-        );
+        mapRef.current?.fit(pts, fitPadding(covered.current), animated ? 400 : 0);
       },
       centerOn: (h) => {
         const c = covered.current;
         mapRef.current?.centerOn(h, { top: c.topInset, right: 0, bottom: c.sheetVisible, left: 0 });
       },
     }));
-    const [initial] = useState(() => ({ center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 12 }));
+    // Fase 5 (piano road/001): con i punti già in cache (la tab Road li scalda) la mappa nasce già
+    // inquadrata su di loro, inclinata: niente primo fotogramma su Torino e salto subito dopo.
+    const [initial] = useState<React.ComponentProps<typeof RoadVectorMap>['initial']>(() => {
+      const pts = (hotspots ?? []).slice(0, MAP_SLOTS);
+      return pts.length
+        ? { fit: pts, padding: fitPadding({ topInset, sheetVisible }) }
+        : { center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 12 };
+    });
     const lines = useMemo(() => (routes ?? []).map((r) => ({ id: r.id, path: r.path })), [routes]);
     const onPinRef = useRef(onPin);
     onPinRef.current = onPin;

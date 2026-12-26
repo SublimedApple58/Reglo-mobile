@@ -231,9 +231,12 @@ export const RoadVectorMap = forwardRef<
   insetRef.current = padOf(inset);
   const startTilt = initial.flat ? { pitch: 0, bearing: 0 } : tilt;
 
-  // ── misura: serve per inquadrare in JS. Una partenza inclinata con `fit` aspetta la prima misura. ──
+  // ── misura: serve per inquadrare in JS. Una partenza con `fit` (piatta o inclinata) aspetta la prima misura:
+  // così il regista sa da dove parte. Senza posa prendeva per buona la prima posa finta della mappa (0,0 a zoom
+  // 0,77, prima dell'inquadratura iniziale) e il «rise» partiva come un `fly` da mezzo mondo: la mappa restava
+  // piatta (fase 5, piano road/001). ──
   const sizeRef = useRef<Size>({ w: 0, h: 0 });
-  const needsSize = 'fit' in initial && startTilt.pitch !== 0;
+  const needsSize = 'fit' in initial;
   const [measured, setMeasured] = useState(!needsSize);
   const onLayout = useCallback(
     (e: LayoutChangeEvent) => {
