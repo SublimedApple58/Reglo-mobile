@@ -202,6 +202,23 @@ export function FormSheet({
   const bodyPad = BODY_PAD_TOP + (cta ? BODY_PAD_BOTTOM : BODY_PAD_BOTTOM_LAST);
   const scrollH = innerH > 0 ? Math.min(shownInner + bodyPad, scrollMaxH) : undefined;
 
+  // `initialScrollIndex` di una FlatList monta all'offset 0 (spazio vuoto al posto delle righe saltate) e salta solo
+  // dopo la misura: nel foglio che sale si vedevano 2–3 fotogrammi vuoti (piano allievi/005, fase 7). Con righe a
+  // misura fissa l'offset si calcola prima: `contentOffset` nativo dal primo fotogramma e tutte le righe montate (liste
+  // brevi), limitato al fondo come farebbe lo scorrimento.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const listMount = ((): FlatListProps<any> | undefined => {
+    if (!list) return undefined;
+    const { initialScrollIndex: idx, ...rest } = list;
+    const n = Array.isArray(list.data) ? list.data.length : 0;
+    if (!idx || !list.getItemLayout || n === 0 || n > 60) return list;
+    const at = list.getItemLayout(list.data as ArrayLike<unknown>, idx);
+    const last = list.getItemLayout(list.data as ArrayLike<unknown>, n - 1);
+    const contentH = last.offset + last.length + bodyPad;
+    const y = Math.max(0, Math.min(at.offset, contentH - scrollMaxH));
+    return { ...rest, initialNumToRender: Math.max(list.initialNumToRender ?? 0, n), contentOffset: { x: 0, y } };
+  })();
+
   // Linea sotto la testata solo a contenuto scorso; linea sopra il footer solo
   // se sotto c'è ancora contenuto (come le barre native di iOS).
   const scrollRef = useRef<ScrollView>(null);
@@ -307,7 +324,7 @@ export function FormSheet({
       <View collapsable={false} style={fillSheet && fs.scrollFill} testID="sheet-body">
       {list ? (
         <FlatList
-          {...list}
+          {...(listMount as NonNullable<typeof listMount>)}
           ref={listRef}
           testID="sheet-scroll"
           style={fillSheet ? fs.scrollFill : scrollH !== undefined ? { height: scrollH } : { maxHeight: scrollMaxH }}

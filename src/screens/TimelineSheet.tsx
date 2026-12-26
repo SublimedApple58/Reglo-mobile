@@ -19,7 +19,8 @@ import { V2_GAP, ab } from '../theme/v2';
 /**
  * Foglio «Il tuo percorso» (allievo) / «Tappe di …» (staff), piano allievi/005, tavola h0.
  * Form sheet v2 (X nuda, niente grabber, scorre il foglio stesso) con la FlatList del foglio (`list`): righe a
- * misura fissa (`getItemLayout`) e apertura già sulla prossima tappa (`initialScrollIndex`), senza salti.
+ * misura fissa (`getItemLayout`) e apertura già sulla prossima tappa (`initialScrollIndex`, che `FormSheet` traduce in
+ * `contentOffset` nativo con tutte le righe montate: nessun fotogramma vuoto mentre il foglio sale).
  * I dati sono la stessa query in cache delle anteprime: al tocco non si carica niente.
  */
 export function TimelineSheet() {
