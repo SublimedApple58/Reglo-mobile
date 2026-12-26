@@ -245,11 +245,10 @@ export default function RoadHotspotsMapScreen() {
       : 'Nessun punto critico'
     : 'Punti critici';
 
+  // La cella intera è memo: cambiando scelta si ridisegnano solo le due righe che cambiano.
   const renderItem = useCallback(
     ({ item, index }: { item: RoadHotspot; index: number }) => (
-      <CascadeItem index={index} bones={<View style={s.skRowPad}><SkThumbRow i={index} pad={(ROW_H - V2_THUMB.row) / 2} /></View>}>
-        <HotspotMapRow hotspot={item} first={index === 0} selected={item.key === selected} onPress={onRow} />
-      </CascadeItem>
+      <HotspotCell hotspot={item} index={index} selected={item.key === selected} onPress={onRow} />
     ),
     [selected, onRow],
   );
@@ -369,7 +368,7 @@ const FIT_PAD = { top: 70, right: 56, bottom: 40, left: 56 };
 
 /**
  * Piano 002 (fase 3) — la mappa in MapLibre, stile della tavola 49 A. I pin
- * sono i dischi della home (scelto = nero 48), toccabili sul `Marker`, tutti
+ * sono i dischi della home (scelto = pillola lime, 26/12/2026), toccabili sul `Marker`, tutti
  * i punti (niente posti fissi) e nessuna scritta sulla mappa: il nome del
  * punto scelto sta nella riga evidenziata del foglio.
  */
@@ -400,24 +399,29 @@ const HotspotsVectorMap = React.memo(
     }));
     const [initial] = useState(() => ({ center: { lat: FALLBACK.latitude, lng: FALLBACK.longitude }, zoom: 12 }));
     const lines = useMemo(() => (routes ?? []).map((r) => ({ id: r.id, path: r.path })), [routes]);
-    const pins = useMemo<RoadVectorPin[]>(() => {
-      if (!hotspots) return [];
-      // Il primo della lista (più errori) sopra gli altri, lo scelto sopra tutti.
-      const order = hotspots.map((h, i) => ({ h, i })).reverse();
-      const sel = order.findIndex(({ h }) => h.key === selected);
-      if (sel >= 0) order.push(order.splice(sel, 1)[0]);
-      return order.map(({ h }) => ({
-        id: `h${h.key}`,
-        lat: h.lat,
-        lng: h.lng,
-        onPress: () => onPin(h),
-        node: (
+    const onPinRef = useRef(onPin);
+    onPinRef.current = onPin;
+    // Fase 3 (piano road/001): segnaposti costruiti una volta per elenco, oggetti fermi; la scelta
+    // ne cambia solo due (`VectorPin` in memo), mai tutti.
+    const base = useMemo(() => {
+      if (!hotspots) return null;
+      // Il primo della lista (più errori) sopra gli altri: va per ultimo.
+      return [...hotspots].reverse().map((h) => {
+        const disc = (sel: boolean) => (
           <View style={s.vHit} accessibilityRole="button" accessibilityLabel={`${h.label}, ${h.errors} errori`} testID={`hotspot-pin-${h.key}`}>
-            <HomeHotspotDisc kind={h.kind} selected={h.key === selected} />
+            <HomeHotspotDisc kind={h.kind} selected={sel} />
           </View>
-        ),
-      }));
-    }, [hotspots, selected, onPin]);
+        );
+        const pin: RoadVectorPin = { id: `h${h.key}`, lat: h.lat, lng: h.lng, onPress: () => onPinRef.current(h), node: disc(false) };
+        return { key: h.key, pin, selected: { ...pin, node: disc(true) } };
+      });
+    }, [hotspots]);
+    const pins = useMemo<RoadVectorPin[]>(() => {
+      if (!base) return [];
+      const chosen = base.find((b) => b.key === selected) ?? null;
+      // Lo scelto sopra tutti.
+      return [...base.filter((b) => b !== chosen).map((b) => b.pin), ...(chosen ? [chosen.selected] : [])];
+    }, [base, selected]);
     return (
       <RoadVectorMap
         ref={mapRef}
@@ -574,6 +578,24 @@ const PinSlot = React.memo(function PinSlot({
       selected={selected}
       hidden={!hotspot}
     />
+  );
+});
+
+const HotspotCell = React.memo(function HotspotCell({
+  hotspot,
+  index,
+  selected,
+  onPress,
+}: {
+  hotspot: RoadHotspot;
+  index: number;
+  selected: boolean;
+  onPress: (h: RoadHotspot) => void;
+}) {
+  return (
+    <CascadeItem index={index} bones={<View style={s.skRowPad}><SkThumbRow i={index} pad={(ROW_H - V2_THUMB.row) / 2} /></View>}>
+      <HotspotMapRow hotspot={hotspot} first={index === 0} selected={selected} onPress={onPress} />
+    </CascadeItem>
   );
 });
 

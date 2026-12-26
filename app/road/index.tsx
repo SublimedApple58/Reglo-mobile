@@ -212,10 +212,17 @@ function useTrackChunks(track: TrackPt[]) {
 // v2 (13/12/2026, DS §1.1.2): di giorno la traccia è del colore brand col bordo nella sua
 // tinta scura (`V2.brand` / `V2.onBrand`), come il percorso nei fogli Road.
 const TRACK_INK = withAlpha(V2.brand, 1);
-/** R4 Road Exam: la linea registrata è il segno dell'esame. */
-const EXAM_INK = 'rgba(139,92,246,1)';
+/**
+ * R4 Road Exam: la linea registrata e il percorso d'esame provato sono il
+ * tratteggio grafite dei percorsi d'esame della Road web (Tiziano 26/12/2026:
+ * via il viola), sull'alone bianco. Di notte il tratteggio è chiaro.
+ */
+// = `ROUTE_DASH` (#8A857B) in rgba: `inkAlpha` sfuma la coda vecchia cambiando l'alfa.
+const EXAM_INK = 'rgba(138,133,123,1)';
+const TRACK_W_EXAM = 3.5;
+const EXAM_DASH = [TRACK_W_EXAM * 2.2, TRACK_W_EXAM * 1.5];
 const TRACK_CASE = 'rgba(61,90,11,1)';
-/** Bordo della linea viola dell'esame: resta bianco. */
+/** Bordo del tratteggio dell'esame: resta bianco. */
 const TRACK_CASE_EXAM = 'rgba(255,255,255,1)';
 // Di notte si inverte come la linea del giro (REG-697): chiara col bordo scuro.
 const TRACK_INK_NIGHT = 'rgba(242,242,242,0.95)';
@@ -230,25 +237,25 @@ const TrackPiece = React.memo(function TrackPiece({
   still,
   night,
   k = 1,
-  ink,
+  exam = false,
 }: {
   pts: TrackPt[] | null;
   still: TrackPt[];
   night: boolean;
   k?: number;
-  /** R4: colore della linea (Road Exam = viola); assente = quello di Road. */
-  ink?: string;
+  /** R4 Road Exam: tratteggio grafite (`EXAM_INK`), fisso per tutta la guida. */
+  exam?: boolean;
 }) {
   const on = !!pts && pts.length >= 2 && k > 0;
-  const core = ink ?? (night ? TRACK_INK_NIGHT : TRACK_INK);
-  const edge = night ? TRACK_CASE_NIGHT : ink ? TRACK_CASE_EXAM : TRACK_CASE;
+  const core = exam ? (night ? TRACK_INK_NIGHT : EXAM_INK) : night ? TRACK_INK_NIGHT : TRACK_INK;
+  const edge = night ? TRACK_CASE_NIGHT : exam ? TRACK_CASE_EXAM : TRACK_CASE;
   // Bordo e linea: due Polyline per posto, i bordi sotto tutte le linee (zIndex).
   return (
     <>
       <Polyline
         coordinates={on ? pts! : still}
         strokeColor={on ? inkAlpha(edge, k) : NO_INK}
-        strokeWidth={TRACK_CASE_W}
+        strokeWidth={exam ? TRACK_W_EXAM + 4 : TRACK_CASE_W}
         lineCap="round"
         lineJoin="round"
         zIndex={1}
@@ -256,9 +263,10 @@ const TrackPiece = React.memo(function TrackPiece({
       <Polyline
         coordinates={on ? pts! : still}
         strokeColor={on ? inkAlpha(core, k) : NO_INK}
-        strokeWidth={TRACK_W}
-        lineCap="round"
+        strokeWidth={exam ? TRACK_W_EXAM : TRACK_W}
+        lineCap={exam ? 'butt' : 'round'}
         lineJoin="round"
+        lineDashPattern={exam ? EXAM_DASH : undefined}
         zIndex={2}
       />
     </>
@@ -349,10 +357,10 @@ const LiveTrack = React.memo(function LiveTrack({
   return (
     <>
       {Array.from({ length: TRACK_SLOTS }, (_, i) => (
-        <TrackPiece key={i} pts={chunks[i] ?? null} still={still} night={night} ink={exam ? EXAM_INK : undefined} />
+        <TrackPiece key={i} pts={chunks[i] ?? null} still={still} night={night} exam={exam} />
       ))}
-      <TrackPiece pts={ghost?.pts ?? null} still={still} night={night} k={ghost?.k ?? 0} ink={exam ? EXAM_INK : undefined} />
-      <TrackPiece pts={shown} still={still} night={night} ink={exam ? EXAM_INK : undefined} />
+      <TrackPiece pts={ghost?.pts ?? null} still={still} night={night} k={ghost?.k ?? 0} exam={exam} />
+      <TrackPiece pts={shown} still={still} night={night} exam={exam} />
     </>
   );
 });
@@ -711,7 +719,7 @@ const LiveMap = React.memo(function LiveMap({
   /** Ricca 8: tracce delle ultime guide dell'allievo e se mostrarle. */
   history: HistoryLine[];
   historyShown: boolean;
-  /** R4: Road Exam = linea nel viola dell'esame. */
+  /** R4: Road Exam = tratteggio grafite dell'esame. */
   exam?: boolean;
 }) {
   const where = useMemo(() => ({ lat: center.lat, lng: center.lng }), [center]);
@@ -866,7 +874,7 @@ function RoadMapScreen() {
   const insets = useSafeAreaInsets();
   const session = useRoadSelector((s) => s.session);
   const lesson = session?.lesson ?? null;
-  // R4: Road Exam (solo tracciato) = card e pannello d'esame, linea viola.
+  // R4: Road Exam (solo tracciato) = card e pannello d'esame, tratteggio grafite.
   const exam = session?.mode === 'exam';
   // REG-753: guida moto (istruttore nell'auto al seguito) = quadrante e moto 3D.
   // REG-801: guida di gruppo = testata del gruppo, segnalazioni per allievo.
@@ -1934,7 +1942,7 @@ function useTriedExamRouteId() {
 }
 
 /**
- * La linea viola del percorso d'esame provato: un posto fisso (crash AIRMap
+ * Il tratteggio grafite del percorso d'esame provato: un posto fisso (crash AIRMap
  * aggiungendo figli), fermo e invisibile quando non c'è. La linea viene dai
  * percorsi già caricati per il foglio (o si caricano se si rientra in Road).
  */
@@ -1953,13 +1961,21 @@ const LiveExamTry = React.memo(function LiveExamTry({ center }: { center: { lat:
   const on = !!pts;
   return (
     <>
-      <Polyline coordinates={on ? pts! : still} strokeColor={on ? '#FFFFFF' : NO_INK} strokeWidth={11} lineCap="round" lineJoin="round" zIndex={2} />
-      <Polyline coordinates={on ? pts! : still} strokeColor={on ? EXAM_INK : NO_INK} strokeWidth={7} lineCap="round" lineJoin="round" zIndex={2} />
+      <Polyline coordinates={on ? pts! : still} strokeColor={on ? '#FFFFFF' : NO_INK} strokeWidth={TRACK_W_EXAM + 4} lineCap="round" lineJoin="round" zIndex={2} />
+      <Polyline
+        coordinates={on ? pts! : still}
+        strokeColor={on ? EXAM_INK : NO_INK}
+        strokeWidth={TRACK_W_EXAM}
+        lineCap="butt"
+        lineJoin="round"
+        lineDashPattern={EXAM_DASH}
+        zIndex={2}
+      />
     </>
   );
 });
 
-/** Card in alto (variante B: bianca, segno viola accanto al titolo) con «Togli». */
+/** Card in alto (variante B: bianca, tratto grafite accanto al titolo) con «Togli». */
 function ExamTryCard({ top }: { top: number }) {
   const id = useTriedExamRouteId();
   const stop = useRoadSelector((st) => st.session?.plan?.stops.find((x) => x.source === 'exam') ?? null);
@@ -2635,7 +2651,8 @@ const s = StyleSheet.create({
   toastCol: { flexDirection: 'column', alignItems: 'stretch', gap: 10 },
   tryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 18, paddingRight: 12, borderRadius: 24, backgroundColor: '#FFFFFF' },
   tryHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tryMark: { width: 14, height: 4, borderRadius: 2, backgroundColor: '#8B5CF6' },
+  // Il segno accanto al titolo = un tratto del tratteggio d'esame (grafite, 26/12/2026).
+  tryMark: { width: 14, height: 4, borderRadius: 2, backgroundColor: EXAM_INK },
   tryTitle: { flexShrink: 1, fontSize: 17, fontFamily: V2_FONT.semibold, letterSpacing: -0.3, color: V2.ink },
   trySub: { fontSize: 13.5, color: V2.ink2, marginTop: 1, paddingLeft: 22 },
   tryOff: { height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },

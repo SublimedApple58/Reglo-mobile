@@ -25,7 +25,7 @@ const dayOf = (iso: string | null | undefined) => {
  * R4c «Prova un percorso d'esame» (anteprima approvata da Tiziano il
  * 10/11/2026): i percorsi d'esame raggruppati per esaminatore (iniziali nelle
  * intestazioni, «Senza esaminatore» in fondo), miniatura sulla mappa vera con
- * la linea viola. Un tocco mette il percorso nel giro di questa guida.
+ * la linea d'esame (oggi tratteggio grafite, 26/12/2026). Un tocco mette il percorso nel giro di questa guida.
  *
  * v2 (13/12/2026): titolo centrato, un titolo di sezione per esaminatore
  * (18/600, sotto il grigio «N percorsi · ultimo esame …»; via le iniziali in

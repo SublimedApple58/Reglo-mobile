@@ -3,12 +3,11 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 
 import { RoadRouteMap, roadMarkerKey } from '../../src/components/road/RoadMiniMap';
 import { ExpandableText } from '../../src/components/road/ExpandableText';
-import { Button, Face, IconButton } from '../../src/components/v2';
+import { Button, Face, IconButton, SmoothSwap } from '../../src/components/v2';
 import { YardHero } from '../../src/components/road/GroupParts';
 import { firstNameOf, studentShare } from '../../src/road/group';
 import { V2, V2_CTA_HEIGHT, V2_SHADOW, V2_TYPE, ab } from '../../src/theme/v2';
@@ -17,7 +16,6 @@ import { openRoadMarkerSheet } from '../../src/road/markerEdit';
 import { markerArt } from '../../src/road/markerArt';
 import { formatHm } from '../../src/road/format';
 import { ripassoHandoff, ripassoOrder } from '../../src/road/ripasso';
-import { SWITCH_IN, SWITCH_OUT, SWITCH_LAYOUT } from '../../src/utils/motion';
 import type { RoadMarker } from '../../src/types/regloApi';
 
 /**
@@ -139,13 +137,12 @@ export default function RipassoScreen() {
         <IconButton icon="close" onPress={() => router.back()} label="Chiudi il ripasso" testID="road-ripasso-close" />
       </View>
 
-      <Animated.View
-        layout={SWITCH_LAYOUT}
-        style={[s.card, V2_SHADOW.float, { bottom: insets.bottom + 10 }]}
-      >
-        <Animated.View key={steps[i]} entering={SWITCH_IN} exiting={SWITCH_OUT}>
+      {/* Fase 3 (piano road/001): la card resta montata e sfuma solo il contenuto
+          (`SmoothSwap`: 120 ms fuori, 200 dentro, altezza che segue); mai rimontata con `key`. */}
+      <View style={[s.card, V2_SHADOW.float, { bottom: insets.bottom + 10 }]}>
+        <SmoothSwap swapKey={steps[i]}>
           <MarkerCard marker={current} onMore={correct} />
-        </Animated.View>
+        </SmoothSwap>
 
         <View style={s.actions}>
           {last ? (
@@ -176,7 +173,7 @@ export default function RipassoScreen() {
             </>
           )}
         </View>
-      </Animated.View>
+      </View>
     </View>
   );
 }

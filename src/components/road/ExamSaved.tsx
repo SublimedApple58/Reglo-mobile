@@ -11,7 +11,6 @@ import { RoadRouteMap } from './RoadMiniMap';
 import { ROUTE_MAP_H, RouteMapFrame } from './RouteMapFrame';
 
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-const EXAM_INK = '#8B5CF6';
 const IN_MS = 260;
 const EASE = Easing.out(Easing.cubic);
 
@@ -19,7 +18,8 @@ const EASE = Easing.out(Easing.cubic);
  * R4 Road Exam — fine registrazione (anteprima approvata da Tiziano il
  * 10/11/2026): un piccolo momento di gioia, misurato. Bandiera a scacchi 3D
  * che entra morbida (da 0,92 a 1 in 260 ms, senza rimbalzo); poi il percorso
- * salvato con la linea viola dell'esame, chi è l'esaminatore, km e minuti,
+ * salvato col tratteggio grafite dell'esame (come il web; il viola è stato tolto
+ * il 26/12/2026), chi è l'esaminatore, km e minuti,
  * luogo. Il percorso d'esame lo crea il server.
  * v2 (piano 006 fase 3): niente scintille colorate né rilievo clay; mappa
  * raggio 16 piatta, righe di dettaglio v2, CTA v2.
@@ -54,7 +54,7 @@ export function ExamSaved({ summary, onClose }: { summary: RoadDetail; onClose: 
       </View>
 
       <RouteMapFrame style={s.mapWrap}>
-        <RoadRouteMap track={summary.track} markers={[]} stops={[]} ink={EXAM_INK} ghost={false} style={s.map} />
+        <RoadRouteMap track={summary.track} markers={[]} stops={[]} exam ghost={false} style={s.map} />
       </RouteMapFrame>
 
       <ListSection flush detail style={s.block}>

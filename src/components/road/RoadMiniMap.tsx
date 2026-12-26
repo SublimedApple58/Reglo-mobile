@@ -116,6 +116,7 @@ function RoadRouteAppleMap({
   segments,
   ghost = true,
   under,
+  exam = false,
   onRendered,
 }: {
   /**
@@ -155,8 +156,13 @@ function RoadRouteAppleMap({
   markers: RoadMarker[];
   /** REG-665: soste ≥ 5 min (capsula «Sosta X min» se `labeled`). */
   stops?: RoadStop[];
-  /** R4: colore della linea (Road Exam = viola). */
+  /** Colore della linea passato da fuori (guide fantasma); assente = grafite di Road. */
   ink?: string;
+  /**
+   * R4 Road Exam: il percorso d'esame tratteggiato in grafite, come la Road web
+   * (Tiziano 26/12/2026: via il viola).
+   */
+  exam?: boolean;
   interactive?: boolean;
   /** Segnalazioni con etichetta (mappa a tutto schermo). */
   labeled?: boolean;
@@ -394,7 +400,7 @@ function RoadRouteAppleMap({
           />
         ) : null}
         {frozen.segs && !ghost ? null : (
-          <RoadTrack coordinates={frozen.coords} width={interactive ? 6 : 5} night={night} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
+          <RoadTrack coordinates={frozen.coords} width={exam ? 3 : interactive ? 6 : 5} night={night} dashed={exam} ink={frozen.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink} />
         )}
         {(frozen.segs ?? []).map((pts, i) => (
           <RoadTrack key={`seg-${i}`} coordinates={pts} width={interactive ? 6 : 5} night={night} ink={ink} />

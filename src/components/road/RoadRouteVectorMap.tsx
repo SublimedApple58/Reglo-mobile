@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ROUTE_EXTENT, ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
+import { ROUTE_DASH, ROUTE_EXTENT, ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
 import { SHEET_NIGHT, useSheetNight } from '../../theme/night';
 import { markerExtent } from '../../road/markerExtent';
 import { arrowCovered, arrowsAlong, RouteEndView, MarkerDiscSelectedView, MarkerDiscView, StopGlyph } from './RoadMapParts';
@@ -51,6 +51,7 @@ export function RoadRouteVectorMap({
   camera,
   relief: reliefProp,
   rise = false,
+  exam = false,
   onRendered,
 }: RoadRouteMapProps) {
   const ref = useRef<RoadVectorMapRef>(null);
@@ -60,7 +61,7 @@ export function RoadRouteVectorMap({
   const insetTop = insets?.top ?? 0;
   const insetBottom = insets?.bottom ?? 0;
   const cameraRef = useRef(camera);
-  const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night });
+  const { sig, data, lines, pins } = useRouteScene({ track, markers, stops, ink, interactive, segments, ghost, under, selectedId, onPressMarker, night, exam });
   const hasPress = !!onPressMarker;
   const relief = reliefProp ?? ((interactive || hasPress) && !camera);
 
@@ -178,7 +179,8 @@ export function useRouteScene({
   selectedId = null,
   onPressMarker,
   night,
-}: Pick<RoadRouteMapProps, 'track' | 'markers' | 'stops' | 'ink' | 'interactive' | 'segments' | 'ghost' | 'under' | 'selectedId' | 'onPressMarker'> & {
+  exam = false,
+}: Pick<RoadRouteMapProps, 'track' | 'markers' | 'stops' | 'ink' | 'interactive' | 'segments' | 'ghost' | 'under' | 'selectedId' | 'onPressMarker' | 'exam'> & {
   night: boolean;
 }) {
   const width = interactive ? 6 : 5;
@@ -229,40 +231,67 @@ export function useRouteScene({
         casing: night ? undefined : { color: ROUTE_HALO, width: w + 3 },
       });
     }
-    if (!(data.segs && !ghost)) out.push(trackLine('route-track', data.coords, data.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink));
+    if (exam) {
+      // R4 Road Exam: tratteggio grafite sull'alone bianco come i percorsi d'esame del web (26/12/2026, via il viola).
+      out.push({
+        id: 'route-track',
+        coords: data.coords,
+        color: night ? '#F2F2F2' : ROUTE_DASH,
+        width: 3,
+        casing: { color: night ? '#0A0A0A' : ROUTE_HALO, width: 6.5 },
+        dash: [2.2, 1.5],
+      });
+    } else if (!(data.segs && !ghost)) out.push(trackLine('route-track', data.coords, data.segs ? (night ? GHOST_INK_NIGHT : GHOST_INK) : ink));
     (data.segs ?? []).forEach((pts, i) => out.push(trackLine(`route-seg-${i}`, pts, ink)));
     data.extents.forEach((pts, i) => out.push({ id: `route-ext-${i}`, coords: pts, color: EXTENT_INK, width: interactive ? 4.5 : 3.5 }));
     return out;
-  }, [data, night, ink, ghost, interactive, width]);
+  }, [data, night, ink, ghost, interactive, width, exam]);
 
   const pressRef = useRef(onPressMarker);
   pressRef.current = onPressMarker;
   const hasPress = !!onPressMarker;
-  const pins = useMemo<RoadVectorPin[]>(() => {
-    const out: RoadVectorPin[] = [];
+  /*
+   * Fase 3 (piano road/001): i segnaposti si costruiscono UNA volta per percorso e
+   * restano gli stessi oggetti; accendere una scelta cambia solo il suo (e quello
+   * spento), quindi `VectorPin` in memo ridisegna due segnaposti, non tutti.
+   * Ordine dal basso (Tiziano 26/12/2026): soste, segnalazioni, partenza e
+   * arrivo SOPRA le segnalazioni (guide che tornano in sede), la scelta in cima.
+   */
+  const base = useMemo(() => {
     const { coords } = data;
-    if (coords.length > 1) {
-      out.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
-      const last = coords[coords.length - 1];
-      out.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, node: <RouteEndView kind="end" /> });
-    }
-    for (const st of stops ?? []) out.push({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> });
-    // La scelta per ultima: sopra le altre.
-    const sorted = [...markers].sort((a, b) => Number(roadMarkerKey(a) === selectedId) - Number(roadMarkerKey(b) === selectedId));
-    for (const m of sorted) {
+    const under: RoadVectorPin[] = (stops ?? []).map((st) => ({ id: `stop-${st.startMs}`, lat: st.lat, lng: st.lng, node: <StopGlyph /> }));
+    const marks = markers.map((m) => {
       const k = roadMarkerKey(m);
-      const sel = k === selectedId;
-      out.push({
-        id: `m-${k}`,
-        lat: m.lat,
-        lng: m.lng,
-        node: sel ? <MarkerDiscSelectedView kind={m.kind} sentiment={m.sentiment ?? null} /> : <MarkerDiscView kind={m.kind} sentiment={m.sentiment ?? null} />,
-        onPress: hasPress ? () => pressRef.current?.(k) : undefined,
-      });
+      return {
+        key: k,
+        pin: {
+          id: `m-${k}`,
+          lat: m.lat,
+          lng: m.lng,
+          node: <MarkerDiscView kind={m.kind} sentiment={m.sentiment ?? null} />,
+          onPress: hasPress ? () => pressRef.current?.(k) : undefined,
+        } as RoadVectorPin,
+        selectedNode: <MarkerDiscSelectedView kind={m.kind} sentiment={m.sentiment ?? null} />,
+      };
+    });
+    const ends: RoadVectorPin[] = [];
+    if (coords.length > 1) {
+      ends.push({ id: 'route-start', lat: coords[0].latitude, lng: coords[0].longitude, node: <RouteEndView kind="start" /> });
+      const last = coords[coords.length - 1];
+      ends.push({ id: 'route-end', lat: last.latitude, lng: last.longitude, node: <RouteEndView kind="end" /> });
     }
-    return out;
+    return { under, marks, ends };
     // `stops` e `markers` stanno nella firma.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, selectedId, hasPress]);
+  }, [sig, hasPress]);
+  const pins = useMemo<RoadVectorPin[]>(() => {
+    const chosen = base.marks.find((m) => m.key === selectedId) ?? null;
+    return [
+      ...base.under,
+      ...base.marks.filter((m) => m !== chosen).map((m) => m.pin),
+      ...base.ends,
+      ...(chosen ? [{ ...chosen.pin, node: chosen.selectedNode }] : []),
+    ];
+  }, [base, selectedId]);
   return { sig, data, lines, pins };
 }

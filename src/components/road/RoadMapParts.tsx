@@ -5,7 +5,7 @@ import { Marker, Polyline } from 'react-native-maps';
 import { carTopArt, markerArt } from '../../road/markerArt';
 import { sentimentColor, type Sentiment } from './RoadSentiment';
 import { V2_FONT } from '../../theme/fonts';
-import { ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
+import { ROUTE_DASH, ROUTE_HALO, ROUTE_INK } from '../../road/mapStyle';
 
 /** Ombre calde dei segnaposti, come la Road web (`road-ui.tsx`, `rgba(60,44,12,…)`). */
 const WARM = (a: number) => `rgba(60,44,12,${a})`;
@@ -37,14 +37,33 @@ export const RoadTrack = React.memo(function RoadTrack({
   width = 7,
   night = false,
   ink,
+  dashed = false,
 }: {
   coordinates: LatLng[];
   width?: number;
   night?: boolean;
-  /** R4: colore della linea (percorso d'esame = viola); assente = nero/chiaro di Road. */
+  /** Colore della linea passato da fuori (guide fantasma); assente = grafite/chiaro di Road. */
   ink?: string;
+  /** Percorso d'esame: tratteggio grafite sull'alone bianco, come la Road web (26/12/2026). */
+  dashed?: boolean;
 }) {
   if (coordinates.length < 2) return null;
+  if (dashed) {
+    return (
+      <>
+        <Polyline coordinates={coordinates} strokeColor={night ? '#0A0A0A' : ROUTE_HALO} strokeWidth={width + 3.5} lineCap="round" lineJoin="round" zIndex={1} />
+        <Polyline
+          coordinates={coordinates}
+          strokeColor={night ? '#F2F2F2' : ROUTE_DASH}
+          strokeWidth={width}
+          lineCap="butt"
+          lineJoin="round"
+          lineDashPattern={[width * 2.2, width * 1.5]}
+          zIndex={2}
+        />
+      </>
+    );
+  }
   return (
     <>
       {/* Di giorno il percorso di Road è GRAFITE `ROUTE_INK` con l'alone bianco,
@@ -254,7 +273,9 @@ export function RoadEndpointDot({
 }) {
   const tracksViewChanges = useTracksViewChanges([kind, look]);
   return (
-    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={4} opacity={opacity}>
+    // Tiziano 26/12/2026: nelle mappe del percorso partenza e arrivo stanno SOPRA le segnalazioni
+    // (guide che tornano in sede), sotto solo la scelta.
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracksViewChanges} zIndex={look === 'route' ? 6 : 4} opacity={opacity}>
       {look === 'route' ? <RouteEndView kind={kind} /> : <EndpointView kind={kind} />}
     </Marker>
   );
@@ -623,7 +644,7 @@ const car = StyleSheet.create({
 /**
  * REG-666 — segnaposto di un punto critico (mappa dei punti critici, dettaglio
  * del punto). v2 (13/12/2026, tavola 46 A): come `HomeHotspotPin` — disco
- * bianco col simbolo 3D; lo SCELTO è il disco nero 48 col simbolo su bianco e
+ * bianco col simbolo 3D; lo SCELTO è la pillola lime (`HomeHotspotDisc`, 26/12) e
  * sotto il nome con gli errori («Pedoni · 43 errori») in nero 13/600 con
  * l'alone bianco. Niente aloni colorati sotto. Posto fisso vuoto = `hidden`.
  */
@@ -664,11 +685,7 @@ export const HotspotPin = React.memo(function HotspotPin({
     >
       <View style={[hh.wrap, { height }]} pointerEvents="none">
         {selected ? (
-          <View style={[hh.disc, hh.sel]}>
-            <View style={hh.selIn}>
-              <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
-            </View>
-          </View>
+          <HomeHotspotDisc kind={kind} selected />
         ) : (
           <View style={[hh.disc, { width: d, height: d, borderRadius: d / 2 }]}>
             <Image source={markerArt(kind)} style={{ width: Math.round(d * 0.66), height: Math.round(d * 0.66) }} resizeMode="contain" />
@@ -688,7 +705,7 @@ export const HotspotPin = React.memo(function HotspotPin({
  * v2 (13/12/2026, tavola 46 A approvata) — segnaposto di un punto critico
  * sulla mappa della home di Road, come il pin del viaggio di Airbnb: disco
  * bianco 36 con il simbolo 3D (24); lo SCELTO (il più segnalato) è un disco
- * nero 48 con dentro il bianco 40 e il simbolo 28, e sotto il nome in nero 13
+ * la pillola lime col bordo bianco e il simbolo 30 (dal 26/12/2026), e sotto il nome in nero 13
  * con l'alone bianco («Precedenza · Via Roma»). Niente aloni colorati sotto.
  * Posto fisso vuoto = `hidden` (i figli della MapView non cambiano numero).
  */
@@ -737,11 +754,11 @@ export const HomeHotspotPin = React.memo(function HomeHotspotPin({
  * (react-native-maps) e la copertina MapLibre (`RoadVectorMap`, piano 002).
  */
 export function HomeHotspotDisc({ kind, selected = false }: { kind: string; selected?: boolean }) {
+  // Scelto (Tiziano 26/12/2026, come `.road-hs.sel` del web): il simbolo più grande sulla
+  // pillola lime col bordo bianco e l'ombra calda; via il disco nero. Il lime tocca solo il bianco.
   return selected ? (
-    <View style={[hh.disc, hh.sel]}>
-      <View style={hh.selIn}>
-        <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
-      </View>
+    <View style={hh.pill}>
+      <Image source={markerArt(kind)} style={hh.selImg} resizeMode="contain" />
     </View>
   ) : (
     <View style={hh.disc}>
@@ -768,9 +785,19 @@ const hh = StyleSheet.create({
     boxShadow: '0px 2px 8px rgba(0,0,0,0.18)',
   },
   img: { width: 24, height: 24 },
-  sel: { width: HH_SEL, height: HH_SEL, borderRadius: HH_SEL / 2, backgroundColor: V2.ink, boxShadow: '0px 4px 12px rgba(0,0,0,0.25)' },
-  selIn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  selImg: { width: 28, height: 28 },
+  // Pillola della scelta: 76×46 col bordo bianco 4 (web: alone 80×36 lime con l'anello bianco 4), alta come il disco scelto di prima.
+  pill: {
+    width: 76,
+    height: HH_SEL - 2,
+    borderRadius: (HH_SEL - 2) / 2,
+    backgroundColor: V2.brand,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: `0px 5px 14px ${WARM(0.26)}`,
+  },
+  selImg: { width: 30, height: 30 },
   label: {
     marginTop: HH_LABEL_GAP,
     height: HH_LABEL_H,

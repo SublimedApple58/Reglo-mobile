@@ -5,7 +5,7 @@ import type { RoadExamRoute, RoadExaminerGroup } from '../types/regloApi';
 
 /**
  * R4 — percorsi d'esame per esaminatore («Prova un percorso d'esame» in guida).
- * Si caricano all'apertura del foglio e restano in memoria: la linea viola del
+ * Si caricano all'apertura del foglio e restano in memoria: la linea d'esame (tratteggio grafite) del
  * percorso provato in guida la prende da qui.
  */
 let groups: RoadExaminerGroup[] | null = null;
