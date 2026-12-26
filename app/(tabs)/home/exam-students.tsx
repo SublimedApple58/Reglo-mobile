@@ -6,6 +6,7 @@ import { examStudentsSheetStore } from '../../../src/stores/examStudentsSheetSto
 import type { AutoscuolaAppointmentWithRelations } from '../../../src/types/regloApi';
 import { V2, V2_TYPE, ab } from '../../../src/theme/v2';
 import { V2_FONT } from '../../../src/theme/fonts';
+import { asExamOutcome, EXAM_OUTCOME_LABELS } from '../../../src/utils/examOutcome';
 
 const nameOf = (a: AutoscuolaAppointmentWithRelations) =>
   `${a.student?.firstName ?? ''} ${a.student?.lastName ?? ''}`.trim() || 'Allievo';
@@ -27,7 +28,9 @@ export default function ExamStudentsScreen() {
     >
       {data.appts.length === 0 ? <Text style={s.none}>Nessun allievo</Text> : null}
       {data.appts.map((a) => {
-        const outcome = a.examOutcome === 'idoneo' ? 'Idoneo' : a.examOutcome === 'respinto' ? 'Respinto' : data.started ? 'Da registrare' : null;
+        // REG-1005: anche «Assente».
+        const recorded = asExamOutcome(a.examOutcome);
+        const outcome = recorded ? EXAM_OUTCOME_LABELS[recorded] : data.started ? 'Da registrare' : null;
         return (
           <PickRow
             key={a.id}
