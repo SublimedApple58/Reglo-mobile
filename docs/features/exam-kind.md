@@ -27,3 +27,9 @@ Sotto i 72 pt di larghezza (settimana a 6–7 colonne) neanche «Es. guida» ent
 ## Un dato in un posto solo (26/12, Hiro)
 Nel foglio dell'esame, guida e teoria uguali: sotto il titolo solo il giorno e lo stato («Finito · 2 esiti da registrare», l'unico punto che conta gli esiti); niente riquadro a due metà; righe Allievi (solo i volti, senza numero), Accompagnatore, Esaminatore (guida), Orario, Auto e Altri accompagnatori (guida), Nota, Annulla esame.
 Nella posta le notizie d'esame senza volto (`exam_scheduled`, `exam_failed`, `theory_exam_countdown`, spostato/annullato con `isExam`) hanno l'icona dell'esame (`assets/vita/esame.png`, tondo grigio 48 come il volto).
+
+## Dettaglio dell'esame per l'allievo in Teoria (26/12, Tiziano)
+- La card «Esame di teoria» della Home Teoria (`AllievoTheoryHomeScreen`, `ExamHero`) si tocca tutta e apre `home/exam-detail`, lo stesso form sheet della card d'esame della Pratica. I dati vengono da `nextTheoryExam` della fase già in cache (`examFromPhase` in `src/utils/examNotification.ts`): niente rete al tocco. Col backend di prima (solo `theoryExamAt`) la card non si apre. La CTA «Simulazione d'esame» dentro la card resta com'è.
+- `examDetailStore` accetta `ExamDetailExam` (un appuntamento ci sta così com'è). Dalla fase: niente telefono né mappa, solo il nome del luogo. Senza luogo, sulla teoria e sugli esiti la riga del luogo non c'è (niente «Sede dell'autoscuola»).
+- Il tocco su una notifica d'esame cerca l'esame prima tra gli appuntamenti in cache, poi nella fase (`nextTheoryExam`, `nextDrivingExam`, `examResults`), e solo dopo va in Home. Test: `tests/home/examFromPhase.test.ts`.
+- «Crea esame» del foglio Nuovo esame è `Button variant="brand"` (lime, testo `onBrand` semibold, tre puntini), per guida e teoria.

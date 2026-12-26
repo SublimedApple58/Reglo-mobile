@@ -316,7 +316,7 @@ export const CreateExamScreen = () => {
       busy={saving}
       testID="create-exam-sheet"
       cta={loading ? null : (
-        <Button label="Crea esame" busy={saving} onPress={handleCreate} testID="create-exam-submit" />
+        <Button variant="brand" label="Crea esame" busy={saving} onPress={handleCreate} testID="create-exam-submit" />
       )}
     >
       {/* Skeleton col sistema unico (piano 013): le righe del modulo e il campo della nota alle stesse quote. */}

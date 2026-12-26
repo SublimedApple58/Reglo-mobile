@@ -79,14 +79,17 @@ export default function ExamDetailScreen() {
           />
         ) : null}
         {!theory && exam.vehicle?.name ? <ListRow icon="car" label="Auto" value={exam.vehicle.name} testID="exam-vehicle" /> : null}
-        <ListRow
-          icon="pin"
-          label={loc?.name ?? "Sede dell'autoscuola"}
-          value={loc?.isPrecise && loc.address ? loc.address : canOpenMap ? 'Apri nelle mappe' : null}
-          onPress={canOpenMap ? openMap : undefined}
-          chevron={canOpenMap}
-          testID="exam-location"
-        />
+        {/* REG-1005: la teoria si fa in Motorizzazione e un esito è passato: senza luogo la riga non c'è (niente «Sede»). */}
+        {loc || (!theory && !outcome) ? (
+          <ListRow
+            icon="pin"
+            label={loc?.name ?? "Sede dell'autoscuola"}
+            value={loc?.isPrecise && loc.address ? loc.address : canOpenMap ? 'Apri nelle mappe' : null}
+            onPress={canOpenMap ? openMap : undefined}
+            chevron={canOpenMap}
+            testID="exam-location"
+          />
+        ) : null}
         {/* REG-1005: l'esito registrato (si arriva qui anche dalla notifica «si riprova»). */}
         {outcome ? <ListRow icon="flag" label="Esito" value={EXAM_OUTCOME_LABELS[outcome]} testID="exam-outcome" /> : null}
         {/* REG-1005: all'esame di guida serve il foglio rosa, che scade. */}

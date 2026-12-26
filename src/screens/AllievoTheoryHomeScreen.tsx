@@ -23,6 +23,8 @@ import {
   useQuizStats,
 } from "../hooks/queries/useQuiz";
 import { useTheoryPrefetch } from "../hooks/queries/useTheory";
+import { examDetailStore } from "../stores/examDetailStore";
+import { examFromPhase } from "../utils/examNotification";
 import {
   Button,
   Carousel,
@@ -149,7 +151,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
   // Il momento «fascicolo completo» resta (festa a fine fascicolo); la card del fascicolo no.
   const dossierQuery = useMyDossier();
   useDoneMoment(dossierQuery.data);
-  const { theoryExamAt } = useStudentPhase();
+  const { theoryExamAt, nextTheoryExam } = useStudentPhase();
   const last = useLastTopic();
 
   const topicsQ = useChaptersSchede();
@@ -190,6 +192,15 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
     prefetch({ kind: "exam" });
     router.push(QUIZ_EXAM_HREF);
   }, [prefetch, router]);
+  // REG-1005: la card apre il dettaglio dell'esame (lo stesso form sheet della card della Pratica), costruito
+  // dalla fase già in cache: niente rete al tocco. Col backend di prima (solo la data) la card non si apre.
+  const openExamDetail = useMemo(() => {
+    if (!nextTheoryExam || daysLeft === null) return undefined;
+    return () => {
+      examDetailStore.set({ exam: examFromPhase(nextTheoryExam), countdown: { days: daysLeft, label: "" } });
+      router.push("/(tabs)/home/exam-detail");
+    };
+  }, [nextTheoryExam, daysLeft, router]);
 
   const study = useMemo(
     () => (topics ? studyOrder(topics, last) : []),
@@ -326,6 +337,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 readiness={readiness}
                 sessions={sessions}
                 onStart={openExam}
+                onOpen={openExamDetail}
               />
             </CascadeItem>
             <CascadeItem
@@ -544,21 +556,31 @@ function ExamHero({
   readiness,
   sessions,
   onStart,
+  onOpen,
 }: {
   days: number;
   when: string | null;
   readiness: number;
   sessions: number;
   onStart: () => void;
+  /** REG-1005: il dettaglio dell'esame; assente col backend di prima. */
+  onOpen?: () => void;
 }) {
   const big = days === 0 ? "Oggi" : days === 1 ? "Domani" : `Tra ${days} giorni`;
   const date = when ? when.charAt(0).toUpperCase() + when.slice(1) : null;
+  // Tutta la card si tocca (scala come le card della Pratica); la CTA dentro resta la simulazione.
   return (
     <View style={homeStyles.pad}>
-      <View style={[t.hero, V2_SHADOW.card]} testID="theory-exam-hero">
+      <PressableScale
+        onPress={onOpen}
+        disabled={!onOpen}
+        style={[t.hero, V2_SHADOW.card]}
+        testID="theory-exam-hero"
+      >
         <View
           style={t.heroTop}
           accessible
+          accessibilityRole={onOpen ? "button" : undefined}
           accessibilityLabel={[`Esame di teoria ${big.toLowerCase()}`, date].filter(Boolean).join(", ")}
         >
           <View style={t.heroText}>
@@ -584,7 +606,7 @@ function ExamHero({
         <View style={t.cta}>
           <Button label="Simulazione d'esame" onPress={onStart} testID="theory-exam-start" />
         </View>
-      </View>
+      </PressableScale>
     </View>
   );
 }
