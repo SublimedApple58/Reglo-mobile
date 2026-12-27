@@ -1,13 +1,12 @@
 import React, { useCallback } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSegments } from 'expo-router';
 import { RowCard, SectionHeader } from '../v2';
-import { TimelinePreview } from '../v2/Timeline';
+import { TimelineWheel } from '../v2/TimelineWheel';
 import { useMyTimeline } from '../../hooks/queries/useTimeline';
 import { timelineSheetStore } from '../../stores/timelineSheetStore';
-import type { TimelineItem, TimelinePath, TimelinePayload } from '../../types/regloApi';
-import { openTimelineExam, openTimelineLesson, timelineLessonCached, timelineStackOf } from '../../utils/timelineOpen';
+import type { TimelinePath, TimelinePayload } from '../../types/regloApi';
+import { timelineStackOf } from '../../utils/timelineOpen';
 import { timelineRowText, weekdayShort } from '../../utils/timelineText';
 import { VITA_ART } from '../../theme/vitaArt';
 
@@ -30,36 +29,27 @@ export function useOpenTimeline() {
   }, [router, stack]);
 }
 
-/** Tocco su esame / prima guida nell'anteprima: lo stesso foglio sopra che si apre dal foglio intero. */
-function useOpenItem() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const stack = timelineStackOf(useSegments() as string[]);
-  const onOpen = useCallback(
-    (item: TimelineItem) => {
-      if (item.kind === 'first_lesson') openTimelineLesson(router, queryClient, item, stack);
-      else openTimelineExam(router, queryClient, item, stack);
-    },
-    [router, queryClient, stack],
-  );
-  const canOpen = useCallback(
-    (item: TimelineItem) => (item.kind === 'first_lesson' ? timelineLessonCached(queryClient, item) : true),
-    [queryClient],
-  );
-  return { onOpen, canOpen };
+/** C'è una timeline da mostrare (dati in cache)? Le Home decidono se la ruota prende il posto della card esame. */
+export function useHasTimeline() {
+  const { data } = useMyTimeline();
+  const path = pathNow(data);
+  return !!data && !!path && path.items.length > 0;
 }
 
-export function TimelineHomeSection({ style, padStyle }: { style?: StyleProp<ViewStyle>; padStyle?: StyleProp<ViewStyle> }) {
+/**
+ * Sezione «Il tuo percorso ›» con la ruota (fase 8, anteprima approvata 27/12): un pezzo del foglio, trascinabile,
+ * il tocco apre il foglio intero. Senza timeline non c'è.
+ */
+export function TimelineHomeSection({ style }: { style?: StyleProp<ViewStyle> }) {
   const { data } = useMyTimeline();
   const open = useOpenTimeline();
-  const { onOpen, canOpen } = useOpenItem();
   const path = pathNow(data);
   if (!data || !path || path.items.length === 0) return null;
   return (
     <View style={style} testID="home-timeline">
       <SectionHeader title="Il tuo percorso" onPress={open} arrowLabel="Apri il tuo percorso" />
-      <View style={[s.preview, padStyle]}>
-        <TimelinePreview path={path} now={data.now} onOpenSheet={open} onOpen={onOpen} canOpen={canOpen} />
+      <View style={s.wheel}>
+        <TimelineWheel path={path} now={data.now} onOpenSheet={open} />
       </View>
     </View>
   );
@@ -99,5 +89,5 @@ export function TimelineRowEntry({ focus, style }: { focus: 'last' | 'next'; sty
 }
 
 const s = StyleSheet.create({
-  preview: { marginTop: 4 },
+  wheel: { marginTop: 2 },
 });

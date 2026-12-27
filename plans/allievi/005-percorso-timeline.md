@@ -19,6 +19,9 @@ che esiste già. Per l'allievo come pagina propria; per istruttore e titolare co
 5. **Pagina allievo** «Il tuo percorso» + ingressi scelti.
 6. **Sezione staff** nel dettaglio allievo (`StudentNotesDetailScreen`).
 7. **Chiusura**: tsc, test, catture col bundle di produzione, video delle transizioni, docs, commit. OTA solo col via.
+8. **Ruota in Home (UI vera)** (27/12, dopo l'anteprima approvata `/tmp/hiro-anteprime/ruota-percorso/`): componente
+   `TimelineWheel` (righe del foglio, senza mesi, vicine più piccole e sfumate, Reanimated sul thread UI), al posto della
+   card esame in Home (teoria e pratica) e dell'anteprima statica; catture dei 3 casi sui dati di staging + video.
 
 ## Stato
 **Fatto**: Fase 1 (commit 80f6c221, solo questo piano; nessun codice toccato). Ricognizione:
@@ -122,8 +125,8 @@ mobile della timeline è CHIUSO. Fix della lista del foglio fatto (commit daf14b
 `getItemLayout`, lo passa come `contentOffset` nativo e monta tutte le righe; righe presenti dal primo fotogramma.
 Anteprime: `/tmp/hiro-anteprime/timeline/` cancellata; tutto (tavole, catture j e k, video, reference Airbnb, sorgenti
 delle tavole, patch della forzatura `forzatura005.patch`) sta in `~/Developer/reglo/.hiro-backup/timeline-005/`.
-**In corso**: niente.
-**Prossimo passo**: in attesa SOLO dell'endpoint backend (spec `005-spec-timeline-backend.md`, da «Sviluppo Reglo»).
+**In corso**: Fase 8 (ruota in Home). Endpoint vero adattato (commit 120d88e4).
+**Prossimo passo**: `src/components/v2/TimelineWheel.tsx` + aggancio in `TimelineHomeSection`, Home teoria (al posto della card esame fissato) e pratica (al posto della card `exam`); poi catture 3 casi in `/tmp/hiro-anteprime/ruota-ui-vera/`.
 Quando c'è: verifica dei tipi contro la risposta vera, poi merge di origin/master nel ramo (dopo REG-1004) e OTA SOLO col
 via di Tiziano. Niente push né OTA prima.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,

@@ -88,7 +88,7 @@ export const AllievoLicensedScreen: React.FC = () => {
         </CascadeItem>
         {/* Piano allievi/005 (tavola h2): il filo delle ultime tre tappe, «›» apre tutto il percorso. */}
         <CascadeItem index={1}>
-          <TimelineHomeSection style={homeStyles.section} padStyle={homeStyles.pad} />
+          <TimelineHomeSection style={homeStyles.section} />
         </CascadeItem>
         {/* «Esci dall'app» ancorato in fondo allo schermo, non subito sotto il filo (Tiziano, giro 4). */}
         <CascadeItem index={2} style={s.exit}>

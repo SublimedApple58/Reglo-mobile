@@ -60,7 +60,7 @@ import type { QuizChapterSchedeProgress } from "../types/regloApi";
 import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import { hasCameraModule } from "../utils/hasCameraModule";
-import { TimelineRowEntry } from "../components/timeline/TimelineEntry";
+import { TimelineHomeSection, TimelineRowEntry, useHasTimeline } from "../components/timeline/TimelineEntry";
 import {
   ExamCalendar,
   QUIZ_ART,
@@ -190,6 +190,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   const daysLeft = daysUntil(theoryExamAt);
   const examFixed = daysLeft !== null;
+  // Piano allievi/005 fase 8: esame fissato + timeline in cache = la ruota al posto della card esame.
+  const hasTimeline = useHasTimeline();
+  const wheelOnTop = examFixed && hasTimeline;
   const examWhen = examDay(theoryExamAt);
   const sessions = stats?.totalSessions ?? 0;
   const readiness = stats ? Math.round(stats.readinessScore) : 0;
@@ -344,7 +347,21 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 </View>
               }
             >
-              {upcoming && EXAM_CARD_VARIANT !== "old" ? (
+              {wheelOnTop ? (
+                // Piano allievi/005 fase 8: la ruota del percorso al posto della card esame; la simulazione subito sotto.
+                <>
+                  <TimelineHomeSection />
+                  <View style={[homeStyles.pad, t.simRow]}>
+                    <RowCard
+                      icon={QUIZ_ART.exam}
+                      title="Simulazione d'esame"
+                      subtitle={`30 domande · Sei pronto al ${readiness}%`}
+                      onPress={openExam}
+                      testID="theory-exam-card"
+                    />
+                  </View>
+                </>
+              ) : upcoming && EXAM_CARD_VARIANT !== "old" ? (
                 <View style={homeStyles.pad}>
                   {EXAM_CARD_VARIANT === "A" ? (
                     <ExamTripCard exam={upcoming} onOpen={openExamDetail} onSimulate={openExam} />
@@ -436,7 +453,7 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             prenotato sta già nella card in cima. Senza timeline non c'è. Stesso indice della sezione dopo: arrivando
             non sposta la cascata. */}
         <CascadeItem index={step}>
-          <TimelineRowEntry focus="last" style={t.timelineEntry} />
+          {wheelOnTop ? null : <TimelineRowEntry focus="last" style={t.timelineEntry} />}
         </CascadeItem>
 
         <CascadeItem

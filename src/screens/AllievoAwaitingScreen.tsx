@@ -191,7 +191,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
           {/* Piano allievi/005: un pezzo di filo già aperto (le due fatte e la prima che viene), «›» apre il foglio.
               Senza timeline (endpoint non ancora in produzione) restano le quattro righe di prima. */}
           {timeline.data ? (
-            <TimelineHomeSection padStyle={homeStyles.pad} />
+            <TimelineHomeSection />
           ) : (
           <>
           <SectionHeader title="Il tuo percorso" />
