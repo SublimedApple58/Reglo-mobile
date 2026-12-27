@@ -348,19 +348,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               }
             >
               {wheelOnTop ? (
-                // Piano allievi/005 fase 8: la ruota del percorso al posto della card esame; la simulazione subito sotto.
-                <>
-                  <TimelineHomeSection />
-                  <View style={[homeStyles.pad, t.simRow]}>
-                    <RowCard
-                      icon={QUIZ_ART.exam}
-                      title="Simulazione d'esame"
-                      subtitle={`30 domande · Sei pronto al ${readiness}%`}
-                      onPress={openExam}
-                      testID="theory-exam-card"
-                    />
-                  </View>
-                </>
+                // Piano allievi/005 fase 8: la ruota del percorso al posto della card esame. La simulazione (stessa forma
+                // e stessa icona della riga dell'esame) scende dopo «Comincia a studiare»: mai attaccata alla ruota.
+                <TimelineHomeSection />
               ) : upcoming && EXAM_CARD_VARIANT !== "old" ? (
                 <View style={homeStyles.pad}>
                   {EXAM_CARD_VARIANT === "A" ? (
@@ -387,6 +377,19 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             >
               {studyBlock}
             </CascadeItem>
+            {wheelOnTop ? (
+              <CascadeItem index={step++} style={t.simRow}>
+                <View style={homeStyles.pad}>
+                  <RowCard
+                    icon={QUIZ_ART.exam}
+                    title="Simulazione d'esame"
+                    subtitle={`30 domande · Sei pronto al ${readiness}%`}
+                    onPress={openExam}
+                    testID="theory-exam-card"
+                  />
+                </View>
+              </CascadeItem>
+            ) : null}
           </>
         ) : (
           <>

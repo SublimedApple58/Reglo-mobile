@@ -259,7 +259,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
           {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}
           {/* Piano 018: card condizionale, sempre montata: entra ed esce con GrowIn (niente scatti). */}
           <CascadeItem index={step++}>
-            <GrowIn show={dossierBlockOn}>
+            <GrowIn show={dossierBlockOn && !wheelOnTop}>
               {dossierBlockOn && model?.dossier && dossier && onDossier ? (
                 <View style={[s.pad, s.dossierBlock]}>
                   <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
@@ -303,6 +303,20 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                 </GrowIn>
             ) : null}
           </CascadeItem>
+
+          {/* Piano allievi/005 fase 8: con la ruota in cima il blocco del fascicolo (righe-card, stessa forma della ruota)
+              scende dopo «Prossime guide», così la ruota non è mai attaccata a una riga-card. */}
+          {wheelOnTop ? (
+            <CascadeItem index={step++}>
+              <GrowIn show={dossierBlockOn}>
+                {dossierBlockOn && model?.dossier && dossier && onDossier ? (
+                  <View style={[s.pad, s.section]}>
+                    <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
+                  </View>
+                ) : null}
+              </GrowIn>
+            </CascadeItem>
+          ) : null}
 
           {/* Piano allievi/005 (tavola i0, Tiziano 26/12): in pratica SEMPRE un pezzo di filo già aperto dopo «Prossime
               guide» — l'ultima fatta, la prossima in lime, quella dopo; «›» apre il foglio. Con la Home mezza vuota

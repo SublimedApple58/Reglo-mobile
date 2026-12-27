@@ -36,12 +36,14 @@ import {
  * Il filo lo disegna la ruota sotto le righe (le righe scalano: i loro pezzi di filo non combacerebbero più).
  */
 
-export const WHEEL_H = ab(184);
+export const WHEEL_H = ab(148);
 const ROW_H = TIMELINE_ROW_H;
 const PITCH = TIMELINE_ROW_H;
 const C = WHEEL_H / 2;
-const SIDE = 0.9;
-const FADE = ab(44);
+// Tiziano 27/12: la card corrente protagonista, intorno solo un accenno (vicine più piccole, più basse, mezze nascoste).
+const SIDE = 0.84;
+const TUCK = ab(12);
+const FADE = ab(30);
 const SPINE_X = V2_GUTTER + TIMELINE_COL / 2 - 0.75;
 const DASHES = Math.ceil((WHEEL_H * 3) / 6);
 const SPRING = { damping: 28, stiffness: 280, mass: 1 };
@@ -52,7 +54,7 @@ function place(i: number, pos: number) {
   const d = i - pos;
   const k = Math.min(Math.abs(d), 1);
   const scale = 1 - (1 - SIDE) * k;
-  const y = C - ROW_H / 2 + d * PITCH - Math.sign(d) * k * ROW_H * (1 - SIDE) * 0.5;
+  const y = C - ROW_H / 2 + d * PITCH - Math.sign(d) * k * (ROW_H * (1 - SIDE) * 0.5 + TUCK);
   return { y, scale };
 }
 
@@ -78,7 +80,9 @@ const WheelRow = memo(function WheelRow({
     const a = Math.abs(index - pos.value);
     const p = place(index, pos.value);
     return {
-      opacity: a <= 1 ? 1 - 0.3 * a : Math.max(0, 0.7 - (a - 1) * 0.7),
+      opacity: a <= 1 ? 1 - 0.45 * a : Math.max(0, 0.55 - (a - 1) * 0.55),
+      // La corrente sta sopra le vicine (che le passano un filo sotto).
+      zIndex: Math.round(100 - a * 10),
       transform: [{ translateY: p.y }, { scale: p.scale }],
     };
   });
