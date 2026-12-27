@@ -26,6 +26,8 @@ export default function SettingsLayout() {
         {/* REG-966: «I tuoi dati» e «Documenti» del Profilo allievo, pagine piene col titolo grande. */}
         <Stack.Screen name="profilo-dati" />
         <Stack.Screen name="profilo-documenti" />
+        {/* REG-1004: lezioni di teoria seguite, pagina spinta come «I tuoi dati». */}
+        <Stack.Screen name="lezioni-teoria" />
         <Stack.Screen name="fascicolo-contratto-testo" options={FORM_SHEET} />
         {/* Firma: fullscreen vero (UI ruotata in landscape), niente sheet/card */}
         {/* REG-966: visore a tutto schermo dei documenti del profilo (fondo nero, in dissolvenza). */}

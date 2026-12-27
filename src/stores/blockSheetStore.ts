@@ -1,3 +1,5 @@
+import type { AttendanceStudent } from '../utils/theoryAttendance';
+
 /**
  * Drives the native `home/block-slot` formSheet — the instructor's "Blocca slot"
  * flow. The parent (IstruttoreHomeScreen) seeds the day + instructor; the route
@@ -37,6 +39,13 @@ export type BlockSheetData = {
   instructorOptions?: { id: string; name: string }[];
   /** REG-794: colonna dell'istruttore nel giorno della scuola → già scelto nel foglio. */
   presetInstructorId?: string;
+  /**
+   * REG-1004, solo teorica in modifica: gli allievi dell'agenda (già in memoria)
+   * per il foglio «Presenti», e se chi guarda può salvarli (titolare su tutte,
+   * istruttore sulle sue). Senza permesso la riga mostra solo il numero.
+   */
+  attendanceStudents?: ReadonlyArray<AttendanceStudent>;
+  canEditAttendance?: boolean;
   /** After the create succeeds: refresh the parent's agenda from the BE. */
   onApplied: () => Promise<void>;
   /** Success toast. */

@@ -93,6 +93,8 @@ import {
   AutoscuolaSettings,
   CreateInstructorBlockInput,
   UpdateInstructorBlockInput,
+  TheoryLessonAttendance,
+  StudentTheoryLesson,
   InstructorBlock,
   AutoscuolaHoliday,
   DailyAvailabilityOverride,
@@ -1146,6 +1148,19 @@ export const createRegloApi = (baseUrl?: string) => {
       client.request<{ deleted: boolean }>(`/api/autoscuole/instructor-blocks/${blockId}`, {
         method: 'DELETE',
       }),
+    // REG-1004 — presenti di una lezione teorica (staff).
+    getTheoryAttendance: async (blockId: string) =>
+      client.request<TheoryLessonAttendance>(`/api/autoscuole/theory-lessons/${blockId}/attendance`),
+    // Sostituzione completa: gli elencati diventano presenti (i proposti si confermano), gli altri si tolgono.
+    saveTheoryAttendance: async (blockId: string, studentIds: string[]) =>
+      client.request<TheoryLessonAttendance>(`/api/autoscuole/theory-lessons/${blockId}/attendance`, {
+        method: 'PUT',
+        body: { studentIds },
+      }),
+    getStudentTheoryLessons: async (studentId: string) =>
+      client.request<StudentTheoryLesson[]>(`/api/autoscuole/students/${studentId}/theory-attendance`),
+    getMyTheoryLessons: async () =>
+      client.request<{ count: number; lessons: StudentTheoryLesson[] }>('/api/autoscuole/me/theory-attendance'),
     getHolidays: async (params: { from: string; to: string }) =>
       client.request<AutoscuolaHoliday[]>('/api/autoscuole/holidays', {
         params,

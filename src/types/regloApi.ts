@@ -1725,6 +1725,43 @@ export type UpdateInstructorBlockInput = {
   description?: string | null;
 };
 
+/* REG-1004 — presenti delle lezioni teoriche (backend `reglo/docs/features/presenze-teoria.md`). */
+export type TheoryAttendanceStatus = 'present' | 'proposed';
+
+export type TheoryLessonAttendanceRow = {
+  studentId: Uuid;
+  name: string;
+  firstName: string | null;
+  lastName: string | null;
+  /** `proposed` = dal QR del quiz in Aula, da confermare con la PUT. */
+  status: TheoryAttendanceStatus;
+  source: 'manual' | 'aula_qr';
+  markedBy: { id: Uuid; name: string } | null;
+  markedAt: IsoDate | null;
+};
+
+export type TheoryLessonAttendance = {
+  lesson: {
+    id: Uuid;
+    startsAt: IsoDate;
+    endsAt: IsoDate;
+    description: string | null;
+    /** `id` = AutoscuolaInstructor (come `InstructorBlock.instructorId`). */
+    instructor: { id: Uuid; name: string };
+  };
+  rows: TheoryLessonAttendanceRow[];
+  presentCount: number;
+};
+
+/** Una lezione teorica a cui l'allievo è stato presente (solo confermate). */
+export type StudentTheoryLesson = {
+  blockId: Uuid;
+  startsAt: IsoDate;
+  endsAt: IsoDate;
+  description: string | null;
+  instructor: { id: Uuid; name: string };
+};
+
 export type RegisterPushTokenInput = {
   token: string;
   platform: 'ios' | 'android';

@@ -46,6 +46,7 @@ export default function NotesLayout() {
         {/* Piano allievi/005: «Tappe di …» e, sopra, il foglio dell'esame. */}
         <Stack.Screen name="percorso" options={FORM_SHEET} />
         <Stack.Screen name="exam-detail" options={FORM_SHEET} />
+        <Stack.Screen name="theory-lessons" options={FORM_SHEET} />
         <Stack.Screen name="student-pagellino" options={FORM_SHEET} />
         {/* REG-637: storico corto e già pronto dal seed → hug nativo, niente scroll. */}
         <Stack.Screen name="select-options-long" options={FORM_SHEET} />

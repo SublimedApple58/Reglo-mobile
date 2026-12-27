@@ -69,6 +69,9 @@ import { LessonHistoryRow } from '../components/student/LessonHistoryRow';
 import { useRoadEnabled } from '../hooks/useRoadEnabled';
 import { openRoadPercorso } from '../road/openRoadPercorso';
 import { studentSheetHref, studentSheetStack } from '../utils/studentSheetRoute';
+import { useStudentTheoryLessons } from '../hooks/queries/useTheoryAttendance';
+import { TheoryLessonRow } from '../components/student/TheoryLessonRow';
+import type { StudentTheoryLesson } from '../types/regloApi';
 import { studentAvailabilitySheetStore } from '../stores/studentAvailabilitySheetStore';
 import { DEFAULT_BANDS, payloadRanges, summaryText } from '../utils/studentAvailability';
 
@@ -145,6 +148,9 @@ const STAT_DISSOLVE = FadeIn.duration(160).reduceMotion(ReduceMotion.Never);
 /** Guide mostrate nella scheda per «Prossime guide» e «Storico»: il resto sta
  *  nel foglio «Tutte le guide» (Tiziano 29/10: niente liste infinite). */
 const HISTORY_PREVIEW = 5;
+/** REG-1004: lezioni di teoria nella scheda (come la web: le ultime tre). */
+const THEORY_PREVIEW = 3;
+const NO_THEORY: StudentTheoryLesson[] = [];
 
 export const StudentNotesDetailScreen = () => {
   const router = useRouter();
@@ -911,6 +917,13 @@ export const StudentNotesDetailScreen = () => {
     (kind: 'upcoming' | 'past' | 'unpaid' | 'missed') => router.push(`${studentSheetHref(stackName, 'lesson-history')}?kind=${kind}` as never),
     [router, stackName],
   );
+  // REG-1004: lezioni di teoria seguite, lette insieme alla scheda (cache persistita).
+  const theoryQ = useStudentTheoryLessons(studentId ? String(studentId) : null);
+  const theoryLessons = theoryQ.data ?? NO_THEORY;
+  const openTheoryLessons = useCallback(
+    () => router.push(`${studentSheetHref(stackName, 'theory-lessons')}?studentId=${String(studentId)}` as never),
+    [router, stackName, studentId],
+  );
   // Piano titolare/001 fase 3: al titolare il foglio serve sempre (sezione «Gestione»: crediti, fase, blocco…).
   const showSettings = groupEnabled || studentPhase === 'PRATICA' || locations.length > 0 || isOwner(autoscuolaRole);
 
@@ -1243,6 +1256,29 @@ export const StudentNotesDetailScreen = () => {
               </ListSection>
               {missed.length > Math.min(historyMissed.length, HISTORY_PREVIEW) ? (
                 <Button label={`Mostra tutte (${missed.length})`} variant="secondary" size="medium" onPress={() => openHistory('missed')} style={s.seeAll} testID="missed-see-all" />
+              ) : null}
+            </View>
+          </CascadeItem>
+        ) : null}
+
+        {/* REG-1004: lezioni di teoria seguite (sola lettura), le 3 più recenti come la web; il resto nel foglio. */}
+        {below && theoryLessons.length > 0 ? (
+          <CascadeItem index={9}>
+            <View testID="student-theory-section">
+              <ListSection flush title={`Lezioni di teoria · ${theoryLessons.length}`}>
+                <View>
+                  {theoryLessons.slice(0, THEORY_PREVIEW).map((l) => <TheoryLessonRow key={l.blockId} lesson={l} />)}
+                </View>
+              </ListSection>
+              {theoryLessons.length > THEORY_PREVIEW ? (
+                <Button
+                  label={`Mostra tutte (${theoryLessons.length})`}
+                  variant="secondary"
+                  size="medium"
+                  onPress={openTheoryLessons}
+                  style={s.seeAll}
+                  testID="theory-see-all"
+                />
               ) : null}
             </View>
           </CascadeItem>

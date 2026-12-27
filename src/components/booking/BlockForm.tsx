@@ -3,7 +3,9 @@ import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 
-import { Button, FormSheet, ListRow, ListSection, Segmented, TextField } from '../v2';
+import { Button, FormSheet, ListRow, ListSection, Segmented, SwapText, TextField } from '../v2';
+import { useTheoryAttendance } from '../../hooks/queries/useTheoryAttendance';
+import { presentCountOf } from '../../utils/theoryAttendance';
 import { useDoneAccessory } from '../KeyboardDoneAccessory';
 import { blockSheetStore } from '../../stores/blockSheetStore';
 import { timePickerStore } from '../../stores/timePickerStore';
@@ -94,6 +96,18 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
     setPickedInstructorId(data.presetInstructorId ?? '');
     setInitialKey(`${toYMD(new Date(data.initialDate))}|${fmtTime(start)}|${fmtTime(end)}|${data.reason ?? ''}|${data.description ?? ''}`);
   }, [data]);
+
+  // REG-1004: presenti della teorica in modifica (query prefetchata dall'agenda).
+  const attendanceQ = useTheoryAttendance(data?.kind === 'theory' ? data.blockId : null);
+  const attendanceLine = useMemo(() => {
+    const a = attendanceQ.data;
+    if (!a) return attendanceQ.isError ? 'Non caricati' : ' ';
+    const n = presentCountOf(a);
+    const k = a.rows.length - n;
+    const head = n === 0 ? (k ? '' : 'Nessuno') : `${n} ${n === 1 ? 'presente' : 'presenti'}`;
+    return k ? `${head ? `${head} · ` : ''}${k} da confermare` : head;
+  }, [attendanceQ.data, attendanceQ.isError]);
+  const attendanceTodo = !!attendanceQ.data && attendanceQ.data.rows.some((r) => r.status === 'proposed');
 
   const invalidRange = useMemo(() => {
     const s2 = startTime.getHours() * 60 + startTime.getMinutes();
@@ -269,6 +283,21 @@ export function BlockForm({ variant = 'full' }: { variant?: 'full' | 'quick' }) 
           onPress={guard(() => openTimePicker(endTime, pickEnd))}
           testID="block-end"
         />
+        {isTheory && isEditing ? (
+          <ListRow
+            key="presenti"
+            icon="personCheck"
+            label="Presenti"
+            subtitle={
+              <SwapText style={[s.attLine, attendanceTodo && s.attTodo]} containerStyle={s.attWrap}>
+                {attendanceLine}
+              </SwapText>
+            }
+            chevron={!!data.canEditAttendance}
+            onPress={data.canEditAttendance ? guard(() => router.push('/(tabs)/home/theory-attendance')) : undefined}
+            testID="block-attendance"
+          />
+        ) : null}
         {pickInstructor ? (
           <ListRow
             key="istruttore"
@@ -346,4 +375,8 @@ const s = StyleSheet.create({
   field: { marginTop: ab(4) },
   fieldAfterWeeks: { marginTop: V2_SECTION_GAP },
   del: { marginTop: ab(16) },
+  // Come il sottotitolo delle righe di dettaglio (`dSub` di List: 3,5 sotto l'etichetta; `subNode` ne mette 6).
+  attWrap: { marginTop: ab(3.5) - 6 },
+  attLine: { ...V2_TYPE.rowDetail },
+  attTodo: { color: V2.ink },
 });
