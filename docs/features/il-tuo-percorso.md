@@ -32,7 +32,9 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
   (allievo, solo se la guida è in cache); staff → `manage-lesson-details` via `openDetails` della scheda. Sempre foglio
   sopra foglio, mai push né zoom. Rotte `exam-detail`/`lesson-detail` riesportate in notes e settings.
 - `src/components/v2/TimelineWheel.tsx` (fase 8, 27/12): la RUOTA della Home. Le stesse righe del foglio (`TimelineRowView`),
-  senza mesi, altezza fissa 184; la tappa corrente al centro, prima e dopo a scala 0,9 e sfumate nel bianco (gradiente).
+  senza mesi, altezza fissa 148; la card corrente protagonista, prima e dopo a scala 0,84, infilate un filo sotto (solo un
+  accenno) e sfumate nel bianco. Mai attaccata a una riga-card della stessa forma (Tiziano 27/12): teoria = la
+  «Simulazione d'esame» scende dopo «Comincia a studiare»; pratica con esame = il blocco fascicolo scende dopo «Prossime guide».
   Il filo lo disegna la ruota (`Spine`), le righe senza i loro pezzi. Gesto RNGH `Pan` a attivazione manuale + `Tap`
   (Exclusive), tutto sul thread UI: trascinamento a scatti di una tappa (molla), sulla prima/ultima verso fuori il gesto
   fallisce e scorre la Home; il tocco apre il foglio. Haptic di selezione a ogni tappa.
@@ -43,8 +45,8 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
 | Dove | Cosa |
 |---|---|
 | Home in attesa (`AllievoAwaitingScreen`) | sezione con la ruota al posto delle 4 righe fisse |
-| Home teoria (`AllievoTheoryHomeScreen`) | esame fissato + timeline: la ruota AL POSTO della card esame, «Simulazione d'esame» sotto; senza esame: riga-card dopo «Allenati» |
-| Home pratica (`PracticeHome`) | card `exam` + timeline: la ruota in cima al posto della card esame; altrimenti la ruota dopo «Prossime guide» |
+| Home teoria (`AllievoTheoryHomeScreen`) | esame fissato + timeline: la ruota AL POSTO della card esame, poi «Comincia a studiare», poi «Simulazione d'esame»; senza esame: riga-card dopo «Allenati» |
+| Home pratica (`PracticeHome`) | card `exam` + timeline: la ruota in cima al posto della card esame (fascicolo dopo «Prossime guide»); altrimenti la ruota dopo «Prossime guide» |
 | Home patentato (`AllievoLicensedScreen`) | ruota ferma sull'ultima tappa; «Esci dall'app» in fondo allo schermo (`HomeFrame fill`) |
 | Profilo (`SettingsScreen`, solo allievi) | riga-card sotto la card, prossima tappa |
 | Dettaglio allievo staff (`StudentNotesDetailScreen`) | sezione «Tappe» (ultima, prossima, traguardo) + «Mostra tutte le tappe»; sostituisce la riga-card dell'esame. Da Road/Agenda «drive» anteprima senza tocchi |

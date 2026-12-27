@@ -133,6 +133,10 @@ data dell'esame è spostata in locale al 14/1/2027 (forzatura, mai sul server). 
 Home ferma, all'ultima tappa il gesto passa alla Home (scorre), tocco = foglio invariato. Catture e video in
 `/tmp/hiro-anteprime/ruota-ui-vera/` (copia in `.hiro-backup/timeline-005/catture/fase8/`), forzatura in
 `.hiro-backup/timeline-005/forzatura005-ruota.patch`. Simulatore ripristinato e spento, niente Metro.
+**Ritocchi 27/12 (commit afef2a30)**: ruota alta 148 (vicine a 0,84, infilate sotto la corrente); mai attaccata a una
+riga-card: teoria «Simulazione d'esame» dopo «Comincia a studiare», pratica con esame blocco fascicolo dopo «Prossime guide».
+Catture v2 a schermo intero con la tab bar vera dell'allievo (ruolo allievo forzato in locale su tutta l'app, patch
+`.hiro-backup/timeline-005/forzatura005-ruota-v2.patch`) in `/tmp/hiro-anteprime/ruota-ui-vera/v2-*.png`.
 **In corso**: niente.
 **Prossimo passo**: ok di Tiziano sulla ruota vera; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
