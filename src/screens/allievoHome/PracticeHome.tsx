@@ -39,7 +39,7 @@ import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { DossierHomeBlock, redoCardLook } from '../../components/fascicolo/DossierHomeEntry';
 import { TimelineHomeSection, useHasTimeline, useOpenTimeline } from '../../components/timeline/TimelineEntry';
-import { ExamPhotoCard } from '../../components/exam/ExamPhotoCard';
+import { ExamHeroCard } from '../../components/exam/ExamHeroCard';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -245,9 +245,9 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                 testID={moment.testID}
               />
             ) : model && model.primary.kind === 'exam' ? (
-              // REG-1005 (27/12): card con la foto, stile Viaggi di Airbnb; il tocco apre «Il tuo percorso».
+              // REG-1005 (27/12): card tutta visiva con l'icona 3D grande; il tocco apre «Il tuo percorso».
               <View style={s.pad}>
-                <ExamPhotoCard
+                <ExamHeroCard
                   kind="driving"
                   startsAt={model.primary.startsAt}
                   timeTbd={model.primary.timeTbd}

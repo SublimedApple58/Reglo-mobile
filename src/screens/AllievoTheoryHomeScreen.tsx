@@ -61,7 +61,7 @@ import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import { hasCameraModule } from "../utils/hasCameraModule";
 import { TimelineRowEntry, useHasTimeline, useOpenTimeline } from "../components/timeline/TimelineEntry";
-import { ExamPhotoCard } from "../components/exam/ExamPhotoCard";
+import { ExamHeroCard } from "../components/exam/ExamHeroCard";
 import {
   ExamCalendar,
   QUIZ_ART,
@@ -348,9 +348,9 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
               }
             >
               {upcoming ? (
-                // REG-1005 (27/12): card con la foto, stile Viaggi di Airbnb; il tocco apre «Il tuo percorso».
+                // REG-1005 (27/12): card tutta visiva con l'icona 3D grande; il tocco apre «Il tuo percorso».
                 <View style={homeStyles.pad}>
-                  <ExamPhotoCard
+                  <ExamHeroCard
                     kind="theory"
                     startsAt={upcoming.startsAt}
                     timeTbd={!upcoming.endsAt}
