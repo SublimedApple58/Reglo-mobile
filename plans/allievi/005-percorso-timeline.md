@@ -148,9 +148,16 @@ d'esame» riga a sé dopo «Comincia a studiare». Catture in `/tmp/hiro-antepri
 (e0317a60), card a piena superficie, icona 3D 176 in alto a destra, titolo 28/600, toni `lime` (brandSoft + onBrand)
 e `warm` (#FCE6D4, testo marrone). Teoria = scrivania `vita/esame.png`, guida = diorama `road/exam/hero.png`.
 Catture `b3d-*` in `/tmp/hiro-anteprime/card-esame/` (copia in backup).
+**Secondo giro card (27/12)**: la B a tinta piena era «gigante, vuota, colorata». Ora quattro varianti compatte in
+`ExamHeroCard` (`i1` bianca con l'icona che esce dal bordo, `i2` tinta accennata con l'icona dietro il bordo, `f1`
+foto con velo in basso, `f2` foto più bassa specchiata con velo da sinistra). Generate su Gemini: icona
+`vita/esame-guida` (strada d'esame con la 500 e i coni: il diorama di Road era il capitolo 1 della teoria) e due
+foto senza scritte `vita/esame-teoria-foto.jpg`, `vita/esame-guida-foto.jpg`; prompt e grezzi in
+`.hiro-backup/timeline-005/gemini/`. Catture `it2-*`.
 **In corso**: niente.
-**Prossimo passo**: Tiziano sceglie il tono; poi doc della card in `docs/features/il-tuo-percorso.md`, merge di
-origin/master e OTA solo col via.
+**Prossimo passo**: Tiziano sceglie strada e variante; si tolgono le altre (e le foto o l'icona che non servono),
+doc della card in `docs/features/il-tuo-percorso.md` (+ riga «Esame di guida» nella tabella icone del design
+system se resta l'icona), merge di origin/master e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
