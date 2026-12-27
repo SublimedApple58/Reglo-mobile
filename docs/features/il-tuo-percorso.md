@@ -32,8 +32,8 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
   (allievo, solo se la guida è in cache); staff → `manage-lesson-details` via `openDetails` della scheda. Sempre foglio
   sopra foglio, mai push né zoom. Rotte `exam-detail`/`lesson-detail` riesportate in notes e settings.
 - `src/components/v2/TimelineWheel.tsx` (fase 8, 27/12): la RUOTA della Home. Le stesse righe del foglio (`TimelineRowView`),
-  senza mesi, altezza fissa 148; la card corrente protagonista, prima e dopo a scala 0,84, infilate un filo sotto (solo un
-  accenno) e sfumate nel bianco. Mai attaccata a una riga-card della stessa forma (Tiziano 27/12): teoria = la
+  senza mesi, altezza fissa 168; la card corrente protagonista, prima e dopo a scala 0,84 con lo stesso spazio fra le card del
+  foglio (mai attaccate), solo un accenno dentro la dissolvenza di 44 sopra e sotto. Mai attaccata a una riga-card della stessa forma (Tiziano 27/12): teoria = la
   «Simulazione d'esame» scende dopo «Comincia a studiare»; pratica con esame = il blocco fascicolo scende dopo «Prossime guide».
   Il filo lo disegna la ruota (`Spine`), le righe senza i loro pezzi. Gesto RNGH `Pan` a attivazione manuale + `Tap`
   (Exclusive), tutto sul thread UI: trascinamento a scatti di una tappa (molla), sulla prima/ultima verso fuori il gesto

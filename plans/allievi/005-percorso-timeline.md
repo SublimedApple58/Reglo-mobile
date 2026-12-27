@@ -137,6 +137,9 @@ Home ferma, all'ultima tappa il gesto passa alla Home (scorre), tocco = foglio i
 riga-card: teoria «Simulazione d'esame» dopo «Comincia a studiare», pratica con esame blocco fascicolo dopo «Prossime guide».
 Catture v2 a schermo intero con la tab bar vera dell'allievo (ruolo allievo forzato in locale su tutta l'app, patch
 `.hiro-backup/timeline-005/forzatura005-ruota-v2.patch`) in `/tmp/hiro-anteprime/ruota-ui-vera/v2-*.png`.
+**v3 (27/12, dopo la v2 bocciata)**: la v2 si troncava di netto (lo zIndex delle righe le portava sopra le sfumature) e
+stringeva gli spazi (vicine infilate sotto). Ora: area 168, vicine a 0,84 con lo stesso spazio fra le card del foglio,
+sfumatura 44 sopra e sotto (zIndex sopra le righe). Riordino della Home tenuto. Catture `v3-*.png`.
 **In corso**: niente.
 **Prossimo passo**: ok di Tiziano sulla ruota vera; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,

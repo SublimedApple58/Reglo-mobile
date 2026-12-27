@@ -36,14 +36,14 @@ import {
  * Il filo lo disegna la ruota sotto le righe (le righe scalano: i loro pezzi di filo non combacerebbero più).
  */
 
-export const WHEEL_H = ab(148);
+export const WHEEL_H = ab(168);
 const ROW_H = TIMELINE_ROW_H;
 const PITCH = TIMELINE_ROW_H;
 const C = WHEEL_H / 2;
-// Tiziano 27/12: la card corrente protagonista, intorno solo un accenno (vicine più piccole, più basse, mezze nascoste).
+// Tiziano 27/12: la card corrente protagonista; le vicine più piccole (scala) ma con LO STESSO spazio fra le card del
+// foglio (mai attaccate né infilate sotto), solo un accenno dentro una dissolvenza ben visibile sopra e sotto.
 const SIDE = 0.84;
-const TUCK = ab(12);
-const FADE = ab(30);
+const FADE = ab(44);
 const SPINE_X = V2_GUTTER + TIMELINE_COL / 2 - 0.75;
 const DASHES = Math.ceil((WHEEL_H * 3) / 6);
 const SPRING = { damping: 28, stiffness: 280, mass: 1 };
@@ -54,7 +54,8 @@ function place(i: number, pos: number) {
   const d = i - pos;
   const k = Math.min(Math.abs(d), 1);
   const scale = 1 - (1 - SIDE) * k;
-  const y = C - ROW_H / 2 + d * PITCH - Math.sign(d) * k * (ROW_H * (1 - SIDE) * 0.5 + TUCK);
+  // Accorcia la distanza solo di quanto si è rimpicciolita la vicina: lo spazio fra i bordi delle card resta quello del foglio.
+  const y = C - ROW_H / 2 + d * PITCH - Math.sign(d) * k * ROW_H * (1 - SIDE) * 0.5;
   return { y, scale };
 }
 
@@ -257,7 +258,8 @@ const s = StyleSheet.create({
   solid: { position: 'absolute', left: SPINE_X, width: 1.5, backgroundColor: TIMELINE_SPINE },
   dashWrap: { position: 'absolute', left: SPINE_X, width: 1.5, overflow: 'hidden', gap: 3 },
   dash: { width: 1.5, height: 3, backgroundColor: TIMELINE_DASH },
-  fade: { position: 'absolute', left: 0, right: 0, height: FADE },
+  // Sopra le righe (che hanno uno zIndex): sennò la ruota si tronca di netto invece di sfumare nel bianco.
+  fade: { position: 'absolute', left: 0, right: 0, height: FADE, zIndex: 1000 },
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
 });
