@@ -144,9 +144,13 @@ sfumatura 44 sopra e sotto (zIndex sopra le righe). Riordino della Home tenuto. 
 come prima della ruota (6b617b9c). Nuova card esame con la foto `src/components/exam/ExamPhotoCard.tsx` (fabbcbc8),
 tre varianti A «Viaggio» / B «Foto piena» / C «Calendario»; tocco → foglio del percorso. Teoria: «Simulazione
 d'esame» riga a sé dopo «Comincia a studiare». Catture in `/tmp/hiro-anteprime/card-esame/` (copia in backup).
+**Card B con l'icona 3D (27/12)**: Tiziano sceglie la B ma senza foto: `src/components/exam/ExamHeroCard.tsx`
+(e0317a60), card a piena superficie, icona 3D 176 in alto a destra, titolo 28/600, toni `lime` (brandSoft + onBrand)
+e `warm` (#FCE6D4, testo marrone). Teoria = scrivania `vita/esame.png`, guida = diorama `road/exam/hero.png`.
+Catture `b3d-*` in `/tmp/hiro-anteprime/card-esame/` (copia in backup).
 **In corso**: niente.
-**Prossimo passo**: Tiziano sceglie la variante e le foto (oggi la foto della sede per entrambi: servono un'aula
-d'esame e un'auto d'esame); poi si tiene solo quella variante, merge di origin/master e OTA solo col via.
+**Prossimo passo**: Tiziano sceglie il tono; poi doc della card in `docs/features/il-tuo-percorso.md`, merge di
+origin/master e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
