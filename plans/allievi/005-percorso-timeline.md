@@ -125,10 +125,16 @@ mobile della timeline è CHIUSO. Fix della lista del foglio fatto (commit daf14b
 `getItemLayout`, lo passa come `contentOffset` nativo e monta tutte le righe; righe presenti dal primo fotogramma.
 Anteprime: `/tmp/hiro-anteprime/timeline/` cancellata; tutto (tavole, catture j e k, video, reference Airbnb, sorgenti
 delle tavole, patch della forzatura `forzatura005.patch`) sta in `~/Developer/reglo/.hiro-backup/timeline-005/`.
-**In corso**: Fase 8 (ruota in Home). Endpoint vero adattato (commit 120d88e4).
-**Prossimo passo**: `src/components/v2/TimelineWheel.tsx` + aggancio in `TimelineHomeSection`, Home teoria (al posto della card esame fissato) e pratica (al posto della card `exam`); poi catture 3 casi in `/tmp/hiro-anteprime/ruota-ui-vera/`.
-Quando c'è: verifica dei tipi contro la risposta vera, poi merge di origin/master nel ramo (dopo REG-1004) e OTA SOLO col
-via di Tiziano. Niente push né OTA prima.
+**Fase 8 fatta (27/12)**: ruota `TimelineWheel` (commit bc6d4645) in Home teoria/pratica al posto della card esame, e
+nelle Home attesa/patentato/pratica al posto dell'anteprima statica. Bundle di produzione su staging (export:embed + hermesc,
+nessuna scrittura) sul simulatore 2D305CE3 con le timeline VERE dell'endpoint staff di staging di 3 allievi di Autoscuola
+Reglo (teoria 3269d472, guida b3a26e64, nessun esame 06f997cc); staging non ha esami futuri: nei due casi «prenotato» la
+data dell'esame è spostata in locale al 14/1/2027 (forzatura, mai sul server). Verificato: trascinamento a scatti con la
+Home ferma, all'ultima tappa il gesto passa alla Home (scorre), tocco = foglio invariato. Catture e video in
+`/tmp/hiro-anteprime/ruota-ui-vera/` (copia in `.hiro-backup/timeline-005/catture/fase8/`), forzatura in
+`.hiro-backup/timeline-005/forzatura005-ruota.patch`. Simulatore ripristinato e spento, niente Metro.
+**In corso**: niente.
+**Prossimo passo**: ok di Tiziano sulla ruota vera; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
