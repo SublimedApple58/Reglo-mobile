@@ -49,6 +49,13 @@ function useOpenItem() {
   return { onOpen, canOpen };
 }
 
+/** C'è una timeline da mostrare (dati in cache)? La card esame della Home apre il foglio solo se c'è. */
+export function useHasTimeline() {
+  const { data } = useMyTimeline();
+  const path = pathNow(data);
+  return !!data && !!path && path.items.length > 0;
+}
+
 export function TimelineHomeSection({ style, padStyle }: { style?: StyleProp<ViewStyle>; padStyle?: StyleProp<ViewStyle> }) {
   const { data } = useMyTimeline();
   const open = useOpenTimeline();

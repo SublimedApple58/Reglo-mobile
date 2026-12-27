@@ -129,6 +129,9 @@ export type PrimaryCard =
       title: string;
       when: string;
       place: string | null;
+      /** REG-1005: per la card con la foto (data e ora composte dalla card). */
+      startsAt: string;
+      timeTbd: boolean;
       /** Guide fissate prima dell'esame, 0–1 sulla linea Oggi→Esame. */
       marks: number[];
     }
@@ -269,6 +272,8 @@ export function homeModel(i: HomeInput): HomeModel {
       title: examDays === 0 ? "Oggi è il giorno dell'esame" : examDays === 1 ? "Domani c'è l'esame" : `${examDays} giorni all'esame`,
       when: [`${start.getDate()} ${monShort(start)}`, exam.timeTbd ? 'orario da definire' : hm(exam.startsAt)].join(' · '),
       place: exam.place,
+      startsAt: exam.startsAt,
+      timeTbd: exam.timeTbd,
       marks,
     };
   } else if (next) {

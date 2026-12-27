@@ -60,7 +60,8 @@ import type { QuizChapterSchedeProgress } from "../types/regloApi";
 import { homeStyles } from "./allievoHome/PracticeHome";
 import { QuizZoomCard } from "./quiz/QuizZoomCard";
 import { hasCameraModule } from "../utils/hasCameraModule";
-import { TimelineRowEntry } from "../components/timeline/TimelineEntry";
+import { TimelineRowEntry, useHasTimeline, useOpenTimeline } from "../components/timeline/TimelineEntry";
+import { ExamPhotoCard } from "../components/exam/ExamPhotoCard";
 import {
   ExamCalendar,
   QUIZ_ART,
@@ -190,6 +191,8 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
 
   const daysLeft = daysUntil(theoryExamAt);
   const examFixed = daysLeft !== null;
+  const hasTimeline = useHasTimeline();
+  const openTimeline = useOpenTimeline();
   const examWhen = examDay(theoryExamAt);
   const sessions = stats?.totalSessions ?? 0;
   const readiness = stats ? Math.round(stats.readinessScore) : 0;
@@ -344,13 +347,17 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
                 </View>
               }
             >
-              {upcoming && EXAM_CARD_VARIANT !== "old" ? (
+              {upcoming ? (
+                // REG-1005 (27/12): card con la foto, stile Viaggi di Airbnb; il tocco apre «Il tuo percorso».
                 <View style={homeStyles.pad}>
-                  {EXAM_CARD_VARIANT === "A" ? (
-                    <ExamTripCard exam={upcoming} onOpen={openExamDetail} onSimulate={openExam} />
-                  ) : (
-                    <ExamTimeline exam={upcoming} readiness={readiness} onOpen={openExamDetail} onSimulate={openExam} />
-                  )}
+                  <ExamPhotoCard
+                    kind="theory"
+                    startsAt={upcoming.startsAt}
+                    timeTbd={!upcoming.endsAt}
+                    place={upcoming.place}
+                    onPress={hasTimeline ? openTimeline : openExamDetail}
+                    testID="theory-exam-photo-card"
+                  />
                 </View>
               ) : (
                 <ExamHero
@@ -370,6 +377,21 @@ export const AllievoTheoryHomeScreen: React.FC = () => {
             >
               {studyBlock}
             </CascadeItem>
+            {/* La simulazione era dentro la vecchia card esame: ora riga a sé, dopo «Comincia a studiare» (mai
+                attaccata a una card simile). */}
+            {upcoming ? (
+              <CascadeItem index={step++} style={t.simRow}>
+                <View style={homeStyles.pad}>
+                  <RowCard
+                    icon={QUIZ_ART.exam}
+                    title="Simulazione d'esame"
+                    subtitle={`30 domande · Sei pronto al ${readiness}%`}
+                    onPress={openExam}
+                    testID="theory-exam-card"
+                  />
+                </View>
+              </CascadeItem>
+            ) : null}
           </>
         ) : (
           <>

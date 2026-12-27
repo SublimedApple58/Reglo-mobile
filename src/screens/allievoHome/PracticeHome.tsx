@@ -38,7 +38,8 @@ import { Cascade, CascadeItem, EmptyMoment, GrowIn, LoadingDots, PhotoLabel, Plu
 import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { DossierHomeBlock, redoCardLook } from '../../components/fascicolo/DossierHomeEntry';
-import { TimelineHomeSection } from '../../components/timeline/TimelineEntry';
+import { TimelineHomeSection, useHasTimeline, useOpenTimeline } from '../../components/timeline/TimelineEntry';
+import { ExamPhotoCard } from '../../components/exam/ExamPhotoCard';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -163,6 +164,8 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
   // piccolo con l'icona, titolo, riga e al massimo un'azione grigia, poi «Le tue ultime guide» in righe. Con la
   // prenotazione dall'app spenta o «solo eccezioni» niente capsula e niente spiegazione (design-system §3.4bis).
   const moment = model ? momentOf(model.primary) : null;
+  const hasTimeline = useHasTimeline();
+  const openTimeline = useOpenTimeline();
   const dossierBlockOn = !!(model?.dossier && dossier && onDossier && (model.dossier.card || model.dossier.rows.length));
   const momentBones = useBonesShape(
     moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 56 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
@@ -241,7 +244,19 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                 style={moment.bare ? s.bareMoment : s.emptyMoment}
                 testID={moment.testID}
               />
-            ) : model && (model.primary.kind === 'exam' || model.primary.kind === 'next' || model.primary.kind === 'offer') ? (
+            ) : model && model.primary.kind === 'exam' ? (
+              // REG-1005 (27/12): card con la foto, stile Viaggi di Airbnb; il tocco apre «Il tuo percorso».
+              <View style={s.pad}>
+                <ExamPhotoCard
+                  kind="driving"
+                  startsAt={model.primary.startsAt}
+                  timeTbd={model.primary.timeTbd}
+                  place={model.primary.place}
+                  onPress={hasTimeline ? openTimeline : () => onAction({ kind: 'exam' })}
+                  testID="home-exam-card"
+                />
+              </View>
+            ) : model && (model.primary.kind === 'next' || model.primary.kind === 'offer') ? (
               <Primary card={model.primary} onAction={onAction} />
             ) : model && model.primary.kind === 'redo' && onDossier ? (
               <Hero text={redoHeroText(model.primary, onDossier)} />
