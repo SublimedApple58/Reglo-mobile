@@ -37,7 +37,7 @@ const STEPS = [
   { key: 'TEORIA', title: 'Teoria', now: '', later: "Quiz e lezioni per l'esame di teoria", art: NOTES_ART },
   // Un concetto = un'icona: il foglio rosa ha la sua (piano allievi/005, 26/12/2026), il volante resta alla guida.
   { key: 'PRATICA', title: 'Foglio rosa', now: '', later: 'Cominci le guide', art: VITA_ART.fogliorosa },
-  { key: 'PATENTATO', title: 'Patente', now: '', later: "L'esame di guida, e ci sei", art: VITA_ART.esame },
+  { key: 'PATENTATO', title: 'Patente', now: '', later: "L'esame di guida, e ci sei", art: VITA_ART.esameGuida },
 ] as const;
 
 export const AllievoAwaitingScreen: React.FC = () => {

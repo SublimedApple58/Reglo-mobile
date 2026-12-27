@@ -1044,7 +1044,7 @@ export const StudentNotesDetailScreen = () => {
         {!loading && upcomingExam && !timelinePath ? (
           <CascadeItem index={1}>
             <RowCard
-              icon={VITA_ART.esame}
+              icon={upcomingExam.kind === 'teoria' ? VITA_ART.esame : VITA_ART.esameGuida}
               title={`Esame ${upcomingExam.kind === 'teoria' ? 'di teoria' : 'di guida'} · ${examCountdown(upcomingExam.startsAt)}`}
               subtitle={examLine}
               style={s.gapTop}

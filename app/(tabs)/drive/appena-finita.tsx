@@ -71,7 +71,7 @@ export default function RoadAppenaFinitaSheet() {
         lead={
           seed.lesson.exam || seed.lesson.group ? (
             // Esame e guida di gruppo non hanno UN allievo: l'icona 3D al posto del volto.
-            <Image source={seed.lesson.exam ? VITA_ART.esame : PERSONE} style={s.art} contentFit="contain" />
+            <Image source={seed.lesson.exam ? VITA_ART.esameGuida : PERSONE} style={s.art} contentFit="contain" />
           ) : (
             <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(88)} />
           )

@@ -405,7 +405,8 @@ prima di usarne una cerca quella già in uso per quel concetto e riusala. Tabell
 |---|---|---|
 | Guida / volante | `vita/volante` (scuro; grigio = `volante-grigio` per lo stato non raggiunto) | `icons3d-ai/volante` (corona marrone e centro bianco): **bandito** |
 | Le tue guide vuote (tab Guide) | `icons3d-ai/leva`, la leva del cambio (PNG 365 × 525 @3x dall'originale Gemini 2048, 16/12/2026) | l'auto con la «L» (§0), mai negli stati vuoti |
-| Esame | `vita/esame` (banco col computer e la sedia, da Tiziano il 14/12/2026; 96 pt) — SOLO l'esame, allievo e istruttore | la cartellina con l'auto (stesso file, sostituita il 14/12), `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
+| Esame di teoria (e simulazione) | `vita/esame` (banco col computer e la sedia, da Tiziano il 14/12/2026; 96 pt) — SOLO l'esame di teoria, la simulazione e le voci generiche «Esame» | la cartellina con l'auto (stesso file, sostituita il 14/12), `icons/cta-exam`, tocco `morale/esame`, `icons3d-ai/esame` |
+| Esame di guida | `vita/esame-guida` (`VITA_ART.esameGuida`: strada d'esame con la 500 bianca e i coni, Gemini 27/12/2026, piano allievi/005; spenta `timeline/esame-guida-spento`) — ovunque compaia l'esame di guida | il diorama di Road Exam (`road/exam/hero`, = capitolo 1 della teoria) e la postazione |
 | Persone: allievi e guide di gruppo | `icons3d-ai/persone` (tre persone in piedi, da Tiziano il 14/12/2026; 96 pt) — l'unica | la vecchia `persone` (stesso file, sostituita il 14/12) |
 | Pagellino | `vita/stella` (`VITA_ART.pagellino`) | prima la cartellina dell'esame |
 | Contratto (fascicolo) | `icons3d-ai/cartellino`, foglio giallo firmato (`VITA_ART.contratto`, `WARM_ART.contratto`) | `icons3d-ai/contratto` (era la cartellina dell'esame), `vita/cartellina` nella card |

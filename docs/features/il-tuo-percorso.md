@@ -45,6 +45,30 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
 | Dettaglio allievo staff (`StudentNotesDetailScreen`) | sezione «Tappe» (ultima, prossima, traguardo) + «Mostra tutte le tappe»; sostituisce la riga-card dell'esame. Da Road/Agenda «drive» anteprima senza tocchi |
 | Tab Guide | invariata |
 
+## Card dell'esame in Home (27/12/2026)
+- Scelta di Tiziano dopo quattro giri (ruota in Home bocciata e salvata in `.hiro-backup/timeline-005/ruota-home.patch`;
+  card a tinta piena, icona che esce dal bordo e foto piena scartate): `src/components/exam/ExamHeroCard.tsx`, «Foto 2».
+  Foto realistica alta 136, specchiata (soggetto a destra), velo scuro da sinistra, testo bianco a sinistra: titolo
+  22/600, «Giovedì 14 gennaio · 09:30» 15/400, luogo 15/400 al 88%. Niente CTA né pillole.
+- Foto generate su Gemini, senza scritte (prompt e grezzi in `.hiro-backup/timeline-005/gemini/`):
+  `assets/vita/esame-teoria-foto.jpg` (aula d'esame) e `assets/vita/esame-guida-foto.jpg` (Panda della scuola guida;
+  inquadratura larga 150% così l'auto sta nel terzo destro e non passa mai sotto il testo).
+- Dove: Home teoria al posto della vecchia card esame (con `nextTheoryExam`); Home pratica quando la principale è
+  l'esame (`model.primary.kind === 'exam'`, campi `startsAt`/`timeTbd` aggiunti a `PrimaryCard`). Il tocco apre il
+  foglio del percorso se c'è una timeline (`useHasTimeline`), altrimenti il dettaglio dell'esame.
+- Ordine (mai riga-card simili attaccate): nella Home teoria «Simulazione d'esame» è una riga a sé dopo «Comincia a
+  studiare»; nella Home pratica sotto la card c'è «Prossime guide», poi la sezione «Il tuo percorso».
+
+## Icona dell'esame di guida
+- Un concetto, un'icona (Tiziano 27/12/2026): l'esame di GUIDA ha `VITA_ART.esameGuida` (`assets/vita/esame-guida`,
+  strada d'esame con la 500 bianca e i coni, Gemini; spenta `assets/timeline/esame-guida-spento.png`, grigio al 44,7%
+  come le altre). La postazione `VITA_ART.esame` resta solo all'esame di teoria e alla simulazione.
+- Usata in: tappa `driving_exam` della timeline (Home, foglio, Tappe dello staff), sala d'attesa (passo «Patente»),
+  notifiche d'esame di guida (anche le vecchie senza `examKind`), card del prossimo esame nella lista allievi
+  dell'istruttore, riga esame del dettaglio allievo (secondo il tipo), «Guida appena finita» di Road con esame.
+- Restano con la postazione le voci generiche «Esame» dell'Agenda (`add-action`, `createKinds`: il tipo si sceglie
+  dopo) e «Prima la teoria» della Home pratica.
+
 ## Note
 - `RowCard muted`: titolo grigio per le tappe future senza data (icona spenta la passa chi chiama).
 - Catture del 27/12 col bundle di produzione e dati finti: `~/Developer/reglo/.hiro-backup/timeline-005/catture/`.

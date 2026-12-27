@@ -621,7 +621,7 @@ const StudentsListBody = React.memo(function StudentsListBody({
     const base = missing === 0 ? 'Obbligo guide completato' : `${drivingHoursRemainingLabel(missing)} all’obbligo`;
     return (
       <RowCard
-        icon={VITA_ART.esame}
+        icon={VITA_ART.esameGuida}
         title={`${nextExam.student.firstName} all’esame il ${dayMonth(nextExam.iso)}`}
         subtitle={who && who.id !== instructorId ? `${base} · con ${who.name}` : base}
         onPress={() => onOpen(nextExam.student)}

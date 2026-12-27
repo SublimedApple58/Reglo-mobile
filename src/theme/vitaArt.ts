@@ -15,7 +15,10 @@ export const VITA_ART = {
    * nell'app istruttore/titolare: al suo posto l'orologio 3D (`orologio`).
    */
   volante: require('../../assets/vita/volante.png') as ImageSourcePropType,
+  /** Esame di TEORIA (e simulazione): la postazione d'esame. */
   esame: require('../../assets/vita/esame.png') as ImageSourcePropType,
+  /** Esame di GUIDA, ovunque compaia (Tiziano 27/12/2026): la strada d'esame con la 500 bianca e i coni (Gemini). */
+  esameGuida: require('../../assets/vita/esame-guida.png') as ImageSourcePropType,
   /**
    * La sede 3D della web app SENZA l'auto parcheggiata nel cortile (10/12/2026:
    * l'auto sta solo dove si parla di veicoli). Tolta dal PNG della web app

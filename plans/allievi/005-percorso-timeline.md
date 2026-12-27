@@ -154,10 +154,13 @@ foto con velo in basso, `f2` foto più bassa specchiata con velo da sinistra). G
 `vita/esame-guida` (strada d'esame con la 500 e i coni: il diorama di Road era il capitolo 1 della teoria) e due
 foto senza scritte `vita/esame-teoria-foto.jpg`, `vita/esame-guida-foto.jpg`; prompt e grezzi in
 `.hiro-backup/timeline-005/gemini/`. Catture `it2-*`.
+**Scelta finale (27/12)**: Tiziano sceglie la «Foto 2». `ExamHeroCard` ha solo quella (foto specchiata, velo da
+sinistra; guida inquadrata al 150% così l'auto sta nel terzo destro). L'icona `vita/esame-guida` diventa l'icona
+dell'esame di guida in tutta l'app (`VITA_ART.esameGuida`, spenta `timeline/esame-guida-spento`): timeline, sala
+d'attesa, notifiche, lista allievi, dettaglio allievo, fine guida Road. Doc aggiornate (feature + tabella icone del
+design system). Catture `finale-home-teoria/guida.png`.
 **In corso**: niente.
-**Prossimo passo**: Tiziano sceglie strada e variante; si tolgono le altre (e le foto o l'icona che non servono),
-doc della card in `docs/features/il-tuo-percorso.md` (+ riga «Esame di guida» nella tabella icone del design
-system se resta l'icona), merge di origin/master e OTA solo col via.
+**Prossimo passo**: ok di Tiziano sulle due Home finali; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe

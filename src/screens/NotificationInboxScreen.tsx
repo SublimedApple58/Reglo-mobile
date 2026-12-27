@@ -34,6 +34,8 @@ import { examFailedTitle, openExamFromNotification } from '../utils/examNotifica
 
 /** REG-1005: l'unica icona dell'esame in tutta l'app (design-system §1.6). */
 const EXAM_ART = require('../../assets/vita/esame.png');
+// Esame di guida (anche le notizie di prima senza `examKind`): la strada d'esame, Tiziano 27/12/2026.
+const DRIVING_EXAM_ART = require('../../assets/vita/esame-guida.png');
 
 /** Le notizie che parlano di un esame: hanno l'icona dell'esame al posto del volto. */
 function isExamNotice(item: PersistedNotification): boolean {
@@ -367,7 +369,7 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGr
             </Animated.View>
           ) : examArt ? (
             <Animated.View style={[styles.art, faceStyle]}>
-              <Image source={EXAM_ART} style={styles.artImg} contentFit="contain" />
+              <Image source={asExamKind(item.data?.examKind) === 'theory' ? EXAM_ART : DRIVING_EXAM_ART} style={styles.artImg} contentFit="contain" />
             </Animated.View>
           ) : null}
           <View style={styles.rowMain}>

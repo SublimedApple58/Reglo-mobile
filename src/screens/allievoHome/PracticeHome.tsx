@@ -65,7 +65,7 @@ import {
   type StopArt,
 } from './homeModel';
 
-const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza', ImageSourcePropType> = {
+const ART: Record<HomePromoArt | 'esame' | 'esameGuida' | 'moto' | 'cartellina' | 'avvertenza', ImageSourcePropType> = {
   biglietto: require('../../../assets/icons3d-ai/biglietto.png'),
   persone: require('../../../assets/icons3d-ai/persone.png'),
   orologio: require('../../../assets/vita/orologio.png'),
@@ -74,7 +74,9 @@ const ART: Record<HomePromoArt | 'esame' | 'moto' | 'cartellina' | 'avvertenza',
   volante: require('../../../assets/vita/volante.png'),
   salvadanaio: require('../../../assets/vita/salvadanaio.png'),
   lucchetto: require('../../../assets/vita/lucchetto.png'),
+  // «Prima la teoria» (esame di teoria): la postazione; l'esame di guida ha la sua strada d'esame.
   esame: require('../../../assets/vita/esame.png'),
+  esameGuida: VITA_ART.esameGuida,
   moto: require('../../../assets/icons3d-ai/moto.png'),
   cartellina: VITA_ART.iscrizione,
   avvertenza: VITA_ART.avvertenza,
@@ -530,7 +532,7 @@ function heroText(card: HeroCard): HeroText {
         label: 'Esame di guida',
         title: card.title,
         sub: [card.when, card.place].filter(Boolean).join(' · '),
-        art: ART.esame,
+        art: ART.esameGuida,
         action: { kind: 'exam' },
         testID: 'home-exam-card',
       };

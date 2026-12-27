@@ -18,7 +18,7 @@ const ART: Record<TimelineKind, { on: ImageSourcePropType; off: ImageSourcePropT
   first_lesson: { on: VITA_ART.volante, off: require('../../assets/timeline/volante-spento.png') },
   required_lessons: { on: require('../../assets/icons3d-ai/auto.png'), off: require('../../assets/timeline/auto-spento.png') },
   driving_ready: { on: require('../../assets/road/exam/bandiera.png'), off: require('../../assets/timeline/bandiera-spento.png') },
-  driving_exam: { on: VITA_ART.esame, off: require('../../assets/timeline/esame-spento.png') },
+  driving_exam: { on: VITA_ART.esameGuida, off: require('../../assets/timeline/esame-guida-spento.png') },
   license: { on: require('../../assets/icons3d-ai/chiavi.png'), off: require('../../assets/timeline/chiavi-spento.png') },
 };
 
