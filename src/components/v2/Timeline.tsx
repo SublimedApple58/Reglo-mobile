@@ -20,10 +20,6 @@ export const TIMELINE_MONTH_H = ab(34);
 const COL = ab(30);
 const SPINE = '#DDDDDD';
 const DASH = '#D4D4D4';
-/** Per la ruota della Home (`TimelineWheel`), che disegna il filo da sé sotto le stesse righe. */
-export const TIMELINE_COL = COL;
-export const TIMELINE_SPINE = SPINE;
-export const TIMELINE_DASH = DASH;
 const DATED_C = ab(52);
 const SAME_C = ab(44);
 const DOT_C = ab(46);
@@ -138,7 +134,7 @@ function MarkerView({ marker, at }: { marker: Marker; at: string | null }) {
   return <View style={marker === 'dotPast' ? s.dotPast : s.dotFuture} />;
 }
 
-export const centerOf = (m: Marker) => (m === 'past' || m === 'next' || m === 'future' ? DATED_C : m === 'same' ? SAME_C : DOT_C);
+const centerOf = (m: Marker) => (m === 'past' || m === 'next' || m === 'future' ? DATED_C : m === 'same' ? SAME_C : DOT_C);
 
 /** Una riga del filo. Props stabili (riga, etichetta della patente, callback fissate da chi chiama): memo vero. */
 export const TimelineRowView = memo(function TimelineRowView({

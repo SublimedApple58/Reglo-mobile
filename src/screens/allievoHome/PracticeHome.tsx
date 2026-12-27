@@ -38,7 +38,7 @@ import { Cascade, CascadeItem, EmptyMoment, GrowIn, LoadingDots, PhotoLabel, Plu
 import { HOME_MOVE, rowEnter, rowExit } from './homeMotion';
 import { useTabBarOverlap } from '../../components/tabBarSpace';
 import { DossierHomeBlock, redoCardLook } from '../../components/fascicolo/DossierHomeEntry';
-import { TimelineHomeSection, useHasTimeline } from '../../components/timeline/TimelineEntry';
+import { TimelineHomeSection } from '../../components/timeline/TimelineEntry';
 import { car34Art } from '../../road/markerArt';
 import { VITA_ART } from '../../theme/vitaArt';
 import { V2_FONT } from '../../theme/fonts';
@@ -163,9 +163,6 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
   // piccolo con l'icona, titolo, riga e al massimo un'azione grigia, poi «Le tue ultime guide» in righe. Con la
   // prenotazione dall'app spenta o «solo eccezioni» niente capsula e niente spiegazione (design-system §3.4bis).
   const moment = model ? momentOf(model.primary) : null;
-  // Piano allievi/005 fase 8: esame prenotato + timeline in cache = la ruota sta in cima al posto della card esame.
-  const hasTimeline = useHasTimeline();
-  const wheelOnTop = !moment && model?.primary.kind === 'exam' && hasTimeline;
   const dossierBlockOn = !!(model?.dossier && dossier && onDossier && (model.dossier.card || model.dossier.rows.length));
   const momentBones = useBonesShape(
     moment ? { w: moment.w, h: moment.h, round: moment.round, bare: moment.bare, lines: moment.line ? (moment.line.length > 56 || moment.line.includes('\n') ? 2 : 1) : 0, button: !!moment.action } : null,
@@ -231,7 +228,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                 (prima `SmoothSwap` vuoto contava come contenuto: ossi sopra un blocco alto 0 e la card, arrivando,
                 spingeva giù la fila). */}
             {model ? (
-            <SmoothSwap swapKey={wheelOnTop ? 'timeline-wheel' : primaryKey(model, moment)}>
+            <SmoothSwap swapKey={primaryKey(model, moment)}>
             {moment ? (
               <EmptyMoment
                 art={moment.art}
@@ -244,9 +241,6 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
                 style={moment.bare ? s.bareMoment : s.emptyMoment}
                 testID={moment.testID}
               />
-            ) : wheelOnTop ? (
-              // Piano allievi/005 fase 8: con l'esame prenotato la ruota del percorso prende il posto della card esame.
-              <TimelineHomeSection />
             ) : model && (model.primary.kind === 'exam' || model.primary.kind === 'next' || model.primary.kind === 'offer') ? (
               <Primary card={model.primary} onAction={onAction} />
             ) : model && model.primary.kind === 'redo' && onDossier ? (
@@ -259,7 +253,7 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
           {/* REG-981: UNA card piccola del fascicolo subito sotto la protagonista, il resto in righe. */}
           {/* Piano 018: card condizionale, sempre montata: entra ed esce con GrowIn (niente scatti). */}
           <CascadeItem index={step++}>
-            <GrowIn show={dossierBlockOn && !wheelOnTop}>
+            <GrowIn show={dossierBlockOn}>
               {dossierBlockOn && model?.dossier && dossier && onDossier ? (
                 <View style={[s.pad, s.dossierBlock]}>
                   <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
@@ -304,26 +298,12 @@ export function PracticeHome({ model, refreshing, onRefresh, onAction, road, dos
             ) : null}
           </CascadeItem>
 
-          {/* Piano allievi/005 fase 8: con la ruota in cima il blocco del fascicolo (righe-card, stessa forma della ruota)
-              scende dopo «Prossime guide», così la ruota non è mai attaccata a una riga-card. */}
-          {wheelOnTop ? (
-            <CascadeItem index={step++}>
-              <GrowIn show={dossierBlockOn}>
-                {dossierBlockOn && model?.dossier && dossier && onDossier ? (
-                  <View style={[s.pad, s.section]}>
-                    <DossierHomeBlock state={dossier} slot={model.dossier} onOpen={onDossier} />
-                  </View>
-                ) : null}
-              </GrowIn>
-            </CascadeItem>
-          ) : null}
-
           {/* Piano allievi/005 (tavola i0, Tiziano 26/12): in pratica SEMPRE un pezzo di filo già aperto dopo «Prossime
               guide» — l'ultima fatta, la prossima in lime, quella dopo; «›» apre il foglio. Con la Home mezza vuota
               sale da sé sotto il momento. Senza timeline non c'è (niente vuoto). */}
-          {model && !wheelOnTop ? (
+          {model ? (
             <CascadeItem index={step++}>
-              <TimelineHomeSection style={s.section} />
+              <TimelineHomeSection style={s.section} padStyle={s.pad} />
             </CascadeItem>
           ) : null}
 
