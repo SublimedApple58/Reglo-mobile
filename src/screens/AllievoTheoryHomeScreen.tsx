@@ -585,7 +585,7 @@ const ChapterCard = memo(function ChapterCard({
       w={w}
       h={h}
       title={chapter.description}
-      lines={[`Cap. ${chapter.chapterNumber} · ${line}`]}
+      lines={[line]}
       rail
       onPressIn={onPressIn}
       accessibilityLabel={`${chapter.description}, capitolo ${chapter.chapterNumber}, ${line}`}

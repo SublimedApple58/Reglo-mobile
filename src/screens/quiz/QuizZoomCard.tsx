@@ -72,7 +72,7 @@ export const QuizZoomCard = memo(function QuizZoomCard({
         {title}
       </Text>
       {shown.map((l, i) => (
-        <Text key={i} style={big ? s.lineBig : rail ? s.lineRail : s.line} numberOfLines={rail ? 2 : 1}>
+        <Text key={i} style={big ? s.lineBig : rail ? s.lineRail : s.line} numberOfLines={1}>
           {l}
         </Text>
       ))}

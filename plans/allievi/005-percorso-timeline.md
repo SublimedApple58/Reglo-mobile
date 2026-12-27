@@ -159,6 +159,9 @@ sinistra; guida inquadrata al 150% così l'auto sta nel terzo destro). L'icona `
 dell'esame di guida in tutta l'app (`VITA_ART.esameGuida`, spenta `timeline/esame-guida-spento`): timeline, sala
 d'attesa, notifiche, lista allievi, dettaglio allievo, fine guida Road. Doc aggiornate (feature + tabella icone del
 design system). Catture `finale-home-teoria/guida.png`.
+**Ritocchi (27/12)**: card dei capitoli senza «Cap. N ·», solo le schede su una riga (carosello «Comincia a
+studiare», «Tutti gli argomenti»); la strada d'esame ritagliata alle sue proporzioni e allargata con `iconFit`
+(RowCard, notifiche, sala d'attesa, fine Road). Catture `v2-*` in `/tmp/hiro-anteprime/card-esame/`.
 **In corso**: niente.
 **Prossimo passo**: ok di Tiziano sulle due Home finali; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,

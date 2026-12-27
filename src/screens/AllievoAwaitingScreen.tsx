@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { iconFit } from '../components/v2/iconFit';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../context/SessionContext';
 import { VITA_ART } from '../theme/vitaArt';
@@ -199,7 +200,7 @@ export const AllievoAwaitingScreen: React.FC = () => {
             {STEPS.map((step, i) => (
               <View key={step.key} style={s.stepRow} accessible accessibilityLabel={`${step.title}, ${i === 0 ? hereLine : step.later}`}>
                 <View style={[s.stepArt, i !== 0 && s.stepLater]}>
-                  <Image source={step.art} style={s.stepImg} resizeMode="contain" accessibilityIgnoresInvertColors />
+                  <Image source={step.art} style={iconFit(step.art, ab(44), ab(50))} resizeMode="contain" accessibilityIgnoresInvertColors />
                 </View>
                 <View style={s.stepText}>
                   <Text style={[s.stepTitle, i !== 0 && s.stepTitleLater]}>{step.title}</Text>

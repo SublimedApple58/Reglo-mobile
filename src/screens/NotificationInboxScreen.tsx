@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { iconFit } from '../components/v2/iconFit';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, interpolate, interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image } from 'expo-image';
@@ -36,6 +37,8 @@ import { examFailedTitle, openExamFromNotification } from '../utils/examNotifica
 const EXAM_ART = require('../../assets/vita/esame.png');
 // Esame di guida (anche le notizie di prima senza `examKind`): la strada d'esame, Tiziano 27/12/2026.
 const DRIVING_EXAM_ART = require('../../assets/vita/esame-guida.png');
+// Larga e bassa: si allarga nel tondo quanto la postazione è alta.
+const DRIVING_EXAM_FIT = iconFit(DRIVING_EXAM_ART, ab(34), ab(40));
 
 /** Le notizie che parlano di un esame: hanno l'icona dell'esame al posto del volto. */
 function isExamNotice(item: PersistedNotification): boolean {
@@ -369,7 +372,7 @@ const NotificationCard = React.memo(({ item, index, onTap, onDismiss, collapseGr
             </Animated.View>
           ) : examArt ? (
             <Animated.View style={[styles.art, faceStyle]}>
-              <Image source={asExamKind(item.data?.examKind) === 'theory' ? EXAM_ART : DRIVING_EXAM_ART} style={styles.artImg} contentFit="contain" />
+              <Image source={asExamKind(item.data?.examKind) === 'theory' ? EXAM_ART : DRIVING_EXAM_ART} style={asExamKind(item.data?.examKind) === 'theory' ? styles.artImg : DRIVING_EXAM_FIT} contentFit="contain" />
             </Animated.View>
           ) : null}
           <View style={styles.rowMain}>

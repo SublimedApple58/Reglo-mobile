@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { iconFit } from './iconFit';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -90,6 +91,11 @@ export function RowCard({
   }, [selected, ring]);
   const ringStyle = useAnimatedStyle(() => ({ opacity: ring.value }));
   const suggestion = tone === 'suggestion';
+  // Icone larghe e basse (es. la strada d'esame) riempiono il riquadro quanto le quadrate: fino a 52 × 40.
+  const iconStyle = useMemo(
+    () => (icon ? (suggestion ? iconFit(icon, ab(48), ab(60)) : iconFit(icon, ab(40), ab(52))) : undefined),
+    [icon, suggestion],
+  );
   const body = (
     <>
       {thumb ? (
@@ -99,7 +105,7 @@ export function RowCard({
       ) : icon ? (
         // Riquadro grigio nella card bianca, icona sul fondo nella card-suggerimento; il PNG sempre trasparente.
         <View style={[s.iconSlot, !suggestion && s.iconTile]}>
-          <Image source={icon} style={suggestion ? s.iconBig : s.icon} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image source={icon} style={iconStyle} resizeMode="contain" accessibilityIgnoresInvertColors />
         </View>
       ) : null}
       <View style={s.text}>

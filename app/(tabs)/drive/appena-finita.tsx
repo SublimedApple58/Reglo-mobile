@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Button, Face, FormSheet, SheetHero, StatBox } from '../../../src/components/v2';
 import { V2_TYPE, ab } from '../../../src/theme/v2';
+import { iconFit } from '../../../src/components/v2/iconFit';
 import { formatKm, formatMinutes, formatRange } from '../../../src/road/format';
 import { lessonStudentName } from '../../../src/road/roadStore';
 import { openRoadPagellino } from '../../../src/road/pagellino';
@@ -71,7 +72,7 @@ export default function RoadAppenaFinitaSheet() {
         lead={
           seed.lesson.exam || seed.lesson.group ? (
             // Esame e guida di gruppo non hanno UN allievo: l'icona 3D al posto del volto.
-            <Image source={seed.lesson.exam ? VITA_ART.esameGuida : PERSONE} style={s.art} contentFit="contain" />
+            <Image source={seed.lesson.exam ? VITA_ART.esameGuida : PERSONE} style={seed.lesson.exam ? EXAM_FIT : s.art} contentFit="contain" />
           ) : (
             <Face userId={seed.lesson.student?.id ?? null} name={name} size={ab(88)} />
           )
@@ -85,6 +86,9 @@ export default function RoadAppenaFinitaSheet() {
     </FormSheet>
   );
 }
+
+// La strada d'esame è larga e bassa: stessa altezza delle persone, più larga.
+const EXAM_FIT = iconFit(VITA_ART.esameGuida, ab(112), ab(136));
 
 const s = StyleSheet.create({
   art: { width: ab(112), height: ab(112) },

@@ -66,6 +66,9 @@ con lo stesso foglio («Tappe di …»). Tavole approvate (giro 4) e regole in `
 - Usata in: tappa `driving_exam` della timeline (Home, foglio, Tappe dello staff), sala d'attesa (passo «Patente»),
   notifiche d'esame di guida (anche le vecchie senza `examKind`), card del prossimo esame nella lista allievi
   dell'istruttore, riga esame del dettaglio allievo (secondo il tipo), «Guida appena finita» di Road con esame.
+- Il PNG è ritagliato alle proporzioni dell'oggetto (largo e basso, 1,24:1). Per riempire il posto quanto il volante
+  si allarga con `iconFit` (`src/components/v2/iconFit.ts`): in `RowCard` fino a 52 × 40 nel riquadro da 64 (che non
+  cambia), nelle notifiche 40 × 34, nella sala d'attesa 50 × 44, in «Guida appena finita» 136 × 112.
 - Restano con la postazione le voci generiche «Esame» dell'Agenda (`add-action`, `createKinds`: il tipo si sceglie
   dopo) e «Prima la teoria» della Home pratica.
 
