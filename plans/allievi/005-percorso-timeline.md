@@ -140,8 +140,13 @@ Catture v2 a schermo intero con la tab bar vera dell'allievo (ruolo allievo forz
 **v3 (27/12, dopo la v2 bocciata)**: la v2 si troncava di netto (lo zIndex delle righe le portava sopra le sfumature) e
 stringeva gli spazi (vicine infilate sotto). Ora: area 168, vicine a 0,84 con lo stesso spazio fra le card del foglio,
 sfumatura 44 sopra e sotto (zIndex sopra le righe). Riordino della Home tenuto. Catture `v3-*.png`.
+**Ruota tolta (27/12, decisione di Tiziano)**: codice salvato in `.hiro-backup/timeline-005/ruota-home.patch`, Home
+come prima della ruota (6b617b9c). Nuova card esame con la foto `src/components/exam/ExamPhotoCard.tsx` (fabbcbc8),
+tre varianti A «Viaggio» / B «Foto piena» / C «Calendario»; tocco → foglio del percorso. Teoria: «Simulazione
+d'esame» riga a sé dopo «Comincia a studiare». Catture in `/tmp/hiro-anteprime/card-esame/` (copia in backup).
 **In corso**: niente.
-**Prossimo passo**: ok di Tiziano sulla ruota vera; poi merge di origin/master (dopo REG-1004) e OTA solo col via.
+**Prossimo passo**: Tiziano sceglie la variante e le foto (oggi la foto della sede per entrambi: servono un'aula
+d'esame e un'auto d'esame); poi si tiene solo quella variante, merge di origin/master e OTA solo col via.
 **Decisioni**: il backend dà UN endpoint già unito e ordinato (una chiamata, query persistita,
 prefetch: fluidità); l'app non compone 6 chiamate. Guide e simulazioni dello stesso giorno: le simulazioni si raggruppano in
 una riga per giorno. I pagamenti non sono righe: «Da pagare» sta nella riga della guida. Righe-card: massimo 2 righe
